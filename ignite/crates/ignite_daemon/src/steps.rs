@@ -159,6 +159,8 @@ struct State {
     finished: bool,
     /// Receivers of each step and wait as it starts, such as the client of `ignite land`.
     observers: Vec<Sender<String>>,
+    /// The observers that also hear, as an empty text, that a wait ended.
+    hear_ends: Vec<Sender<String>>,
     /// The checks found failing so far, in the order they were found (see [`note_failed`]).
     failed: Vec<String>,
     gate_notices: Vec<String>,
@@ -226,6 +228,7 @@ impl Activity {
                 critical: 0,
                 finished: false,
                 observers: Vec::new(),
+                hear_ends: Vec::new(),
                 failed: Vec::new(),
                 gate_notices: Vec::new(),
             }),
@@ -266,6 +269,7 @@ impl Activity {
         let timing = waited::finished(self, &mut state);
         state.finished = true;
         state.observers.clear();
+        state.hear_ends.clear();
         drop(state);
         if let Some(timing) = timing {
             waited::emit(timing);
@@ -404,9 +408,22 @@ impl Activity {
         receiver
     }
 
+    /// [`Activity::subscribe`], with an empty text each time a wait ends.
+    pub(crate) fn subscribe_with_ends(&self) -> Receiver<String> {
+        let (sender, receiver) = channel();
+        let mut state = lock(&self.state);
+        if !state.finished {
+            state.hear_ends.push(sender.clone());
+            state.observers.push(sender);
+        }
+        receiver
+    }
+
     /// Ends every subscription, as when the client that read them has gone.
     pub fn unsubscribe_all(&self) {
-        lock(&self.state).observers.clear();
+        let mut state = lock(&self.state);
+        state.observers.clear();
+        state.hear_ends.clear();
     }
 
     pub(crate) fn keep_gate_stage_at(&self, path: std::path::PathBuf) {
@@ -480,6 +497,7 @@ impl Activity {
             if wait.cores {
                 state.cores_waited_s += now.seconds_since(wait.at);
             }
+            state.hear_ends.retain(|o| o.send(String::new()).is_ok());
         }
     }
 

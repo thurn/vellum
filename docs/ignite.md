@@ -2218,7 +2218,10 @@ Rules for cores:
   whether the wait is over, and those questions count as part of the wait, not
   as `hub`. Each such record ends at its `at` and began `wall_s` earlier. The
   landing's reply and the comment on a lost pass name the longest steps
-  (`steps::uncovered`).
+  (`steps::uncovered`). The release family's checks that a landing runs
+  outside its gate have a span of their own, the gate phase `release`, so they
+  are not part of a step. A verb process tells the daemon at once when a wait
+  starts and when it ends, so a short wait is recorded as short.
 
 - A command that finished before its CLI worker's next turn could start has the
   family `<verb>:worker-resume`, such as `land:worker-resume`, dated from the
@@ -10022,7 +10025,12 @@ it claims, lands and releases its own ticket there. It also reads the fleet's
 result cache (`POST /cloud/v1/results/lookup`) and check history
 (`GET /cloud/v1/checks/stats` and `/checks/fix-outcomes`) there. A check the
 fleet already ran on the same inputs is then not run again, and the gate scores
-the rest by their record as a fleet machine's gate does. It writes neither: its
+the rest by their record as a fleet machine's gate does. A family's record comes
+in pages and must be whole within 30 seconds to count. When even the fastest
+page so far says that the checks the family lists cannot arrive in time, the
+gate stops after two pages and scores the family without its record, as it did
+after the whole 30 seconds. Each family's ledger of confirmed deletions is read
+once in ten minutes, not once in each pass. It writes neither: its
 own results and verdicts stay in the container's local database, because the
 fleet does not trust what an unwatched container reports. It does queue the
 record of each command as the command ends and sends what has gathered every 5

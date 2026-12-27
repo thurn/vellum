@@ -37,7 +37,7 @@ impl Paged {
         let at = path
             .split_once("&after=unit%3A")
             .map_or(0, |(_, after)| after.parse::<usize>().unwrap() + 1);
-        let check: CheckName = format!("unit:{at}").parse().unwrap();
+        let check: CheckName = format!("unit:{at:02}").parse().unwrap();
         Ok(CheckStatsPage {
             next_after: (at + 1 < self.pages).then(|| check.clone()),
             reply: CheckStatsReply {
@@ -94,7 +94,7 @@ impl CheckHistory for Paged {
     }
 }
 
-/// Reads `unit` twice in one `land` verb, as a gate's two planning passes do, and returns what
+/// Reads `unit`, which lists as many checks as its record has, twice in one `land` verb, as a gate's two planning passes do, and returns what
 /// each read gave and the seconds the verb recorded as waiting for the hub.
 fn two_passes(history: &Paged) -> ([BTreeMap<String, Arc<CheckStatsReply>>; 2], Option<f64>) {
     let gate = GateHistory::default();
@@ -102,7 +102,7 @@ fn two_passes(history: &Paged) -> ([BTreeMap<String, Arc<CheckStatsReply>>; 2], 
     let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
     let _entered = land.enter();
     let read = || {
-        let families = ["unit"].into_iter();
+        let families = [("unit", history.pages)].into_iter();
         gate.scoring_stats(history, history.clock.as_ref(), families, &[], &[])
     };
     let passes = [read(), read()];
@@ -115,10 +115,35 @@ fn slow_pages_stop_when_the_gates_time_is_spent_and_give_no_partial_record() {
         pages: 9,
         ..Paged::new(25.0)
     };
+    // The listing named one check, so nothing said that the record had nine pages.
+    let gate = GateHistory::default();
+    let clock = history.clock.as_ref();
+    let read = gate.scoring_stats(&history, clock, [("unit", 1)].into_iter(), &[], &[]);
+    assert!(read.is_empty());
+    assert_eq!(*history.asked.lock().unwrap(), [30, 30, 30, 30, 20]);
+}
+
+/// Forty pages of 4 seconds need 160, and the gate has 120. The first page may be slow because
+/// it opens the connection, so the second decides, and the next pass does not ask again.
+#[test]
+fn a_record_that_cannot_be_whole_in_time_is_given_up_after_two_pages() {
+    let history = Paged {
+        pages: 40,
+        ..Paged::new(4.0)
+    };
     let ([first, second], waited) = two_passes(&history);
     assert!(first.is_empty() && second.is_empty());
-    assert_eq!(*history.asked.lock().unwrap(), [30, 30, 30, 30, 20]);
-    assert_eq!(waited, Some(120.0));
+    assert_eq!(history.asked.lock().unwrap().len(), 2);
+    assert_eq!(waited, Some(8.0));
+
+    // The same record is read whole when its pages come fast enough.
+    let fast = Paged {
+        pages: 40,
+        ..Paged::new(2.0)
+    };
+    let ([first, _], waited) = two_passes(&fast);
+    assert_eq!(first["unit"].checks.len(), 40);
+    assert_eq!(waited, Some(80.0));
 }
 
 #[test]
@@ -143,7 +168,7 @@ fn a_failed_page_spends_its_timeout_once_per_family_and_area_set() {
         let scored = gate.scoring_stats(
             &history,
             history.clock.as_ref(),
-            ["unit"].into_iter(),
+            [("unit", 1)].into_iter(),
             &areas,
             &[],
         );
@@ -287,7 +312,7 @@ fn two_passes_with_same_areas_in_different_order_reuse_record_and_fixes() {
     let pass1 = gate.scoring_stats(
         &history,
         history.clock.as_ref(),
-        ["unit"].into_iter(),
+        [("unit", 1)].into_iter(),
         &["b".into(), "a".into(), "a".into()],
         &[],
     );
@@ -300,7 +325,7 @@ fn two_passes_with_same_areas_in_different_order_reuse_record_and_fixes() {
     let pass2 = gate.scoring_stats(
         &history,
         history.clock.as_ref(),
-        ["unit"].into_iter(),
+        [("unit", 1)].into_iter(),
         &["a".into(), "b".into()],
         &[],
     );
@@ -318,7 +343,7 @@ fn new_area_fetches_new_record_instead_of_reusing_old_area() {
     let pass1 = gate.scoring_stats(
         &history,
         history.clock.as_ref(),
-        ["unit"].into_iter(),
+        [("unit", 1)].into_iter(),
         &["a".into()],
         &[],
     );
@@ -328,7 +353,7 @@ fn new_area_fetches_new_record_instead_of_reusing_old_area() {
     let pass2 = gate.scoring_stats(
         &history,
         history.clock.as_ref(),
-        ["unit"].into_iter(),
+        [("unit", 1)].into_iter(),
         &["a".into(), "b".into()],
         &[],
     );
@@ -345,7 +370,7 @@ fn missing_row_is_retried_when_budget_remains_and_not_cached_as_empty() {
     let pass1 = gate.scoring_stats(
         &history,
         history.clock.as_ref(),
-        ["unit", "missing"].into_iter(),
+        [("unit", 1), ("missing", 1)].into_iter(),
         &["a".into()],
         &[],
     );
@@ -356,7 +381,7 @@ fn missing_row_is_retried_when_budget_remains_and_not_cached_as_empty() {
     let pass2 = gate.scoring_stats(
         &history,
         history.clock.as_ref(),
-        ["unit", "missing"].into_iter(),
+        [("unit", 1), ("missing", 1)].into_iter(),
         &["a".into()],
         &[],
     );
@@ -375,7 +400,7 @@ fn different_catches_reapply_without_refetching_history() {
     let pass1 = gate.scoring_stats(
         &history,
         history.clock.as_ref(),
-        ["unit"].into_iter(),
+        [("unit", 1)].into_iter(),
         &areas,
         &[],
     );
@@ -391,7 +416,7 @@ fn different_catches_reapply_without_refetching_history() {
     let pass2 = gate.scoring_stats(
         &history,
         history.clock.as_ref(),
-        ["unit"].into_iter(),
+        [("unit", 1)].into_iter(),
         &areas,
         &catches,
     );

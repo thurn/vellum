@@ -4815,5 +4815,15 @@
     "label": "Ignite's removed-crate disk cleaner recognizes Cargo's `build/<package>/<hash>/` layout instead of splitting hyphenated package names at `-` and deleting live crates (`proc-macro2`, `cfg-if`, `unicode-ident`, `num-traits`, `native-tls`, `linux-raw-sys`, `pkg-config`, `rustls-pki-types`, `webpki-roots`, `zlib-rs` and 23 others), and `[product.rust-tests]` sets `grows = true` to expand through Cargo's jobserver. In a paired measurement of `cargo nextest run --no-run --locked -p vellum_rules_tests` after a clean pass on a warm tree, build time dropped from 176.1 s wall / 257.4 CPU-s (87 units rebuilt) to 1.8 s wall / 1.3 CPU-s (0 units rebuilt).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A cloud landing's gate stops reading a family's check history after two pages when the rest cannot arrive within its 30 seconds, and reads each family's ledger of confirmed deletions once in ten minutes instead of once in each pass. Between 10 AM and 2:45 PM Pacific on December 27, 2026, 99 of the 5,848 `land:hub` waits that landings recorded were history reads that used the whole 30 seconds and gave no record: 3,107 of 8,177 seconds, one or two in most cloud landings. In the tests, a record of 40 pages at 4 seconds each is given up after 2 requests and 8 seconds instead of 30 requests and 120 seconds, and four passes read a family's ledger with 1 request instead of 4.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
+    "label": "The daemon hears at once that a landing's wait ended, and the release family's checks have a span of their own. This corrects the records and makes no landing faster: 1,633 of 5,848 `land:hub` waits between 10 AM and 2:45 PM Pacific on December 27, 2026 had lasted the 1.0 seconds between two polls (1,636 s in all), however short the request was, and `land:step` counted the builds and tests of Ignite's own checks, up to 359 s at a time, although each has a record. Expect fewer seconds of `land:hub` and `land:step` from this change alone.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

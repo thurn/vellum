@@ -300,7 +300,7 @@ impl Checks {
         }
         if kept.checks.is_empty()
             || ctx.config.family_shares()
-                && super::retirement::check(self, name, &kept.checks).is_err()
+                && super::retirement::check(ctx, self, name, &kept.checks).is_err()
         {
             return None;
         }

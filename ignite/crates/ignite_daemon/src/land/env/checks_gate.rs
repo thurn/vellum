@@ -433,27 +433,29 @@ impl LandGate for ChecksGate {
         options: &RunOptions,
         history: &Arc<GateHistory>,
     ) -> CheckRun {
-        let mut run = CheckRun::default();
-        let (runner, mut open) = match self.checks.open(ctx, &tree.tree) {
-            Ok(opened) => opened,
-            Err(error) => {
+        self.apart(ctx, tree, options, "release", || {
+            let mut run = CheckRun::default();
+            let (runner, mut open) = match self.checks.open(ctx, &tree.tree) {
+                Ok(opened) => opened,
+                Err(error) => {
+                    run.incomplete_families
+                        .push((format!("tree {}: {error}", tree.tree), PathBuf::new()));
+                    return run;
+                }
+            };
+            // The family is looked up in the tree's manifests, which a landing may change.
+            if !runner.families().any(|(name, _)| name == family) {
                 run.incomplete_families
-                    .push((format!("tree {}: {error}", tree.tree), PathBuf::new()));
+                    .push((format!("no check family {family}"), PathBuf::new()));
                 return run;
             }
-        };
-        // The family is looked up in the tree's manifests, which a landing may change.
-        if !runner.families().any(|(name, _)| name == family) {
-            run.incomplete_families
-                .push((format!("no check family {family}"), PathBuf::new()));
-            return run;
-        }
-        open.share_history(history);
-        let mut prepared = runner.prepare(ctx, &open, &[family], options, &mut run);
-        for listed in &mut prepared {
-            listed.keep(|_| true, &mut run);
-        }
-        runner.run_prepared(ctx, &open, prepared, options, &mut run);
-        run
+            open.share_history(history);
+            let mut prepared = runner.prepare(ctx, &open, &[family], options, &mut run);
+            for listed in &mut prepared {
+                listed.keep(|_| true, &mut run);
+            }
+            runner.run_prepared(ctx, &open, prepared, options, &mut run);
+            run
+        })
     }
 }

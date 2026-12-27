@@ -378,7 +378,7 @@ impl Checks {
             // A foreign or cached listing bypasses prepare_family. Check it
             // against the same ledger before any result can be reused.
             if ctx.config.family_shares()
-                && super::prepare::retirement::check(self, name, &listing.checks).is_err()
+                && super::prepare::retirement::check(ctx, self, name, &listing.checks).is_err()
             {
                 return None;
             }

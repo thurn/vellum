@@ -90,17 +90,9 @@ impl crate::checks::sources::CheckHistory for CloudHistory {
         areas: &[String],
         deadline: crate::checks::Deadline<'_>,
     ) -> Result<CheckStatsReply> {
-        let started = Instant::now();
-        let budget = self.0.history_budget;
+        let deadline = deadline.within(self.0.history_budget);
         crate::checks::sources::read_by(family, areas, deadline, |path, timeout| {
-            let left = budget.saturating_sub(started.elapsed());
-            if left.is_zero() {
-                return Err(Error::Unreachable(format!(
-                    "check history for {family} exceeded {} s",
-                    budget.as_secs()
-                )));
-            }
-            self.0.get_history_within(path, timeout.min(left))
+            self.0.get_history_within(path, timeout)
         })
     }
 

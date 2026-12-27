@@ -296,3 +296,42 @@ fn a_refused_remote_command_syncs_a_daemon_stop_before_returning() {
         "a refused remote command must sync a daemon stop before returning"
     );
 }
+
+/// The daemon charges time to a wait until it hears that the wait ended. A verb process told it
+/// only at its next poll, so each short wait for the hub was recorded as a poll's 1.0 seconds.
+/// This verb process does not poll again before the test ends.
+#[test]
+fn the_daemon_hears_that_a_wait_ended_before_the_next_poll() {
+    use ignite_core::fakes::FakeHost;
+    use ignite_core::protocol::host::{Hello, PROTOCOL_VERSION};
+
+    let host = Arc::new(FakeHost::default());
+    let rare = super::Timing {
+        poll: Duration::from_hours(1),
+        ..timing()
+    };
+    let link = Arc::new(super::link::Link::new(
+        host.clone(),
+        Hello {
+            handle: Handle::new("L-9").unwrap(),
+            protocol: PROTOCOL_VERSION,
+            executable: "1a2b3c4".to_owned(),
+            pid: 42,
+        },
+        rare,
+    ));
+    let steps = Steps::new(Arc::new(FakeClock::new(T0)));
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("land".to_owned()),
+        crate::steps::Work::default(),
+    );
+    let _entered = activity.enter();
+    let _mirror = super::mirror::Mirror::start(link, activity.clone(), rare);
+    let waits = || host.steps().last().map(|step| step.waiting.clone());
+
+    let hub = crate::steps::waiting("the hub for POST /results/lookup");
+    let named = vec!["the hub for POST /results/lookup".to_owned()];
+    assert!(super::tests::until(|| waits().as_ref() == Some(&named)));
+    drop(hub);
+    assert!(super::tests::until(|| waits() == Some(Vec::new())));
+}

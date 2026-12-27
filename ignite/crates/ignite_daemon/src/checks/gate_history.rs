@@ -2,6 +2,7 @@
 //! them. The records only rank the checks, so a gate that cannot read one scores without it.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -26,12 +27,41 @@ const BUDGET: Duration = Duration::from_secs(120);
 pub struct Deadline<'a> {
     clock: &'a dyn Clock,
     at: Timestamp,
+    /// How many checks the family's listing names, about as many rows as its record has. 0 when
+    /// nobody counted them.
+    listed: usize,
+    /// Set when a read ended because the record could not be complete in time.
+    hopeless: Option<&'a AtomicBool>,
 }
 
 impl<'a> Deadline<'a> {
     pub(crate) fn after(clock: &'a dyn Clock, left: Duration) -> Self {
         let at = clock.now().plus_seconds(left.as_secs_f64());
-        Self { clock, at }
+        Self {
+            clock,
+            at,
+            listed: 0,
+            hopeless: None,
+        }
+    }
+
+    /// The same deadline for a family that lists `listed` checks. A read that gives up because
+    /// that many rows cannot arrive in time sets `hopeless`.
+    fn for_family(self, listed: usize, hopeless: &'a AtomicBool) -> Self {
+        Self {
+            listed,
+            hopeless: Some(hopeless),
+            ..self
+        }
+    }
+
+    /// The same deadline, or `limit` from now when that is sooner.
+    pub(crate) fn within(self, limit: Duration) -> Self {
+        let sooner = Self::after(self.clock, limit).at;
+        Self {
+            at: self.at.min(sooner),
+            ..self
+        }
     }
 
     /// The time left, or `None` once there is none.
@@ -39,6 +69,60 @@ impl<'a> Deadline<'a> {
     pub fn remaining(&self) -> Option<Duration> {
         let seconds = self.at.seconds_since(self.clock.now());
         (seconds > 0.0).then(|| Duration::from_secs_f64(seconds))
+    }
+}
+
+/// How fast the pages of one family's record arrive.
+///
+/// From 10 AM to 2:45 PM Pacific on December 27, 2026, 99 reads of a family's record by cloud
+/// landings lasted the whole 30 seconds that a family may take, 38% of the time landings waited
+/// for the hub. A record that is not whole is not used, so those landings waited for nothing.
+pub(super) struct Pace<'a> {
+    deadline: Deadline<'a>,
+    asked: Timestamp,
+    pub(super) pages: usize,
+    rows: usize,
+    largest: usize,
+    fastest_s: f64,
+}
+
+impl<'a> Pace<'a> {
+    pub(super) fn new(deadline: Deadline<'a>) -> Self {
+        Self {
+            deadline,
+            asked: deadline.clock.now(),
+            pages: 0,
+            rows: 0,
+            largest: 0,
+            fastest_s: f64::INFINITY,
+        }
+    }
+
+    pub(super) fn asks(&mut self) {
+        self.asked = self.deadline.clock.now();
+    }
+
+    pub(super) fn read(&mut self, rows: usize) {
+        let took = self.deadline.clock.now().seconds_since(self.asked);
+        self.fastest_s = self.fastest_s.min(took.max(0.0));
+        self.largest = self.largest.max(rows);
+        self.rows += rows;
+        self.pages += 1;
+    }
+
+    /// Whether the rest of the record would miss the deadline even if each page came as fast as
+    /// the fastest one so far. The first page also opens the connection, so it decides nothing.
+    pub(super) fn is_hopeless(&self) -> bool {
+        if self.pages < 2 || self.largest == 0 {
+            return false;
+        }
+        let left = self.deadline.listed.saturating_sub(self.rows);
+        let needs_s = left.div_ceil(self.largest) as f64 * self.fastest_s;
+        let hopeless = (self.deadline.remaining()).is_none_or(|time| needs_s > time.as_secs_f64());
+        if hopeless && let Some(flag) = self.deadline.hopeless {
+            flag.store(true, Ordering::Relaxed);
+        }
+        hopeless
     }
 }
 
@@ -80,7 +164,8 @@ struct Spent {
     time: Duration,
     /// Raw records before `score::use_product_catches`, keyed by `(family, normalized areas)`.
     records: BTreeMap<StatsKey, Arc<CheckStatsReply>>,
-    /// A timed out family is still missing. A different set of areas gets its own attempt.
+    /// Families whose record timed out or could not be whole in time. They are still missing. A
+    /// different set of areas gets its own attempt.
     timed_out: BTreeSet<StatsKey>,
     product_fixes: Option<Result<Vec<CheckFix>>>,
 }
@@ -134,20 +219,20 @@ impl GateHistory {
     /// per `(family, normalized areas)` across planning and recheck passes of one landing, and
     /// `score::use_product_catches` is applied on return so changing catches or areas never
     /// serves stale counts. A family whose whole record could not be read in the time left is
-    /// left out and not cached as empty.
+    /// left out and not cached as empty. Each family comes with how many checks it lists.
     pub(super) fn scoring_stats<'a>(
         &self,
         history: &dyn CheckHistory,
         clock: &dyn Clock,
-        families: impl Iterator<Item = &'a str>,
+        families: impl Iterator<Item = (&'a str, usize)>,
         areas: &[String],
         catches: &[ProductCatch],
     ) -> BTreeMap<String, Arc<CheckStatsReply>> {
         let mut spent = self.scoring.lock().unwrap_or_else(PoisonError::into_inner);
-        let families: BTreeSet<&str> = families.collect();
+        let families: BTreeMap<&str, usize> = families.collect();
         let key_areas = StatsKey::normalized_areas(areas);
         let missing: Vec<&str> = families
-            .iter()
+            .keys()
             .copied()
             .filter(|family| {
                 let key = StatsKey::new(family, &key_areas);
@@ -161,8 +246,11 @@ impl GateHistory {
             let timeout = history.scoring_timeout().as_secs_f64();
             let read = read_in_parallel(missing.into_iter(), |family| {
                 let start = clock.now();
+                let hopeless = AtomicBool::new(false);
+                let deadline = deadline.for_family(families[family], &hopeless);
                 let reply = history.stats_by(family, &key_areas, deadline);
-                if reply.is_err() && clock.now().seconds_since(start) >= timeout {
+                let gave_up = hopeless.load(Ordering::Relaxed);
+                if reply.is_err() && (gave_up || clock.now().seconds_since(start) >= timeout) {
                     timed_out
                         .lock()
                         .unwrap_or_else(PoisonError::into_inner)
@@ -183,7 +271,7 @@ impl GateHistory {
             }
         }
         families
-            .into_iter()
+            .into_keys()
             .filter_map(|family| {
                 let raw = spent.records.get(&StatsKey::new(family, &key_areas))?;
                 let mut scored = raw.as_ref().clone();

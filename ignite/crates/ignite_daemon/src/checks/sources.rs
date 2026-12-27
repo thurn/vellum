@@ -19,7 +19,7 @@ use ignite_core::score::{self, ProductCatch};
 use ignite_core::traits::{Clock, Error, Result};
 use ignite_git::changed::{self, WorktreeChanges};
 
-use super::gate_history::Deadline;
+use super::gate_history::{Deadline, Pace};
 use crate::build::{CargoScope, DirectoryTrees, TreeFacts};
 
 /// How long a request for a family's record may take before it counts as unreachable. This is
@@ -476,26 +476,34 @@ impl CheckHistory for HubHistory {
 
 /// [`read_stats`] until `deadline`: each request may take what is left of it, at most
 /// [`REQUEST_TIMEOUT`], and no page is asked for after it. A record that is not complete by then
-/// is an error.
+/// is an error, and so is one whose pages come too slowly to be complete by then (see [`Pace`]).
 pub(crate) fn read_by(
     family: &str,
     areas: &[String],
     deadline: Deadline<'_>,
     get: impl Fn(&str, Duration) -> Result<CheckStatsPage>,
 ) -> Result<CheckStatsReply> {
-    let pages = std::cell::Cell::new(0_u32);
+    let pace = std::cell::RefCell::new(Pace::new(deadline));
     let spent = || {
         Error::Unreachable(format!(
             "the gate's time for check history ran out reading {family}, after {} pages",
-            pages.get()
+            pace.borrow().pages
         ))
     };
     read_stats(family, areas, None, |path| {
         let left = deadline.remaining().ok_or_else(spent)?;
+        if pace.borrow().is_hopeless() {
+            return Err(Error::Unreachable(format!(
+                "the record of {family} comes too slowly to be read whole in the gate's time, \
+                 after {} pages",
+                pace.borrow().pages
+            )));
+        }
+        pace.borrow_mut().asks();
         match get(path, left.min(REQUEST_TIMEOUT)) {
-            Ok(page) => {
-                pages.set(pages.get() + 1);
-                Ok(page)
+            Ok(read) => {
+                pace.borrow_mut().read(read.reply.checks.len());
+                Ok(read)
             }
             Err(_) if deadline.remaining().is_none() => Err(spent()),
             Err(error) => Err(error),

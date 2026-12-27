@@ -78,7 +78,7 @@ pub struct Mirror {
 impl Mirror {
     pub fn start(link: Arc<Link>, activity: Arc<Activity>, timing: Timing) -> Mirror {
         let done = Arc::new(AtomicBool::new(false));
-        let heard = activity.subscribe();
+        let heard = activity.subscribe_with_ends();
         let thread = {
             let done = done.clone();
             std::thread::Builder::new()
@@ -122,8 +122,10 @@ fn mirror(
         } else if link.step(&update).is_ok() {
             sent = Some(update);
         }
-        // Wakes at the next step or wait the verb records, or after a poll's pause. A wait
-        // that ends is not heard, and is sent with the next round.
+        // Wakes when the verb records a step or a wait starts or ends, or after a poll's pause.
+        // The daemon charges time to a wait until it hears that it ended. While that was only
+        // sent with the next poll, 28% of the waits for the hub that landings recorded from 10 AM
+        // to 2:45 PM Pacific on December 27, 2026 lasted the poll's 1.0 seconds.
         match heard.recv_timeout(timing.poll) {
             Ok(_) => while heard.try_recv().is_ok() {},
             Err(mpsc::RecvTimeoutError::Timeout) => {}

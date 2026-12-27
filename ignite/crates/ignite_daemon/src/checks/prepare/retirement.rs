@@ -4,7 +4,9 @@ use super::{Checks, OpenTree};
 use crate::checks::Listed;
 use ignite_core::protocol::hub::retired::{self, Page};
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use ignite_core::time::Timestamp;
 
 pub(super) fn allowed(
     ctx: &super::Context,
@@ -21,7 +23,7 @@ pub(super) fn allowed(
                 | ignite_core::protocol::hub::RunStage::TipBefore
                 | ignite_core::protocol::hub::RunStage::TipAfter
         )
-        && let Err(reason) = check(engine, name, &listing.checks)
+        && let Err(reason) = check(ctx, engine, name, &listing.checks)
     {
         let id = ignite_core::protocol::hub::retired::hash(&reason);
         let output = engine.settings.outputs.join(format!("retirement-{id}.txt"));
@@ -32,14 +34,54 @@ pub(super) fn allowed(
     }
     true
 }
+
+/// How long a cloud landing uses a family's ledger before it reads it again, in seconds.
+const LEDGER_KEPT_S: f64 = 600.0;
+
+/// The ledgers a cloud session has read, by family, with when. Every pass of a landing checks
+/// every family it lists, and each ledger took a request of its own to a hub that is about a
+/// second away. A deletion confirmed since the read is missed for [`LEDGER_KEPT_S`] at most, as
+/// it is by a landing that listed just before. A machine near the hub always asks.
+#[derive(Default)]
+pub(in crate::checks) struct Ledgers(Mutex<HashMap<String, (Timestamp, Arc<Page>)>>);
+
+impl Ledgers {
+    fn of(
+        &self,
+        ctx: &super::Context,
+        engine: &Checks,
+        family: &str,
+    ) -> ignite_core::traits::Result<Arc<Page>> {
+        let distant = ctx.hub.is_distant();
+        let now = ctx.clock.now();
+        if distant
+            && let Some((read, ledger)) = self.kept().get(family)
+            && now.seconds_since(*read) < LEDGER_KEPT_S
+        {
+            return Ok(Arc::clone(ledger));
+        }
+        let ledger = Arc::new(engine.history.retired(family)?);
+        if distant {
+            self.kept()
+                .insert(family.to_owned(), (now, Arc::clone(&ledger)));
+        }
+        Ok(ledger)
+    }
+
+    fn kept(&self) -> std::sync::MutexGuard<'_, HashMap<String, (Timestamp, Arc<Page>)>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
 pub(in crate::checks) fn check(
+    ctx: &super::Context,
     engine: &Checks,
     family: &str,
     listed: &[Arc<Listed>],
 ) -> Result<(), String> {
     let ledger = engine
-        .history
-        .retired(family)
+        .ledgers
+        .of(ctx, engine, family)
         .map_err(|e| format!("Could not verify the retirement ledger for {family}. {e}"))?;
     guard(&ledger, listed)
 }
