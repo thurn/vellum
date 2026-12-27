@@ -136,10 +136,6 @@ mod format_name {
         ("commander", Format::COMMANDER),
     ];
 
-    #[expect(
-        clippy::trivially_copy_pass_by_ref,
-        reason = "serde's `with` passes the field by reference"
-    )]
     pub(super) fn serialize<S: Serializer>(format: &Format, out: S) -> Result<S::Ok, S::Error> {
         let (name, _) = NAMES
             .iter()
