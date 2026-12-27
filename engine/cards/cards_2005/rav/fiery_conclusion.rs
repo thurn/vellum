@@ -1,0 +1,20 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Fiery Conclusion {1}{R}
+//! Instant
+//!
+//! As an additional cost to cast this spell, sacrifice a creature.
+//! Fiery Conclusion deals 5 damage to target creature.
+// End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::FieryConclusion
+    .additional_cost(&[CostPart::sacrifice(creature())])
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&Effect::DealDamage {
+            to: Recipients::Permanents(target()),
+            amount: Amount::Fixed(5),
+        })])
+    .card();

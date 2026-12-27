@@ -10055,5 +10055,15 @@
       "player"
     ],
     "extra": []
+  },
+  "Gilt-Leaf Winnower": {
+    "reason": "wording",
+    "note": "Negating \"toughness equals its power\" selects the exact same non-Elf creatures whose power and toughness aren't equal.",
+    "missing": [
+      "whose"
+    ],
+    "extra": [
+      "permanent"
+    ]
   }
 }
