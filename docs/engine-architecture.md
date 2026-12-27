@@ -825,6 +825,12 @@ engine and its search. A save records an answer by what it does
 (`vellum_session::save`, §14), and every `DecisionKind` and `Opt` has a
 description there, checked by exhaustive matches.
 
+The one thing a player decides that is not an index is how they release a thrown
+card (`vellum_card::throw::Release`). The decisions that pick the player and aim
+the card are ordinary candidates. A person's release then takes the place of the
+draws that would have aimed the throw, so it enters the engine as an outcome of
+chance (§14). Search never looks at releases.
+
 The kind says the form of one answer, and no kind belongs to one mechanic: the
 card a mulligan puts on the bottom, the cleanup discard, the legendary permanent
 to keep, the creatures that crew and the cards an exile cost takes are each one
@@ -2083,19 +2089,21 @@ zone.
   session lends the engine a `chance::Chance` through the sink of the calls that
   play its game on; search never does, and pays one branch per chokepoint. It
   records chance outcomes after the log entry they followed: each card a player
-  first learns (§13), each coin flip's winner, and each random pick's owner and
-  card. It stores the play-first flip's winner in the file header. As each entry
-  plays out, replay deals the recorded first-seen card, uses the recorded flip
-  result, and picks a candidate that matches the recorded card. A random discard
-  samples the affected hand without replacement, moves the cards together and
-  reports their moves in pick order. Search samples from its determinized hand
-  and learns each discarded card when it changes zones. A shuffled library's
-  order never matters until one of its cards is revealed, and a random bottom
-  order settles the same way. An outcome chance cannot reproduce, one the game
-  makes that the record lacks, or one the record has that never happens stops
-  the replay at its turn and step. Slot numbers are random too (the deal and
-  each shuffle choose them), so no tie the engine or session breaks for a player
-  may depend on them: a save must replay the same under another seed.
+  first learns (§13), each coin flip's winner, each random pick's owner and
+  card, and each thrown card's release, whether a person or an agent threw it.
+  It stores the play-first flip's winner in the file header. As each entry plays
+  out, replay deals the recorded first-seen card, uses the recorded flip result,
+  lands the recorded release, and picks a candidate that matches the recorded
+  card. A random discard samples the affected hand without replacement, moves
+  the cards together and reports their moves in pick order. Search samples from
+  its determinized hand and learns each discarded card when it changes zones. A
+  shuffled library's order never matters until one of its cards is revealed, and
+  a random bottom order settles the same way. An outcome chance cannot
+  reproduce, one the game makes that the record lacks, or one the record has
+  that never happens stops the replay at its turn and step. Slot numbers are
+  random too (the deal and each shuffle choose them), so no tie the engine or
+  session breaks for a player may depend on them: a save must replay the same
+  under another seed.
 - No `std::collections::HashMap` with `RandomState`, no wall clock, no statics
   with interior mutability, no thread-locals. A test greps the engine crates for
   the banned types, as Arcana does.

@@ -2574,8 +2574,9 @@ recordings do not show them.
   (by-yfw, by-ad8, by-8uw, by-2wsl).
 - **A thrown card's script cue.** A throw step comes before the steps of what
   the throw did. Players who watch see the thrower's mat, the same flight and an
-  outline on each card touched. The player who threw the card has already seen
-  it land, so on their screen what the throw did follows at once.
+  outline on each card touched. A player who threw the card by hand has already
+  seen it land, so on their screen what the throw did follows at once. A player
+  who used Auto-throw watches it as the others do.
 - **A token that leaves.** It dissolves in place like any permanent. No token
   leaving the battlefield is seen (by-1ug).
 - **A trigger from crewing a Vehicle.** A crew trigger (Veteran Motorist) goes

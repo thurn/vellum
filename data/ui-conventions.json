@@ -5177,7 +5177,7 @@
     {
       "kind": "not-seen",
       "name": "A thrown card's script cue",
-      "rule": "A throw step comes before the steps of what the throw did. Players who watch see the thrower's mat, the same flight and an outline on each card touched. The player who threw the card has already seen it land, so on their screen what the throw did follows at once."
+      "rule": "A throw step comes before the steps of what the throw did. Players who watch see the thrower's mat, the same flight and an outline on each card touched. A player who threw the card by hand has already seen it land, so on their screen what the throw did follows at once. A player who used Auto-throw watches it as the others do."
     },
     {
       "kind": "not-seen",

@@ -14,6 +14,7 @@ mod relay_refusals;
 mod slow_call;
 mod startup;
 mod text_entry;
+mod throw;
 
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::path::PathBuf;
