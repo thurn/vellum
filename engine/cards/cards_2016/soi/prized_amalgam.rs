@@ -88,26 +88,31 @@ pub mod scenarios {
                 THEM.controls(AMALGAM, 1),
                 ME.controls(BEARS, 1),
             ]),
-        Scenario::new("Prized Amalgam ignores a creature an opponent casts from its owner's graveyard")
-            .interaction(&[Card::TinybonesThePickpocket])
-            .battlefield(P0, &[Card::TinybonesThePickpocket, Card::Swamp, Card::Swamp])
-            .graveyard(P1, &[AMALGAM, BEARS])
-            .library(P0, &[Card::Island])
-            .library(P1, &[Card::Island])
-            .actions(&[
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(Card::TinybonesThePickpocket),
-                ME.targets(BEARS),
-                Resolve,
-                ME.chooses(DecisionKind::CastOffer, BEARS),
-                Resolve,
-                ME.controls(BEARS, 1),
-                stack(0),
-                advance_to(1, TurnStep::End),
-                stack(0),
-                THEM.controls(AMALGAM, 0),
-            ]),
+        Scenario::new(
+            "Prized Amalgam ignores a creature an opponent casts from its owner's graveyard",
+        )
+        .interaction(&[Card::TinybonesThePickpocket])
+        .battlefield(
+            P0,
+            &[Card::TinybonesThePickpocket, Card::Swamp, Card::Swamp],
+        )
+        .graveyard(P1, &[AMALGAM, BEARS])
+        .library(P0, &[Card::Island])
+        .library(P1, &[Card::Island])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(Card::TinybonesThePickpocket),
+            ME.targets(BEARS),
+            Resolve,
+            ME.chooses(DecisionKind::CastOffer, BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+            stack(0),
+            advance_to(1, TurnStep::End),
+            stack(0),
+            THEM.controls(AMALGAM, 0),
+        ]),
         // The delayed trigger is about the card as it was in the graveyard.
         Scenario::new("an exiled Prized Amalgam does not return at the end step")
             .interaction(&[Card::TormodsCrypt, Card::Zombify])
@@ -115,7 +120,13 @@ pub mod scenarios {
             .graveyard(P0, &[AMALGAM, BEARS])
             .battlefield(
                 P0,
-                &[Card::TormodsCrypt, Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp],
+                &[
+                    Card::TormodsCrypt,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
             )
             .library(P0, &[Card::Island])
             .library(P1, &[Card::Island])

@@ -40,9 +40,8 @@ was not found and fixed in the same session. Newest first.
 - When an opponent cast a creature card out of your graveyard (Tinybones, the
   Pickpocket), your "if it entered from your graveyard or you cast it from your
   graveyard" ability (Prized Amalgam's) would trigger, though you had not cast
-  it.
-  `Condition::EnteredOrCastFromYour` checked who owned the card and where it was
-  cast from, but not who cast it. It now also requires that you control the
+  it. `Condition::EnteredOrCastFromYour` checked who owned the card and where it
+  was cast from, but not who cast it. It now also requires that you control the
   permanent the spell became. Guard: the scenario of Prized Amalgam and
   Tinybones.
 

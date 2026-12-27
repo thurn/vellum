@@ -99,23 +99,25 @@ pub mod scenarios {
                 ME.controls(BEARS, 1),
                 ME.has(Zone::Hand, BEARS, 0),
             ]),
-        Scenario::new("Nahiri does not return a creature that Grafdigger's Cage kept in the library")
-            .interaction(&[Card::GrafdiggersCage])
-            .permanents(
-                P0,
-                &[Permanent::new(NAHIRI).counters(CounterKind::Loyalty, 9)],
-            )
-            .battlefield(P1, &[Card::GrafdiggersCage])
-            .library(P0, &[BEARS, Card::Plains])
-            .library(P1, &[Card::Plains])
-            .actions(&[
-                ME.activates(NAHIRI, 2),
-                Resolve,
-                ME.picks_up_to(BEARS),
-                advance_to(1, TurnStep::End),
-                stack(0),
-                ME.has(Zone::Library, BEARS, 1),
-                ME.has(Zone::Hand, BEARS, 0),
-            ]),
+        Scenario::new(
+            "Nahiri does not return a creature that Grafdigger's Cage kept in the library",
+        )
+        .interaction(&[Card::GrafdiggersCage])
+        .permanents(
+            P0,
+            &[Permanent::new(NAHIRI).counters(CounterKind::Loyalty, 9)],
+        )
+        .battlefield(P1, &[Card::GrafdiggersCage])
+        .library(P0, &[BEARS, Card::Plains])
+        .library(P1, &[Card::Plains])
+        .actions(&[
+            ME.activates(NAHIRI, 2),
+            Resolve,
+            ME.picks_up_to(BEARS),
+            advance_to(1, TurnStep::End),
+            stack(0),
+            ME.has(Zone::Library, BEARS, 1),
+            ME.has(Zone::Hand, BEARS, 0),
+        ]),
     ];
 }

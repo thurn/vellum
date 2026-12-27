@@ -38,21 +38,23 @@ pub mod scenarios {
     const BEARS: &str = Card::GrizzlyBears;
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Essence Flux puts a counter on a returned Spirit but not on another creature")
-            .interaction(&[SPIRIT])
-            .hand(P0, &[FLUX, FLUX])
-            .battlefield(P0, &[SPIRIT, BEARS, Card::Island, Card::Island])
-            .actions(&[
-                ME.casts(FLUX),
-                ME.targets(SPIRIT),
-                Resolve,
-                ME.counters(SPIRIT, CounterKind::PlusOne, 1),
-                ME.casts(FLUX),
-                ME.targets(BEARS),
-                Resolve,
-                ME.counters(BEARS, CounterKind::PlusOne, 0),
-                ME.controls(BEARS, 1),
-            ]),
+        Scenario::new(
+            "Essence Flux puts a counter on a returned Spirit but not on another creature",
+        )
+        .interaction(&[SPIRIT])
+        .hand(P0, &[FLUX, FLUX])
+        .battlefield(P0, &[SPIRIT, BEARS, Card::Island, Card::Island])
+        .actions(&[
+            ME.casts(FLUX),
+            ME.targets(SPIRIT),
+            Resolve,
+            ME.counters(SPIRIT, CounterKind::PlusOne, 1),
+            ME.casts(FLUX),
+            ME.targets(BEARS),
+            Resolve,
+            ME.counters(BEARS, CounterKind::PlusOne, 0),
+            ME.controls(BEARS, 1),
+        ]),
         Scenario::new("Essence Flux returns a stolen creature to its owner")
             .interaction(&[Card::ActOfTreason])
             .hand(P0, &[Card::ActOfTreason, FLUX])
