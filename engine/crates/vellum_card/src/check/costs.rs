@@ -570,10 +570,8 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
                 ..
             },
         ) = part
-            && (matches!(
-                (action, zone),
-                (CostAction::Sacrifice, Zone::Battlefield)
-            ) || !spell && matches!((action, zone), (CostAction::Discard, Zone::Hand)))
+            && (matches!((action, zone), (CostAction::Sacrifice, Zone::Battlefield))
+                || !spell && matches!((action, zone), (CostAction::Discard, Zone::Hand)))
             && filter.equal_to_x().is_some()
         {
             settled += 1;

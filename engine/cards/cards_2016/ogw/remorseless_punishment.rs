@@ -9,8 +9,7 @@
 
 use crate::prelude::*;
 
-const CREATURE_OR_PLANESWALKER: Filter =
-    Filter::Types(Types::CREATURE.union(Types::PLANESWALKER));
+const CREATURE_OR_PLANESWALKER: Filter = Filter::Types(Types::CREATURE.union(Types::PLANESWALKER));
 
 static TWO_CARDS: [CostPart; 1] = [CostPart::Chosen(
     CostAction::Discard,

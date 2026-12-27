@@ -71,7 +71,15 @@ fn choose_either<L: Layout>(
     // The fewest cards in hand that a discard among them takes.
     let mut fewest = u32::MAX;
     for cost in alternatives {
-        let [CostPart::Chosen(action, Chosen { filter, measure, .. })] = cost.parts() else {
+        let [
+            CostPart::Chosen(
+                action,
+                Chosen {
+                    filter, measure, ..
+                },
+            ),
+        ] = cost.parts()
+        else {
             continue;
         };
         if *action == CostAction::Sacrifice {

@@ -173,19 +173,19 @@ fn choices<L: Layout>(
         s.battlefield().iter().copied().collect()
     };
     from.filter(|slot| {
-            !(chosen.other && slot == itself)
-                && (discards
-                    || s.controller(slot) == player && !cant_sacrifice_to_pay(s, t, player, slot))
-                && x_of(s, t, chosen, slot).is_some_and(|x| {
-                    (chosen.filter).matches_wide(s, t, slot, player, &words, x)
-                        && (!aimed || {
-                            let source = Some(s.object_ref(itself));
-                            let ability = Some(ability);
-                            let whose = Itself::default();
-                            targetable_through(s, t, ability, player, whose, x, source, || words)
-                        })
-                })
-        })
+        !(chosen.other && slot == itself)
+            && (discards
+                || s.controller(slot) == player && !cant_sacrifice_to_pay(s, t, player, slot))
+            && x_of(s, t, chosen, slot).is_some_and(|x| {
+                (chosen.filter).matches_wide(s, t, slot, player, &words, x)
+                    && (!aimed || {
+                        let source = Some(s.object_ref(itself));
+                        let ability = Some(ability);
+                        let whose = Itself::default();
+                        targetable_through(s, t, ability, player, whose, x, source, || words)
+                    })
+            })
+    })
 }
 
 /// Why `player` can't pay the part that settles X, if they can't: they control no such permanent,
