@@ -38,20 +38,21 @@ pub mod scenarios {
         })
     }
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("the enchanted player casts one spell each turn and you cast more")
-            .battlefield(P0, &[Card::Plains; 4])
-            .hand(P0, &[CURSE, Prop::ColorlessCreature])
-            .hand(P1, &[Prop::ColorlessCreature; 2])
-            .actions(&[
-                ME.casts(CURSE),
-                ME.targets_player(THEM),
-                Resolve,
-                castable(ME, true),
-                advance_to(2, TurnStep::PrecombatMain),
-                THEM.casts(Prop::ColorlessCreature),
-                Resolve,
-                castable(THEM, false),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the enchanted player casts one spell each turn and you cast more")
+                .battlefield(P0, &[Card::Plains; 4])
+                .hand(P0, &[CURSE, Prop::ColorlessCreature])
+                .hand(P1, &[Prop::ColorlessCreature; 2])
+                .actions(&[
+                    ME.casts(CURSE),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    castable(ME, true),
+                    advance_to(2, TurnStep::PrecombatMain),
+                    THEM.casts(Prop::ColorlessCreature),
+                    Resolve,
+                    castable(THEM, false),
+                ]),
+        ];
 }
