@@ -2883,6 +2883,12 @@ recordings do not show them.
 - **Choosing which target to change.** Where an effect changes one of several
   targets to an object, "Choose a target to change." asks which one, over the
   existing target prompt. The chosen target's arrow moves to the new target.
+- **Cipher.** No recording shows cipher. As the spell resolves, "Encode {card}
+  on a creature you control?" highlights eligible creatures on the table and
+  offers Decline. Both players see the exiled card tucked under the chosen
+  creature. When the creature deals combat damage to a player, its controller
+  gets the usual cast offer with "Cast a copy of {card} without paying its mana
+  cost?" and may decline.
 - **Clash.** Both revealed top cards use the existing reveal motion, and each
   player's choice to keep theirs on top or put it on the bottom is the existing
   top-or-bottom prompt. No recording shows clash.

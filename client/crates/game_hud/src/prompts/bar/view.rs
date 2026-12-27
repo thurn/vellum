@@ -87,7 +87,10 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
     }
     if let Some(slots) = slots {
         let mut bar = floating_bar(prompt, &asks, controls, &slots, held_up, input);
-        if question && held_up {
+        // A resolving spell's target arrows can cross the question while the player
+        // picks a permanent on the table, as when encoding a spell with cipher.
+        let table_pick = !held_up && matches!(prompt.body, ShapeBody::Pick { .. });
+        if (question && held_up) || (table_pick && !asks.is_empty()) {
             bar.layer_depth = LayerDepth::AboveCards;
         }
         return bar;

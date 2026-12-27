@@ -840,13 +840,6 @@ prompt-reveal-for-mana =
 prompt-pair =
     .title = Pair with a creature?
 
-# Composed: no recording shows cipher. Modelled on exploit's "Sacrifice a creature?" over the
-# creatures the card may be encoded on, answered by one of them or by Decline. `$card` is the
-# name of the resolving spell.
-prompt-encode-creature =
-    .title = Encode { $card } on a creature you control?
-    .unnamed = Encode on a creature you control?
-
 # Arena: 3sEoP_s4DQE 26:19.0, 42:17.5, 5UHzpVvUkfI 26:53.5: clicking an exert creature in
 # "Choose attackers." offers "Attack" and "Exert" with Cancel. `$card` is the attacker's name.
 prompt-exert =
