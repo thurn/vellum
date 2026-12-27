@@ -132,6 +132,104 @@ fn played(play: &mut Play, wanted: impl Fn(&Candidate) -> bool) -> String {
     scripts
 }
 
+/// The caster can pass through both resolutions in one update. The creature grows before
+/// the spell deals damage, as it does above Arrow Storm (Arena, `K4pLirrqGmg` 43:49).
+#[test]
+fn prowess_changes_the_source_before_the_spell_deals_damage() {
+    use vellum_cards::names::{LIGHTNING_BOLT, MONASTERY_SWIFTSPEAR, MOUNTAIN};
+
+    const SCENE: Scenario = Scenario::new("A cast triggers prowess")
+        .battlefield(P0, &[MONASTERY_SWIFTSPEAR, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[LIGHTNING_BOLT; 2])
+        .library(P0, &[MOUNTAIN; 6])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = Play::scenario(&SCENE);
+    played(&mut play, |c| matches!(c, Candidate::Cast { .. }));
+    let script = played(&mut play, |c| {
+        *c == Candidate::Player {
+            player: Side::OPPONENT,
+        }
+    });
+    let at = |step: &str| {
+        script
+            .find(step)
+            .unwrap_or_else(|| panic!("no {step} in {script}"))
+    };
+    let trigger = at("stack>gone resolve");
+    let bonus = at("(Monastery Swiftspear) pt 2/3");
+    let damage = at("> opponent damage 3");
+    assert!(trigger < bonus && bonus < damage, "{script}");
+}
+
+/// Resolve passes on just the trigger. The opponent can still counter the spell
+/// under it after seeing the bonus (Arena, `K4pLirrqGmg` 1:21:12–1:21:14).
+#[test]
+fn prowess_leaves_the_spell_open_to_a_response() {
+    use vellum_cards::names::MONASTERY_SWIFTSPEAR;
+    use vellum_session::prompt::ButtonId;
+
+    const SCENE: Scenario = Scenario::new("Respond to a cast with prowess")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[ISLAND; 2])
+        .hand(P0, &[COUNTERSPELL])
+        .battlefield(P1, &[MONASTERY_SWIFTSPEAR])
+        .hand(P1, &[MANA_CRYPT])
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[PLAINS; 6]);
+    let mut play = Play::against(&SCENE, Some(Box::new(Casts)));
+    let source = play.named(MONASTERY_SWIFTSPEAR, ZoneName::Battlefield, Side::OPPONENT)[0];
+    let spell = play.named(MANA_CRYPT, ZoneName::Stack, Side::OPPONENT)[0];
+    assert!(matches!(
+        play.view.stack.as_slice(),
+        [StackItem::Spell { slot, .. }, StackItem::Ability { source: Some(s), triggered: true, .. }]
+            if *slot == spell && *s == source
+    ));
+    assert_eq!(play.object(source).pt.unwrap().power, 1);
+    assert_eq!(play.press(ButtonId::Decline), None);
+    assert!(
+        matches!(play.view.stack.as_slice(), [StackItem::Spell { slot, .. }] if *slot == spell)
+    );
+    let pt = play.object(source).pt.unwrap();
+    assert_eq!((pt.power, pt.toughness), (2, 3));
+    assert!(
+        play.decision()
+            .candidates
+            .iter()
+            .any(|c| matches!(c.option, Candidate::Cast { .. }))
+    );
+}
+
+/// A creature that returns before its trigger resolves is a new permanent
+/// (CR 400.7). Neither player should see a bonus on that permanent.
+#[test]
+fn prowess_does_not_grow_a_returned_source() {
+    use vellum_cards::names::{FLICKER_OF_FATE, MONASTERY_SWIFTSPEAR};
+    use vellum_scenario::prelude::{Resolve, THEM};
+
+    const SCENE: Scenario = Scenario::new("A creature leaves before prowess resolves")
+        .battlefield(P0, &[MONASTERY_SWIFTSPEAR])
+        .hand(P0, &[MANA_CRYPT])
+        .battlefield(P1, &[PLAINS; 2])
+        .hand(P1, &[FLICKER_OF_FATE])
+        .actions(&[
+            ME.casts(MANA_CRYPT),
+            // Swiftspear is the only legal target.
+            THEM.casts(FLICKER_OF_FATE),
+            Resolve,
+            Resolve,
+            ME.pt(MONASTERY_SWIFTSPEAR, 1, 2),
+        ]);
+    let recorded = common::scripts(&SCENE);
+    for seat in 0..2 {
+        let script: String = recorded.iter().map(|both| both[seat].as_str()).collect();
+        assert!(script.contains("stack>gone resolve"), "{script}");
+        assert!(
+            !script.contains("(Monastery Swiftspear) pt 2/3"),
+            "{script}"
+        );
+    }
+}
+
 /// The steps of `script` that begin or end an arrow.
 fn arrows(script: &str) -> Vec<&str> {
     script.lines().filter(|l| l.contains("point ")).collect()

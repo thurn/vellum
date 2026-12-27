@@ -10,7 +10,7 @@ use vellum_engine::card::Words;
 use vellum_engine::event::{Event, Impact, Recipient};
 use vellum_engine::stacks::TokenMultiplicity as _;
 use vellum_engine::state::{self, StackEntry};
-use vellum_engine::{GameTable, Layout, Number as _, Observation, SlotId, SlotPlace};
+use vellum_engine::{GameTable, Layout, Number as _, Observation, Relayout, SlotId, SlotPlace};
 
 /// What damage was dealt to, as the viewer names it.
 pub(super) fn recipient<L: Layout>(obs: Observation<'_, L>, to: Recipient<L>) -> TargetRef {
@@ -284,6 +284,29 @@ pub(super) fn game_events<L: Layout>(
         .collect()
 }
 
+/// A returned permanent cannot get its old bonus ([CR 400.7]: "An object that
+/// moves from one zone to another becomes a new object").
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+fn departure<L: Layout>(
+    obs: Observation<'_, L>,
+    said: &Said,
+    id: u32,
+    cause: crate::script::Cause,
+) -> Move {
+    let source_stats = said.source_stats.and_then(|(source, power, toughness)| {
+        let source = source.relayout::<L>();
+        obs.shown()
+            .is_current(source)
+            .then_some((ObjectId(source.slot.num()), power, toughness))
+    });
+    Move::Departure {
+        id,
+        cause,
+        source_stats,
+    }
+}
+
 /// What the engine said of `events` beyond what [`game_events`] tells the viewer of `obs`
 ///, for their screen to build its script from: what each of the view's events came
 /// from, as `said` has it of each of `events`, and the abilities that arrived on the stack
@@ -318,7 +341,7 @@ pub fn heard<L: Layout>(
                     .push((before, Move::Arrival { id, item, cause }));
             }
             (Event::StackDeparture { .. }, Some(Subject::Ability { id })) => {
-                heard.moves.push((before, Move::Departure { id, cause }));
+                heard.moves.push((before, departure(obs, said, id, cause)));
             }
             (Event::StackArrival { entry }, Some(Subject::Object { .. }))
                 if entry

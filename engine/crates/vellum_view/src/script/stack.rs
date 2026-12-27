@@ -83,7 +83,7 @@ impl Builder<'_> {
         let subject = Subject::Ability { id };
         self.after.stack.iter().any(|e| e.subject() == subject)
             || self.moves.iter().any(|(_, m)| {
-                matches!(*m, Move::Departure { id: left, cause }
+                matches!(*m, Move::Departure { id: left, cause, .. }
                     if left == id && !matches!(cause, Cause::Player { .. }))
             })
     }
@@ -107,7 +107,11 @@ impl Builder<'_> {
                     self.held.push(Held { id, item, cause });
                 }
             }
-            Move::Departure { id, cause } => {
+            Move::Departure {
+                id,
+                cause,
+                source_stats,
+            } => {
                 let subject = Subject::Ability { id };
                 self.held.retain(|held| held.id != id);
                 if !self.stacked(subject) {
@@ -131,8 +135,41 @@ impl Builder<'_> {
                     cause.subject(),
                 );
                 self.open = false;
+                if resolved && let Some((slot, power, toughness)) = source_stats {
+                    self.show_source_stats(slot, power, toughness);
+                }
             }
         }
+    }
+
+    /// Arena shows the bonus before the spell underneath resolves (`K4pLirrqGmg`
+    /// 43:49 and 1:21:14). If both resolutions share one update, waiting for
+    /// `settle` would show the spell's damage first. Use the view's numbers only
+    /// when the ability accounts for the whole change.
+    fn show_source_stats(&mut self, slot: ObjectId, power: i8, toughness: i8) {
+        let (Some(now), Some(end)) = (self.table.objects.get(&slot), self.after.objects.get(&slot))
+        else {
+            return;
+        };
+        let (Some(from), Some(to)) = (now.pt, end.pt) else {
+            return;
+        };
+        if now.zone != ZoneName::Battlefield
+            || end.zone != ZoneName::Battlefield
+            || from.power.checked_add(i64::from(power)) != Some(to.power)
+            || from.toughness.checked_add(i64::from(toughness)) != Some(to.toughness)
+        {
+            return;
+        }
+        let mut object = now.clone();
+        object.pt = end.pt;
+        self.emit(
+            Act::Count {
+                tally: super::Tally::Stats { object },
+            },
+            None,
+        );
+        self.open = false;
     }
 
     /// The ability `id` as this script first shows it: as an event of the script goes on to
