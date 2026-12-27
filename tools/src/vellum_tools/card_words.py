@@ -58,6 +58,13 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"([^.]*?\bhalf [^.]*?) ?, rounded up ?\.",
         r"half \1 , then \2 , then \3 . round up each time .",
     ),
+    # "The creature with the greatest power or tied for the greatest power" is a creature
+    # whose power is at least the greatest, which is how the renderer says it.
+    (
+        r"\b(creature|artifact) with the greatest (power|mana value) or tied for the"
+        r" greatest \2\b",
+        r"\1 with \2 greater than or equal to the greatest \2 among \1s",
+    ),
     # Cycling a card discards it (CR 702.29a), so the cards cycled are among those discarded.
     (r"\byou've cycled or discarded\b", "you've discarded"),
     # A life total that becomes equal to a number becomes that number.
