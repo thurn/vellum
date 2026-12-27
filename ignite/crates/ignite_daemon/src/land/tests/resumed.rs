@@ -10,8 +10,9 @@ use super::{World, world};
 use crate::steps::{self, Kind, Work};
 
 /// Lands `t.1` as one run of the landing `handle`, as a verb process does.
-fn run(world: &World, handle: &str) -> Reply {
-    let activity = steps::global().begin(Kind::Verb("land".to_owned()), Work::default());
+pub(super) fn run(world: &World, handle: &str) -> Reply {
+    let steps = steps::Steps::new(world.clock.clone());
+    let activity = steps.begin(Kind::Verb("land".to_owned()), Work::default());
     activity.attach_handle(&Handle::new(handle).unwrap());
     let _entered = activity.enter();
     world.land_as("tree-01", "local_a")

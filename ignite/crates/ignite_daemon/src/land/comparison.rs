@@ -15,7 +15,7 @@
 //!   takes the check as already failing under that ticket ([`Landing::known_failing`]).
 //! - A failure that another landing saw at an older commit answers for this one too, until
 //!   something may have fixed it ([`Landing::still_fails`]).
-//! - A check that passed on `staging` before, and that nobody has seen failing there since,
+//! - A check that passed at this base, and that nobody has seen failing there since,
 //!   refuses the landing without a comparison, once (`super::evidence`).
 //! - Otherwise one landing compares the check at a commit, and any other that needs the same
 //!   comparison waits for its verdict ([`Landing::compare_once`]).
@@ -160,7 +160,7 @@ impl Landing {
             checks: failed,
             refuses_regression: &own,
             waits: true,
-            passes: Passes::InHistory,
+            passes: Passes::AtBase,
         };
         self.compare_once(ctx, &question, |left| self.at_base(ctx, pass, onto, left))
     }
@@ -206,7 +206,7 @@ impl Landing {
                     compared.known.insert(check.clone(), open.ticket);
                 } else if let Some(verdict) = (row.runs.iter())
                     .find_map(|r| verdict_at(ctx, r, onto))
-                    .or_else(|| self.still_fails(ctx, &row, onto))
+                    .or_else(|| self.still_fails(ctx, &row, onto, ticket))
                 {
                     compared.verdicts.push(verdict);
                 } else {
@@ -293,13 +293,24 @@ impl Landing {
     /// 11:35 AM Pacific on 2026-12-24, eight cloud landings built the same product at eight
     /// commits and each saw a check of one family fail there. Every card that lands changes an
     /// input of that family.
-    fn still_fails(&self, ctx: &Context, row: &KnownCheck, onto: &Commit) -> Option<CheckVerdict> {
+    fn still_fails(
+        &self,
+        ctx: &Context,
+        row: &KnownCheck,
+        onto: &Commit,
+        ticket: &TicketId,
+    ) -> Option<CheckVerdict> {
         let within = |a: &Commit, b: &Commit| ctx.git.is_ancestor(a, b).unwrap_or(false);
         // A commit that git cannot place may be a fix.
         let after = |fix: &Commit, seen: &Commit| {
             ctx.git.is_ancestor(fix, onto).unwrap_or(true) && !within(fix, seen)
         };
         row.runs.iter().find_map(|run| {
+            // A retry already tried verdict_at. If its inputs moved, compare again
+            // instead of reporting this ticket's old failure as new evidence.
+            if run.ticket == *ticket {
+                return None;
+            }
             let verdict = run.verdict.as_ref()?;
             let seen = &run.commit;
             if verdict.outcome != Outcome::Fail || !within(seen, onto) {

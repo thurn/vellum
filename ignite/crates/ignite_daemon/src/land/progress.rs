@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 
 use ignite_core::ids::{CheckName, Commit, Handle, TicketId};
 use ignite_core::protocol::Outcome;
+use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::{ResultKey, verdict_settings};
 use ignite_core::time::Timestamp;
 
@@ -45,6 +46,21 @@ struct Progress {
     began: Timestamp,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     gate: Option<SavedGate>,
+    /// Only the final refusal of a command, never a question still waiting on the fleet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    refusal: Option<Refusal>,
+    /// Carried through restarts of the next command, never into a third command.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    retry: Option<Refusal>,
+}
+
+/// Evidence for the reply only. This never excuses a check or changes a turn.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(super) struct Refusal {
+    pub handle: Handle,
+    pub at: Timestamp,
+    pub reason: String,
+    pub checks: Vec<CheckName>,
 }
 
 /// What an earlier run of the same landing left.
@@ -179,20 +195,30 @@ impl Records {
     }
 
     /// Notes that a run of the landing `handle` of `ticket` starts at `now`, and returns what an
-    /// earlier run under the same handle left; `None` for the landing's first run.
+    /// earlier run under the same handle left and the preceding command's refusal, if any.
     pub(super) fn begin_run(
         &self,
         ticket: &TicketId,
         handle: &Handle,
         now: Timestamp,
-    ) -> Option<Earlier> {
-        let path = self.progress_path(ticket);
-        if let Some(earlier) = read(&path).filter(|progress| progress.handle == *handle) {
-            return Some(Earlier {
-                began: earlier.began,
-                gate: earlier.gate,
-            });
-        }
+    ) -> (Option<Earlier>, Option<Refusal>) {
+        let previous = read(&self.progress_path(ticket));
+        let retry = if let Some(earlier) = previous {
+            if earlier.handle == *handle {
+                return (
+                    Some(Earlier {
+                        began: earlier.began,
+                        gate: earlier.gate,
+                    }),
+                    earlier.retry,
+                );
+            }
+            earlier
+                .refusal
+                .filter(|r| now.seconds_since(r.at) <= KEEP_SECONDS)
+        } else {
+            None
+        };
         for entry in fs::read_dir(self.progress_dir())
             .into_iter()
             .flatten()
@@ -210,9 +236,55 @@ impl Records {
                 handle: handle.clone(),
                 began: now,
                 gate: None,
+                refusal: None,
+                retry: retry.clone(),
             },
         );
-        None
+        (None, retry)
+    }
+
+    /// Record the refusal after fleet polling ends so the next gap starts at command exit.
+    pub(super) fn note_refusal(&self, reply: &Reply, at: Timestamp) {
+        let Some(fields) = reply.json.as_ref() else {
+            return;
+        };
+        let reason = if super::replies::is_conflict(reply) {
+            "rebase conflict"
+        } else if reply.exit == Exit::CheckFailed {
+            if fields[super::verification::FLEET_CHECKS]
+                .as_array()
+                .is_some_and(|checks| !checks.is_empty())
+            {
+                "fleet verification was still pending"
+            } else {
+                fields["base"].as_str().unwrap_or("check failed")
+            }
+        } else {
+            return;
+        };
+        let Some(ticket) = crate::steps::ticket() else {
+            return;
+        };
+        let Some(handle) = crate::steps::current().and_then(|a| a.handle()) else {
+            return;
+        };
+        let Some(mut progress) = read(&self.progress_path(&ticket)).filter(|p| p.handle == handle)
+        else {
+            return;
+        };
+        let checks = fields["failures"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|f| f["check"].as_str()?.parse().ok())
+            .collect();
+        progress.refusal = Some(Refusal {
+            handle,
+            at,
+            reason: reason.to_owned(),
+            checks,
+        });
+        self.write_progress(&ticket, &progress);
     }
 
     /// Saves `gate`, which passed, for a run again of the landing running now. A landing with no

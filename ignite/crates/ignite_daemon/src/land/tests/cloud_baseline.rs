@@ -59,6 +59,7 @@ fn a_cloud_landing_waits_for_the_fleet_and_lands_in_the_same_command() {
             ticket: "Trepair".parse().unwrap(),
         },
     ]);
+    *world.hub.comparison_db.lock().unwrap() = Some(ignite_store::hub::open_in_memory().unwrap());
     let baseline = world.git.tip_now();
     let (hub, trees, gate) = (world.hub.clone(), world.trees.clone(), world.gate.clone());
     let tip = baseline.clone();
@@ -87,6 +88,7 @@ fn a_cloud_landing_waits_for_the_fleet_and_lands_in_the_same_command() {
         landed.text
     );
     assert_eq!(waited_s(&world), 15);
+    assert_eq!(world.gate.checks_runs.lock().unwrap().len(), 1);
     assert!(activity.waited_for("verification").is_some());
     let reports = world.hub.baseline_reports.lock().unwrap();
     assert_eq!(reports.len(), 2);
@@ -117,6 +119,10 @@ fn a_fix_on_staging_ends_the_wait_without_an_answer_for_the_old_inputs() {
     let intervals = activity.wait_intervals();
     let waits = &intervals["verification"];
     assert_eq!(waits.len(), 1);
+    assert_eq!(
+        reply.json.unwrap()["landing"]["verification_waits"],
+        serde_json::json!(waits)
+    );
     for reason in ["unit:both", "Tverify", "POST /baseline-failure"] {
         assert!(waits[0].what.contains(reason), "{waits:?}");
     }
@@ -153,9 +159,17 @@ fn a_fleet_pass_returns_the_failure_to_the_worker_at_once() {
 fn a_cloud_landing_without_an_answer_for_30_minutes_tells_its_worker_to_release() {
     let world = waits_for_fleet(vec![verification()]);
 
+    let steps = steps::Steps::new(world.clock.clone());
+    let activity = steps.begin(steps::Kind::Verb("land".into()), steps::Work::default());
+    let _entered = activity.enter();
     let refused = world.land_as("tree-01", "local_a");
 
     assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    let landing = &refused.json.unwrap()["landing"];
+    let waits = &landing["verification_waits"];
+    assert_eq!(waits.as_array().unwrap().len(), 1);
+    assert_eq!(waits[0]["started"], serde_json::json!(Timestamp::EPOCH));
+    assert_eq!(waits[0]["at"], serde_json::json!(world.clock.now()));
     for said in [
         "fleet verification is tracked in Tverify",
         "next     ignite release --hold-until Tverify -m \"<note>\"",
@@ -301,6 +315,36 @@ fn a_late_fleet_pass_only_explains_a_failure_with_the_same_inputs() {
         }
         assert_eq!(world.hub.baseline_reports.lock().unwrap().len(), 1);
     }
+}
+
+#[test]
+fn a_retry_after_verification_checks_the_fixed_base_and_blocks_a_new_failure() {
+    let world = waits_for_fleet(vec![verification()]);
+    *world.hub.comparison_db.lock().unwrap() = Some(ignite_store::hub::open_in_memory().unwrap());
+    let first = super::resumed::run(&world, "L-1");
+    assert_eq!(first.exit, Exit::CheckFailed, "{}", first.text);
+    assert!(
+        first.text.contains("1800 s for fleet verification"),
+        "{}",
+        first.text
+    );
+
+    world.clock.advance(600.0);
+    world.git.land_other(&[("b.txt", "fixed")]);
+    world
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("unit:both", "a.txt", "mine"));
+    let retry = super::resumed::run(&world, "L-2");
+    assert_eq!(retry.exit, Exit::CheckFailed, "{}", retry.text);
+    assert!(retry.text.contains("unit:both passes at"), "{}", retry.text);
+    let landing = &retry.json.unwrap()["landing"];
+    assert_eq!(landing["retry"]["gap_s"], 600.0);
+    assert_eq!(landing["verification_waits"], serde_json::json!([]));
+    assert_eq!(world.gate.checks_runs.lock().unwrap().len(), 2);
+    assert!(world.git.pushes().is_empty());
 }
 
 #[test]

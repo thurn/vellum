@@ -22,7 +22,7 @@ use ignite_core::time::Timestamp;
 use serde_json::{Value, json};
 
 use super::env::LandGate;
-use super::progress::{Earlier, Resumed, SavedGate};
+use super::progress::{Earlier, Refusal, Resumed, SavedGate};
 use super::records::Records;
 use super::{Rebased, line};
 use crate::checks::verbs::render;
@@ -38,6 +38,8 @@ pub(super) struct Timeline {
     /// The seconds from the start of the landing's first run to the start of this one, when an
     /// earlier run under the same handle was cut off.
     cut_off_s: Option<f64>,
+    /// Time between landing commands. It may include edits and tests.
+    retry: Option<(Refusal, f64)>,
     /// The last gate that an earlier run passed, until this run looks at it.
     saved: Option<SavedGate>,
     /// This run used that gate instead of running its own.
@@ -112,14 +114,26 @@ impl Timeline {
             .and_then(|handle| gate.began(handle))
             .filter(|began| *began <= now)
             .unwrap_or(now);
-        let earlier = handle.and_then(|handle| records.begin_run(ticket, &handle, now));
+        let (earlier, previous) =
+            handle.map_or_default(|handle| records.begin_run(ticket, &handle, now));
+        let first = earlier.as_ref().map_or(now, |run| run.began);
+        let retry = previous.map(|r| {
+            let gap = began.min(first).seconds_since(r.at).max(0.0);
+            (r, gap)
+        });
         let (cut_off_s, saved) = match earlier {
-            Some(Earlier { began, gate }) => (Some(now.seconds_since(began).max(0.0)), gate),
+            Some(Earlier { began, gate }) => {
+                // Polling the fleet can start another gate in the same verb process.
+                let started = steps::current().map_or(now, |a| a.timing().0.min(now));
+                let lost = started.seconds_since(began);
+                ((lost > 0.0).then_some(lost), gate)
+            }
             None => (None, None),
         };
         Timeline {
             began,
             cut_off_s,
+            retry,
             saved,
             resumed: false,
             pass_began: None,
@@ -246,6 +260,26 @@ impl Timeline {
                 format!("{} took {seconds:.0} s and ended: {cause}", index + 1),
             ));
         }
+        if let Some((prior, gap)) = &self.retry {
+            let checks = prior
+                .checks
+                .iter()
+                .map(ignite_core::ids::CheckName::as_str)
+                .collect::<Vec<_>>()
+                .join(", ");
+            let checks = if checks.is_empty() {
+                checks
+            } else {
+                format!(" for {checks}")
+            };
+            lines.push(line(
+                "retry",
+                format!(
+                    "{} was refused{checks} ({}) {gap:.0} s before this command",
+                    prior.handle, prior.reason
+                ),
+            ));
+        }
         if self.resumed {
             lines.push(line(
                 "resumed",
@@ -298,6 +332,7 @@ impl Timeline {
             "core_waits": waits.remove("cores").unwrap_or_default(),
             "shared_build_waits": waits.remove("shared-build").unwrap_or_default(),
             "step_times": waits.remove(STEP).unwrap_or_default(),
+            "retry": self.retry.as_ref().map(|(prior, gap)| json!({"refusal": prior, "gap_s": gap})),
             "resumed": self.resumed,
             "passes": self.ended.iter().map(|(seconds, cause)| json!({
                 "took_s": seconds, "ended": cause,
@@ -330,6 +365,42 @@ impl Timeline {
     }
 }
 
+/// Fleet polling can finish after the last gate built its reply. Take the actual wait
+/// intervals here, once, whether the fleet answered, timed out or sent the change back.
+pub(super) fn with_waits(mut reply: Reply) -> Reply {
+    if let Some(landing) = reply
+        .json
+        .as_mut()
+        .and_then(|j| j.get_mut("landing")?.as_object_mut())
+    {
+        let mut waits = steps::current().map_or_default(|a| a.wait_intervals());
+        let verification = waits.remove("verification").unwrap_or_default();
+        let seconds: f64 = verification
+            .iter()
+            .map(|w| w.at.seconds_since(w.started))
+            .sum();
+        if seconds > 0.0 {
+            let at = reply
+                .text
+                .find("\nnext ")
+                .map_or(reply.text.len(), |i| i + 1);
+            reply.text.insert_str(
+                at,
+                &render(&[line(
+                    "waited",
+                    format!("{seconds:.0} s for fleet verification"),
+                )]),
+            );
+        }
+        landing.insert("verification_waits".into(), json!(verification));
+        landing.insert(
+            "comparison_waits".into(),
+            json!(waits.remove("comparison").unwrap_or_default()),
+        );
+    }
+    reply
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -348,6 +419,7 @@ mod tests {
         let timeline = Timeline {
             began: at(0.0),
             cut_off_s: Some(706.0),
+            retry: None,
             saved: None,
             resumed: false,
             pass_began: Some(at(776.0)),
@@ -402,6 +474,7 @@ mod tests {
         let timeline = Timeline {
             began: at(0.0),
             cut_off_s: None,
+            retry: None,
             saved: None,
             resumed: false,
             pass_began: Some(at(620.0)),
@@ -438,6 +511,7 @@ mod tests {
         let timeline = Timeline {
             began: at(0.0),
             cut_off_s: None,
+            retry: None,
             saved: None,
             resumed: false,
             pass_began: Some(at(0.0)),

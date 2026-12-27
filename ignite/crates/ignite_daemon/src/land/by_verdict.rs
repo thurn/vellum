@@ -631,7 +631,7 @@ impl Landing {
                         ctx, &holder, &candidate, &recheck, &options, &switch_on, &mut turns,
                     )
                     .map_err(|failure| {
-                        if passes > 1 && failure.exit == Exit::CheckFailed {
+                        if failure.exit == Exit::CheckFailed {
                             Box::new(timeline.onto(ctx.clock.now(), *failure, gate_s))
                         } else {
                             failure

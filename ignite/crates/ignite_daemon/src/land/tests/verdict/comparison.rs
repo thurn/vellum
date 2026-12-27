@@ -281,8 +281,7 @@ fn compared(world: &World, commit: &Commit, outcome: Outcome, inputs: &[&str]) {
 }
 
 /// Most of a check's inputs are directories. A pass from before a file inside one changed says
-/// nothing certain about the newer commit. It refuses the first landing without a build, and the
-/// next runs the check. A pass that no input has changed since answers the second as well.
+/// nothing certain about the newer commit. Compare it once, even across two attempts.
 #[test]
 fn a_pass_from_before_a_change_inside_an_input_directory_is_not_a_verdict() {
     for (changed, runs_here) in [("lib/deep/b.txt", 1), ("library/b.txt", 0)] {
@@ -489,7 +488,6 @@ fn a_check_known_to_pass_on_staging_refuses_one_landing_without_building_it() {
     let world = own_fault();
     let passed = world.git.tip_now();
     passed_in_tip_round(&world, &passed);
-    world.git.land_other(&[("c.txt", "later")]);
 
     let first = land(&world, "bad");
 
@@ -527,19 +525,16 @@ fn a_refusal_names_the_commit_where_the_check_passed_and_when() {
     assert_eq!(before.place(), place);
 }
 
-/// The pass is older than the commit that broke the check, so the first landing is blamed
-/// wrongly. The second finds the failure on `staging` and lands.
+/// A pass before the commit that broke the check cannot blame the change.
 #[test]
-fn a_landing_blamed_for_a_failure_of_staging_lands_on_its_second_try() {
+fn a_stale_pass_does_not_force_a_second_landing() {
     let (world, bad) = broken_on_staging();
     let before = world.git.parent_of(&bad).unwrap();
     passed_in_tip_round(&world, &before);
 
-    let first = land(&world, "mine");
-    let second = world.land_as("tree-01", "local_a");
+    let reply = land(&world, "mine");
 
-    assert_eq!(first.exit, Exit::CheckFailed, "{}", first.text);
-    assert_eq!(second.exit, Exit::Success, "{}", second.text);
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(runs(&world), 1);
 }
 
