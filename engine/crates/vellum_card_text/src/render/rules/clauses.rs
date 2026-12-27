@@ -11,16 +11,16 @@ use crate::trigger::TriggerEvent;
 
 impl Ctx {
     /// "Your opponents can't cast spells with the same mana value as that spell until your next
-    /// turn."
+    /// turn", and "that creature's owner can't cast spells with the same name as that creature
+    /// until your next turn".
     pub(in crate::render) fn stops_that_mana_value(
         &mut self,
         rule: &RuleChange,
         duration: Duration,
     ) -> Option<String> {
-        let Governed::CastSpells(filter) = rule.what else {
-            return None;
-        };
-        if !filter.is_mana_value_of_that_spell() || duration != Duration::UntilYourNextTurn {
+        let stops = matches!(rule.what, Governed::CastNamed(Named::FirstTarget))
+            || matches!(rule.what, Governed::CastSpells(filter) if filter.is_mana_value_of_that_spell());
+        if !stops || duration != Duration::UntilYourNextTurn {
             return None;
         }
         let clause = self
@@ -60,7 +60,8 @@ pub(super) fn only_more_spells(who: &str, more: u8) -> String {
 /// "Spells with the chosen name can't be cast": of the spells, not of who would cast them. Of a name
 /// chosen as an effect resolves, "opponents can't cast spells with the chosen name", of `who` for a
 /// while. Of an exiled card's name, "your opponents can't cast spells with the same name as the
-/// exiled card", which is `exiled`.
+/// exiled card", which is `exiled`. Of the names of the creature the effect returned, "that
+/// creature's owner can't cast spells with the same name as that creature".
 pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str, exiled: &str) -> String {
     let spells = "spells with the chosen name";
     match (named, rule.when) {
@@ -71,6 +72,9 @@ pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str, exiled: &st
                 who
             };
             format!("{who} can't cast {spells}")
+        }
+        (Named::FirstTarget, _) => {
+            format!("{who} can't cast spells with the same name as that creature")
         }
         (Named::ExiledWithThis, _) => {
             let who = if rule.players == Players::EachOpponent {

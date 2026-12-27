@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Starts resolved rule changes for their stated duration (see CR 611.2a).
 
-use vellum_card::{Governed, Objects, Players, RuleChange};
+use vellum_card::{Governed, Named, Objects, Players, RuleChange};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -12,6 +12,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::state::{Continuous, Duration};
 
+use super::rule_change::named;
 use super::{
     bound, change_rule_about, change_rule_by, chosen, combat_rules, lasting, spell_cost, start,
 };
@@ -89,6 +90,9 @@ pub(crate) fn change_rule_instruction<L: Layout>(
         return Ok(Outcome::acted_on(run.state(), about));
     }
     let players = players_of(run, rule);
+    if let Governed::CastNamed(Named::FirstTarget) = rule.what {
+        return named::stop_the_targets_names(run, rule, players, duration);
+    }
     let by = spell_cost::started::amount(run, rule)?;
     let (game, resolution) = run.resolving();
     change_rule_by(game, resolution, rule, by, players, duration)?;
@@ -96,10 +100,13 @@ pub(crate) fn change_rule_instruction<L: Layout>(
 }
 
 /// The players `rule` is for as its effect begins. Those read for the controller are found without
-/// a scene, which only a rule change on a target or "that player" needs.
+/// a scene, which only a rule change on a target, a target's owner or "that player" needs.
 #[inline]
 fn players_of<L: Layout>(run: &mut Run<'_, '_, L>, rule: &RuleChange) -> PlayerSet {
-    if matches!(rule.players, Players::Target(_) | Players::ThatPlayer) {
+    if matches!(
+        rule.players,
+        Players::Target(_) | Players::OwnerOf(_) | Players::ThatPlayer
+    ) {
         run.scene().players(rule.players)
     } else {
         let you = run.resolution().entry.controller();

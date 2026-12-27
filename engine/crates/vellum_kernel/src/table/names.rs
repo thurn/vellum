@@ -88,6 +88,18 @@ impl GameTable {
         &self.names
     }
 
+    /// The number an effect keeps for `name` ([`GameTable::name_kept_as`]), which is never 0, or
+    /// `None` for a name no card of the game has, as most tokens' are.
+    pub fn number_to_keep(&self, name: &str) -> Option<u32> {
+        let number = (self.names.iter()).find(|&&n| self.chosen_name(n) == Some(name))?;
+        u32::try_from(*number).ok()?.checked_add(1)
+    }
+
+    /// The card name that [`GameTable::number_to_keep`] numbered `kept`.
+    pub fn name_kept_as(&self, kept: u32) -> Option<&'static str> {
+        self.chosen_name(usize::try_from(kept.checked_sub(1)?).ok()?)
+    }
+
     /// A card name by its catalog number ([`GameTable::names`]).
     pub(crate) fn chosen_name(&self, number: usize) -> Option<&'static str> {
         if let Some(def) = self.defs.get(number) {

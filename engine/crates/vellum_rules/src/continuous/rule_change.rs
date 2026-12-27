@@ -42,7 +42,7 @@ mod lethal;
 mod locks;
 mod makers;
 mod more_blocks;
-mod named;
+pub(super) mod named;
 mod opponent_rules;
 mod permanent_rules;
 mod player;

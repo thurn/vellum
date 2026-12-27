@@ -1,9 +1,9 @@
 //! How a rule change names sources by a chosen card name.
 
-#[cfg(doc)]
 use super::Governed;
 #[cfg(doc)]
 use crate::Replacement;
+use crate::{Objects, SpecIx};
 
 /// The sources a [`Governed::ActivateAbilities`] or [`Governed::CastNamed`] names, by their
 /// names.
@@ -35,4 +35,31 @@ pub enum Named {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     ExiledWithThis,
+    /// The names the first target had immediately before it left the battlefield, as "Return target
+    /// creature an opponent controls to its owner's hand. That creature's owner can't cast spells
+    /// with the same name as that creature until your next turn." says ([CR 608.2h]): "if the
+    /// effect has moved it from a public zone to a hidden zone, the effect uses the object’s last
+    /// known information." A target the effect has not moved is read as it is. The effect keeps the
+    /// names it began with. A target with no name, as a face-down creature, starts no rule change.
+    /// Only [`Governed::CastNamed`] of a resolving effect says it, of [`crate::Players::OwnerOf`] a
+    /// target, or of you, each opponent or each player. Reflector Mage.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    FirstTarget,
+}
+
+impl Governed {
+    /// The objects that the ability making this rule change must be able to name, which its check
+    /// looks for: the creatures that must block, or the target whose names no spell may have
+    /// ([`Named::FirstTarget`]).
+    pub(crate) const fn objects_it_must_have(&self) -> Option<&'static Objects> {
+        const TARGET: Objects = Objects::Target(SpecIx::new(0));
+        if let Governed::RequireBlock { blockers, .. } = self {
+            Some(blockers)
+        } else if let Governed::CastNamed(Named::FirstTarget) = self {
+            Some(&TARGET)
+        } else {
+            None
+        }
+    }
 }

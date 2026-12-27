@@ -182,8 +182,8 @@ impl Scope<'_> {
                 Err(Malformed::SpellCap)
             };
         }
-        if let Governed::RequireBlock { blockers, .. } = rule.what {
-            return self.objects(blockers);
+        if let Some(objects) = rule.what.objects_it_must_have() {
+            return self.objects(objects);
         }
         if let Governed::BlockedBy { by, .. } = rule.what {
             return self.blocked_by(by);

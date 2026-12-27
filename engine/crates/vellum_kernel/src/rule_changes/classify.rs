@@ -61,10 +61,12 @@ impl RuleKind {
                 }
             }
             // A resolving effect may say it of the player it targets, "Target player can't cast
-            // spells this turn", or of the one an event named. A static ability may say it of
+            // spells this turn", of the one an event named, or of its target's owner. A static ability may say it of
             // "each opponent who attacked you ... this turn", or of the player its creature attacks.
             (Governed::CastSpells(filter), when) => {
-                let named = matches!(rule.players, Players::Target(_) | Players::ThatPlayer);
+                let named = matches!(rule.players, Players::Target(_) | Players::ThatPlayer)
+                    || matches!(when, When::Never)
+                        && matches!(rule.players, Players::OwnerOf(Objects::Target(_)));
                 let attackers = matches!(when, When::Never)
                     && matches!(
                         rule.players,
@@ -525,6 +527,13 @@ impl RuleKind {
             }
             (Governed::UnlockCosts(SpellCost::Less(_) | SpellCost::More(_)), When::AsUsual) => {
                 for_players(RuleKind::UnlockCost)
+            }
+            // "That creature's owner can't cast spells with the same name as that creature": of the
+            // owner that the resolving effect finds.
+            (Governed::CastNamed(vellum_card::Named::FirstTarget), When::Never)
+                if matches!(rule.players, Players::OwnerOf(Objects::Target(_))) =>
+            {
+                Ok(RuleKind::CantCastNamed)
             }
             (Governed::CastNamed(_), When::Never) => for_players(RuleKind::CantCastNamed),
             // Whoever would counter it, the change is asked of the spell, and is for every
