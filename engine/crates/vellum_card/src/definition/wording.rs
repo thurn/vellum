@@ -111,6 +111,7 @@ pub struct Wording {
     that_player_controls: bool,
     additional_time: bool,
     that_spell: bool,
+    condition_last: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -146,6 +147,7 @@ impl Wording {
             that_player_controls: false,
             additional_time: false,
             that_spell: false,
+            condition_last: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -194,6 +196,22 @@ impl Wording {
     /// Whether the text says "that spell" ([`Wording::says_that_spell`]).
     pub const fn names_that_spell(&self) -> bool {
         self.that_spell
+    }
+
+    /// "Prevent all damage that would be dealt this turn if {W} was spent to cast this spell",
+    /// where another card says the condition first.
+    #[must_use]
+    pub const fn says_condition_last(self) -> Wording {
+        Wording {
+            condition_last: true,
+            ..self
+        }
+    }
+
+    /// Whether the text says a condition on the mana spent after its instruction
+    /// ([`Wording::says_condition_last`]).
+    pub const fn puts_condition_last(&self) -> bool {
+        self.condition_last
     }
 
     /// This ability refers to its source by the first word of its name.

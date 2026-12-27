@@ -1,14 +1,19 @@
 //! Where Oracle text leaves a word out, or keeps one: "of your choice", "up to", "your", "each
 //! of", "all", "card", and a shared card type or "another".
 
-use super::render_ability;
-use crate::effect::build::{destroy, modify, permanents, search, target, unless, win_game, you};
+use super::{one_face, render_ability};
+use crate::definition::Face;
+use crate::effect::build::{
+    destroy, each_player, for_each_player, if_then, modify, permanents, permanents_controlled_by, search, target, unless,
+    win_game, you,
+};
 use crate::effect::{Comparison, Condition, Found};
 use crate::ids::Zone;
-use crate::prelude::sacrifice;
+use crate::prelude::{mana, sacrifice};
+use crate::render::render;
 use crate::{
-    Ability, Amount, Cost, CostPart, Duration, Effect, Filter, Keywords, Modification, Objects,
-    Players, Subtype, TargetKind, TargetSpec, Trigger, TurnStep, Types,
+    Ability, Amount, Colors, Cost, CostPart, Duration, Effect, Filter, Keywords, Modification,
+    Objects, Players, Subtype, TargetKind, TargetSpec, Trigger, TurnStep, Types, Wording,
 };
 
 const CREATURES: Filter = Filter::Types(Types::CREATURE);
@@ -210,5 +215,101 @@ fn a_change_by_x_to_nonsnow_creatures_names_all_of_them() {
     assert!(
         render_ability(&Ability::spell().where_x().effect(&SHRINK))
             .starts_with("All nonsnow creatures get -X/-X")
+    );
+}
+
+/// Battlegate Mimic's trigger, with the two colors in the order the filter asks them.
+#[test]
+fn a_spell_of_two_colors_is_both() {
+    static BOTH: Filter =
+        Filter::All(&[Filter::Colors(Colors::RED), Filter::Colors(Colors::WHITE)]);
+    static CASTS: Trigger = Trigger::casts(Players::You, BOTH);
+    static WIN: Effect = win_game(you());
+    assert_eq!(
+        render_ability(&Ability::triggered(&CASTS).effect(&WIN)),
+        "Whenever you cast a spell that's both red and white, you win the game."
+    );
+}
+
+/// Invert the Skies says each condition after its instruction; Cankerous Thirst says it first.
+#[test]
+fn mana_spent_is_said_after_its_instruction_where_the_card_says_so() {
+    static WIN: Effect = win_game(you());
+    static IF_GREEN: Effect = if_then(Condition::SpentMana(mana("{G}")), &WIN);
+    static ABILITIES: [Ability; 1] = [Ability::spell().effect(&IF_GREEN)];
+    static LAST: [Wording; 1] = [Wording::of(0).says_condition_last()];
+    let said = |wordings: &'static [Wording]| {
+        let face = Face::EMPTY
+            .types(Types::INSTANT)
+            .abilities(&ABILITIES)
+            .wordings(wordings);
+        render(Box::leak(Box::new(one_face(
+            "Probe",
+            Box::leak(Box::new([face])),
+        ))))
+    };
+    assert_eq!(
+        said(&[]),
+        "If {G} was spent to cast Probe, you win the game."
+    );
+    assert_eq!(
+        said(&LAST),
+        "You win the game if {G} was spent to cast Probe."
+    );
+}
+
+const WHITE_OR_BLUE: Filter =
+    Filter::AnyOf(&[Filter::Colors(Colors::WHITE), Filter::Colors(Colors::BLUE)]);
+
+/// Kithkin Zealot counts permanents of either color; a target of either stays "or".
+#[test]
+fn a_count_of_two_colors_says_and_or_and_a_target_says_or() {
+    static THEIRS: Filter = Filter::All(&[WHITE_OR_BLUE, Filter::Whose(&Players::EachOpponent)]);
+    static COUNT: Objects = permanents(THEIRS);
+    static GAIN: Effect = Effect::GainLife {
+        player: you(),
+        amount: Amount::Count(&COUNT),
+    };
+    static SPEC: TargetSpec = TargetSpec::one(TargetKind::Permanent, WHITE_OR_BLUE);
+    static DESTROY: Effect = destroy(target());
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&GAIN)),
+        "You gain 1 life for each white and/or blue permanent your opponents control."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().target(&SPEC).effect(&DESTROY)),
+        "Destroy target white or blue permanent."
+    );
+}
+
+/// Chaotic Backlash and Batwing Brume count the permanents a player controls by an adjective.
+#[test]
+fn a_players_permanents_are_not_cards_in_their_battlefield() {
+    static COUNT: Objects = permanents_controlled_by(&Players::You, WHITE_OR_BLUE);
+    static GAIN: Effect = Effect::GainLife {
+        player: you(),
+        amount: Amount::Times(2, &Amount::Count(&COUNT)),
+    };
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&GAIN)),
+        "You gain 2 life for each white and/or blue permanent you control."
+    );
+}
+
+/// Batwing Brume counts each player's attackers as permanents that player controls.
+#[test]
+fn that_players_attacking_creatures_are_the_ones_they_control() {
+    static COUNT: Objects = permanents_controlled_by(
+        &Players::ThatPlayer,
+        Filter::All(&[Filter::Attacking, CREATURES]),
+    );
+    static LOSE: Effect = Effect::LoseLife {
+        player: Players::ThatPlayer,
+        amount: Amount::Times(1, &Amount::Count(&COUNT)),
+    };
+    static EACH: Effect = for_each_player(each_player(), &LOSE);
+    assert!(
+        render_ability(&Ability::spell().effect(&EACH))
+            .contains("for each attacking creature they control")
     );
 }

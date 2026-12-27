@@ -63,6 +63,7 @@ impl Ctx {
     /// filter doesn't say whose the Birds are.
     pub(in crate::render) fn counted_noun(&mut self, zone: Zone, filter: Filter) -> Noun {
         let mut noun = self.noun(filter, Kind::of_zone(zone));
+        noun.count_either_color(filter, &self.words);
         if zone == Zone::Battlefield && !says_where(filter) {
             noun.before_with("on the battlefield".to_owned());
         }
@@ -301,7 +302,19 @@ impl Ctx {
     }
 
     /// "Creature card in your graveyard", or "card in your opponents' hands" of all of them.
+    /// A permanent is not a card in a player's battlefield: "attacking creature they control".
     fn one_in_zone(&mut self, zone: Zone, players: Players, filter: Filter) -> String {
+        if zone == Zone::Battlefield {
+            let mut noun = self.noun(filter, Kind::Permanent);
+            noun.count_either_color(filter, &self.words);
+            let one = noun.singular_counted(Kind::Permanent);
+            let controls = match players {
+                Players::EachOpponent => "your opponents control".to_owned(),
+                Players::ThatPlayer => "they control".to_owned(),
+                other => self.controls(other, true),
+            };
+            return format!("{one} {controls}");
+        }
         let (owner, zone) = if players == Players::EachOpponent {
             ("your opponents'".to_owned(), plural(zone_name(zone)))
         } else {
