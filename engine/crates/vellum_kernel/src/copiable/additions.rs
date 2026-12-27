@@ -118,8 +118,9 @@ impl<C: CardId> Addition<C> {
     }
 
     /// The base `stat` of a token, `value`, as the effect creating it defines it (see
-    /// [CR 111.3]): "The characteristic values defined this way are the token's copiable
-    /// values." A number past -127 or 127, the range of a copy exception's, is held at it.
+    /// [CR 111.3]): "The characteristic values defined this way are functionally equivalent to the
+    /// characteristic values that are printed on a card; for example, they define the token's
+    /// copiable values." A number past -127 or 127, the range of a copy exception's, is held at it.
     ///
     /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
     #[must_use]
