@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   may" means what that choice did, and so nothing. It now uses
   `Objects::ExiledThisWay`. Guard: the card's scenario "declining the damage
   lets the exiled land be played".
+
 - While emblems whose effect has several parts were being written, an older
   effect that took all abilities from creatures with haste would have applied
   between the two parts of Arlinn Kord's emblem, "Creatures you control have
@@ -30,6 +31,7 @@ was not found and fixed in the same session. Newest first.
   emblem's. Guard:
   `an_effect_that_depends_on_an_emblem_waits_for_both_of_its_parts` in
   `engine/crates/vellum_rules_tests/tests/all/emblem_parts.rs`.
+
 - An effect that reads the mana value of a card its cost discarded or exiled
   counted only the first half of a Room, so discarding Painter's Studio //
   Defaced Gallery to Mercurial Chemister dealt 3 damage instead of 5. The card
@@ -39,6 +41,7 @@ was not found and fixed in the same session. Newest first.
   `Copiable::mana_cost`, which combines them. Guard:
   `a_discarded_split_cards_mana_value_is_that_of_both_halves` in
   `vellum_rules_tests/tests/all/paid.rs`.
+
 - "Each opponent sacrifices an artifact creature and a nonartifact creature",
   while it was being written, listed only the first of its two filters among the
   instruction's operands, so a later card whose second filter needed a
@@ -46,6 +49,7 @@ was not found and fixed in the same session. Newest first.
   lists both, and the card check allows exactly two filters. Guard: the existing
   debug check that panics when a question reads a filter `Effect::operands`
   leaves out, which the card's own scenarios reach.
+
 - Two different limits on untapping, as "one nonbasic land" beside "two
   permanents", were settled one at a time, so a player could fill the second
   with two nonbasic lands and then untap only one of them (CR 502.3). Every
