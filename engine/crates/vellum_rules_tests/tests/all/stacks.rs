@@ -441,7 +441,10 @@ pub(super) fn cast_the_spell(t: &GameTable, s: &mut State<Large>, name: &str, ai
             })
             .or_else(|| options(&d).position(|opt| matches!(opt, Opt::Pass)))
             .unwrap_or(0);
-        cast |= matches!(d.candidates.option(Choice::at(choice)), Some(Opt::Cast { .. }));
+        cast |= matches!(
+            d.candidates.option(Choice::at(choice)),
+            Some(Opt::Cast { .. })
+        );
         apply(s, t, &mut x, &mut Replay, Choice::at(choice));
     }
 }

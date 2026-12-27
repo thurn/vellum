@@ -95,7 +95,10 @@ pub mod scenarios {
         Scenario::new("Moonlight Hunt does nothing once you control its target")
             .interaction(&[AGGRESSION, PACIFIST])
             // Two lands for the Hunt and three for Act of Aggression, whose {R/P} is paid with life.
-            .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, FOREST, BOTH, PACIFIST])
+            .battlefield(
+                P0,
+                &[FOREST, FOREST, FOREST, FOREST, FOREST, BOTH, PACIFIST],
+            )
             .battlefield(P1, &[GIANT])
             .hand(P0, &[HUNT, AGGRESSION])
             .actions(&[
