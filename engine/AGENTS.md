@@ -320,10 +320,10 @@ asks for the count, and such a ticket is filed without that line. Across the
 `tier:sonnet` tickets of the week to December 26, 2026 that reported a count, no
 change broke the limit by itself.
 
-Run it as `ignite run --class batch -- just count-gate`. A count can wait its
-turn for the VM, and only a `batch` run stays in time past 45 minutes while it
-reports advances. Without `--class batch`, the run is counted as stuck. The last
-progress line says where it is:
+Run it as `ignite run -- just count-gate`. A count can wait its turn for the VM,
+so `batch_run` in `ignite.toml` gives this command a two-hour limit in the
+`batch` class. It is counted as stuck only when its progress line stays the same
+for 30 minutes. The last progress line says where it is:
 
 - `VM queue: ...`: other counts are ahead. Each line is a real advance, so the
   same line for 30 minutes means the run holding the VM is not finishing.
