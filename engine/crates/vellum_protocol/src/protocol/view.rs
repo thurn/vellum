@@ -638,6 +638,10 @@ pub struct ObjectRecord {
     /// cast. The table shows that half alone, as MTG Arena does.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub only_aftermath: bool,
+    /// In an opponent's hand: the viewer may play the card from there, whatever the step and
+    /// whether they could pay. The table shows it at the end of the viewer's hand row.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub playable_from_their_hand: bool,
     /// In exile: the viewer knows the card's face and has permission to cast a spell face
     /// from there this turn, regardless of the current step or whether they could pay.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

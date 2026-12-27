@@ -41,6 +41,7 @@ mod keyworded;
 pub use keyworded::Keyworded;
 mod limited;
 pub(crate) use limited::limits_mana;
+mod cast_by;
 mod marked;
 pub(crate) use marked::{MarksRead, mark, marks_of, marks_read};
 use marked::{asked_about, counted_as_cast};
@@ -348,7 +349,7 @@ impl<L: Layout> Paying<L> {
                     marks,
                     of_colors: OfColors::of_spell(s, t, marks, object),
                     // Kept for every spell in a game with a restriction that asks for it.
-                    from: object.and_then(|spell| s.cast_from(spell.slot())),
+                    from: object.and_then(|spell| cast_by::cast_from(s, spell.slot())),
                     ..Paying::card(card, face)
                 }
             }

@@ -782,6 +782,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::PlotFromLibraryTop
+        | Governed::PlayFromHandOf { .. }
         | Governed::PlayOpponentLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }

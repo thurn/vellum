@@ -322,6 +322,30 @@ fn a_prohibition_on_filtered_permanents_applies_to_players() {
     );
 }
 
+/// "That player can't activate abilities" is a kind of its own, which a resolved effect may say of
+/// the player it targets, and it stops mana abilities too.
+#[test]
+fn a_prohibition_on_every_source_applies_to_a_target_player() {
+    let activate = |players, mana_abilities| {
+        RuleKind::of(&RuleChange {
+            players,
+            what: Governed::ActivateAbilities {
+                sources: AbilitySources::Any,
+                mana_abilities,
+            },
+            when: When::Never,
+        })
+    };
+    let target = Players::Target(vellum_card::SpecIx::new(0));
+    assert_eq!(activate(target, true), Ok(RuleKind::CantActivateAny));
+    assert_eq!(
+        activate(Players::EachOpponent, true),
+        Ok(RuleKind::CantActivateAny)
+    );
+    assert_eq!(activate(target, false), Err(Unchecked::Rule));
+    assert!(RuleKind::CantActivateAny.of_players());
+}
+
 /// "Activated abilities of sources with the chosen name can't be activated unless they're
 /// mana abilities" applies to players, and is a kind of its own where it stops mana abilities
 /// too, which finding mana sources asks. A change to when the abilities may be activated is

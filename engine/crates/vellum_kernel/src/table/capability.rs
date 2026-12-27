@@ -659,4 +659,7 @@ with_first_capabilities! {
     /// with the permanent that makes it ([`vellum_card::Filter::shares_card_type_with`]), so the
     /// cost calculation asks each such permanent.
     PricesByLinkedExile = 289,
+    /// An effect lets a player play the cards of an opponent's hand
+    /// ([`vellum_card::Governed::PlayFromHandOf`]), so priority offers those too.
+    PlaysFromTheirHand = 290,
 }

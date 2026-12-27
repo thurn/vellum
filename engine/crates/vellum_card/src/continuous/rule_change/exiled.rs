@@ -142,7 +142,8 @@ pub(super) fn from_exile_words(what: Governed) -> String {
     .to_owned()
 }
 
-/// A permission to use the top card of a library, in words, other than the plain one to cast it.
+/// A permission to use the top card of a library or an opponent's hand, in words, other than the
+/// plain one to cast the top card.
 pub(super) fn from_library_words(what: Governed) -> String {
     if let Governed::CastFromLibraryTopOnceEachTurn { spells } = what {
         format!("{} once each turn", library_top_words(spells, false))
@@ -150,6 +151,8 @@ pub(super) fn from_library_words(what: Governed) -> String {
         format!("{} for another cost", library_top_words(spells, false))
     } else if let Governed::PlotFromLibraryTop = what {
         "able to plot nonland cards from the top of their library".to_owned()
+    } else if let Governed::PlayFromHandOf { .. } = what {
+        "able to play cards from an opponent's hand".to_owned()
     } else {
         "able to play cards from the top of an opponent's library".to_owned()
     }

@@ -74,7 +74,11 @@ pub(crate) fn cast<L: Layout>(
                 at.player == player
                     && waited_for(t, at).is_some_and(|(spells, zone)| {
                         let words = Words::of_color_changes(at.effect.colors);
-                        zone == from && spells.matches(s, t, spell.slot(), player, &words)
+                        // "From your hand" is the player's own.
+                        zone == from
+                            && (zone != Zone::Hand
+                                || !crate::casting::from_elsewhere(s, player, spell.slot(), from))
+                            && spells.matches(s, t, spell.slot(), player, &words)
                     })
             })
             .map(|at| (at.source, at.timestamp))

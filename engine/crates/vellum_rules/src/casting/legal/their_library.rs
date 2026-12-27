@@ -12,7 +12,7 @@ use crate::casting::land::face::land_face;
 use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{RuleKind, State, Zone};
+use crate::state::{RuleId, RuleKind, State, Zone};
 use crate::table::GameTable;
 
 use super::super::costs::From;
@@ -28,19 +28,44 @@ pub(crate) fn opponents<L: Layout>(
     t: &GameTable,
     player: Seat,
 ) -> impl Iterator<Item = (Seat, bool)> {
-    let among = t.rules_of(RuleKind::PlayOpponentLibraryTop);
     OneAtATime(
-        s.started_rules_each(player, among)
-            .filter_map(move |(id, number)| {
-                let Governed::PlayOpponentLibraryTop { any_color, .. } = t.rule(id).what else {
-                    return None;
-                };
-                let seat = number.checked_sub(1)?;
-                let opponent =
-                    (s.players().in_seat_order()).find(|p| u32::from(p.get()) == seat)?;
-                Some((opponent, any_color))
-            }),
+        chosen(s, t, player, RuleKind::PlayOpponentLibraryTop).filter_map(move |(id, opponent)| {
+            let Governed::PlayOpponentLibraryTop { any_color, .. } = t.rule(id).what else {
+                return None;
+            };
+            Some((opponent, any_color))
+        }),
     )
+}
+
+/// The rule changes of `kind` that resolved effects started for `player`, each with the opponent
+/// whose cards it is about, who is still in the game.
+pub(super) fn chosen<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    kind: RuleKind,
+) -> impl Iterator<Item = (RuleId, Seat)> {
+    s.started_rules_each(player, t.rules_of(kind))
+        .filter_map(move |(id, number)| {
+            let seat = number.checked_sub(1)?;
+            let opponent = (s.players().in_seat_order()).find(|p| u32::from(p.get()) == seat)?;
+            Some((id, opponent))
+        })
+}
+
+/// Whether the card in `slot` has a face that can be cast as a spell.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads each face the card may be cast as"
+)]
+pub(super) fn is_spell<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
+        def.face_ixs().any(|ix| {
+            let face = def.face(ix);
+            face.playable() && !face.types.intersects(Types::LAND)
+        })
+    })
 }
 
 /// Whether `player` may play the card in `slot` because it is on top of an opponent's library, and
@@ -74,19 +99,8 @@ fn tops<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slo
 /// Those of the top cards `player` may play that can be cast as a spell.
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads each face the card may be cast as"
-)]
 pub(super) fn spells<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
-    tops(s, t, player).filter(|slot| {
-        copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
-            def.face_ixs().any(|ix| {
-                let face = def.face(ix);
-                face.playable() && !face.types.intersects(Types::LAND)
-            })
-        })
-    })
+    tops(s, t, player).filter(|slot| is_spell(s, t, slot))
 }
 
 /// Those of the top cards `player` may play that are lands, whatever land plays they have left

@@ -656,6 +656,18 @@ pub enum RuleKind {
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     LookAtExiledWithThis,
+    /// Some players can't activate any activated ability of any source in any zone, mana abilities
+    /// and loyalty abilities among them (see [CR 602.5]): "A player can't begin to activate an
+    /// ability that's prohibited from being activated." A special action is no activated ability
+    /// (see CR 116.2), so it stays allowed. It reads nothing of what made it, so a resolved effect
+    /// may start it.
+    ///
+    /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+    CantActivateAny,
+    /// The players this applies to may play the cards in one opponent's hand (see CR 601.3). Only a
+    /// resolved effect starts it, with that opponent's seat as its number
+    /// ([`crate::state::Continuous::RuleBy`]).
+    PlayFromHandOf,
 }
 
 impl RuleKind {
@@ -663,5 +675,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::LookAtExiledWithThis as usize + 1;
+    pub(super) const COUNT: usize = Self::PlayFromHandOf as usize + 1;
 }

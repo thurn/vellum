@@ -21,8 +21,7 @@ pub(super) fn cast_from<L: Layout>(
 ) -> Option<Zone> {
     if from == Zone::Stack && t.can(Capability::RemembersCastZone) {
         // "You cast it from your hand" is false of a spell taken from the player who did.
-        s.cast_from(slot)
-            .filter(|&zone| zone != Zone::Hand || s.spell_taken_from(slot).is_none())
+        s.cast_from_own(slot)
     } else {
         None
     }

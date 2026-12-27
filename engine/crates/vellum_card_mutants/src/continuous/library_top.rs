@@ -80,8 +80,16 @@ fn plot_neighbours() -> Vec<(String, Governed)> {
 }
 
 /// The neighbours of a permission to plot from there, and of one to play the top card of an
-/// opponent's library: that one with the other choice of mana.
+/// opponent's library or the cards of their hand: that one with the other choice of mana, or from
+/// the other zone.
 pub(super) fn others(what: Governed) -> Vec<(String, Governed)> {
+    if let Governed::PlayFromHandOf { opponent } = what {
+        let top = Governed::PlayOpponentLibraryTop {
+            opponent,
+            any_color: false,
+        };
+        return vec![("the top of their library instead".to_owned(), top)];
+    }
     let Governed::PlayOpponentLibraryTop {
         opponent,
         any_color,

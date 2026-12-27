@@ -10788,5 +10788,17 @@
     "card": "Warp World",
     "scenario": "generated 1: cast from hand",
     "gap": "The generated board leaves instants among the shuffled cards, so which cards Warp World reveals depends on the shuffle, and the exporter cannot give Forge Vellum's library order."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sen Triplets",
+    "scenario": "a creature cast from the opponent's hand enters under its caster's control",
+    "gap": "Forge lets the player play this card from the opponent's hand, which the harness does not search when it looks for a card to play, so it finds none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sen Triplets",
+    "scenario": "play a land and cast a spell from the opponent's hand, which goes to its owner's graveyard",
+    "gap": "Forge lets the player play this card from the opponent's hand, which the harness does not search when it looks for a card to play, so it finds none."
   }
 ]

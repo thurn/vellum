@@ -403,7 +403,7 @@ fn changed_lands<L: Layout>(
         lands_in_hand(s, t, player)
     };
     let exiled = crate::casting::exiled_lands(s, t, player);
-    let theirs = crate::casting::their_library_lands(s, t, player);
+    let theirs = crate::casting::opponents_lands(s, t, player);
     Ok(in_hand | by_rule | self_permitted_lands(s, t, player) | exiled | theirs)
 }
 

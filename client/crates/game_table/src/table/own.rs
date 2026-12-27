@@ -148,7 +148,7 @@ pub(super) struct StackAura {
 }
 
 /// Writes what `record`, the card in `slot` drawn as `look`, wears for the zone it is in: a
-/// permanent's marks (`write`), the mark of a card the hand shows from its graveyard, and the
+/// permanent's marks (`write`), the mark of a card the hand shows from another zone or hand, and the
 /// aura of a mythic rare spell on the stack or the burst it leaves as it goes.
 pub(super) fn write_any(
     (slot, record, show_sickness, mythic): (usize, &ObjectView, bool, StackAura),
@@ -167,11 +167,12 @@ pub(super) fn write_any(
         );
     } else {
         fights.forget(slot);
-        if record.zone == ZoneName::Exile
-            && (record.castable_from_exile || record.opponent_adventure.is_some())
-            && record.name.is_some()
-            && look.pose.turn <= 0.5
-        {
+        let borrowed = match record.zone {
+            ZoneName::Exile => record.castable_from_exile || record.opponent_adventure.is_some(),
+            ZoneName::Hand => record.playable_from_their_hand,
+            _ => false,
+        };
+        if borrowed && record.name.is_some() && look.pose.turn <= 0.5 {
             from_away(
                 slot,
                 (Vfx::DarkWisps, DARK_WISPS_PAD, 3),
@@ -409,7 +410,7 @@ fn write(
     }
 }
 
-/// Rings a graveyard or exile card with wisps or a halo, using its current pose so the mark
+/// Rings a card of a graveyard, of exile or of an opponent's hand with wisps or a halo, using its current pose so the mark
 /// follows it as it moves into the hand fan.
 fn from_away(
     slot: usize,

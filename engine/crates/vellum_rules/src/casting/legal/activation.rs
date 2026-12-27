@@ -347,12 +347,12 @@ fn restricted<L: Layout>(
         return Some(Failure::Controller);
     }
     // CR 602.5: "A player can't begin to activate an ability that's prohibited from being
-    // activated." A ban on all but mana and loyalty abilities is asked of each ability. To
-    // suspend, foretell or plot a card is a special action, not an ability (see CR 116.2).
+    // activated." A ban on every ability, or on all but mana and loyalty abilities, is asked of
+    // each ability. To suspend, foretell or plot a card is a special action, not an ability (see
+    // CR 116.2).
     if a.kind() == AbilityKind::Activated
-        && !a.is_loyalty()
         && !a.is_special_action()
-        && rule_change::loyalty_alone(s, t, player)
+        && rule_change::bans_ability(s, t, player, a)
     {
         return Some(Failure::RuleChange);
     }
@@ -716,7 +716,7 @@ fn activation_options_for<L: Layout, const TARGETS: bool, const CHECK_EXTRAS: bo
     let prohibited = rule_change::prohibitions(s, t, player);
     let types = if prohibited.is_empty() {
         Some(Types::NONE)
-    } else if !CHECK_EXTRAS && rule_change::only_loyalty(t, prohibited) {
+    } else if !CHECK_EXTRAS && rule_change::asks_each_ability(t, prohibited) {
         // Only the extended scan asks each ability about the ban ([`restricted`]).
         return special_activation_options(s, t, now, out);
     } else {

@@ -10,7 +10,7 @@ use super::Show;
 impl Show {
     /// Remembers a released pose while a play from the player's hand is with the session.
     /// Returns whether the card was in that hand when the player clicked or dropped it, which
-    /// a card the hand shows from the graveyard counts as.
+    /// a card the hand shows from the graveyard or an opponent's hand counts as.
     pub fn begin_hand_play(&mut self, slot: ObjectId) -> bool {
         let in_hand = self.settled()
             && self.shown().is_some_and(|update| {
@@ -109,9 +109,10 @@ fn hand_play_positions(
                 why,
                 object,
                 ..
-            } if (*why == Why::Play || *why == Why::Cast) && object.owner == Side::YOU => {
-                objects.iter().position(|before| before.slot == object.slot)
-            }
+            } if *why == Why::Play || *why == Why::Cast => objects.iter().position(|before| {
+                before.slot == object.slot
+                    && (object.owner == Side::YOU || game_table::table::in_hand_fan(before))
+            }),
             _ => None,
         })?;
     if chosen == played {

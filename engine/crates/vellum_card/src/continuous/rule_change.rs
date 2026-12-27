@@ -558,6 +558,9 @@ pub enum Governed {
     /// "You may look at the top card of [opponent]'s library any time" and "play" it. Only a resolved
     /// effect says it: [`crate::phrases::PLAY_TOP_OF_THEIR_LIBRARY`], which has its rules.
     PlayOpponentLibraryTop { opponent: Players, any_color: bool },
+    /// "You may play lands and cast spells from [opponent]'s hand". Only a resolved effect says it.
+    /// [Rules](opponent_docs#playfromhandof).
+    PlayFromHandOf { opponent: Players },
     /// "You may cast [filter] spells from your graveyard": each player it applies to may cast the
     /// cards in their graveyard whose face the filter accepts, with their normal timing and
     /// costs, as often as they can pay ([CR 601.3]): "A player can begin to cast a spell only if

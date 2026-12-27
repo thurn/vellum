@@ -205,11 +205,7 @@ impl<L: Layout> Scene<'_, L> {
                 let objects = self.objects(names);
                 // "You cast it from your hand" is false of a spell taken from the player who
                 // did. What was cast from elsewhere is asked of the spell, whoever cast it.
-                !objects.is_empty()
-                    && objects.all(|slot| {
-                        self.s.cast_from(slot) == Some(zone)
-                            && (zone != Zone::Hand || self.s.spell_taken_from(slot).is_none())
-                    })
+                !objects.is_empty() && objects.all(|slot| self.s.cast_from_own(slot) == Some(zone))
             }
             // "If it entered from your graveyard or you cast it from your graveyard": the
             // permanent remembers where it came from, in a game with a card that asks

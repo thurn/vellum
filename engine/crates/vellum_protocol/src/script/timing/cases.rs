@@ -202,6 +202,8 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
             (ZoneName::Graveyard, ZoneName::Graveyard) if !object.castable_from_graveyard => {
                 Some("fan to the graveyard")
             }
+            // The viewer may now play the card from an opponent's hand, or no longer may.
+            (ZoneName::Hand, ZoneName::Hand) => Some("between hand rows"),
             (ZoneName::Hand, ZoneName::Graveyard) => {
                 // In a shared-deck game, a card in the shared graveyard carries a fixed side
                 // regardless of who discarded it, so read the side from the hand it left when

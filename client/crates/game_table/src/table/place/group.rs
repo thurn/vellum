@@ -2,7 +2,7 @@
 
 use vellum_protocol::protocol::{ObjectView, RowName, Side, ZoneName};
 
-use super::castable::exile_fan_side;
+use super::castable::{borrowed_side, is_borrowed};
 use super::{Place, ROWS, Rows, in_hand_fan, row_index, row_of, side_index, side_of};
 use crate::table::{MAX_SIDES, TableShape};
 
@@ -232,15 +232,15 @@ impl Group {
     pub fn of_in(object: &ObjectView, shared: bool) -> Option<Group> {
         let side = side_of(object);
         // A playable graveyard card lies in its own side's hand row (the viewer's, for a shared
-        // graveyard), as a card in the command zone does in its owner's; an exile card
-        // lies in the hand row of the player who may cast it.
+        // graveyard), as a card in the command zone does in its owner's; a card of exile or of an
+        // opponent's hand lies in the hand row of the player who may play it.
         if in_hand_fan(object) {
             let own =
                 (object.zone == ZoneName::Graveyard && !shared) || object.zone == ZoneName::Command;
             return Some(Group::Hand(if own {
                 side
-            } else if object.zone == ZoneName::Exile {
-                exile_fan_side(object)
+            } else if is_borrowed(object) {
+                borrowed_side(object)
             } else {
                 Side::YOU
             }));

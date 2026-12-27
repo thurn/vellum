@@ -337,6 +337,16 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             vec![],
         ),
         (
+            "between hand rows",
+            fly(ZoneName::Hand, Why::Effect, {
+                let mut card = card(1, ZoneName::Hand, them);
+                card.playable_from_their_hand = true;
+                card
+            }),
+            &table,
+            vec![],
+        ),
+        (
             "opponent discard",
             fly(
                 ZoneName::Hand,

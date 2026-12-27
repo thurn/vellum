@@ -14,7 +14,7 @@ use kit_frame::frame::{
 };
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{Insets, Size, Tier, Window};
-use vellum_protocol::protocol::{CardType, Combat, ObjectId, Side, ZoneName};
+use vellum_protocol::protocol::{CardType, Combat, Facing, ObjectId, Side, ZoneName};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
 const MS: u64 = 1_000_000;
@@ -141,6 +141,42 @@ fn an_opponents_playable_graveyard_card_lies_face_up_in_their_hand_row() {
         .filter(|draw| draw.is_vfx() && draw.uv[0] == Vfx::VioletWisps as u16)
         .count();
     assert_eq!(wisps, 1, "only the playable card wears violet wisps");
+}
+
+// Interface checks find neither which row a card is placed in nor which shader marks it. A card of
+// an opponent's hand that the viewer may play lies after the viewer's own cards, and the rest of
+// that hand stays where it is.
+#[test]
+fn a_card_of_an_opponents_hand_the_viewer_may_play_lies_in_the_viewers_hand_row() {
+    let mut view = ViewBuilder::new();
+    // The builder hides an opponent's hand, and this one is revealed.
+    for (name, playable) in [("Stock Up", false), ("Wasteland", true)] {
+        let card = view.card(ZoneName::Hand, Side::OPPONENT, name);
+        card.name = Some(name.to_owned());
+        card.facing = Facing::Up;
+        card.playable_from_their_hand = playable;
+    }
+    view.card(ZoneName::Hand, Side::YOU, "Island");
+    let mut client = client();
+    client.handle(Input::Device(DeviceInput::Tier(Tier::Enhanced)));
+    let frame = show(&mut client, &view, 0);
+    let place = |name: &str| {
+        let node = frame
+            .resolved
+            .iter()
+            .find(|node| node.role == Role::Card && frame.name(node.name) == name)
+            .unwrap_or_else(|| panic!("{name} is drawn"));
+        (node.place.label(), node.state.has(StateBits::FACE_DOWN))
+    };
+    assert_eq!(place("Wasteland"), ("hand.yours", false));
+    assert_eq!(place("Island").0, "hand.yours");
+    assert_eq!(place("Stock Up").0, "hand.theirs");
+    let wisps = frame
+        .draws
+        .iter()
+        .filter(|draw| draw.is_vfx() && draw.uv[0] == Vfx::DarkWisps as u16)
+        .count();
+    assert_eq!(wisps, 1);
 }
 
 // Interface checks cannot inspect the shader kind or its clock on an individual card.

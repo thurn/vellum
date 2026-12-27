@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A spell that a player cast from an opponent's hand, as some effects let them
+  while they resolve, counted as cast "from your hand": it rebounded, "if you
+  cast it from your hand" held, and a ban on casting "from anywhere other than
+  your hand" let it through. The rules compared the zone alone and not whose
+  hand it was. `State::cast_from_own` and `played_from` in
+  `engine/crates/vellum_rules/src/continuous/rule_change/zone.rs` now ask the
+  owner too. Guard: `an_opponents_hand_is_not_your_hand` and
+  `a_rule_about_other_places_than_your_hand_reaches_an_opponents_hand` in
+  `engine/crates/vellum_rules_tests/tests/all/their_hand.rs`. No type covers a
+  new reader of `State::cast_from`.
+
 - Ral Zarek's last ability could trigger abilities that care about winning a
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
   instruction now distinguishes counting faces from winning flips. The

@@ -79,7 +79,7 @@ pub(crate) use lethal::judged_by_power;
 pub use lethal::lethal_total;
 pub(crate) use library_search::cant_search;
 pub(crate) use locks::{
-    Lock, card_mana_locked, loyalty_alone, loyalty_prohibited, mana_locked, only_loyalty,
+    Lock, asks_each_ability, bans_ability, card_mana_locked, loyalty_prohibited, mana_locked,
     prohibitions, simple_lock_types, unprohibited,
 };
 pub(crate) use makers::{
@@ -122,7 +122,7 @@ pub(crate) use stays_tapped::{static_untap_lock, untap_lock_apart};
 pub(crate) use suspicion::cant_become_suspected;
 pub(crate) use umbra::umbra_armors;
 pub(crate) use zone::{
-    prohibits_cast_from_zone, prohibits_entry_move, prohibits_land_from_zone,
+    played_from, prohibits_cast_from_zone, prohibits_entry_move, prohibits_land_from_zone,
     prohibits_play_land_from_zone,
 };
 
@@ -396,6 +396,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::PlotFromLibraryTop
+        | Governed::PlayFromHandOf { .. }
         | Governed::PlayOpponentLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }

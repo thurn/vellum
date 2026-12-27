@@ -26,7 +26,7 @@ pub use row::{
 pub(crate) use row::{RowFits, rezoom, zooms};
 mod castable;
 pub use castable::in_hand_fan;
-use castable::{exile_fan, exile_fan_side, graveyard_pile};
+use castable::{borrowed_fan, borrowed_side, graveyard_pile, is_borrowed};
 
 mod sides;
 use sides::{EVERY_SIDE, NO_PILES, hide, seats, side_piles};
@@ -559,6 +559,8 @@ impl<'a> Zones<'a> {
         };
         if zone == ZoneName::Exile {
             found.retain(|o| self.host(o).is_none() && !in_hand_fan(o));
+        } else if zone == ZoneName::Hand {
+            found.retain(|o| !is_borrowed(o));
         }
         self.in_arrival_order(&mut found);
         found
@@ -613,7 +615,7 @@ pub(crate) fn members<'a>(zones: &Zones<'a>, group: Group) -> Vec<&'a ObjectView
             } else if !zones.shared {
                 hand.extend(graveyard_pile(zones, Some(side)).1);
             }
-            hand.extend(exile_fan(zones, side));
+            hand.extend(borrowed_fan(zones, side));
             hand.extend(zones.in_zone(Some(side), ZoneName::Command));
             hand.extend(zones.in_zone(Some(side), ZoneName::Sideboard));
             hand
@@ -662,16 +664,17 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
         castable[side_index(side.unwrap_or(Side::YOU))].extend(fan);
     }
     // The cards that lie under permanents, each put after the permanents of its row, and the
-    // exile cards each hand's fan shows, put at its end after graveyard cards.
+    // cards of exile and of opponents' hands each hand's fan shows, put at its end after
+    // graveyard cards.
     let mut under = Vec::new();
-    let mut castable_exile: [Vec<&'a ObjectView>; MAX_SIDES] = Default::default();
+    let mut borrowed: [Vec<&'a ObjectView>; MAX_SIDES] = Default::default();
     for object in zones.objects() {
         let held = matches!(object.zone, ZoneName::Merged | ZoneName::Exile)
             && zones.host(object).is_some();
         if held {
             under.push(object);
-        } else if object.zone == ZoneName::Exile && in_hand_fan(object) {
-            castable_exile[side_index(exile_fan_side(object))].push(object);
+        } else if is_borrowed(object) {
+            borrowed[side_index(borrowed_side(object))].push(object);
         } else if object.zone == ZoneName::Command {
             command[side_index(side_of(object))].push(object);
         } else if object.zone == ZoneName::Sideboard {
@@ -710,11 +713,11 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
     for group in used.iter().filter(|g| g.in_object_order()) {
         zones.in_arrival_order(&mut all[group.index()]);
     }
-    for (index, (fan, mut exile)) in castable.into_iter().zip(castable_exile).enumerate() {
-        if !(fan.is_empty() && exile.is_empty()) {
+    for (index, (fan, mut borrowed)) in castable.into_iter().zip(borrowed).enumerate() {
+        if !(fan.is_empty() && borrowed.is_empty()) {
             let side = Side::new(u8::try_from(index).expect("at most `MAX_SIDES` sides"));
-            zones.in_arrival_order(&mut exile);
-            all[Group::Hand(side).index()].extend(fan.into_iter().chain(exile));
+            zones.in_arrival_order(&mut borrowed);
+            all[Group::Hand(side).index()].extend(fan.into_iter().chain(borrowed));
         }
     }
     for (index, (mut zone, mut outside)) in command.into_iter().zip(outside).enumerate() {

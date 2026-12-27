@@ -1,7 +1,7 @@
 //! Rule changes that stop activating abilities: "Activated abilities of sources with the chosen
 //! name can't be activated unless they're mana abilities.", the same without that exception,
 //! "Activated abilities of artifacts can't be activated.", "Enchanted player can't activate abilities that aren't mana abilities or
-//! loyalty abilities." and, of one permanent an effect named, "Its activated abilities can't be
+//! loyalty abilities.", "that player can't ... activate abilities" and, of one permanent an effect named, "Its activated abilities can't be
 //! activated for as long as it remains tapped."
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
@@ -10,7 +10,7 @@ use vellum_card::{AbilitySources, Filter, Governed, Objects, Players, Words};
 
 use super::{maker_of, named, player_rules_of};
 use crate::bitboard::Bitboard;
-use crate::card::Types;
+use crate::card::{Ability, Types};
 use crate::filter::{self, Evaluate};
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -60,30 +60,58 @@ fn locked_by_effects<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot
     s.under_effect_rules(of_kind)
 }
 
-/// Whether one of `rules` ([`prohibitions`]) stops every activated ability but mana abilities and
-/// loyalty abilities ([`Governed::ActivateAbilitiesExceptManaAndLoyalty`]), so that each ability
-/// of a source is asked about ([`loyalty_alone`]).
+/// Whether one of `rules` ([`prohibitions`]) stops abilities of every source, all of them
+/// ([`RuleKind::CantActivateAny`]) or all but mana abilities and loyalty abilities
+/// ([`Governed::ActivateAbilitiesExceptManaAndLoyalty`]), so that each ability of a source is asked
+/// about ([`bans_ability`]).
 #[inline]
-pub(crate) fn only_loyalty(t: &GameTable, rules: Rules) -> bool {
-    !(rules.common(t.rules_of(RuleKind::CantActivateExceptLoyalty))).is_empty()
+pub(crate) fn asks_each_ability(t: &GameTable, rules: Rules) -> bool {
+    !rules.common(of_every_source(t)).is_empty()
 }
 
-/// Whether a rule change in force keeps `player` from activating every activated ability but mana
-/// abilities and loyalty abilities (see [CR 606.2]): "An activated ability with a loyalty symbol in
-/// its cost is a loyalty ability." One load and a test in a game with no such card.
+/// The rule changes of the game that stop abilities of every source, wherever it is.
+#[inline]
+fn of_every_source(t: &GameTable) -> Rules {
+    t.rules_of(RuleKind::CantActivateExceptLoyalty)
+        .union(t.rules_of(RuleKind::CantActivateAny))
+}
+
+/// Whether a rule change in force about every source keeps `player` from activating `a`, an
+/// activated ability that is neither a mana ability nor a special action: any such ability, or
+/// any but a loyalty ability (see [CR 606.2]): "An activated ability with a loyalty symbol in its
+/// cost is a loyalty ability." Two loads and a test in a game with no such card.
 ///
 /// [CR 606.2]: https://yawgatog.com/resources/magic-rules/#R6062
 #[inline]
-pub(crate) fn loyalty_alone<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    let of_kind = t.rules_of(RuleKind::CantActivateExceptLoyalty);
+pub(crate) fn bans_ability<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    a: &Ability,
+) -> bool {
+    let of_kind = of_every_source(t);
+    if of_kind.is_empty() {
+        return false;
+    }
+    let in_force = s.rules_for(player).common(of_kind);
+    let every = in_force.common(t.rules_of(RuleKind::CantActivateAny));
+    !every.is_empty() || !in_force.is_empty() && !a.is_loyalty()
+}
+
+/// Whether a rule change in force keeps `player` from activating any activated ability at all, as
+/// "that player can't ... activate abilities" does ([`RuleKind::CantActivateAny`]).
+#[inline]
+fn all_banned<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantActivateAny);
     !of_kind.is_empty() && !s.rules_for(player).common(of_kind).is_empty()
 }
 
 /// Of `objects`, those with an activated ability other than a mana ability that `player` may
 /// activate as far as `rules` ([`prohibitions`]) say: a source with a prohibited name, wherever
 /// it is, and a permanent a filter accepts are left out. Where a rule leaves only loyalty
-/// abilities, a source with none and no special action is left out, and its other abilities are refused one by one
-/// ([`loyalty_alone`]).
+/// abilities, a source with none and no special action is left out, and where one leaves no
+/// ability at all, a source with no special action. Their other abilities are refused one by one
+/// ([`bans_ability`]).
 #[cold]
 #[inline(never)]
 pub(crate) fn unprohibited<L: Layout>(
@@ -97,9 +125,10 @@ pub(crate) fn unprohibited<L: Layout>(
         return objects;
     }
     let mut allowed = objects;
-    if only_loyalty(t, rules) {
+    if asks_each_ability(t, rules) {
+        let all = !(rules.common(t.rules_of(RuleKind::CantActivateAny))).is_empty();
         allowed = allowed.filter(|slot| {
-            (s.abilities(t, slot)).any(|(_, a)| a.is_loyalty() || a.is_special_action())
+            (s.abilities(t, slot)).any(|(_, a)| !all && a.is_loyalty() || a.is_special_action())
         });
     }
     let named = rules.common(
@@ -220,6 +249,9 @@ pub(crate) fn mana_locked<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) 
 #[cold]
 #[inline(never)]
 fn mana_locked_now<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Lock<L> {
+    if all_banned(s, t, player) {
+        return Lock::NONE.excluding(s.in_zone(Zone::Battlefield));
+    }
     let in_force = s
         .rules_for(player)
         .common(t.rules_of(RuleKind::CantActivateMana));
@@ -256,7 +288,8 @@ fn locked_by_name<L: Layout>(
 }
 
 /// Whether `player` can't activate the mana ability of the card in `slot`, in a hand or a
-/// graveyard. A ban on "sources with the chosen name" reaches it there, and one on permanents
+/// graveyard. A ban on every ability or on "sources with the chosen name" reaches it there, and one
+/// on permanents
 /// ([`mana_locked`]) does not (see [CR 109.2]): "If a spell or ability uses a description of an
 /// object that includes a card type or subtype, but doesn't refer to a specific zone or include
 /// the word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of that card type or
@@ -270,7 +303,9 @@ pub(crate) fn card_mana_locked<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> bool {
-    t.can(Capability::ManaLocks) && !locked_by_name(s, t, player, Bitboard::single(slot)).is_empty()
+    t.can(Capability::ManaLocks)
+        && (all_banned(s, t, player)
+            || !locked_by_name(s, t, player, Bitboard::single(slot)).is_empty())
 }
 
 /// The locked card types when every rule in force stops some card types for each player.

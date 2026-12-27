@@ -9,7 +9,7 @@ use kit_space::arrange::{
 };
 use vellum_protocol::protocol::{ObjectView, Side, ZoneName};
 
-use super::place::{Placement, Rest, turn};
+use super::place::{Placement, Rest, in_hand_fan, turn};
 use super::{Camera, Group, HandData, Layout, PileShown, Place, RowWindow, TableShape};
 
 pub(super) fn hand(
@@ -231,12 +231,12 @@ fn fan(
 }
 
 /// How many of the fan's items, in the order `fan_rests` lays them, are cards in the hand
-/// before the cards from other zones. The opponent's fan is laid in mirror order, so there the
-/// cards from other zones come first.
+/// before the cards from other zones and other hands (`in_hand_fan`). The opponent's fan is laid
+/// in mirror order, so there those cards come first.
 fn split(objects: &[&ObjectView], side: Side) -> usize {
     let count = objects.len();
     let split = (objects.iter())
-        .position(|object| object.zone != ZoneName::Hand)
+        .position(|object| object.zone != ZoneName::Hand || in_hand_fan(object))
         .unwrap_or(count);
     if side == Side::YOU {
         split

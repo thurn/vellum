@@ -27,9 +27,21 @@ pub(crate) fn prohibits_cast_from_zone<L: Layout>(
         && cast_from_zone(
             t,
             s.rules_for(player).common(kind),
-            s.object(slot).zone(),
+            played_from(s, player, slot),
             face,
         )
+}
+
+/// The zone the card in `slot` is in, as a rule about "your hand" reads it for `player`: another
+/// player's hand is "anywhere other than your hand", so [`Zone::Outside`] stands for it, which
+/// [`vellum_card::ZoneSet::takes_cast_from`] reads so.
+pub(crate) fn played_from<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot) -> Zone {
+    let object = s.object(slot);
+    if object.zone() == Zone::Hand && object.owner() != Some(player) {
+        Zone::Outside
+    } else {
+        object.zone()
+    }
 }
 
 #[cold]
@@ -58,7 +70,7 @@ pub(crate) fn prohibits_land_from_zone<L: Layout>(
     from: Zone,
     player: Seat,
 ) -> bool {
-    prohibits_play_land_from_zone(s, t, player, from)
+    prohibits_play_land_from_zone(s, t, player, played_from(s, player, slot))
         || prohibits_enter_from_zone(s, t, slot, from, Some(player))
 }
 

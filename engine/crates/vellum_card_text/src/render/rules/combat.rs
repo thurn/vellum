@@ -238,6 +238,7 @@ impl Ctx {
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromLibraryTopWithParts { .. }
             | Governed::PlotFromLibraryTop
+            | Governed::PlayFromHandOf { .. }
             | Governed::PlayOpponentLibraryTop { .. }
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }

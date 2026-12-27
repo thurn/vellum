@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
-use vellum_card::Dealing;
+use vellum_card::{Dealing, ZoneSet};
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger};
 
@@ -395,12 +395,11 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::Cast(kind) = classified else {
                 return Ok(None);
             };
+            let played = |zones| cast_number::played_from(s, zones, from, spell, controller);
             let from_matches = match kind {
                 CastTrigger::Casts => true,
-                CastTrigger::CastsFrom(origin) => origin == from,
-                CastTrigger::CastsFromAmong(zones) => {
-                    cast_number::played_from(s, zones, from, spell, controller)
-                }
+                CastTrigger::CastsFrom(zone) => played(ZoneSet::of(zone)),
+                CastTrigger::CastsFromAmong(zones) => played(zones),
             };
             if !from_matches || !whose(controller) {
                 return Ok(None);

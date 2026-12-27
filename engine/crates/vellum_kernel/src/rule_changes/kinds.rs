@@ -19,6 +19,21 @@ impl RuleKind {
         }
     }
 
+    /// Whether a change of this kind stops activating the abilities of some or of all sources, so
+    /// that listing activations tests one set.
+    pub(super) const fn prohibits_activation(self) -> bool {
+        matches!(
+            self,
+            RuleKind::CantActivateNamed
+                | RuleKind::CantActivateFiltered
+                | RuleKind::CantActivateMana
+                | RuleKind::CantActivateNamedMana
+                | RuleKind::CantActivateExceptLoyalty
+                | RuleKind::CantActivateAny
+                | RuleKind::CantActivateOn
+        )
+    }
+
     /// Whether a change of this kind applies to players, who are found with the layers; a
     /// change of any other kind is asked of the permanent with the ability.
     #[inline]
@@ -34,6 +49,7 @@ impl RuleKind {
                 | RuleKind::CantActivateMana
                 | RuleKind::CantActivateNamedMana
                 | RuleKind::CantActivateExceptLoyalty
+                | RuleKind::CantActivateAny
                 | RuleKind::CantCastNamed
                 | RuleKind::SpellCap
                 | RuleKind::SpellsCantBeCountered
@@ -69,6 +85,7 @@ impl RuleKind {
                 | RuleKind::CastFromLibraryTop
                 | RuleKind::PlotFromLibraryTop
                 | RuleKind::PlayOpponentLibraryTop
+                | RuleKind::PlayFromHandOf
                 | RuleKind::CastFromGraveyard
                 | RuleKind::PayLife
                 | RuleKind::CantPayLifeToCast

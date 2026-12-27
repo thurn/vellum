@@ -12,8 +12,7 @@ use crate::continuous::{rule_change, spell_cost};
 use crate::ids::Seat;
 use crate::keywords::flashback;
 use crate::layout::Layout;
-use crate::state::ZoneKey;
-use crate::state::{Permitted, RuleKind, Rules, State, Zone};
+use crate::state::{Permitted, RuleKind, Rules, State, Zone, ZoneKey};
 use crate::table::{Capabilities, Capability, GameTable};
 
 use super::super::costs::{From, Only, option_sets};
@@ -569,14 +568,14 @@ fn free_under<L: Layout>(
     face: &Face,
     rules: Rules,
 ) -> bool {
-    let object = s.object(slot);
-    let zone = object.zone();
-    let own = zone != Zone::Hand || object.owner() == Some(player);
-    own && rules.iter().any(|id| {
+    let (zone, owner) = (s.object(slot).zone(), s.object(slot).owner());
+    let own = zone != Zone::Hand || owner == Some(player);
+    rules.iter().any(|id| {
         let Governed::AlternativeCost { spells, from, .. } = t.rule(id).what else {
             unreachable!("a rule of kind AlternativeCost");
         };
-        from.is_none_or(|from| from == zone) && rule_change::accepts_free(s, player, spells, face)
+        from.is_none_or(|from| own && from == zone)
+            && rule_change::accepts_free(s, player, spells, face)
     })
 }
 
@@ -722,19 +721,20 @@ fn permits_a_face<L: Layout>(s: &State<L>, t: &GameTable, p: &Permitted<L>) -> b
         })
 }
 
-/// The capabilities of a game whose players may cast cards from a graveyard, from the top of a
-/// library or from among the cards a permanent exiled at priority, which [`cast_sources`] and [`Ways::shared`] test in one AND.
+/// The capabilities of a game whose players may cast cards from a graveyard, the top of a library,
+/// an opponent's hand or among the cards a permanent exiled at priority, which [`cast_sources`] and [`Ways::shared`] test in one AND.
 const ELSEWHERE: Capabilities = Capabilities::any_of([
     Capability::CastsFromGraveyard,
     Capability::GraveyardCasts,
     Capability::LibraryTop,
     Capability::CastsExiled,
+    Capability::PlaysFromTheirHand,
 ]);
 
 /// The cards in `player`'s graveyard that could be cast for their printed escape or
 /// flashback cost, their own static ability, or a permanent's permission, the top card of
-/// their library if a rule change lets them cast it, and the cards a permanent that exiled them
-/// lets the player cast.
+/// their library if a rule change lets them cast it, the cards of an opponent's hand that an effect
+/// lets them cast, and the cards a permanent that exiled them lets the player cast.
 #[cold]
 #[inline(never)]
 fn graveyard_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
@@ -751,6 +751,7 @@ fn graveyard_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
     if !t.rules_of(RuleKind::PlayOpponentLibraryTop).is_empty() {
         cards |= super::their_library::spells(s, t, player);
     }
+    cards |= super::their_hand::spells(s, t, player);
     cards | super::super::exiled::spells_in_exile(s, t, player)
 }
 

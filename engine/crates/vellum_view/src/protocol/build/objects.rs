@@ -44,6 +44,8 @@ pub(super) fn cost_to_cast<L: Layout>(
     }
     let cost = if object.zone() == Zone::Exile {
         vellum_engine::cost_from_exile(obs.shown(), t, obs.viewer(), slot)
+    } else if object.zone() == Zone::Hand && object.owner() != Some(obs.viewer()) {
+        vellum_engine::cost_from_their_hand(obs.shown(), t, obs.viewer(), slot)
     } else if object.owner() == Some(obs.viewer())
         || object.zone() == Zone::Graveyard
             && (!obs.shown().shares_zones()
