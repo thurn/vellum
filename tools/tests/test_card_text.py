@@ -1020,3 +1020,14 @@ def test_a_casting_restriction_and_a_cost_per_life_lost_said_two_ways() -> None:
         "less to cast, where X is the amount of life each opponent lost this turn."
     )
     assert card_words.difference(compared(oracle, rendered)).same
+
+
+def test_cycling_or_dying_said_two_ways_has_the_same_words() -> None:
+    oracle = (
+        "When you cycle ~ and when ~ dies, you may exile target card from a graveyard."
+    )
+    rendered = "When ~ is cycled or dies, you may exile target card from a graveyard."
+    assert card_words.difference(compared(oracle, rendered)).same
+    assert not card_words.difference(
+        compared(oracle, rendered.replace(" or dies", ""))
+    ).same
