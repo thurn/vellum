@@ -91,6 +91,21 @@ const THROWS: &[Scenario] = &[
             THEM.controls(names::ISLAND, 1),
             ME.has(Zone::Graveyard, ORB, 1),
         ]),
+    READY
+        .titled("A complete flip that lands on nothing destroys only the source")
+        .battlefield(P1, &[names::ISLAND])
+        .throws(&[Release {
+            x: 100_000,
+            ..CENTER
+        }])
+        .actions(&[
+            ME.activates(ORB, 0),
+            Resolve,
+            ME.chooses_player(THEM),
+            ME.chooses_number(0),
+            THEM.controls(names::ISLAND, 1),
+            ME.has(Zone::Graveyard, ORB, 1),
+        ]),
     Scenario::new("The source can regenerate after a complete flip")
         .interaction(&[names::PTERON_GHOST])
         .battlefield(P0, &[ORB, names::PLAINS, names::PTERON_GHOST])
