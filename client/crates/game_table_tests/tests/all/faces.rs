@@ -416,6 +416,42 @@ fn an_adventure_dims_only_the_uncast_half_on_the_stack() {
     }
 }
 
+/// Casting an Adventure card as its permanent appends a new stack face during play. While the
+/// host is still preparing that layer, the stack card must keep the already-loaded ordinary face
+/// instead of reverting to a placeholder.
+#[test]
+fn an_adventure_permanent_spell_keeps_its_face_while_stack_layer_loads() {
+    use game_table::faces::{AdventureBox, Faces};
+    use kit_ui::input::FaceSize;
+    use vellum_protocol::protocol::{Side, ZoneName};
+
+    let name = "Brazen Borrower";
+    let mut list = FaceList::from_records(&card_records_among([name], TokenMakers::NONE));
+    let ordinary = list.find(name).unwrap();
+    let mut builder = ViewBuilder::new();
+    builder.card(ZoneName::Stack, Side::OPPONENT, name);
+    let view = builder.build();
+    let words = game_table::words::english();
+    assert!(list.sync_view(&view, &words));
+    let stack_id = list.find_object(&view.objects[0]).unwrap();
+    assert_ne!(stack_id, ordinary);
+
+    let mut faces = Faces::new(list);
+    faces.arrived(ordinary, FaceSize::Board, 1);
+
+    let (face, layer) = faces.listed_board_of(&view.objects[0], name);
+    assert_eq!(layer, Some(1));
+    assert_eq!(face.unwrap().adventure_box(), Some(AdventureBox::Permanent));
+
+    faces.arrived(stack_id, FaceSize::Board, 2);
+    let (face, layer) = faces.listed_board_of(&view.objects[0], name);
+    assert_eq!(layer, Some(2));
+    assert_eq!(
+        face.unwrap().adventure_box(),
+        Some(AdventureBox::PermanentSpell)
+    );
+}
+
 /// The host downloads the scans of these faces first, so a card in the graveyard, or one the
 /// viewer cannot see, is not among them.
 #[test]

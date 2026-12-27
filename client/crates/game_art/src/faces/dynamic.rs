@@ -86,6 +86,13 @@ impl Faces {
                 return token;
             }
         }
+        if shown.zone == ZoneName::Stack {
+            let stack = self.listed_board_at(self.list.find_in(shown.zone, name));
+            if stack.1.is_some() {
+                return stack;
+            }
+            return self.listed_board_at(self.list.find(name));
+        }
         self.listed_board_at(self.list.find_in(shown.zone, name))
     }
 

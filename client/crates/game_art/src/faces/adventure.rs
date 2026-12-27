@@ -103,6 +103,9 @@ impl FaceList {
     /// Arena dims the Adventure box only while the permanent is a spell (`iRr-GeSF0lI` 52:46).
     /// Keep the ordinary face for other copies in hand and for the permanent once it resolves.
     pub(super) fn add_permanent_spell(&mut self, base: FaceId) -> Option<FaceId> {
+        if self.permanent_spells.contains_key(&base) {
+            return None;
+        }
         let face = self.get(base)?;
         if face.adventure_box() != Some(AdventureBox::Permanent) || !face.is_adventure_card() {
             return None;

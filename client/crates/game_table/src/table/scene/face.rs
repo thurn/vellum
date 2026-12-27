@@ -12,7 +12,7 @@ pub(super) struct CardLayers<'a> {
 
 /// The hand and stack can show the full face, and so can a card in the hand fan that lies in
 /// another zone, such as an airbent card, whose cost only the full face has. Look up the card only once when both
-/// sizes use its ordinary face. Changed faces and specific printings have their own
+/// sizes use its ordinary face. Stack spells, changed faces and specific printings have their own
 /// fallback rules while the board layer loads.
 pub(super) fn card_layers<'a>(
     faces: &'a Faces,
@@ -23,6 +23,7 @@ pub(super) fn card_layers<'a>(
     let full_size =
         full_size && (matches!(shown.zone, ZoneName::Hand | ZoneName::Stack) || in_hand_fan(shown));
     if full_size
+        && shown.zone != ZoneName::Stack
         && shown.printing.is_none()
         && shown.token_printing.is_none()
         && shown.cost.is_none()
