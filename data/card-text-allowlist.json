@@ -10375,5 +10375,15 @@
       "long"
     ],
     "extra": []
+  },
+  "Lazav, Dimir Mastermind": {
+    "reason": "wording",
+    "note": "CopyChange::WithSupertypes adds legendary and keeps the other supertypes and types, which is what \"in addition to its other types\" says.",
+    "missing": [
+      "addition",
+      "other",
+      "type"
+    ],
+    "extra": []
   }
 }

@@ -709,14 +709,17 @@ impl Ability {
     /// cost, additional cost, and/or activation cost with an {X}, [-X], or X in it, and the value
     /// of X isn't defined by the text of that spell or ability, the controller of that spell or
     /// ability chooses and announces the value of X as part of casting the spell or activating
-    /// the ability." "Waterbend {X}: ... X can't be 0." says it (Katara, Water Tribe's Hope).
+    /// the ability." "Waterbend {X}: ... X can't be 0." says it (Katara, Water Tribe's Hope). So
+    /// does a cost that removes "one or more" counters from its permanent rather than any number of
+    /// them ([`crate::CostPart::remove_any_number`]), as Simic Manipulator's does.
     ///
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
     #[must_use]
     pub const fn x_not_zero(self) -> Ability {
         assert!(
-            matches!(self.kind, AbilityKind::Activated) && self.cost.mana.x > 0,
-            "only an activated ability with {{X}} in its cost says X can't be 0"
+            matches!(self.kind, AbilityKind::Activated) && self.cost.may_refuse_zero(),
+            "only an activated ability whose cost has {{X}} or removes a number of counters its \
+             controller announces says X can't be 0"
         );
         Ability {
             flags: self.flags | X_NOT_ZERO,

@@ -95,6 +95,19 @@ pub(super) fn cost_facts(cost: &Cost) -> Option<CostFacts> {
     (mana.is_some() || !parts.is_empty()).then_some(CostFacts { mana, parts })
 }
 
+/// The cost of `ability`, whose number of counters to remove is "one or more" where it can't be 0.
+pub(super) fn of_ability(ability: &vellum_card::Ability) -> Option<CostFacts> {
+    let mut facts = cost_facts(ability.cost())?;
+    if ability.least_x() > 0 {
+        for part in &mut facts.parts {
+            if part.counted == counted(Removed::AnyNumber) {
+                part.counted = Some("one or more");
+            }
+        }
+    }
+    Some(facts)
+}
+
 /// The words for a number of counters that the card does not print.
 fn counted(removed: Removed) -> Option<&'static str> {
     match removed {

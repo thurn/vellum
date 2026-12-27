@@ -30,6 +30,11 @@ impl Ctx {
         if zone == Zone::Stack && self.trigger.is_some_and(|trigger| trigger.event.is_cast()) {
             return self.triggered_on();
         }
+        // "Whenever a creature card is put into an opponent's graveyard from anywhere, you may have
+        // Lazav become a copy of that card": it is in no zone of yours.
+        if (self.trigger).is_some_and(|trigger| trigger.whose == Players::EachOpponent) {
+            return self.triggered_on();
+        }
         format!("{} from {}", self.triggered_on(), owners_zone(zone))
     }
 

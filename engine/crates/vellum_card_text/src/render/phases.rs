@@ -132,6 +132,10 @@ impl Ctx {
                 TriggerEvent::CombatDamageBatch
                 | TriggerEvent::Attacks
                 | TriggerEvent::Step(_)
+                | TriggerEvent::GainsLife
+                | TriggerEvent::GainsLifeFromSpell(_)
+                | TriggerEvent::PutIntoGraveyard { .. }
+                | TriggerEvent::PutIntoGraveyardFrom(_)
                 | TriggerEvent::Enters
                 | TriggerEvent::Leaves
                 | TriggerEvent::Casts

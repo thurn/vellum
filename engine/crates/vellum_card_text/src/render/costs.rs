@@ -10,7 +10,7 @@ use blight::blight_chosen;
 pub(super) use blight::blight_reminder;
 pub(super) use counters::paid;
 pub use counters::{counter_payment, own_counters_paid};
-use counters::{removed_words, x_counter_payment};
+use counters::{removed_words, removes_one_or_more, x_counter_payment};
 use exiles::evidence_words;
 pub(super) use exiles::processed;
 
@@ -42,7 +42,8 @@ impl Ctx {
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
         super::words::x_spending_restriction(ability.cost(), text);
-        text.push_str(match (ability.refuses_copies(), ability.least_x() > 0) {
+        let refuses_zero = ability.least_x() > 0 && !removes_one_or_more(ability);
+        text.push_str(match (ability.refuses_copies(), refuses_zero) {
             (true, true) => " This ability can't be copied and X can't be 0.",
             (true, false) => " This ability can't be copied.",
             (false, true) => " X can't be 0.",
@@ -409,7 +410,7 @@ impl Ctx {
             }
             CostPart::This(CostAction::RemoveCounters(kind, removed)) => format!(
                 "remove {} {}counters from {}",
-                removed_words(removed),
+                removed_words(removed, self.ability.map_or(0, |ability| ability.least_x())),
                 kind.map_or_else(String::new, |kind| format!("{} ", kind.name())),
                 self.this
             ),

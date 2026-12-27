@@ -96,14 +96,26 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
     list(&paid, "and")
 }
 
-/// How many counters a cost removes, before their name: "two", "X", "any number of", "all".
-pub(super) fn removed_words(removed: Removed) -> String {
+/// How many counters a cost removes, before their name: "two", "X", "any number of", "all", or "one
+/// or more" where the ability says that the number can't be 0 (`least`).
+pub(super) fn removed_words(removed: Removed, least: u8) -> String {
     match removed {
+        Removed::AnyNumber if least > 0 => "one or more".to_owned(),
         Removed::Exactly(n) => number(n),
         Removed::X => "X".to_owned(),
         Removed::AnyNumber => "any number of".to_owned(),
         Removed::All => "all".to_owned(),
     }
+}
+
+/// Whether the cost of `ability` says itself that its X can't be 0: "Remove one or more +1/+1
+/// counters from this creature".
+pub(super) fn removes_one_or_more(ability: &crate::Ability) -> bool {
+    ability.least_x() > 0
+        && matches!(
+            ability.cost().removes_counted(),
+            Some((_, Removed::AnyNumber))
+        )
 }
 
 impl Ctx {

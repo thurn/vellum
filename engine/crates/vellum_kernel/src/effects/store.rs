@@ -73,10 +73,13 @@ impl<L: Layout> Store<L> for Effects<L> {
         let left = self.sets.leave(slot);
         // Every entry about a slot is about its current object (the store's invariant), so
         // the slot names what ended.
-        // An entry about the slot's object for another ends with either.
+        // An entry about the slot's object for another ends with either. One for a player that
+        // leaves the object out goes on for the rest.
         let mut done = self.end(|e| {
-            e.affected.as_object().is_none_or(|r| r.slot != slot)
-                && !matches!(e.payload, Payload::RuleWith(_, other) if other.slot == slot)
+            e.affected.as_object().is_none_or(|r| {
+                r.slot != slot
+                    && !matches!(e.payload, Payload::RuleWith(_, other) if other.slot == slot)
+            })
         });
         // A set's effect is a layer change, which the object that left no longer has.
         done.any |= left;
@@ -167,6 +170,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                             e.payload,
                             Payload::Rule(_)
                                 | Payload::RuleBy(..)
+                                | Payload::RuleWith(..)
                                 | Payload::Prevent(_)
                                 | Payload::Control(..)
                                 | Payload::ExtraTurn(..)

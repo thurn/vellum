@@ -294,9 +294,8 @@ pub fn match_event<L: Layout>(s: &mut State<L>, t: &GameTable, e: &Event<L>) -> 
         match_also(s, t, e, k, heard)?;
     }
     // A delayed ability waits in the state for its event (see CR 603.7), which with none waiting
-    // costs one length test. None waits for a card put into a graveyard
-    // (`vellum_kernel::listener::listens_to` refuses one).
-    if !s.delayed().is_empty() && k != EventKind::PutIntoGraveyard {
+    // costs one length test. A game with one that waits for a card in a graveyard hears those.
+    if !s.delayed().is_empty() && (k != EventKind::PutIntoGraveyard || heard.hears(k)) {
         match_delayed_event(s, t, &matched)?;
     }
     Ok(())
@@ -366,6 +365,7 @@ fn match_also<L: Layout>(
         && let Some(put_into) = e.as_put_into_graveyard()
     {
         match_kind(s, t, &put_into)?;
+        match_delayed_event(s, t, &put_into)?;
     }
     // A damage event is also the recipient's: "whenever this creature is dealt damage".
     if heard.hears(EventKind::DealtDamage) && k == EventKind::Damage {
@@ -385,9 +385,7 @@ fn match_also<L: Layout>(
     {
         match_kind(s, t, &played)?;
         // "Until end of turn, whenever you play a land or cast a spell this way."
-        if !s.delayed().is_empty() {
-            match_delayed_event(s, t, &played)?;
-        }
+        match_delayed_event(s, t, &played)?;
     }
     // An Aura or Equipment that enters attached becomes attached as it enters.
     if heard.hears(EventKind::BecomesAttached)

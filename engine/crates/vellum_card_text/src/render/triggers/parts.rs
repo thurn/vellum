@@ -763,10 +763,7 @@ impl Ctx {
         let text = self
             .you_and_or_becomes_target(trigger)
             .unwrap_or_else(|| self.event_text(trigger));
-        let casts = matches!(
-            trigger.event,
-            TriggerEvent::Casts | TriggerEvent::CastsFrom(_) | TriggerEvent::CastsOrCopies
-        );
+        let ends_with_turn = super::acting::says_this_turn(trigger.event);
         let attacks = matches!(trigger.event, TriggerEvent::PlayerAttacks(_));
         // A delayed attack trigger that happens once: "when you next attack this turn".
         if attacks && trigger.delayed && trigger.until.is_none() {
@@ -786,7 +783,7 @@ impl Ctx {
             return format!("{text}{duration}");
         }
         // One that lasts the turn: "whenever you cast a noncreature spell this turn".
-        if (casts || attacks) && trigger.until == Some(Duration::EndOfTurn) {
+        if ends_with_turn && trigger.until == Some(Duration::EndOfTurn) {
             return format!("{text} this turn");
         }
         text

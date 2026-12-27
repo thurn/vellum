@@ -459,7 +459,7 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
     AbilityFacts {
         index,
         kind,
-        cost: cost_facts(ability.cost()),
+        cost: costs::of_ability(ability),
         produces: (ability.kind() == AbilityKind::Mana).then(|| mana_facts(ability.produces())),
         conditional: ability.only_if_you_control().is_some(),
         channel: ability.is_channel(),

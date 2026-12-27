@@ -3,8 +3,8 @@
 use vellum_card::definition::card;
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, CostPart, Effect, Face, Filter, ManaColor, ObjectAbility,
-    Objects, Players, Purpose, Supertypes, Types, mana,
+    Ability, Amount, CardDef, Cost, CostPart, CounterKind, Effect, Face, Filter, ManaColor,
+    ObjectAbility, Objects, Players, Purpose, Supertypes, Types, mana,
 };
 
 use super::LAND;
@@ -30,6 +30,28 @@ static OUTLET: CardDef = card(
                 player: you(),
                 amount: Amount::X,
             }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Remove any number of charge counters from this artifact: You gain 1 life." and "Remove one or
+/// more charge counters from this artifact: You gain 1 life."
+static CHARGED: CardDef = card(
+    "Test Charged Relic",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::activated(Cost::part(&CostPart::remove_any_number(
+                CounterKind::Charge,
+            )))
+            .effect(&gain_life(you(), 1)),
+            Ability::activated(Cost::part(&CostPart::remove_any_number(
+                CounterKind::Charge,
+            )))
+            .x_not_zero()
+            .effect(&gain_life(you(), 1)),
         ],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -82,12 +104,14 @@ static CARDS: CardTable = CardTable::new(&[
     &LEGEND,
     &OTHER_LEGEND,
     &DISCOUNTED,
+    &CHARGED,
 ]);
 const DECK: &Decklist = &[
     (4, OUTLET.name),
     (14, LAND.name),
     (14, ISLAND.name),
     (8, BEAR.name),
+    (1, CHARGED.name),
 ];
 
 fn game(ability: u8) -> (Game, Opt) {
@@ -98,6 +122,26 @@ fn game(ability: u8) -> (Game, Opt) {
         ability: ObjectAbility::own(ability),
     };
     (game, activate)
+}
+
+/// See CR 118.3: "A player can't pay a cost without having the necessary resources to pay it
+/// fully." No counter is any number of them, and is not one or more.
+#[test]
+fn removing_one_or_more_counters_needs_a_counter() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    let relic = game.give(game.me, CHARGED.name, Zone::Battlefield);
+    let [any_number, one_or_more] = [0, 1].map(|ability| Opt::Activate {
+        slot: relic,
+        ability: ObjectAbility::own(ability),
+    });
+    assert!(index_of(&game.current(), any_number).is_some());
+    assert!(index_of(&game.current(), one_or_more).is_none());
+
+    let object = game.s.current(game.s.object_ref(relic)).unwrap();
+    let _added = (game.s)
+        .add_counters(object, CounterKind::Charge, 1, false)
+        .unwrap();
+    assert!(index_of(&game.current(), one_or_more).is_some());
 }
 
 #[test]

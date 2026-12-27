@@ -7,7 +7,10 @@ use vellum_card::{
 
 use crate::event::Replaces;
 
-use super::filters::{of_a_permanent, of_a_permanent_or_an_amount, reads_block_rule_source};
+use super::filters::{
+    of_a_permanent, of_a_permanent_beside_a_target, of_a_permanent_or_an_amount,
+    reads_block_rule_source,
+};
 use super::{RuleChanges, RuleKind, Unchecked};
 
 /// Numbers the rule changes the abilities of a card's faces name, or of the abilities they
@@ -78,11 +81,13 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
 /// Whether a resolved effect can start `rule`, about the permanents a filter accepts
 /// ([`Governed::started_group`]), and its filter can be read while the effect lasts: one with no
 /// value of the object that started it. Creatures that can't block may be compared with an amount,
-/// which the effect counts as it begins and keeps ([`crate::effects::Continuous::RuleBy`]).
+/// which the effect counts as it begins and keeps ([`crate::effects::Continuous::RuleBy`]), or
+/// leave out a target ([`Governed::spared_target`]).
 fn starts_a_group(rule: &RuleChange) -> bool {
     rule.what.started_group().is_some_and(|filter| {
         of_a_permanent(filter)
-            || matches!(rule.what, Governed::Block(_)) && of_a_permanent_or_an_amount(filter)
+            || matches!(rule.what, Governed::Block(_))
+                && (of_a_permanent_or_an_amount(filter) || of_a_permanent_beside_a_target(filter))
     })
 }
 
@@ -203,10 +208,12 @@ fn number_for(
                 vellum_card::Players::Target(_)
                     | vellum_card::Players::ThatPlayer
                     | vellum_card::Players::OwnerOf(Objects::Target(_))
+                    | vellum_card::Players::ControllerOf(Objects::Target(_))
             ) =>
         {
             Err(Unchecked::Players)
         }
+        (true, _) if rule.what.spared_target().is_some() => Err(Unchecked::Filter),
         // Only a permanent is attached to a player or attacks one, so no emblem and no spell on the
         // stack says what "enchanted player" or "defending player" does.
         (true, _)

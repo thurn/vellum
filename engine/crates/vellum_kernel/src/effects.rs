@@ -164,6 +164,9 @@ pub enum Continuous<L: Layout = Small> {
     /// attacker. Both are named as they are when the effect begins, so the rule asks nothing
     /// once the second has left (see CR 400.7).
     RuleWith(ObjectRef<L>, RuleId, ObjectRef<L>),
+    /// [`Continuous::Rule`] for a player that leaves out one object, "other creatures that
+    /// player controls". It goes on once the object has left ([`State::started_group_rules`]).
+    PlayerRuleWith(Seat, RuleId, ObjectRef<L>),
     /// Changes a rule of the game during one phase of this turn, for the player whose spell or
     /// ability added the phase, as "Only land creatures can attack during that combat phase."
     /// does ([`State::phase_rules`]). The number is of the phase's first step in the turn's
@@ -332,9 +335,8 @@ pub enum Payload<L: Layout = Small> {
     /// Adds to or modifies mana when a matching permanent is tapped for mana
     /// (see [CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b)).
     Mana(ManaEffect),
-    /// Changes a rule of the game for the affected object about another object
-    /// ([`Continuous::RuleWith`]): the rule's number and that object as it was when the
-    /// effect began.
+    /// Changes a rule of the game for the affected object or player about another object
+    /// ([`Continuous::RuleWith`]): the rule's number and that object as the effect began.
     RuleWith(RuleId, ObjectRef<L>),
     /// Changes a rule of the game during the phase whose first step has this number
     /// ([`Continuous::InPhase`]).
@@ -571,9 +573,10 @@ impl<L: Layout> ContinuousEffect<L> {
     #[inline]
     fn stated_player_rule(&self) -> Option<(Seat, RuleId)> {
         match (self.affected, self.payload) {
-            (Affects::Player(player), Payload::Rule(rule) | Payload::RuleBy(rule, _)) => {
-                Some((player, rule))
-            }
+            (
+                Affects::Player(player),
+                Payload::Rule(rule) | Payload::RuleBy(rule, _) | Payload::RuleWith(rule, _),
+            ) => Some((player, rule)),
             _ => None,
         }
     }
@@ -683,6 +686,7 @@ impl<L: Layout> State<L> {
             match effect {
                 Continuous::Rule(Subject::Player(player), rule)
                 | Continuous::RuleBy(Subject::Player(player), rule, _)
+                | Continuous::PlayerRuleWith(player, rule, _)
                     if !duration.awaits_turn() =>
                 {
                     let rules = &mut self.effects.rules[player.index()];
@@ -693,6 +697,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Rule(..)
                 | Continuous::RuleBy(..)
                 | Continuous::RuleWith(..)
+                | Continuous::PlayerRuleWith(..)
                 | Continuous::Layer(..)
                 | Continuous::Regeneration(_)
                 | Continuous::Cost(..)

@@ -67,6 +67,34 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// [`State::started_rules_each`], each with the object the effect leaves out of what the rule
+    /// is about, if it does ([`Continuous::PlayerRuleWith`]), as it was when the effect began. A
+    /// permanent that has left and returned is a new object, which is not left out (see [CR 400.7]):
+    /// "An object that moves from one zone to another becomes a new object with no memory of, or
+    /// relation to, its previous existence."
+    ///
+    /// [`Continuous::PlayerRuleWith`]: super::Continuous::PlayerRuleWith
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    #[cold]
+    #[inline(never)]
+    pub fn started_group_rules(
+        &self,
+        player: Seat,
+        among: Rules,
+    ) -> impl Iterator<Item = (RuleId, u32, Option<ObjectRef<L>>)> + '_ {
+        (self.effects.of(Kinds::RULE).iter()).filter_map(move |e| {
+            let (whose, rule) = e.player_rule()?;
+            let (by, spared) = if let Payload::RuleBy(_, by) = e.payload {
+                (by, None)
+            } else if let Payload::RuleWith(_, spared) = e.payload {
+                (0, Some(spared))
+            } else {
+                (0, None)
+            };
+            (whose == player && among.contains(rule)).then_some((rule, by, spared))
+        })
+    }
+
     /// The card that started each resolved effect that makes one of `among` for `player` now and
     /// keeps a number ([`Continuous::RuleBy`]), with that number: the colors, as a set of
     /// [`vellum_card::Colors`], of each "you gain protection from the color of your choice".

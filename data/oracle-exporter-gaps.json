@@ -9794,5 +9794,11 @@
     "card": "Revealing Wind",
     "scenario": "Revealing Wind looks at a manifested blocker and neither creature dies",
     "gap": "Forge's script repeats a mandatory choice of one face-down combatant while a card was chosen, so it never ends while such a creature stays in combat. The exporter's playback hangs."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Simic Manipulator",
+    "scenario": "generated 3: activate ability 1 in response to Wetland Sambar on the battlefield after a 5/5 creature entered",
+    "gap": "XMage doesn't ask how many counters to remove when the creature has only one and the cost removes one or more, so the script's answer of 1 is left unused."
   }
 ]

@@ -348,6 +348,24 @@ impl Ctx {
         ])
     }
 
+    /// "Other creatures that player controls", of a ban on the creatures of a target's controller
+    /// that leaves the target out ([`Governed::spared_target`]).
+    fn others_that_player_controls(&mut self, rule: &RuleChange) -> Option<String> {
+        rule.what.spared_target()?;
+        let group = rule.what.started_group()?;
+        let (Filter::All(parts), Players::ControllerOf(Objects::Target(_))) = (group, rule.players)
+        else {
+            return None;
+        };
+        let mut said = (parts.iter())
+            .filter(|part| !part.spares_a_target() && **part != Filter::Whose(&Players::You));
+        let (what, None) = (said.next()?, said.next()) else {
+            return None;
+        };
+        let others = self.noun(*what, Kind::Permanent).plural(Kind::Permanent);
+        Some(format!("other {others} that player controls"))
+    }
+
     /// "It can't be blocked this turn." and "Target creature can't block this turn."
     pub(in crate::render) fn block_ban_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
         if let Governed::BeBlocked(attackers) = rule.what {
@@ -355,6 +373,9 @@ impl Ctx {
             return Some(format!("{attackers} can't be blocked this turn"));
         }
         if let (Governed::Block(blockers), When::Never) = (rule.what, rule.when) {
+            if let Some(others) = self.others_that_player_controls(rule) {
+                return Some(format!("{others} can't block this turn"));
+            }
             // "Each creature with toughness greater than its power" compares each with itself.
             if let Some(group) = rule.what.group() {
                 let creature = self.noun(group.filter, Kind::Permanent);

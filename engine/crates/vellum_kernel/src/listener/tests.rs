@@ -98,6 +98,22 @@ fn a_delayed_trigger_with_a_duration_waits_for_its_event_in_the_state() {
         Ok(None)
     );
     assert_eq!(listens_to(&dies.next(), B), Err(Unmatched::Delayed));
+    // "Whenever you gain life this turn" waits for each life gain event.
+    let until = vellum_card::Duration::EndOfTurn;
+    assert_eq!(
+        listens_to(&Trigger::YOU_GAIN_LIFE.until(until), B),
+        Ok(None)
+    );
+    // So does "whenever a card is put into an opponent's graveyard from anywhere this turn" for
+    // each card. "One or more cards" are matched together, which the store does not do.
+    let buried = Trigger::put_into_graveyard_from(ZoneSet::ALL, Subject::A(Filter::Any))
+        .whose(Players::EachOpponent);
+    assert_eq!(listens_to(&buried.until(until), B), Ok(None));
+    assert_eq!(listens_to(&buried.next(), B), Err(Unmatched::Delayed));
+    assert_eq!(
+        listens_to(&buried.batched().until(until), B),
+        Err(Unmatched::Delayed)
+    );
     // A permanent's ability is matched on its own attacks only.
     assert_eq!(listens_to(&attacks, B), Err(Unmatched::Subject));
     // "At the beginning of each combat this turn" waits on after each step that fires it. The

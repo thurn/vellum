@@ -35,6 +35,16 @@ impl Ctx {
                 return;
             }
             StatValue::Number(n) => number_phrase(cmp, &n.to_string()),
+            // "With power less than or equal to the number of +1/+1 counters removed this way", of a
+            // cost that names no X.
+            StatValue::X
+                if let Some((kind, crate::Removed::AnyNumber)) = self.counters_removed() =>
+            {
+                amount_phrase(
+                    cmp,
+                    &format!("the number of {} counters removed this way", kind.name()),
+                )
+            }
             StatValue::X => {
                 let x = self.x.map_or_else(|| "X".to_owned(), |x| x.to_string());
                 number_phrase(cmp, &x)

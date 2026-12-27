@@ -40,6 +40,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::SkipNextStep(player, _)
             | Continuous::KeepTapped(player, _)
             | Continuous::DamageToPlayer(player, ..)
+            | Continuous::PlayerRuleWith(player, ..)
             | Continuous::DamageSource(player, _) => Affects::Player(player),
             Continuous::Mana(_) | Continuous::DamageBy(..) => Affects::Game,
         }
@@ -64,7 +65,9 @@ impl<L: Layout> Continuous<L> {
             } => Payload::Control(controller, Controlling::Waiting(span)),
             Continuous::ExtraTurn(_, trigger, rule) => Payload::ExtraTurn(trigger, rule),
             Continuous::Mana(effect) => Payload::Mana(effect),
-            Continuous::RuleWith(_, rule, other) => Payload::RuleWith(rule, other),
+            Continuous::RuleWith(_, rule, other) | Continuous::PlayerRuleWith(_, rule, other) => {
+                Payload::RuleWith(rule, other)
+            }
             Continuous::InPhase(_, rule, step) => Payload::InPhase(rule, step),
             Continuous::Damage(_, effect) | Continuous::DamageTo(_, effect) => {
                 Payload::Damage(effect)

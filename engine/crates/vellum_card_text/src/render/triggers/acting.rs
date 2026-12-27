@@ -9,6 +9,23 @@ use crate::effect::Players;
 use crate::filter::Filter;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
+/// Whether a trigger on `event` that lasts the turn says so after the event: "whenever you cast a
+/// noncreature spell this turn", "whenever you gain life this turn", "whenever a card is put into an
+/// opponent's graveyard from anywhere this turn".
+pub(super) const fn says_this_turn(event: TriggerEvent) -> bool {
+    matches!(
+        event,
+        TriggerEvent::Casts
+            | TriggerEvent::CastsFrom(_)
+            | TriggerEvent::CastsOrCopies
+            | TriggerEvent::PlayerAttacks(_)
+            | TriggerEvent::GainsLife
+            | TriggerEvent::GainsLifeFromSpell(_)
+            | TriggerEvent::PutIntoGraveyard { .. }
+            | TriggerEvent::PutIntoGraveyardFrom(_)
+    )
+}
+
 impl Ctx {
     /// "Becomes blocked by one or more colorless creatures"
     /// ([`Trigger::becomes_blocked_by_one_or_more`]).

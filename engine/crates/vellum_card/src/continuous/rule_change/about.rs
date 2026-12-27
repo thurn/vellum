@@ -91,6 +91,28 @@ impl Governed {
         }
     }
 
+    /// The target that a ban on blocking leaves out, "other creatures that player controls can't
+    /// block this turn": the group's filter says `Filter::Not(&Filter::OneOf(&target()))`
+    /// ([`Filter::spares_a_target`]) among what else it says. A resolving effect alone names a
+    /// target, and it keeps which object that was as it began. Mark for Death.
+    pub const fn spared_target(&self) -> Option<Objects> {
+        let Governed::Block(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(filters),
+        }) = self
+        else {
+            return None;
+        };
+        let mut i = 0;
+        while i < filters.len() {
+            if let Filter::Not(Filter::OneOf(target @ Objects::Target(_))) = &filters[i] {
+                return Some(**target);
+            }
+            i += 1;
+        }
+        None
+    }
+
     /// Whether it is about the attack, or the being blocked, of the creature with the static
     /// ability, so that the ability's condition may ask about the player that creature attacks
     /// ([`crate::Players::DefendingPlayer`], [CR 508.5]).
