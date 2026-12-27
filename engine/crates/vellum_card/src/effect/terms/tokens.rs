@@ -1,10 +1,10 @@
 //! What the instructions that create tokens with a size or counters read.
 
-#[cfg(doc)]
-use crate::effect::{Arrival, Effect};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::effect::{Amount, Players};
+#[cfg(doc)]
+use crate::effect::{Arrival, Effect};
 
 /// What [`Effect::CreateSizedTokens`] creates: "[player] creates [count] X/X [token] tokens,
 /// where X is [size]". `size` is read once, as the instruction begins (see CR 608.2h), and

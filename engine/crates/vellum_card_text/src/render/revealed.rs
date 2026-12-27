@@ -135,10 +135,7 @@ impl Ctx {
     /// "Reveal cards from the top of your library until you reveal an artifact card. ... Madcap
     /// Experiment deals damage to you equal to the number of cards revealed this way": the
     /// damage after a reveal-until that moves the cards counts every card revealed.
-    pub(super) fn revealed_until_then_damage(
-        &mut self,
-        effects: &[Effect],
-    ) -> Option<Vec<String>> {
+    pub(super) fn revealed_until_then_damage(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             reveal @ Effect::RevealUntil {
                 player: Players::You,

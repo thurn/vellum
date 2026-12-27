@@ -32,7 +32,13 @@ pub const DEPALA_SCENARIOS: &[Scenario] = &[
         .battlefield(P0, FOUR_MOUNTAINS)
         .library(
             P0,
-            &[DWARF, names::ISLAND, COPTER, names::GEARSHIFT_ACE, names::PLAINS],
+            &[
+                DWARF,
+                names::ISLAND,
+                COPTER,
+                names::GEARSHIFT_ACE,
+                names::PLAINS,
+            ],
         )
         .actions(&[
             ME.attacks_with(DEPALA),
