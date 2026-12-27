@@ -9,8 +9,7 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::InvincibleHymn
-    .abilities(&[Ability::spell().effect(&set_life(
-        you(),
-        Amount::Count(&library_of(&Players::You)),
-    ))])
+    .abilities(&[
+        Ability::spell().effect(&set_life(you(), Amount::Count(&library_of(&Players::You))))
+    ])
     .card();

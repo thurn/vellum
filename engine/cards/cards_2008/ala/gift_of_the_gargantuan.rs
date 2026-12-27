@@ -43,23 +43,25 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] =
-        &[Scenario::new("With no land among the four, only the creature card is offered")
-            .battlefield(P0, &[Card::Forest; 3])
-            .hand(P0, &[Card::GiftOfTheGargantuan])
-            .library(
-                P0,
-                &[
-                    Prop::GreenCreature,
-                    Prop::Instant,
-                    Prop::Instant,
-                    Prop::Instant,
-                ],
-            )
-            .actions(&[
-                ME.casts(Card::GiftOfTheGargantuan),
-                Resolve,
-                ME.yes(),
-                ME.has(Zone::Hand, Prop::GreenCreature, 1),
-                ME.has_cards(Zone::Library, 3),
-            ])];
+        &[
+            Scenario::new("With no land among the four, only the creature card is offered")
+                .battlefield(P0, &[Card::Forest; 3])
+                .hand(P0, &[Card::GiftOfTheGargantuan])
+                .library(
+                    P0,
+                    &[
+                        Prop::GreenCreature,
+                        Prop::Instant,
+                        Prop::Instant,
+                        Prop::Instant,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(Card::GiftOfTheGargantuan),
+                    Resolve,
+                    ME.yes(),
+                    ME.has(Zone::Hand, Prop::GreenCreature, 1),
+                    ME.has_cards(Zone::Library, 3),
+                ]),
+        ];
 }
