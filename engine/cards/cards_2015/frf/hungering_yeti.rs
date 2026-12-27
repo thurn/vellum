@@ -11,10 +11,7 @@ use crate::prelude::*;
 
 /// "As long as you control a green or blue permanent".
 static GREEN_OR_BLUE_PERMANENT: Condition = exists(&permanents(Filter::All(&[
-    Filter::AnyOf(&[
-        Filter::Colors(Colors::GREEN),
-        Filter::Colors(Colors::BLUE),
-    ]),
+    Filter::AnyOf(&[Filter::Colors(Colors::GREEN), Filter::Colors(Colors::BLUE)]),
     Filter::Whose(&Players::You),
 ])));
 
