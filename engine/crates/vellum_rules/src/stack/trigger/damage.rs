@@ -578,16 +578,15 @@ pub(crate) fn match_dealt_total<L: Layout>(
     if amount.is_zero() {
         return Ok(());
     }
-    super::match_kind(
-        s,
-        t,
-        &MatchedEvent::DealtTotal {
-            source,
-            amount,
-            combat,
-            permanents,
-        },
-    )
+    let dealt = MatchedEvent::DealtTotal {
+        source,
+        amount,
+        combat,
+        permanents,
+    };
+    super::match_kind(s, t, &dealt)?;
+    // "Until your next turn, whenever either of those creatures deals combat damage".
+    offer_delayed(s, t, &dealt, &|_| true)
 }
 
 /// Whether the damage of `total` counts for `event`, a trigger on what its source deals in all: when

@@ -100,7 +100,7 @@ pub(super) fn match_delayed<L: Layout>(
             i += 1;
             continue;
         }
-        let Some(watched) = watching(trigger, &d, e) else {
+        let Some(watched) = watching(s, trigger, &d, e) else {
             i += 1;
             continue;
         };
@@ -280,7 +280,9 @@ const fn watches_damage<L: Layout>(trigger: &Trigger, e: &MatchedEvent<L>) -> bo
     matches!(trigger.subject, Subject::Carried(_))
         && matches!(
             e,
-            MatchedEvent::Damage { .. } | MatchedEvent::DealtDamage { .. }
+            MatchedEvent::Damage { .. }
+                | MatchedEvent::DealtTotal { .. }
+                | MatchedEvent::DealtDamage { .. }
         )
 }
 
@@ -292,7 +294,11 @@ const fn watches_damage<L: Layout>(trigger: &Trigger, e: &MatchedEvent<L>) -> bo
 /// the trigger accepts any player. An ability about damage dealt to the permanent that made it is
 /// matched the same way with that permanent, since a permanent that left and returned is a new
 /// object (see CR 400.7).
+///
+/// An ability may carry several objects, and each is watched. For "whenever either of those creatures
+/// deals combat damage", all that one of them deals at one time is one event ([`MatchedEvent::DealtTotal`]). Each that deals damage triggers it.
 fn watching<L: Layout>(
+    s: &State<L>,
     trigger: &Trigger,
     waiting: &DelayedTrigger<L>,
     e: &MatchedEvent<L>,
@@ -323,11 +329,19 @@ fn watching<L: Layout>(
     if !matches!(trigger.subject, Subject::Carried(_)) {
         return Some(*trigger);
     }
+    let is_among = |object: ObjectRef<L>| {
+        carried.object == Some(object)
+            || carried.carries_group()
+                && s.is_current(object)
+                && s.carried_group(carried).contains(object.slot)
+    };
     let watched = if let MatchedEvent::Damage { source, .. } = *e {
-        carried.object == Some(source)
+        is_among(source)
+    } else if let MatchedEvent::DealtTotal { source, .. } = *e {
+        is_among(source)
     } else if let MatchedEvent::DealtDamage { to, .. } = *e {
         // See CR 603.7c. A new object in the same slot isn't the one the ability watches.
-        matches!(to, Recipient::Permanent(object) if carried.object == Some(object))
+        matches!(to, Recipient::Permanent(object) if is_among(object))
     } else if let MatchedEvent::Played { .. } = *e {
         // [`of_another`] has compared the card with those the ability carries.
         true

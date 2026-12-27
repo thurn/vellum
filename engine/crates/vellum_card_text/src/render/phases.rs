@@ -57,6 +57,20 @@ impl Ctx {
         let mut clauses = self.delayed(delayed);
         self.carried_tokens_plural = saved;
         if let Some(target) = target {
+            // "Choose up to two target creatures. Until your next turn, whenever either of those
+            // creatures deals combat damage, ...".
+            if let Some(first) = clauses.first_mut() {
+                if target.contains("two target creatures") {
+                    *first = first.replacen("that creature", "either of those creatures", 1);
+                }
+                if delayed
+                    .trigger()
+                    .is_some_and(|t| t.until == Some(Duration::UntilYourNextTurn))
+                {
+                    let said = super::words::uncapitalized(first);
+                    *first = format!("until your next turn, {said}");
+                }
+            }
             clauses.insert(0, format!("choose {target}"));
         }
         clauses

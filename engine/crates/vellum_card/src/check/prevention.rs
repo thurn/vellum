@@ -54,13 +54,25 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
     }
 }
 
+/// Whether `filter` asks only for a subtype or a color, or for the lack of it ("non-Human"), so
+/// that it accepts the same sources whoever reads it.
+const fn names_only_a_type(filter: &Filter) -> bool {
+    matches!(
+        filter,
+        Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Not(Filter::SubtypeWord(_) | Filter::ColorWords(_))
+    )
+}
+
 /// A `then` names a reflexive ability of `face` and belongs to a shield on you that the next
 /// damage uses up ([`Malformed::PreventionRider`]): the waiting ability is found by its card
 /// and its controller, the player with the shield. Or it names a [`Replacement::IF_PREVENTED`]
 /// and belongs to a shield on a target creature, about the combat damage it deals to players, or to
 /// one of an amount on the first target of a spell that deals as much to its second, or on you and
 /// your permanents, of a spell that deals as much to its one target. A [`Prevention::AllFromSources`]
-/// or [`Prevention::AllFromAnySource`] is about damage to you and the permanents of a filter. The body of an [`Effect::ForEachColor`] is
+/// or [`Prevention::AllFromAnySource`] is about damage to you and the permanents of a filter, or a
+/// [`Prevention::AllFromAnySource`] about damage to everything. The body of an [`Effect::ForEachColor`] is
 /// a choice and the counters put on what was chosen ([`Malformed::ForEachColor`]).
 #[allow(
     clippy::wildcard_enum_match_arm,
@@ -167,10 +179,11 @@ const fn all_from(effect: &Effect) -> Checked {
 }
 
 /// [`Prevention::AllFromSources`] and [`Prevention::AllFromAnySource`] shield you and the
-/// permanents of a filter, with a `from` filter that needs no resolution.
+/// permanents of a filter, or everything, with a `from` filter that needs no resolution.
 const fn all_from_sources(effect: &Effect) -> Checked {
     let Effect::PreventDamage {
         to,
+        prevention,
         from,
         side,
         then,
@@ -194,8 +207,16 @@ const fn all_from_sources(effect: &Effect) -> Checked {
                 }
             )
     );
+    // "Prevent all damage that would be dealt this turn by non-Human sources": a shield on each
+    // player and one on each for the permanents they control, so that none ends as another player
+    // leaves the game. The filter must not say "you", which each player's shield would read as that
+    // player.
+    let everyone = matches!(prevention, Prevention::AllFromAnySource)
+        && to.are_everything()
+        && matches!(to, Recipients::Both(_, Objects::InZoneOf { .. }))
+        && matches!(from, Some(from) if names_only_a_type(from));
     match from {
-        Some(from) if yours && matches!(side, PreventSide::To) && then.is_none() => {
+        Some(from) if (yours || everyone) && matches!(side, PreventSide::To) && then.is_none() => {
             if from.needs_a_resolution() {
                 Err(Malformed::ShieldFilter)
             } else {
@@ -203,7 +224,7 @@ const fn all_from_sources(effect: &Effect) -> Checked {
             }
         }
         _ => Err(Malformed::NotYet(
-            "`Prevention::AllFromSources` or `Prevention::AllFromAnySource` without a `from`, or for anything but damage to you and the permanents of a filter",
+            "`Prevention::AllFromSources` or `Prevention::AllFromAnySource` without a `from`, or for anything but damage to you and the permanents of a filter, or to everything from sources of given characteristics",
         )),
     }
 }

@@ -9,7 +9,6 @@ use super::modifications::one_keyword_each;
 use super::trigger::counts_damage;
 use super::{Checked, Malformed, Scope, both};
 use crate::ability::AbilityKind;
-use crate::continuous::Duration;
 use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Recipients};
 use crate::ids::Zone;
 use crate::prompt::Shape;
@@ -422,7 +421,7 @@ impl Scope<'_> {
                                             crate::TriggerEvent::PlayerAttacks(_)
                                         ))
                                         && object.is_some()
-                                        && matches!(trigger.until, Some(Duration::EndOfTurn))))
+                                        && super::trigger::carries_until(trigger)))
                                 && !matches!(trigger.event, crate::TriggerEvent::Reflexive)
                         }
                         None => false,

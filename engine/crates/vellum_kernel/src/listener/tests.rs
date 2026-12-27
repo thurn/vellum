@@ -286,6 +286,19 @@ fn a_delayed_ability_may_wait_for_a_creature_to_be_dealt_damage() {
     assert_eq!(listens_to(&once_for_all, B), Err(Unmatched::Delayed));
 }
 
+/// "Until your next turn, whenever either of those creatures deals combat damage" waits for what each
+/// source dealt in all. It must carry the creatures it watches and last for a stated time.
+#[test]
+fn a_delayed_ability_may_wait_for_all_the_damage_a_carried_creature_deals() {
+    let combat = vellum_card::Dealing::Combat;
+    let until = vellum_card::Duration::UntilYourNextTurn;
+    let carried = Trigger::deals_in_all(Subject::Carried(Filter::Any), combat);
+    assert_eq!(listens_to(&carried.until(until), B), Ok(None));
+    assert!(listens_to(&carried.next(), B).is_err());
+    let any = Trigger::deals_in_all(Subject::A(Filter::Any), combat);
+    assert_eq!(listens_to(&any.until(until), B), Err(Unmatched::Delayed));
+}
+
 /// "Whenever a creature attacks you" is about the player attacked. A delayed ability can't ask.
 #[test]
 fn an_attack_may_name_the_player_attacked() {

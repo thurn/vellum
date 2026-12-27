@@ -50,7 +50,8 @@ def test_a_payment_keyword_for_spells() -> None:
 
 
 def test_a_card_that_casts_itself() -> None:
-    assert static("misthollow griffin") == "Ability::cast_self_from(Zone::Exile)"
+    with pytest.raises(Unsupported, match="FromExile"):
+        static("misthollow griffin")
     assert static("gravecrawler").startswith(
         "Ability::cast_self_from(Zone::Graveyard).only_if(&Condition::Compare("
     )
