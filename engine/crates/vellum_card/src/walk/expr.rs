@@ -141,6 +141,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
             | Filter::CouldBeTargetedBy(objects)
+            | Filter::EnchantableByAll(objects)
             | Filter::CouldEnchant(objects)
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)

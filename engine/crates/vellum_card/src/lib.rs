@@ -159,8 +159,8 @@ pub mod prelude {
         toughness_at_most,
     };
     pub use crate::filter::{
-        could_enchant, nth_cast_by_its_caster, nth_cast_this_turn, two_colors, with_any_counter,
-        with_counter, with_counters_at_least, with_level_up,
+        could_enchant, enchantable_by_all, nth_cast_by_its_caster, nth_cast_this_turn, two_colors,
+        with_any_counter, with_counter, with_counters_at_least, with_level_up,
     };
     pub use crate::mana::Rider;
     pub use crate::phrases::{

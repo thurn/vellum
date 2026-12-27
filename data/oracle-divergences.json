@@ -13036,5 +13036,64 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glamer Spinners",
+    "scenario": [
+      "Glamer Spinners moves no Aura if no permanent can take them all"
+    ],
+    "reason": [
+      "XMage asks for any other permanent of that controller, also one that ",
+      "some of the Auras can't enchant, and then moves only those that can. ",
+      "The card's ruling says that the permanent must be able to be enchanted ",
+      "by all of them, and that the Auras don't move if there is none."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/g/GlamerSpinners.java#GlamerSpinnersEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 608.2d (https://yawgatog.com/resources/magic-rules/#R6082d): \"If ",
+      "an effect of a spell or ability offers any choices other than choices ",
+      "already made as part of casting the spell, activating the ability, or ",
+      "otherwise putting the spell or ability on the stack, the player ",
+      "announces these while applying the effect. The player can't choose an ",
+      "option that's illegal or impossible, with the exception that having a ",
+      "library with no cards in it doesn't make drawing a card an impossible ",
+      "action (see rule 121.3). If an effect divides or distributes ",
+      "something, such as damage or counters, as a player chooses among any ",
+      "number of untargeted players and/or objects, the player chooses the ",
+      "amount and division such that each chosen player or object receives at ",
+      "least one of whatever is being divided. (Note that if an effect ",
+      "divides or distributes something, such as damage or counters, as a ",
+      "player chooses among some number of target objects and/or players, the ",
+      "amount and division were determined as the spell or ability was put ",
+      "onto the stack rather than at this time; see rule 601.2d.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Lurebound Scarecrow",
+    "scenario": [
+      "a copy of Lurebound Scarecrow with no chosen color is not sacrificed"
+    ],
+    "reason": [
+      "Forge counts no permanents of the chosen color for a copy that never ",
+      "chose one, so the ability of each copy triggers and sacrifices it. The ",
+      "card's ruling says that it never triggers."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/CardTraitBase.java#CardTraitBase",
+      ".meetsCommonRequirements"
+    ],
+    "cr": [
+      "CR 607.5a (https://yawgatog.com/resources/magic-rules/#R6075a): \"If ",
+      "an object gains an ability that refers to a choice, but either (a) ",
+      "doesn't copy that ability's linked ability or (b) does copy the linked ",
+      "ability but no choice is made for it, then the choice is considered to ",
+      "be 'undefined.' If an ability refers to an undefined choice, that part ",
+      "of the ability won't do anything.\""
+    ]
   }
 ]

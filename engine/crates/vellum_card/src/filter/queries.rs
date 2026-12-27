@@ -134,6 +134,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
@@ -279,6 +280,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
@@ -403,6 +405,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
@@ -493,6 +496,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::OneOf(_)
             | Filter::AttachedTo(_)
@@ -729,6 +733,7 @@ impl Filter {
             // Its reader passes the source of the resolving ability, or of the one that targets.
             // No reader outside a resolution asks what is attached to a player.
             Filter::CrewedOrSaddledThisThisTurn
+            | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::AttachedToPlayer(_) => true,
             // A chosen name is offered and compared only by a resolution; every other chosen

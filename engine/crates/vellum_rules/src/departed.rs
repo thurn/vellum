@@ -105,6 +105,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)

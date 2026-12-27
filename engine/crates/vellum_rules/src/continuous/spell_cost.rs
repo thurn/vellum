@@ -443,6 +443,7 @@ fn last_drop_in_filter(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
@@ -765,7 +766,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
 #[inline(never)]
 #[allow(
     clippy::disallowed_methods,
-    reason = "an emblem has one face, which never changes"
+    reason = "an emblem's one face never changes"
 )]
 fn add_emblem_rules<L: Layout>(
     s: &State<L>,
@@ -822,7 +823,7 @@ fn add_emblem_rules<L: Layout>(
 #[inline(never)]
 #[allow(
     clippy::disallowed_methods,
-    reason = "an emblem has one face, which never changes"
+    reason = "an emblem's one face never changes"
 )]
 fn add_emblem_changes<L: Layout>(
     s: &State<L>,

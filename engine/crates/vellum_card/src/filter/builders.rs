@@ -69,6 +69,15 @@ pub const fn could_enchant(hosts: &'static crate::Objects) -> Filter {
     Filter::CouldEnchant(hosts)
 }
 
+/// [`Filter::EnchantableByAll`]: a permanent that each of `auras` could enchant, as an effect that
+/// moves several Auras together asks of the one permanent they go to. Glamer Spinners' ruling: "it
+/// must be able to be enchanted by all the Auras attached to the targeted permanent." Each Aura is
+/// asked as [`could_enchant`] asks it. If there are no such Auras, every permanent passes. Only the
+/// instructions of a resolving spell or ability read it.
+pub const fn enchantable_by_all(auras: &'static crate::Objects) -> Filter {
+    Filter::EnchantableByAll(auras)
+}
+
 /// [`Filter::ColorCount`] of 2: "that's exactly two colors", as Niv-Mizzet, Supreme says.
 pub const fn two_colors() -> Filter {
     Filter::ColorCount(2)

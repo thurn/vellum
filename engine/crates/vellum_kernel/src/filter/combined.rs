@@ -276,6 +276,7 @@ pub(super) fn combined<L: Layout>(
         Filter::InCombatWith(..)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_) => false,
         Filter::WithToxic => s.has_toxic(t, slot),
         Filter::NoAbilities => s.has_no_abilities(t, slot),
@@ -678,6 +679,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)

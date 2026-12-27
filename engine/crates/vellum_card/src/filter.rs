@@ -584,9 +584,7 @@ pub enum Filter {
     /// ([CR 702.78a](https://yawgatog.com/resources/magic-rules/#R70278a)). A colorless spell
     /// shares a color with nothing. The caller passes the spell's colors as X
     /// ([`Filter::reads_this_colors`]). A search asks it of its ability's source, "a card that
-    /// shares a color with this planeswalker" (Kasmina, Enigma Sage). Ghastly Discovery and Burn Trail have it through
-    /// conspire, and Wort, the Raidmother gives it to the instants and sorceries its
-    /// controller casts.
+    /// shares a color with this planeswalker" (Kasmina, Enigma Sage).
     SharesColorWithThis,
     /// Shares a creature type with the object the filter is printed on ([CR 702.38a]): amplify's
     /// "cards from your hand that share a creature type with it", Aven Warhawk's and Kilnmouth
@@ -599,8 +597,7 @@ pub enum Filter {
     SharesCreatureTypeWithThis,
     /// A card with a printed flashback ability ([CR 702.34a]): "Flashback appears on some
     /// instants and sorceries." It is read of the card as printed, so an exiled card needs no
-    /// other quality, and a face-down card has none. Sorceress's Schemes' "exiled card with
-    /// flashback you own".
+    /// other quality, and a face-down card has none.
     ///
     /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
     HasFlashback,
@@ -814,24 +811,25 @@ pub enum Filter {
     /// criteria for any effect that applies to any of their card types." Supertypes and subtypes
     /// don't count. Baral and Kari Zev's "a spell ... that shares a card type with it", of
     /// [`crate::Objects::TriggeredOn`], in the [`crate::CastTerms::spell`] of a cast offered as
-    /// the ability resolves. A spell that has left the stack is read as it last was, and so are a
-    /// target the resolution moved, also as [`crate::Objects::Each`], and what it sacrificed
-    /// ([`crate::Objects::Sacrificed`]), as Chaotic Transformation needs. An ability's conditions
-    /// and instructions read it ([`Filter::compares_names`]), which pass those types as X. So does
-    /// a permission to cast from the top of a library: Cemetery Illuminator's.
+    /// the ability resolves. A spell that left the stack is read as it last was, and so are a target
+    /// the resolution moved, also as [`crate::Objects::Each`], and what it sacrificed
+    /// ([`crate::Objects::Sacrificed`]). An ability's conditions and instructions read it
+    /// ([`Filter::compares_names`]), which pass those types as X, and so does Cemetery Illuminator's
+    /// permission to cast from the top of a library.
     ///
     /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
     SharesCardTypeWith(&'static crate::Objects),
     /// Has a creature type in common with one of these objects, which the resolution names
-    /// (see CR 205.3m). Holy Frazzle-Cannon's "each other creature you control that shares a
-    /// creature type with it", of [`crate::Objects::TriggeredOn`]. An object that has left the
-    /// battlefield is read as it was last known (see CR 608.2h). Only a resolution reads it, and
+    /// (see CR 205.3m), as Holy Frazzle-Cannon says of [`crate::Objects::TriggeredOn`]. One that
+    /// left the battlefield is read as last known (see CR 608.2h). Only a resolution reads it, and
     /// a cast trigger of cards in your graveyard ([`Filter::shares_type_with_graveyard`]).
     SharesCreatureTypeWithObjects(&'static crate::Objects),
     /// Could be every target of this spell: "that spell could target" (see CR 707.10c).
     CouldBeTargetedBy(&'static crate::Objects),
     /// Is an Aura that could enchant one of these: "that could enchant it" ([`could_enchant`]).
     CouldEnchant(&'static crate::Objects),
+    /// Could be enchanted by every one of these Auras ([`enchantable_by_all`]).
+    EnchantableByAll(&'static crate::Objects),
     /// Is the nth spell cast this turn, by all or by its caster, on the stack ([`nth_cast_this_turn`]).
     SpellCastOrdinalThisTurn(crate::CastNumber),
     /// [`Filter::GreatestOfController`] among the permanents of these types that anyone controls:
@@ -853,7 +851,7 @@ mod queries;
 mod source_quality;
 pub mod stat;
 
-pub use builders::{could_enchant, nth_cast_by_its_caster, nth_cast_this_turn};
+pub use builders::{could_enchant, enchantable_by_all, nth_cast_by_its_caster, nth_cast_this_turn};
 pub use builders::{two_colors, with_any_counter, with_counter};
 pub use builders::{with_counters_at_least, with_level_up};
 pub use combat_side::CombatSide;

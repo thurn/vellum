@@ -2,7 +2,10 @@
 //!
 //! Implements: none. Matches state triggers under the rules declared by its parent module.
 
+use vellum_card::{ChosenKind, Condition, Node};
+
 use crate::card::TriggerEvent;
+use crate::state::ObjectRef;
 
 use super::{
     AbilityController, AbilityIx, AbilityRef, Capability, EventKind, FaceIx, Full, GameTable,
@@ -288,5 +291,44 @@ fn due_through<L: Layout>(
     };
     let holds = *answer
         .get_or_insert_with(|| crate::interpret::holds_through(s, t, &pending, condition, words));
-    if holds { Due::Holds(pending) } else { Due::No }
+    if holds && !reads_an_unmade_choice(s, t, of.source, condition) {
+        Due::Holds(pending)
+    } else {
+        Due::No
+    }
+}
+
+/// Whether `condition` reads a value that `source` was to choose as it entered, and `source` never
+/// chose one (see [CR 607.5a]): "then the choice is considered to be 'undefined.' If an ability
+/// refers to an undefined choice, that part of the ability won't do anything." So the ability
+/// doesn't trigger, even if its condition asks for none of something, as on a permanent that became
+/// a copy of one with "When you control no permanents of the chosen color". A copy doesn't copy the
+/// choice (see CR 707.6).
+///
+/// [CR 607.5a]: https://yawgatog.com/resources/magic-rules/#R6075a
+fn reads_an_unmade_choice<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: Option<ObjectRef<L>>,
+    condition: &Condition,
+) -> bool {
+    if !t.can(Capability::ReadsChosen) {
+        return false;
+    }
+    let chosen = source.and_then(|source| s.chosen_by(source));
+    let mut unmade = false;
+    condition.walk(&mut |node| {
+        if let Node::Filter(filter) = node
+            && filter.reads_chosen()
+        {
+            let kind = match filter.chosen_kind() {
+                // An opponent is remembered as the player it is, and `Players::Chosen` names no
+                // kind.
+                Some(ChosenKind::Opponent) | None => ChosenKind::Player,
+                Some(kind) => kind,
+            };
+            unmade |= chosen.is_none_or(|value| value.kind() != kind);
+        }
+    });
+    unmade
 }

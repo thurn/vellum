@@ -323,6 +323,7 @@ impl Ctx {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)

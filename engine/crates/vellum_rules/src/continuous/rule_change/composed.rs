@@ -171,6 +171,7 @@ pub(super) fn accepts_composed(
         | Filter::SharesCreatureTypeWithThis
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

@@ -85,17 +85,15 @@ pub enum Unapplied {
     /// spell or ability. Either sets a power or toughness alone in layer 7b, which
     /// [`Modification::SetBasePower`] says of a power.
     SetPower,
-    /// A power or base power and toughness is an amount the layers do not read as they
-    /// apply: anything but a number, a count of permanents by their characteristics and
-    /// controllers, the colors, basic land types or names among such permanents, the unlocked
-    /// doors among them or the counters of a kind on them, the
-    /// cards exiled with the permanent with the ability, every counter on the one it is attached to,
-    /// the cards or the card types in all graveyards, the controller's graveyard or those of the
-    /// controller's opponents, the cards in the hands a [`HandScope`] names, the cards the
-    /// controller owns in exile, the counters
-    /// of a kind on the permanent with the ability, and a multiple of one, one plus a number
-    /// or one with a maximum. A characteristic-defining ability reads fewer
-    /// ([`read_off_the_battlefield`]).
+    /// A power or base power and toughness is an amount the layers do not read as they apply:
+    /// anything but a number, a count of permanents by their characteristics and controllers, the
+    /// colors, basic land types or names among such permanents, the unlocked doors among them or
+    /// the counters of a kind on them, the cards exiled with the permanent with the ability, every
+    /// counter on the one it is attached to, the cards or the card types in all graveyards, the
+    /// controller's graveyard or those of the controller's opponents, the cards in the hands a
+    /// [`HandScope`] names, the cards the controller owns in exile, the counters of a kind on the
+    /// permanent with the ability, and a multiple of one, one plus a number or one with a maximum.
+    /// A characteristic-defining ability reads fewer ([`read_off_the_battlefield`]).
     Amount,
     /// A static ability of an emblem reads something no layer writes, such as which creatures
     /// are attacking or tapped: a change in that marks the layer results stale only for the
@@ -104,22 +102,21 @@ pub enum Unapplied {
     /// A static ability a card grants defines a power or toughness ([`Modification::DefinePt`]),
     /// which only a characteristic-defining ability does, and a granted ability is one only of
     /// what a copy effect or the effect that makes a token gives (see CR 604.3a): any other says
-    /// [`Modification::SetBasePt`], as Druid Class's does. Or it borrows
-    /// keywords or protection ([`Modification::BorrowKeywords`],
-    /// [`Modification::BorrowProtection`]), which no card grants.
+    /// [`Modification::SetBasePt`], as Druid Class's does. Or it borrows keywords or protection
+    /// ([`Modification::BorrowKeywords`], [`Modification::BorrowProtection`]), which no card
+    /// grants.
     GrantedAmount,
     /// An emblem's static ability affects anything but the permanents a filter accepts, or the
-    /// cards one accepts in a graveyard where it gives them retrace,
-    /// such as "this" or "enchanted creature": an emblem is no object and attaches to none
-    /// ([`check_emblem`]).
+    /// cards one accepts in a graveyard where it gives them retrace, such as "this" or "enchanted
+    /// creature": an emblem is no object and attaches to none ([`check_emblem`]).
     EmblemAffected,
     /// An emblem's static ability has an "as long as": the layers read a condition against
     /// the permanent with the ability, and an emblem is no permanent ([`check_emblem`]).
     EmblemCondition,
-    /// An emblem's static ability does something the layers don't apply for an emblem, such as
-    /// set a power to an amount they would have to read, or give a static ability. It may add to
-    /// or set power and toughness by fixed numbers, add an amount of its holder's, and give keywords, supertypes, protection or
-    /// a triggered or activated ability ([`check_emblem`]).
+    /// An emblem's static ability does something the layers don't apply for an emblem, such as set
+    /// a power to an amount they would have to read, or give a static ability. It may add to or
+    /// set power and toughness by fixed numbers, add an amount of its holder's, and give keywords,
+    /// supertypes, protection or a triggered or activated ability ([`check_emblem`]).
     EmblemModification,
     /// An emblem's static ability has no part, or has several that might not all apply to the same
     /// permanents ([`check_emblem`]).
@@ -777,6 +774,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
