@@ -541,6 +541,14 @@ fn act<L: Layout>(s: &State<L>, sink: &mut Sink<L>, player: Seat, option: Option
             (_, Some(Opt::Cast { .. } | Opt::Activate { .. } | Opt::Trigger(_))) => Some(next),
             _ => None,
         };
+        // An opponent who chooses a target does not cast the spell: what follows is its caster's.
+        let player = if let Pending::Casting(c) = s.pending()
+            && matches!(c.step, crate::state::CastStep::OpponentTarget(_))
+        {
+            c.player
+        } else {
+            player
+        };
         Cause::Player { player, entry }
     });
 }

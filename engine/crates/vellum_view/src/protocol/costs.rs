@@ -260,6 +260,10 @@ pub(super) fn casting_options(
                 }
                 CastingOption::Mutate { cost, .. } => Msg::prompt_candidate_with_mutate(mana(cost)),
                 CastingOption::Buyback(cost) => Msg::prompt_candidate_with_buyback(mana(cost)),
+                CastingOption::BuybackParts { cost, parts } => {
+                    let text = vellum_card_text::render_cost(&Cost::of(cost, parts));
+                    Msg::prompt_candidate_with_buyback(lowercase_first(&text))
+                }
                 CastingOption::Squad(cost) => Msg::prompt_candidate_with_squad(mana(cost)),
                 CastingOption::Gift => Msg::prompt_candidate_with_gift(),
                 CastingOption::Conspire => Msg::prompt_candidate_with_conspire(),
@@ -340,6 +344,7 @@ pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
         | CastingOption::Kicker { cost, parts, .. }
         | CastingOption::Warp { cost, parts }
         | CastingOption::Bestow { cost, parts }
+        | CastingOption::BuybackParts { cost, parts }
             if !parts.is_empty() =>
         {
             vellum_card_text::render_cost(&Cost::of(cost, parts))

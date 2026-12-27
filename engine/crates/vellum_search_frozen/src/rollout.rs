@@ -425,6 +425,7 @@ impl Policy<'_> {
                 | CastingOption::Evidence(_)
                 | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Buyback(_)
+                | CastingOption::BuybackParts { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_)

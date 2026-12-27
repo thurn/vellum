@@ -24,6 +24,8 @@ use crate::table::{Capability, GameTable};
 
 mod casters;
 mod changes;
+mod counted;
+use counted::count_of;
 mod chosen;
 mod nth;
 mod own;
@@ -193,6 +195,7 @@ impl<L: Layout> SpellCosts<L> {
                             | SpellCost::MoreBy(_)
                             | SpellCost::LessManaForEach(_)
                             | SpellCost::LessPerSharedCardType(_)
+                            | SpellCost::LessPerSameNameInGraveyard { .. }
                     )
                 {
                     any.add(change, 0);
@@ -310,10 +313,12 @@ impl<L: Layout> SpellCosts<L> {
                     | SpellCost::NextLessBy(_)
                     | SpellCost::MoreBy(_)
                     | SpellCost::LessManaForEach(_)
-                    | SpellCost::LessPerSharedCardType(_) => {
+                    | SpellCost::LessPerSharedCardType(_)
+                    | SpellCost::LessPerSameNameInGraveyard { .. } => {
                         let controller = s.derived(*source).controller;
                         let types = types_of(face, spelled);
-                        count_of(s, t, *source, controller, player, types, change)?
+                        let named = Some((spell, face));
+                        count_of(s, t, *source, controller, player, named, types, change)?
                     }
                     SpellCost::LessPerTarget(_)
                     | SpellCost::LessPerCreatureTarget(_)
@@ -350,6 +355,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessPerTarget(_)
         | SpellCost::LessPerCreatureTarget(_)
         | SpellCost::LessIfTargetController { .. }
+        | SpellCost::LessPerSameNameInGraveyard { .. }
         | SpellCost::LessPerSharedCardType(_) => !before && after,
         SpellCost::More(_)
         | SpellCost::MoreBy(_)
@@ -559,51 +565,6 @@ fn cast_from_zone<L: Layout>(s: &State<L>, player: Seat, spell: L::Slot, spells:
     accepted
 }
 
-/// The dynamic amount, with the object in `slot` as "this", and as "you" its controller for a
-/// reduction and the caster for a tax. `types` are the spell's, for a reduction by shared types.
-#[inline]
-fn count_of<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    controller: Seat,
-    caster: Seat,
-    types: Types,
-    change: SpellCost,
-) -> Result<u32, Full> {
-    match change {
-        SpellCost::LessBy(amount)
-        | SpellCost::NextLessBy(amount)
-        | SpellCost::LessManaForEach((_, amount)) => {
-            interpret::amount_for(s, t, slot, controller, *amount)
-        }
-        SpellCost::MoreBy(&Amount::Tally(
-            Players::You,
-            vellum_card::Tally::SpellsCast,
-            vellum_card::Span::ThisTurn,
-        )) => Ok(s
-            .counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, caster)
-            .to_u32_saturating()),
-        SpellCost::MoreBy(amount) => interpret::amount_for(s, t, slot, caster, *amount),
-        SpellCost::LessPerSharedCardType(objects) => {
-            let theirs = interpret::types_among_for(s, t, slot, controller, *objects);
-            Ok(types.intersection(theirs).0.count_ones())
-        }
-        SpellCost::More(_)
-        | SpellCost::Less(_)
-        | SpellCost::LessForKind(..)
-        | SpellCost::AtLeast(_)
-        | SpellCost::LessMana(_)
-        | SpellCost::LessColoredMana(_)
-        | SpellCost::PerExtraTarget(_)
-        | SpellCost::Life(_)
-        | SpellCost::LessPerTarget(_)
-        | SpellCost::LessPerCreatureTarget(_)
-        | SpellCost::MorePerTarget(_)
-        | SpellCost::LessIfTargetController { .. } => Ok(0),
-    }
-}
-
 /// The card types of the spell `face` would be.
 #[inline]
 fn types_of(face: &Face, spelled: Option<&Spelled>) -> Types {
@@ -748,7 +709,16 @@ fn changed_cost<L: Layout, S: SymbolCount>(
                     changes::counted_targets(s, chosen(s, spell), change)
                 } else {
                     let types = types_of(face, spelled);
-                    count_of(s, t, slot, d.controller, player, types, change)?
+                    count_of(
+                        s,
+                        t,
+                        slot,
+                        d.controller,
+                        player,
+                        Some((spell, face)),
+                        types,
+                        change,
+                    )?
                 };
                 changes.add(change, by);
             }

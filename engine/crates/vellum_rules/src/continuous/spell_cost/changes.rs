@@ -5,10 +5,14 @@
 
 use crate::table::GameTable;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{Castings, Face, ManaCost, SpellCost, Types, Zone};
+use vellum_card::{Castings, Face, ManaCost, Players, SpellCost, Types, Zone};
 
+use crate::bitboard::Bitboard;
+use crate::filter;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::{State, Target};
+use vellum_kernel::state::ZoneKey;
 
 /// What the rule changes found so far do to the total cost of one spell.
 #[derive(Clone, Copy, Default)]
@@ -71,7 +75,8 @@ impl CostChanges {
             }
             SpellCost::LessBy(_)
             | SpellCost::NextLessBy(_)
-            | SpellCost::LessPerSharedCardType(_) => self.less += u64::from(by),
+            | SpellCost::LessPerSharedCardType(_)
+            | SpellCost::LessPerSameNameInGraveyard { .. } => self.less += u64::from(by),
             SpellCost::LessMana(mana) => self.add_mana(mana, 1),
             SpellCost::LessColoredMana(mana) => add_symbols(&mut self.less_colored, mana, 1),
             SpellCost::LessManaForEach((mana, _)) => self.add_mana(mana, by),
@@ -245,6 +250,37 @@ pub(super) fn different_targets<L: Layout>(targets: &[Target<L>]) -> u32 {
 #[inline(never)]
 pub(super) fn different_creature_targets<L: Layout>(s: &State<L>, targets: &[Target<L>]) -> u32 {
     count_distinct(targets, Some(s))
+}
+
+/// The cards in the graveyards of `whose`, read with `controller` as "you", that share a name with
+/// the spell that the card in `spell` is cast as with `face` (see [CR 201.2a]): "Two or more
+/// objects have the same name if they have at least one name in common". The spell's own card is
+/// not counted: it is on the stack as its cost is determined (see CR 601.2a).
+///
+/// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+#[cold]
+#[inline(never)]
+pub(super) fn same_named_in_graveyards<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spell: L::Slot,
+    face: &Face,
+    controller: Seat,
+    whose: Players,
+) -> u32 {
+    let mut cards = Bitboard::<L::Slot>::EMPTY;
+    for player in s.players().in_seat_order() {
+        if filter::is_for(&whose, player, controller) {
+            cards |= s.zone(ZoneKey::Of(player, Zone::Graveyard));
+        }
+    }
+    cards.remove(spell);
+    let spell = s.copiable(spell);
+    let shares = |card: L::Slot| {
+        (s.names_of(t, card).into_iter().flatten())
+            .any(|name| spell.has_name_as_spell(t, face, name))
+    };
+    cards.filter(shares).count()
 }
 
 /// Distinct targets in `targets`, restricted to creature permanents when `creatures_in` is `Some`.

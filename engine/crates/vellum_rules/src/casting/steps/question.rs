@@ -40,7 +40,12 @@ fn chosen_for_player<L: Layout>(
         PerPlayer::Opponent => s.opponents_of(entry.controller()).count() > 1,
         PerPlayer::All => true,
     };
-    if target_spec(s, t, entry, c.spec).is_some_and(|spec| told_apart(spec.per)) {
+    // "Creature of an opponent's choice they control" stays that opponent's (see CR 608.2b).
+    let apart = |spec: &vellum_card::TargetSpec| {
+        told_apart(spec.per)
+            || spec.chosen_by_opponent && s.opponents_of(entry.controller()).count() > 1
+    };
+    if target_spec(s, t, entry, c.spec).is_some_and(apart) {
         target.for_opponent(s.controller(slot))
     } else {
         target
@@ -84,6 +89,11 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Reduced => super::super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
         CastStep::Gift => super::super::gift::decision(s, c)?,
+        CastStep::TargetChooser => super::super::targets::chooser::decision(s, t, c)?,
+        CastStep::OpponentTarget(chooser) => {
+            let theirs = super::super::targets::chooser::asked(c, chooser);
+            return decision(s, t, sink, &theirs);
+        }
         CastStep::Modes(picks) => super::super::modal::decision(s, t, c, picks)?,
         CastStep::TargetCount => {
             use super::super::targets::{different, restricted};
@@ -186,6 +196,10 @@ pub(crate) fn perform<L: Layout>(
         Some(Opt::Number(n)) => n.to_u8_saturating(),
         _ => unreachable!("{msg}"),
     };
+    // An opponent's choice of the one target is answered as any target is.
+    if let CastStep::OpponentTarget(_) = c.step {
+        c.step = CastStep::Target { left: 1 };
+    }
     match c.step {
         CastStep::X => {
             let Some(Opt::Number(x)) = option else {
@@ -269,6 +283,8 @@ pub(crate) fn perform<L: Layout>(
             c.step = announcing(s, t, c.free());
             splice_or_announce(s, t, &mut c)?;
         }
+        CastStep::TargetChooser => super::super::targets::chooser::choose(&mut c, option),
+        CastStep::OpponentTarget(_) => unreachable!("answered as a target"),
         CastStep::CostChoice => return super::super::cost_choice::perform(s, t, sink, c, option),
         CastStep::Modes(picks) => {
             let x = super::super::costs::announces_x(t, top(s), c.free());

@@ -162,7 +162,7 @@ impl From<CastingOption> for CastingName {
             | CastingOption::FromGraveyardAltExiled { .. } => CastingName::FromGraveyard,
             CastingOption::Bargain => CastingName::Bargain,
             CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } => CastingName::Casualty,
-            CastingOption::Buyback(_) => CastingName::Buyback,
+            CastingOption::Buyback(_) | CastingOption::BuybackParts { .. } => CastingName::Buyback,
             CastingOption::Entwine { .. } => CastingName::Entwine,
             CastingOption::Multikicker(_) => CastingName::Multikicker,
             CastingOption::Aftermath => CastingName::Aftermath,

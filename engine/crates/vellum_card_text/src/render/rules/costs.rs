@@ -147,6 +147,9 @@ impl Ctx {
                     self.less_per_type(*objects, "they share")
                 )
             }
+            SpellCost::LessPerSameNameInGraveyard { whose } => {
+                format!("{plural} cost {}", less_per_same_name(whose))
+            }
             SpellCost::AtLeast(n) => {
                 let n = number(n);
                 format!(
@@ -290,6 +293,9 @@ impl Ctx {
             }
             SpellCost::LessPerSharedCardType(objects) => {
                 format!("{one} {}", self.less_per_type(*objects, "it shares"))
+            }
+            SpellCost::LessPerSameNameInGraveyard { whose } => {
+                format!("{one} {}", less_per_same_name(whose))
             }
             SpellCost::AtLeast(n) => format!("{one} at least {} mana to cast", number(n)),
             SpellCost::PerExtraTarget(_) | SpellCost::LessIfTargetController { .. } => {
@@ -529,6 +535,9 @@ impl Ctx {
                 super::super::words::mana_text(*cost)
             ),
             SpellCost::Life(n) => format!("this spell costs an additional {n} life to cast"),
+            SpellCost::LessPerSameNameInGraveyard { whose } => {
+                format!("this spell costs {}", less_per_same_name(whose))
+            }
             SpellCost::LessPerTarget(_)
             | SpellCost::LessPerCreatureTarget(_)
             | SpellCost::MorePerTarget(_) => {
@@ -744,4 +753,13 @@ fn names_a_keyword(filter: Filter) -> bool {
         Filter::All(parts) => parts.iter().any(|&part| names_a_keyword(part)),
         _ => false,
     }
+}
+
+/// "{1} less to cast for each card with the same name as that spell in your graveyard".
+fn less_per_same_name(whose: Players) -> String {
+    let graveyard = match whose {
+        Players::You => "your graveyard",
+        _ => "their graveyard",
+    };
+    format!("{{1}} less to cast for each card with the same name as that spell in {graveyard}")
 }

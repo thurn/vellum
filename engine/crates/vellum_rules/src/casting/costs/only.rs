@@ -46,7 +46,8 @@ pub(in crate::casting) fn only_sets<'a>(
                 | CastingOption::Evidence(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::Entwine { .. }
-                | CastingOption::Buyback(_) => {}
+                | CastingOption::Buyback(_)
+                | CastingOption::BuybackParts { .. } => {}
                 CastingOption::Miracle(_)
                 | CastingOption::Impending { .. }
                 | CastingOption::Awaken { .. }

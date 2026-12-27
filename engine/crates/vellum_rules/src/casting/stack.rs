@@ -140,7 +140,10 @@ fn resolved_elsewhere<L: Layout>(
     let spell = entry.spell().expect("a resolved spell");
     let face = t.def(entry.card()).face(entry.face());
     let buyback = paid(entry.costs(), face, |option| {
-        matches!(option, CastingOption::Buyback(_))
+        matches!(
+            option,
+            CastingOption::Buyback(_) | CastingOption::BuybackParts { .. }
+        )
     });
     let printed = face
         .abilities

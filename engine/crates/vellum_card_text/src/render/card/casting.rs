@@ -266,6 +266,10 @@ pub(super) fn casting_line(
         ),
         CastingOption::Additional { cost, parts } => (true, additional_line(ctx, cost, parts)),
         CastingOption::Buyback(cost) => (true, format!("Buyback {}", mana_text(cost))),
+        CastingOption::BuybackParts { cost, parts } => (
+            true,
+            format!("Buyback\u{2014}{}.", dashed_cost(ctx, cost, parts)),
+        ),
         CastingOption::Entwine { cost, parts } => (
             false,
             if parts.is_empty() {

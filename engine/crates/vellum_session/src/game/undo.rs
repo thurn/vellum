@@ -87,6 +87,14 @@ impl Game {
         self.casting()
     }
 
+    /// Whether `player`, asked while a spell is being cast, is the one casting it. An opponent
+    /// who chooses a target of another player's spell can't take that cast back.
+    pub(super) fn casts_as(&self, player: Seat) -> bool {
+        !self.before_cast.as_ref().is_some_and(|before| {
+            matches!(&before.at, At::Human(_, Open::Decision(was)) if was.player != player)
+        })
+    }
+
     /// Whether the human's open decision is part of a spell they are casting or an ability
     /// they are activating, whose costs are not yet paid: they may take
     /// it back ([`Game::cancel`]).

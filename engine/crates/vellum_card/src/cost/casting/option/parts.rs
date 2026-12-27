@@ -251,6 +251,7 @@ impl CastingOption {
             | CastingOption::FromGraveyardAlt { cost, .. }
             | CastingOption::FromGraveyardAltExiled { cost, .. }
             | CastingOption::Buyback(cost)
+            | CastingOption::BuybackParts { cost, .. }
             | CastingOption::Entwine { cost, .. }
             | CastingOption::Additional { cost, .. }
             | CastingOption::AdditionalForFlash { cost, .. }
@@ -311,7 +312,8 @@ impl CastingOption {
             | CastingOption::Bestow { parts, .. }
             | CastingOption::Kicker { parts, .. }
             | CastingOption::KeyedParts { parts, .. }
-            | CastingOption::Replicate { parts, .. } => parts,
+            | CastingOption::Replicate { parts, .. }
+            | CastingOption::BuybackParts { parts, .. } => parts,
             CastingOption::Retrace => &RETRACE_PARTS,
             CastingOption::Keyed { keyword, .. } => keyword.parts(),
             CastingOption::Bargain => &BARGAIN_PARTS,

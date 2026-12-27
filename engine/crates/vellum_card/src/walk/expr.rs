@@ -19,6 +19,9 @@ impl SpellCost {
         if let SpellCost::LessPerSharedCardType(objects) = *self {
             objects.walk(visit);
         }
+        if let SpellCost::LessPerSameNameInGraveyard { whose } = *self {
+            whose.walk(visit);
+        }
         if let Some(condition) = self.target_controller_condition() {
             condition.walk(visit);
         }

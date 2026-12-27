@@ -123,7 +123,16 @@ pub(super) fn own_changes<L: Layout>(
         #[cfg(debug_assertions)]
         crate::coverage::hit(ability);
         let types = types_of(face, spelled);
-        let by = count_of(s, t, spell, player, player, types, change)?;
+        let by = count_of(
+            s,
+            t,
+            spell,
+            player,
+            player,
+            Some((spell, face)),
+            types,
+            change,
+        )?;
         changes.add(change, by);
     }
     if let Some((spells, change)) = by_permission(s, t, spell, player, face, false) {

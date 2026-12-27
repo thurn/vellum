@@ -392,6 +392,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Flashback { .. }
                 | CastingOption::FlashbackMinX { .. }
                 | CastingOption::Buyback(_)
+                | CastingOption::BuybackParts { .. }
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::FromGraveyardAltExiled { .. }

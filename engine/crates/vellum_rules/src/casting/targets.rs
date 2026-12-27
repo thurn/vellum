@@ -24,6 +24,7 @@ mod amounts;
 mod beside;
 mod carried;
 mod change;
+pub(super) mod chooser;
 pub(crate) mod chosen_type;
 mod compared;
 mod completion;
@@ -776,12 +777,20 @@ pub(super) fn options_with_limit<L: Layout>(
         };
         restricted::narrow(s, t, entry, spec, c.spec, None, 0, left, &mut set);
     }
+    if spec.chosen_by_opponent {
+        chooser::narrow(s, c.player, entry.controller(), &mut set);
+    }
+    // The caster pays, whoever chooses the target.
+    let payer = Casting {
+        player: entry.controller(),
+        ..*c
+    };
     if costs::priced(t) || t.can(Capability::AbilityCostReduction) {
         // A table too small to try a choice offers the targets as they are.
-        costs::affordable(s, t, c, entry, &mut set).unwrap_or_default();
+        costs::affordable(s, t, &payer, entry, &mut set).unwrap_or_default();
     }
     if costs::priced(t) {
-        evidence::affordable(s, t, c, entry, &mut set).unwrap_or_default();
+        evidence::affordable(s, t, &payer, entry, &mut set).unwrap_or_default();
     }
     (set, limit)
 }

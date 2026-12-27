@@ -109,7 +109,8 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 1
             } else {
                 let types = types_of(face, spelled.as_ref());
-                count_of(s, t, source, you, player, types, change)?
+                let cast = spell.map(|spell| (spell, face));
+                count_of(s, t, source, you, player, cast, types, change)?
             };
             changes.add(change, by);
             let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);

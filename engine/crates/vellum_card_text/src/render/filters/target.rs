@@ -164,6 +164,9 @@ impl Ctx {
                 let who = ["that player", "defending player"][usize::from(attacks)];
                 noun.suffix(format!("{who} controls"));
             }
+            if spec.chosen_by_opponent {
+                noun.suffix("of an opponent's choice they control".to_owned());
+            }
             if spec.with_this && spec.kind == TargetKind::ExiledCard {
                 noun.suffix(format!("exiled with {}", self.this));
             }

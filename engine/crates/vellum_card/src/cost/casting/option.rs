@@ -250,6 +250,12 @@ pub enum CastingOption {
     /// spell into its owner's hand instead of into that player's graveyard as it resolves.'"
     /// Capsize and Constant Mists have it.
     Buyback(ManaCost),
+    /// [`CastingOption::Buyback`] whose cost has parts that are not mana, as "Buyback—Discard
+    /// two cards." or "Buyback—Sacrifice three Islands."
+    BuybackParts {
+        cost: ManaCost,
+        parts: &'static [CostPart],
+    },
     /// Entwine ([CR 702.42a](https://yawgatog.com/resources/magic-rules/#R70242a)): "'Entwine [cost]' means 'You may choose all
     /// modes of this spell instead of just the number specified. If you do, you pay an
     /// additional [cost].'" Tooth and Nail and Barbed Lightning have it.
@@ -540,6 +546,7 @@ impl CastingOption {
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Buyback(_)
+            | CastingOption::BuybackParts { .. }
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
@@ -617,6 +624,7 @@ impl CastingOption {
             | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire
             | CastingOption::Buyback(_)
+            | CastingOption::BuybackParts { .. }
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
@@ -689,6 +697,7 @@ impl CastingOption {
             | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire
             | CastingOption::Buyback(_)
+            | CastingOption::BuybackParts { .. }
             | CastingOption::Entwine { .. }
             | CastingOption::Squad(_)
             | CastingOption::ReducingSacrifice { .. }
@@ -755,6 +764,7 @@ impl CastingOption {
             | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire
             | CastingOption::Buyback(_)
+            | CastingOption::BuybackParts { .. }
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }

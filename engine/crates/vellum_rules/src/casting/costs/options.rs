@@ -348,6 +348,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Buyback(_)
+                | CastingOption::BuybackParts { .. }
                 | CastingOption::Blitz { .. }
                 | CastingOption::Reduced { .. } => {}
             }

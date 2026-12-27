@@ -822,7 +822,9 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                     Capability::CastResolutionTriggers.bit() | Capability::ReadsPaid.bit()
                 }
                 // Buyback reads, as the spell resolves, whether its cost was paid.
-                CastingOption::Buyback(_) => Capability::RemembersCast.bit(),
+                CastingOption::Buyback(_) | CastingOption::BuybackParts { .. } => {
+                    Capability::RemembersCast.bit()
+                }
                 // A bestowed Aura becomes unattached and stops being bestowed (see CR 702.103f).
                 CastingOption::Bestow { .. } => Capability::AttachmentStateChecks.bit(),
                 // Whether its cost can be paid says whether the spell may be cast now.

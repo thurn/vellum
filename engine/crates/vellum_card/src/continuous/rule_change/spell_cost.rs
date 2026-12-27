@@ -157,6 +157,12 @@ pub enum SpellCost {
         /// What the target's controller satisfies, as "you".
         condition: &'static Condition,
     },
+    /// "Cost {1} less to cast for each card with the same name as that spell in [whose]
+    /// graveyard": {1} less for each card there that shares a name with the spell being cast
+    /// ([CR 201.2a]), never the spell's own card. Locket of Yesterdays.
+    ///
+    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+    LessPerSameNameInGraveyard { whose: Players },
 }
 
 impl SpellCost {
@@ -208,7 +214,8 @@ impl SpellCost {
             | SpellCost::LessPerTarget(_)
             | SpellCost::LessPerCreatureTarget(_)
             | SpellCost::MorePerTarget(_)
-            | SpellCost::LessIfTargetController { .. } => true,
+            | SpellCost::LessIfTargetController { .. }
+            | SpellCost::LessPerSameNameInGraveyard { .. } => true,
         }
     }
 }
@@ -227,6 +234,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
             format!("paying less for {spells} for each shared card type")
         }
         SpellCost::NextLessBy(_) => format!("paying less for the next of {spells} by a count"),
+        SpellCost::LessPerSameNameInGraveyard { .. } => {
+            format!("paying less for {spells} for each card with its name in a graveyard")
+        }
         SpellCost::LessMana(_) | SpellCost::LessColoredMana(_) | SpellCost::LessManaForEach(_) => {
             format!("paying less mana for {spells}")
         }

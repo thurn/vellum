@@ -11851,5 +11851,59 @@
     "card": "Voidmage Husher",
     "scenario": "generated 5: cast in response to an equip ability from hand with an ability to target",
     "gap": "XMage targets the only activated ability on the stack without asking, so the script's chosen target goes unused and the test player rejects the run."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Evangelize",
+    "scenario": "Evangelize has its caster choose which opponent chooses",
+    "gap": "The XMage exporter records targets under the caster (PlayerA) and cannot script an opponent choosing the target of another player's spell, failing with Missing TARGET def for PlayerA."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Evangelize",
+    "scenario": "Evangelize takes the creature its opponent chooses",
+    "gap": "The XMage exporter records targets under the caster (PlayerA) and cannot script an opponent choosing the target of another player's spell, failing with Missing TARGET def for PlayerA."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Evangelize",
+    "scenario": "generated 10: cast with buyback option 0 from hand",
+    "gap": "The XMage exporter records targets under the caster (PlayerA) and cannot script an opponent choosing the target of another player's spell, failing with Missing TARGET def for PlayerA."
+  },
+  {
+    "oracle": "forge",
+    "card": "Evangelize",
+    "scenario": "Evangelize has its caster choose which opponent chooses",
+    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Evangelize",
+    "scenario": "Evangelize takes the creature its opponent chooses",
+    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Evangelize",
+    "scenario": "generated 10: cast with buyback option 0 from hand",
+    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Return to Dust",
+    "scenario": "Return to Dust cast in its caster's main phase exiles two",
+    "gap": "The Forge harness ends before the TargetCount step for Return to Dust's optional second target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Return to Dust",
+    "scenario": "Return to Dust cast on another player's turn exiles only the first",
+    "gap": "The Forge harness ends before the TargetCount step for Return to Dust's optional second target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Return to Dust",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The XMage exporter emits an extra target_skip for Return to Dust's optional second target when no second target is chosen, causing a target count mismatch (expected 0, was 1)."
   }
 ]

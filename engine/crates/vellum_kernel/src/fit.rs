@@ -594,6 +594,8 @@ impl<L: Layout> State<L> {
             | CastStep::Splice
             | CastStep::GraveyardType
             | CastStep::TargetType
+            | CastStep::TargetChooser
+            | CastStep::OpponentTarget(_)
             | CastStep::Reduced
             | CastStep::CostChoice
             | CastStep::Gift => None,

@@ -142,6 +142,15 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
+        // {1} less, however many cards share its name.
+        SpellCost::LessPerSameNameInGraveyard { .. } => vec![(
+            "one less for any number of cards".to_owned(),
+            Governed::SpellCosts {
+                spells,
+                change: SpellCost::Less(1),
+                nth,
+            },
+        )],
         // {1} less, however many card types they share.
         SpellCost::LessPerSharedCardType(_) => vec![(
             "one less for any number of types".to_owned(),
@@ -217,6 +226,7 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::LessManaForEach(_)
                 | SpellCost::MoreBy(_)
                 | SpellCost::LessIfTargetController { .. }
+                | SpellCost::LessPerSameNameInGraveyard { .. }
                 | SpellCost::PerExtraTarget(_) => SpellCost::AtLeast,
             };
             costs::unsigned(n)

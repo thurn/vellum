@@ -98,7 +98,7 @@ impl CastingOption {
             CastingOption::Bargain => OptionKind::Bargain,
             CastingOption::Gift => OptionKind::Gift,
             CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } => OptionKind::Casualty,
-            CastingOption::Buyback(_) => OptionKind::Buyback,
+            CastingOption::Buyback(_) | CastingOption::BuybackParts { .. } => OptionKind::Buyback,
             CastingOption::Entwine { .. } => OptionKind::Entwine,
             CastingOption::Multikicker(_) => OptionKind::Multikicker,
             CastingOption::Aftermath => OptionKind::Aftermath,

@@ -348,11 +348,14 @@ impl Ctx {
     /// your main phase", and "if it was the second spell you cast this turn", whose count holds the
     /// spell itself.
     pub(super) fn as_cast(&mut self, condition: Condition, positive: bool) -> String {
-        if let Condition::During { turn, point } = condition
-            && !self.is_a_spell()
-        {
+        if let Condition::During { turn, point } = condition {
             let cast = if positive { "cast" } else { "didn't cast" };
-            return format!("you {cast} it {}", self.during(turn, point));
+            let it = if self.is_a_spell() {
+                "this spell"
+            } else {
+                "it"
+            };
+            return format!("you {cast} {it} {}", self.during(turn, point));
         }
         if let Condition::Compare(
             Amount::Tally(Players::You, Tally::SpellsCast, Span::ThisTurn),

@@ -128,6 +128,7 @@ fn x_range_with_costs(
                 | CastingOption::Additional { .. }
                 | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Buyback(_)
+                | CastingOption::BuybackParts { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_)

@@ -36,6 +36,21 @@ pub(crate) fn settle<L: Layout>(
     before: Option<&Decision<L>>,
     kept: bool,
 ) -> Result<(), Full> {
+    // The opponent who was choosing a target has left: the caster names another (see CR 800.4g).
+    if let CastStep::OpponentTarget(chooser) = c.step
+        && !s.players().contains(chooser)
+        && s.players().contains(c.player)
+    {
+        let again = Casting {
+            step: CastStep::TargetCount,
+            ..*c
+        };
+        if super::targets::chooser::any(s, t, &again) {
+            s.settle_question();
+            return super::steps::advance(s, t, sink, again);
+        }
+        return take_back(s, t, sink, c);
+    }
     if goes_on(s, t, sink, c, before, kept)? {
         return Ok(());
     }
@@ -73,6 +88,8 @@ fn goes_on<L: Layout>(
         | CastStep::Splice
         | CastStep::GraveyardType
         | CastStep::TargetType
+        | CastStep::TargetChooser
+        | CastStep::OpponentTarget(_)
         | CastStep::Reduced
         | CastStep::CostChoice
         | CastStep::Gift => Ok((c.triggered() || cast_payable(s, t))

@@ -34,6 +34,12 @@ pub enum CastStep<L: Layout = Small> {
     LifeForLess { color: vellum_card::ManaColor },
     /// Announcing how many targets to choose for the current spec (see CR 601.2c).
     TargetCount,
+    /// Choosing which opponent chooses a target "of an opponent's choice"
+    /// ([`vellum_card::TargetSpec::chosen_by_opponent`], see CR 601.2c).
+    TargetChooser,
+    /// An opponent of the caster choosing the one target of the current spec (see CR 601.2c).
+    /// The casting stays the caster's.
+    OpponentTarget(Seat),
     /// Choosing the targets of the current spec (see CR 601.2c), of which `left` are still to
     /// choose.
     Target { left: u8 },

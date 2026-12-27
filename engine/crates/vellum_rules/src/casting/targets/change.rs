@@ -95,6 +95,12 @@ pub(crate) fn new_targets<L: Layout>(
             &mut set,
         );
     }
+    // "Of an opponent's choice they control": a new target is one that same opponent controls.
+    if spec.chosen_by_opponent
+        && let Some(of) = entry.targets.as_slice()[place.index()].chosen_for()
+    {
+        set.objects = set.objects.filter(|slot| s.controller(slot) == of);
+    }
     if !set.players.is_empty() {
         super::restricted::narrow_owner(s, t, entry, spec_ix, &mut set);
     }

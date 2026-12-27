@@ -285,6 +285,8 @@ pub struct TargetSpec {
     pub whose_carried: bool,
     /// Chosen by that player ([`TargetSpec::creature_chosen_by_that_player`]).
     pub chosen_by_carried: bool,
+    /// "Of an opponent's choice they control" ([`TargetSpec::creature_of_opponents_choice_they_control`]).
+    pub chosen_by_opponent: bool,
     /// "That share a creature type": only targets that all have one value of this quality in
     /// common ([`TargetSpec::sharing`]).
     pub sharing: Option<Quality>,
@@ -350,6 +352,7 @@ impl TargetSpec {
             single_target: false,
             whose_carried: false,
             chosen_by_carried: false,
+            chosen_by_opponent: false,
             sharing: None,
             no_shared_type: false,
             total: None,

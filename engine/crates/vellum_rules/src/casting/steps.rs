@@ -375,6 +375,8 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::Splice
         | CastStep::GraveyardType
         | CastStep::TargetType
+        | CastStep::TargetChooser
+        | CastStep::OpponentTarget(_)
         | CastStep::Reduced
         | CastStep::CostChoice
         | CastStep::Gift => Ok(()),
@@ -439,6 +441,8 @@ pub(super) fn advance<L: Layout>(
             | CastStep::Splice
             | CastStep::GraveyardType
             | CastStep::TargetType
+            | CastStep::TargetChooser
+            | CastStep::OpponentTarget(_)
             | CastStep::Reduced
             | CastStep::CostChoice
             | CastStep::Gift => {
@@ -464,6 +468,12 @@ pub(super) fn advance<L: Layout>(
                     && let Some(left) = replicate::kicked_targets(spec, c.replicates.to_u64())
                 {
                     c.step = CastStep::Target { left };
+                }
+                if spec.chosen_by_opponent && c.step == CastStep::TargetCount {
+                    super::targets::chooser::hand_over(s, t, &mut c);
+                    if c.step != CastStep::TargetCount {
+                        break;
+                    }
                 }
                 if c.step == CastStep::TargetCount {
                     if chosen_type::asks(s, t, entry, spec) {

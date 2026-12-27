@@ -33,4 +33,18 @@ impl TargetSpec {
             ..self
         }
     }
+
+    /// "Target creature of an opponent's choice they control": as the spell is cast, its
+    /// controller chooses an opponent and that player chooses the target, among the creatures
+    /// they control ([CR 115.1]). The spell stays its controller's, so hexproof and protection
+    /// are read for them. Evangelize.
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    #[must_use]
+    pub const fn creature_of_opponents_choice_they_control() -> TargetSpec {
+        TargetSpec {
+            chosen_by_opponent: true,
+            ..TargetSpec::creature()
+        }
+    }
 }
