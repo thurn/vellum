@@ -282,3 +282,17 @@ fn the_owner_takes_a_helpers_pass_stored_under_a_new_input_hash() {
     );
     assert_eq!(runners(&fleet).len(), 2, "each check runs once");
 }
+
+#[test]
+fn a_canonical_host_outside_the_roster_yields_its_sweep_to_portable_work() {
+    let (mut fleet, _) = fleet(true);
+    fleet.windows.config.train.helpers = vec![HELPER.into()];
+    when_the_owner_starts(&fleet, &fleet.windows, |verifier, ctx| {
+        let mut peer = TipVerifier::new(verifier.work.clone(), "test").with_host("windows");
+        assert_eq!(peer.canonical_platform(ctx), Some(Os::Windows));
+        assert_eq!(peer.train_waiting(ctx), Some(commit(CUT)));
+        assert_eq!(peer.round(ctx, 0).unwrap().unwrap().1, TipOutcome::TrainChecked);
+    });
+    assert_eq!(owner_round(&fleet), TipOutcome::TrainChecked);
+    assert!(runners(&fleet).iter().any(|(_, machine)| machine == "m-2"));
+}

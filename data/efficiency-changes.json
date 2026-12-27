@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "Canonical verifiers interrupt background sweeps to help run portable checks on the active train.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "The dashboard retries a failed iPhone or iPad install or launch without rebuilding the signed app.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4707,13 +4712,13 @@
     "expect": "down"
   },
   {
-    "label": "A landing keeps passed release tests and their file reads across staging moves when the new tip gives each test the same input hash.",
-    "metric": "ignite.gate-seconds",
+    "label": "Train helpers receive the current checks when a later slice reuses a completed batch number.",
+    "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
-    "label": "Train helpers receive the current checks when a later slice reuses a completed batch number.",
-    "metric": "ignite.cpu-per-work",
+    "label": "A landing keeps passed release tests and their file reads across staging moves when the new tip gives each test the same input hash.",
+    "metric": "ignite.gate-seconds",
     "expect": "down"
   }
 ]

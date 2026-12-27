@@ -173,16 +173,12 @@ impl TipVerifier {
             .or_else(|| self.sweep_target(ctx, master))
     }
 
-    /// The head of a train that needs this platform now: one being cut, a generation this
-    /// platform has not passed, or a promotion or reconciliation a verifier must carry out.
-    /// `None` when no train needs it, or when the hub cannot say, so a sweep goes on. A helper
-    /// that is not a canonical host is needed when the hub has a portable batch for it, which
-    /// the hub has then leased to it, and the next round resumes that lease.
+    /// A sweep yields first to work that requires this platform, then to portable
+    /// batches even when this canonical host has no platform checks left.
+    /// The next round resumes the lease taken here.
     pub(in crate::tip) fn train_waiting(&self, ctx: &Context) -> Option<Commit> {
-        if self.canonical_platform(ctx).is_none() {
-            return self.portable_candidate(ctx).map(|selected| selected.commit);
-        }
         self.train_needs(ctx, |_| true)
+            .or_else(|| self.portable_candidate(ctx).map(|selected| selected.commit))
     }
 
     /// The head of a train that this canonical platform must cut or verify now, or that waits for
