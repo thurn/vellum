@@ -9106,5 +9106,11 @@
     "card": "The Gitrog Monster",
     "scenario": "generated 17: wait for a step on the battlefield",
     "gap": "XMage asks yes or no before the player picks the land to sacrifice. The script answers only with the land, or with a skip, so XMage reads it as the wrong answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Voldaren Pariah",
+    "scenario": "generated 3: draw and discard from hand",
+    "gap": "XMage stops with scripted actions unrun ('Player PlayerA must have 0 actions but found 75') on the generated draw-and-discard scenario for Voldaren Pariah. Vellum and Forge play the scenario cleanly."
   }
 ]

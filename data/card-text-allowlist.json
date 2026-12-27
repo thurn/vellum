@@ -9602,5 +9602,32 @@
       "owner",
       "your"
     ]
+  },
+  "Assembled Alphas": {
+    "reason": "wording",
+    "note": "Dealing 3 damage to that creature and that creature's controller means the same as dealing 3 damage to each in one instruction.",
+    "missing": [
+      "3"
+    ],
+    "extra": []
+  },
+  "Providence": {
+    "reason": "wording",
+    "note": "At the beginning of the next upkeep after opening-hand reveal is the first upkeep of the game.",
+    "missing": [
+      "first"
+    ],
+    "extra": [
+      "next"
+    ]
+  },
+  "Bloodhall Priest": {
+    "reason": "wording",
+    "note": "Two separate enters and attacks triggers with the same intervening-if condition and 2 damage effect mean the same as one combined 'enters or attacks' trigger.",
+    "missing": [],
+    "extra": [
+      "2"
+    ],
+    "order": "deal -> deal, deal"
   }
 }
