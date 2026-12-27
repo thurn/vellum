@@ -291,7 +291,10 @@ fn a_canonical_host_outside_the_roster_yields_its_sweep_to_portable_work() {
         let mut peer = TipVerifier::new(verifier.work.clone(), "test").with_host("windows");
         assert_eq!(peer.canonical_platform(ctx), Some(Os::Windows));
         assert_eq!(peer.train_waiting(ctx), Some(commit(CUT)));
-        assert_eq!(peer.round(ctx, 0).unwrap().unwrap().1, TipOutcome::TrainChecked);
+        assert_eq!(
+            peer.round(ctx, 0).unwrap().unwrap().1,
+            TipOutcome::TrainChecked
+        );
     });
     assert_eq!(owner_round(&fleet), TipOutcome::TrainChecked);
     assert!(runners(&fleet).iter().any(|(_, machine)| machine == "m-2"));
