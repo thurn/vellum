@@ -28,6 +28,8 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     out.extend(blocked_this_turn(def));
     out.extend(damaged_this_turn(def));
     out.extend(damage_dealer_sacrificed(def));
+    out.extend(damage_dealer_targeted(def));
+    out.extend(power_at_least_life_target(def));
     out.extend(blue_instant_to_answer(def));
     out
 }
@@ -440,9 +442,9 @@ fn damaged_this_turn(def: &'static CardDef) -> Option<Opening> {
     Some(opening)
 }
 
-/// For a spell that targets or costs a sacrifice of a creature that dealt damage this turn,
-/// which no starting position holds: player 0 deals 1 damage to player 1 with Prodigal
-/// Pyromancer, then casts this spell.
+/// For a spell that costs a sacrifice of a creature that dealt damage this turn, which no
+/// starting position holds: player 0 deals 1 damage to player 1 with Prodigal Pyromancer, then
+/// casts this spell, sacrificing the Pyromancer.
 fn damage_dealer_sacrificed(def: &'static CardDef) -> Option<Opening> {
     let mut wanted = false;
     for part in def.front().additional_cost {
@@ -450,17 +452,6 @@ fn damage_dealer_sacrificed(def: &'static CardDef) -> Option<Opening> {
             chosen.filter.walk(&mut |node| {
                 wanted |= matches!(node, Node::Filter(Filter::DealtDamageAsSourceThisTurn));
             });
-        }
-    }
-    for ability in def.front().abilities {
-        if ability.kind() == AbilityKind::Spell {
-            for spec in ability.targets() {
-                if spec.kind == TargetKind::Permanent {
-                    spec.filter.walk(&mut |node| {
-                        wanted |= matches!(node, Node::Filter(Filter::DealtDamageAsSourceThisTurn));
-                    });
-                }
-            }
         }
     }
     if !wanted {
@@ -483,6 +474,77 @@ fn damage_dealer_sacrificed(def: &'static CardDef) -> Option<Opening> {
         )),
         Stimulus::Try(Action::cast(P0, def.name)),
     ]);
+    Some(opening)
+}
+
+/// For a spell that targets a creature that dealt damage this turn, which no starting position
+/// holds: player 0 deals 1 damage to player 1 with Prodigal Pyromancer, then casts this spell at
+/// the Pyromancer.
+fn damage_dealer_targeted(def: &'static CardDef) -> Option<Opening> {
+    let wanted = (def.front().abilities.iter())
+        .filter(|ability| ability.kind() == AbilityKind::Spell)
+        .flat_map(vellum_card::Ability::targets)
+        .any(|spec| {
+            let mut dealer = false;
+            spec.filter.walk(&mut |node| {
+                dealer |= matches!(node, Node::Filter(Filter::DealtDamageAsSourceThisTurn));
+            });
+            spec.kind == TargetKind::Permanent && dealer
+        });
+    if !wanted {
+        return None;
+    }
+    let pinger = names::PRODIGAL_PYROMANCER;
+    let mut opening = Opening::new(def, Place::Hand, "cast at a creature that dealt damage");
+    opening.permanent(P0, pinger);
+    opening.admit(def, pinger);
+    opening.stimuli.extend([
+        Stimulus::Try(Action::activate(P0, pinger, 0)),
+        Stimulus::Aim(Action::answer(
+            P0,
+            DecisionKind::Target,
+            Pick::Player { player: P1 },
+        )),
+        Stimulus::Try(Action::cast(P0, def.name)),
+    ]);
+    Some(opening)
+}
+
+/// For a spell that targets a creature whose power is at least your life total, which a starting
+/// life total of 20 rarely admits: player 0 starts at 1 life and player 1 controls a creature.
+fn power_at_least_life_target(def: &'static CardDef) -> Option<Opening> {
+    let wanted = (def.front().abilities.iter())
+        .filter(|ability| ability.kind() == AbilityKind::Spell)
+        .flat_map(vellum_card::Ability::targets)
+        .any(|spec| {
+            let mut compared = false;
+            spec.filter.walk(&mut |node| {
+                if let Node::Filter(Filter::Stat {
+                    stat: Stat::Power,
+                    cmp: Comparison::AtLeast | Comparison::MoreThan,
+                    value: StatValue::Amount(Amount::Life(Players::You)),
+                }) = node
+                {
+                    compared = true;
+                }
+            });
+            spec.kind == TargetKind::Permanent && compared
+        });
+    if !wanted {
+        return None;
+    }
+    let creature = props::GREEN_CREATURE.card;
+    let mut opening = Opening::new(
+        def,
+        Place::Hand,
+        "cast at a creature with power at least your life total",
+    );
+    opening.start.setup.players[P0.index()].life = 1;
+    opening.permanent(P1, creature);
+    opening.admit(def, creature);
+    opening
+        .stimuli
+        .push(Stimulus::Try(Action::cast(P0, def.name)));
     Some(opening)
 }
 
