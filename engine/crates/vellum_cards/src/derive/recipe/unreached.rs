@@ -440,9 +440,9 @@ fn damaged_this_turn(def: &'static CardDef) -> Option<Opening> {
     Some(opening)
 }
 
-/// For a spell that costs a sacrifice of a creature that dealt damage this turn, which no
-/// starting position holds: player 0 deals 1 damage to player 1 with Prodigal Pyromancer, then
-/// casts this spell, sacrificing the Pyromancer.
+/// For a spell that targets or costs a sacrifice of a creature that dealt damage this turn,
+/// which no starting position holds: player 0 deals 1 damage to player 1 with Prodigal
+/// Pyromancer, then casts this spell.
 fn damage_dealer_sacrificed(def: &'static CardDef) -> Option<Opening> {
     let mut wanted = false;
     for part in def.front().additional_cost {
@@ -450,6 +450,17 @@ fn damage_dealer_sacrificed(def: &'static CardDef) -> Option<Opening> {
             chosen.filter.walk(&mut |node| {
                 wanted |= matches!(node, Node::Filter(Filter::DealtDamageAsSourceThisTurn));
             });
+        }
+    }
+    for ability in def.front().abilities {
+        if ability.kind() == AbilityKind::Spell {
+            for spec in ability.targets() {
+                if spec.kind == TargetKind::Permanent {
+                    spec.filter.walk(&mut |node| {
+                        wanted |= matches!(node, Node::Filter(Filter::DealtDamageAsSourceThisTurn));
+                    });
+                }
+            }
         }
     }
     if !wanted {

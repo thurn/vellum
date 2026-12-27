@@ -3,8 +3,8 @@
 use vellum_card::definition::Shape;
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, Amount, CardDef, CostPart, FaceIx, Kinds, ManaColor, ManaCost, ManaSet, Objects,
-    Players, Term, Types, Zone,
+    Ability, ActionSet, AlsoPays, Amount, CardDef, CostPart, FaceIx, Kinds, ManaColor, ManaCost,
+    ManaRestriction, ManaSet, Objects, Players, Term, Types, Zone,
 };
 use vellum_card::{
     AbilityKind, Behavior, Comparison, Condition, Effect, Filter, Modification, Subtype,
@@ -349,5 +349,60 @@ fn grant_opening(def: &'static CardDef, index: usize, color: ManaColor) -> Optio
     };
     out.permanent(P0, host);
     out.aim(P0, host);
+    Some(out)
+}
+
+/// For mana that can pay to turn creatures face up (including morph costs, not only manifested
+/// creatures' mana costs): three off-color lands cast a morph creature face down, and only the
+/// source can pay its colored morph cost to turn it face up.
+pub(super) fn turn_creature_face_up_with_mana(
+    def: &'static CardDef,
+    place: Place,
+    restriction: &ManaRestriction,
+    terms: &[Term],
+) -> Option<Opening> {
+    let AlsoPays::SpecialActions(actions) = restriction.also else {
+        return None;
+    };
+    if !actions.contains(ActionSet::TURN_CREATURE_FACE_UP)
+        || actions == ActionSet::MANIFEST_MANA_COST
+    {
+        return None;
+    }
+    let mut kinds = 0u8;
+    for term in terms {
+        if let Kinds::Fixed(colors) = term.kinds {
+            kinds |= colors;
+        }
+    }
+    let (card, off_color_land) = [
+        (ManaColor::Green, names::BRANCHSNAP_LORIAN, names::PLAINS),
+        (ManaColor::Blue, names::SCORNFUL_EGOTIST, names::PLAINS),
+    ]
+    .into_iter()
+    .find(|(color, _, _)| kinds & ManaSet::one(*color).colors != 0)
+    .map(|(_, card, land)| (card, land))?;
+    let mut out = Opening::new(
+        def,
+        place,
+        "turn a morphed creature face up with restricted mana",
+    );
+    out.start = out.start.at(TURN - 2, P0, TurnStep::PrecombatMain);
+    out.fund(
+        def,
+        &[
+            Permanent::new(off_color_land),
+            Permanent::new(off_color_land),
+            Permanent::new(off_color_land),
+        ],
+    );
+    out.hand(P0, card);
+    out.admit(def, card);
+    out.stimuli.extend([
+        Stimulus::Try(Action::cast_face(P0, card, FaceIx::DOWN)),
+        Stimulus::PassUntil(TURN, TurnStep::PrecombatMain),
+        Stimulus::Try(Action::TurnFaceUp { player: P0, card }),
+        Stimulus::Keep,
+    ]);
     Some(out)
 }

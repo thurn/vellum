@@ -245,18 +245,8 @@ const BECOMES_A_CREATURE: &[Scenario] = &[LURE
         ME.has_loyalty(GIDEON, 3),
     ])];
 
-/// Both faces' clauses, under the card.
-const FACES: &[Scenario] = &[
-    ALONGSIDE[0],
-    ALONGSIDE[1],
-    ALONGSIDE[2],
-    ALONGSIDE[3],
-    ALONGSIDE[4],
-    MUST_ATTACK_THIS[0],
-    MUST_ATTACK_THIS[1],
-    MUST_ATTACK_THIS[2],
-    MUST_ATTACK_THIS[3],
-    BECOMES_A_CREATURE[0],
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (KYTHEON, ALONGSIDE),
+    (KYTHEON, MUST_ATTACK_THIS),
+    (KYTHEON, BECOMES_A_CREATURE),
 ];
-
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(KYTHEON, FACES)];

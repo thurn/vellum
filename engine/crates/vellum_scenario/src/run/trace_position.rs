@@ -372,7 +372,15 @@ impl<L: Layout> Runner<L> {
             picked_from: BTreeMap::new(),
             left: d.prompt.most,
         };
-        for slot in (0..d.len()).filter_map(|i| d.candidates.object(Choice::at(i))) {
+        for slot in (0..d.len()).filter_map(|i| {
+            let choice = Choice::at(i);
+            d.candidates
+                .object(choice)
+                .or_else(|| match d.candidates.option(choice) {
+                    Some(Opt::Object(slot)) => Some(slot),
+                    _ => None,
+                })
+        }) {
             let (zone, offered) = match self.s.object(slot).zone() {
                 Zone::Battlefield => ("permanents", &mut gives.permanents),
                 Zone::Graveyard => ("graveyard", &mut gives.graveyard),
@@ -380,7 +388,23 @@ impl<L: Layout> Runner<L> {
             };
             offered.push(self.name(slot));
             if d.prompt.exiles_one_of_own() {
-                gives.picked_from.entry(self.name(slot)).or_insert(zone);
+                // Match `answer::object_order`'s zone priority (Hand < Graveyard < Battlefield)
+                // so `picked_from` records the zone `Pick::Card` actually chooses, independent of
+                // slot order.
+                let rank = |z: &str| match z {
+                    "cards" => 0u8,
+                    "graveyard" => 1,
+                    _ => 2,
+                };
+                gives
+                    .picked_from
+                    .entry(self.name(slot))
+                    .and_modify(|existing| {
+                        if rank(zone) < rank(existing) {
+                            *existing = zone;
+                        }
+                    })
+                    .or_insert(zone);
             }
         }
         // By name, since the order of the options follows how the slots are numbered.

@@ -12,7 +12,7 @@ use vellum_card::{
     TriggerEvent, Types, When,
 };
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Pick};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick};
 use vellum_scenario_types::ME;
 
 use super::board;
@@ -32,6 +32,13 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
             continue;
         };
         if let Some(ban) = blocking_ban_mode(ability) {
+            let targets = match ban {
+                BlockingBan::Direct => ability.targets(),
+                BlockingBan::Mode(mode_idx) => ability
+                    .modes()
+                    .and_then(|m| m.modes.get(mode_idx))
+                    .map_or(&[][..], |m| m.targets),
+            };
             for mut opening in resolving(def, place, ability, index) {
                 opening.label = format!("{} and attack past the target", opening.label);
                 let enters = place == Place::Hand
@@ -39,7 +46,7 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
                     && ability.trigger().is_some_and(|t| {
                         t.event == TriggerEvent::Enters && matches!(t.subject, Subject::This)
                     });
-                if enters {
+                if enters && !def.front().types.contains(Types::LAND) {
                     opening.stimuli.push(Stimulus::Respond(Action::Resolve));
                 }
                 if let BlockingBan::Mode(mode_idx) = ban {
@@ -47,18 +54,35 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
                         ME.answers(DecisionKind::Mode, Pick::Number { n: mode_idx as u64 }),
                     ));
                 }
-                if ability.targets().iter().any(|t| t.optional && t.count > 1) {
+                if targets.iter().any(|t| t.optional && t.count > 1) {
                     opening.stimuli.push(Stimulus::Aim(
                         ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
                     ));
                 }
                 // Only the opponent's untapped creature could block the coming attack.
                 // Leaving the target unchosen can put the ban on the attacker instead.
-                opening.aim(P0, props::FLIER.card);
+                let blocker = if targets.iter().any(|t| t.filter.reads_source_power())
+                    && face.power.is_some_and(|p| p < 3)
+                {
+                    board::change(&mut opening, P1, |p| {
+                        if p.card == props::FLIER.card {
+                            Permanent::new(props::VANILLA.card)
+                        } else {
+                            p
+                        }
+                    });
+                    props::VANILLA.card
+                } else {
+                    props::FLIER.card
+                };
+                opening.aim(P0, blocker);
                 opening.permanent(P0, props::GREEN_CREATURE.card);
                 attack(&mut opening);
                 out.push(opening);
             }
+        }
+        if bans_a_target_from_attacking(ability) {
+            out.extend(ban_opponents_attack(def, place, ability, index));
         }
         if matches!(place, Place::Battlefield(_)) && makes_unblockable(ability) {
             out.extend(attack_unblockable(def, place, ability, index));
@@ -155,6 +179,43 @@ fn blocking_ban_mode(ability: &Ability) -> Option<BlockingBan> {
         .iter()
         .position(|mode| effect_bans_target_from_blocking(mode.effect))
         .map(BlockingBan::Mode)
+}
+
+/// Whether the ability says that its target can't attack.
+fn bans_a_target_from_attacking(ability: &Ability) -> bool {
+    matches!(ability.body(), Behavior::Data(effect) if effect.any(&|e| {
+        matches!(e, Effect::ChangeRule { rule, .. }
+            if rule.when == When::Never && matches!(rule.what, Governed::Attack(Objects::Target(_))))
+    }))
+}
+
+/// "Target creature can't attack this turn" on the opponent's turn before combat, so their only
+/// creature is barred from attacking.
+fn ban_opponents_attack(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    index: u8,
+) -> Option<Opening> {
+    let action = match (place, ability.kind()) {
+        (Place::Hand, AbilityKind::Spell) if def.front().types.contains(Types::INSTANT) => {
+            Action::cast(P0, def.name)
+        }
+        (Place::Battlefield(_), AbilityKind::Activated) => {
+            Action::activate(P0, source_name(def, place), index)
+        }
+        _ => return None,
+    };
+    let mut opening = Opening::new(def, place, "ban the opponent's attacker on their turn");
+    opening.own_turn(P1);
+    opening.stimuli.push(Stimulus::PassPriorityTo(P0));
+    opening.stimuli.push(Stimulus::Try(action));
+    opening.aim(P0, props::FLIER.card);
+    opening.stimuli.extend([
+        Stimulus::PassUntil(LAST_TURN, TurnStep::EndOfCombat),
+        Stimulus::Keep,
+    ]);
+    Some(opening)
 }
 
 /// Whether the ability says that its target can't block.
@@ -320,6 +381,19 @@ pub(super) fn resolving(
                     let mut openings = recipe::event_openings(def, place, trigger);
                     openings.extend(destroy_own(def, place, trigger.subject));
                     openings
+                }
+                TriggerEvent::Casts
+                    if matches!(
+                        trigger.subject,
+                        Subject::A(filter) | Subject::Another(filter)
+                            if CARDS.get(props::UNTARGETED_SPELL.card).is_some_and(|card| {
+                                recipe::matches(filter, card, P0, Zone::Stack)
+                            })
+                    ) =>
+                {
+                    let mut opening = Opening::new(def, place, "cast an untargeted spell");
+                    opening.cast(def, P0, props::UNTARGETED_SPELL.card);
+                    vec![opening]
                 }
                 TriggerEvent::Step(TurnStep::End) if descends(ability) => {
                     vec![descend_before_end_step(def, place)]
