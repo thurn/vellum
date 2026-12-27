@@ -9782,5 +9782,19 @@
     "extra": [
       "player"
     ]
+  },
+  "Declaration in Stone": {
+    "reason": "wording",
+    "note": "The other creatures are exiled together with the target, that player is the creature's controller, and the difference written out is the number of nontoken creatures exiled, counting a merged permanent of several cards once.",
+    "missing": [
+      "exiled",
+      "nontoken",
+      "other",
+      "player"
+    ],
+    "extra": [
+      "difference",
+      "time"
+    ]
   }
 }
