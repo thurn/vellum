@@ -199,6 +199,9 @@ pub enum ChoiceEffect {
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     ChooseLandOrNonlandRevealUntil,
+    /// [`ChoiceEffect::ChooseLandOrNonlandRevealUntil`] with the rest put on the bottom "in any
+    /// order", which the controller chooses. Abundance.
+    ChooseLandOrNonlandRevealUntilAnyOrder,
     /// "Each player chooses a creature type. Each player returns all [cards `among` accepts] of a
     /// type chosen this way from their graveyard": each player in turn order from the active
     /// player chooses a creature type ([CR 608.2d], [CR 101.4]), one that another has chosen if

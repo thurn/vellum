@@ -161,6 +161,9 @@ pub enum LibraryPosition {
     /// "On top of", with each owner arranging their own cards under CR 401.4,
     /// as Plow Under puts the targeted lands back.
     TopOwnerOrder,
+    /// [`LibraryPosition::TopAnyOrder`] where the player who controls the spell or ability
+    /// orders another player's cards, as Agonizing Memories does.
+    TopAnyOrderByController,
     /// "On the bottom of", with each owner arranging their own cards in turn order (CR 401.4),
     /// as Terminus and Hallowed Burial put all creatures there.
     BottomAnyOrder,

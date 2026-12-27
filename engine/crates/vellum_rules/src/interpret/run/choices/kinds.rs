@@ -16,16 +16,26 @@ use crate::layout::Layout;
 use crate::state::{Zone, ZoneKey};
 
 /// "Choose land or nonland. Reveal cards from the top of your library until you reveal a card of
-/// the chosen kind." The controller chooses as the instruction is reached (see CR 608.2d).
+/// the chosen kind." The controller chooses as the instruction is reached (see CR 608.2d). The
+/// rest goes on the bottom in `order`.
 #[cold]
 #[inline(never)]
 pub(super) fn land_or_nonland_until<L: Layout>(
     run: &mut Run<'_, '_, L>,
+    order: LibraryOrder,
 ) -> Result<Outcome<L>, Stop> {
-    static THEN: Revealed = Revealed {
-        matches: 1,
-        found: PutTo::Hand { reveal: false },
-        rest: LibraryRest::Bottom(LibraryOrder::Random),
+    const fn then(order: LibraryOrder) -> Revealed {
+        Revealed {
+            matches: 1,
+            found: PutTo::Hand { reveal: false },
+            rest: LibraryRest::Bottom(order),
+        }
+    }
+    static RANDOM: Revealed = then(LibraryOrder::Random);
+    static ANY: Revealed = then(LibraryOrder::Any);
+    let then = match order {
+        LibraryOrder::Random => &RANDOM,
+        LibraryOrder::Any => &ANY,
     };
     let you = run.you();
     let (game, resolution) = run.resolving();
@@ -36,7 +46,7 @@ pub(super) fn land_or_nonland_until<L: Layout>(
     } else {
         Filter::Not(&Filter::Types(Types::LAND))
     };
-    crate::actions::reveal::until_instruction(run, Players::You, filter, Some(&THEN), None)
+    crate::actions::reveal::until_instruction(run, Players::You, filter, Some(then), None)
 }
 
 /// "Each player chooses a creature type." Each chooses in turn order from the active player (see
