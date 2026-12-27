@@ -15,4 +15,5 @@ pub mod echo;
 pub mod flashback;
 pub mod madness;
 pub mod miracle;
+pub mod recover;
 pub mod ward;

@@ -48,6 +48,7 @@ was not found and fixed in the same session. Newest first.
   whose condition reads a choice that its source never made now doesn't trigger
   (`reads_an_unmade_choice` in `vellum_rules/src/stack/trigger/state.rs`), for
   every kind of choice. Guard: the card's scenario with `Mirrorweave`.
+
 - A land that `Ultima, Origin of Oblivion` had blighted still made only {C}
   after it phased out and in, because its counter stayed. An effect "for as long
   as" that tracks a permanent ends when the permanent phases out (CR 702.26f),

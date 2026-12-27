@@ -85,14 +85,14 @@ impl Ctx {
             return Some(super::permanent_costs::echo_line(self, ability, reminder));
         }
 
-        if let Some(line) = self.annihilator_line(ability, reminder) {
+        if let Some(line) = (self.annihilator_line(ability, reminder))
+            .or_else(|| self.recover_line(ability, reminder))
+            .or_else(|| self.commander_line(ability, reminder))
+        {
             return Some(line);
         }
         if let Some(n) = ability.toxic_value() {
             return Some(toxic(n, reminder));
-        }
-        if let Some(line) = self.commander_line(ability, reminder) {
-            return Some(line);
         }
         if ability.is_split_second() {
             return Some(split_second(reminder));

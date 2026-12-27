@@ -56,6 +56,7 @@ mod phrasing;
 mod printed_order;
 mod protection;
 mod quantifiers;
+mod recover;
 mod references;
 mod removals;
 mod repeats;

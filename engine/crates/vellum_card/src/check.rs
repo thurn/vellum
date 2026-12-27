@@ -69,6 +69,7 @@ mod players_who;
 mod prevention;
 pub(crate) use prevention::{deals_to_spells_target, gains_prevented_life};
 mod protections;
+mod recover;
 mod replacement;
 mod rooms;
 mod siege;

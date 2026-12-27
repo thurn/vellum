@@ -106,6 +106,11 @@ pub(in crate::ability) enum OfKind {
     /// "At the beginning of your upkeep, if this permanent came under your control since the
     /// beginning of your last upkeep, sacrifice it unless you pay [cost]."
     Echo,
+    /// Recover's ability in a graveyard
+    /// ([CR 702.59a](https://yawgatog.com/resources/magic-rules/#R70259a)): "When a creature is
+    /// put into your graveyard from the battlefield, you may pay [cost]." A triggered ability
+    /// whose trigger is always [`super::super::keywords::RECOVER_TRIGGER`] ([`Ability::recover`]).
+    Recover,
     /// Unearth's delayed ability
     /// ([CR 702.84a](https://yawgatog.com/resources/magic-rules/#R70284a)): "Exile it at the
     /// beginning of the next end step." A triggered ability whose trigger is always

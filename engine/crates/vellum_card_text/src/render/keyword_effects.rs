@@ -156,6 +156,11 @@ impl Ctx {
             }
             KeywordEffect::Exploit => vec!["you may sacrifice a creature".to_owned()],
             KeywordEffect::Echo => vec!["sacrifice it unless you pay its echo cost".to_owned()],
+            KeywordEffect::Recover => vec![
+                "you may pay its recover cost".to_owned(),
+                "if you do, return this card from your graveyard to your hand".to_owned(),
+                "otherwise, exile this card".to_owned(),
+            ],
             KeywordEffect::CollectEvidenceX(player) => vec![self.collect_evidence_x(player)],
             KeywordEffect::ExileAndCollectEvidence { card, n } => {
                 vec![self.exile_and_collect_evidence(card, n)]

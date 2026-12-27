@@ -82,6 +82,7 @@ impl Ctx {
             | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
+            | KeywordEffect::Recover
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Champion { .. }
             | KeywordEffect::BecomeRenowned(_)

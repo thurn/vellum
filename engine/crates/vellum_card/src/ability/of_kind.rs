@@ -84,6 +84,7 @@ impl OfKind {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..) => (None, None),
         }
@@ -165,6 +166,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..)
             | OfKind::Replacement(_)
@@ -277,6 +279,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..)
             | OfKind::Replacement(_)
@@ -388,6 +391,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..)
             | OfKind::Replacement(_)
@@ -475,6 +479,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..)
             | OfKind::Replacement(_)
@@ -550,6 +555,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..)
             | OfKind::Replacement(_)
@@ -629,6 +635,7 @@ impl Ability {
             OfKind::Trigger(trigger) => Some(trigger),
             OfKind::Rebound => Some(&super::keywords::REBOUND_TRIGGER),
             OfKind::Echo => Some(&super::keywords::ECHO_TRIGGER),
+            OfKind::Recover => Some(&super::keywords::RECOVER_TRIGGER),
             OfKind::UnearthExile => Some(&super::keywords::UNEARTH_EXILE_TRIGGER),
             OfKind::Firebending => Some(&Trigger::ATTACKS),
             OfKind::None
@@ -721,6 +728,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..) => None,
         }
@@ -773,6 +781,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..) => None,
         }
@@ -825,6 +834,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..) => None,
         }
