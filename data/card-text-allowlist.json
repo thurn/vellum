@@ -12348,5 +12348,16 @@
     "extra": [
       "+x/+x"
     ]
+  },
+  "Dawnglow Infusion": {
+    "reason": "wording",
+    "note": "The card gains life once, of X for each of {G} and {W} that was spent, which is the sum of the two conditional amounts the Oracle text joins with 'and'; two instructions would make two life gain events.",
+    "missing": [],
+    "extra": [
+      "0",
+      "0",
+      "otherwise",
+      "plu"
+    ]
   }
 }

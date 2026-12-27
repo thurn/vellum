@@ -11169,5 +11169,29 @@
     "card": "Brilliant Ultimatum",
     "scenario": "generated 12: cast from hand",
     "gap": "XMage asks the opponent for the whole first pile as one choice, and the script gives the test player no answer it accepts."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Counterbore",
+    "scenario": "generated 1: cast in response to Wetland Sambar from hand",
+    "gap": "XMage searches the graveyard, the hand and the library with separate questions, where Vellum asks once for the cards of all three, so the exporter has no answer to one of XMage's questions."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Counterbore",
+    "scenario": "generated 7: respond to Leonin Scimitar spell from hand",
+    "gap": "XMage searches the graveyard, the hand and the library with separate questions, where Vellum asks once for the cards of all three, so the exporter has no answer to one of XMage's questions."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Giantbaiting",
+    "scenario": "generated 18: cast with options 1 from hand with two red creatures to tap",
+    "gap": "The spell and its conspire copy each delay a trigger that exiles one Giant Warrior token. Vellum asks their controller to order the two, and XMage does not take the exporter's choice between triggers on tokens of the same name, which leaves it unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Giantbaiting",
+    "scenario": "generated 18: cast with options 1 from hand with two red creatures to tap",
+    "gap": "The spell and its conspire copy each delay a trigger that exiles one Giant Warrior token. The harness picks a trigger by the name of its token, which both tokens share, so it matches neither trigger."
   }
 ]
