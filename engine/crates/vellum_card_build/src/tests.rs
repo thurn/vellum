@@ -9,7 +9,7 @@ mod shortcuts;
 
 use crate::complete::Group;
 use crate::files::{card_files, set_crates};
-use crate::generate::{write_if_changed, write_out};
+use crate::generate::{REGISTRY_WATCH_DIRECTIVES, write_if_changed, write_out};
 use crate::names::{camel, card_module, constant, constant_of_camel, set_module};
 use crate::printed::{Subtypes, face_source, shape_source};
 use crate::store::Store;
@@ -409,9 +409,41 @@ fn a_new_file_is_listed_with_no_other_edit() {
         .map(|(name, _)| name)
         .collect();
     assert_eq!(crates, ["cards_1993"]);
-    let tables = registry_source(&scratch.0);
+    let tables = registry_source(&crates);
     assert!(tables.contains("    &cards_1993::CARDS,\n"), "{tables}");
     assert!(tables.contains("    &cards_1993::SCENARIOS,\n"), "{tables}");
+}
+
+#[test]
+fn registry_watches_set_membership_and_lists_current_set_crates() {
+    assert_eq!(
+        REGISTRY_WATCH_DIRECTIVES,
+        [
+            "cargo:rerun-if-changed=../../../data/set-groups.json",
+            "cargo:rerun-if-changed=src",
+        ]
+    );
+
+    let mut crates = vec![String::from("cards_1993"), String::from("cards_1994")];
+    let check_tables = |crates: &[String], expected: &[&str]| {
+        let source = registry_source(crates);
+        for table in ["CARDS", "SCENARIOS", "STORE_CARDS"] {
+            let suffix = format!("::{table},");
+            let names: Vec<_> = source
+                .lines()
+                .filter_map(|line| line.trim().strip_prefix('&')?.strip_suffix(&suffix))
+                .collect();
+            assert_eq!(names, expected, "{table}");
+        }
+    };
+
+    check_tables(&crates, &["cards_1993", "cards_1994"]);
+    crates.push(String::from("cards_1995"));
+    check_tables(&crates, &["cards_1993", "cards_1994", "cards_1995"]);
+    crates.remove(1);
+    check_tables(&crates, &["cards_1993", "cards_1995"]);
+    crates[1] = String::from("cards_1995_h1");
+    check_tables(&crates, &["cards_1993", "cards_1995_h1"]);
 }
 
 /// `vellum_card_names` names every card of the store, whether or not it has a file, so that no card file is one of its inputs.

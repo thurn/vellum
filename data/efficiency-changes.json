@@ -4790,5 +4790,10 @@
     "label": "A landing's recheck of only the checks that its gate left to the replay runs to its end when `staging` moves, and frees the lease instead of stopping when it outlasts a turn. The next pass then only pushes, so one landing no longer compiles the scenario runner again in each lost pass.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The card registry watches the set membership file instead of the workspace lockfile, so a lock entry edit for an unrelated module no longer reruns its build script.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

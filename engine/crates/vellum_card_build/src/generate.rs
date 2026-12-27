@@ -537,12 +537,11 @@ pub fn shared_source(dir: &Path, printed: &mut Printed) -> Result<String, String
     printed.source()
 }
 
-/// The registry's tables: their parts, one per set crate of `cards_dir`, in the crates' order.
-pub fn registry_source(cards_dir: &Path) -> String {
-    let crates = set_crates(cards_dir);
+/// The registry's tables: their parts, one per set crate in the given order.
+pub fn registry_source(crates: &[String]) -> String {
     let list = |table: &str| -> String {
         let mut out = String::new();
-        for (name, _) in &crates {
+        for name in crates {
             writeln!(out, "    &{name}::{table},").unwrap();
         }
         out
@@ -686,25 +685,33 @@ pub fn shared() {
     write_out("printed.rs", source);
 }
 
-/// The registry's whole build script: writes `OUT_DIR/tables.rs`, and `OUT_DIR/shortcuts.rs` from
-/// the crate's `src/shortcuts/` ([`shortcuts_source`](crate::shortcuts::shortcuts_source)), and runs again
-/// when a set crate is added or the crate's own sources change. No edit to a card file reruns it.
+// `card crates` uses set-groups.json to assign sets to crates. Watching `src` also covers
+// the first shortcut file before the `src/shortcuts` directory exists.
+pub(crate) const REGISTRY_WATCH_DIRECTIVES: [&str; 2] = [
+    "cargo:rerun-if-changed=../../../data/set-groups.json",
+    "cargo:rerun-if-changed=src",
+];
+
+/// The registry's build script writes `OUT_DIR/tables.rs` and `OUT_DIR/shortcuts.rs` from
+/// the set crates and `src/shortcuts/`. A set membership change or a change to the
+/// registry's own sources reruns it.
 ///
 /// # Panics
 ///
-/// When a set crate is one that the registry's manifest does not depend on with its
-/// `scenarios` feature passed on, the one list Cargo makes a person keep.
+/// When the registry's manifest does not depend on a set crate or pass on its
+/// `scenarios` feature.
 pub fn registry() {
     let manifest_dir = env_path("CARGO_MANIFEST_DIR");
     let cards_dir = manifest_dir.join("../../cards");
-    // A new set crate is a new workspace member, which Cargo writes into the lock file at the
-    // repository's root before it builds. Watching `engine/cards` instead would make Cargo look
-    // at every card file's time before every build, 50,000 of them in the scale rehearsal
-    // (`just scale`). A watched file that does not exist makes Cargo run the script, and compile
-    // `vellum_cards`, on every build.
-    println!("cargo:rerun-if-changed=../../../Cargo.lock");
+    for directive in REGISTRY_WATCH_DIRECTIVES {
+        println!("{directive}");
+    }
+    let crates: Vec<_> = set_crates(&cards_dir)
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
     let manifest = std::fs::read_to_string(manifest_dir.join("Cargo.toml")).expect("a manifest");
-    for (name, _) in set_crates(&cards_dir) {
+    for name in &crates {
         assert!(
             manifest.contains(&format!("\n{name} = "))
                 && manifest.contains(&format!("\"{name}/scenarios\"")),
@@ -712,11 +719,7 @@ pub fn registry() {
              Cargo.toml and to its `scenarios` feature"
         );
     }
-    write_out("tables.rs", Ok(registry_source(&cards_dir)));
-    // Cargo scans a watched directory for any change. Watching `src` rather than `src/shortcuts`
-    // costs nothing, since any change there recompiles the crate anyway, and works before the
-    // first shortcut file makes the directory exist.
-    println!("cargo:rerun-if-changed=src");
+    write_out("tables.rs", Ok(registry_source(&crates)));
     let out_dir = env_path("OUT_DIR");
     watch_location(&out_dir, &manifest_dir);
     let shortcuts =
