@@ -30,8 +30,7 @@ use crate::casting;
 use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::ids::Seat;
-use crate::ids::SlotId;
+use crate::ids::{Seat, SlotId};
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
@@ -241,6 +240,7 @@ fn departed_original<L: Layout>(
         | Objects::Tapped
         | Objects::Milled
         | Objects::Discarded
+        | Objects::DiscardedBy(_)
         | Objects::ExiledThisWay
         | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOnIn(_)

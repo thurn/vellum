@@ -261,9 +261,7 @@ pub(crate) fn instruction<L: Layout>(
     players: Players,
     count: Amount,
 ) -> Result<Outcome<L>, Stop> {
-    let outcome = move_cards(run, players, count)?;
-    run.note_discarded(&outcome);
-    Ok(outcome)
+    run.noting_discards(|run| move_cards(run, players, count))
 }
 
 fn move_cards<L: Layout>(
@@ -419,9 +417,7 @@ pub(crate) fn named_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     cards: Objects,
 ) -> Result<Outcome<L>, Stop> {
-    let outcome = named_move_cards(run, cards)?;
-    run.note_discarded(&outcome);
-    Ok(outcome)
+    run.noting_discards(|run| named_move_cards(run, cards))
 }
 
 fn named_move_cards<L: Layout>(
@@ -452,9 +448,7 @@ pub(crate) fn up_to_instruction<L: Layout>(
     players: Players,
     count: Amount,
 ) -> Result<Outcome<L>, Stop> {
-    let outcome = up_to_move_cards(run, players, count)?;
-    run.note_discarded(&outcome);
-    Ok(outcome)
+    run.noting_discards(|run| up_to_move_cards(run, players, count))
 }
 
 fn up_to_move_cards<L: Layout>(
@@ -504,9 +498,7 @@ pub(crate) fn at_random_instruction<L: Layout>(
     players: Players,
     count: Amount,
 ) -> Result<Outcome<L>, Stop> {
-    let outcome = at_random_move_cards(run, players, count)?;
-    run.note_discarded(&outcome);
-    Ok(outcome)
+    run.noting_discards(|run| at_random_move_cards(run, players, count))
 }
 
 fn at_random_move_cards<L: Layout>(

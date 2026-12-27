@@ -24,6 +24,7 @@ mod defending;
 mod designations;
 mod dice;
 mod dies_keywords;
+mod discarded_by;
 mod doors_counted;
 mod drafted_words;
 mod draws;

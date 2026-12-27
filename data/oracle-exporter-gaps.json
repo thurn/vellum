@@ -8986,5 +8986,11 @@
     "card": "Falling Star",
     "scenario": "generated 100: cast from hand with a creature of toughness 10 missing with names apart",
     "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wolf of Devil's Breach",
+    "scenario": "Wolf of Devil's Breach asks nothing when the only card in hand must make the mana",
+    "gap": "Forge's AI decides whether the payment can be made. `ComputerUtilCost.canPayCost` checks the mana and the discard apart, so it counts Simian Spirit Guide for both, starts to pay, and exiles the Guide with nothing left to discard."
   }
 ]

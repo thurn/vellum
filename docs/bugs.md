@@ -10326,3 +10326,19 @@ was not found and fixed in the same session. Newest first.
   the question has its purpose. Guard: "One creature gives as many of the X
   counters as it has" and "A creature sacrificed for the mana gives none of the
   X counters" in `engine/crates/vellum_cards/src/library/counter_costs.rs`.
+- In the shared-deck format, "each opponent who didn't discard a nonland card
+  this way loses 3 life" (Kroxa, Titan of Death's Hunger) took the life from an
+  opponent who had discarded a nonland card. `Players::DidntDiscard` asked who
+  owned each discarded card, and a card in a shared graveyard has no owner. An
+  instruction to discard now notes whose hand each card left, and
+  `Players::DidntDiscard` and `Objects::DiscardedBy` both read that note. Guard:
+  `discarded_by.rs` in `engine/crates/vellum_rules_tests/tests/all/` plays both
+  in a game with one graveyard. No lint covers other readers that ask for the
+  owner of a card in a graveyard.
+
+- "You may pay {1}{R} and discard a card" was offered to a player with one
+  Mountain and only Simian Spirit Guide in hand. The Guide was discarded, and
+  the player then could not pay the rest. `may_pay_with_cards` counted the Guide
+  both as the card to discard and as a source of the mana. It now offers a card
+  only if the mana can still be paid without it. Guard: the two scenarios with
+  the Guide in `engine/crates/vellum_cards/src/library/discarded_by.rs`.

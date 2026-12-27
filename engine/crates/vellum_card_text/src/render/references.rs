@@ -189,6 +189,8 @@ impl Ctx {
                 let noun = self.noun(filter, kind).plural(kind);
                 format!("the {noun} among {}", self.objects(*objects))
             }
+            Objects::DiscardedBy(Players::You) => "the card you discarded".to_owned(),
+            Objects::DiscardedBy(_) => "the card they discarded".to_owned(),
             Objects::RevealedBy(players) => super::revealed::by(*players).to_owned(),
             Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
             Objects::Convoked => "each creature that convoked it".to_owned(),
@@ -314,6 +316,7 @@ impl Ctx {
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded
+            | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
@@ -391,6 +394,7 @@ impl Ctx {
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded
+            | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::LookedAt

@@ -313,6 +313,34 @@ fn may_sacrifice<L: Layout>(
     })
 }
 
+/// Whether `player` can pay `mana` and give up `n` of the cards `able`, `picked` among them. A card
+/// given up makes no mana for the same payment, as Simian Spirit Guide would from the hand: its mana
+/// ability is activated before the costs are paid (see CR 601.2g), and it is then no longer there to
+/// discard.
+fn leaves_payable<L: Layout>(
+    s: &crate::state::State<L>,
+    t: &crate::table::GameTable,
+    player: crate::ids::Seat,
+    mana: vellum_card::ManaCost,
+    (picked, able, n): (Bitboard<L::Slot>, Bitboard<L::Slot>, u32),
+) -> Result<bool, Full> {
+    let pays = |gone| payable(s, t, player, mana, gone, mana::Paying::NOTHING);
+    if able.count() < n || !pays(picked)? {
+        return Ok(false);
+    }
+    let mut gone = picked;
+    for slot in (able & !picked).sorted(|slot| slot) {
+        if gone.count() >= n {
+            break;
+        }
+        let with = gone | Bitboard::single(slot);
+        if pays(with)? {
+            gone = with;
+        }
+    }
+    Ok(gone.count() >= n)
+}
+
 /// "You may pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard", or "you may exile two
 /// cards from your graveyard", which asks no mana, or "you may pay {1} and discard a card", as the
 /// effect resolves (see CR 118.12): one question for the whole cost, then the cards, then the mana. A player who can't pay both parts is
@@ -338,9 +366,11 @@ fn may_pay_with_cards<L: Layout>(
     let able: Bitboard<L::Slot> = s
         .only_cards(s.zone(crate::state::ZoneKey::Of(player, chosen.zone)))
         .filter(|slot| chosen.filter.matches(s, t, slot, player, &words));
-    if able.count() < u32::from(n) || !payable(s, t, player, mana, none, mana::Paying::NOTHING)? {
+    if !leaves_payable(s, t, player, mana, (none, able, u32::from(n)))? {
         return Ok(Outcome::NOTHING);
     }
+    // Whether giving up any of them leaves the mana payable, so that each pick is free.
+    let free = payable(s, t, player, mana, able, mana::Paying::NOTHING)?;
     let (picks, put) = if action == CostAction::Discard {
         (Purpose::Discard, Place::Graveyard)
     } else {
@@ -359,13 +389,17 @@ fn may_pay_with_cards<L: Layout>(
     while picked.count() < u32::from(n) {
         let left = u32::from(n) - picked.count();
         let prompt = Prompt::new(picks).most(u16::try_from(left).unwrap_or(u16::MAX));
-        picked.insert(choices::pick(
-            game,
-            resolution,
-            player,
-            able & !picked,
-            prompt,
-        )?);
+        let mut offered = able & !picked;
+        if !free {
+            let (s, t) = (&*game.state, game.table);
+            for slot in offered.sorted(|slot| slot) {
+                let with = picked | Bitboard::single(slot);
+                if !leaves_payable(s, t, player, mana, (with, able, u32::from(n)))? {
+                    offered.remove(slot);
+                }
+            }
+        }
+        picked.insert(choices::pick(game, resolution, player, offered, prompt)?);
     }
     crate::casting::parts::pay_with_all(
         game.state, game.table, game.sink, action, chosen, player, picked,

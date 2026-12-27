@@ -71,6 +71,7 @@ fn static_target<L: Layout>(
         | Objects::Tapped
         | Objects::Milled
         | Objects::Discarded
+        | Objects::DiscardedBy(_)
         | Objects::ExiledThisWay
         | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOn

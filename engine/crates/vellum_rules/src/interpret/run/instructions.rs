@@ -62,7 +62,8 @@ impl<L: Layout> Run<'_, '_, L> {
                     && self.in_turn_order(discarder).eq([chooser])
                 {
                     crate::coverage::hit(effect);
-                    let outcome = discard::optional_one(self, chooser)?;
+                    let outcome =
+                        self.noting_discards(|run| discard::optional_one(run, chooser))?;
                     self.optional_taken(outcome)?
                 } else if let Effect::Sacrifice(Objects::Granter) = *effect
                     && let Some(chooser) = self.one(player)

@@ -299,6 +299,7 @@ impl Moved {
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded
+            | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::ExiledWithThis
@@ -342,6 +343,7 @@ impl Moved {
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded
+            | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
@@ -433,6 +435,7 @@ impl super::Scope<'_> {
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded
+            | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn

@@ -58,6 +58,9 @@ impl Ctx {
         if let Some(clauses) = self.each_who_controls_the_most(players, effect) {
             return clauses;
         }
+        if let Some(clauses) = self.each_who_discarded(players, effect) {
+            return clauses;
+        }
         let mut clauses = match all_but_bottom(players, effect) {
             Some(clause) => vec![clause],
             None => self.for_each_player(players, effect),
@@ -108,6 +111,34 @@ impl Ctx {
         let mut clauses = self.effect(then);
         let rest = clauses.first()?.strip_prefix("that player ")?.to_owned();
         clauses[0] = format!("each player who controls the most {things} {rest}");
+        Some(clauses)
+    }
+
+    /// "Each opponent who discarded a card that shares a card type with the card you discarded
+    /// loses 3 life": a step for each player, taken by one who discarded a card like that.
+    fn each_who_discarded(&mut self, players: Players, effect: &Effect) -> Option<Vec<String>> {
+        let &Effect::If {
+            condition:
+                Condition::Compare(
+                    Amount::Count(&Objects::Matching(
+                        &Objects::DiscardedBy(&Players::ThatPlayer),
+                        filter,
+                    )),
+                    Comparison::AtLeast,
+                    Amount::Fixed(1),
+                ),
+            then,
+            otherwise: None,
+        } = effect
+        else {
+            return None;
+        };
+        let who = self.player(players);
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).indefinite(kind);
+        let mut clauses = self.effect(then);
+        let rest = clauses.first()?.strip_prefix("that player ")?.to_owned();
+        clauses[0] = format!("{who} who discarded {card} {rest}");
         Some(clauses)
     }
 

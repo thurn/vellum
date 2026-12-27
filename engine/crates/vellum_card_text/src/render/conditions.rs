@@ -402,6 +402,7 @@ impl Ctx {
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded
+            | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn

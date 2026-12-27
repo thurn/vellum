@@ -13,6 +13,7 @@ mod attacked;
 pub(crate) use amounts::{known_mana_value, returned_mana_value};
 mod carried;
 mod conditions;
+mod discarded;
 mod earlier;
 mod outcome;
 pub(crate) use outcome::Outcome;
@@ -361,6 +362,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::Tapped
             | Objects::Milled
             | Objects::Discarded
+            | Objects::DiscardedBy(_)
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay
             | Objects::TriggeredOn
@@ -497,10 +499,8 @@ impl<L: Layout> Scene<'_, L> {
             Objects::Milled => self
                 .still_there(&self.registers.milled)
                 .filter(|slot| matches!(s.object(slot).zone(), Zone::Graveyard | Zone::Exile)),
-            // See CR 701.17c: found in the public zone it moved to from the hand.
-            Objects::Discarded => self
-                .still_there(&self.registers.discarded)
-                .filter(|slot| matches!(s.object(slot).zone(), Zone::Graveyard | Zone::Exile)),
+            Objects::Discarded => self.discarded(),
+            Objects::DiscardedBy(players) => self.discarded_by(self.players(*players)),
             Objects::ExiledThisWay => self
                 .still_there(&self.registers.exiled)
                 .filter(|slot| s.object(slot).zone() == Zone::Exile),

@@ -99,6 +99,16 @@ pub enum Objects {
     /// graveyard or in exile (see CR 701.17c, which finds a card in the public zone it moved
     /// to). One that madness cast, or that has moved on, is a new object (see CR 400.7).
     Discarded,
+    /// "The card you discarded", "a card they discarded": what those players discarded in the last
+    /// instruction to discard of this resolution. [`Objects::Discarded`] is the cards of every
+    /// player together, and this tells whose each was, also where a shared graveyard leaves them no
+    /// owner. Each is read wherever the discard put it, so also once a replacement effect exiled it
+    /// or put it onto the battlefield (see [CR 400.7j]): "If an effect causes an object to move to a
+    /// public zone, other parts of that effect can find that object." Nothing for a player who had
+    /// no card to discard. Creeping Dread.
+    ///
+    /// [CR 400.7j]: https://yawgatog.com/resources/magic-rules/#R4007j
+    DiscardedBy(&'static Players),
     /// "That card", "it": the one object an [`crate::Effect::ForEachObject`] is being done for,
     /// as [`Players::ThatPlayer`] is the player of an [`crate::Effect::ForEachPlayer`]. Nothing
     /// outside one.
@@ -360,7 +370,9 @@ impl Objects {
             Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 players.names_paid() || count.names_paid()
             }
-            Objects::DrawnThisTurn(players) | Objects::RevealedBy(players) => players.names_paid(),
+            Objects::DrawnThisTurn(players)
+            | Objects::RevealedBy(players)
+            | Objects::DiscardedBy(players) => players.names_paid(),
             Objects::This
             | Objects::Target(_)
             | Objects::AttachedTo
@@ -674,6 +686,7 @@ impl Objects {
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::RevealedBy(_)
+            | Objects::DiscardedBy(_)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
             | Objects::ExceptThoseOf(..) => true,

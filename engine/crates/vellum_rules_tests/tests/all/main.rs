@@ -152,6 +152,7 @@ mod different_colors;
 mod different_names;
 mod discard;
 mod discard_batches;
+mod discarded_by;
 mod distinct_targets;
 mod disturb;
 mod divide;

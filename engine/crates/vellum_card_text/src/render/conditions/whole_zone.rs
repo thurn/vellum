@@ -61,6 +61,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::Tapped
         | Objects::Milled
         | Objects::Discarded
+        | Objects::DiscardedBy(_)
         | Objects::ExiledThisWay
         | Objects::PutIntoGraveyardThisWay
         | Objects::TriggeredOn

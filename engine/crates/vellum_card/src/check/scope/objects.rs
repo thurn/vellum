@@ -147,7 +147,8 @@ impl Scope<'_> {
             },
             Objects::CardsIn { players, .. }
             | Objects::DrawnThisTurn(players)
-            | Objects::RevealedBy(players) => self.players(players),
+            | Objects::RevealedBy(players)
+            | Objects::DiscardedBy(players) => self.players(players),
             Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 both(self.players(players), self.amount(count))
             }

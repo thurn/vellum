@@ -129,7 +129,15 @@ impl Ctx {
             }
             _ => (("pay", "pays"), super::super::costs::paid(cost)),
         };
-        vec![self.clause(player, verb, |_| what)]
+        let clause = self.clause(player, verb, |_| what);
+        // "You may pay {1}{R} and discard a card. If you do, ... the discarded card's mana value".
+        if let [CostPart::Chosen(CostAction::Discard, chosen)] = cost.parts()
+            && let Measure::Count(n) = chosen.measure
+        {
+            self.discarded = Some(n > 1);
+            self.those_named = None;
+        }
+        vec![clause]
     }
 
     /// "You may have the base power and toughness of each other creature you control become
