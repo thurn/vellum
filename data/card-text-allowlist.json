@@ -9692,5 +9692,54 @@
     "extra": [
       "among"
     ]
+  },
+  "Xenagos, the Reveler": {
+    "reason": "wording",
+    "note": "Choosing R or G for each creature you control is X mana in any combination of the two, and choosing up to seven of the seven exiled creature and land cards is any number of them.",
+    "missing": [
+      "any",
+      "combination",
+      "mana",
+      "may"
+    ],
+    "extra": [
+      "7",
+      "exiled",
+      "owner",
+      "up"
+    ]
+  },
+  "Underworld Cerberus": {
+    "reason": "wording",
+    "note": "Returning all creature cards from all graveyards to their owners' hands is each player returning all creature cards from their own graveyard, since a card is only ever in its owner's graveyard.",
+    "missing": [
+      "player"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Hundred-Handed One": {
+    "reason": "wording",
+    "note": "\"99\" and \"ninety-nine\" are the same number.",
+    "missing": [
+      "ninety-nine"
+    ],
+    "extra": [
+      "99"
+    ]
+  },
+  "Anthousa, Setessan Hero": {
+    "reason": "wording",
+    "note": "Setting base power and toughness 2/2 and adding the Warrior and creature types to lands that stay lands is what \"become 2/2 Warrior creatures. They're still lands.\" does.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }

@@ -16,7 +16,10 @@ pub static CARD: CardDef = Printed::DiscipleOfPhenax
             Effect::ChooseCards {
                 player: target_player(),
                 among: hand_of(&target_player()),
-                count: Amount::Devotion(Colors::BLACK),
+                count: Amount::Devotion {
+                    players: Players::You,
+                    colors: Colors::BLACK,
+                },
                 limit: PickLimit::Exactly,
                 prompt: Prompt::new(Purpose::Choose),
             },
