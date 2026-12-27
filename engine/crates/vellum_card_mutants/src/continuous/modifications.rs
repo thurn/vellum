@@ -615,6 +615,7 @@ pub(super) fn for_each_rewrite(
         EntryAction::RevealFromHand
         | EntryAction::ExileFromGraveyard
         | EntryAction::ExileOneFromAnyGraveyard
+        | EntryAction::ExileOneFromYourGraveyard
         | EntryAction::Process(_) => targets::Scope::Card,
     };
     out.extend(

@@ -1,12 +1,12 @@
 //! The terms of a permanent's permission to cast the cards it exiled
 //! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`],
-//! [`Governed::PlayExiledFreeOnceOnYourTurn`]).
+//! [`Governed::PlayExiledFreeOnceOnYourTurn`], [`Governed::PlayLinkedOneSpellPerTurn`]).
 
 use crate::CounterKind;
 use crate::filter::Filter;
 
 use super::Governed;
-use super::words::library_top_words;
+use super::words::spells;
 
 /// What a permanent says of casting the cards exiled with it ([CR 601.3]): "A player can begin to
 /// cast a spell only if a rule or effect allows that player to cast it".
@@ -45,6 +45,9 @@ pub struct ExiledCasts {
     /// "Once during each of your turns": the permanent lets its controller play one card on each
     /// of their turns.
     pub once_on_your_turn: bool,
+    /// "You can't cast more than one spell this way each turn": the permanent lets each player who
+    /// controls it cast one spell each turn, and play lands as usual.
+    pub one_spell_each_turn: bool,
 }
 
 impl ExiledCasts {
@@ -60,6 +63,7 @@ impl ExiledCasts {
         enters_with: None,
         free: false,
         once_on_your_turn: false,
+        one_spell_each_turn: false,
     };
 }
 
@@ -82,16 +86,9 @@ impl Governed {
             })
         } else if let Governed::PlayExiledWithThis = *self {
             Some(ExiledCasts {
-                flash: false,
-                any_mana: false,
                 any_color: true,
-                snow_as_any_color: false,
                 lands: true,
-                pay_life: false,
-                owned: None,
-                enters_with: None,
-                free: false,
-                once_on_your_turn: false,
+                ..ExiledCasts::PLAIN
             })
         } else if let Governed::CastOwnedExiledWithThis {
             spells,
@@ -110,6 +107,12 @@ impl Governed {
                 once_on_your_turn: true,
                 ..ExiledCasts::PLAIN
             })
+        } else if let Governed::PlayLinkedOneSpellPerTurn = *self {
+            Some(ExiledCasts {
+                lands: true,
+                one_spell_each_turn: true,
+                ..ExiledCasts::PLAIN
+            })
         } else {
             None
         }
@@ -121,6 +124,8 @@ impl Governed {
 pub(super) fn from_exile_words(what: Governed) -> String {
     if let Governed::PlayExiledFreeOnceOnYourTurn = what {
         "able to play a card a permanent exiled for free once each turn"
+    } else if let Governed::PlayLinkedOneSpellPerTurn = what {
+        "able to play lands and cast one spell each turn from among the cards a permanent exiled"
     } else if let Governed::PlayExiledWithThis = what {
         "able to play the cards a permanent exiled"
     } else if let Governed::PlayFromExile { .. } = what {
@@ -146,4 +151,17 @@ pub(super) fn from_library_words(what: Governed) -> String {
     } else {
         "able to play cards from the top of an opponent's library".to_owned()
     }
+}
+
+/// "Able to cast [spells] from the top of their library", which may cost life instead of mana.
+pub(super) fn library_top_words(filter: Filter, pay_life: bool) -> String {
+    let price = if pay_life {
+        " for life equal to their mana values"
+    } else {
+        ""
+    };
+    format!(
+        "able to cast {} from the top of their library{price}",
+        spells(filter)
+    )
 }

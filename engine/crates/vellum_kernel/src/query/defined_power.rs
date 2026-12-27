@@ -379,6 +379,9 @@ impl<L: Layout> State<L> {
                 usize::try_from(self.tally_for(t, you, players, tally, span)).unwrap_or(0)
             }),
             Amount::Power(Objects::ExiledWithThis) => self.exiled_power(t, self.object_ref(slot)),
+            Amount::ManaValue(Objects::ExiledWithThis) => {
+                self.exiled_mana_value(t, self.object_ref(slot))
+            }
             Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis) => {
                 self.exiled_colors_count(t, self.object_ref(slot))
             }

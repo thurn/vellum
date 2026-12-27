@@ -7,7 +7,6 @@ use crate::counter::CounterKind;
 use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::ids::Seat;
-use crate::mana::{ManaRestriction, Rider};
 use crate::trigger::Subject;
 
 use super::{Node, Visit};
@@ -451,40 +450,6 @@ impl Ability {
     }
 }
 
-impl ManaRestriction {
-    /// The filters and players the restriction names.
-    pub fn walk(&self, visit: Visit) {
-        self.cast.walk(visit);
-        if let Some(abilities) = self.also.ability_sources() {
-            abilities.walk(visit);
-        }
-        match self.rider {
-            Some(Rider::Rule(rule)) => rule.players.walk(visit),
-            Some(Rider::Gains {
-                spells,
-                modifications,
-                ..
-            }) => {
-                spells.walk(visit);
-                for modification in modifications {
-                    modification.walk(visit);
-                }
-            }
-            // The ability is one of the face's own, which is walked with them.
-            Some(Rider::Triggers { spells, .. } | Rider::WheneverCast { spells, .. }) => {
-                spells.walk(visit);
-            }
-            Some(Rider::EntersWithCounters {
-                spells, counter, ..
-            }) => {
-                spells.walk(visit);
-                visit(Node::PlacedCounter(counter));
-            }
-            None => {}
-        }
-    }
-}
-
 impl CostPart {
     pub fn walk(&self, visit: Visit) {
         match self {
@@ -819,6 +784,7 @@ impl crate::RuleChange {
             | Governed::CastNamed(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn
+            | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
             | Governed::Player(_)
             | Governed::LoyaltyCosts(_)

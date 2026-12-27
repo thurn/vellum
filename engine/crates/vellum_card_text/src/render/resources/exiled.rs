@@ -1,6 +1,7 @@
 //! The cards exiled with a permanent, and mana of each color among them
 //! ([`crate::Term::EACH_EXILED_COLOR`]).
 
+use crate::continuous::{EntryAction, Rewrite};
 use crate::effect::{Objects, Players};
 use crate::render::Ctx;
 use crate::render::filters::Kind;
@@ -15,6 +16,29 @@ impl Ctx {
         } else {
             format!("the cards exiled with {}", self.this)
         }
+    }
+
+    /// Whether one card at most is exiled with the object, which its abilities call "the exiled
+    /// card": one a search or a cost of it exiles, or one it exiles as it enters.
+    pub(in crate::render) fn exiles_one_card(&self) -> bool {
+        self.searches_into_exile() || self.costs_exiled_card() || self.exiles_one_as_it_enters()
+    }
+
+    /// Whether the face says "As this enters, exile a card from a graveyard" or "your graveyard".
+    fn exiles_one_as_it_enters(&self) -> bool {
+        let mut abilities = self.face.into_iter().flat_map(|face| face.abilities);
+        abilities.any(|ability| {
+            ability.replacement().is_some_and(|replacement| {
+                matches!(
+                    replacement.rewrite,
+                    Rewrite::ForEach {
+                        action: EntryAction::ExileOneFromAnyGraveyard
+                            | EntryAction::ExileOneFromYourGraveyard,
+                        ..
+                    }
+                )
+            })
+        })
     }
 
     /// Whether the face links the card it exiles to a token it creates

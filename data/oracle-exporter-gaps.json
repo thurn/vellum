@@ -9621,5 +9621,17 @@
     "scenario": "generated 19: take the last of 5 cards looked at from hand",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerB",
     "gap": "XMage asks the opponent a question while they separate the revealed cards into piles, and the exporter scripts no answer for it in this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Living Lore",
+    "scenario": "A creature that finds no card to exile as it enters is a 0/0",
+    "gap": "XMage's LivingLoreExileEffect asks its controller to choose a card even when their graveyard holds no instant or sorcery card, and its test player fails without a scripted target. Vellum asks nothing, so the script has no answer to queue."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Living Lore",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's LivingLoreExileEffect asks its controller to choose a card even when their graveyard holds no instant or sorcery card, and its test player fails without a scripted target. Vellum asks nothing, so the script has no answer to queue."
   }
 ]

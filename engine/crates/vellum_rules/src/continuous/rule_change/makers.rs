@@ -122,6 +122,21 @@ pub(crate) fn unused_ability<L: Layout>(
     (!s.ability_used_this_turn(maker, key)).then_some(key)
 }
 
+/// [`unused_ability`] for a limit that holds for each player who controls the permanent, not for
+/// the permanent: the key of the use by `player`, if they have not used it this turn
+/// ([`AbilityKey::used_by`]).
+pub(crate) fn unused_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    maker: L::Slot,
+    id: RuleId,
+    player: Seat,
+) -> Option<AbilityKey<L>> {
+    let (ability, _) = maker_of(s, t, maker, id)?;
+    let key = AbilityKey::of(ability).used_by(player);
+    (!s.ability_used_this_turn(maker, key)).then_some(key)
+}
+
 /// The first permanent that makes the rule change `id`, a permission for one cast each turn from
 /// the top of a library, for `player` and whose permission is unused this turn, with the key its
 /// use is kept under ([`State::mark_ability_used`]). The use ends with the turn or the object.

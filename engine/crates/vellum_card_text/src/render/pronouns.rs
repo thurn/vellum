@@ -2,6 +2,7 @@
 
 use super::Ctx;
 use super::joins::joined_by_and;
+use crate::DealtTo;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::index::SpecIx;
 use crate::target::TargetKind;
@@ -144,7 +145,11 @@ impl Ctx {
             && !self.excluding
             && !self.mentioned.iter().any(|&said| said)
             && self.trigger.is_some_and(|trigger| {
-                matches!(trigger.subject, Subject::A(_) | Subject::AttachedTo)
+                // "Whenever this creature deals combat damage, you may sacrifice it." Where it
+                // deals damage "to a creature", the trigger is about that creature instead.
+                matches!(trigger.subject, Subject::This)
+                    && matches!(trigger.event, TriggerEvent::DealsDamage { to: DealtTo::Anything, .. })
+                    || matches!(trigger.subject, Subject::A(_) | Subject::AttachedTo)
                     && matches!(
                         trigger.event,
                         TriggerEvent::Attacks

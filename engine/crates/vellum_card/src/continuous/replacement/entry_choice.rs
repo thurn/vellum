@@ -54,6 +54,10 @@ pub enum EntryAction {
     /// [CR 607.2b]: https://yawgatog.com/resources/magic-rules/#R6072b
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     ExileOneFromAnyGraveyard,
+    /// Exile one chosen card from its controller's graveyard, as
+    /// [`EntryAction::ExileOneFromAnyGraveyard`] does from any: "As this creature enters, exile an
+    /// instant or sorcery card from your graveyard" (Living Lore).
+    ExileOneFromYourGraveyard,
     /// Return at most one chosen permanent its controller controls to its owner's hand: "As this
     /// creature enters, you may return a nonland permanent you control to its owner's hand. If
     /// you do, this creature enters with a +1/+1 counter on it" (Rescuer Sphinx). The choice is
@@ -236,6 +240,16 @@ impl Replacement {
     pub const fn exile_from_graveyard_as_enters(filter: &'static Filter) -> Replacement {
         Replacement::this_enters(Rewrite::ForEach {
             action: EntryAction::ExileOneFromAnyGraveyard,
+            per: 0,
+            filter,
+        })
+    }
+
+    /// "As this enters, exile a [card `filter` accepts] from your graveyard."
+    /// ([`EntryAction::ExileOneFromYourGraveyard`]). Mandatory if your graveyard holds one.
+    pub const fn exile_from_your_graveyard_as_enters(filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::ExileOneFromYourGraveyard,
             per: 0,
             filter,
         })

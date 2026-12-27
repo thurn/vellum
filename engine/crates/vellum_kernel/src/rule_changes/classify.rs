@@ -378,6 +378,7 @@ impl RuleKind {
             (
                 Governed::CastExiledWithThis { .. }
                 | Governed::PlayExiledFreeOnceOnYourTurn
+                | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis,
                 When::AsUsual,
             ) => for_controller(RuleKind::CastExiledWithThis),
@@ -800,6 +801,7 @@ impl RuleKind {
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::PlayExiledFreeOnceOnYourTurn
+                | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }

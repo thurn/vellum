@@ -680,6 +680,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
             Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::PlayExiledFreeOnceOnYourTurn
+                | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
@@ -687,7 +688,10 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
         ),
         Capability::CastsExiled,
     ) | Capabilities::when(
-        matches!(rule.what, Governed::PlayExiledFreeOnceOnYourTurn),
+        matches!(
+            rule.what,
+            Governed::PlayExiledFreeOnceOnYourTurn | Governed::PlayLinkedOneSpellPerTurn
+        ),
         Capability::AbilityUsedThisTurn,
     ) | Capabilities::when(
         // It is cast for nothing rather than for its mana cost.

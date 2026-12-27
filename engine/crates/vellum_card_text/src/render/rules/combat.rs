@@ -190,6 +190,7 @@ impl Ctx {
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn
+            | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }

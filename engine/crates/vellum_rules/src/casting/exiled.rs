@@ -11,8 +11,10 @@
 //! cards too, and may ask for life rather than a spell's mana cost
 //! ([`super::life_for_mana`]). One may be for only some spells among the cards its controller owns,
 //! and give the permanents they become counters. One may be for a single card on each of the
-//! player's turns, a spell among them cast only without paying its mana cost. "Exiled with" links two abilities (see CR 607.2a), so such a
-//! permanent finds only the cards that it exiled itself.
+//! player's turns, a spell among them cast only without paying its mana cost. One may let any
+//! number of lands be played but one spell be cast each turn ([`use_one_spell`]). "Exiled with"
+//! links two abilities (see CR 607.2a), so such a permanent finds only the cards that it exiled
+//! itself.
 //!
 //! One more lets its controller play one card each turn, among those with a counter that an ability
 //! they controlled exiled ([`Governed::PlayFromExileOnceEachTurn`]). Beginning to play the card uses
@@ -64,7 +66,9 @@ fn permitted<L: Layout>(
 /// A permission for only some spells ([`ExiledCasts::owned`]) lets a card be cast as those of its
 /// faces that it accepts: as `face`, or as any of them if none is given. One for a single card on
 /// each of the player's turns ([`ExiledCasts::once_on_your_turn`]) allows none on another player's
-/// turn, and none once its permanent has been used this turn.
+/// turn, and none once its permanent has been used this turn. One for a single spell each turn
+/// ([`ExiledCasts::one_spell_each_turn`]) allows none once `player` has cast it, and its lands are
+/// then those of [`lands_after_spell`].
 #[cold]
 #[inline(never)]
 fn any_number<L: Layout>(
@@ -78,9 +82,11 @@ fn any_number<L: Layout>(
         .filter_map(move |(maker, id, _)| {
             let terms = (t.rule(id).what.exiled_casts())
                 .expect("a rule change of the kind that lets exiled cards be cast");
-            if terms.once_on_your_turn
+            if (terms.once_on_your_turn
                 && (s.turn().active() != player
-                    || rule_change::unused_ability(s, t, maker, id).is_none())
+                    || rule_change::unused_ability(s, t, maker, id).is_none()))
+                || (terms.one_spell_each_turn
+                    && rule_change::unused_by(s, t, maker, id, player).is_none())
             {
                 return None;
             }
@@ -104,6 +110,79 @@ fn any_number<L: Layout>(
             .chain(of_emblems(s, t, player))
             .chain(playable(s, t, player)),
     )
+}
+
+/// The cards in exile among which a permanent still lets `player` play lands though they have cast
+/// their one spell from among them this turn ([`ExiledCasts::one_spell_each_turn`]): "You can't cast
+/// more than one spell this way each turn" says nothing of lands, which are not cast (see
+/// CR 305.1).
+fn lands_after_spell<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
+    rule_change::makers(s, t, RuleKind::CastExiledWithThis)
+        .filter(|&(maker, id, you)| {
+            you == player
+                && (t.rule(id).what.exiled_casts()).is_some_and(|terms| terms.one_spell_each_turn)
+                && rule_change::unused_by(s, t, maker, id, player).is_none()
+        })
+        .fold(Bitboard::EMPTY, |all, (maker, ..)| {
+            all | s.linked(LinkKind::ExiledWith, s.object_ref(maker))
+        })
+}
+
+/// Uses up, for this turn, the permission under which `player` casts the card in `slot`, still in
+/// exile, as `face`, if a permanent gives it for one spell each turn
+/// ([`ExiledCasts::one_spell_each_turn`]) and nothing else lets the card be cast. The spell is cast
+/// whatever becomes of it on the stack, so one that is countered has used it. Says whether it used
+/// one up. One test in a game with no such permission.
+#[inline]
+pub(super) fn use_one_spell<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+) -> Result<bool, Full> {
+    if !t.can(Capability::CastsExiled) || s.object(slot).zone() != Zone::Exile {
+        return Ok(false);
+    }
+    use_spell_permit(s, t, player, slot, face)
+}
+
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn use_spell_permit<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+) -> Result<bool, Full> {
+    let permit =
+        rule_change::makers(s, t, RuleKind::CastExiledWithThis).find_map(|(maker, id, you)| {
+            let limited =
+                (t.rule(id).what.exiled_casts()).is_some_and(|terms| terms.one_spell_each_turn);
+            let exiled = s.linked(LinkKind::ExiledWith, s.object_ref(maker));
+            (limited && you == player && exiled.contains(slot))
+                .then(|| rule_change::unused_by(s, t, maker, id, player))
+                .flatten()
+                .map(|ability| (maker, ability))
+        });
+    let Some((maker, ability)) = permit else {
+        return Ok(false);
+    };
+    let face = s.copiable(slot).turned(t, face).face(t);
+    let otherwise = printed(s, t, player, slot, Some(face))
+        || any_number(s, t, player, Some(face)).any(|(cards, terms)| {
+            cards.contains(slot) && !terms.one_spell_each_turn && !terms.pay_life && !terms.free
+        });
+    if otherwise {
+        return Ok(false);
+    }
+    s.mark_ability_used(maker, ability)?;
+    Ok(true)
 }
 
 /// The cards exiled with the permanent that gave `player` each of their emblems that lets them be
@@ -352,6 +431,9 @@ fn use_permitter<L: Layout>(
             terms.lands
         }
     };
+    if face.is_none() && lands_after_spell(s, t, player).contains(slot) {
+        return Ok(());
+    }
     if (face.is_some() && !any_color && printed(s, t, player, slot, face))
         || any_number(s, t, player, face)
             .any(|(cards, terms)| cards.contains(slot) && unlimited(&terms))
@@ -408,6 +490,7 @@ fn best_permission<L: Layout>(
             // whatever else one that lets it be cast for nothing says (see [`gives_free`]).
             free: a.free && b.free,
             once_on_your_turn: a.once_on_your_turn && b.once_on_your_turn,
+            one_spell_each_turn: a.one_spell_each_turn && b.one_spell_each_turn,
         })
 }
 
@@ -510,6 +593,7 @@ pub(super) fn use_for_land<L: Layout>(
     slot: L::Slot,
 ) -> Result<(), Full> {
     let freely = super::land::permitted_lands(s, t, player).contains(slot)
+        || lands_after_spell(s, t, player).contains(slot)
         || permitted(s, t, player, None)
             .any(|(cards, terms)| terms.lands && !terms.once_on_your_turn && cards.contains(slot));
     if freely {
@@ -643,7 +727,9 @@ pub(crate) fn lands<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bit
 fn playable_lands<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
     permitted(s, t, player, None)
         .filter(|(_, terms)| terms.lands)
-        .fold(Bitboard::EMPTY, |all, (cards, _)| all | cards)
+        .fold(lands_after_spell(s, t, player), |all, (cards, _)| {
+            all | cards
+        })
         .filter(|slot| {
             s.object(slot).zone() == Zone::Exile
                 && land_face(s, t, slot).is_some()

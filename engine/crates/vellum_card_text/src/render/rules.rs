@@ -277,6 +277,7 @@ impl Ctx {
                 enters_with,
             } => return self.cast_owned_exiled(&who, spells, enters_with),
             Governed::PlayExiledFreeOnceOnYourTurn => return self.exiled_free(&who, rule.players),
+            Governed::PlayLinkedOneSpellPerTurn => return self.exiled_one_spell(&who),
             Governed::BlockAnyNumber(who) => return self.blocks_more(who, None),
             Governed::BlockAdditional(who, more) => return self.blocks_more(who, Some(more)),
             // "This creature can't attack": of the creatures, not of who declares attacks.

@@ -81,8 +81,8 @@ pub(crate) use locks::{
     prohibitions, simple_lock_types, unprohibited,
 };
 pub(crate) use makers::{
-    each_maker, library_makers, makers, permissions, unused_ability, unused_library_maker,
-    unused_library_makers, unused_this_turn,
+    each_maker, library_makers, makers, permissions, unused_ability, unused_by,
+    unused_library_maker, unused_library_makers, unused_this_turn,
 };
 pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
 pub(crate) use opponent_rules::{
@@ -373,6 +373,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::PlayExiledFreeOnceOnYourTurn
+        | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }

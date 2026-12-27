@@ -120,8 +120,9 @@ fn own_choice<L: Layout, T>(
 /// entered, they are exiled with it ([`link_exiled`]).
 ///
 /// "As this enters, exile a creature card from a graveyard"
-/// ([`EntryAction::ExileOneFromAnyGraveyard`]): mandatory if any graveyard holds a card the
-/// filter accepts (see [CR 614.12a]). The card is exiled with the permanent ([`link_exiled`],
+/// ([`EntryAction::ExileOneFromAnyGraveyard`]), or from your graveyard alone
+/// ([`EntryAction::ExileOneFromYourGraveyard`]): mandatory if there is a card the filter accepts
+/// (see [CR 614.12a]). The card is exiled with the permanent ([`link_exiled`],
 /// see [CR 607.2b]), and no counters are added (`per` is 0).
 ///
 /// "As this enters, you may put two cards your opponents own from exile into their owners'
@@ -183,7 +184,9 @@ pub(crate) fn for_each<L: Layout>(
             Prompt::new(Purpose::Amplify).count(u16::from(per)),
             Bitboard::EMPTY,
         ),
-        EntryAction::ExileFromGraveyard | EntryAction::ExileOneFromAnyGraveyard => {
+        EntryAction::ExileFromGraveyard
+        | EntryAction::ExileOneFromAnyGraveyard
+        | EntryAction::ExileOneFromYourGraveyard => {
             (Prompt::new(Purpose::ExileCost), Bitboard::single(m.slot))
         }
         EntryAction::ReturnToHand => (
@@ -196,7 +199,9 @@ pub(crate) fn for_each<L: Layout>(
     let limit = match action {
         EntryAction::Sacrifice | EntryAction::RevealFromHand => u32::MAX,
         EntryAction::ExileFromGraveyard => m.entry.x.to_u32_saturating(),
-        EntryAction::ExileOneFromAnyGraveyard | EntryAction::ReturnToHand => 1,
+        EntryAction::ExileOneFromAnyGraveyard
+        | EntryAction::ExileOneFromYourGraveyard
+        | EntryAction::ReturnToHand => 1,
         EntryAction::Process(n) => u32::from(n),
     };
     let mut picked = Bitboard::EMPTY;
@@ -212,7 +217,10 @@ pub(crate) fn for_each<L: Layout>(
         if left.is_empty() || picked.count() >= limit {
             break;
         }
-        if let EntryAction::ExileOneFromAnyGraveyard | EntryAction::Process(_) = action {
+        if let EntryAction::ExileOneFromAnyGraveyard
+        | EntryAction::ExileOneFromYourGraveyard
+        | EntryAction::Process(_) = action
+        {
             // Exactly as many as the limit.
             let most = u8::try_from(limit - picked.count()).unwrap_or(u8::MAX);
             let offered = if let EntryAction::Process(_) = action {
@@ -276,7 +284,9 @@ pub(crate) fn for_each<L: Layout>(
                 s.reveal(sink, player, card);
             }
         }
-        EntryAction::ExileFromGraveyard | EntryAction::ExileOneFromAnyGraveyard => {
+        EntryAction::ExileFromGraveyard
+        | EntryAction::ExileOneFromAnyGraveyard
+        | EntryAction::ExileOneFromYourGraveyard => {
             exile(s, t, sink, m.slot, player, picked)?;
             let exiled = picked & s.in_zone(Zone::Exile);
             chosen = exiled.count();
@@ -464,7 +474,7 @@ fn candidates<L: Layout>(
             })
             .collect(),
         EntryAction::Process(n) => processing::candidates(s, slot, player, n, batch),
-        EntryAction::ExileFromGraveyard => {
+        EntryAction::ExileFromGraveyard | EntryAction::ExileOneFromYourGraveyard => {
             let graveyard = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
             graveyard.filter(|card| {
                 card != slot && !batch.contains(&card) && filter.matches(s, t, card, player, &words)

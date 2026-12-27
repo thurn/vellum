@@ -765,6 +765,9 @@ pub enum Governed {
     /// "Once during each of your turns, you may play a land or cast a spell from among the cards
     /// exiled with this permanent without paying its mana cost." [Rules](exile_docs#playexiledfreeonceonyourturn).
     PlayExiledFreeOnceOnYourTurn,
+    /// "You may play lands from among cards exiled with this. You may cast spells from among" them,
+    /// but only one "this way each turn". [Rules](exile_docs#playlinkedonespellperturn).
+    PlayLinkedOneSpellPerTurn,
     /// "You may play cards you don't own with stash counters on them from exile". [Rules](exile_docs#playfromexile).
     PlayFromExile { cards: Filter, any_mana: bool },
     /// "You may cast spells from among cards in exile your opponents own with ice counters on

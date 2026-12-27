@@ -490,7 +490,9 @@ fn linked_inputs(amount: &Amount) -> Inputs {
         {
             inputs = inputs.union(Inputs::GRAVEYARD_POWER);
         } else if let vellum_card::Node::Amount(
-            Amount::Distinct(_, Objects::ExiledWithThis) | Amount::Count(Objects::ExiledWithThis),
+            Amount::Distinct(_, Objects::ExiledWithThis)
+            | Amount::Count(Objects::ExiledWithThis)
+            | Amount::ManaValue(Objects::ExiledWithThis),
         ) = node
         {
             inputs = inputs.union(Inputs::LINKED);
