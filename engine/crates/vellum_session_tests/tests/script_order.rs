@@ -43,6 +43,45 @@ use vellum_session::protocol::ObjectId;
 use vellum_session::protocol::{Candidate, PlayerView, Side, StackItem, ZoneName};
 use vellum_session::script::{Act, Screen};
 
+/// Soul Seizer turns over where it stands and only then flies to the creature it is attached to.
+/// Turning over afterwards, it covered the creature it already lay under.
+#[test]
+fn a_permanent_transforms_before_it_is_attached() {
+    use vellum_cards::names::{GRIZZLY_BEARS, SOUL_SEIZER};
+    use vellum_scenario::prelude::{Resolve, advance_to};
+
+    const SCENE: Scenario = Scenario::new("Soul Seizer haunts a creature")
+        .battlefield(P0, &[SOUL_SEIZER])
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SOUL_SEIZER),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            ME.yes(),
+        ]);
+    let recorded = views(&SCENE, |_, _, _| {});
+    for seat in 0..2 {
+        let steps: Vec<_> = (recorded.iter())
+            .filter_map(|views| views[seat].script.as_ref())
+            .flat_map(|script| script.beats.iter().enumerate())
+            .flat_map(|(beat, steps)| steps.iter().map(move |step| (beat, step)))
+            .filter_map(|(beat, step)| match &step.act {
+                Act::Flip { object } => Some(("flip", object.attached_to.is_some(), beat)),
+                Act::Fly { object, .. } if object.attached_to.is_some() => {
+                    Some(("fly", true, beat))
+                }
+                _ => None,
+            })
+            .collect();
+        let [("flip", false, turned), ("fly", true, moved)] = steps[..] else {
+            panic!("seat {seat}: {steps:?}");
+        };
+        assert!(turned < moved, "seat {seat}: the flight waits for the flip");
+    }
+}
+
 /// Both seats see the Army enter at 0/0 and grow only as its two counters arrive.
 #[test]
 fn amass_counts_the_new_armys_power_and_toughness_once() {

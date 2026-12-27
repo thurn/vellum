@@ -34,6 +34,7 @@ mod domain;
 pub(super) mod evidence;
 mod face_down;
 mod on_stack;
+mod other;
 pub(super) mod paid;
 mod players;
 mod protected;
@@ -260,13 +261,36 @@ fn candidates_through<L: Layout>(
     TargetSet {
         objects: match compared_with(s, t, spec, you, x, source, &itself) {
             Some(x) if !objects.is_empty() => {
-                objects.filter(|slot| spec.filter.matches_wide(s, t, slot, you, &words, x))
+                let mut found =
+                    objects.filter(|slot| spec.filter.matches_wide(s, t, slot, you, &words, x));
+                if let Some(source) = says_other(s, spec, found, source)
+                    && !other::source_passes(&spec.filter, &|part| {
+                        part.matches_wide(s, t, source, you, &words, x)
+                    })
+                {
+                    found.remove(source);
+                }
+                found
             }
             Some(_) | None => Bitboard::EMPTY,
         },
         players,
         abilities,
     }
+}
+
+/// The ability's source, if it is one of `objects` and the spec's filter says "other" of it in
+/// one of its parts ([`other`]).
+fn says_other<L: Layout>(
+    s: &State<L>,
+    spec: &TargetSpec,
+    objects: Bitboard<L::Slot>,
+    source: Option<ObjectRef<L>>,
+) -> Option<L::Slot> {
+    source
+        .filter(|&source| objects.contains(source.slot) && s.is_current(source))
+        .filter(|_| other::is_said(&spec.filter))
+        .map(|source| source.slot)
 }
 
 /// Whether [`candidates_through`] holds at least `spec.count` targets, found without testing the
@@ -309,6 +333,10 @@ pub(super) fn enough_candidates<L: Layout>(
         players,
         abilities,
     } = domain(s, t, spec, you, itself, source);
+    if says_other(s, spec, objects, source).is_some() {
+        let set = candidates_through(s, t, spec, you, itself, x, source, words());
+        return set.count(s) >= spec.required_at(x);
+    }
     let found = players.count() + abilities.count_ones();
     let Some(need) = usize::try_from(spec.required_at(x))
         .unwrap_or(usize::MAX)

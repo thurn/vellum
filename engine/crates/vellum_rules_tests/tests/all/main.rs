@@ -350,6 +350,7 @@ mod opening_hand;
 mod opponent_counts;
 mod opponents_activate;
 mod optional_draws;
+mod other_alternative;
 mod other_creatures_cant_attack;
 mod other_than;
 mod outlet_payment;

@@ -203,21 +203,7 @@ impl Builder<'_> {
             if transformed && next.attached_to.is_none() {
                 now.attached_to = None;
             }
-            now.facing = next.facing;
-            now.name.clone_from(&next.name);
-            now.other_face.clone_from(&next.other_face);
-            now.doors.clone_from(&next.doors);
-            now.types.clone_from(&next.types);
-            now.keywords.clone_from(&next.keywords);
-            now.pt = next.pt;
-            now.copy_pt = next.copy_pt;
-            now.copy_name.clone_from(&next.copy_name);
-            self.emit(
-                Act::Flip {
-                    object: now.clone(),
-                },
-                None,
-            );
+            self.flip_to(&mut now, next, None);
         }
         if now.controller != next.controller || now.attached_to != next.attached_to {
             now.controller = next.controller;
@@ -276,6 +262,43 @@ impl Builder<'_> {
             let object = next.clone();
             let fact = Fact::Object { object };
             self.emit(Act::Set { fact }, None);
+        }
+    }
+
+    /// Turns the object over to the face `next` shows, where it lies now.
+    fn flip_to(&mut self, now: &mut ObjectView, next: &ObjectView, cause: Option<Subject>) {
+        now.facing = next.facing;
+        now.name.clone_from(&next.name);
+        now.other_face.clone_from(&next.other_face);
+        now.doors.clone_from(&next.doors);
+        now.types.clone_from(&next.types);
+        now.keywords.clone_from(&next.keywords);
+        now.pt = next.pt;
+        now.copy_pt = next.copy_pt;
+        now.copy_name.clone_from(&next.copy_name);
+        self.emit(
+            Act::Flip {
+                object: now.clone(),
+            },
+            cause,
+        );
+    }
+
+    /// Turns over a permanent about to be attached that also transforms, before it moves to its
+    /// host: Soul Seizer's "you may transform it. If you do, attach it to target creature". No
+    /// event says that it transformed, so without this it would turn over in the script's last
+    /// beat, on top of the creature it already lies under, and hide it.
+    pub(super) fn transform_before_attaching(&mut self, slot: ObjectId, cause: Option<Subject>) {
+        let (Some(now), Some(next)) =
+            (self.table.objects.get(&slot), self.after.objects.get(&slot))
+        else {
+            return;
+        };
+        if transforms(now, next) {
+            let mut now = now.clone();
+            self.flip_to(&mut now, next, cause);
+            // In one beat with the flip, the flight would show the new face at the host at once.
+            self.open = false;
         }
     }
 
