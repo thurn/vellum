@@ -268,6 +268,7 @@ fn word_selection<L: Layout>(
             view.title = Msg::prompt_may_copy_tokens_title(copied.name(t));
             view.words.yes = Msg::prompt_may_copy_tokens_yes();
         }
+        Purpose::MayPrevent => super::prevention::word(view, t, obs, d),
         Purpose::Choose if let Some(title) = choice_cost_title(t, obs) => {
             view.title = title;
         }

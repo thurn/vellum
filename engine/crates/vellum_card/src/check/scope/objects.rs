@@ -73,6 +73,11 @@ impl Scope<'_> {
                 Some(trigger) if trigger.names_one_target() => Ok(()),
                 _ => Err(Malformed::TriggeredOn),
             },
+            // Only damage dealt to a permanent leaves the source to be named beside it.
+            Objects::TriggeredDealer => match self.ability.trigger() {
+                Some(trigger) if trigger.names_dealer() => Ok(()),
+                _ => Err(Malformed::TriggeredOn),
+            },
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) if self.keeps_granter() => {
                 Err(Malformed::TriggeredOn)
             }

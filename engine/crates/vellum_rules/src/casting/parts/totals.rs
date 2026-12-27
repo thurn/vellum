@@ -62,6 +62,7 @@ impl Total {
             | Measure::DifferentNames(_)
             | Measure::SameName(_)
             | Measure::SharedColor(_)
+            | Measure::SharedCreatureType(_)
             | Measure::EachOf(_)
             | Measure::UpTo(_)
             | Measure::ExactlyX

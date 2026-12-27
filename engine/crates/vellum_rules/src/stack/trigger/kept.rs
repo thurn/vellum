@@ -448,7 +448,8 @@ fn followed<L: Layout>(t: &GameTable, entry: &StackEntry<L>, ix: SpecIx) -> bool
 }
 
 /// Keeps the last-known information of each departing target of an ability on the stack whose
-/// targets must share a creature type ([`vellum_card::TargetSpec::sharing`]) or have different
+/// targets must share a creature type ([`vellum_card::TargetSpec::sharing`]) or none
+/// ([`vellum_card::TargetSpec::sharing_no_creature_type`]), or have different
 /// controllers ([`vellum_card::TargetSpec::different`]): the other target is legal while it has
 /// a type this one had as it left, or another controller (see CR 608.2b).
 #[cold]
@@ -469,6 +470,7 @@ fn keep_sharing_targets<L: Layout>(
                     && (crate::casting::target_spec(s, t, entry, target.spec()).is_some_and(
                         |spec| {
                             spec.sharing.is_some()
+                                || spec.no_shared_type
                                 || spec.different == Some(vellum_card::Quality::Controller)
                         },
                     ) || followed(t, entry, target.spec()))

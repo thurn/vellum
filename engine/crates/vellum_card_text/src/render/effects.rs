@@ -187,7 +187,7 @@ impl Ctx {
                 )]
             }
             Effect::DealDamageToThemselves(objects) => vec![self.damage_to_themselves(objects)],
-            Effect::Fight(..) | Effect::MutualDamage { .. } => vec![self.fights(effect)],
+            Effect::Fight(..) | Effect::MutualDamage { .. } => self.fights(effect),
             Effect::Transform(objects) => vec![self.acts(("transform", "transforms"), objects, "")],
             // "Them" are this object and its partner, which the ability's condition named.
             Effect::Meld(_) => vec![self.meld_text()],

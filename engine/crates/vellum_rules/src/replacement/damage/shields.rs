@@ -539,37 +539,10 @@ pub(super) fn partial<S: Copy>(
 ) -> [Option<Candidate<S>>; 2] {
     let all_but = (found.clone()).find(|c| matches!(c.change, Change::PreventAllBut(_)));
     let shield = (found.clone())
-        .find(|c| matches!(c.change, Change::PreventEach(_)))
+        .find(|c| matches!(c.change, Change::PreventEach(_) | Change::MayPreventEach(_)))
         .or_else(|| found.clone().find(|c| c.change == Change::PreventSome))
         .filter(|c| all_but.is_none() || c.shown.is_some());
     [all_but, shield]
-}
-
-/// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once
-/// half of what each of them deals, rounded up, is prevented.
-pub(super) fn half<L: Layout>(
-    amount: L::Count,
-    sources: u64,
-) -> Result<L::Count, crate::fixed::Full> {
-    let amount = vellum_kernel::UnsignedNumber::to_u64(amount);
-    let each = amount / sources.max(1);
-    let prevented = each.div_ceil(2).saturating_mul(sources.max(1));
-    <L::Count as vellum_kernel::Number>::try_from_u64(amount.saturating_sub(prevented))
-        .ok_or_else(crate::fixed::Full::here)
-}
-
-/// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once
-/// all but `n` of what each of them deals is prevented.
-pub(super) fn all_but<L: Layout>(
-    amount: L::Count,
-    n: u8,
-    sources: u64,
-) -> Result<L::Count, crate::fixed::Full> {
-    let kept = u64::from(n).saturating_mul(sources);
-    <L::Count as vellum_kernel::Number>::try_from_u64(
-        vellum_kernel::UnsignedNumber::to_u64(amount).min(kept),
-    )
-    .ok_or_else(crate::fixed::Full::here)
 }
 
 /// The object a player choosing an order is shown for an effect that `card` made: that card,

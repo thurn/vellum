@@ -26,6 +26,7 @@ mod draw;
 
 use chosen::{chooses_among, permanents_chosen};
 use damage::damage_match;
+use draw::starts_next_draw;
 pub use draw::{Instead, instead_of_drawing, replaces_draws};
 
 /// Why the engine cannot apply a replacement effect: the part of it no code reads.
@@ -63,15 +64,6 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
         return Ok(mask | ReplacementKind::Draw | ReplacementKind::DrawInstructions);
     }
     Ok(mask)
-}
-
-/// Whether a spell or ability of the card replaces a player's next draw as it resolves
-/// ([`Effect::ReplaceNextDraw`]).
-fn starts_next_draw(def: &CardDef) -> bool {
-    (def.faces.iter())
-        .flat_map(|face| face.abilities.iter().chain(face.grants))
-        .flat_map(Ability::data_effects)
-        .any(|effect| effect.any(&|e| matches!(e, Effect::ReplaceNextDraw { .. })))
 }
 
 /// The kinds of event that `abilities`, each of a face of `def` or granted by one, replace, or
@@ -501,6 +493,7 @@ fn kinds(
                 | Rewrite::PreventAllBut(1..)
                 | Rewrite::PlusAmount(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::MayPreventCounted(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventHalfRoundedUp
@@ -770,6 +763,7 @@ fn kinds(
                 | Rewrite::OneThenChangeRule
                 | Rewrite::PlusAmount(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::MayPreventCounted(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)

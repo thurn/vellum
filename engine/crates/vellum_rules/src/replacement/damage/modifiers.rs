@@ -90,6 +90,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::MayPreventCounted(_)
                 | Rewrite::PreventAllBut(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndMillTimes { .. }
@@ -101,19 +102,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndAddCountersToDamaged(_)
                 | Rewrite::PreventAndCreateTokens(_)),
-        } if a.kind() == AbilityKind::Replacement
-            && (preventable
-                || !(followed::change(change).is_some()
-                    || matches!(
-                        change,
-                        Rewrite::PreventAll
-                            | Rewrite::Prevent(_)
-                            | Rewrite::PreventCounted(_)
-                            | Rewrite::PreventAllBut(_)
-                            | Rewrite::PreventHalfRoundedUp
-                            | Rewrite::PreventAndExileFromGraveyard
-                    ))) =>
-        {
+        } if a.kind() == AbilityKind::Replacement && (preventable || !only_prevents(change)) => {
             Some((matching, change))
         }
         _ => None,
@@ -127,11 +116,15 @@ pub(super) fn changed<L: Layout>(
                 Change::Multiply(n)
             } else if let Rewrite::Plus(n) = rewrite {
                 Change::Plus(u32::from(n))
-            } else if let Rewrite::PlusAmount(amount) | Rewrite::PreventCounted(amount) = rewrite {
+            } else if let Rewrite::PlusAmount(amount)
+            | Rewrite::PreventCounted(amount)
+            | Rewrite::MayPreventCounted(amount) = rewrite
+            {
                 match crate::interpret::amount_for(s, t, slot, s.controller(slot), *amount)? {
                     0 => continue,
                     n if matches!(rewrite, Rewrite::PlusAmount(_)) => Change::Plus(n),
-                    n => Change::PreventEach(n),
+                    n if matches!(rewrite, Rewrite::PreventCounted(_)) => Change::PreventEach(n),
+                    n => Change::MayPreventEach(n),
                 }
             } else if let Rewrite::AtLeast(amount) = rewrite {
                 // "Would deal an amount of damage less than" it: other damage is untouched.
@@ -180,6 +173,22 @@ pub(super) fn changed<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Whether `change` does nothing to damage that can't be prevented: neither the prevention nor
+/// something else in place of it happens.
+fn only_prevents(change: Rewrite) -> bool {
+    followed::change(change).is_some()
+        || matches!(
+            change,
+            Rewrite::PreventAll
+                | Rewrite::Prevent(_)
+                | Rewrite::PreventCounted(_)
+                | Rewrite::MayPreventCounted(_)
+                | Rewrite::PreventAllBut(_)
+                | Rewrite::PreventHalfRoundedUp
+                | Rewrite::PreventAndExileFromGraveyard
+        )
 }
 
 /// Whether the damage replacement of the permanent in `slot` applies to `p`: its filter of the
@@ -530,7 +539,8 @@ fn shown_by_its_card<L: Layout>(
 ///
 /// An ability that prevents some of each damage ([`Change::PreventEach`]) and that amount is all
 /// there is comes before a shield counter and a shield that prevents the next damage, and so uses
-/// up neither.
+/// up neither. One its controller may decline ([`Change::MayPreventEach`]) is ordered the same
+/// way, after those that ask nobody.
 ///
 /// An ability that prevents all but some of the damage ([`Change::PreventAllBut`]) is a kind of its
 /// own: before a shield of an amount it spares the shield, and after a multiplier or an addition it
@@ -625,11 +635,13 @@ pub(super) fn choose<L: Layout>(
     let [for_counters, other_counters] = followed::wanted(&found());
     let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
     let [redirect, other_redirect] = super::redirect_next::redirections(found());
-    let all_of_it =
-        |change| matches!(change, Change::PreventEach(n) if p.amount.to_u64() <= n.into());
+    let all = |n: u32| p.amount.to_u64() <= n.into();
+    let all_of_it = |change| matches!(change, Change::PreventEach(n) if all(n));
+    let may_be_all = |change| matches!(change, Change::MayPreventEach(n) if all(n));
     let prevention = found()
         .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
         .or_else(|| found().find(|c| all_of_it(c.change)))
+        .or_else(|| found().find(|c| may_be_all(c.change)))
         .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
         .or_else(|| found().find(|c| c.change == counter))
         .filter(|_| for_counters.is_none());
@@ -710,7 +722,7 @@ pub(super) fn choose<L: Layout>(
     // on the chosen creature. If two redirections share a source, distinguish them by
     // the chosen creatures. The original recipient remains public if the source left.
     if redirect.is_some() {
-        distinguish_redirects(&mut kinds, p.to);
+        super::redirect_next::distinguish_redirects(&mut kinds, p.to);
     }
     ask(game, p, &kinds, first)
 }
@@ -813,37 +825,4 @@ pub(super) fn redirect<L: Layout>(
         super::turn_up_before_damage(game, p)?;
     }
     Ok(())
-}
-
-/// Each object in the ordering decision can represent only one effect.
-fn distinguish_redirects<L: Layout>(kinds: &mut [Option<Candidate<L::Slot>>], to: Recipient<L>) {
-    let original = match to {
-        Recipient::Permanent(r) => Some(r.slot),
-        Recipient::Player(_) => None,
-    };
-    for i in 0..kinds.len() {
-        let Some(Candidate {
-            key: Key::Redirect(_, chosen),
-            shown,
-            ..
-        }) = kinds[i]
-        else {
-            continue;
-        };
-        let free = |slot| {
-            !kinds
-                .iter()
-                .enumerate()
-                .any(|(j, other)| j != i && other.is_some_and(|c| c.shown == Some(slot)))
-        };
-        if !shown.is_some_and(free)
-            && let Some(slot) = [Some(chosen), original]
-                .into_iter()
-                .flatten()
-                .find(|&slot| free(slot))
-            && let Some(c) = &mut kinds[i]
-        {
-            c.shown = Some(slot);
-        }
-    }
 }

@@ -37,6 +37,13 @@ pub const fn that_card() -> Objects {
     Objects::TriggeredOn
 }
 
+/// "That Archer", "that source", of an ability that triggers as it deals damage to a permanent,
+/// whose [`that_card`] is the permanent dealt the damage: [`Objects::TriggeredDealer`]. Greatbow
+/// Doyen.
+pub const fn that_source() -> Objects {
+    Objects::TriggeredDealer
+}
+
 /// "That card from your graveyard": [`Objects::TriggeredOnIn`].
 pub const fn that_card_from_your_graveyard() -> Objects {
     Objects::TriggeredOnIn(Zone::Graveyard)

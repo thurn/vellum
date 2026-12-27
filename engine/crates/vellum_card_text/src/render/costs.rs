@@ -5,7 +5,7 @@ mod blight;
 mod counted_mana;
 mod counters;
 mod exiles;
-mod prompts;
+pub(super) mod prompts;
 mod total_power;
 
 use blight::blight_chosen;
@@ -17,6 +17,7 @@ use exiles::evidence_words;
 pub(super) use exiles::processed;
 pub use prompts::{
     render_cost_cards, render_cost_permanents, render_cost_spells, render_materials,
+    render_untapped_permanents,
 };
 
 use super::Ctx;
@@ -568,6 +569,9 @@ impl Ctx {
         {
             return Some(format!("tap {}", self.untapped_things(chosen)));
         }
+        if let Measure::SharedCreatureType(n) = chosen.measure {
+            return Some(self.taps_sharing_a_type(chosen, n));
+        }
         let mut noun = self.noun(chosen.filter, kind);
         // "Tap an untapped Ally you control": a player pays with a permanent they control that
         // can still be tapped (see CR 118.3).
@@ -614,6 +618,7 @@ impl Ctx {
             | Measure::AtLeast(_)
             | Measure::DifferentNames(_)
             | Measure::SameName(_)
+            | Measure::SharedCreatureType(_)
             | Measure::EachOf(_)
             | Measure::UpTo(_)
             | Measure::ExactlyX
@@ -772,6 +777,7 @@ impl Ctx {
             ),
             // Each kind has a noun of its own ([`Ctx::one_for_each_kind`]).
             Measure::EachOf(_)
+            | Measure::SharedCreatureType(_)
             | Measure::ForGeneric(_)
             | Measure::ForGenericX
             | Measure::ForMana => return None,
@@ -845,15 +851,4 @@ pub fn render_tapped_permanents(filter: Filter, n: u8, words: &Words) -> String 
         other: false,
         measure: Measure::Count(n),
     })
-}
-
-/// What a cost that untaps permanents untaps, read through text changes: "two tapped creatures you
-/// control".
-pub fn render_untapped_permanents(chosen: Chosen, words: &Words) -> Option<String> {
-    let mut ctx = Ctx {
-        words: *words,
-        ..Ctx::bare(AbilityKind::Activated)
-    };
-    let untaps = ctx.chosen(CostAction::Untap, chosen)?;
-    untaps.strip_prefix("untap ").map(ToOwned::to_owned)
 }

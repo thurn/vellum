@@ -312,6 +312,13 @@ impl Ability {
         self.names(|objects| matches!(objects, Objects::TriggeringSpellTarget))
     }
 
+    /// Whether its effect names the source of the damage it triggered on
+    /// ([`Objects::TriggeredDealer`]).
+    pub fn names_triggered_dealer(&self) -> bool {
+        self.trigger().is_some_and(crate::Trigger::names_dealer)
+            && self.names(|objects| matches!(objects, Objects::TriggeredDealer))
+    }
+
     /// Whether its effect names what its source is attached to ([`Objects::AttachedTo`]).
     pub fn names_attached(&self) -> bool {
         self.names(|objects| matches!(objects, Objects::AttachedTo))

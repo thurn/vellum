@@ -810,6 +810,15 @@ prompt-may-damage =
     .title = Have { $source } deal { $count } damage to { $card }?
     .unnamed = Deal { $count } damage to that permanent?
 
+# Composed: as `prompt-may-damage`. No recording shows an optional prevention. `$count` is how
+# much of the damage is prevented, `$player` is `hud-shortcut-seat` for one of several opponents,
+# and `.source` is the line below the title, where `$source` would deal the damage.
+prompt-may-prevent =
+    .you = Prevent { $count } damage to you?
+    .opponent = Prevent { $count } damage to your opponent?
+    .player = Prevent { $count } damage to { $player }?
+    .source = From { $source }
+
 # Arena: MnhyzykajXw 28:13.5, I3Te0m1bBFw 19:13.0 ("Search your library for a basic land
 # card?"). Composed: `.unnamed`.
 # gh2t8ZP9wXM 29:28.5 ("(Boseiju, Who Endures) Search your library for a land card with a

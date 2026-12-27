@@ -16,7 +16,7 @@ mod x;
 
 use tallies::{devoured_facts, read_this_turn, tally_reader};
 use targets::kept_target_facts;
-use triggers::{abilities_watched, cast_facts, draw_facts, source_and_phase_facts};
+use triggers::{abilities_watched, cast_facts, draw_facts, of_damage, source_and_phase_facts};
 use x::x_facts;
 
 use super::super::TableError;
@@ -77,6 +77,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= Capabilities::when(ability.counts_entrants(), Capability::CountsEntrants);
         found |= Capabilities::when(ability.names_entrants(), Capability::CarriesEntrants);
     }
+    found |= of_damage(ability) | super::targets::excess(ability);
     if let Some(trigger) = ability.trigger() {
         // "Whenever you cast a spell or activate an ability" watches by its second event.
         for event in trigger.events() {
@@ -99,8 +100,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }
-    found |=
-        ability.trigger().map_or(Capabilities::NONE, cast_facts) | super::targets::excess(ability);
+    found |= ability.trigger().map_or(Capabilities::NONE, cast_facts);
     found |= ability.trigger().map_or(Capabilities::NONE, draw_facts);
     // The life each player lost this turn is how the rules find what all the combat damage
     // of a step made a player lose, for "whenever an opponent loses life".

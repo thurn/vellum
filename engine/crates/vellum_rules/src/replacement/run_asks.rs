@@ -169,6 +169,28 @@ fn exiles_for_damage<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bo
         .is_some()
 }
 
+/// Whether damage dealt to a player now may have the controller of a permanent asked whether to
+/// prevent some of it ([`vellum_card::Rewrite::MayPreventCounted`]), whoever would be dealt it. An
+/// action that pays with a mana ability that deals damage then runs where it can stop, as for
+/// [`exile_for_damage_may_ask`].
+#[inline]
+pub(crate) fn prevention_may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    s.replacing()
+        .is_some_and(|r| r.replaces(ReplacementKind::Damage))
+        && some_may_prevent(s, t)
+}
+
+/// [`prevention_may_ask`] while some permanent replaces damage, out of line.
+#[cold]
+#[inline(never)]
+fn some_may_prevent<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    super::replacements(s, t, ReplacementKind::Damage, |_, _, r| {
+        matches!(r.rewrite, vellum_card::Rewrite::MayPreventCounted(_)).then_some(())
+    })
+    .next()
+    .is_some()
+}
+
 /// [`super::resolution_may_ask`] for a spell that an effect plots, returns later or puts into a hand as it resolves:
 /// with another replacement of where the spell goes, its controller chooses one (see CR 616.1).
 pub(super) fn exile_may_ask<L: Layout>(s: &State<L>, entry: &StackEntry<L>) -> bool {

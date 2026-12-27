@@ -105,6 +105,31 @@ pub(super) fn least_counters_there<L: Layout>(
         || resources_cover_x(s, t, player, Some(slot), a.cost(), a.least_x().into())
 }
 
+/// The permanents a cost may tap for a part that taps a number of them.
+pub(super) enum Taps<L: Layout> {
+    /// Any this many of these.
+    Any(Bitboard<L::Slot>, u16),
+    /// Two of these that share a creature type.
+    Pair(Bitboard<L::Slot>),
+}
+
+impl<L: Layout> Taps<L> {
+    /// Whether they can be left out of the mana payment so that `pays` still covers it, asked with
+    /// the permanents that may not tap for mana, `spent` among them ([`parts::tap_beside_mana`]).
+    pub(super) fn beside_mana(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        spent: Bitboard<L::Slot>,
+        pays: &impl Fn(Bitboard<L::Slot>) -> bool,
+    ) -> bool {
+        match self {
+            Self::Any(able, n) => parts::tap_beside_mana(s, able, n, spent, pays),
+            Self::Pair(able) => parts::shared_type::beside_mana(s, t, able, spent, pays),
+        }
+    }
+}
+
 /// The permanents that the cost of `a`, the `ability` of the object in `slot`, may tap for the part
 /// that taps a number of them, and that number with `x` as its X. None without such a part.
 #[inline]
@@ -116,21 +141,23 @@ pub(super) fn taps_chosen<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
     x: u64,
-) -> Option<(Bitboard<L::Slot>, u16)> {
+) -> Option<Taps<L>> {
     a.cost().parts().iter().find_map(|part| {
         let CostPart::Chosen(CostAction::Tap, chosen) = part else {
             return None;
         };
         let n = if let Measure::Count(n) = chosen.measure {
-            u16::from(n)
+            Some(u16::from(n))
         } else if chosen.measure == Measure::ExactlyX {
-            u16::try_from(x).unwrap_or(u16::MAX)
+            Some(u16::try_from(x).unwrap_or(u16::MAX))
+        } else if matches!(chosen.measure, Measure::SharedCreatureType(_)) {
+            None
         } else {
             return None;
         };
         let chosen = parts::beside_source(CostAction::Tap, chosen, a.cost().parts());
         let words = s.ability_words(t, slot, ability);
         let able = parts::candidates_through(s, t, player, slot, CostAction::Tap, &chosen, words);
-        Some((able, n))
+        Some(n.map_or(Taps::Pair(able), |n| Taps::Any(able, n)))
     })
 }

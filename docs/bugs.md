@@ -63,6 +63,34 @@ was not found and fixed in the same session. Newest first.
   was dropped. Each is now shown as the card its own player owns. Guard:
   `a_player_whom_two_others_hijack_chooses_who_draws` in
   `engine/crates/vellum_rules_tests/tests/all/each_draw_replaced.rs`.
+- `Battletide Alchemist`'s controller was not asked whether to prevent the
+  damage a pain land deals as it is tapped for mana, and the damage was
+  prevented in their name. A mana ability ran without a way to stop for a
+  question about damage, and such a run takes the first answer, which was yes. A
+  game with an optional prevention now runs its mana abilities and its payments
+  so that they can stop (`run_asks::prevention_may_ask`). Guard:
+  `the_damage_of_a_mana_ability_is_asked_about` and
+  `the_damage_of_a_land_tapped_for_a_spell_is_asked_about` in
+  `prevented_counted.rs` in
+
+- `Battletide Alchemist`'s controller was not asked whether to prevent the
+  damage a pain land deals as it is tapped for mana, and the damage was
+  prevented in their name. A mana ability ran without a way to stop for a
+  question about damage, and such a run takes the first answer, which was yes. A
+  game with an optional prevention now runs its mana abilities so that they can
+  stop (`Capability::ManaReplacementOrder`), and an automatic payment, which
+  can't, prevents only the controller's own damage. Guard:
+  `the_damage_of_a_mana_ability_is_asked_about` in `prevented_counted.rs` in
+  `vellum_rules_tests`. No type says which runs can stop. The fault was found
+  before it landed.
+
+- `Weight of Conscience`, made to cost mana by another card, could be activated
+  when the only creatures that could pay its tap were also the only source of
+  that mana. The search that keeps permanents back from the mana knew only costs
+  that tap a number of them, and not two that share a creature type. It now
+  tries each such pair. Guard:
+  `a_creature_taps_for_the_mana_or_as_one_of_the_pair` in `tap_sharing_type.rs`
+  in `vellum_rules_tests`. The fault was found before it landed.
 
 - `Triton Tactics` did not tap a creature, or keep it from untapping, if the
   targeted creature that blocked it had died before the end of combat. The

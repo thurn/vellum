@@ -1,6 +1,7 @@
 //! Targets of one instance of the word "target" that are compared with each other: "that
-//! share a creature type" ([`TargetSpec::sharing`]) and "with total mana value X or less"
-//! ([`TargetSpec::total_at_most`]).
+//! share a creature type" ([`TargetSpec::sharing`]), "that share no creature types"
+//! ([`TargetSpec::sharing_no_creature_type`], [`super::unshared`]) and "with total mana value X or
+//! less" ([`TargetSpec::total_at_most`]).
 //!
 //! A target is offered only while the targets after it can still be chosen beside it, so a
 //! spell or ability is never left with a target it can't choose (see CR 601.2c). What the
@@ -27,7 +28,7 @@ use super::TargetSet;
 /// Whether the targets of `spec` are compared with each other.
 #[inline]
 pub(super) const fn compared(spec: &TargetSpec) -> bool {
-    spec.sharing.is_some() || spec.total.is_some()
+    spec.sharing.is_some() || spec.total.is_some() || spec.no_shared_type
 }
 
 /// Whether `need` of `objects` share `quality` (a creature type or a controller), so that the
@@ -219,7 +220,7 @@ fn each_group<L: Layout>(
 /// leaves the battlefield before Secret Tunnel's ability resolves, the other still can't be
 /// blocked this turn as long as it has a creature type that the other card had as it left the
 /// battlefield."
-fn types_of<L: Layout>(
+pub(super) fn types_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     targets: impl Iterator<Item = ObjectRef<L>>,
@@ -237,7 +238,7 @@ fn types_of<L: Layout>(
 }
 
 /// Whether one creature type is in every set of `types`.
-fn one_in_all(t: &GameTable, types: &[GameSubtypes]) -> bool {
+pub(in crate::casting) fn one_in_all(t: &GameTable, types: &[GameSubtypes]) -> bool {
     types.iter().all(|types| types.every_creature_type())
         || (t.subtypes().creature_types())
             .any(|(n, _)| types.iter().all(|types| types.has_creature_type(n)))
@@ -366,6 +367,10 @@ pub(super) fn announce<L: Layout>(
         );
         set.objects = found;
     }
+    if spec.no_shared_type {
+        let chosen = chosen().filter_map(Target::as_object);
+        set.objects = super::unshared::next(s, t, set.objects, chosen);
+    }
     if let Some((stat, amount)) = spec.total {
         let room = room(s, t, entry, (stat, amount), chosen());
         let after = usize::from(left.saturating_sub(1));
@@ -387,7 +392,7 @@ pub(super) fn announce<L: Layout>(
 
 /// Narrows `set`, the new targets the target at `place` of `entry` may have, to those that can
 /// stand beside the other targets of its spec (see CR 115.7a, and see CR 707.10c, whose new
-/// targets "must be legal").
+/// targets "must be legal"). Those at places below `decided` have had their choice.
 #[cold]
 #[inline(never)]
 pub(super) fn change<L: Layout>(
@@ -395,9 +400,12 @@ pub(super) fn change<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
     spec: &TargetSpec,
-    place: TargetPlace,
+    (place, decided): (TargetPlace, usize),
     set: &mut TargetSet<L>,
 ) {
+    if spec.no_shared_type {
+        set.objects = super::unshared::change(s, t, entry, (place, decided), set.objects);
+    }
     let own = entry.targets.as_slice()[place.index()].spec();
     let others = || {
         placed(entry.targets.as_slice())
@@ -465,7 +473,10 @@ pub(super) fn still_legal<L: Layout>(
     let shares = spec
         .sharing
         .is_none_or(|quality| shares_all(s, t, quality, all().filter_map(Target::as_object)));
+    let apart = !spec.no_shared_type
+        || super::unshared::still_apart(s, t, all().filter_map(Target::as_object));
     shares
+        && apart
         && spec
             .total
             .is_none_or(|total| room(s, t, entry, total, all()) >= 0)
@@ -476,7 +487,8 @@ pub(super) fn still_legal<L: Layout>(
 #[derive(Clone, Debug)]
 pub struct Together<L: Layout> {
     /// The objects offered that share a creature type, a set for each type, where the targets
-    /// must share one: every pick must be in one set.
+    /// must share one: every pick must be in one set. Where the two targets must share none, a set
+    /// for each pair that does.
     pub sharing: Option<Vec<Bitboard<L::Slot>>>,
     /// The limit on the total of the targets, where they have one.
     pub total: Option<Total<L>>,
@@ -505,7 +517,7 @@ pub fn targets_together<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Togeth
     let objects = super::target_options(s, t, c).objects;
     let chosen = || (entry.targets.iter().copied()).filter(|target| target.spec() == c.spec);
     Some(Together {
-        sharing: spec.sharing.map(|quality| {
+        sharing: if let Some(quality) = spec.sharing {
             let mut groups = Vec::new();
             each_sharing_group(
                 s,
@@ -515,8 +527,13 @@ pub fn targets_together<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Togeth
                 chosen().filter_map(Target::as_object),
                 |group| groups.push(group),
             );
-            groups
-        }),
+            Some(groups)
+        } else if spec.no_shared_type {
+            let chosen = chosen().filter_map(Target::as_object);
+            Some(super::unshared::groups(s, t, objects, chosen))
+        } else {
+            None
+        },
         total: spec.total.map(|total| {
             let counts = (objects.sorted(|slot| slot).into_iter())
                 .map(|slot| (slot, s.filter_stat(t, slot, total.0)))

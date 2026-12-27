@@ -133,6 +133,7 @@ impl Ctx {
             Objects::TriggeredOn => self.triggered_on(),
             Objects::TriggeredOnIn(zone) => self.triggered_on_in(zone),
             Objects::TriggeringSpellTarget => self.spell_target(),
+            Objects::TriggeredDealer => self.damage_dealer(),
             Objects::ThisIn(_) => "this card".to_owned(),
             // The granting card names itself, as one creating a token does (see CR 201.5a).
             Objects::Granter | Objects::Creator => self.name.clone(),
@@ -326,6 +327,7 @@ impl Ctx {
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
+            | Objects::TriggeredDealer
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Creator
@@ -417,6 +419,7 @@ impl Ctx {
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
+            | Objects::TriggeredDealer
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Creator

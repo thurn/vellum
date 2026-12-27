@@ -581,7 +581,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
         };
         // A permanent the cost taps cannot also have tapped for its mana.
         match tapped {
-            Some((able, n)) => parts::tap_beside_mana(s, able, n, spent, &pays),
+            Some(taps) => taps.beside_mana(s, t, spent, &pays),
             None => pays(spent),
         }
     })

@@ -1,4 +1,4 @@
-//! The parts of a cost paid with several objects whose names or colors are compared.
+//! The parts of a cost paid with several objects whose names, colors or creature types are compared.
 
 use super::{Chosen, CostAction, CostPart, Measure};
 use crate::filter::Filter;
@@ -47,6 +47,22 @@ impl CostPart {
                 filter,
                 other: false,
                 measure: Measure::SharedColor(n),
+            },
+        )
+    }
+
+    /// "Tap two untapped [filter]s that share a creature type" ([`Measure::SharedCreatureType`]),
+    /// both tapped together as the cost is paid. It is no {T}, so a creature that came under its
+    /// player's control this turn may pay it (see CR 302.6). Weight of Conscience.
+    pub const fn tap_sharing_creature_type(filter: Filter, n: u8) -> CostPart {
+        assert!(n == 2, "the rules pair a creature with one other");
+        CostPart::Chosen(
+            CostAction::Tap,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::SharedCreatureType(n),
             },
         )
     }

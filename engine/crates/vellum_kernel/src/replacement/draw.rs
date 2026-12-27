@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Checks whether the engine supports a draw replacement effect definition.
 
-use vellum_card::{Ability, Behavior, Effect, Players};
+use vellum_card::{Ability, Behavior, CardDef, Effect, Players};
 
 use super::Unreplaced;
 
@@ -63,4 +63,13 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
 #[inline]
 pub fn replaces_draws(ability: &Ability) -> bool {
     ability.replaces_draws()
+}
+
+/// Whether a spell or ability of the card replaces a player's next draw as it resolves
+/// ([`Effect::ReplaceNextDraw`]).
+pub(super) fn starts_next_draw(def: &CardDef) -> bool {
+    (def.faces.iter())
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .flat_map(Ability::data_effects)
+        .any(|effect| effect.any(&|e| matches!(e, Effect::ReplaceNextDraw { .. })))
 }

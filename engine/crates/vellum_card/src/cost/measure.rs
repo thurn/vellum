@@ -123,6 +123,12 @@ pub enum Measure {
     ///
     /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
     SharedColor(u8),
+    /// Exactly this many, all with one creature type in common, as Weight of Conscience's "Tap two
+    /// untapped creatures you control that share a creature type". One with changeling has every
+    /// creature type (see CR 702.73a), and one with no creature type shares none. Only a tap of two
+    /// permanents in an activated ability's cost has it
+    /// ([`CostPart::tap_sharing_creature_type`]).
+    SharedCreatureType(u8),
 }
 
 impl Measure {

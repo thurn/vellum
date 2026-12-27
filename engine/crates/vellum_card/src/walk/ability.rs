@@ -284,6 +284,7 @@ impl Ability {
                 Rewrite::ExileSourceAndSetLife(amount)
                 | Rewrite::PlusAmount(amount)
                 | Rewrite::PreventCounted(amount)
+                | Rewrite::MayPreventCounted(amount)
                 | Rewrite::AtLeast(amount) => amount.walk(visit),
                 Rewrite::LookAtHand(players)
                 | Rewrite::PreventAndMill(players)

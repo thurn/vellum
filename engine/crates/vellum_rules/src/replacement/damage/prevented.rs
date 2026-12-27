@@ -216,6 +216,12 @@ impl<L: Layout> Prevented<L> {
         self.together
     }
 
+    /// How many tokens of a stack the amount being replaced stands for one of
+    /// ([`Prevented::of_tokens`]), or 1.
+    pub(super) fn tokens(&self) -> u64 {
+        self.tokens
+    }
+
     /// Notes that the shield counters of `on` prevented some of the damage.
     pub(super) fn shield(&mut self, on: ObjectRef<L>) {
         self.shielded.insert(on.slot);

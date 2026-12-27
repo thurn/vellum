@@ -7,6 +7,7 @@ use vellum_card::{
 
 use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
 
+mod amounts;
 mod assigns;
 mod blocked_by;
 mod combat;
@@ -20,6 +21,7 @@ mod protections;
 mod same;
 mod small;
 mod spells;
+use amounts::amount_rewrites;
 use blocked_by::blocked_by_neighbours;
 use combat::combat_neighbours;
 use counter_events::counter_replacement_events;
@@ -361,31 +363,6 @@ fn replacement_events(
     {
         counter_replacement_events(replacement, objects, kind, only_effects, [by, players], out);
     }
-}
-
-/// The amount that a replacement adds to damage, raises it to or prevents of it, changed. None for
-/// a replacement with no such amount.
-fn amount_rewrites(replacement: &Replacement) -> Vec<(&'static str, Kind, String, Replacement)> {
-    let (amount, build): (_, fn(&'static vellum_card::Amount) -> Rewrite) =
-        match replacement.rewrite {
-            Rewrite::PlusAmount(amount) => (amount, Rewrite::PlusAmount),
-            Rewrite::AtLeast(amount) => (amount, Rewrite::AtLeast),
-            Rewrite::PreventCounted(amount) => (amount, Rewrite::PreventCounted),
-            _ => return Vec::new(),
-        };
-    let changed = operands::amounts(*amount).into_iter().map(|(name, n)| {
-        let changed = Replacement {
-            rewrite: build(leak(n)),
-            ..*replacement
-        };
-        (
-            "replacement rewrite",
-            Kind::ReplacementRewrite,
-            name,
-            changed,
-        )
-    });
-    changed.collect()
 }
 
 /// Every neighbour of a replacement: another event, or another thing that happens instead.

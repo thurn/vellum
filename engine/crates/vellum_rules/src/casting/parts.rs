@@ -72,13 +72,16 @@ mod substitutes;
 
 pub(super) use substitutes::substitute;
 use substitutes::substitute_options;
+pub(super) use unspendable::{forbids_mana, hit_spending_prohibition};
 mod player_counters;
 pub(crate) mod process;
 use player_counters::pay_with_player;
 mod removal;
 mod same_name;
 mod shared_color;
+pub(super) mod shared_type;
 mod source;
+mod unspendable;
 
 pub(in crate::casting) use eligibility::payable_through;
 pub(super) use eligibility::{SourceStatus, tap_beside_mana, untap_payable, x_objects_fit};
@@ -700,7 +703,8 @@ pub(super) fn pay<L: Layout>(
                 | Measure::AtLeast(n)
                 | Measure::DifferentNames(n)
                 | Measure::SameName(n)
-                | Measure::SharedColor(n) => {
+                | Measure::SharedColor(n)
+                | Measure::SharedCreatureType(n) => {
                     ask_for_objects(s, c, index, n);
                     return Ok(());
                 }
@@ -743,28 +747,6 @@ pub(super) fn pay<L: Layout>(
         finish(s, t, sink, c)
     } else {
         pay_substitutes(s, t, sink, c)
-    }
-}
-
-/// A spell's own spending prohibition applies while it is being cast. See [CR 101.2]:
-/// "When a rule or effect allows or directs something to happen, and another effect states
-/// that it can’t happen, the “can’t” effect takes precedence."
-///
-/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
-#[inline]
-#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
-pub(super) fn forbids_mana<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
-    t.can(Capability::CantSpendMana)
-        && entry.spell().is_some()
-        && t.def(entry.card()).face(entry.face()).cant_spend_mana()
-}
-
-#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
-pub(super) fn hit_spending_prohibition<L: Layout>(t: &GameTable, entry: &StackEntry<L>) {
-    for ability in t.def(entry.card()).face(entry.face()).abilities {
-        if ability.forbids_spending_mana() {
-            crate::coverage::hit(ability);
-        }
     }
 }
 

@@ -77,7 +77,7 @@ pub(crate) fn new_targets<L: Layout>(
         super::distinct::change(s, t, entry, spec_ix, place, &mut set);
     }
     if super::together::compared(spec) {
-        super::together::change(s, t, entry, spec, place, &mut set);
+        super::together::change(s, t, entry, spec, (place, decided), &mut set);
     }
     if let Some(quality) = spec.different {
         super::different::narrow(s, t, entry, spec_ix, Some(place), quality, &mut set);

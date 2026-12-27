@@ -256,6 +256,16 @@ impl Scope<'_> {
                 | Rewrite::PlusAmount(amount)
                 | Rewrite::PreventCounted(amount)
                 | Rewrite::AtLeast(amount) => self.amount(amount),
+                // The question names the player who would be dealt the damage.
+                Rewrite::MayPreventCounted(amount) => {
+                    if let Replaced::Damage(matching) = replacement.replaces
+                        && matches!(matching.to, Some(crate::Recipients::Players(_)))
+                    {
+                        self.amount(amount)
+                    } else {
+                        Err(Malformed::PreventionRider)
+                    }
+                }
                 Rewrite::PreventAndRemoveCounters(_, None) | Rewrite::PreventAndRemoveUpTo(_) => {
                     if matches!(replacement.replaces, Replaced::DamageToThis) {
                         Ok(())

@@ -23,9 +23,11 @@ use vellum_card::AbilityIx;
 use vellum_kernel::UnsignedNumber as _;
 
 pub(crate) mod lasting;
+mod may_prevent;
 mod modifiers;
 mod prevented;
 mod redirect_next;
+mod remaining;
 mod shields;
 pub(crate) use shields::but_one;
 
@@ -225,6 +227,9 @@ enum Change {
     PreventSome,
     /// Prevents N of it, or of what each token of a stack deals of it, without using up a shield.
     PreventEach(u32),
+    /// [`Change::PreventEach`], if the controller of the permanent with the ability chooses to
+    /// ([`may_prevent`]).
+    MayPreventEach(u32),
     /// Prevents all but N of it, or of what each token of a stack deals of it.
     PreventAllBut(u8),
     /// Prevents half of it, rounded up, or half of what each token of a stack deals of it.
@@ -420,15 +425,17 @@ fn rewritten<L: Layout>(
             Change::PreventNextTime | Change::PreventSome | Change::PreventLinked => {
                 p.amount - prevented_by_shield(game, &p, c.at, counters)?
             }
-            Change::PreventEach(n) => {
-                let prevented = u64::from(n).saturating_mul(counters.sources());
-                <L::Count as vellum_kernel::Number>::try_from_u64(
-                    p.amount.to_u64().saturating_sub(prevented),
-                )
-                .ok_or_else(Full::here)?
+            Change::PreventEach(n) => remaining::less_each::<L>(p.amount, n, sources)?,
+            Change::MayPreventEach(n) => {
+                let rest = remaining::less_each::<L>(p.amount, n, sources)?;
+                if may_prevent::chosen(game, &p, c.key, (rest, counters.tokens()))? {
+                    rest
+                } else {
+                    p.amount
+                }
             }
-            Change::PreventAllBut(n) => shields::all_but::<L>(p.amount, n, sources)?,
-            Change::PreventHalf => shields::half::<L>(p.amount, sources)?,
+            Change::PreventAllBut(n) => remaining::all_but::<L>(p.amount, n, sources)?,
+            Change::PreventHalf => remaining::half::<L>(p.amount, sources)?,
             Change::Multiply(n) => {
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?
             }

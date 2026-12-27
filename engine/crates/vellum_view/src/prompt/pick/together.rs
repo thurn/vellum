@@ -1,4 +1,5 @@
-//! Targets compared with each other: "that share a creature type", and "with total mana value
+//! Targets compared with each other: "that share a creature type", "that share no creature types",
+//! and "with total mana value
 //! X or less". Each pick rules out those that can't stand beside it.
 
 use vellum_engine::{Layout, SlotId as _, Together as Rules, targets_together};
@@ -11,7 +12,8 @@ use crate::script::Subject;
 
 #[derive(Clone, Debug)]
 pub(super) struct Together {
-    /// The cards that share each creature type, where the targets must share one.
+    /// The cards that share each creature type, where the targets must share one, or each pair that
+    /// shares none, where the two must not.
     sharing: Option<Vec<Vec<ObjectId>>>,
     /// The most the targets may come to in all, and what each card adds.
     total: Option<Total>,

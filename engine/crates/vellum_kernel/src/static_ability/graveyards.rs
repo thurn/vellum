@@ -66,6 +66,7 @@ impl GraveyardScope {
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
+            | Objects::TriggeredDealer
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Creator

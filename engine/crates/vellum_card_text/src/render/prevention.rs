@@ -740,8 +740,8 @@ pub(super) enum Dealt {
     Times(u8),
     /// "Prevent N of that damage."
     Prevented(u8),
-    /// "Prevent X of that damage, where X is" the amount.
-    PreventedX(Amount),
+    /// "Prevent X of that damage, where X is" the amount, after "you may " or nothing.
+    PreventedX(&'static str, Amount),
     /// "Prevent all but N of that damage."
     AllButPrevented(u8),
 }
@@ -802,10 +802,10 @@ impl Ctx {
                     "if {source} would deal {damage} to {to}, prevent {n} of that damage"
                 );
             }
-            Dealt::PreventedX(amount) => {
+            Dealt::PreventedX(may, amount) => {
                 let x = self.where_x_is(amount);
                 return format!(
-                    "if {source} would deal {damage} to {to}, prevent X of that damage{x}"
+                    "if {source} would deal {damage} to {to}, {may}prevent X of that damage{x}"
                 );
             }
             Dealt::AllButPrevented(n) => {

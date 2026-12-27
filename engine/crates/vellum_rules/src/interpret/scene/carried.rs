@@ -6,9 +6,21 @@ use super::Scene;
 use crate::bitboard::Bitboard;
 use crate::layout::Layout;
 use crate::query::Copiable;
-use crate::state::Zone;
+use crate::state::{ObjectRef, Zone};
 
 impl<L: Layout> Scene<'_, L> {
+    /// "That Archer": the source of the damage the ability triggered on, whether it is still where
+    /// it was or has left ([`State::carried_dealer`](crate::state::State::carried_dealer)).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn dealer(&self) -> Option<ObjectRef<L>> {
+        let info = self.subject.info;
+        crate::stack::trigger::ability(self.t, &self.subject.of)
+            .names_triggered_dealer()
+            .then(|| self.s.carried_dealer(info))
+            .flatten()
+    }
+
     /// What each permanent a "one or more permanents enter" ability triggered on was as it left
     /// the battlefield or phased out, for those that have, its X, and how many tokens it was
     /// ([`State::departed_entrants`](crate::state::State::departed_entrants)).

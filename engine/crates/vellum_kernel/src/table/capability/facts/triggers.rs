@@ -3,7 +3,8 @@
 //! Implements: none. Finds the state a game's triggers read.
 
 use vellum_card::{
-    Act, CastNumber, CounterKind, DamageTaker, Draws, Filter, Subject, Trigger, TriggerEvent,
+    Ability, Act, CastNumber, CounterKind, DamageTaker, Draws, Filter, Subject, Trigger,
+    TriggerEvent,
 };
 
 use crate::table::capability::{Capabilities, Capability};
@@ -133,4 +134,15 @@ fn names_the_spell(trigger: &Trigger) -> bool {
     trigger.event.is_cast()
         && matches!(trigger.subject, Subject::A(filter) | Subject::Another(filter)
             if filter.compares_names())
+}
+
+/// What `ability` needs of damage: a choice to prevent some of what a mana ability deals is asked as
+/// the activation runs, as an order of replacements is, and the source of the damage that a trigger
+/// names is carried as an entrant is.
+pub(super) fn of_damage(ability: &Ability) -> Capabilities {
+    let may_prevent = (ability.replacement())
+        .is_some_and(|r| matches!(r.rewrite, vellum_card::Rewrite::MayPreventCounted(_)));
+    let names_dealer = ability.names_triggered_dealer();
+    Capabilities::when(may_prevent, Capability::ManaReplacementOrder)
+        | Capabilities::when(names_dealer, Capability::CarriesEntrants)
 }

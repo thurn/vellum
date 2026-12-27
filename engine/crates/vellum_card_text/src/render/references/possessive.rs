@@ -74,6 +74,8 @@ impl Ctx {
             Objects::Paid(action) => format!("{}'s", self.paid_noun(action)),
             // "That Vehicle's": the Vehicle or Mount a creature crewed or saddled.
             Objects::TriggeredOn if let Some(its) = acts::act_possessive(self.trigger) => its,
+            Objects::TriggeredOn if let Some(damaged) = self.damaged_possessive() => damaged,
+            Objects::TriggeredDealer => format!("{}'s", self.damage_dealer()),
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) | Objects::TriggeringSpellTarget => {
                 "its".to_owned()
             }

@@ -218,7 +218,8 @@ pub(crate) fn taps_any_number<L: Layout>(s: &vellum_engine::State<L>, t: &GameTa
 }
 
 /// The permanent an activation taps, the X permanents a tap cost asks for, or the kind of which a
-/// spell's cost taps any number.
+/// spell's cost taps any number, or the
+/// creatures that must share a creature type.
 pub(super) fn tap_cost_what<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -229,6 +230,14 @@ pub(super) fn tap_cost_what<L: Layout>(
         return None;
     };
     let n = match chosen.measure {
+        Measure::SharedCreatureType(_) => {
+            let left = u8::try_from(d.prompt.most).unwrap_or(u8::MAX);
+            return Some(vellum_card_text::render_tapped_sharing_a_type(
+                chosen.filter,
+                left,
+                &words,
+            ));
+        }
         Measure::Count(1) => 1,
         Measure::ExactlyX => u8::try_from(d.prompt.count).unwrap_or(u8::MAX),
         Measure::AtLeast(_) => {

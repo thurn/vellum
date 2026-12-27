@@ -94,6 +94,16 @@ pub(super) fn choices<L: Layout>(
         let able = super::shared_color::next(s, t, able, picked, left);
         return Ok(collapse(s, able));
     }
+    if let Measure::SharedCreatureType(_) = chosen.measure {
+        let offered = super::shared_type::next(s, t, able, picked);
+        let offered = if action == CostAction::Tap && c.kind == CastKind::Activation {
+            let mates = |slot| super::shared_type::mates(s, t, able, slot);
+            leaving_mana(s, t, entry, c, &mates, offered)?
+        } else {
+            offered
+        };
+        return Ok(collapse(s, offered));
+    }
     if let Measure::EachOf(kinds) = chosen.measure {
         let (player, itself, words) = (c.player, itself(entry), s.entry_words(entry));
         let kinds =
@@ -109,7 +119,12 @@ pub(super) fn choices<L: Layout>(
         && c.kind == CastKind::Activation
         && let Measure::Count(_) | Measure::ExactlyX = chosen.measure
     {
-        leaving_mana(s, t, entry, c, able, completable)?
+        let others = |slot| {
+            let mut rest = able;
+            rest.remove(slot);
+            rest
+        };
+        leaving_mana(s, t, entry, c, &others, completable)?
     } else {
         completable
     };
@@ -169,14 +184,14 @@ fn next_of_any_number<L: Layout>(
 }
 
 /// The picks of `offered` after which the activation's mana can still be paid, where its
-/// parts are paid before its mana: the picked permanents, and enough of `able` for the rest
-/// of the part, are kept from tapping for it.
+/// parts are paid before its mana: the picked permanents, and enough of the `others` that may be
+/// picked after each for the rest of the part, are kept from tapping for it.
 fn leaving_mana<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
-    able: Bitboard<L::Slot>,
+    others: &dyn Fn(L::Slot) -> Bitboard<L::Slot>,
     offered: Bitboard<L::Slot>,
 ) -> Result<Bitboard<L::Slot>, Full> {
     let cost = total_cost(s, t, entry, c)?;
@@ -199,10 +214,9 @@ fn leaving_mana<L: Layout>(
         })
     };
     let result = offered.filter(|slot| {
-        let (mut rest, mut kept) = (able, kept);
-        rest.remove(slot);
+        let mut kept = kept;
         kept.insert(slot);
-        tap_beside_mana(s, rest, u16::from(left) - 1, kept, &pays)
+        tap_beside_mana(s, others(slot), u16::from(left) - 1, kept, &pays)
     });
     full.get().map_or(Ok(result), Err)
 }
@@ -317,6 +331,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         | Measure::DifferentNames(_)
         | Measure::SameName(_)
         | Measure::SharedColor(_)
+        | Measure::SharedCreatureType(_)
         | Measure::ExactlyX
         | Measure::UpTo(_)
         | Measure::EachOf(_) => (

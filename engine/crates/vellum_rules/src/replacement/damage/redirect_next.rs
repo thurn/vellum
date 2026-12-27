@@ -166,3 +166,39 @@ pub(super) fn redirections<S: Copy + Eq>(
     });
     [redirect, other_redirect]
 }
+
+/// Each object in the ordering decision can represent only one effect.
+pub(super) fn distinguish_redirects<L: Layout>(
+    kinds: &mut [Option<Candidate<L::Slot>>],
+    to: Recipient<L>,
+) {
+    let original = match to {
+        Recipient::Permanent(r) => Some(r.slot),
+        Recipient::Player(_) => None,
+    };
+    for i in 0..kinds.len() {
+        let Some(Candidate {
+            key: Key::Redirect(_, chosen),
+            shown,
+            ..
+        }) = kinds[i]
+        else {
+            continue;
+        };
+        let free = |slot| {
+            !kinds
+                .iter()
+                .enumerate()
+                .any(|(j, other)| j != i && other.is_some_and(|c| c.shown == Some(slot)))
+        };
+        if !shown.is_some_and(free)
+            && let Some(slot) = [Some(chosen), original]
+                .into_iter()
+                .flatten()
+                .find(|&slot| free(slot))
+            && let Some(c) = &mut kinds[i]
+        {
+            c.shown = Some(slot);
+        }
+    }
+}

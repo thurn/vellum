@@ -11,13 +11,16 @@
 //!
 //! [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
 
-use vellum_card::Ability;
+use vellum_card::{Ability, Trigger};
 
+use super::ability;
 use super::attack::names_carried;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{ObjectRef, PendingTrigger, StackItem, State, TriggerInfo};
+use crate::state::{
+    AbilityRef, ObjectRef, PendingTrigger, StackItem, State, TriggerInfo, TriggeredAbility,
+};
 use crate::table::GameTable;
 
 /// The permanents `spell` targets now, or `None` if it has left the stack.
@@ -104,4 +107,25 @@ pub(crate) fn changed<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// The object the trigger keeps: `object`, what the event was about, or for an ability that
+/// says "that artifact or creature" of the spell's target ([`Objects::TriggeringSpellTarget`]),
+/// that target, read as the ability triggers (see CR 603.2). The trigger's shape is read first,
+/// so that other triggers walk no effect.
+///
+/// [`Objects::TriggeringSpellTarget`]: vellum_card::Objects::TriggeringSpellTarget
+pub(super) fn triggered_object<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    of: &AbilityRef<L, TriggeredAbility>,
+    object: Option<ObjectRef<L>>,
+) -> Option<ObjectRef<L>> {
+    if !(trigger.names_one_target() && ability(t, of).names_triggering_spell_target()) {
+        return object;
+    }
+    let entry = (s.stack().iter())
+        .find(|entry| entry.spell().is_some_and(|spell| Some(spell) == object))?;
+    entry.targets.as_slice().first()?.as_object()
 }

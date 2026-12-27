@@ -458,6 +458,24 @@ impl Prompt {
         self == Self::exile_one_of_own()
     }
 
+    /// Whether to prevent `count` of the damage a source would deal to `player`
+    /// ([`Purpose::MayPrevent`]): the most is one more than their seat.
+    pub const fn may_prevent(player: crate::ids::Seat, count: u16) -> Prompt {
+        Self::new(Purpose::MayPrevent)
+            .count(count)
+            .most(player as u16 + 1)
+    }
+
+    /// The player a [`Purpose::MayPrevent`] prompt prevents damage to, or `None` for any other
+    /// ([`Prompt::may_prevent`]).
+    pub fn prevents_damage_to(self) -> Option<crate::ids::Seat> {
+        if self.purpose != Purpose::MayPrevent {
+            return None;
+        }
+        let seat = self.most.checked_sub(1)?;
+        u8::try_from(seat).ok().and_then(crate::ids::Seat::try_new)
+    }
+
     /// The choice of one of two piles of permanents `player` controls, `count` in all
     /// ([`Purpose::ChooseRevealedPile`]): the most is one more than their seat, which tells it from
     /// a choice of cards on top of a library.

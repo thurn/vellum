@@ -4,6 +4,7 @@
 //! "target permanent with equal or lesser mana value" reads its mana value.
 
 use super::TargetSpec;
+use crate::Quality;
 
 impl TargetSpec {
     /// The same spec for "another target creature that player controls" after "target creature
@@ -98,6 +99,44 @@ impl TargetSpec {
         TargetSpec {
             mana_value_at_most_target: Some(earlier),
             distinct: true,
+            ..self
+        }
+    }
+
+    /// The same spec for "that share a creature type": every target chosen for it has one
+    /// value of `quality` in common, as Secret Tunnel's "two target creatures you control that
+    /// share a creature type". Each target after the first is chosen among those that share
+    /// one with the targets before it (see [CR 601.2c]): "The player announces their choice of
+    /// an appropriate object or player for each target the spell requires." It is asked again
+    /// as the ability resolves (see [CR 608.2b]): "Other changes to the game state may cause a
+    /// target to no longer be legal; for example, its characteristics may have changed". A
+    /// target that has left the battlefield is compared as it last existed there. The load
+    /// check says which qualities and counts it takes.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn sharing(self, quality: Quality) -> TargetSpec {
+        TargetSpec {
+            sharing: Some(quality),
+            ..self
+        }
+    }
+
+    /// The same spec for "that share no creature types": its two targets have no creature type in
+    /// common, the opposite of [`TargetSpec::sharing`] a creature type. A creature with no
+    /// creature type shares none with any. The first target is offered only while another can go
+    /// with it, and the second only if it goes with the first ([CR 601.2c]): "The player announces
+    /// their choice of an appropriate object or player for each target the spell requires." If the
+    /// two share a type as the spell resolves, both are illegal (see CR 608.2b), and a target that
+    /// has left is compared as it last existed. The load check takes exactly two permanents.
+    /// Rivals' Duel.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    #[must_use]
+    pub const fn sharing_no_creature_type(self) -> TargetSpec {
+        TargetSpec {
+            no_shared_type: true,
             ..self
         }
     }

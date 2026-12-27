@@ -182,7 +182,10 @@ impl CostPart {
         if let Self::Chosen(CostAction::Tap, chosen) = self
             && matches!(
                 chosen.measure,
-                Measure::Count(1..) | Measure::AtLeast(1..) | Measure::TotalPower(1..)
+                Measure::Count(1..)
+                    | Measure::AtLeast(1..)
+                    | Measure::TotalPower(1..)
+                    | Measure::SharedCreatureType(_)
             )
         {
             Some(chosen)

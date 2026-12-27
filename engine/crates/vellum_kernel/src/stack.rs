@@ -24,6 +24,7 @@ use crate::table::GameTable;
 
 mod carried;
 mod damage;
+mod dealer;
 mod exploited;
 mod item;
 mod modes;

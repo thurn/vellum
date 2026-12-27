@@ -76,7 +76,8 @@ impl RolloutPolicy {
             // miracle cost could be paid; mana an effect offers (`Purpose::MayPay`) is paid; a
             // commander goes to the command zone (`Purpose::CommandZone`), where it can be cast
             // again; a fight is chosen unless only our creature would die (`Purpose::Fight`);
-            // life totals are exchanged only for a higher one (`Purpose::MayExchangeLife`).
+            // life totals are exchanged only for a higher one (`Purpose::MayExchangeLife`);
+            // damage is prevented only to the player themselves (`Purpose::MayPrevent`).
             DecisionKind::YesNo => {
                 let yes = match d.prompt.purpose {
                     Purpose::PayLife | Purpose::Repeat => {
@@ -116,6 +117,8 @@ impl RolloutPolicy {
                     }),
                     Purpose::Fight => p.fight_worth(d),
                     Purpose::MayExchangeLife => d.prompt.most > d.prompt.count,
+                    // Damage is prevented to this player, and dealt to an opponent.
+                    Purpose::MayPrevent => d.prompt.prevents_damage_to() == Some(p.me),
                     Purpose::Discard
                         if d.prompt.part == vellum_engine::card::Part::Whether
                             && t.can(vellum_engine::table::Capability::Dungeons)

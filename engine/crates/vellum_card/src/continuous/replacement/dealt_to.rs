@@ -7,6 +7,16 @@ use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 
+impl Rewrite {
+    /// Whether it prevents a counted amount of damage, by itself or if its controller chooses to.
+    pub const fn prevents_counted(&self) -> bool {
+        matches!(
+            self,
+            Rewrite::PreventCounted(_) | Rewrite::MayPreventCounted(_)
+        )
+    }
+}
+
 impl Replacement {
     /// "If a source would deal damage to a permanent or player, it deals [N times] that damage
     /// to that permanent or player instead." (Furnace of Rath)
@@ -171,6 +181,27 @@ impl Replacement {
         Replacement {
             replaces: Replaced::Damage(matching),
             rewrite: Rewrite::PreventCounted(amount),
+        }
+    }
+
+    /// "If [a source] would deal damage to [a player], you may prevent X of that damage, where X is
+    /// [amount]" ([`Rewrite::MayPreventCounted`]), of the damage `matching` accepts, whose
+    /// recipients are players. The amount is counted as for
+    /// [`Replacement::prevents_counted_damage`]. "You" is the controller of the permanent with the
+    /// ability, whoever would be dealt the damage, and is asked once for each source and each
+    /// player it would deal damage to, each time it would. Nobody is asked where X is 0 or the
+    /// damage can't be prevented (see CR 615.12). Battletide Alchemist.
+    pub const fn may_prevent_counted_damage(
+        matching: &'static DamageMatch,
+        amount: &'static Amount,
+    ) -> Replacement {
+        assert!(
+            matches!(matching.to, Some(crate::Recipients::Players(_))),
+            "the question names the player who would be dealt the damage"
+        );
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::MayPreventCounted(amount),
         }
     }
 
