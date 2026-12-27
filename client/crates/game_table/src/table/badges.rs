@@ -36,9 +36,9 @@ use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, Text, TypeStyle};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
-    AIRBEND, BOOK, CHAIN, EARTHBEND, ESCAPE, EXHAUST, GIFT, KEYHOLE, KEYHOLE_SIDE, LAMP, LOCK,
-    LOCK_SIDE, MAYHEM, MONSTROUS, OMEN, PLOT, SADDLED, SHIELD, SPECTACLE, STUN, SUSPECTED, WARP,
-    WEB,
+    AIRBEND, BOOK, CHAIN, EARTHBEND, ESCAPE, EXHAUST, GIFT, IMPROVISE, KEYHOLE, KEYHOLE_SIDE, LAMP,
+    LOCK, LOCK_SIDE, MAYHEM, MONSTROUS, OMEN, PLOT, REVOLT, SADDLED, SHIELD, SPECTACLE, STUN,
+    SUSPECTED, WARP, WEB,
 };
 
 /// The style every badge's number is shaped in: the card font's bold, at the size in points a
@@ -118,6 +118,8 @@ pub struct Badges {
     mayhem: Option<Sprite>,
     gift: Option<Sprite>,
     spectacle: Option<Sprite>,
+    improvise: Option<Sprite>,
+    revolt: Option<Sprite>,
     omen: Option<Sprite>,
     escape: Option<Sprite>,
     earthbend: Option<Sprite>,
@@ -237,6 +239,8 @@ impl Badges {
             (MAYHEM, &mut self.mayhem),
             (GIFT, &mut self.gift),
             (SPECTACLE, &mut self.spectacle),
+            (IMPROVISE, &mut self.improvise),
+            (REVOLT, &mut self.revolt),
             (OMEN, &mut self.omen),
             (ESCAPE, &mut self.escape),
             (EARTHBEND, &mut self.earthbend),

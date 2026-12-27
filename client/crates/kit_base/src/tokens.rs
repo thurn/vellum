@@ -150,6 +150,9 @@ pub mod badge {
     pub const STATION_PLATE_REACHED_EDGE: [u8; 4] = [0xf0, 0xc8, 0x9e, 0xff];
     /// A number on the plaque that reads as printed, `.card-pt b`'s `--pt-ink`.
     pub const PLAQUE_INK: [u8; 4] = [0x19, 0x21, 0x3a, 0xff];
+    /// Numbers on the plaque that are printed but not in use now: grey, read off Arena's Rangers'
+    /// Aetherhive and Reckoner Bankbuster (`4KQXE9AfCUs` 27:44.0, `E5Hzcz9AWLk` 50:36.0).
+    pub const PLAQUE_IDLE_INK: [u8; 4] = [0x70, 0x6d, 0x69, 0xff];
     /// A counter badge's fill, the middle of `.mark-badge`'s gradient in `card-frame.css`.
     pub const COUNTER: [u8; 4] = [0x2b, 0x28, 0x24, 0xff];
     /// A counter's disc on a permanent: Arena's grey metal disc, its darker rim and its pale

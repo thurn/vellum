@@ -42,7 +42,24 @@ impl Badges {
             // The broken chain of a card with escape. The view gives it in a hand, in a graveyard and on
             // the stack, however the spell was cast (`G-0349Izc0U` 4:58, `wF9V0THz2Ms` 14:33).
             _ if object.escape => Some(&self.escape),
+            // Both players see these on the spell, whether or not an artifact was tapped for it
+            // or a permanent has left (`Q-Hlet3WXig` 33:50.0, `5UHzpVvUkfI` 48:42.0).
+            (ZoneName::Stack, _) if has_line(face, "Improvise") => Some(&self.improvise),
+            (ZoneName::Stack, _) if has_line(face, "Revolt") => Some(&self.revolt),
             _ => None,
         }
     }
+}
+
+/// Whether a line of the rules text on `face` starts with `word`, as a keyword or an ability word.
+/// The plate of an ability says only that ability, which is not a spell.
+fn has_line(face: Option<&ListedFace>, word: &str) -> bool {
+    face.filter(|face| face.plate.is_none())
+        .and_then(|face| face.text.rules.as_deref())
+        .is_some_and(|rules| {
+            rules.lines().any(|line| {
+                (line.strip_prefix(word))
+                    .is_some_and(|rest| !rest.starts_with(char::is_alphanumeric))
+            })
+        })
 }
