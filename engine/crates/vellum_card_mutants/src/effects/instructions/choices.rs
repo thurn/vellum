@@ -150,6 +150,32 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        ChoiceEffect::AddEachCounterKind { to } => {
+            if let vellum_card::Recipients::Permanents(on) = to {
+                for (name, on) in objects(on) {
+                    let changed = Effect::Choice(ChoiceEffect::AddEachCounterKind {
+                        to: vellum_card::Recipients::Permanents(on),
+                    });
+                    if accepted(changed) {
+                        add(Kind::EffectObjects, name, changed);
+                    }
+                }
+            }
+        }
+        ChoiceEffect::MoveAnyNumber { from, to, kind } => {
+            for (name, from) in objects(from) {
+                let changed = Effect::Choice(ChoiceEffect::MoveAnyNumber { from, to, kind });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+            for (name, to) in objects(to) {
+                let changed = Effect::Choice(ChoiceEffect::MoveAnyNumber { from, to, kind });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+        }
         // Each half of the choice made without asking.
         ChoiceEffect::PutOrRemoveCounter { on, kind } => {
             let count = Amount::Fixed(1);

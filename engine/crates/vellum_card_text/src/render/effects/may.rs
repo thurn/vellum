@@ -289,6 +289,7 @@ impl Ctx {
                 Effect::Tap(_)
                     | Effect::ExchangeControl(..)
                     | Effect::OnStack(crate::StackEffect::CopyTargeting { .. })
+                    | Effect::Choice(crate::ChoiceEffect::MoveAnyNumber { .. })
             );
             let have = if player == Players::You && yours {
                 ""

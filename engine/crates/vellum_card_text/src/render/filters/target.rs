@@ -555,10 +555,11 @@ fn before_planeswalker(spec: TargetSpec) -> &'static str {
 /// whose filter names the permanents. So does "or player" of "target creature or player", which
 /// no planeswalker is (see CR 115.4 for "any target").
 fn beside_the_filter(spec: TargetSpec, several: bool) -> &'static str {
-    let creature = spec.filter == Filter::Types(crate::Types::CREATURE);
+    let or_player =
+        spec.filter == Filter::Types(crate::Types::CREATURE) || spec.filter == Filter::Any;
     match (spec.kind, several) {
-        (TargetKind::PermanentOrPlayer, false) if creature => " or player",
-        (TargetKind::PermanentOrPlayer, true) if creature => " or players",
+        (TargetKind::PermanentOrPlayer, false) if or_player => " or player",
+        (TargetKind::PermanentOrPlayer, true) if or_player => " or players",
         (TargetKind::SpellOrAbility, false) => " or ability",
         (TargetKind::SpellOrAbility, true) => " or abilities",
         (TargetKind::PermanentOrOpponent, false) => " or opponent",

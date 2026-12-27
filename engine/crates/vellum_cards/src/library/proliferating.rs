@@ -21,6 +21,7 @@ const EZURI: &str = names::EZURI_STALKER_OF_SPHERES;
 const GROWTH: &str = names::BATTLEGROWTH;
 const HYBRID: &str = names::VOIDWING_HYBRID;
 const MURDER: &str = names::MURDER;
+const PLUNDERER: &str = names::SKYSHIP_PLUNDERER;
 const PROGRESS: &str = names::STEADY_PROGRESS;
 const RESERVOIR: &str = names::CHURNING_RESERVOIR;
 const SEER: &str = names::GLISTENER_SEER;
@@ -408,6 +409,29 @@ const REMOVED: &[Scenario] = &[
         ]),
 ];
 
+/// `ChoiceEffect::AddEachCounterKind` adds one counter per existing kind without proliferating,
+/// so Tekuthal does not double it.
+const NOT_PROLIFERATE: &[Scenario] =
+    &[
+        Scenario::new("Skyship Plunderer does not trigger or double as proliferate")
+            .interaction(&[TEKUTHAL])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(PLUNDERER),
+                    Permanent::new(TEKUTHAL),
+                    Permanent::new(CREATURE).counters(PlusOne, 1),
+                ],
+            )
+            .actions(&[
+                ME.attacks_with(PLUNDERER),
+                ME.done_attacking(),
+                ME.targets(CREATURE),
+                Resolve,
+                ME.counters(CREATURE, PlusOne, 2),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -419,4 +443,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (HYBRID, FROM_GRAVEYARD),
     (WILL, ANYWHERE),
     (RESERVOIR, REMOVED),
+    (PLUNDERER, NOT_PROLIFERATE),
 ];

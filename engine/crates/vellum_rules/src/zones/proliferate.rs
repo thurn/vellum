@@ -5,6 +5,7 @@
 //!
 //! Implements: CR 701.34a
 
+use vellum_card::Recipients;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::PlayerSet;
@@ -55,14 +56,71 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
     Ok(Outcome::acted_on(run.state(), chosen))
 }
 
+/// [`ChoiceEffect::AddEachCounterKind`](vellum_card::ChoiceEffect::AddEachCounterKind): gives
+/// one additional counter of each kind that the permanents and players named by `to` already have
+/// (see CR 122.1), without choosing kinds or raising a proliferate event. A target with no counters
+/// is legal (see CR 115.1d) and gets none; an illegal target gets none (see CR 608.2b).
+/// Replacements apply once per kind, and a player's counters of several kinds are put at once
+/// (see CR 603.6c).
+#[cold]
+#[inline(never)]
+pub(crate) fn add_each_kind<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Recipients,
+) -> Result<Outcome<L>, Full> {
+    let (permanents, players) = match to {
+        Recipients::Players(players) => (Bitboard::EMPTY, run.scene().players(players)),
+        Recipients::Permanents(objects) => (run.permanents(objects).slots(), PlayerSet::NOBODY),
+        Recipients::Both(players, objects) => (
+            run.permanents(objects).slots(),
+            run.scene().players(players),
+        ),
+        Recipients::PlayersWho(..)
+        | Recipients::AttackedBy(_)
+        | Recipients::TargetAndCreatures(_) => return Ok(Outcome::NOTHING),
+    };
+    if permanents.is_empty() && players.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let by = run.you();
+    let game = run.game();
+    give_permanents(game, permanents, by)?;
+    if !players.is_empty() {
+        counters::at_once::begin(game.table, game.sink);
+        let given = give_players(game, players, by);
+        counters::at_once::finish(game, given)?;
+    }
+    Ok(Outcome::acted_on(run.state(), permanents))
+}
+
 /// Proliferates one time, and returns the permanents chosen. Then the abilities that trigger on
 /// proliferating do ([`Act::Proliferates`]), also when nothing was chosen, since "any number"
 /// (see CR 701.34a) may be none.
 fn once<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Bitboard<L::Slot>, Stop> {
     let (game, resolution) = run.resolving();
     let (permanents, players) = choose(game, resolution)?;
+    let by = resolution.controller();
+    give_permanents(game, permanents, by)?;
+    // A player's counters of several kinds are put at once too.
+    counters::at_once::begin(game.table, game.sink);
+    let given = give_players(game, players, by);
+    counters::at_once::finish(game, given)?;
+    if game.table.listens_anywhere().hears(EventKind::Acted) {
+        trigger::player_acted(game.state, game.table, by, Act::Proliferates)?;
+    }
+    Ok(permanents)
+}
+
+/// Has `by` give each permanent in `permanents`, in battlefield order, one more counter of each
+/// kind it already has. The kinds are read once per permanent before placing any, so a
+/// replacement effect that adds another kind does not count as already present.
+fn give_permanents<L: Layout>(
+    game: &mut Game<'_, L>,
+    permanents: Bitboard<L::Slot>,
+    by: Seat,
+) -> Result<(), Full> {
     let mut left = game.state.permanents_in(permanents);
-    let by = counters::Putter::effect(resolution.controller());
+    let by = counters::Putter::effect(by);
     // One proliferation puts all its counters at once.
     let mut together = counters::listened(game.table).then(|| counters::Together::new(by));
     while let Some(object) = game.state.next_permanent(&mut left) {
@@ -87,15 +145,7 @@ fn once<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Bitboard<L::Slot>, Stop> 
     if let Some(together) = together {
         together.finish(game.state, game.table)?;
     }
-    // A player's counters of several kinds are put at once too.
-    counters::at_once::begin(game.table, game.sink);
-    let given = give_players(game, players, resolution.controller());
-    counters::at_once::finish(game, given)?;
-    if game.table.listens_anywhere().hears(EventKind::Acted) {
-        let player = resolution.controller();
-        trigger::player_acted(game.state, game.table, player, Act::Proliferates)?;
-    }
-    Ok(permanents)
+    Ok(())
 }
 
 /// Has `by` give each of `players`, in seat order, one more counter of each kind they have.

@@ -10,7 +10,7 @@
 //! to those of cards it accepts as printed and "another card" ("a nonland card name"), or
 //! restricts card types ("artifact or land").
 
-use super::{Objects, Players};
+use super::{Objects, Players, Recipients};
 use crate::characteristics::Subtype;
 use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::counter::CounterKind;
@@ -246,4 +246,31 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
     ExileOneOfOwn { player: Players, zones: ZoneSet },
+    /// "For each kind of counter on [permanent or player], give that permanent or player another
+    /// counter of that kind": gives one additional counter of each kind that the chosen permanent
+    /// or player already has as this applies ([CR 122.1]), without raising a proliferate event.
+    /// The kinds are read once before any counter is placed so a replacement effect that adds
+    /// another kind does not cause an extra counter of that new kind. A target with no counters
+    /// is still legal ([CR 115.1d]) and simply gets none; an illegal target gets none
+    /// ([CR 608.2b]). Replacements apply once per kind. Skyship Plunderer and Maulfist
+    /// Revolutionary.
+    ///
+    /// [CR 115.1d]: https://yawgatog.com/resources/magic-rules/#R1151d
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    /// [CR 603.6c]: https://yawgatog.com/resources/magic-rules/#R6036c
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    AddEachCounterKind { to: Recipients },
+    /// "Move any number of [kind] counters from [from] onto [to]": the ability's controller
+    /// chooses a number from zero through the number of `kind` counters on `from` as this
+    /// resolves ([CR 608.2d]), then moves that many counters of `kind` together ([CR 122.5]).
+    /// If either permanent is no longer on the battlefield, both are the same object, or `to`
+    /// cannot receive counters of `kind`, neither half happens. Scrounging Bandar.
+    ///
+    /// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    MoveAnyNumber {
+        from: Objects,
+        to: Objects,
+        kind: CounterKind,
+    },
 }

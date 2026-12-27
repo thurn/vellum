@@ -547,3 +547,21 @@ pub const fn add_counter_of_a_kind_on(objects: Objects) -> Effect {
         kinds: &[],
     }
 }
+
+/// [`crate::ChoiceEffect::AddEachCounterKind`]: "for each kind of counter on [permanent or
+/// player], give that permanent or player another counter of that kind". Gives one additional
+/// counter per existing kind without raising a proliferate event. Skyship Plunderer and Maulfist
+/// Revolutionary.
+pub const fn add_each_counter_kind(to: Recipients) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::AddEachCounterKind { to })
+}
+
+/// [`crate::ChoiceEffect::MoveAnyNumber`]: "move any number of [kind] counters from [from] onto
+/// [to]". The controller chooses a quantity from zero through the number available on resolution
+/// ([CR 608.2d]), and moves only that kind together ([CR 122.5]). Scrounging Bandar.
+///
+/// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub const fn move_any_number_counters(from: Objects, to: Objects, kind: CounterKind) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::MoveAnyNumber { from, to, kind })
+}

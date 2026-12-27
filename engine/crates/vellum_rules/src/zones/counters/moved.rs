@@ -8,15 +8,16 @@
 //! Implements: none. Moves counters as its parent module does (see CR 122.5).
 
 use vellum_card::{Objects, Players};
-use vellum_kernel::Number as _;
 use vellum_kernel::reference::Permanent;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Putter, Together, any, listened};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Stop};
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::replacement::event::CounterAction;
 use crate::state::CounterKind;
 
@@ -116,6 +117,64 @@ pub(crate) fn some<L: Layout>(
         .map(|&(kind, _, chosen)| (kind, chosen))
         .collect();
     Ok(transfer(run, source, onto, &moved)?)
+}
+
+/// [`ChoiceEffect::MoveAnyNumber`](vellum_card::ChoiceEffect::MoveAnyNumber): "Move any number
+/// of [kind] counters from [from] onto [to]". The controller chooses a quantity from zero through
+/// the number of `kind` counters on `from` as this resolves (see CR 608.2d), using
+/// [`Prompt::put_counters`], then moves only that kind together (see CR 122.5). If either
+/// permanent has left the battlefield, both are the same object, `from` has no counters of `kind`,
+/// or `to` cannot receive counters of `kind`, nothing is asked and neither half happens.
+#[cold]
+#[inline(never)]
+pub(crate) fn any_number<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+    kind: CounterKind,
+) -> Result<Outcome<L>, Stop> {
+    let Some((source, onto)) = ends(run, from, to) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let have = any::on(run.state(), source.slot(), Some(kind));
+    if have == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    let game = run.game();
+    if crate::continuous::rule_change::permanent_cant_get_counters(
+        game.state,
+        game.table,
+        onto.slot(),
+        kind,
+    ) {
+        return Ok(Outcome::NOTHING);
+    }
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut numbers: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for n in 0..=have {
+        let count = L::Count::try_from_u64(n).ok_or_else(Full::here)?;
+        numbers.push(Opt::Number(count))?;
+    }
+    let most = u8::try_from(have).unwrap_or(u8::MAX);
+    let question = Decision::options(
+        player,
+        DecisionKind::Mode,
+        numbers,
+        Prompt::put_counters(kind, most),
+    )
+    .about(Bitboard::single(onto.slot()));
+    let (game, resolution) = run.resolving();
+    let answer = resolution.answer(game, &question)?;
+    let chosen = match question.candidates.option(answer) {
+        Some(Opt::Number(n)) => n.to_u64(),
+        _ => 0,
+    };
+    if chosen == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    Ok(transfer(run, source, onto, &[(kind, chosen)])?)
 }
 
 /// Removes the counters `moved` from `source` and puts them on `onto` by an effect, all in one

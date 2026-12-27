@@ -576,6 +576,28 @@ impl Effect {
             Effect::Choice(ChoiceEffect::PutEachKindAmong { among, onto }) => {
                 Operands::of_objects(among).objects(onto)
             }
+            Effect::Choice(ChoiceEffect::MoveAnyNumber { from, to, .. }) => {
+                Operands::of_objects(from).objects(to)
+            }
+            Effect::Choice(ChoiceEffect::AddEachCounterKind { to }) => Operands {
+                to: match to {
+                    Recipients::Permanents(objects)
+                    | Recipients::AttackedBy(objects)
+                    | Recipients::Both(_, objects) => Some(objects),
+                    Recipients::Players(_)
+                    | Recipients::PlayersWho(..)
+                    | Recipients::TargetAndCreatures(_) => None,
+                },
+                players: match to {
+                    Recipients::Players(players)
+                    | Recipients::Both(players, _)
+                    | Recipients::PlayersWho(players, _) => Some(players),
+                    Recipients::Permanents(_)
+                    | Recipients::AttackedBy(_)
+                    | Recipients::TargetAndCreatures(_) => None,
+                },
+                ..Operands::NONE
+            },
             Effect::Choice(ChoiceEffect::SeparatePermanents {
                 whose,
                 among,

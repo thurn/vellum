@@ -74,6 +74,12 @@ pub(super) fn instruction<L: Layout>(
         }
         ChoiceEffect::PutOrRemoveCounter { on, kind } => put_or_remove(run, on, kind),
         ChoiceEffect::AdjustEachCounterKind { on } => adjust_each_kind(run, on),
+        ChoiceEffect::AddEachCounterKind { to } => {
+            Ok(crate::zones::proliferate::add_each_kind(run, to)?)
+        }
+        ChoiceEffect::MoveAnyNumber { from, to, kind } => {
+            counters::moved::any_number(run, from, to, kind)
+        }
         ChoiceEffect::SeparatePermanents {
             separator,
             whose,

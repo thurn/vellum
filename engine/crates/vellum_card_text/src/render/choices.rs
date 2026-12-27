@@ -9,7 +9,7 @@ use crate::continuous::Modification;
 use crate::counter::CounterKind;
 use crate::effect::{
     Amount, Arrival, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, Players,
-    StackEffect, TargetChange,
+    Recipients, StackEffect, TargetChange,
 };
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
@@ -191,6 +191,29 @@ impl Ctx {
                 format!(
                     "for each kind of counter on {on}, put another counter of that kind on it \
                      or remove one from it"
+                )
+            }
+            &ChoiceEffect::AddEachCounterKind { to } => {
+                let target = self.recipients(to);
+                let pronoun = match to {
+                    Recipients::Both(Players::Target(a), Objects::Target(b)) if a == b => {
+                        "that permanent or player".to_owned()
+                    }
+                    Recipients::Players(Players::Target(_)) => "that player".to_owned(),
+                    Recipients::Permanents(Objects::Target(_)) => "that permanent".to_owned(),
+                    _ => target.clone(),
+                };
+                format!(
+                    "for each kind of counter on {target}, give {pronoun} another counter of \
+                     that kind"
+                )
+            }
+            &ChoiceEffect::MoveAnyNumber { from, to, kind } => {
+                let from = self.objects(from);
+                let to = self.objects(to);
+                format!(
+                    "move any number of {} counters from {from} onto {to}",
+                    kind.name()
                 )
             }
             ChoiceEffect::ChooseLandOrNonlandRevealUntil => {
