@@ -18,7 +18,6 @@ const SCREAM: &str = names::UNABLE_TO_SCREAM;
 const BOOKWORM: &str = names::OBLIVIOUS_BOOKWORM;
 const ANALYST: &str = names::PARANORMAL_ANALYST;
 const ONSLAUGHT: &str = names::VALGAVOTHS_ONSLAUGHT;
-const FOOTAGE: &str = names::FOUND_FOOTAGE;
 const NEGOTIATION: &str = names::BINDING_NEGOTIATION;
 /// "Foretell {W}": exiled face down from its owner's hand for {2}.
 const FORETOLD: &str = names::KAYAS_ONSLAUGHT;
@@ -489,27 +488,6 @@ pub const TIMES: &[Scenario] = &[
         ]),
 ];
 
-/// "You may look at face-down creatures your opponents control any time." What a player may look
-/// at is no part of a scenario's assertions: `vellum_rules_tests`' `face_down_effects` reads it.
-/// This one plays an opponent's face-down creature beside the artifact.
-pub const LOOKED_AT: &[Scenario] =
-    &[
-        Scenario::new("Found Footage is on the battlefield as an opponent manifests a creature")
-            .at(1, P1, TurnStep::PrecombatMain)
-            .interaction(&[DREAD])
-            .battlefield(P0, &[FOOTAGE])
-            .battlefield(P1, &[FOREST, FOREST])
-            .hand(P1, &[DREAD])
-            .library(P1, &[VANILLA, INSTANT, ISLAND])
-            .actions(&[
-                THEM.casts(DREAD),
-                Resolve,
-                THEM.picks(VANILLA),
-                THEM.face_down(VANILLA, 1),
-                THEM.pt(VANILLA, 2, 2),
-            ]),
-    ];
-
 /// "You may put a face-up exiled card they own into their graveyard." A foretold card is exiled
 /// face down (see CR 702.143a), and a card of another player is not theirs.
 pub const FACE_UP_IN_EXILE: &[Scenario] = &[
@@ -782,7 +760,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BOOKWORM, PLAYED_FACE_DOWN),
     (ANALYST, TRIGGERS),
     (ONSLAUGHT, TIMES),
-    (FOOTAGE, LOOKED_AT),
     (NEGOTIATION, FACE_UP_IN_EXILE),
     (TEZZERET, PUT_DOWN_AS_ARTIFACTS),
     (ROOST, REVEALED_TO_TURN_UP),

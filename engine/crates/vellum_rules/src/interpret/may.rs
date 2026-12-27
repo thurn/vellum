@@ -149,6 +149,15 @@ pub(super) fn instruction<L: Layout>(
                 run.scene().objects(objects),
             )
         }
+        // With nothing to look at there is no question: "you may look at each face-down creature
+        // that's attacking or blocking" with none, or at a hand with no cards (see CR 608.2d:
+        // "The player can’t choose an option that’s illegal or impossible").
+        Effect::LookAt { cards, .. } => {
+            if run.scene().objects(cards).is_empty() {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, Bitboard::EMPTY)
+        }
         Effect::Exile(cards) | Effect::ExileLinked(cards) => {
             let whole_hand = cards.is_whole_hand();
             let cards = run.elsewhere_than(cards, Zone::Exile);
@@ -490,7 +499,6 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ChooseAtRandom(_)
         | Effect::ChooseRandomUpTo { .. }
         | Effect::ChooseFor(_)
-        | Effect::LookAt { .. }
         | Effect::ChooseValue { .. }
         | Effect::Choice(_)
         | Effect::Counter(_)

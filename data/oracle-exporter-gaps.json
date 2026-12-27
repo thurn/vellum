@@ -9746,5 +9746,53 @@
     "scenario": "Removing Blood Moon lets the Labyrinth retrieve Kozilek",
     "gap": "XMage asks which card to imprint in a single optional hand selection. The exporter first sends Vellum's yes to the imprint offer, which XMage rejects before it can select Kozilek.",
     "failure": "Found wrong choice command (invalid target or miss skip command):"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Revealing Wind",
+    "scenario": "Revealing Wind looks at a face-down attacker and prevents its damage",
+    "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the XMage exporter refuses the setup."
+  },
+  {
+    "oracle": "forge",
+    "card": "Revealing Wind",
+    "scenario": "Revealing Wind looks at a face-down attacker and prevents its damage",
+    "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the Forge exporter refuses the setup."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Revealing Wind",
+    "scenario": "Revealing Wind's look may be declined and the damage is still prevented",
+    "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the XMage exporter refuses the setup."
+  },
+  {
+    "oracle": "forge",
+    "card": "Revealing Wind",
+    "scenario": "Revealing Wind's look may be declined and the damage is still prevented",
+    "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the Forge exporter refuses the setup."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Revealing Wind",
+    "scenario": "Revealing Wind asks nothing with no face-down creature in combat",
+    "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the XMage exporter refuses the setup."
+  },
+  {
+    "oracle": "forge",
+    "card": "Revealing Wind",
+    "scenario": "Revealing Wind asks nothing with no face-down creature in combat",
+    "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the Forge exporter refuses the setup."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Revealing Wind",
+    "scenario": "Revealing Wind looks at a manifested blocker and neither creature dies",
+    "gap": "XMage looks one creature at a time: after its yes/no question it asks for the creature as a target, and asks again until declined. Vellum looks at all of them after one yes, so the exporter has no answer to the target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Revealing Wind",
+    "scenario": "Revealing Wind looks at a manifested blocker and neither creature dies",
+    "gap": "Forge's script repeats a mandatory choice of one face-down combatant while a card was chosen, so it never ends while such a creature stays in combat. The exporter's playback hangs."
   }
 ]

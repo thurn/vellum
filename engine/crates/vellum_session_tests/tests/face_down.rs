@@ -8,10 +8,13 @@
 use crate::common::fixtures::{
     COPY_FACE_DOWN_PERMANENT, FOOTAGE_SEES_A_MANIFEST, OCULUS_MANIFESTS_DREAD,
 };
+use vellum_card::{DecisionKind, TurnStep};
 use vellum_cards::{CARDS, names, props};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{Observation, Seat, SlotId, Zone, ZoneKey};
-use vellum_scenario::prelude::{ME, Resolve};
+use vellum_scenario::Pick;
+use vellum_scenario::prelude::Player;
+use vellum_scenario::prelude::{ME, Resolve, THEM};
 use vellum_scenario::{P0, Scenario};
 use vellum_session::StopsSetting;
 use vellum_session::protocol::{
@@ -99,6 +102,102 @@ fn a_card_tezzeret_put_face_down_is_a_nameless_five_five_artifact_to_the_opponen
         assert!(o.types.contains(&CardType::Artifact) && o.types.contains(&CardType::Creature));
         assert_eq!(o.types.len(), 2);
     }
+}
+
+/// Player 1 attacks player 2 with one of its two face-down creatures, player 2 blocks with a
+/// face-down creature, and player 0 looks with Revealing Wind.
+const WIND_LOOKS_AT_A_COMBAT: &Scenario = &Scenario::new("Revealing Wind looks at a combat")
+    .seats(3)
+    .at(1, vellum_scenario::P1, TurnStep::PrecombatMain)
+    .permanents(
+        vellum_scenario::P1,
+        &[
+            vellum_scenario::Permanent::new(props::VANILLA.card).manifested(),
+            vellum_scenario::Permanent::new(props::GREEN_CREATURE.card).manifested(),
+        ],
+    )
+    .permanents(
+        vellum_scenario::P2,
+        &[vellum_scenario::Permanent::new(names::SAVANNAH_LIONS).manifested()],
+    )
+    .battlefield(P0, &[names::FOREST; 6])
+    // The second copy gives the caster a decision after the first resolves.
+    .hand(P0, &[names::REVEALING_WIND, names::REVEALING_WIND])
+    .actions(&[
+        ME.passes(),
+        ME.passes(),
+        THEM.attacks_with(props::VANILLA.card),
+        THEM.answers(
+            DecisionKind::AttackTarget,
+            Pick::Player {
+                player: vellum_scenario::P2,
+            },
+        ),
+        THEM.done_attacking(),
+        ME.passes(),
+        Player(vellum_scenario::P2).chooses(DecisionKind::Blocker, names::SAVANNAH_LIONS),
+        ME.casts(names::REVEALING_WIND),
+        Resolve,
+        ME.yes(),
+        // A decision at which each player's view is read.
+        ME.passes(),
+    ]);
+
+/// The face-down names each of the three players sees at the last decision.
+#[derive(Default)]
+struct FaceDownNames(Option<[Vec<String>; 3]>);
+
+impl vellum_scenario::DecisionVisitor for FaceDownNames {
+    fn decision<L: vellum_engine::Layout>(
+        &mut self,
+        t: &vellum_engine::GameTable,
+        s: &vellum_engine::State<L>,
+        _: &vellum_engine::Decision<L>,
+    ) {
+        self.0 = Some([Seat::P0, Seat::P1, Seat::P2].map(|viewer| {
+            let view = player_view(
+                t,
+                Observation::new(s, viewer),
+                Moment::Thinking {
+                    resolving: None,
+                    decision: None,
+                },
+                StopsSetting::SMART,
+                &[],
+            );
+            let mut names: Vec<String> = view
+                .objects
+                .iter()
+                .filter(|o| o.facing == Facing::Down)
+                .filter_map(|o| o.name.clone())
+                .collect();
+            names.sort();
+            names
+        }));
+    }
+}
+
+/// Only the caster learns what the creatures in combat are
+/// ([CR 708.5](https://yawgatog.com/resources/magic-rules/#R7085)): each other player sees only
+/// their own, and the face-down creature out of combat stays unknown to the caster.
+#[test]
+fn revealing_wind_shows_only_its_caster_the_face_down_creatures_in_combat() {
+    let mut seen = FaceDownNames::default();
+    vellum_scenario::visit_with_layout(&CARDS, WIND_LOOKS_AT_A_COMBAT, &mut seen)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let [caster, attacker, blocker] = seen.0.expect("a decision");
+    let (vanilla, bears, lions) = (
+        props::VANILLA.card,
+        props::GREEN_CREATURE.card,
+        names::SAVANNAH_LIONS,
+    );
+    let sorted = |mut names: Vec<&'static str>| {
+        names.sort_unstable();
+        names
+    };
+    assert_eq!(caster, sorted(vec![vanilla, lions]));
+    assert_eq!(attacker, sorted(vec![vanilla, bears]));
+    assert_eq!(blocker, [lions]);
 }
 
 /// Found Footage's controller sees what an opponent's face-down creature is, as they see their

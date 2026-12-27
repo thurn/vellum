@@ -10349,5 +10349,12 @@
       "nontoken",
       "owner"
     ]
+  },
+  "Revealing Wind": {
+    "reason": "wording",
+    "note": "The renderer says \"all face-down attacking or blocking creatures\" where the card says \"each face-down creature that's attacking or blocking\"; both look at the same creatures.",
+    "diff": [
+      "Revealing Wind: prevent all combat damage that would be dealt this turn . you may look at [-each-] {+all+} face-down [-creature that's-] attacking or blocking {+creatures+} ."
+    ]
   }
 }
