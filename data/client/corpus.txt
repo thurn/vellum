@@ -7878,11 +7878,15 @@ sidisi-brood-tyrant/sidisi-creates-one-zombie-for-three-creatures-milled-togethe
 sidisi-brood-tyrant/sidisi-ignores-a-creature-put-into-the-graveyard-from-the-battlefield
 sidisi-brood-tyrant/sidisi-ignores-noncreature-cards-milled-together
 sidisi-brood-tyrant/sidisi-triggers-for-a-creature-found-below-the-top-of-the-library
+sidisi-undead-vizier/exploit-lets-sidisi-sacrifice-a-creature-and-search-for-a-card
 sidisi-undead-vizier/sidisi-bounced-in-response-to-exploit-does-not-tutor
 sidisi-undead-vizier/sidisi-bounced-in-response-to-exploit-does-not-tutor-ask-2
 sidisi-undead-vizier/sidisi-declining-to-exploit-searches-for-nothing
 sidisi-undead-vizier/sidisi-exploiting-another-creature-tutors-a-card-to-hand-0
 sidisi-undead-vizier/sidisi-exploiting-another-creature-tutors-a-card-to-hand-ask-2
+sidisi-undead-vizier/sidisi-exploiting-another-creature-tutors-a-card-to-hand-ask-3
+sidisi-undead-vizier/sidisi-exploiting-another-creature-tutors-a-card-to-hand-no-2
+sidisi-undead-vizier/sidisi-exploiting-itself-still-tutors-a-card-to-hand
 siege-chooser
 siege-chosen-opponent
 sieges-chosen

@@ -621,7 +621,7 @@
       "shows": "text \"Sacrifice any number of creatures\""
     },
     "Exploit": {
-      "recording": "sidisi-undead-vizier/sidisi-exploiting-another-creature-tutors-a-card-to-hand-ask-2",
+      "recording": "sidisi-undead-vizier/sidisi-exploiting-another-creature-tutors-a-card-to-hand-0",
       "at": "prompt:1",
       "shows": "text \"Sacrifice a creature?\""
     },

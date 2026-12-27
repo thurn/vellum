@@ -60,6 +60,7 @@ mod escape_mark;
 mod evidence;
 mod exact_total;
 mod exile_at_least;
+mod exploit;
 mod extra_turn_button;
 mod face_down;
 mod fair;
