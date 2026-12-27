@@ -80,7 +80,7 @@ impl Ctx {
         rest: LibraryRest,
     ) -> Vec<String> {
         if matches!(take, Taken::None) && top == 0 && rest == LibraryRest::Top {
-            return self.look_and_put_back(player, look);
+            return self.look_and_put_back(player, library, look);
         }
         // "Look at the top card of your library. If it's a land card, you may reveal it and put
         // it into your hand": a card that isn't taken stays where it was, so no rest is said.

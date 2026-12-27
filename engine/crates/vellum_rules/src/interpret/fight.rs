@@ -575,13 +575,23 @@ fn deal_from_to_any<L: Layout>(
     to: Recipients,
     amount: vellum_card::Amount,
 ) -> Result<Outcome<L>, Full> {
-    let (players, permanents) = match to {
-        Recipients::Players(players) => (Some(players), None),
-        Recipients::Permanents(objects) => (None, Some(objects)),
-        Recipients::Both(players, objects) => (Some(players), Some(objects)),
-        Recipients::AttackedBy(_)
-        | Recipients::PlayersWho(..)
-        | Recipients::TargetAndCreatures(_) => {
+    let (players, only_player, permanents, among) = match to {
+        Recipients::Players(players) => (Some(players), None, None, None),
+        Recipients::Permanents(objects) => (None, None, Some(objects), None),
+        Recipients::Both(players, objects) => (Some(players), None, Some(objects), None),
+        Recipients::AttackedBy(attacker) => match run.scene().attacked_by(attacker) {
+            Some(crate::state::AttackTarget::Player(player)) => (None, Some(player), None, None),
+            Some(crate::state::AttackTarget::Planeswalker(walker)) => {
+                (None, None, None, Some(Bitboard::single(walker)))
+            }
+            Some(
+                crate::state::AttackTarget::Battle(_)
+                | crate::state::AttackTarget::Removed
+                | crate::state::AttackTarget::RemovedPlaneswalker(_),
+            )
+            | None => return Ok(Outcome::NOTHING),
+        },
+        Recipients::PlayersWho(..) | Recipients::TargetAndCreatures(_) => {
             unreachable!("the definition check refuses these recipients here")
         }
     };
@@ -615,6 +625,15 @@ fn deal_from_to_any<L: Layout>(
         let mut gain = OneGain::new(run.game());
         gain.after(prevented.take());
         gain.gather_after(gathered.take());
+        if let Some(player) = only_player {
+            let (dealt, to) = gain.deal(run.game(), source, Recipient::Player(player), n)?;
+            if notes {
+                let game = run.game();
+                at_once.add(game.state, game.table, source, to, dealt)?;
+            }
+            damage::note_player::<L>(&mut to_players, dealt, to);
+            total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        }
         if let Some(players) = players {
             for player in run.in_turn_order(players) {
                 let (dealt, to) = gain.deal(run.game(), source, Recipient::Player(player), n)?;
@@ -627,8 +646,9 @@ fn deal_from_to_any<L: Layout>(
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;
             }
         }
-        if let Some(objects) = permanents {
-            let mut left = run.permanents(objects);
+        let left = (among.map(|found| run.state().permanents_in(found)))
+            .or_else(|| permanents.map(|objects| run.permanents(objects)));
+        if let Some(mut left) = left {
             damaged = left.slots();
             while let Some(permanent) = run.state().next_permanent(&mut left) {
                 let to = Recipient::Permanent(permanent.into());
@@ -664,7 +684,7 @@ fn deal_from_to_any<L: Layout>(
     run.dealt_to_players(to_players);
     let dealt = Outcome::of_count(damaged, total);
     // "If a player is dealt damage this way" asks about the players, when there are any.
-    let did = if players.is_some() {
+    let did = if players.is_some() || only_player.is_some() {
         !to_players.is_empty()
     } else {
         dealt.did

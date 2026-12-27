@@ -8,7 +8,7 @@ use crate::{Ability, Subject};
 
 /// What [`unread`] refuses.
 const UNREAD: Malformed = Malformed::NotYet(
-    "Recipients::AttackedBy outside Effect::DealDamage of an ability with no targets that triggers on the attack or block of one creature, Objects::This or Objects::TriggeredOn",
+    "Recipients::AttackedBy outside Effect::DealDamage or Effect::DealDamageFrom of an ability with no targets that triggers on the attack or block of one creature, Objects::This or Objects::TriggeredOn",
 );
 
 /// Why the check refuses the recipients `effect` names, if nothing reads them there: a
@@ -29,37 +29,39 @@ pub(super) const fn refused(effect: &Effect, ability: &Ability) -> Option<Malfor
 /// Whether `effect`, an instruction of `ability`, names a [`Recipients::AttackedBy`] that nothing
 /// reads.
 const fn unread(effect: &Effect, ability: &Ability) -> bool {
-    if let Effect::DealDamage {
-        to: Recipients::AttackedBy(attacker),
-        amount,
-    } = effect
-    {
-        return !matches!(attacker, Objects::This | Objects::TriggeredOn)
-            || matches!(amount, Amount::Divided { .. })
-            // A planeswalker the trigger carries takes the place of the player its targets read.
-            || !ability.targets().is_empty()
-            || match ability.trigger() {
-                Some(trigger) => {
-                    !trigger.records_defending_player()
-                        || matches!(attacker, Objects::This)
-                            && !matches!(trigger.subject, Subject::This)
-                }
-                None => true,
-            };
-    }
-    if let Effect::DealDamageSplit { parts, .. } = effect {
-        return in_parts(parts);
-    }
-    matches!(
-        effect,
-        Effect::DealDamageFrom {
-            to: Recipients::AttackedBy(_),
+    let (attacker, amount) = match effect {
+        Effect::DealDamage {
+            to: Recipients::AttackedBy(attacker),
+            amount,
+        }
+        | Effect::DealDamageFrom {
+            to: Recipients::AttackedBy(attacker),
+            amount,
             ..
-        } | Effect::PreventDamage {
-            to: Recipients::AttackedBy(_),
-            ..
-        } | Effect::RemoveAllCountersFrom(Recipients::AttackedBy(_))
-    )
+        } => (attacker, amount),
+        Effect::DealDamageSplit { parts, .. } => return in_parts(parts),
+        _ => {
+            return matches!(
+                effect,
+                Effect::PreventDamage {
+                    to: Recipients::AttackedBy(_),
+                    ..
+                } | Effect::RemoveAllCountersFrom(Recipients::AttackedBy(_))
+            );
+        }
+    };
+    !matches!(attacker, Objects::This | Objects::TriggeredOn)
+        || matches!(amount, Amount::Divided { .. })
+        // A planeswalker the trigger carries takes the place of the player its targets read.
+        || !ability.targets().is_empty()
+        || match ability.trigger() {
+            Some(trigger) => {
+                !trigger.records_defending_player()
+                    || matches!(attacker, Objects::This)
+                        && !matches!(trigger.subject, Subject::This)
+            }
+            None => true,
+        }
 }
 
 const fn in_parts(parts: &[(Recipients, Amount)]) -> bool {

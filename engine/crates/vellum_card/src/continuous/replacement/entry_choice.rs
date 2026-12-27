@@ -229,6 +229,18 @@ impl Replacement {
         })
     }
 
+    /// "As this enters, you may reveal any number of [other cards `filter` accepts] from your hand.
+    /// It enters with `per` +1/+1 counters on it for each card revealed this way."
+    /// ([`EntryAction::RevealFromHand`]). Amplify is the same for cards that share a creature type
+    /// with it ([`Replacement::amplify`]). Arsenal Thresher.
+    pub const fn reveal_as_enters(per: u8, filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::RevealFromHand,
+            per,
+            filter,
+        })
+    }
+
     /// "As this enters, exile up to X [cards `filter` accepts] from your graveyard. It enters with
     /// `per` +1/+1 counters on it for each card exiled this way."
     /// ([`EntryAction::ExileFromGraveyard`]).

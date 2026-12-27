@@ -291,6 +291,7 @@ impl RolloutPolicy {
                 if matches!(
                     d.prompt.purpose,
                     Purpose::Amplify
+                        | Purpose::RevealAsEnters
                         | Purpose::RevealForMana
                         | Purpose::AttachEach
                         | Purpose::RemoveCounterEach

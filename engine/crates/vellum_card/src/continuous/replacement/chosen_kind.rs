@@ -260,6 +260,7 @@ impl ChosenKind {
             | Purpose::Multikicker
             | Purpose::Squad
             | Purpose::Amplify
+            | Purpose::RevealAsEnters
             | Purpose::RevealForMana
             | Purpose::Tribute
             | Purpose::Splice

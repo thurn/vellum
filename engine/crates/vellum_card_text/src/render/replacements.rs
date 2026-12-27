@@ -152,7 +152,7 @@ impl Ctx {
             ) => match action {
                 crate::EntryAction::Sacrifice => self.devour_clauses(&this, per, filter),
                 crate::EntryAction::RevealFromHand => {
-                    self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Amplify, per)
+                    self.reveal_from_hand_clauses(&this, per, filter)
                 }
                 crate::EntryAction::ExileFromGraveyard
                 | crate::EntryAction::ExileOneFromAnyGraveyard

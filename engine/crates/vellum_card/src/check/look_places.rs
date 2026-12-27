@@ -133,8 +133,8 @@ pub(super) const fn misplaced_total(take: &Taken, top: u8) -> bool {
 
 /// A look at the top of a library ([`Effect::Dig`]). Another player's library allows exiling
 /// cards face down or revealing and choosing among them, with the rest going to the bottom in a
-/// random order and nothing kept on top, or putting one card back and the rest into its owner's
-/// graveyard.
+/// random order and nothing kept on top; putting one card back and the rest into its owner's
+/// graveyard; or putting all of them back in any order.
 #[allow(clippy::too_many_lines)] // One exhaustive match of what each way of taking cards allows.
 pub(super) const fn dig(effect: &Effect) -> Checked {
     let Effect::Dig {
@@ -191,6 +191,9 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         {
             Ok(())
         }
+        // "Look at the top three cards of target player's library, then put them back in any
+        // order" (Architects of Will).
+        (Taken::None, LibraryRest::Top) if *top == 0 && !*top_optional => Ok(()),
         _ if library.is_some()
             && !matches!(
                 (take, rest),

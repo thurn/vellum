@@ -300,13 +300,14 @@ impl Ctx {
     pub(in crate::render) fn look_and_put_back(
         &mut self,
         player: Players,
+        library: Option<&'static Players>,
         look: Amount,
     ) -> Vec<String> {
         vec![self.clause(player, ("look", "looks"), |c| {
             let put = c.verb("put", "puts");
             format!(
                 "at {}, then {put} them back in any order",
-                c.top_cards(player, look)
+                c.top_cards(library.copied().unwrap_or(player), look)
             )
         })]
     }

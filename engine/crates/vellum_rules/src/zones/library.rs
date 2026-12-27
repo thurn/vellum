@@ -519,6 +519,10 @@ pub(crate) fn order_on_top<L: Layout>(
     count: Option<u8>,
 ) -> Result<(), Stop> {
     let cards = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
+    // Every other player forgets the cards' order before the arranger reorders them unseen (CR 401.4).
+    if crate::engine::collapse(game.state, *left).count() >= 2 {
+        game.state.hide_library_order(player, *left);
+    }
     let mut order: L::Queue<L::Slot, 64> = Default::default();
     match count {
         Some(n) => {

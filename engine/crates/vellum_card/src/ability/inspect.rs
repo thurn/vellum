@@ -111,6 +111,9 @@ impl Ability {
                 Effect::DealDamage {
                     to: crate::Recipients::AttackedBy(_),
                     ..
+                } | Effect::DealDamageFrom {
+                    to: crate::Recipients::AttackedBy(_),
+                    ..
                 }
             )
         }))

@@ -181,11 +181,15 @@ pub(crate) fn for_each<L: Layout>(
                 Bitboard::single(m.slot),
             )
         }
-        // The offered cards identify the hand to show for an amplify pick.
-        EntryAction::RevealFromHand => (
-            Prompt::new(Purpose::Amplify).count(u16::from(per)),
-            Bitboard::EMPTY,
-        ),
+        // The offered cards identify the hand to show for a reveal pick.
+        EntryAction::RevealFromHand => {
+            let purpose = if matches!(filter, Filter::SharesCreatureTypeWithThis) {
+                Purpose::Amplify
+            } else {
+                Purpose::RevealAsEnters
+            };
+            (Prompt::new(purpose).count(u16::from(per)), Bitboard::EMPTY)
+        }
         EntryAction::ExileFromGraveyard
         | EntryAction::ExileOneFromAnyGraveyard
         | EntryAction::ExileOneFromYourGraveyard
@@ -468,10 +472,11 @@ fn candidates<L: Layout>(
             .collect(),
         EntryAction::RevealFromHand => {
             let this = crate::filter::source_as_x(slot);
+            let amplify = matches!(filter, Filter::SharesCreatureTypeWithThis);
             let hand = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)));
             hand.filter(|card| {
                 card != slot
-                    && !batch.contains(&card)
+                    && !(amplify && batch.contains(&card))
                     && filter.matches_x(s, t, card, player, &words, this)
             })
         }

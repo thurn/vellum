@@ -3,8 +3,11 @@
 //! the ability resolves, and once the creature has left combat it is what the creature last
 //! attacked (CR 608.2h).
 
-use vellum_card::effect::build::{destroy, target};
-use vellum_card::{Amount, CounterKind, Effect, Objects, Recipients, TargetSpec, Trigger};
+use vellum_card::effect::build::{damage_from, destroy, target};
+use vellum_card::{
+    Amount, CounterKind, Effect, Keywords, Objects, Recipients, Subject, TargetSpec, Trigger,
+    TriggerEvent,
+};
 use vellum_kernel::format::Format;
 
 use super::Game;
@@ -225,4 +228,111 @@ fn like_attackers_of_one_planeswalker_ask_for_no_order() {
     assert_ne!(g.decide().kind, DecisionKind::TriggerOrder);
     g.finish_combat();
     assert_eq!(g.s.counters_of(walker, CounterKind::Loyalty), 3);
+}
+
+#[test]
+fn equipment_makes_equipped_creature_deal_its_power_to_attacked() {
+    static SLAYER_TRIGGER: Trigger = Trigger::of(TriggerEvent::Attacks, Subject::AttachedTo);
+    static SLAYER: CardDef = vellum_card::definition::card(
+        "Slayer",
+        &[Face {
+            has_mana_cost: true,
+            ..Face::EMPTY
+                .types(Types::ARTIFACT)
+                .subtypes(vellum_card::Subtypes::of(&[vellum_card::Subtype::Equipment]))
+                .abilities(&[Ability::triggered(&SLAYER_TRIGGER).effect(&damage_from(
+                    Objects::TriggeredOn,
+                    &Recipients::AttackedBy(Objects::TriggeredOn),
+                    Amount::Power(Objects::TriggeredOn),
+                ))])
+        }],
+    );
+    static BRUTE: CardDef = vellum_card::definition::card(
+        "Brute",
+        &[Face {
+            types: Types::CREATURE,
+            power: Some(3),
+            toughness: Some(3),
+            keywords: Keywords::LIFELINK,
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static ZERO: CardDef = creature!("Zero", &[]);
+    static EQUIP_CARDS: CardTable =
+        CardTable::new(&[&SLAYER, &BRUTE, &ZERO, &WALKER, &DOOM, &crate::LAND]);
+    const EQUIP_DECK: &Decklist = &[
+        (2, "Slayer"),
+        (1, "Brute"),
+        (1, "Zero"),
+        (1, "Walker"),
+        (2, "Doom"),
+        (33, "Test Land"),
+    ];
+    let attack_equipped = |creature_name: &str, at_player: bool, destroy_what: &[&str]| {
+        let t = GameTable::new(Format::CONSTRUCTED, &EQUIP_CARDS, [EQUIP_DECK, EQUIP_DECK])
+            .unwrap();
+        let mut g = Game::with_table(t, 3);
+        let (a, d) = (g.attacker, g.defender());
+        for player in [a, d] {
+            for doom in g.cards(player, "Doom") {
+                (g.s.move_object(&mut Sink::off(), doom, Zone::Library, Place::Bottom)).unwrap();
+            }
+        }
+        let creature = g.put(a, creature_name);
+        let slayer = g.put(a, "Slayer");
+        g.s.board().attach(slayer, creature);
+        let walker = g.put(d, "Walker");
+        g.pass_to_combat();
+        g.pick(DecisionKind::Attacker, Opt::attack(creature));
+        g.pick(
+            DecisionKind::AttackTarget,
+            Opt::Defender((!at_player).then_some(walker)),
+        );
+        let mut atk = Attack {
+            g,
+            attacker: creature,
+            walker,
+            bear: slayer,
+        };
+        let mut doomed = Vec::new();
+        for name in destroy_what {
+            match *name {
+                "creature" => doomed.push(creature),
+                "walker" => doomed.push(walker),
+                "slayer" => doomed.push(slayer),
+                _ => unreachable!(),
+            }
+        }
+        if !doomed.is_empty() {
+            atk = atk.destroying(&doomed);
+        }
+        // Resolve the trigger only (stop before combat damage).
+        loop {
+            let asked = atk.g.decide().kind;
+            if atk.g.s.stack().is_empty() {
+                break;
+            }
+            assert_eq!(asked, DecisionKind::Priority);
+            atk.g.pick(DecisionKind::Priority, Opt::Pass);
+        }
+        (
+            atk.g.life(a),
+            atk.g.life(d),
+            atk.g.s.counters_of(walker, CounterKind::Loyalty),
+        )
+    };
+    // Attacking a player deals 3 from trigger + 3 combat damage, with lifelink on each.
+    assert_eq!(attack_equipped("Brute", true, &[]), (26, 14, 5));
+    // Attacking a planeswalker deals 3 from trigger + 3 combat damage to it, with lifelink on each.
+    assert_eq!(attack_equipped("Brute", false, &[]), (26, 20, 0));
+    // Planeswalker leaves before resolution -> no damage to player, no lifelink.
+    assert_eq!(attack_equipped("Brute", false, &["walker"]), (20, 20, 0));
+    // Equipped creature leaves before resolution -> still deals last-known power (3), no combat damage.
+    assert_eq!(attack_equipped("Brute", true, &["creature"]), (23, 17, 5));
+    assert_eq!(attack_equipped("Brute", false, &["creature"]), (23, 20, 2));
+    // Equipment leaves before resolution -> creature still deals 3 from trigger + 3 combat damage.
+    assert_eq!(attack_equipped("Brute", true, &["slayer"]), (26, 14, 5));
+    // Power 0 deals no damage.
+    assert_eq!(attack_equipped("Zero", true, &[]), (20, 20, 5));
 }

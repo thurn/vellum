@@ -177,6 +177,28 @@ impl Ctx {
         }
     }
 
+    /// Amplify's rule, or "As this enters, you may reveal any number of other [cards `filter`
+    /// accepts] from your hand. This enters with N +1/+1 counters on it for each card revealed
+    /// this way." ([`crate::EntryAction::RevealFromHand`]).
+    pub(in crate::render) fn reveal_from_hand_clauses(
+        &mut self,
+        this: &str,
+        per: u8,
+        filter: &'static Filter,
+    ) -> Vec<String> {
+        let replacement = crate::continuous::Replacement::reveal_as_enters(per, filter);
+        if let Some((keyword, n)) = crate::ability::entry_choice_of(&replacement) {
+            return self.entry_choice_clauses(this, keyword, n);
+        }
+        let kind = crate::render::filters::Kind::Card(None);
+        let those = self.noun(*filter, kind).plural(kind);
+        let counters = counted(per, "+1/+1 counter", "+1/+1 counters");
+        vec![
+            format!("as {this} enters, you may reveal any number of other {those} from your hand"),
+            format!("{this} enters with {counters} on it for each card revealed this way"),
+        ]
+    }
+
     /// Amplify's or tribute's rule as clauses, for a replacement no keyword line says.
     pub(in crate::render) fn entry_choice_clauses(
         &mut self,

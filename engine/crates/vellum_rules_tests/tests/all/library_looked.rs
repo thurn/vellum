@@ -112,3 +112,64 @@ fn a_shuffle_after_the_look_leaves_nothing_to_take() {
     assert!(!asked, "none of the cards looked at can be found");
     assert_eq!(creatures, 0);
 }
+
+#[test]
+fn looking_at_another_players_top_cards_hides_the_new_order_from_the_owner() {
+    use vellum_card::effect::build::target_player;
+    use vellum_card::prelude::{Effect, TargetSpec};
+
+    static SEER: CardDef = card(
+        "Test Library Seer",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::activated(Cost::NONE)
+                .target(&TargetSpec::player())
+                .effect(&Effect::Dig {
+                    player: you(),
+                    library: Some(&target_player()),
+                    look: Amount::Fixed(3),
+                    take: Taken::None,
+                    top: 0,
+                    top_optional: false,
+                    rest: LibraryRest::Top,
+                })])],
+    );
+    static SEER_CARDS: CardTable = CardTable::new(&[&LAND, &SEER, &BEAR]);
+    const SEER_DECK: &Decklist = &[
+        (8, "Test Land"),
+        (2, "Test Library Seer"),
+        (40, "Test Looked Bear"),
+    ];
+    let mut g = Game::with(&SEER_CARDS, SEER_DECK, Profile::EXACT);
+    let me = g.me;
+    let opp = g.them;
+    let land = g.on_top(opp, LAND.name);
+    let bear = g.on_top(opp, BEAR.name);
+    let seer_card = g.on_top(opp, SEER.name);
+    // Suppose the opponent already knew all three cards on top (e.g. from an earlier scry).
+    let mut sink = crate::facade::replacement::event::Sink::off();
+    for card in [land, bear, seer_card] {
+        g.s.look(&mut sink, opp, crate::facade::bitboard::Bitboard::single(card));
+    }
+    assert!(g.s.knows(opp, land) && g.s.knows(opp, bear) && g.s.knows(opp, seer_card));
+    let seer = g.give(me, SEER.name, Zone::Battlefield);
+    g.pick(Opt::Activate {
+        slot: seer,
+        ability: vellum_card::ObjectAbility::Own(vellum_card::AbilityIx::new(0)),
+    });
+    // Target the opponent.
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::Target, "{d:?}");
+    let opp_choice = super::cast::index_of(&d, Opt::Player(opp)).expect("opponent target option");
+    g.choose(opp_choice);
+    g.pass_both();
+    while g.is_paused() {
+        let d = g.current();
+        assert_eq!(d.player, me, "the looker arranges the opponent's library");
+        g.choose(Choice(0));
+    }
+    assert!(
+        !g.s.knows(opp, land) && !g.s.knows(opp, bear) && !g.s.knows(opp, seer_card),
+        "owner must forget the order after another player rearranges them"
+    );
+}

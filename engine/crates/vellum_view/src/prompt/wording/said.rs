@@ -558,7 +558,7 @@ impl Holes<'_> {
             },
             // Composed: a mana ability's pick of hand cards to reveal ends with Done, as amplify's
             // does.
-            Purpose::RevealForMana => Said {
+            Purpose::RevealForMana | Purpose::RevealAsEnters => Said {
                 counted: Msg::prompt_done(),
                 decline: Msg::prompt_done(),
                 ..Said::arranges(Msg::prompt_reveal_for_mana_title())
