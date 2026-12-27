@@ -64,6 +64,16 @@ impl Ctx {
         if acts.has(Act::DayNightChanges) {
             return "whenever day becomes night or night becomes day".to_owned();
         }
+        if acts.is_only(Act::Champions)
+            && let Subject::A(filter) = trigger.subject
+        {
+            let championed = self.noun(filter, Kind::Permanent);
+            return format!(
+                "when {} is championed with {}",
+                championed.indefinite(Kind::Permanent),
+                self.this
+            );
+        }
         self.object_trigger_text(trigger)
     }
 

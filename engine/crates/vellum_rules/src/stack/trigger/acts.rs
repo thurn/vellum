@@ -259,6 +259,12 @@ pub(super) fn acted<L: Layout>(
         }
         // The permanent with the mana ability, which has paid no cost yet.
         Act::ActivatesMana => object.is_some_and(|object| subject.matches(object, words)),
+        // The champion's own trigger, about the permanent exiled, which has left.
+        Act::Champions => {
+            by.is_some_and(|by| {
+                subject.source == Some(by.slot) && subject.state.is_current(by)
+            }) && object.is_some_and(|object| subject.matches_source(object, words))
+        }
         Act::ActivatesExhaust
         | Act::ActivatesNinjutsu
         | Act::ActivatesBoast
@@ -491,6 +497,35 @@ fn creature_tapped<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> R
             player,
             by: Some(by),
             object,
+            before: L::Count::ZERO,
+            after: L::Count::ZERO,
+            amount: L::Count::ZERO,
+        },
+    )
+}
+
+/// `champion`'s champion ability, which `player` controls, has just exiled `championed` (see
+/// CR 702.72c). The exiled permanent is what the trigger's subject is asked about, as it last was
+/// ([`State::record_last_known`], which the caller did before exiling it). Its caller tests first
+/// that a card of the game listens for acts.
+#[cold]
+#[inline(never)]
+pub(crate) fn championed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    champion: ObjectRef<L>,
+    championed: ObjectRef<L>,
+) -> Result<(), Full> {
+    crate::continuous::layers::rederive(s, t)?;
+    match_built(
+        s,
+        t,
+        &MatchedEvent::Acted {
+            act: Act::Champions,
+            player,
+            by: Some(champion),
+            object: Some(championed),
             before: L::Count::ZERO,
             after: L::Count::ZERO,
             amount: L::Count::ZERO,

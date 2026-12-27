@@ -71,7 +71,7 @@ pub(crate) mod zone_batch;
 pub(crate) use limits::{action_not_taken, took_action_once};
 
 pub(crate) use acts::{
-    ability_activated, act_resolved, enlisted, expended, final_saga_chapter_resolved,
+    ability_activated, act_resolved, championed, enlisted, expended, final_saga_chapter_resolved,
     mana_ability_activated, permanent_acted, player_acted, player_acted_amount, player_acted_on,
     tapped_for_mount,
 };

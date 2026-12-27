@@ -10,10 +10,13 @@ use vellum_card::{Filter, Objects, Prompt, Purpose};
 use crate::actions::sacrifice;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::fixed::Full;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::objects::linked;
-use crate::state::Zone;
+use crate::replacement::event::EventKind;
+use crate::stack::trigger;
+use crate::state::{ObjectRef, Zone};
 
 /// [`KeywordEffect::Champion`](vellum_card::KeywordEffect::Champion) ([CR 702.72a]): "When this
 /// permanent enters, sacrifice it unless you exile another [object] you control".
@@ -51,10 +54,34 @@ pub(super) fn instruction<L: Layout>(
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::ExileCost).most(1);
     if let Some(slot) = choices::may_pick(game, resolution, you, able, prompt)? {
+        let watched = run.game().table.listens_anywhere().hears(EventKind::Acted);
+        let championed = if watched {
+            Some(remember(run, slot)?)
+        } else {
+            None
+        };
         let exiled = linked::exile_objects(run, Bitboard::single(slot), source)?;
         if exiled.did {
+            if let Some(championed) = championed {
+                let game = run.game();
+                trigger::championed(game.state, game.table, you, source, championed)?;
+            }
             return Ok(exiled);
         }
     }
     Ok(sacrifice::instruction(run, Objects::This)?)
+}
+
+/// Keeps what the permanent in `slot`, about to be exiled by a champion ability, is now, for the
+/// triggers on what was championed (see CR 702.72c). Returns that permanent.
+#[cold]
+#[inline(never)]
+fn remember<L: Layout>(run: &mut Run<'_, '_, L>, slot: L::Slot) -> Result<ObjectRef<L>, Full> {
+    let game = run.game();
+    crate::continuous::layers::rederive(game.state, game.table)?;
+    let object = game.state.object_ref(slot);
+    if let Some(permanent) = game.state.permanent(object) {
+        game.state.record_last_known(permanent)?;
+    }
+    Ok(object)
 }

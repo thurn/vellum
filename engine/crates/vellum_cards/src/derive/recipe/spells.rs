@@ -159,6 +159,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         Act::Crews
         | Act::Saddles
         | Act::Enlists
+        | Act::Champions
         | Act::BecomesCrewed
         | Act::BecomesSaddled
         | Act::DayNightChanges

@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 30] = [
+pub(super) const ALL: [Act; 31] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -45,6 +45,7 @@ pub(super) const ALL: [Act; 30] = [
     Act::Foretells,
     Act::Investigate,
     Act::CountersSpell,
+    Act::Champions,
 ];
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
@@ -183,6 +184,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             Some(out)
         }
         Act::CountersSpell => Some(counter_a_spell(def, place, player)),
+        Act::Champions => champion(def, place, player),
         // The rules library plays an exhaust mana ability, which a player floats by hand. What
         // hears any mana ability hears the other activations too, which have openings above.
         Act::ActivatesExhaustMana
@@ -209,6 +211,27 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Exerts
         | Act::ActivatesMana => None,
     }
+}
+
+/// `player` casts the card, which champions, with a changeling for it to exile (CR 702.73a) and
+/// the other player's lands for its triggers to act on.
+fn champion(def: &'static CardDef, place: Place, player: Seat) -> Option<Opening> {
+    let face = def.faces.first()?;
+    face.abilities.iter().find(|ability| ability.is_champion())?;
+    let lands = super::opening::lands_for_mana_spent(face.cost, ManaCost::NONE)?;
+    let other = if player == P0 { P1 } else { P0 };
+    let mut out = Opening::new(def, place, format!("champion as {player}"));
+    out.own_turn(player);
+    out.permanent(player, names::WOODLAND_CHANGELING);
+    out.admit(def, names::WOODLAND_CHANGELING);
+    out.permanent(other, names::FOREST);
+    out.permanent(other, names::ISLAND);
+    out.hand(player, def.name);
+    let setup = &mut out.start.setup.players[player.index()];
+    setup.permanents = Vec::leak([setup.permanents, &lands].concat());
+    out.cast(def, player, def.name);
+    out.stimuli.push(Stimulus::Keep);
+    Some(out)
 }
 
 /// `player` counters the Grizzly Bears that the other player casts, with Counterspell.

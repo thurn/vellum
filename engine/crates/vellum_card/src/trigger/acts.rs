@@ -341,6 +341,13 @@ crate::bit_kinds! {
         ///
         /// [CR 702.107a]: https://yawgatog.com/resources/magic-rules/#R702107a
         ActivatesOutlast,
+        /// A permanent is championed with another ([CR 702.72c]): "A permanent is “championed” by
+        /// another permanent if the latter exiles the former as the direct result of a champion
+        /// ability." The subject is the permanent exiled, as it last was on the battlefield, and
+        /// the trigger is the champion's own. Mistbind Clique's.
+        ///
+        /// [CR 702.72c]: https://yawgatog.com/resources/magic-rules/#R70272c
+        Champions,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -392,7 +399,8 @@ impl Act {
             | Act::Exerts
             | Act::ActivatesMana
             | Act::CountersSpell
-            | Act::ActivatesOutlast => None,
+            | Act::ActivatesOutlast
+            | Act::Champions => None,
         }
     }
 
@@ -446,12 +454,13 @@ impl Acts {
         .or(Acts::of(Act::Firebends))
         .or(Acts::of(Act::Waterbends));
     /// The acts a permanent performs or has done to it: crewing, saddling, becoming crewed or
-    /// saddled, enlisting, exploring.
+    /// saddled, enlisting, championing, exploring.
     pub const OBJECTS: Acts = Acts::of(Act::Crews)
         .or(Acts::of(Act::Saddles))
         .or(Acts::of(Act::BecomesCrewed))
         .or(Acts::of(Act::BecomesSaddled))
         .or(Acts::of(Act::Enlists))
+        .or(Acts::of(Act::Champions))
         .or(Acts::EXPLORES);
     /// Exploring, whatever was revealed. A permanent that explores once performs one of them.
     pub const EXPLORES: Acts = Acts::of(Act::ExploresLand)
@@ -748,6 +757,15 @@ impl Trigger {
     /// Current Conductor's.
     pub const fn explores_nonland(subject: Subject) -> Trigger {
         Trigger::of(TriggerEvent::Acts(Acts::of(Act::ExploresNonland)), subject)
+    }
+
+    /// "When [a permanent `quality` accepts] is championed with this creature" ([`Act::Champions`]): Mistbind
+    /// Clique's "When a Faerie is championed with this creature".
+    pub const fn championed_with_this(quality: Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::Acts(Acts::of(Act::Champions)),
+            Subject::A(quality),
+        )
     }
 
     /// "Whenever this Vehicle becomes crewed" ([`Act::BecomesCrewed`]): Ghost Ark's and
