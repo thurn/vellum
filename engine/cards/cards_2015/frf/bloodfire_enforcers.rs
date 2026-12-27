@@ -42,60 +42,52 @@ pub mod scenarios {
 
     /// The Enforcers attack and are blocked by a 2/2, which kills them unless they strike
     /// first, and whose controller loses life only if they trample.
-    const fn blocked(scenario: Scenario) -> Scenario {
-        scenario
+    const fn blocked(name: &'static str) -> Scenario {
+        Scenario::new(name)
             .battlefield(P0, &[ENFORCERS])
             .battlefield(P1, &[BEARS])
     }
 
     pub const SCENARIOS: &[Scenario] = &[
-        blocked(Scenario::new(
-            "Bloodfire Enforcers has first strike and trample with both card types",
-        ))
-        .graveyard(P0, &[INSTANT, SORCERY])
-        .actions(&[
-            ME.attacks_with(ENFORCERS),
-            THEM.chooses(DecisionKind::Blocker, BEARS),
-            advance_to(1, TurnStep::PostcombatMain),
-            ME.controls(ENFORCERS, 1),
-            THEM.controls(BEARS, 0),
-            THEM.life(17),
-        ]),
-        blocked(Scenario::new(
-            "A split instant and sorcery card gives Bloodfire Enforcers both keywords",
-        ))
-        .interaction(&[SPLIT])
-        .graveyard(P0, &[SPLIT])
-        .actions(&[
-            ME.attacks_with(ENFORCERS),
-            THEM.chooses(DecisionKind::Blocker, BEARS),
-            advance_to(1, TurnStep::PostcombatMain),
-            ME.controls(ENFORCERS, 1),
-            THEM.life(17),
-        ]),
-        blocked(Scenario::new(
-            "An instant card alone gives Bloodfire Enforcers nothing",
-        ))
-        .graveyard(P0, &[INSTANT])
-        .graveyard(P1, &[SORCERY])
-        .actions(&[
-            ME.attacks_with(ENFORCERS),
-            THEM.chooses(DecisionKind::Blocker, BEARS),
-            advance_to(1, TurnStep::PostcombatMain),
-            ME.controls(ENFORCERS, 0),
-            THEM.life(20),
-        ]),
-        blocked(Scenario::new(
-            "A sorcery card alone gives Bloodfire Enforcers nothing",
-        ))
-        .graveyard(P0, &[SORCERY])
-        .graveyard(P1, &[INSTANT])
-        .actions(&[
-            ME.attacks_with(ENFORCERS),
-            THEM.chooses(DecisionKind::Blocker, BEARS),
-            advance_to(1, TurnStep::PostcombatMain),
-            ME.controls(ENFORCERS, 0),
-            THEM.life(20),
-        ]),
+        blocked("Bloodfire Enforcers has first strike and trample with both card types")
+            .graveyard(P0, &[INSTANT, SORCERY])
+            .actions(&[
+                ME.attacks_with(ENFORCERS),
+                THEM.chooses(DecisionKind::Blocker, BEARS),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.controls(ENFORCERS, 1),
+                THEM.controls(BEARS, 0),
+                THEM.life(17),
+            ]),
+        blocked("A split instant and sorcery card gives Bloodfire Enforcers both keywords")
+            .interaction(&[SPLIT])
+            .graveyard(P0, &[SPLIT])
+            .actions(&[
+                ME.attacks_with(ENFORCERS),
+                THEM.chooses(DecisionKind::Blocker, BEARS),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.controls(ENFORCERS, 1),
+                THEM.life(17),
+            ]),
+        blocked("An instant card alone gives Bloodfire Enforcers nothing")
+            .graveyard(P0, &[INSTANT])
+            .graveyard(P1, &[SORCERY])
+            .actions(&[
+                ME.attacks_with(ENFORCERS),
+                THEM.chooses(DecisionKind::Blocker, BEARS),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.controls(ENFORCERS, 0),
+                THEM.life(20),
+            ]),
+        blocked("A sorcery card alone gives Bloodfire Enforcers nothing")
+            .graveyard(P0, &[SORCERY])
+            .graveyard(P1, &[INSTANT])
+            .actions(&[
+                ME.attacks_with(ENFORCERS),
+                THEM.chooses(DecisionKind::Blocker, BEARS),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.controls(ENFORCERS, 0),
+                THEM.life(20),
+            ]),
     ];
 }
