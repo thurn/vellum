@@ -253,6 +253,13 @@ pub(super) const fn counts_damage(trigger: &crate::Trigger) -> bool {
     ) && matches!(trigger.subject, Subject::Carried(_))
 }
 
+/// Whether an ability that carries what it watches may last as long as `trigger` says: this turn, or
+/// "until your next turn, whenever either of those creatures deals combat damage".
+pub(super) const fn carries_until(trigger: &crate::Trigger) -> bool {
+    matches!(trigger.until, Some(Duration::EndOfTurn))
+        || matches!(trigger.until, Some(Duration::UntilYourNextTurn)) && counts_damage(trigger)
+}
+
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
 /// of `ability` leaves it: what a delayed ability was made to carry, the attackers of "whenever
 /// you attack", the creatures of "whenever one or more ... deal combat damage" or of "whenever ...

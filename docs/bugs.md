@@ -6,6 +6,25 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- "Whenever either of those creatures deals combat damage" never triggered for
+  an ability that watched two creatures. `watching` in
+  `engine/crates/vellum_rules/src/stack/trigger/delayed.rs` compared the source
+  of the damage with the one object an ability can carry by itself, and an
+  ability with two objects keeps them as a group. It now looks in the group too,
+  for damage dealt and damage received. The game also raises the event for all
+  the damage a source deals at one time when only a waiting ability listens for
+  it. Guard: "Tamiyo draws once for each of two creatures that deal combat
+  damage" in the card file of Tamiyo, Field Researcher, and
+  `a_delayed_ability_may_wait_for_all_the_damage_a_carried_creature_deals` in
+  the kernel's listener tests.
+
+- A draft of Eternal Scourge gave it "You may cast this card from exile" as
+  `Ability::cast_self_from(Zone::Exile)`, and every game with the card stopped
+  with `TableError::Zone`, because the engine looks for that ability in a
+  graveyard alone. Guard: the constructor now refuses any other zone as the card
+  compiles and names `CastingOption::FromExile`, and the draft translator
+  refuses the clause with the same advice.
+
 - While Vampire Nocturnus was being written, a debug build stopped as a player's
   top card was revealed. The reveal marks the layer results stale, because the
   card's color can change a power, and the engine then read the next player's
@@ -82,6 +101,7 @@ was not found and fixed in the same session. Newest first.
   it. Guard: "a green creature's ability still helps Gaea's Revenge once the
   creature died" in `engine/crates/vellum_cards/src/library/source_colors.rs`.
   No lint covers a new rule change that reads the source of an ability.
+
 - Altered Ego cast with X=2 could copy Quicksilver Gargantuan, then use the
   Gargantuan's own copy ability on Endless One, and the Endless One entered with
   2 counters of its own. An `{X}` of a copied creature is 0. Only the first copy

@@ -349,7 +349,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         (About::This | About::Either, Subject::Carried(_))
             if trigger.delayed
                 && trigger.until.is_some()
-                && matches!(kind, EventKind::Damage | EventKind::DealtDamage) =>
+                && matches!(
+                    kind,
+                    EventKind::Damage | EventKind::DealtDamage | EventKind::DealtTotal
+                ) =>
         {
             Ok(())
         }
@@ -647,6 +650,9 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         // "Until your next turn, whenever a creature deals combat damage to [this]": offered each
         // source's damage on its own.
         EventKind::DealtDamage if !once && raised::damages_its_source(trigger) => Ok(None),
+        // "Until your next turn, whenever either of those creatures deals combat damage": offered
+        // what each source dealt in all, once the damage is dealt.
+        EventKind::DealtTotal if !once && carried => Ok(None),
         // Other events are offered to the delayed-trigger store as they happen, matched as a
         // permanent's ability is but with no source permanent to name ("this").
         EventKind::Enters

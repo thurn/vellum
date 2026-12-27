@@ -253,8 +253,28 @@ fn a_shield_from_all_sources_names_them_and_covers_you_and_your_permanents() {
         &Filter::Any,
         Recipients::Permanents(YOURS),
     ))];
+    const EVERYTHING: Recipients = Recipients::Both(
+        Players::EachPlayer,
+        Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: &Players::EachPlayer,
+            filter: Filter::Any,
+        },
+    );
+    const NONHUMAN: Filter = Filter::Not(&Filter::Subtype(crate::Subtype::Human));
+    const THEIRS: Filter = Filter::Whose(&Players::EachOpponent);
+    const TO_EVERYTHING: &[Ability] =
+        &[Ability::spell().effect(&prevent_all_damage_from(&NONHUMAN, EVERYTHING))];
+    // Each player's shield would read "an opponent" as an opponent of that player.
+    const TO_EVERYTHING_FROM_THEIRS: &[Ability] =
+        &[Ability::spell().effect(&prevent_all_damage_from(&THEIRS, EVERYTHING))];
     assert_eq!(checked(COVERS), Ok(()));
     assert_eq!(checked(FROM_SPELLS_TOO), Ok(()));
+    assert_eq!(checked(TO_EVERYTHING), Ok(()));
+    assert!(matches!(
+        checked(TO_EVERYTHING_FROM_THEIRS),
+        Err(Malformed::NotYet(_))
+    ));
     assert!(matches!(checked(ANY_SOURCE), Err(Malformed::NotYet(_))));
     assert!(matches!(checked(EACH_PLAYER), Err(Malformed::NotYet(_))));
 }

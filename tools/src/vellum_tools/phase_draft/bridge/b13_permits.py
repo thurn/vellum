@@ -142,6 +142,10 @@ def self_cast(node: Node, build: Build) -> str:
         raise refuse(f"{kind}.wording", "the condition differs from the text")
     zone = SELF_ZONES[wording["zone"]]
     any_zone(node, [zone])
+    if zone == "Exile":
+        # The engine looks for the ability in a graveyard alone. From exile the permission is
+        # `CastingOption::FromExile`, which is one of the face's casting options, no ability.
+        raise refuse(f"{kind}.exile", "write `.casting(&[CastingOption::FromExile])`")
     permission = f"Ability::cast_self_from(Zone::{zone})"
     if condition is None:
         return permission

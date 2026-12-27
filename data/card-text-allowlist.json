@@ -9952,5 +9952,13 @@
       "player"
     ],
     "extra": []
+  },
+  "Tamiyo, Field Researcher": {
+    "reason": "wording",
+    "note": "The controller of the delayed ability is the player who draws whether or not the text says \"you\".",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

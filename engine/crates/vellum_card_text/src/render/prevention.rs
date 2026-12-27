@@ -310,6 +310,7 @@ impl Ctx {
         from: Option<&'static Filter>,
         damage: &str,
     ) -> String {
+        let to_everything = to.are_everything();
         let to = if let Recipients::Permanents(Objects::All { filter, .. }) = to {
             self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
         } else {
@@ -319,6 +320,9 @@ impl Ctx {
             || "sources".to_owned(),
             |from| self.noun(*from, Kind::Source).plural(Kind::Source),
         );
+        if to_everything {
+            return format!("prevent all {damage} that would be dealt this turn by {sources}");
+        }
         format!("prevent all {damage} that {sources} would deal to {to} this turn")
     }
 
@@ -372,17 +376,7 @@ impl Ctx {
         });
         // Damage to everything is damage prevented whoever it would be dealt to, which Oracle
         // text leaves unsaid: "prevent all combat damage that would be dealt this turn".
-        let everything = side == PreventSide::To
-            && matches!(
-                to,
-                Recipients::Both(
-                    Players::EachPlayer,
-                    Objects::All {
-                        zone: Zone::Battlefield,
-                        filter: Filter::Any,
-                    }
-                )
-            );
+        let everything = side == PreventSide::To && to.are_everything();
         if side == PreventSide::By
             && source.is_none()
             && prevention == Prevention::All

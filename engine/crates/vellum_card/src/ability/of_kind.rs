@@ -104,10 +104,15 @@ impl Ability {
         matches!(self.of_kind, OfKind::CantSpendMana)
     }
 
-    /// "You may cast this card from your graveyard" (or the other named zone).
+    /// "You may cast this card from your graveyard." The graveyard is the only zone where the
+    /// engine looks for this ability. For "from exile", write [`crate::CastingOption::FromExile`].
     /// Cast it using its normal costs and timing. Use [`Ability::only_if`] to restrict the
     /// permission to positions where a condition holds.
     pub const fn cast_self_from(zone: Zone) -> Ability {
+        assert!(
+            matches!(zone, Zone::Graveyard),
+            "only a graveyard is searched for this ability: use `CastingOption::FromExile`"
+        );
         Ability {
             of_kind: OfKind::CastSelfFrom(zone),
             zones: ZoneSet::of(zone),

@@ -624,6 +624,26 @@ impl Recipients {
     #[allow(non_upper_case_globals, reason = "card files name it as a variant")]
     pub const AttackedByThis: Recipients = Recipients::AttackedBy(Objects::This);
 
+    /// Whether it is every player and every permanent, which Oracle text leaves unsaid: "Prevent
+    /// all combat damage that would be dealt this turn."
+    #[must_use]
+    pub const fn are_everything(&self) -> bool {
+        matches!(
+            self,
+            Recipients::Both(
+                Players::EachPlayer,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Any,
+                } | Objects::InZoneOf {
+                    zone: Zone::Battlefield,
+                    players: Players::EachPlayer,
+                    filter: Filter::Any,
+                }
+            )
+        )
+    }
+
     /// Whether it reads what a cost took ([`Objects::Paid`]).
     pub const fn names_paid(&self) -> bool {
         match self {

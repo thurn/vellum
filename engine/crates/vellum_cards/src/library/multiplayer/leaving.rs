@@ -570,3 +570,27 @@ pub const A_BAN_OUTLASTS_ITS_MAKER: &[Scenario] = &[STOCKED
         Player(P1).tapped(names::GRIZZLY_BEARS, 0),
         Player(P2).life(40),
     ])];
+
+/// A shield over everything outlasts the player who made it, for the permanents of those who stay
+/// as for the players: it is no control effect, so it lasts for the turn it names.
+pub const A_SHIELD_OUTLASTS_ITS_MAKER: &[Scenario] = &[STOCKED
+    .titled("damage to a permanent is still prevented this turn after the shield's maker has left")
+    .interaction(&[ADELINE, URZA, REKI, BOLT])
+    .at(2, P1, TurnStep::Upkeep)
+    .hand(P0, &[names::REPEL_THE_ABOMINABLE])
+    .battlefield(P0, &[names::PLAINS; 2])
+    .hand(P1, &[BOLT])
+    .battlefield(P1, &[names::MOUNTAIN])
+    .battlefield(P2, &[names::GRIZZLY_BEARS])
+    .actions(&[
+        Player(P1).passes(),
+        Player(P0).casts(names::REPEL_THE_ABOMINABLE),
+        Resolve,
+        concedes(P0),
+        advance_to(2, TurnStep::PrecombatMain),
+        Player(P1).casts(BOLT),
+        Player(P1).targets(names::GRIZZLY_BEARS),
+        Resolve,
+        Player(P1).has(Zone::Graveyard, BOLT, 1),
+        Player(P2).controls(names::GRIZZLY_BEARS, 1),
+    ])];

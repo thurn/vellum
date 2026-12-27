@@ -30,6 +30,14 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
         Some(EventKind::DealtDamage)
     } else if matches!(event, TriggerEvent::PlaysFrom { lands: true, .. }) {
         Some(EventKind::Played)
+    } else if matches!(
+        event,
+        TriggerEvent::DealsDamage {
+            at_least: Some(_),
+            ..
+        }
+    ) {
+        Some(EventKind::DealtTotal)
     } else {
         None
     }
