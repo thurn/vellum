@@ -11,7 +11,7 @@ waiting on it accounts for every hour of the incident from that record.
    If ignite emergency shows one in force, such as upkeep's landings freeze,
    take it over with ignite emergency adopt <ticket>: it keeps its scope,
    allowances and end (a freeze still ends once master catches up).
-   Otherwise, when master stalls while staging advances, run
+   Otherwise, if new landings threaten recovery while master stalls, run
    ignite emergency declare <ticket> --landings-only
    New landings refuse (exit 6) and each refused worker gives its ticket back,
    so for one landing that keeps losing to conflicts, first land it again: the
@@ -42,8 +42,15 @@ waiting on it accounts for every hour of the incident from that record.
 4. If Ignite blocks its own repair, prove the fix with the smallest check,
    then push it to the release and integration refs or run ignite install
    (main only if integration is broken). Record commits and skipped checks.
-5. Verify with ignite status and ignite doctor; if master stalled, confirm it
-   advanced before restoring fleet settings. Run ignite pool resume --all if
-   you paused, and ignite emergency end unless a freeze ends by itself.
-   Withdraw orders, record evidence (logs, tickets, times), and
-   close the incident ticket once master advances; if stopping, note why.
+5. Resume landings as soon as they are safe for the active train. Check
+   ignite train show and ignite status. A train verifies a pinned head.
+   Later staging commits cannot move it. Keep a pause only for a concrete
+   risk, such as new landings repeatedly displacing a repair or workers
+   exhausting the verifier's build slots. Reassess after each mitigation.
+   Run ignite emergency end once landings are safe, even while the train
+   verifies. Run ignite pool resume --all as soon as hand-offs are safe
+   if you paused them. Confirm both with ignite emergency and ignite pool list.
+6. Verify recovery with ignite status and ignite doctor. Restore remaining
+   fleet settings, withdraw orders and record evidence (logs, tickets, times).
+   If master stalled, close the incident ticket once master advances.
+   If stopping before recovery, record what still fails and the next action.

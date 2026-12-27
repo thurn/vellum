@@ -10463,14 +10463,23 @@ through the release ref.
 
 The operator invokes `/ic` to appoint one session as incident commander for one
 emergency. That session files or claims a root ticket labelled `incident` with
-an ID beginning with `I`, records the operator's declaration, and declares the
-fleet-wide pause. The commander follows `ignite guide incident` to stop the
+an ID beginning with `I`, records the operator's declaration, and pauses work
+that threatens recovery. The commander follows `ignite guide incident` to stop the
 harm, restore service, resume the fleet and verify the repair. The commander or
 the operator ends the emergency. Each mitigation on the incident ticket has the
 same root-cause requirement as a justiciar mitigation.
 
-When `master` stalls while `staging` advances, the commander uses
-`ignite emergency declare <ticket> --landings-only`. The target is to move
+A release train verifies a pinned commit. Later landings on `staging` leave
+that commit unchanged. If new landings threaten recovery, for example by
+repeatedly displacing a repair, use
+`ignite emergency declare <ticket> --landings-only`. After each mitigation,
+check `ignite train show` and `ignite status`. Run `ignite emergency end` as
+soon as landings are safe for the active train, even while it verifies.
+If worker hand-offs were paused, run `ignite pool resume --all` as soon as
+workers can safely resume. Confirm both with `ignite emergency` and
+`ignite pool list`. Keep monitoring the train after reopening the fleet.
+
+The target is to move
 `master` within 30 minutes of declaring the incident. If slow checks on a
 secondary platform still hold promotion at that point,
 [defer that platform](#tip-verification-and-machines-that-are-off) and record

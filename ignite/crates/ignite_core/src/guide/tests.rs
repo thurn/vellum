@@ -108,6 +108,7 @@ fn the_incident_guide_connects_operator_authority_to_the_pause_and_orders() {
         "--labels incident",
         "ignite emergency declare <ticket> --landings-only",
         "within 30 minutes of declaring the incident",
+        "Resume landings as soon as they are safe for the active train",
         "close the incident ticket once master advances",
         "ignite tell --all",
         "ignite pool resume --all",
