@@ -3,7 +3,8 @@
 
 use super::{one_face, render};
 use crate::prelude::{
-    Ability, CardDef, Condition, Effect, Face, Players, Types, gain_life, when_enters, you,
+    Ability, CardDef, Condition, Duration, Effect, Face, Modification, Players, Trigger, Types,
+    gain_life, modify, this, when_enters, you,
 };
 
 /// Parallax Wave's first line: the fading replacement, with its upkeep trigger said by it.
@@ -53,6 +54,27 @@ fn vanishing_without_a_number_renders_from_its_upkeep_trigger() {
         render(&TIDE),
         "Vanishing (At the beginning of your upkeep, remove a time counter from this creature. \
          When the last is removed, sacrifice it.)"
+    );
+}
+
+/// Vanishing without a number that an ability grants: its two abilities as one keyword.
+#[test]
+fn granted_vanishing_renders_as_its_keyword() {
+    static GAINS: Effect = modify(
+        this(),
+        &[Modification::grant(0), Modification::grant(1)],
+        Duration::Indefinite,
+    );
+    static DJINN: CardDef = one_face(
+        "Test Djinn",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::triggered(&Trigger::TURNED_FACE_UP).effect(&GAINS)])
+            .grants(&[Ability::vanishing_upkeep(), Ability::vanishing_sacrifice()])],
+    );
+    assert_eq!(
+        render(&DJINN),
+        "When this creature is turned face up, it gains vanishing."
     );
 }
 

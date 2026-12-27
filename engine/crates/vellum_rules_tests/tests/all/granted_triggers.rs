@@ -81,6 +81,12 @@ static OFFERING: CardDef = aura!(
     Trigger::sacrifices(Players::You, Subject::This),
     DRAIN,
 );
+/// "When the last time counter is removed from this creature, each opponent loses 1 life."
+static COUNTDOWN: CardDef = aura!(
+    "Test Countdown",
+    Trigger::last_counter_removed(CounterKind::Time),
+    DRAIN,
+);
 static BEAR: CardDef = vellum_card::definition::card(
     "Test Bear",
     &[Face {
@@ -112,6 +118,7 @@ static MARTYR: CardDef = vellum_card::definition::card(
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &BEAR, &BOND, &TAPPING, &UNTAPPING, &BLEEDING, &HURT, &BRAND, &OFFERING, &MARTYR,
+    &COUNTDOWN,
 ]);
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -124,6 +131,7 @@ const DECK: &Decklist = &[
     (1, BRAND.name),
     (1, OFFERING.name),
     (1, MARTYR.name),
+    (2, COUNTDOWN.name),
 ];
 
 /// A game in the starting player's first main phase. Each player has a land in hand, so
@@ -403,8 +411,36 @@ fn a_granted_sacrifice_trigger_triggers_as_it_is_sacrificed() {
     assert_eq!(life(&g, them), 19);
 }
 
-/// "When this creature's last time counter is removed", "when chapter I", an exploit and
-/// "whenever you sacrifice a creature" are refused as grants: the engine matches
+/// Removes one time counter from the permanent in `slot`, as the event of it.
+fn remove_time_counter(g: &mut Game, slot: Slot) {
+    act(g, |_| {});
+    let object = g.s.current(g.s.object_ref(slot)).unwrap();
+    let e = g.s.remove_counters(object, CounterKind::Time, 1, false);
+    crate::facade::replacement::event::settle(&mut g.s, &g.t, &mut g.x.events, e).unwrap();
+}
+
+/// A granted "when the last time counter is removed from this creature", as vanishing without a
+/// number has (see CR 702.63b), triggers for the last counter of the creature it was granted to,
+/// once for each grant, and not for an earlier counter or another creature's.
+#[test]
+fn a_granted_last_counter_trigger_triggers_once_for_each_grant() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let (enchanted, other) = (creature(&mut g, me), creature(&mut g, me));
+    enchant(&mut g, me, COUNTDOWN.name, enchanted);
+    enchant(&mut g, me, COUNTDOWN.name, enchanted);
+    g.s.board().set_counters(enchanted, CounterKind::Time, 2).unwrap();
+    g.s.board().set_counters(other, CounterKind::Time, 1).unwrap();
+    remove_time_counter(&mut g, enchanted);
+    remove_time_counter(&mut g, other);
+    resolve(&mut g);
+    assert_eq!(life(&g, them), 20);
+    remove_time_counter(&mut g, enchanted);
+    resolve(&mut g);
+    assert_eq!(life(&g, them), 18);
+}
+
+/// "When chapter I", an exploit and "whenever you sacrifice a creature" are refused as grants: the engine matches
 /// them only from a face's own abilities, so a granted one would never trigger.
 #[test]
 fn a_table_refuses_a_grant_the_engine_cannot_match() {
@@ -421,7 +457,6 @@ fn a_table_refuses_a_grant_the_engine_cannot_match() {
         })*};
     }
     refused!(
-        "Test Countdown": Trigger::last_counter_removed(CounterKind::Time),
         "Test Chapter": Trigger::of(TriggerEvent::Chapter { first: 1, last: 1 }, Subject::This),
         "Test Exploit": Trigger::of(TriggerEvent::Exploits, Subject::This),
         "Test Altar": Trigger::sacrifices(

@@ -2,11 +2,11 @@
 //! them.
 
 use super::Ctx;
-use crate::ability::Ability;
+use crate::ability::{Ability, Behavior};
 use crate::characteristics::Keywords;
 use crate::continuous::Modification;
 use crate::definition::Face;
-use crate::effect::{Amount, Objects};
+use crate::effect::{Amount, Effect, Objects};
 
 /// Flanking's, bushido's, rampage's or provoke's whole ability as its keyword, with Oracle's reminder text when
 /// `reminder` is set: "Bushido 2 (Whenever this creature blocks or becomes blocked, it gets
@@ -62,7 +62,8 @@ pub(in crate::render) fn said_by_keywords(face: &Face, ability: &Ability) -> boo
 impl Ctx {
     /// Whether `modification`, one of `modifications`, says nothing: the grant of flanking's
     /// or decayed's ability beside the [`Modification::AddKeywords`] of its bit, which already
-    /// says "gains flanking" or "gains decayed".
+    /// says "gains flanking" or "gains decayed", and that of vanishing's last-counter trigger
+    /// beside the grant of its upkeep trigger, which says "gains vanishing" (see CR 702.63b).
     pub(super) fn said_by_keyword_grant(
         &self,
         modification: Modification,
@@ -74,6 +75,17 @@ impl Ctx {
         let Some(granted) = self.face.and_then(|face| face.grants.get(ix.index())) else {
             return false;
         };
+        let has_effect = |ability: &Ability, said: &Effect| {
+            matches!(ability.body(), Behavior::Data(effect) if core::ptr::eq(effect, said))
+        };
+        if has_effect(granted, &crate::ability::VANISHING_SACRIFICE) {
+            return modifications.iter().any(|m| {
+                matches!(m, Modification::Grant(other)
+                    if self.face.and_then(|face| face.grants.get(other.index())).is_some_and(
+                        |other| has_effect(other, &crate::ability::VANISHING_UPKEEP)
+                    ))
+            });
+        }
         let bit = if granted.is_flanking() {
             Keywords::FLANKING
         } else if granted.is_decayed() {

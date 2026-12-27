@@ -10838,6 +10838,15 @@
       ]
     }
   ],
+  "Maelstrom Djinn": [
+    {
+      "published_at": "2007-05-01",
+      "hash": "b09951567094",
+      "scenario": [
+        "Maelstrom Djinn keeps vanishing face down and gains a second when turned up again"
+      ]
+    }
+  ],
   "Magda, Brazen Outlaw": [
     {
       "published_at": "2021-02-05",
