@@ -4,7 +4,8 @@
   sacrifice of them. What follows reads how many with `Amount::ThatMany`.
 - `FilteredTrackedSetSize` of a narrower kind than the instruction before took: "for each
   nontoken creature destroyed this way" is `Amount::Count` of `Objects::Matching` of
-  `Objects::Those`. Of a kind that restricts nothing more, it is `Amount::ThatMany`.
+  `Objects::Those`. Of a kind that restricts nothing more, it is `Amount::ThatMany`, or
+  after a destroy `Amount::DestroyedThisWay`.
 
 `Objects::Those` and `Amount::ThatMany` name what the instruction before did, so a count
 after any other instruction stays refused. So do a count by controller that also narrows
@@ -254,7 +255,7 @@ def narrowed(node: Node, build: Build) -> str | None:
                 node.fields.pop(key, None)
             if controller == "You":
                 return "Amount::ThoseOf(Players::You)"
-            return "Amount::ThatMany"
+            return b13_refs.how_many(cause)
     if rest.get("type") == "Or":
         filters = [card_filter(each, build) for each in items(rest.get("filters"))]
         if len(filters) < 2 or None in filters:

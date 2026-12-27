@@ -41,10 +41,10 @@ def test_destroyed_by_your_control_counts_those_you_controlled() -> None:
     )
 
 
-def test_each_creature_destroyed_this_way_is_that_many() -> None:
+def test_each_creature_destroyed_this_way_is_counted_as_a_permanent() -> None:
     assert (
         expression("Fumigate")
-        == "Printed::Fumigate.abilities(&[\n    Ability::spell().effect(&sequence(&[destroy(permanents(Filter::Types(Types::CREATURE))), Effect::GainLife { player: you(), amount: Amount::ThatMany }])),\n]).card()"
+        == "Printed::Fumigate.abilities(&[\n    Ability::spell().effect(&sequence(&[destroy(permanents(Filter::Types(Types::CREATURE))), Effect::GainLife { player: you(), amount: Amount::DestroyedThisWay }])),\n]).card()"
     )
 
 

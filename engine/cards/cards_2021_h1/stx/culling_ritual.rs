@@ -14,8 +14,52 @@ pub static CARD: CardDef = Printed::CullingRitual
         destroy(permanents(Filter::All(&[nonland(), mana_value_at_most(2)]))),
         Effect::AddManaInAnyCombination {
             player: you(),
-            amount: Amount::ThatMany,
+            amount: Amount::DestroyedThisWay,
             colors: Colors::BLACK.union(Colors::GREEN),
         },
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    /// The cast of Gemrazer for its mutate cost, its first option.
+    const MUTATE: Action = Action::Cast {
+        player: P0,
+        card: Card::Gemrazer,
+        face: FaceIx::FRONT,
+        costs: Castings::only(0),
+    };
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // A mutated creature is one permanent made of two cards, so it adds one mana.
+        Scenario::new("a destroyed mutated creature counts once")
+            .interaction(&[Card::Gemrazer])
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::GrizzlyBears,
+                ],
+            )
+            .hand(P0, &[Card::Gemrazer, Card::CullingRitual])
+            .actions(&[
+                MUTATE,
+                Resolve,
+                ME.no(),
+                ME.casts(Card::CullingRitual),
+                Resolve,
+                ME.chooses_color(Colors::GREEN),
+                ME.has(Zone::Graveyard, Card::Gemrazer, 1),
+                ME.has(Zone::Graveyard, Card::GrizzlyBears, 1),
+                ME.mana(ManaColor::Green, 1),
+            ]),
+    ];
+}

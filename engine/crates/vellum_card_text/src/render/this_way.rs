@@ -36,6 +36,11 @@ impl Ctx {
 
     /// Life gained, after what the instruction before did where the amount counts that.
     pub(super) fn gain_life(&mut self, player: Players, amount: Amount) -> String {
+        if amount == Amount::DestroyedThisWay
+            && let Some(cause) = self.life_cause()
+        {
+            return self.stated(player, ("gain", "gains"), |_| cause);
+        }
         if amount == Amount::ThatMany {
             if let Some(cards) = self.shuffled_this_way.take() {
                 return self.stated(player, ("gain", "gains"), |_| {
@@ -208,8 +213,8 @@ impl Ctx {
         ))
     }
 
-    /// What a [`Amount::ThatMany`] of life gained is for, after a loss of life or a destruction
-    /// of every permanent of a kind.
+    /// What a [`Amount::ThatMany`] or [`Amount::DestroyedThisWay`] of life gained is for,
+    /// after a loss of life or a destruction of every permanent of a kind.
     fn life_cause(&mut self) -> Option<String> {
         if let Some(noun) = self.destroyed_this_way.take() {
             return Some(format!("1 life for each {noun} destroyed this way"));
