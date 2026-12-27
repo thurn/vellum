@@ -172,10 +172,9 @@ impl<L: Layout> Qualities<L> {
             Filter::Whose(players) => self.is_of(players, reader),
             Filter::Chosen(ChosenKind::CardType | ChosenKind::CreatureType) => (reader.chosen)
                 .is_some_and(|value| value.is_of(t, self.types, self.colors, self.subtypes)),
-            // "Protection from each mana value of the chosen quality": zero is even.
+            // "Protection from each mana value of the chosen quality".
             Filter::Chosen(ChosenKind::Parity) => {
-                matches!(reader.chosen, Some(ChosenValue::Parity(parity))
-                    if self.mana_value.is_multiple_of(2) == (parity == 1))
+                (reader.chosen).is_some_and(|value| value.is_parity_of(self.mana_value))
             }
             Filter::Stat {
                 stat: Stat::ManaValue,

@@ -216,8 +216,8 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
 
 /// Whether the layers can compare a permanent with the value of `kind` that the permanent with a
 /// static ability chose. The value is that one's memo, made before it entered (see CR 614.12a). The
-/// color, types and subtypes compared with it are the layers', and the name is settled in layers 1
-/// and 3.
+/// color, types and subtypes compared with it are the layers', the name is settled in layers 1
+/// and 3, and the mana value in layer 1.
 pub(crate) const fn layers_read(kind: ChosenKind) -> bool {
     matches!(
         kind,
@@ -227,10 +227,18 @@ pub(crate) const fn layers_read(kind: ChosenKind) -> bool {
             | ChosenKind::BasicLandType
             | ChosenKind::CardType
             | ChosenKind::CardName
+            | ChosenKind::Parity
     )
 }
 
 impl<L: Layout> ChosenValue<L> {
+    /// Whether it is the parity of `mana_value`, as "each creature with mana value of the chosen
+    /// quality" asks: zero is even. No other kind of value is.
+    #[inline]
+    pub fn is_parity_of(self, mana_value: u64) -> bool {
+        matches!(self, ChosenValue::Parity(parity) if mana_value.is_multiple_of(2) == (parity == 1))
+    }
+
     /// The kind of value it is.
     #[inline]
     pub fn kind(self) -> ChosenKind {
