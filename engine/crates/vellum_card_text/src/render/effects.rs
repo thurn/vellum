@@ -695,7 +695,7 @@ impl Ctx {
             } => {
                 let prevented = self.prevention(to, prevention, from, side, combat_only);
                 let mut clauses = vec![prevented];
-                clauses.extend(then.into_iter().flat_map(|then| self.when_prevented(then)));
+                clauses.extend(self.after_preventing(prevention, then));
                 clauses
             }
             // Copies.

@@ -22,6 +22,13 @@ was not found and fixed in the same session. Newest first.
   in response leaves the creature alive". No lint covers other reads of a
   permanent's host.
 
+- A player who chose a source of damage was not offered a spell that had left the
+  stack and that a waiting prevention shield still made deal damage, such as
+  Acolyte's Reward. CR 609.7a allows any object that a waiting prevention effect
+  refers to. `State::replacement_references` listed only the shield's chosen
+  source or target. It now lists the spell too. Guard: the scenario "Deflecting
+  Palm can be chosen as a source by another Deflecting Palm".
+
 - A card that said "destroy each creature that player controls" as a filter of
   the targeted player's permanents passed the card check, and the engine
   panicked as it resolved with a creature on the battlefield. The check accepted

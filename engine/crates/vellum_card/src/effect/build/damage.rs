@@ -170,6 +170,27 @@ pub const fn prevent_next_damage_then(filter: &'static Filter, then: u8) -> Effe
     }
 }
 
+/// "The next time a source of your choice would deal damage to you this turn, prevent that damage. If
+/// damage is prevented this way, [this spell] deals that much damage to that source's controller", as
+/// Deflecting Palm says. The source is chosen as the spell resolves and is no target. The spell deals
+/// the damage right after the prevention, with no trigger and no use of the stack ([CR 615.5]): "The
+/// prevention takes place at the time the original event would have happened; the rest of the effect
+/// takes place immediately afterward." It is dealt to whoever controls the source as the source would
+/// deal its damage. Damage that can't be prevented leaves the shield as it was, and deals nothing.
+/// [`prevent_next_damage_then`] is the wording with "when", whose ability uses the stack.
+///
+/// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
+pub const fn prevent_next_to_you_and_damage_controller() -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Players(Players::You),
+        prevention: Prevention::NextTimeDealtBack,
+        from: Some(&Filter::Any),
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+    }
+}
+
 /// [`Effect::PreventDamage`] of the next combat damage a creature would deal to players this
 /// combat, with an additional effect: "the next time target creature would deal
 /// combat damage to one or more players this combat, prevent that damage. If damage is prevented

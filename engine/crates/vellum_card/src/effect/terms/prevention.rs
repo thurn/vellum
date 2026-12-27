@@ -12,6 +12,11 @@ pub enum Prevention {
     /// "The next time [a source] would deal damage ..., prevent that damage": all the damage
     /// of the next event, after which the shield is used up.
     NextTime,
+    /// As [`Prevention::NextTime`] of a source that the spell's controller chooses, and "if damage is
+    /// prevented this way, [this spell] deals that much damage to that source's controller": right
+    /// after the prevention and with no use of the stack (see CR 615.5)
+    /// ([`crate::effect::build::prevent_next_to_you_and_damage_controller`]).
+    NextTimeDealtBack,
     /// "The next time [a creature] would deal combat damage to one or more players this combat,
     /// prevent that damage": as [`Prevention::NextTime`], but the shield ends with the combat
     /// phase and not with the turn (see CR 500.5a).
@@ -57,6 +62,7 @@ impl Prevention {
             },
             Prevention::All
             | Prevention::NextTime
+            | Prevention::NextTimeDealtBack
             | Prevention::NextTimeThisCombat
             | Prevention::Next(_)
             | Prevention::AllFromSources

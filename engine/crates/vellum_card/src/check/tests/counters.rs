@@ -3,6 +3,7 @@
 
 use super::checked;
 use crate::ability::Ability;
+use crate::characteristics::Colors;
 use crate::check::{Checked, Malformed};
 use crate::continuous::{ChosenKind, Replacement};
 use crate::counter::CounterKind;
@@ -10,7 +11,7 @@ use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{
     add_counters, choose, deals_prevented_damage, draw, for_each_color, prevent_all_damage_by,
     prevent_all_damage_from, prevent_damage, prevent_next_amount_then, prevent_next_damage_then,
-    put_onto_battlefield, sequence, target, those, you,
+    prevent_next_to_you_and_damage_controller, put_onto_battlefield, sequence, target, those, you,
 };
 use crate::effect::{
     Amount, Effect, Objects, Players, PreventSide, Prevention, PutOnto, Recipients,
@@ -117,6 +118,25 @@ fn a_prevention_rider_names_a_reflexive_ability() {
     assert_eq!(checked(REFLEXIVE), Ok(()));
     assert_eq!(checked(ENTERS), Err(Malformed::PreventionRider));
     assert_eq!(checked(&[SHIELD]), Err(Malformed::PreventionRider));
+}
+
+#[test]
+fn only_a_spell_deals_prevented_damage_to_the_sources_controller() {
+    const SHIELD: Effect = prevent_next_to_you_and_damage_controller();
+    const RED_ONLY: Effect = Effect::PreventDamage {
+        to: Recipients::Players(you()),
+        prevention: Prevention::NextTimeDealtBack,
+        from: Some(&Filter::Colors(Colors::RED)),
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+    };
+    const SPELL: &[Ability] = &[Ability::spell().effect(&SHIELD)];
+    const RED_SOURCE: &[Ability] = &[Ability::spell().effect(&RED_ONLY)];
+    const NOT_A_SPELL: &[Ability] = &[Ability::triggered(&Trigger::ENTERS).effect(&SHIELD)];
+    assert_eq!(checked(SPELL), Ok(()));
+    assert!(checked(RED_SOURCE).is_err());
+    assert!(checked(NOT_A_SPELL).is_err());
 }
 
 #[test]

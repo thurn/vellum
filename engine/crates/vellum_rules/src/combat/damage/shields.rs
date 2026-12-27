@@ -21,8 +21,8 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::damage::accepts_source;
 use crate::stack::delayed_triggers::wait_for_prevention;
 use crate::state::{
-    ChosenSource, Continuous, Duration, FilterAt, LinkedRider, ObjectRef, PlayerRider, Shield,
-    ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, Subject, ZoneKey,
+    ChosenSource, Continuous, Duration, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider,
+    Shield, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, Subject, ZoneKey,
 };
 use crate::{continuous, interpret::choices};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -44,7 +44,8 @@ use super::parts;
 /// would be dealt. The outcome is the
 /// permanents shielded. With `then`, that ability waits for the shield to prevent damage
 /// ([`wait_for_prevention`]), or the shield keeps it and carries it out ([`ShieldFilter::Then`]),
-/// or keeps the target for the spell to deal damage to ([`ShieldFilter::DealsTo`]). An amount of
+/// or keeps the target for the spell to deal damage to ([`ShieldFilter::DealsTo`]). A spell that deals
+/// it to the chosen source's controller keeps that source ([`ShieldFilter::DealsBack`]). An amount of
 /// damage "to you and/or permanents you control" is prevented by one shield ([`shared_shield`]).
 /// A shield for "this combat" ends as the combat phase does, and one "until your next turn" as that
 /// turn begins.
@@ -112,6 +113,12 @@ pub(crate) fn prevent_instruction<L: Layout>(
         limit,
         scope: ShieldScope::new(side, combat_only),
         filter: match chosen {
+            Some(source)
+                if prevention == Prevention::NextTimeDealtBack
+                    && let Some(spell) = run.resolution().entry.spell() =>
+            {
+                ShieldFilter::DealsBack(ReturnRider { spell, source })
+            }
             Some(object) => ShieldFilter::Source(ChosenSource {
                 object,
                 chosen_by: written,
@@ -174,6 +181,7 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::NextTime
+        | Prevention::NextTimeDealtBack
         | Prevention::Next(_)
         | Prevention::NextAmount(_) => (Duration::EndOfTurn, Duration::EndOfTurn),
     }
@@ -287,7 +295,9 @@ fn limit_of<L: Layout>(
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::AllUntilYourNextTurn => ShieldLimit::All,
-        Prevention::NextTime | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
+        Prevention::NextTime | Prevention::NextTimeDealtBack | Prevention::NextTimeThisCombat => {
+            ShieldLimit::NextTime
+        }
         Prevention::Next(n) => ShieldLimit::Next(n.into()),
         Prevention::NextAmount(amount) => ShieldLimit::Next(run.scene().amount(*amount)?),
     })

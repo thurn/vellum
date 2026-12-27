@@ -166,20 +166,20 @@ fn turn_up_before_damage<L: Layout>(game: &mut Game<'_, L>, p: &Damage<L>) -> Re
 /// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
 #[inline]
 fn player_protected<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L>) -> bool {
-    let controller = || source_controller(s, p);
+    let controller = || source_controller(s, p.source);
     let threat = protection::Threat::Damage(p.source);
     matches!(p.to, Recipient::Player(player)
         if rule_change::protected_from(s, t, player, threat, controller))
 }
 
-/// The controller of the source of `p`, as it is or as it last existed (see CR 608.2h), or
-/// its owner if it has none.
+/// The controller of `source`, as it is or as it last existed (see CR 608.2h), or its owner if
+/// it has none.
 #[inline]
-fn source_controller<L: Layout>(s: &State<L>, p: &Damage<L>) -> Option<Seat> {
-    if s.is_current(p.source) && !s.object(p.source.slot).is_phased_out() {
-        s.controller_or_owner(p.source.slot)
+fn source_controller<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> Option<Seat> {
+    if s.is_current(source) && !s.object(source.slot).is_phased_out() {
+        s.controller_or_owner(source.slot)
     } else {
-        s.last_known(p.source).map(|known| known.derived.controller)
+        s.last_known(source).map(|known| known.derived.controller)
     }
 }
 
@@ -598,7 +598,7 @@ fn protection_shown<L: Layout>(
         return Ok(None);
     };
     let threat = protection::Threat::Damage(p.source);
-    match rule_change::protection_giver(s, t, player, threat, source_controller(s, p)) {
+    match rule_change::protection_giver(s, t, player, threat, source_controller(s, p.source)) {
         Some(Ok(permanent)) => Ok(Some(permanent)),
         Some(Err(card)) => shown(s, t, card),
         None => Ok(None),

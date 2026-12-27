@@ -73,6 +73,11 @@ pub enum ShieldFilter<L: Layout = Small> {
     DealsTo(LinkedRider<L>),
     /// [`ShieldFilter::DealsTo`] of a spell whose second target is a player.
     DealsToPlayer(PlayerRider<L>),
+    /// Damage from the source a player chose, and the spell that made the shield deals as much to
+    /// that source's controller right after the shield prevents some: "If damage is prevented this
+    /// way, [this] deals that much damage to that source's controller" (see CR 615.5). The source was
+    /// chosen among all of them, so there is no filter for it to pass again.
+    DealsBack(ReturnRider<L>),
 }
 
 impl<L: Layout> ShieldFilter<L> {
@@ -82,6 +87,7 @@ impl<L: Layout> ShieldFilter<L> {
         match self {
             Self::Linked(link) | Self::DealsTo(link) => Some((link.spell(), Some(link.target()))),
             Self::DealsToPlayer(rider) => Some((rider.spell, None)),
+            Self::DealsBack(rider) => Some((rider.spell, None)),
             Self::Any
             | Self::Source(_)
             | Self::FromObject(_)
@@ -118,6 +124,16 @@ impl<L: Layout> ShieldFilter<L> {
                 face: rider.face,
                 ability: rider.ability,
             }),
+            ShieldFilter::DealsBack(rider) => ShieldFilter::DealsBack(ReturnRider {
+                spell: ObjectRef {
+                    slot: slot(rider.spell.slot),
+                    incarnation: rider.spell.incarnation,
+                },
+                source: ObjectRef {
+                    slot: slot(rider.source.slot),
+                    incarnation: rider.source.incarnation,
+                },
+            }),
             ShieldFilter::Then(rider) => ShieldFilter::Then(ShieldRider {
                 by: rider.by.map(|by| ObjectRef {
                     slot: slot(by.slot),
@@ -138,6 +154,15 @@ pub struct PlayerRider<L: Layout = Small> {
     pub player: Seat,
     pub face: FaceIx,
     pub ability: AbilityIx,
+}
+
+/// The spell that made a shield and the source of damage chosen for it ([`ShieldFilter::DealsBack`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ReturnRider<L: Layout = Small> {
+    pub spell: ObjectRef<L>,
+    /// The source as it was chosen, or the permanent it became if chosen as a permanent spell
+    /// ([`State::carry_spell_shields`]).
+    pub source: ObjectRef<L>,
 }
 
 /// The original spell and its target. Grouping the two slots together saves the
@@ -435,18 +460,23 @@ impl<L: Layout> State<L> {
         })
     }
 
-    /// The objects named by waiting replacement and prevention effects.
+    /// The objects named by waiting replacement and prevention effects, among them the spell that will
+    /// deal damage because of what its shield prevents.
     pub fn replacement_references(&self) -> impl Iterator<Item = ObjectRef<L>> + '_ {
         self.effects
             .of(Kinds::MOVE | Kinds::PREVENTION)
             .iter()
-            .filter_map(|effect| {
+            .flat_map(|effect| {
                 if let Payload::Move(_) = effect.payload {
-                    effect.affected.as_object()
+                    [effect.affected.as_object(), None]
+                } else if let Payload::Prevent(shield) = effect.payload {
+                    let spell = shield.filter.dealing().map(|(spell, _)| spell);
+                    [effect.chosen_shield_source(), spell]
                 } else {
-                    effect.chosen_shield_source()
+                    [None, None]
                 }
             })
+            .flatten()
     }
 
     /// Objects named by the stack and waiting effects (see [CR 609.7a]), including the entry
@@ -498,13 +528,23 @@ impl<L: Layout> State<L> {
             return;
         }
         for effect in self.effects.entries.as_mut_slice() {
-            if let Payload::Prevent(Shield {
-                filter: ShieldFilter::Source(source),
-                ..
-            }) = &mut effect.payload
-                && source.object == spell
-            {
-                source.object = permanent;
+            let Payload::Prevent(shield) = &mut effect.payload else {
+                continue;
+            };
+            let source = match &mut shield.filter {
+                ShieldFilter::Source(chosen) => &mut chosen.object,
+                ShieldFilter::DealsBack(rider) => &mut rider.source,
+                ShieldFilter::Any
+                | ShieldFilter::FromObject(_)
+                | ShieldFilter::Permanents(_)
+                | ShieldFilter::Sources(_)
+                | ShieldFilter::Then(_)
+                | ShieldFilter::Linked(_)
+                | ShieldFilter::DealsTo(_)
+                | ShieldFilter::DealsToPlayer(_) => continue,
+            };
+            if *source == spell {
+                *source = permanent;
             }
         }
     }
@@ -554,6 +594,7 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::Sources(_)
                             | ShieldFilter::DealsTo(_)
                             | ShieldFilter::DealsToPlayer(_)
+                            | ShieldFilter::DealsBack(_)
                             | ShieldFilter::Then(_) => shield.scope.matches(
                                 e.affected == recipient,
                                 e.affected == source,
@@ -652,6 +693,12 @@ impl<L: Layout> ContinuousEffect<L> {
         }) = self.payload
         {
             Some(source)
+        } else if let Payload::Prevent(Shield {
+            filter: ShieldFilter::DealsBack(rider),
+            ..
+        }) = self.payload
+        {
+            Some(rider.source)
         } else if let Payload::Prevent(Shield { filter, .. }) = self.payload {
             filter.dealing().and_then(|(_, target)| target)
         } else {

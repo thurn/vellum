@@ -11,6 +11,7 @@ use crate::{names, props};
 
 mod by_creatures;
 mod dealt_back;
+mod dealt_back_to_controller;
 mod excess;
 pub use excess::{ADDED_AS_MANA, GAINED_AS_LIFE};
 mod measured;
@@ -735,6 +736,10 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::CHANNEL_HARM, prevention::SHIELD),
     (names::ARCBOND, prevention::WATCH),
     (dealt_back::REWARD, dealt_back::DEALT_TO_ANY_TARGET),
+    (
+        dealt_back_to_controller::PALM,
+        dealt_back_to_controller::DEALT_TO_ITS_CONTROLLER,
+    ),
     (names::STORMWILD_CAPRIDOR, prevention::NONCOMBAT),
     (SOLD, EXILE),
     (VOYAGER, RESOLUTIONS),

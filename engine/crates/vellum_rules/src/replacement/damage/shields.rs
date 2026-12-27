@@ -52,7 +52,7 @@ pub(super) fn applies<L: Layout>(
             // See CR 611.2c. Both controllers are read anew for every damage event.
             // The card check requires the source filter "you don't control".
             shield.player.is_some_and(|you| {
-                protects(s, you, p.to) && super::source_controller(s, p) != Some(you)
+                protects(s, you, p.to) && super::source_controller(s, p.source) != Some(you)
             })
         }
         ShieldFilter::Source(chosen) => {
@@ -63,6 +63,7 @@ pub(super) fn applies<L: Layout>(
                 )
         }
         ShieldFilter::FromObject(source) => p.source == source,
+        ShieldFilter::DealsBack(rider) => p.source == rider.source,
         ShieldFilter::Permanents(at) => {
             let (Some(you), Some(filter)) = (
                 shield.player,
@@ -243,6 +244,32 @@ pub(super) fn dealing_card<L: Layout>(s: &State<L>, shield: &ShieldAt<L>) -> Opt
     .then_some(spell.slot)
 }
 
+/// Whether `candidate` is a shield that deals damage back to the controller of the source of `p`, and
+/// an earlier shield of the same card does so too ([`ShieldFilter::DealsBack`]). The two do the same,
+/// so a player who chooses which effect applies first is offered the earlier one alone.
+pub(super) fn repeats_an_earlier<L: Layout>(
+    s: &State<L>,
+    p: &Damage<L>,
+    candidate: &Candidate<L::Slot>,
+) -> bool {
+    let Key::Shield(timestamp) = candidate.key else {
+        return false;
+    };
+    let dealing_back = || {
+        s.shields_for(super::subject(p.to), p.source, p.combat)
+            .filter(|shield| {
+                matches!(shield.shield.filter,
+                    ShieldFilter::DealsBack(rider) if rider.source == p.source)
+            })
+    };
+    let this = dealing_back().find(|shield| shield.timestamp == timestamp);
+    this.is_some_and(|this| {
+        dealing_back()
+            .take_while(|shield| shield.timestamp != timestamp)
+            .any(|earlier| earlier.source == this.source)
+    })
+}
+
 /// A shield whose spell deals damage is shown by the permanent dealt it, or by the spell's card
 /// where that is a player. Two copies with different recipients must be distinguishable when the
 /// affected player chooses which applies first.
@@ -259,7 +286,9 @@ pub(super) fn candidate<L: Layout>(
         {
             (Change::PreventLinked, Some(link.target().slot))
         }
-        ShieldFilter::DealsToPlayer(_) => (Change::PreventLinked, dealing_card(s, &shield)),
+        ShieldFilter::DealsToPlayer(_) | ShieldFilter::DealsBack(_) => {
+            (Change::PreventLinked, dealing_card(s, &shield))
+        }
         ShieldFilter::Any
         | ShieldFilter::Source(_)
         | ShieldFilter::FromObject(_)

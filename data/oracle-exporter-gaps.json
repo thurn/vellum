@@ -9941,5 +9941,18 @@
     "scenario": "generated 1: cast from hand",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks for each permanent kept by Tragic Arrogance as a target, and the exporter queues the scripted pick as a choice. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deflecting Palm",
+    "scenario": "Deflecting Palm can be chosen as a source by another Deflecting Palm",
+    "gap": "The replay names Deflecting Palm. XMage's TargetSource.possibleTargets offers both the one that is resolving and the one in the graveyard, and the test player takes the first with that name, so the script cannot say which of the two is meant.",
+    "failure": "Life amounts are not equal for player PlayerA expected:<17> but was:<20>"
+  },
+  {
+    "oracle": "forge",
+    "card": "Deflecting Palm",
+    "scenario": "Deflecting Palm can be chosen as a source by another Deflecting Palm",
+    "gap": "The replay names Deflecting Palm. The Forge harness resolves the first matching name, which is the one that is resolving, and ChooseSourceEffect does not list the one that the waiting prevention effect refers to (CR 609.7a)."
   }
 ]

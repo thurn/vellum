@@ -703,7 +703,10 @@ fn linked_order<L: Layout>(
 ) -> Result<Option<Candidate<L::Slot>>, Full> {
     let s = game.state();
     let mut choices = super::Candidates::<L>::default();
-    for &candidate in found.iter().flatten() {
+    for candidate in found.iter().flatten().copied() {
+        if super::shields::repeats_an_earlier(s, p, &candidate) {
+            continue;
+        }
         let mut choice = shown_by_its_card(s, game.table(), p, candidate)?;
         if let Recipient::Permanent(object) = p.to
             && matches!(choice.key, Key::ShieldCounter | Key::Protection)

@@ -469,7 +469,7 @@ impl Ctx {
                 let x = self.where_x_is(*amount);
                 format!("prevent the next X {damage} that {event} this turn{x}")
             }
-            Prevention::NextTime if side == PreventSide::To => {
+            Prevention::NextTime | Prevention::NextTimeDealtBack if side == PreventSide::To => {
                 let source = source.unwrap_or("a source");
                 format!(
                     "the next time {source} would deal {damage} to {subject} this turn, prevent that \
@@ -485,7 +485,7 @@ impl Ctx {
             Prevention::NextTimeThisCombat => {
                 format!("the next time {damage} {event} this combat, prevent that damage")
             }
-            Prevention::NextTime => {
+            Prevention::NextTime | Prevention::NextTimeDealtBack => {
                 format!("the next time {damage} {event} this turn, prevent that damage")
             }
         }

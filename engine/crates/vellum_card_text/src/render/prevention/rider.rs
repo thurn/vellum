@@ -2,10 +2,26 @@
 //! have this deal that much damage to target creature".
 
 use super::super::words;
-use super::{Amount, Ctx, Objects, Recipients};
+use super::{Amount, Ctx, Objects, Prevention, Recipients};
 use crate::index::AbilityIx;
 
 impl Ctx {
+    /// What an [`crate::Effect::PreventDamage`] says after what it prevents, if anything.
+    pub(in crate::render) fn after_preventing(
+        &mut self,
+        prevention: Prevention,
+        then: Option<AbilityIx>,
+    ) -> Vec<String> {
+        if prevention == Prevention::NextTimeDealtBack {
+            return vec![format!(
+                "if damage is prevented this way, {} deals that much damage to that source's \
+                 controller",
+                self.this_word()
+            )];
+        }
+        then.map_or_else(Vec::new, |then| self.when_prevented(then))
+    }
+
     /// "When damage is prevented this way, this deals that much damage to that source's
     /// controller", after a shield whose `then` is `ability`.
     pub(in crate::render) fn when_prevented(&mut self, ability: AbilityIx) -> Vec<String> {

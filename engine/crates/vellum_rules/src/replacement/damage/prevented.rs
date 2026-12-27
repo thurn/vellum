@@ -108,10 +108,12 @@ enum Then<L: Layout> {
     /// The shield's timestamp, its rider and the target chosen when the spell was cast.
     Offer(u16, On<L>, ObjectRef<L>),
     /// The spell deals that much to its second target, asking nothing: the shield's timestamp, its
-    /// rider and that target ([`ShieldFilter::DealsTo`]).
+    /// rider and that target ([`ShieldFilter::DealsTo`]). Or, with no rider, to the controller of the
+    /// source of the damage ([`ShieldFilter::DealsBack`]).
     ///
     /// [`ShieldFilter::DealsTo`]: crate::state::ShieldFilter::DealsTo
-    Deal(u16, On<L>, Recipient<L>),
+    /// [`ShieldFilter::DealsBack`]: crate::state::ShieldFilter::DealsBack
+    Deal(u16, Option<On<L>>, Recipient<L>),
 }
 
 /// What follows for the damage one ability or shield prevented so far.
@@ -360,12 +362,20 @@ impl<L: Layout> Prevented<L> {
             ShieldFilter::DealsTo(link) => {
                 let (on, to) = (on(link.face, link.ability), link.target());
                 let to = Recipient::Permanent(to);
-                (link.spell(), Then::Deal(shield.timestamp, on, to))
+                (link.spell(), Then::Deal(shield.timestamp, Some(on), to))
             }
             ShieldFilter::DealsToPlayer(rider) => {
                 let on = on(rider.face, rider.ability);
                 let to = Recipient::Player(rider.player);
-                (rider.spell, Then::Deal(shield.timestamp, on, to))
+                (rider.spell, Then::Deal(shield.timestamp, Some(on), to))
+            }
+            ShieldFilter::DealsBack(rider) => {
+                // Who controls the source now, as it would deal its damage.
+                let Some(player) = super::source_controller(s, rider.source) else {
+                    return Ok(());
+                };
+                let to = Recipient::Player(player);
+                (rider.spell, Then::Deal(shield.timestamp, None, to))
             }
             ShieldFilter::Any
             | ShieldFilter::Source(_)
@@ -637,8 +647,8 @@ fn spell_deals<L: Layout>(
     prevented.map_or(Ok(()), |prevented| prevented.put(game))
 }
 
-/// "If damage is prevented this way, [this] deals that much damage to any target": the spell deals
-/// it to its second target with no choice for anyone (see CR 615.5). The target was checked as the
+/// "If damage is prevented this way, [this] deals that much damage to any target", or "to that source's
+/// controller": the spell deals it to its second target or that player with no choice for anyone (see CR 615.5). The target was checked as the
 /// spell resolved, so protection from being targeted gained since changes nothing. A permanent that
 /// has left, or a player who has left the game, is dealt none.
 #[allow(
@@ -648,7 +658,7 @@ fn spell_deals<L: Layout>(
 fn deal_prevented<L: Layout>(
     game: &mut Game<'_, L>,
     row: &Cards<L>,
-    on: On<L>,
+    on: Option<On<L>>,
     to: Recipient<L>,
 ) -> Result<(), Full> {
     let dealt = match to {
@@ -658,7 +668,9 @@ fn deal_prevented<L: Layout>(
     let Some(spell) = row.by.filter(|_| dealt) else {
         return Ok(());
     };
-    crate::coverage::hit(&game.table.def(on.card).face(on.face).abilities[on.ability.index()]);
+    if let Some(on) = on {
+        crate::coverage::hit(&game.table.def(on.card).face(on.face).abilities[on.ability.index()]);
+    }
     spell_deals(game, spell, to, row.amount)
 }
 

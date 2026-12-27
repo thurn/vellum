@@ -86,6 +86,10 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             ..
         } => all_from(effect),
         Effect::PreventDamage {
+            prevention: Prevention::NextTimeDealtBack,
+            ..
+        } => dealt_back(scope.ability, effect),
+        Effect::PreventDamage {
             prevention: Prevention::AllFromOthersToYouAndYours,
             ..
         } => linked(scope, effect),
@@ -152,6 +156,30 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
         )) if matches!(prompt.purpose, Purpose::ChooseOfColor) => Ok(()),
         Effect::ForEachColor(_) => Err(Malformed::ForEachColor),
         _ => Ok(()),
+    }
+}
+
+/// [`Prevention::NextTimeDealtBack`] is an instruction of a spell, which deals the damage, and shields
+/// its controller from any one source. The shield keeps no filter for the source to pass again.
+const fn dealt_back(ability: &crate::Ability, effect: &Effect) -> Checked {
+    if matches!(ability.kind(), crate::AbilityKind::Spell)
+        && matches!(
+            effect,
+            Effect::PreventDamage {
+                to: Recipients::Players(Players::You),
+                prevention: Prevention::NextTimeDealtBack,
+                from: Some(Filter::Any),
+                side: PreventSide::To,
+                combat_only: false,
+                then: None,
+            }
+        )
+    {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "`Prevention::NextTimeDealtBack` except on a spell that protects you from any one source",
+        ))
     }
 }
 
