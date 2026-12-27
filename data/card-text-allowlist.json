@@ -10385,5 +10385,12 @@
       "type"
     ],
     "extra": []
+  },
+  "Arbiter of the Ideal": {
+    "reason": "wording",
+    "note": "\"That permanent is an enchantment\" and \"It's an enchantment\" both speak of the one permanent the ability just put onto the battlefield.",
+    "diff": [
+      "Arbiter of the Ideal: inspired — whenever ~ becomes untapped , reveal the top card of your library . if it's an artifact , creature , or land card , you may put it onto the battlefield with a manifestation counter on it . [-that permanent is-] {+it's+} an enchantment in addition to its other types ."
+    ]
   }
 }

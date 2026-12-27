@@ -685,7 +685,7 @@ impl Ctx {
 
 impl Ctx {
     /// " with a hexproof counter and an indestructible counter on it", or nothing.
-    pub(super) fn with_counters(&mut self, onto: &PutOnto, plural: bool) -> String {
+    pub(in crate::render) fn with_counters(&mut self, onto: &PutOnto, plural: bool) -> String {
         if onto.counters.is_empty() {
             return String::new();
         }
@@ -733,7 +733,7 @@ impl Ctx {
 
     /// "It's a Skeleton in addition to its other types and has no abilities", what a permanent put
     /// onto the battlefield enters changed to.
-    pub(super) fn changed_as_entering(
+    pub(in crate::render) fn changed_as_entering(
         &mut self,
         changed: &[Modification],
         plural: bool,

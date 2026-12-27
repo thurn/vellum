@@ -2,6 +2,7 @@
 //! ...", and "If it's a permanent card, you may ... Otherwise, you may ...".
 
 use super::Ctx;
+use super::words::capitalized;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, PutOnto};
@@ -100,9 +101,16 @@ impl Ctx {
         if self.put_of_revealed_top() != Some(onto) {
             return None;
         }
-        Some(self.clause(Players::You, ("put", "puts"), |_| {
-            format!("it onto the battlefield{tapped}")
-        }))
+        // "... onto the battlefield with a manifestation counter on it", and what the
+        // permanent enters changed to.
+        let counters = self.with_counters(onto, false);
+        let clause = self.clause(Players::You, ("put", "puts"), |_| {
+            format!("it onto the battlefield{tapped}{counters}")
+        });
+        Some(match self.changed_as_entering(onto.changed, false) {
+            Some(changed) => format!("{clause}. {}", capitalized(&changed)),
+            None => clause,
+        })
     }
 
     /// The card a "reveal the top card of your library. If it's ..., you may put it onto the
@@ -134,7 +142,6 @@ impl Ctx {
         (put.objects == Objects::Those
             && put.under.is_none()
             && !put.linked
-            && put.changed.is_empty()
             && put.attacking_if.is_none()
             && put.counters_if.is_none())
         .then_some(put)
