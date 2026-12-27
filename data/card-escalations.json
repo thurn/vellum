@@ -1,9 +1,4 @@
 {
-  "Agent of Horizons": {
-    "mechanic": "preventing a creature from being blocked until end of turn",
-    "rule": "CR 509.1b",
-    "text": "{2}{U}: This creature can't be blocked this turn."
-  },
   "Ashiok, Nightmare Weaver": {
     "mechanic": "exiling the top cards of a library with a source link, and a variable loyalty cost that selects a linked creature with exactly that mana value",
     "rule": "CR 607.2a",
