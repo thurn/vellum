@@ -66,4 +66,5 @@ impl Scope<'_> {
                 both(both(both(amount, size), filter), condition),
             ),
         )
-    }}
+    }
+}
