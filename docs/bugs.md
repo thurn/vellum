@@ -28,9 +28,10 @@ was not found and fixed in the same session. Newest first.
   `a_new_controller_can_look_at_face_down_cards_exiled_with_a_permanent` in
   `engine/crates/vellum_rules_tests/tests/all/link_exiled.rs`.
 
-- Marneus Calgar drew a card for every kind of token in one instruction.
-  Card definitions now create the kinds together, and a rules-library scenario
-  checks that Mascot Exhibition triggers only one draw.
+- Marneus Calgar drew a card for every kind of token in one instruction. Card
+  definitions now create the kinds together, and a rules-library scenario checks
+  that Mascot Exhibition triggers only one draw.
+
 - Marneus Calgar drew a card for every kind of token in one instruction. Card
   definitions now create the kinds together, and a rules-library scenario checks
   that Mascot Exhibition triggers only one draw.
