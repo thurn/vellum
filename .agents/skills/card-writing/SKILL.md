@@ -48,7 +48,12 @@ together. `just set check` takes the card files your change touches, and runs ea
 step once for all of them: the build, the rendered text, the scenarios in Vellum,
 both oracles, and the spec moments from both seats in one desktop and one phone
 window. `--fast` stops before the oracles. It says everything that is wrong with
-each card in one run, so fix all of it before the next.
+each card in one run, so fix all of it before the next. Run `--fast` first
+until `build`, `render`, and `play` pass, then run the full `just set check`
+once (with `--mark` when your ticket lands provisionally). After fixing a
+failure, re-run only the failed card names (`--fast` for `build`, `render`, or
+`play` failures, and `--mark` for the full run) instead of re-checking cards
+that already passed.
 
 `just set check --mark` writes what each passing card still owes on a
 `// Provisional` line in its file (`tools/src/vellum_tools/provisional.py`): a

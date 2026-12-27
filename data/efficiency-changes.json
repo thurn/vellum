@@ -4680,5 +4680,10 @@
     "label": "The rules integration tests link only the sets their decks use, so editing another set no longer rebuilds the tests or the full card registry for them.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just set check` suggests `--fast` when retrying `build`, `render`, `play`, or `marker` failures, and preserves `--mark` and `--moments` when retrying `oracle` or `ui` failures, while the `card-writing` skill tells workers to iterate with `--fast` and re-run only failed card names. Previously the retry hint dropped both `--fast` and `--mark` and sent workers back into full oracle and UI runs before `play` passed or caused extra full runs to stamp provisional lines.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

@@ -512,6 +512,33 @@ def packet(found: Verdicts) -> Json:
     }
 
 
+def retry_command(
+    failed: Iterable[HandCard],
+    found: Verdicts,
+    *,
+    fast: bool,
+    mark: bool,
+    moments: bool,
+) -> str:
+    """The command to re-run only the failed cards with the flags that avoid wasted steps."""
+    early = {"build", "render", "play", "marker"}
+    needs_fast = fast or any(
+        f["outcome"] in early
+        for c in failed
+        for f in found.report.failures.get(c.name, ())
+    )
+    flags: list[str] = []
+    if needs_fast:
+        flags.append("--fast")
+    else:
+        if mark:
+            flags.append("--mark")
+        if moments:
+            flags.append("--moments")
+    again = shlex.join(c.name for c in failed)
+    return f"just set check {' '.join([*flags, again])}"
+
+
 def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
     if args.fast and (args.mark or args.moments):
         print("set check: --fast skips what --mark and --moments need", file=sys.stderr)
@@ -562,8 +589,16 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
         f"{time.monotonic() - start:.0f} s ({spent}). Everything found: {destination}"
     )
     if failed:
-        again = shlex.join(c.name for c in failed)
-        print(f"After fixing them: just set check {again}")
+        print(
+            "After fixing them: "
+            + retry_command(
+                failed,
+                found,
+                fast=args.fast,
+                mark=args.mark,
+                moments=args.moments,
+            )
+        )
     return 1 if failed else 0
 
 
