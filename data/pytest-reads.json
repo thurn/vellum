@@ -515,6 +515,9 @@
     "tools/tests/test_ignite_oracle_overlap.py": [
       "data/oracle-exporter-gaps.json"
     ],
+    "tools/tests/test_ignite_pytest_reads.py": [
+      "data/pytest-reads.json"
+    ],
     "tools/tests/test_ignite_rest.py": [
       "ignite/checks"
     ],
@@ -536,11 +539,7 @@
       "Cargo.lock",
       "data/catalogs.json",
       "engine/cards",
-      "engine/crates/vellum_cards/Cargo.toml",
-      "engine/crates/vellum_messages/build.rs",
-      "engine/crates/vellum_protocol/src/script/timing/conventions.rs",
-      "engine/crates/vellum_session/src/migrate.rs",
-      "engine/crates/vellum_words/src/bundle.rs",
+      "engine/crates",
       "ignite/checks/rust.toml"
     ],
     "tools/tests/test_ignite_script.py": [
@@ -1778,6 +1777,9 @@
     "tools/tests/test_xmage_craft.py": [
       "data/oracle-token-names.json"
     ],
+    "tools/tests/test_xmage_crew.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_xmage_gives_up.py": [
       "data/oracle-token-names.json"
     ],
@@ -1797,12 +1799,6 @@
     ],
     "tools/tests/test_xmage_take.py": [
       "data/oracle-token-names.json"
-    ],
-    "tools/tests/test_xmage_crew.py": [
-      "data/oracle-token-names.json"
-    ],
-    "tools/tests/test_ignite_pytest_reads.py": [
-      "data/pytest-reads.json"
     ]
   }
 }
