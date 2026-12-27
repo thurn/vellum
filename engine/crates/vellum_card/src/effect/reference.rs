@@ -542,6 +542,10 @@ pub enum Players {
     OpponentsWhoAttackedYou,
     /// "Each opponent who [did something] this turn" ([`super::TurnDeed`]). Angelic Arbiter.
     OpponentsWho(super::TurnDeed),
+    /// "Each opponent who controls more [type] than you": more permanents of any of these types.
+    /// Only a permanent's static ability that keeps them from casting spells or playing lands
+    /// names them, and it compares each opponent with its controller. Ward of Bones.
+    OpponentsControllingMore(crate::Types),
     /// "Each player other than [players]", "each other player": everyone in the game (CR
     /// 102.1) but them.
     EachOther(&'static Players),
@@ -786,6 +790,7 @@ impl Players {
             | Players::MostLife
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
             | Players::Chosen => false,
             Players::Target(_)
             | Players::ThatPlayer
@@ -814,16 +819,6 @@ impl Players {
 }
 
 impl Players {
-    /// Whether this is a group told to do something: "each player", "each opponent" or "each
-    /// other" one. A discard counts for each of them apart, as "that player"
-    /// ([`crate::Effect::Discard`]).
-    pub const fn is_each(self) -> bool {
-        matches!(
-            self,
-            Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)
-        )
-    }
-
     /// Whether it reads what a cost took ([`Objects::Paid`]).
     pub const fn names_paid(&self) -> bool {
         match self {
@@ -849,6 +844,7 @@ impl Players {
             | Players::DealtCombatDamageByThisThisTurn
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

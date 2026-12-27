@@ -79,10 +79,10 @@ mod same_name;
 mod source;
 
 pub(in crate::casting) use eligibility::payable_through;
+pub(super) use eligibility::{SourceStatus, tap_beside_mana, untap_payable, x_objects_fit};
 pub(crate) use eligibility::{
     beside_source, candidates, candidates_through, outside_casting, payable, purpose,
 };
-pub(super) use eligibility::{tap_beside_mana, untap_payable, x_objects_fit};
 pub use materials::choosing_materials;
 pub(in crate::casting) use materials::link_activation;
 pub(crate) use materials::materials_payable;

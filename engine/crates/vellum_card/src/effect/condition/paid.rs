@@ -28,6 +28,7 @@ impl Condition {
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::CycledThisNameAtLeast(_)
             | Condition::CastAnotherOfThisName
+            | Condition::CastAnother(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid

@@ -463,6 +463,7 @@ pub(in crate::derive) fn matches(
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

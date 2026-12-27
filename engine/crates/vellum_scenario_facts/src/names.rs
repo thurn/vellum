@@ -47,6 +47,7 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
         }
         Players::OpponentsWhoAttackedYou => "OpponentsWhoAttackedYou".to_owned(),
         Players::OpponentsWho(deed) => format!("OpponentsWho {}", variant(&deed)),
+        Players::OpponentsControllingMore(types) => format!("OpponentsControllingMore {types:?}"),
         Players::EachOther(players) => format!("EachOther {}", players_name(players, shape)),
         Players::You | Players::EachOpponent | Players::EachPlayer => variant(players),
     }

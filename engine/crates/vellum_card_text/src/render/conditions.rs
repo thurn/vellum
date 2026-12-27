@@ -228,6 +228,7 @@ impl Ctx {
             Condition::WonClash => "you win".to_owned(),
             Condition::CycledThisNameAtLeast(n) => self.cycled_this_name(n, true),
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(true),
+            Condition::CastAnother(filter) => self.cast_another(filter, true),
             Condition::RolledAtLeast(n) => format!("any of those results was {n} or higher"),
             Condition::HasChosenName(Objects::Those) if self.done_this_way.is_some() => format!(
                 "a card with the chosen name was {} this way",
@@ -581,6 +582,7 @@ impl Ctx {
             Condition::WonClash => "you lose".to_owned(),
             Condition::CycledThisNameAtLeast(n) => self.cycled_this_name(n, false),
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(false),
+            Condition::CastAnother(filter) => self.cast_another(filter, false),
             Condition::RolledAtLeast(n) => format!("none of those results was {n} or higher"),
             Condition::BentAll(players) => self.done_all_four(players, false),
             Condition::FaceDownPlay(players) => self.face_down_play(players, false),
@@ -783,6 +785,7 @@ impl Ctx {
                 | Players::AttackedByThisTurn(_)
                 | Players::OpponentsWhoAttackedYou
                 | Players::OpponentsWho(_)
+                | Players::OpponentsControllingMore(_)
                 | Players::EachOther(_)) => self.player(other),
             };
             let than = match comparison {

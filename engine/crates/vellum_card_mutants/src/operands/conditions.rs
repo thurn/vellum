@@ -327,6 +327,18 @@ fn player_condition_parts(
             "not cast another".to_owned(),
             Condition::Not(&Condition::CastAnotherOfThisName),
         )],
+        // A spell of another kind.
+        Condition::CastAnother(filter) => history_parts(
+            Players::You,
+            filter,
+            |_, filter| Condition::CastAnother(filter),
+            Scope::Stack,
+            rebuild,
+            valid,
+        )
+        .into_iter()
+        .filter(|&(_, other)| other != condition)
+        .collect(),
         Condition::PowerBecameThisWay(n) => [n.checked_sub(1), n.checked_add(1)]
             .into_iter()
             .flatten()

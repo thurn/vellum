@@ -186,8 +186,10 @@ pub(super) fn player_rules<L: Layout>(
                 {
                     continue;
                 }
+                let found =
+                    super::player_rules::found_among(s, &rule.players, holder, None, s.rows());
                 for player in s.players().in_seat_order() {
-                    if super::player_rules::rule_applies(s, t, &rule.players, player, holder, None)
+                    if super::player_rules::rule_applies(s, t, &rule.players, player, holder, found)
                     {
                         rules[player.index()] = rules[player.index()].with(id);
                     }

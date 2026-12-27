@@ -45,6 +45,7 @@ pub(in crate::derive) mod library;
 pub(in crate::derive) mod modification;
 mod modified;
 mod own;
+mod prior_spell;
 mod regeneration;
 mod sacrificed;
 pub(in crate::derive) mod standing;
@@ -312,7 +313,7 @@ const COUNTERS: Witness = Witness {
 };
 
 /// Casting a damage spell satisfies both bloodthirst and "you've cast another spell this turn".
-const DAMAGED_OPPONENT: Witness = Witness {
+static DAMAGED_OPPONENT: Witness = Witness {
     words: "after damage to the opponent",
     mine: &[Permanent::new(names::MOUNTAIN)],
     theirs: &[],
@@ -785,6 +786,7 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
     if abilities.clone().any(asks_if_damage_was_dealt) || own::needs_prior_spell(def) {
         found.borrow_mut().push(&DAMAGED_OPPONENT);
     }
+    found.borrow_mut().extend(prior_spell::witnesses(def));
     if plays_library_top(def) {
         found.borrow_mut().extend(LIBRARY_TOPS.iter());
     }

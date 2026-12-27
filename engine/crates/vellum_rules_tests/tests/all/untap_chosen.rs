@@ -5,15 +5,16 @@
 //! [CR 601.2g]: https://yawgatog.com/resources/magic-rules/#R6012g
 //! [CR 701.26b]: https://yawgatog.com/resources/magic-rules/#R70126b
 
-use vellum_card::effect::build::{gain_life, you};
+use vellum_card::effect::build::{add_counters, gain_life, target, you};
 
 use super::cast::{Game, index_of};
 use super::events::resolve_all;
 use crate::facade::card::{
-    Ability, CardDef, Cost, CostPart, Effect, Face, Filter, ManaSet, ObjectAbility, Trigger, Types,
+    Ability, CardDef, Cost, CostPart, Effect, Face, Filter, ManaSet, ObjectAbility, TargetSpec,
+    Trigger, Types,
 };
 use crate::facade::ids::Slot;
-use crate::facade::state::Zone;
+use crate::facade::state::{CounterKind, Zone};
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Payment, PlayerSet, Profile};
 
 const GAIN: Effect = gain_life(you(), 1);
@@ -49,6 +50,22 @@ static LIVING: CardDef = vellum_card::card(
     }],
 );
 
+/// A 1/1 creature with "{W}, {Q}, Untap two tapped creatures you control: You gain 1 life."
+static CRACKLER: CardDef = vellum_card::card(
+    "Test Crackler",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::activated(Cost::of(
+            vellum_card::mana("{W}"),
+            &[CostPart::UNTAP, TWO],
+        ))
+        .effect(&GAIN)],
+        ..Face::EMPTY
+    }],
+);
+
 /// A 1/1 with "{T}: Add {W}." and "Whenever this creature becomes untapped, you gain 10 life."
 static PILGRIM: CardDef = vellum_card::card(
     "Test Pilgrim",
@@ -62,6 +79,16 @@ static PILGRIM: CardDef = vellum_card::card(
         ],
         ..Face::EMPTY
     }],
+);
+
+/// "{T}: Put a stun counter on target creature."
+static STUNNER: CardDef = vellum_card::card(
+    "Test Stunner",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::activated(Cost::TAP)
+            .target(&TargetSpec::creature())
+            .effect(&add_counters(target(), CounterKind::Stun, 1))])],
 );
 
 /// A 1/1 with no ability.
@@ -80,10 +107,14 @@ static PLAIN: CardDef = vellum_card::card(
     &[Face::EMPTY.types(Types::LAND).abilities(&[WHITE])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&FOUNTAIN, &LIVING, &PILGRIM, &BEAR, &PLAIN]);
+static CARDS: CardTable = CardTable::new(&[
+    &FOUNTAIN, &LIVING, &CRACKLER, &STUNNER, &PILGRIM, &BEAR, &PLAIN,
+]);
 const DECK: &Decklist = &[
     (4, "Test Fountain"),
     (4, "Test Living Fountain"),
+    (4, "Test Crackler"),
+    (1, "Test Stunner"),
     (10, "Test Pilgrim"),
     (10, "Test Bear"),
     (20, "Test White Land"),
@@ -258,6 +289,82 @@ fn the_source_tapped_for_its_own_cost_pays() {
         activates(&mut g, source, 0, &[]);
         assert!(!g.s.object(source).is_tapped(), "{profile:?}");
     }
+}
+
+/// {Q} untaps the source, which can't be untapped again for the other part, so it takes two others.
+/// Those may have come under their player's control this turn (see CR 302.6).
+#[test]
+fn the_source_untapped_for_its_own_cost_is_not_one_of_the_others() {
+    for profile in PROFILES {
+        let others = [(PLAIN.name, false), (BEAR.name, true), (BEAR.name, true)];
+        let set = |tapped: bool, others: &[(&str, bool)]| {
+            let (mut g, source, slots) = with(profile, CRACKLER.name, others);
+            g.s.board().set_tapped(source, tapped);
+            (g, source, slots)
+        };
+        let (mut g, source, _) = set(true, &others[..2]);
+        assert!(!offered(&mut g, activate(source, 0)), "one other");
+        let (mut g, source, _) = set(false, &others);
+        assert!(!offered(&mut g, activate(source, 0)), "it is untapped");
+        let (mut g, source, _) = set(true, &others);
+        g.s.board().set_sick(source, true);
+        assert!(!offered(&mut g, activate(source, 0)), "it is new");
+
+        let (mut g, source, slots) = set(true, &others);
+        g.s.board().set_sick(slots[1], true);
+        activates(&mut g, source, 0, &[]);
+        assert!(
+            [source, slots[1], slots[2]]
+                .iter()
+                .all(|&slot| !g.s.object(slot).is_tapped()),
+            "{profile:?}"
+        );
+    }
+}
+
+/// {Q} removes a stun counter in place of untapping the source (see CR 122.1d), which is then a
+/// tapped creature like another.
+#[test]
+fn a_stunned_source_that_stays_tapped_pays_the_other_part_too() {
+    let (mut g, source, others) = with(
+        Profile::EXACT,
+        CRACKLER.name,
+        &[(PLAIN.name, false), (BEAR.name, true)],
+    );
+    let mut board = g.s.board();
+    board.set_tapped(source, true);
+    board.set_counters(source, CounterKind::Stun, 1).unwrap();
+    activates(&mut g, source, 0, &[]);
+    assert!(!g.s.object(source).is_tapped() && !g.s.object(others[1]).is_tapped());
+}
+
+/// With three others to choose from, the source is no choice. A creature tapped for the mana is one.
+#[test]
+fn the_source_untapped_for_its_own_cost_is_not_offered() {
+    let (mut g, source, _) = with(
+        Profile::EXACT,
+        CRACKLER.name,
+        &[
+            (PLAIN.name, false),
+            (BEAR.name, true),
+            (LIVING.name, true),
+            (PILGRIM.name, true),
+        ],
+    );
+    g.s.board().set_tapped(source, true);
+    g.pick(activate(source, 0));
+    let d = g.current();
+    assert_eq!((d.kind, d.len()), (DecisionKind::ChooseObject, 3), "{d:?}");
+    assert!(super::cast::object_index(&d, source).is_none());
+
+    let (mut g, source, others) = with(
+        Profile::EXACT,
+        CRACKLER.name,
+        &[(PILGRIM.name, false), (BEAR.name, true)],
+    );
+    g.s.board().set_tapped(source, true);
+    activates(&mut g, source, 0, &[]);
+    assert!(!g.s.object(others[0]).is_tapped());
 }
 
 /// With {W} floating and a tapped creature, a player who pays {W}{W} by hand must tap

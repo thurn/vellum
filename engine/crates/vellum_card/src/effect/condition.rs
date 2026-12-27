@@ -526,6 +526,16 @@ pub enum Condition {
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     CastAnotherOfThisName,
+    /// "If you've cast another [filter] spell this turn": the controller cast a spell that the
+    /// filter accepted as it became cast ([CR 601.2i]), before or after this object and whatever
+    /// became of it, other than this object itself. A copy of a spell never counts
+    /// ([CR 707.10]). An object that wasn't cast needs only one such spell, and so does a card
+    /// that asks before it is cast ([`crate::Face::cast_only_if`]). Asked by a spell, or as a
+    /// permanent enters or by its own "when this enters". Dream Thief, Talara's Battalion.
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    CastAnother(&'static Filter),
     /// "If you controlled it": each of the objects is, or was as it last existed on the
     /// battlefield, controlled by one of the players. An object an earlier instruction moved
     /// is read from its last known information ([CR 608.2h]): "if it's no longer in that zone,
@@ -699,6 +709,7 @@ impl Condition {
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::CycledThisNameAtLeast(_)
             | Condition::CastAnotherOfThisName
+            | Condition::CastAnother(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid

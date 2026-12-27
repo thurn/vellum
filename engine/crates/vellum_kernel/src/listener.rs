@@ -587,6 +587,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
         | Players::OpponentsWho(_)
+        | Players::OpponentsControllingMore(_)
         | Players::EachOther(_) => Err(Unmatched::Whose),
     };
     subject.and(whose)?;

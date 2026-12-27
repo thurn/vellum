@@ -21,6 +21,7 @@ mod classify;
 mod devotion;
 mod grants;
 mod kinds;
+mod land_plays;
 mod number;
 mod permanents;
 mod set;

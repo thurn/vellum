@@ -758,7 +758,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
 }
 
 /// The filter of each trigger on the nth matching spell ([`CastNumber::ByCasterMatching`]),
-/// each tally of matching spells ([`Tally::SpellsCastMatching`]), and each filtered
+/// each count of matching spells ([`super::turn_facts::casts_counted_by`]), and each filtered
 /// [`Governed::SpellCap`] counted by filter, each once (at most
 /// [`crate::trackers::CAST_FILTER_PLACES`]).
 pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, TableError> {
@@ -776,7 +776,7 @@ pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, 
             super::rule_facts::push_spell_cap_filters(face, &mut filters);
         }
         def.walk(&mut |node| {
-            if let Node::Amount(&Amount::Tally(_, Tally::SpellsCastMatching(filter), _)) = node
+            if let Some(filter) = super::turn_facts::casts_counted_by(node)
                 && !filters.contains(filter)
             {
                 filters.push(*filter);

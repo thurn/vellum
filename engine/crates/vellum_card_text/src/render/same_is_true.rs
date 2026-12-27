@@ -1,11 +1,14 @@
-//! "The same is true for ...": one instruction repeated for one keyword after another.
+//! "The same is true for ...": one instruction repeated for one keyword after another, or one ban for
+//! one card type after another.
 
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{keywords, list};
+use crate::ability::Ability;
+use crate::continuous::{Governed, When};
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
-use crate::{Duration, Keywords, Modification, Zone};
+use crate::{Duration, Keywords, Modification, Types, Zone};
 
 /// "[Objects] gain [keyword] [duration] if a [kind] in your graveyard has [keyword]", or "if
 /// you control a [kind] with [keyword]".
@@ -55,7 +58,56 @@ fn gained(effect: &Effect) -> Option<(Gained, Keywords, &Effect)> {
     (had == gained).then_some((shared, gained, then))
 }
 
+/// The card type in "Each opponent who controls more creatures than you can't cast creature spells.",
+/// where both are the same.
+fn outnumbered_ban(ability: &Ability) -> Option<Types> {
+    let rule = ability.rule().filter(|_| ability.condition().is_none())?;
+    match (rule.players, rule.what, rule.when) {
+        (
+            Players::OpponentsControllingMore(more),
+            Governed::CastSpells(Filter::Types(spells)),
+            When::Never,
+        ) if more == spells => Some(more),
+        _ => None,
+    }
+}
+
+/// How the sentence that adds a type begins.
+const SAME_IS_TRUE: &str = " The same is true for ";
+
 impl Ctx {
+    /// "Each opponent who controls more creatures than you can't cast creature spells. The same is
+    /// true for artifacts and enchantments.": adds `ability`, the ban for one more type, to the last
+    /// paragraph, which says `before`.
+    pub(super) fn same_ban_is_true(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+        lines: &mut [String],
+    ) -> bool {
+        let (Some(_), Some(types), Some(last)) = (
+            outnumbered_ban(before),
+            outnumbered_ban(ability),
+            lines.last_mut(),
+        ) else {
+            return false;
+        };
+        let what = self
+            .noun(Filter::Types(types), Kind::Permanent)
+            .plural(Kind::Permanent);
+        let Some((_, said)) = last.split_once(SAME_IS_TRUE) else {
+            last.extend([SAME_IS_TRUE, &what, "."]);
+            return true;
+        };
+        // Two more types are all that a card says.
+        if said.contains(" and ") {
+            return false;
+        }
+        last.pop();
+        last.extend([" and ", &what, "."]);
+        true
+    }
+
     /// "Creatures you control gain flying until end of turn if a creature card in your
     /// graveyard has flying. The same is true for first strike, ..., and vigilance." The keyword
     /// may instead be asked of the permanents you control.

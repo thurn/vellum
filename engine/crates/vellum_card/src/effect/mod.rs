@@ -69,6 +69,7 @@ mod next_time;
 mod one_color;
 mod operands;
 mod pick_limit;
+mod player_groups;
 mod reference;
 mod runs;
 mod stack;

@@ -3,11 +3,12 @@
 //!
 //! Implements: CR 613.11
 
+use vellum_kernel::PlayerSet;
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::listener::changes_player_rules;
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityIx, AbilityKind, Players};
+use crate::card::{AbilityIx, AbilityKind, Players, Types};
 use crate::definition::Definition;
 use crate::filter;
 use crate::ids::Seat;
@@ -199,9 +200,9 @@ pub(super) fn add_granted<L: Layout>(
             .filter(|(permanent, _)| permanent.granted.has_row(k))
         {
             crate::coverage::hit(ability);
-            let defending = defending_now(s, &rule.players, slot);
+            let found = found_among(s, &rule.players, permanent.controller, Some(slot), s.rows());
             for player in s.players().in_seat_order() {
-                if rule_applies(s, t, &rule.players, player, permanent.controller, defending) {
+                if rule_applies(s, t, &rule.players, player, permanent.controller, found) {
                     rules[player.index()] = rules[player.index()].with(id);
                 }
             }
@@ -212,8 +213,9 @@ pub(super) fn add_granted<L: Layout>(
 /// Whether a rule change for `players`, made by a static ability `controller` controls, applies to
 /// `player` now: [`filter::is_for`], or "each opponent who attacked you or a planeswalker you
 /// control this turn". An opponent may become one of those as they declare attackers, which marks
-/// the layer results stale (`vellum_kernel`'s `Tallies::in_layers`). `defending`
-/// is the player that the creature with the ability attacks ([`attacked_by`]), for "defending player".
+/// the layer results stale (`vellum_kernel`'s `Tallies::in_layers`). `found` are the players that
+/// only the caller can find ([`found_among`]): "defending player", and "each opponent who controls more
+/// [type] than you".
 #[inline]
 pub(crate) fn rule_applies<L: Layout>(
     s: &State<L>,
@@ -221,30 +223,48 @@ pub(crate) fn rule_applies<L: Layout>(
     players: &Players,
     player: Seat,
     controller: Seat,
-    defending: Option<Seat>,
+    found: PlayerSet,
 ) -> bool {
     if matches!(players, Players::OpponentsWhoAttackedYou) {
         s.attackers_of(t, controller).contains(player)
     } else if let Players::OpponentsWho(deed) = *players {
         s.opponents_who(t, controller, deed).contains(player)
-    } else if matches!(players, Players::DefendingPlayer) {
-        defending == Some(player)
+    } else if matches!(
+        players,
+        Players::DefendingPlayer | Players::OpponentsControllingMore(_)
+    ) {
+        found.contains(player)
     } else {
         filter::is_for(players, player, controller)
     }
 }
 
-/// The player that the creature in `slot` attacks, for a static ability of it that changes a rule
-/// for `players`, "defending player" ([`attacked_by`]); nobody for a rule for other players. The
-/// controllers are those the layers have just settled, since the results are not stored yet.
+/// The players that a rule change for `players` is for, where the permanents' controllers and types
+/// say it: whom the creature in `slot` attacks, for "defending player" ([`attacked_by`]), or the
+/// opponents of `controller` who control more ([`more_than`]). Nobody for a rule for other players,
+/// and nobody attacked for an emblem, which has no `slot`. The permanents are read from `rows`, one
+/// for each in battlefield order: those the layers have just settled, before the results are stored,
+/// or the stored ones.
 #[inline]
-fn defending_now<L: Layout>(s: &Rederive<'_, L>, players: &Players, slot: L::Slot) -> Option<Seat> {
-    if !matches!(players, Players::DefendingPlayer) {
-        return None;
+pub(super) fn found_among<L: Layout>(
+    s: &State<L>,
+    players: &Players,
+    controller: Seat,
+    slot: Option<L::Slot>,
+    rows: &[Derived<L>],
+) -> PlayerSet {
+    if matches!(players, Players::DefendingPlayer) {
+        slot.and_then(|slot| {
+            attacked_by(s, slot, &|permanent| {
+                (s.battlefield_position(permanent)).map(|i| rows[i].controller)
+            })
+        })
+        .map_or(PlayerSet::NOBODY, PlayerSet::only)
+    } else if let Players::OpponentsControllingMore(types) = *players {
+        more_than(s, controller, types, rows)
+    } else {
+        PlayerSet::NOBODY
     }
-    attacked_by(s, slot, &|permanent| {
-        (s.battlefield_position(permanent)).map(|i| s.rows()[i].controller)
-    })
 }
 
 /// [`rule_applies`] once the layer results are stored, for a static ability of the permanent
@@ -257,10 +277,28 @@ pub(crate) fn rule_of_permanent_applies<L: Layout>(
     maker: (L::Slot, Seat),
 ) -> bool {
     let (slot, controller) = maker;
-    let defending = matches!(players, Players::DefendingPlayer)
-        .then(|| attacked_by(s, slot, &|permanent| Some(s.controller(permanent))))
-        .flatten();
-    rule_applies(s, t, players, player, controller, defending)
+    let found = found_among(s, players, controller, Some(slot), s.layer_results());
+    rule_applies(s, t, players, player, controller, found)
+}
+
+/// [`Players::OpponentsControllingMore`] once the layer results are stored.
+pub(crate) fn controlling_more<L: Layout>(s: &State<L>, you: Seat, types: Types) -> PlayerSet {
+    more_than(s, you, types, s.layer_results())
+}
+
+/// Each opponent of `you` who controls more permanents of any of `types` than `you`, each compared
+/// alone, by the layer results `rows`, one for each permanent in battlefield order. A stack of equal
+/// tokens counts as many as it stands for.
+#[cold]
+#[inline(never)]
+fn more_than<L: Layout>(s: &State<L>, you: Seat, types: Types, rows: &[Derived<L>]) -> PlayerSet {
+    let count = |player: Seat| {
+        (rows.iter().zip(s.battlefield()))
+            .filter(|(row, _)| row.controller == player && row.types.intersects(types))
+            .fold(0u64, |n, (_, &slot)| n.saturating_add(s.multiplicity(slot)))
+    };
+    let yours = count(you);
+    s.opponents_of(you).filter(|player| count(player) > yours)
 }
 
 /// The defending player of the attacking creature in `slot` (see CR 508.5): whom it attacks, who
@@ -337,14 +375,20 @@ fn player_rules_of<L: Layout>(
         if !asked_later {
             crate::coverage::hit(ability);
         }
-        let defending = defending_now(s, &rule.players, s.battlefield()[i]);
+        let found = found_among(
+            s,
+            &rule.players,
+            controller,
+            Some(s.battlefield()[i]),
+            s.rows(),
+        );
         // Each player's set is a union: the order they are met in is nothing.
         for player in s.players().in_seat_order() {
             // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
             let applies = if rule.players == Players::Enchanted {
                 s.object(s.battlefield()[i]).enchanted_player() == Some(player)
             } else {
-                rule_applies(s, t, &rule.players, player, controller, defending)
+                rule_applies(s, t, &rule.players, player, controller, found)
             };
             if applies {
                 rules[player.index()] = rules[player.index()].with(id);

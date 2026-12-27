@@ -54,6 +54,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
         | Players::OpponentsWho(_)
+        | Players::OpponentsControllingMore(_)
         | Players::EachOther(_) => Err(Unreplaced::Players),
     }
 }

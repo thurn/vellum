@@ -1,6 +1,7 @@
 //! Rendering [`Players`] expressions: subjects, objects and possessives.
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 use crate::Types;
 use crate::effect::{Objects, Players, TurnDeed};
 use crate::filter::Filter;
@@ -71,6 +72,12 @@ impl Ctx {
             Players::OpponentsWho(TurnDeed::AttackedWithACreature) => {
                 "each opponent who attacked with a creature this turn".to_owned()
             }
+            Players::OpponentsControllingMore(types) => {
+                let what = self
+                    .noun(Filter::Types(types), Kind::Permanent)
+                    .plural(Kind::Permanent);
+                format!("each opponent who controls more {what} than you")
+            }
             Players::Enchanted => "enchanted player".to_owned(),
             Players::DefendingPlayer => "defending player".to_owned(),
             // CR 702.174d: "The chosen player", which a gift's reminder text calls "they".
@@ -130,6 +137,7 @@ impl Ctx {
                 | Players::AttackedByThisTurn(_)
                 | Players::OpponentsWhoAttackedYou
                 | Players::OpponentsWho(_)
+                | Players::OpponentsControllingMore(_)
                 | Players::EachOther(_)) => {
                     format!("each player other than {}", self.player(other))
                 }
@@ -197,6 +205,7 @@ impl Ctx {
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
             | Players::EachOther(_)) => format!("{}'s", self.player(other)),
         }
     }

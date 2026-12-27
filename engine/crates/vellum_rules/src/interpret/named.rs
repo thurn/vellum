@@ -301,12 +301,18 @@ impl<L: Layout> Scene<'_, L> {
                     .is_some_and(|owner| self.players(players).contains(owner))
             }
             // The amount is evaluated here, for the resolving ability, and compared as X is.
+            // See CR 107.1b: "If a calculation or comparison needs to use a negative value, it does
+            // so.", as the greatest power among cards is one if all have negative power.
             Filter::Stat {
+                stat,
+                cmp,
                 value: StatValue::Amount(amount),
-                ..
-            } => (self.value(*amount).ok())
-                .and_then(|limit| u32::try_from(limit).ok())
-                .is_some_and(|x| filter.matches_x(self.s, self.t, slot, self.you(), words, x)),
+            } => self
+                .value(*amount)
+                .is_ok_and(|limit| match u32::try_from(limit) {
+                    Ok(x) => filter.matches_x(self.s, self.t, slot, self.you(), words, x),
+                    Err(_) => cmp.holds_wide(self.s.filter_stat(self.t, slot, stat), limit),
+                }),
             Filter::Not(filter) => !self.passes_by_name(*filter, slot, words),
             Filter::All(filters) => filters.iter().all(|&f| self.passes_by_name(f, slot, words)),
             Filter::AnyOf(filters) => filters.iter().any(|&f| self.passes_by_name(f, slot, words)),

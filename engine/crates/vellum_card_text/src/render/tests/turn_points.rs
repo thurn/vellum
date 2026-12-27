@@ -2,7 +2,7 @@ use crate::effect::{Condition, Players, TurnPoint};
 use crate::prelude::{Ability, Cost, Effect, gain_life, you};
 use crate::render::render_ability;
 use crate::trigger::Trigger;
-use crate::{Filter, TurnPhase, TurnStep, Types};
+use crate::{Colors, Filter, TurnPhase, TurnStep, Types};
 
 static GAIN: Effect = gain_life(you(), 1);
 
@@ -119,5 +119,12 @@ fn cast_conditions_precede_the_spells_instructions() {
     assert_eq!(
         render(&card("Test", OTHER)),
         "Cast this spell only if you've cast another spell this turn."
+    );
+    static GREEN: &[Face] = &[Face::EMPTY
+        .types(Types::CREATURE)
+        .cast_only_if(&Condition::CastAnother(&Filter::Colors(Colors::GREEN)))];
+    assert_eq!(
+        render(&card("Test", GREEN)),
+        "Cast this spell only if you've cast another green spell this turn."
     );
 }

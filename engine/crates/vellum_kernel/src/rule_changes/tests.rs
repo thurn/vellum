@@ -692,3 +692,23 @@ fn hexproof_is_ignored_for_the_permanents_a_filter_can_find() {
         Err(Unchecked::Filter)
     );
 }
+
+/// "Target player can't play lands this turn", which only a resolving effect says, and "each opponent
+/// who controls more lands than you can't play lands". "That player" is nobody a reader finds.
+#[test]
+fn a_ban_on_land_plays_names_a_target_or_whoever_controls_more() {
+    let ban = |players| {
+        RuleKind::of(&RuleChange {
+            players,
+            what: Governed::PlayLands,
+            when: When::Never,
+        })
+    };
+    for players in [
+        Players::Target(vellum_card::SpecIx::new(0)),
+        Players::OpponentsControllingMore(vellum_card::Types::LAND),
+    ] {
+        assert_eq!(ban(players), Ok(RuleKind::CantPlayLands));
+    }
+    assert_eq!(ban(Players::ThatPlayer), Err(Unchecked::Players));
+}

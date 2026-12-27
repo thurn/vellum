@@ -12400,5 +12400,38 @@
     "extra": [
       "amount"
     ]
+  },
+  "Moonhold": {
+    "reason": "wording",
+    "note": "The renderer says each ban as a sentence of its own with its condition in front, and \"until end of turn\" for \"this turn\". The target, the two bans and the mana each asks for are the same.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Hotheaded Giant": {
+    "reason": "wording",
+    "note": "\"Unless you've cast another red spell this turn\" and \"if you haven't cast another red spell this turn\" are the same condition.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Desecrator Hag": {
+    "reason": "wording",
+    "note": "The definition has you choose one creature card among those in your graveyard whose power equals the greatest there, and returns it. With one such card nothing is asked, and with several you choose among the tied cards, as the second printed sentence says.",
+    "missing": [
+      "1",
+      "2",
+      "least",
+      "tied",
+      "you"
+    ],
+    "extra": [
+      "among"
+    ]
   }
 }

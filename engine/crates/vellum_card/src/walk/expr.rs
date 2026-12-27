@@ -275,6 +275,7 @@ impl Players {
             | Players::DealtCombatDamageByThisThisTurn
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
@@ -511,7 +512,7 @@ impl Condition {
                 players.walk(visit);
                 filter.walk(visit);
             }
-            Condition::CrewedThisTurnBy(filter) => {
+            Condition::CrewedThisTurnBy(filter) | Condition::CastAnother(filter) => {
                 filter.walk(visit);
             }
             Condition::FirstCastThisTurn { filters, .. } => {

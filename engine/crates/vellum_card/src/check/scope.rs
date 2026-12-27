@@ -633,6 +633,7 @@ impl Scope<'_> {
                 self.history(&crate::Players::You, filter),
             ),
             Condition::FirstCastThisTurn { filters, .. } => self.first_cast(filters),
+            Condition::CastAnother(filter) => self.cast_another(filter),
             Condition::AsCast(condition) => self.as_cast(condition),
             Condition::Paid(kind) => self.paid(*kind),
             Condition::Compare(left, comparison, right) => self.compared(left, *comparison, right),

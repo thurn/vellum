@@ -497,8 +497,8 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
         // With no mana abilities to activate, the permanents the cost untaps are tapped by now.
         return a.cost().chosen_untap().is_none_or(|chosen| {
             let words = s.ability_words(t, slot, ability);
-            let taps_source = a.cost().does(CostAction::Tap);
-            parts::untap_payable(s, t, player, slot, chosen, words, taps_source)
+            let source = parts::SourceStatus::of(a.cost());
+            parts::untap_payable(s, t, player, slot, chosen, words, source)
         });
     }
     // What raises a cost that {0} replaced is generic mana, and nothing else is paid.

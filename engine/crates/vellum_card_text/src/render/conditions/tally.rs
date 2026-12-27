@@ -23,6 +23,14 @@ const fn happened(comparison: Comparison, n: u8) -> Option<bool> {
 }
 
 impl Ctx {
+    /// "You've cast another blue spell this turn", or that it isn't so
+    /// ([`crate::Condition::CastAnother`]).
+    pub(super) fn cast_another(&mut self, filter: &Filter, held: bool) -> String {
+        let have = if held { "you've" } else { "you haven't" };
+        let spell = self.noun(*filter, Kind::Spell).singular(Kind::Spell);
+        format!("{have} cast another {spell} this turn")
+    }
+
     /// A tally compared with a number, in the words cards use, or `None` for a shape no card
     /// says, which the general comparison renders.
     pub(super) fn tally_condition(
@@ -211,6 +219,7 @@ impl Ctx {
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer
@@ -494,6 +503,7 @@ impl Ctx {
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer
