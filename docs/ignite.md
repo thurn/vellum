@@ -8527,18 +8527,21 @@ for the checks of the other landings in the request. Its retry still reads each
 result under the exact check, platform and input hash.
 
 A cloud landing that only such checks refuse does not end. `ignite land` keeps
-running, asks the hub every 30 seconds whether the fleet has answered, and shows
-the request it waits for as its step. It holds no `staging` lease, no landing
-tree and no cores meanwhile. Its question changes nothing on the request. Once
-the fleet has answered for every check it waits for, the landing begins again in
-the same command, and what already passed comes from the result cache. A check
-that the fleet passed on `staging` refuses the landing at once, with the advice
-to release the ticket to the fleet. The landing also ends after 30 minutes
-without an answer, and when it would wait for a fourth time. Its reply then
-tells the worker to run `ignite release --hold-until <request>`. An emergency or
-`ignite stop` ends the wait, and a landing that a restarted daemon runs again
-waits again. Any other failure in the gate refuses the landing without a wait.
-The time is recorded as `land:verification`. Until December 24, 2026 the worker
+running, polls the hub every five seconds and shows the outstanding request as
+its step. Each read-only poll has a five-second deadline. If staging changes a
+check's inputs while the fleet is building, the landing can compare the check
+again without waiting for a verdict on the old inputs. It holds no `staging`
+lease, no landing tree and no cores meanwhile. Its question changes nothing on
+the request. Once the fleet has answered for every check it waits for, the
+landing begins again in the same command, and what already passed comes from the
+result cache. A check that the fleet passed on `staging` refuses the landing at
+once, with the advice to release the ticket to the fleet. The landing also ends
+after 30 minutes without an answer, and when it would wait for a fourth time.
+Its reply then tells the worker to run `ignite release --hold-until <request>`.
+An emergency or `ignite stop` ends the wait, and a landing that a restarted
+daemon runs again waits again. Any other failure in the gate refuses the landing
+without a wait. The `land:verification` record names the outstanding check, the
+request tickets and `POST /baseline-failure`. Until December 24, 2026 the worker
 released the ticket every time: requests were answered in 4 to 23 minutes, but
 the median landing came 125 minutes after the release, from a new container.
 

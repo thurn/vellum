@@ -21,7 +21,7 @@ use std::ops::ControlFlow::{self, Break, Continue};
 
 use serde_json::json;
 
-use ignite_core::ids::{CheckName, TicketId};
+use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::inputs::ChangedPaths;
 use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::hub::BaselineResolution;
@@ -38,10 +38,13 @@ use crate::steps;
 pub(super) const FLEET_CHECKS: &str = "fleet_checks";
 
 /// How often a waiting landing asks the hub.
-const POLL_S: f64 = 30.0;
+const POLL_S: f64 = 5.0;
+
+/// Refresh the local staging ref every half minute, as the gate watcher does.
+const FETCH_EVERY: u32 = 6;
 
 /// Every this many questions, the landing also asks whether an emergency refuses it.
-const FROZEN_EVERY: u32 = 2;
+const FROZEN_EVERY: u32 = 12;
 
 /// How long a landing waits for one answer. The slowest of the first five requests that were
 /// filed at P0 took 23 minutes. A longer wait costs more than releasing the ticket would.
@@ -98,11 +101,42 @@ fn still_applies(ctx: &Context, question: &FleetQuestion) -> bool {
         return false;
     };
     let changed = ChangedPaths::new(&paths);
-    !question.inputs.is_empty()
-        && !question
-            .inputs
-            .iter()
-            .any(|path| changed.contains(path) || changed.holds_within(path))
+    !question.inputs.is_empty() && !affected(question, &changed)
+}
+
+fn affected(question: &FleetQuestion, changed: &ChangedPaths) -> bool {
+    question
+        .inputs
+        .iter()
+        .any(|path| changed.contains(path) || changed.holds_within(path))
+}
+
+/// A fix can land while the fleet is building. Compare changed inputs again in
+/// the gate without waiting for the old result. A tip move alone proves nothing,
+/// and an unreadable diff leaves every question pending.
+fn discard_changed(
+    ctx: &Context,
+    questions: &mut Vec<FleetQuestion>,
+    seen: &mut Option<Commit>,
+    fetch: bool,
+) {
+    let staging = &ctx.config.repository.staging;
+    let tip = if fetch {
+        ctx.git.tip(staging)
+    } else {
+        ctx.git.known_tip(staging)
+    };
+    let Ok(tip) = tip else { return };
+    if let Some(previous) = seen.as_ref()
+        && previous != &tip
+    {
+        let Ok(paths) = ctx.git.changed(previous, &tip) else {
+            return;
+        };
+        let changed = ChangedPaths::new(&paths);
+        questions.retain(|question| !affected(question, &changed));
+    }
+    *seen = Some(tip);
 }
 
 fn ask(ctx: &Context, questions: &mut Vec<FleetQuestion>) -> Answer {
@@ -189,7 +223,8 @@ impl Landing {
         };
         *waits += 1;
         steps::step("every failure is on staging too, so only the fleet's answer is missing");
-        let _waiting = steps::waiting(describe(&questions));
+        let waiting = steps::waiting(describe(&questions));
+        let mut seen = ctx.git.known_tip(&ctx.config.repository.staging).ok();
         let began = ctx.clock.now();
         let mut asked = 0;
         loop {
@@ -210,8 +245,14 @@ impl Landing {
             {
                 return Break(*refusal);
             }
+            let pending = questions.len();
+            discard_changed(ctx, &mut questions, &mut seen, asked % FETCH_EVERY == 0);
             match ask(ctx, &mut questions) {
-                Answer::Pending => {}
+                Answer::Pending => {
+                    if questions.len() != pending {
+                        waiting.update(&describe(&questions), None, None);
+                    }
+                }
                 Answer::Complete => return Continue(()),
                 Answer::Passed(checks) => return Break(passed_on_fleet(reply, &checks)),
             }
@@ -233,8 +274,9 @@ fn describe(questions: &[FleetQuestion]) -> String {
         [] => String::new(),
     };
     format!(
-        "the fleet's answer about {checks} on staging ({}), for up to {:.0} minutes",
+        "the fleet's answer about {checks} on staging ({}), via POST {}, for up to {:.0} minutes",
         requests.join(", "),
+        crate::cloud_hub::BASELINE_PATH,
         LIMIT_S / 60.0
     )
 }

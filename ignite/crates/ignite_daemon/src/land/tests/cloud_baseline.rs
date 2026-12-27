@@ -86,7 +86,7 @@ fn a_cloud_landing_waits_for_the_fleet_and_lands_in_the_same_command() {
         "{}",
         landed.text
     );
-    assert_eq!(waited_s(&world), 90);
+    assert_eq!(waited_s(&world), 15);
     assert!(activity.waited_for("verification").is_some());
     let reports = world.hub.baseline_reports.lock().unwrap();
     assert_eq!(reports.len(), 2);
@@ -95,6 +95,31 @@ fn a_cloud_landing_waits_for_the_fleet_and_lands_in_the_same_command() {
     assert_eq!(reports[0].key.check.as_str(), "unit:both");
     assert_ne!(reports[0].key.hash, reports[0].candidate_hash);
     assert_eq!(world.git.pushes().len(), 1);
+}
+
+#[test]
+fn a_fix_on_staging_ends_the_wait_without_an_answer_for_the_old_inputs() {
+    let world = waits_for_fleet(vec![verification()]);
+    let git = world.git.clone();
+    fleet_answers(&world, move |asked| {
+        assert_eq!(asked, 0, "polled for obsolete inputs");
+        git.land_other(&[("b.txt", "fixed")]);
+        verification()
+    });
+    let steps = steps::Steps::new(world.clock.clone());
+    let activity = steps.begin(steps::Kind::Verb("land".into()), steps::Work::default());
+    let _entered = activity.enter();
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert_eq!(waited_s(&world), 10);
+    let intervals = activity.wait_intervals();
+    let waits = &intervals["verification"];
+    assert_eq!(waits.len(), 1);
+    for reason in ["unit:both", "Tverify", "POST /baseline-failure"] {
+        assert!(waits[0].what.contains(reason), "{waits:?}");
+    }
 }
 
 #[test]
@@ -120,7 +145,7 @@ fn a_fleet_pass_returns_the_failure_to_the_worker_at_once() {
         refused.text
     );
     assert!(!refused.text.contains("--hold-until"), "{}", refused.text);
-    assert_eq!(waited_s(&world), 30);
+    assert_eq!(waited_s(&world), 5);
     assert!(world.git.pushes().is_empty());
 }
 
@@ -160,7 +185,7 @@ fn a_cloud_landing_waits_three_times_at_most() {
         "{}",
         refused.text
     );
-    assert_eq!(waited_s(&world), 90);
+    assert_eq!(waited_s(&world), 15);
 }
 
 /// `unit:c` fails only with the change, so no answer about `unit:both` could land it.
@@ -190,7 +215,7 @@ fn a_stop_or_an_emergency_ends_the_wait() {
     });
     let (_, reply) = in_activity(|| stopped.land_as("tree-01", "local_a"));
     assert!(reply.text.contains("stopped"), "{}", reply.text);
-    assert_eq!(waited_s(&stopped), 30);
+    assert_eq!(waited_s(&stopped), 5);
 
     let frozen = waits_for_fleet(vec![verification()]);
     let hub = frozen.hub.clone();
@@ -336,6 +361,6 @@ fn a_landing_stops_polling_the_answered_check_while_another_is_pending() {
         "{}",
         reply.text
     );
-    assert_eq!(waited_s(&world), 60);
+    assert_eq!(waited_s(&world), 10);
     assert!(world.git.pushes().is_empty());
 }

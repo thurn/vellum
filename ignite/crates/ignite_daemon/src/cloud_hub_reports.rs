@@ -8,7 +8,9 @@ use ignite_core::protocol::cloud::{CloudGateFailure, CloudProgress, CloudRelease
 use ignite_core::time::SystemClock;
 use ignite_core::traits::{Clock, Error, Result};
 
-use super::{CloudHub, Sent, executable_commit};
+use super::{
+    BASELINE_PATH, BaselineFailure, BaselineResolution, CloudHub, Sent, executable_commit,
+};
 use crate::claim::ReleaseRequest;
 
 // With the normal half-second linear backoff, 120 pauses span about an hour.
@@ -16,6 +18,24 @@ use crate::claim::ReleaseRequest;
 const RELEASE_TRIES: u32 = 121;
 
 impl CloudHub {
+    /// A filing can create a request or a repair. A poll only reads the answer, so the
+    /// landing's next poll can retry it if the hub is busy or the answer is lost.
+    pub(super) fn baseline(&self, report: &BaselineFailure) -> Result<BaselineResolution> {
+        if report.waiting.is_none() {
+            return self.post(BASELINE_PATH, report);
+        }
+        let body = serde_json::to_vec(report).map_err(|error| Error::Invalid(error.to_string()))?;
+        self.send_with_timeout(
+            &self.agent,
+            &self.session.tokens.work_token,
+            "POST",
+            BASELINE_PATH,
+            Some(("application/json", &body)),
+            Some(Duration::from_secs(5)),
+        )
+        .decode("POST", BASELINE_PATH)
+    }
+
     /// A running verb sends a fresh heartbeat every five minutes. Retry a failed write
     /// promptly so that a short verb can report even if it ends before the next heartbeat.
     pub fn report_progress(&self, verb: &str) -> Result<()> {

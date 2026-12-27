@@ -1,5 +1,22 @@
 use super::*;
 
+/// The first report needs staging. While no result exists, even an unavailable remote
+/// must not hold up a poll for a request the hub already knows about.
+#[test]
+fn a_pending_verification_answers_without_fetching_staging() {
+    let (hubs, tokens, mut report) = setup("baseline-poll-offline");
+    let requested = send_report(&hubs, &tokens, &report);
+    let BaselineResolution::Verification { ticket } = &requested else {
+        panic!("expected a verification request");
+    };
+    report.waiting = Some(ticket.clone());
+    git(
+        &hubs.dir.join("checkout"),
+        &["remote", "set-url", "origin", "../missing"],
+    );
+    assert_eq!(send_report(&hubs, &tokens, &report), requested);
+}
+
 /// A tip round, or a fleet landing's comparison, that already ran the check on `staging` with the
 /// same inputs answers without a request. A worker's own run in some other ticket's tree does not.
 #[test]

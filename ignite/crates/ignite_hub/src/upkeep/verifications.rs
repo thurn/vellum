@@ -109,6 +109,12 @@ impl Run {
     }
 }
 
+/// A poll with no exact result can still be answered by a run on newer inputs.
+/// Without either, the hub need not fetch the branch to check a run's ancestry.
+pub(crate) fn has_run(conn: &Connection, key: &ResultKey) -> Result<bool> {
+    Ok(newest_run(conn, None, key)?.is_some())
+}
+
 /// Whether a previous request for this exact key got a run on newer inputs. A closed
 /// request counts too. Only the run's own hash can establish a pass or a regression.
 pub(crate) fn superseded(

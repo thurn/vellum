@@ -87,7 +87,7 @@ pub(crate) const BUNDLE_TRIES: u32 = 3;
 /// itself asks for it again. Check that a route answers busy only before its first commit before
 /// you add it.
 const LANDING_ROUTES: [&str; 9] = [
-    "/baseline-failure",
+    BASELINE_PATH,
     "/comparisons",
     "/emergency",
     "/landed",
@@ -97,6 +97,8 @@ const LANDING_ROUTES: [&str; 9] = [
     "/regressions/restore",
     "/results/lookup",
 ];
+
+pub(crate) const BASELINE_PATH: &str = "/baseline-failure";
 
 /// How many times a request to one of [`LANDING_ROUTES`] is sent.
 const LANDING_TRIES: u32 = 5;
@@ -691,7 +693,7 @@ impl Hub for CloudHub {
         let evidence = evidence.ok_or_else(|| {
             Error::Invalid("the staging and candidate failures have no matching result keys".into())
         })?;
-        self.post("/baseline-failure", evidence).map(Some)
+        self.baseline(evidence).map(Some)
     }
 
     fn comparisons(&self, request: &hub::ComparisonRequest) -> Result<hub::ComparisonReply> {

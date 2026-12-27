@@ -23,7 +23,7 @@ use ignite_core::shares::URGENT_TICKET_ALLOCATION;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::CulpritSearch;
 use ignite_store::hub::batch::{self, BatchOutcome};
-use ignite_store::hub::{tickets, tips};
+use ignite_store::hub::{results, tickets, tips};
 use ignite_store::{Result, StoreError};
 
 use crate::routes::cloud::{BundleTarget, redact_text};
@@ -80,6 +80,23 @@ pub(in crate::routes) fn resolve(
     report: &BaselineFailure,
     now: Timestamp,
 ) -> Result<BaselineResolution> {
+    let check = report.key.check.as_str();
+    if check.len() > 512 || redact_text(check) != check {
+        return Err(StoreError::Rejected(
+            "invalid check name for verification".to_owned(),
+        ));
+    }
+    // While the fleet is still building, every waiting landing used to fetch staging
+    // once per check per poll. No result means there is no ancestry to prove. A closed
+    // request still wakes the landing, which reads the current tip in its next gate.
+    if let Some(request) = &report.waiting
+        && !results::stored(conn, std::slice::from_ref(&report.key))?[0]
+        && !verifications::has_run(conn, &report.key)?
+        && let Ok(tip) = ignite_git::refs::cached_tip(&target.repo, &target.remote, &target.staging)
+        && on_staging(&target.repo, &report.baseline, &tip)?
+    {
+        return still_waiting(conn, landing, request, tip);
+    }
     let tip = ignite_git::refs::remote_tip(&target.repo, &target.remote, &target.staging)
         .map_err(|error| StoreError::Invalid(error.to_string()))?;
     let moved = tip != report.baseline;
@@ -90,12 +107,6 @@ pub(in crate::routes) fn resolve(
         return Ok(BaselineResolution::Moved { tip });
     }
 
-    let check = report.key.check.as_str();
-    if check.len() > 512 || redact_text(check) != check {
-        return Err(StoreError::Rejected(
-            "invalid check name for verification".to_owned(),
-        ));
-    }
     // A verification can run after the commit the landing compared. Search the whole
     // history up to the current tip for both a poll and a repeat of the original report.
     let cached = cached_evidence(conn, &target.repo, &report.key, &tip)?;
