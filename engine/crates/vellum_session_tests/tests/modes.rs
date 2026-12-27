@@ -865,3 +865,42 @@ fn choosing_up_to_a_number_of_modes_stops_at_the_number() {
     assert!(!play.decision().prompt.is(Purpose::Modes));
     assert!(play.view.stack.is_empty());
 }
+
+#[test]
+fn awaken_price_and_land_selection_can_both_be_cancelled() {
+    use vellum_cards::names::COASTAL_DISCOVERY;
+
+    const HAND: Scenario = Scenario::new("Choose whether to awaken a land")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[COASTAL_DISCOVERY])
+        .battlefield(P0, &[ISLAND; 6])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    let mut play = Play::scenario(&HAND);
+    let spell = play.named(COASTAL_DISCOVERY, ZoneName::Hand, Side::YOU)[0];
+    let priority = play.prompt();
+    let plain = index(&play, casts(&[]));
+    let awaken = index(&play, casts(&[0]));
+    play.on(spell);
+    let ShapeBody::Mode { displays, .. } = &play.decision().prompt.body else {
+        panic!("expected both prices");
+    };
+    assert_eq!(displays[0].button, option(plain));
+    assert!(displays[0].captions.is_empty());
+    assert_eq!(displays[1].button, option(awaken));
+    let caption = &displays[1].captions[0];
+    assert_eq!(english(&caption.heading), "Cast With");
+    assert_eq!(english(&caption.name), "Awaken");
+    assert_eq!(caption.casting.as_ref().unwrap().mana, "{5}{U}");
+    assert_eq!(play.press(ButtonId::Decline), Some(priority.clone()));
+
+    play.on(spell);
+    play.press(option(awaken));
+    assert!(play.prompt().contains("Target a land you control."));
+    play.view = play.game.cancel().unwrap();
+    assert_eq!(play.prompt(), priority);
+
+    play.on(spell);
+    play.press(option(plain));
+    assert_eq!(play.named(PLAINS, ZoneName::Hand, Side::YOU).len(), 2);
+}
