@@ -67,6 +67,10 @@ impl Ctx {
                     "whenever {play} a card with the same name as one of the exiled cards"
                 );
             }
+            // "Whenever you play a card": a land or a spell, whatever it is.
+            if matches!(trigger.subject, crate::Subject::A(crate::Filter::Any)) {
+                return format!("whenever {play} a card");
+            }
             return format!("whenever {play} a land or {verb} {spell}");
         }
         if zones == ZoneSet::OUTSIDE_HAND {

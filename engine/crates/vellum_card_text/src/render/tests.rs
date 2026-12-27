@@ -51,6 +51,7 @@ mod others_enter;
 mod paid_entry;
 mod paid_kinds;
 mod party;
+mod passage_words;
 mod payments;
 mod phrasing;
 mod printed_order;

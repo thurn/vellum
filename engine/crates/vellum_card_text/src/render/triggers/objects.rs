@@ -4,6 +4,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use crate::ability::Behavior;
 use crate::effect::{Effect, Objects, Players};
+use crate::filter::Filter;
 use crate::trigger::{DealtTo, Subject, Trigger, TriggerEvent};
 
 /// What happens to the permanents of a trigger on tapping or on excess damage: "becomes tapped",
@@ -135,5 +136,33 @@ pub(super) fn creature_or_planeswalker(filter: &crate::Filter) -> bool {
         crate::Filter::All(parts) => parts.iter().any(creature_or_planeswalker),
         crate::Filter::AnyOf(parts) => parts.iter().all(creature_or_planeswalker),
         _ => false,
+    }
+}
+
+impl Ctx {
+    /// "Whenever this creature or another creature is returned to your hand from the
+    /// battlefield": the permanents are those you own, whoever controls them, since each goes to
+    /// its owner's hand (see CR 400.3). The source is one of them where it is such a permanent.
+    pub(in crate::render) fn returned_to_your_hand(&mut self, trigger: &Trigger) -> Option<String> {
+        let Subject::A(Filter::All(
+            &[kind_of @ Filter::Types(types), Filter::Owned(&Players::You)],
+        )) = trigger.subject
+        else {
+            return None;
+        };
+        if trigger.batched || trigger.whose != Players::EachPlayer {
+            return None;
+        }
+        let kind = Kind::Permanent;
+        let noun = self.noun(kind_of, kind).singular(kind);
+        let among = self.face.is_some_and(|face| face.types.contains(types));
+        let subject = if among {
+            format!("{} or another {noun}", self.this_word())
+        } else {
+            super::super::words::with_article(&noun)
+        };
+        Some(format!(
+            "whenever {subject} is returned to your hand from the battlefield"
+        ))
     }
 }

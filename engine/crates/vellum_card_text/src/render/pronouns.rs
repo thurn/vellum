@@ -3,7 +3,7 @@
 use super::Ctx;
 use super::joins::joined_by_and;
 use crate::DealtTo;
-use crate::effect::{Amount, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 use crate::index::SpecIx;
 use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
@@ -62,6 +62,18 @@ impl Ctx {
         let Behavior::Data(effect) = ability.body() else {
             return false;
         };
+        // "If this creature dealt damage to an opponent this turn, put a +1/+1 counter on it":
+        // the condition has named the creature.
+        if matches!(
+            ability.condition(),
+            Some(Condition::Compare(
+                Amount::DamageDealtByThisToPlayerThisTurn(Players::EachOpponent),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ))
+        ) {
+            return true;
+        }
         // A condition about how the object was cast has said "it" already: "if it was
         // kicked, it gains haste".
         let said_it = matches!(ability.condition(), None | Some(Condition::Paid(_)))

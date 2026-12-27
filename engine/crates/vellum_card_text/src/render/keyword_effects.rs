@@ -454,9 +454,27 @@ impl Ctx {
     pub(super) fn look_at_and_play(
         &mut self,
         player: Players,
+        count: Amount,
         duration: Duration,
         terms: CastTerms,
     ) -> Vec<String> {
+        // "You may look at that card for as long as it remains exiled. You may play that card
+        // without paying its mana cost for as long as Intet remains on the battlefield": the
+        // permission to look outlasts the one to play, so each has its own sentence.
+        if count == Amount::Fixed(1)
+            && duration == Duration::WhileSource(crate::SourceBound::REMAINS)
+            && player == Players::You
+            && terms == CastTerms::PLAIN.free().played()
+        {
+            let this = self.this_word();
+            return vec![
+                "you may look at that card for as long as it remains exiled".to_owned(),
+                format!(
+                    "you may play that card without paying its mana cost for as long as {this} \
+                     remains on the battlefield"
+                ),
+            ];
+        }
         let mut clauses = self.permit_cast(player, Objects::Those, duration, terms);
         for clause in &mut clauses {
             *clause = clause

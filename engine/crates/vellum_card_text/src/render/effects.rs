@@ -244,6 +244,9 @@ impl Ctx {
                 zone: crate::Zone::Battlefield,
                 filter,
             })) => vec![self.each_sacrifices_others(filter)],
+            Effect::Sacrifice(Objects::Matching(&Objects::AttachedTo, Filter::Any)) => {
+                vec![self.host_controller_sacrifices()]
+            }
             Effect::Sacrifice(objects) => {
                 self.sacrificed_this = objects == Objects::This;
                 vec![self.acts(("sacrifice", "sacrifices"), objects, "")]

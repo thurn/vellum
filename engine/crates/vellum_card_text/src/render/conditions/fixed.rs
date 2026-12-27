@@ -294,6 +294,14 @@ impl Ctx {
             Amount::ExcessDamage(objects) if n == 1 && comparison == Comparison::AtLeast => {
                 Some(self.dealt_excess_damage(objects))
             }
+            // "If this creature dealt damage to an opponent this turn": the damage dealt to
+            // each opponent is added up, so any of them makes it at least 1.
+            Amount::DamageDealtByThisToPlayerThisTurn(Players::EachOpponent)
+                if n == 1 && comparison == Comparison::AtLeast =>
+            {
+                let this = self.this_word();
+                Some(format!("{this} dealt damage to an opponent this turn"))
+            }
             // "If it has dealt 10 or more damage to that player this turn".
             Amount::DamageDealtByThisToPlayerThisTurn(players)
                 if comparison == Comparison::AtLeast =>
