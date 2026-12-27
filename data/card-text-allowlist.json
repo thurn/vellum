@@ -3246,19 +3246,6 @@
     ],
     "extra": []
   },
-  "The Seedcore": {
-    "reason": "wording",
-    "note": "A 1/1 creature is a creature with power 1 and toughness 1.",
-    "missing": [
-      "1/1"
-    ],
-    "extra": [
-      "1",
-      "1",
-      "power",
-      "toughness"
-    ]
-  },
   "Feed the Infection": {
     "reason": "wording",
     "note": "The corrupted ability word only labels the second sentence; the condition is checked for each opponent, who loses 3 life if they have three or more poison counters.",
@@ -7949,19 +7936,6 @@
     "extra": [
       "2",
       "spell"
-    ]
-  },
-  "Lovestruck Beast // Heart's Desire": {
-    "reason": "wording",
-    "note": "A 1/1 creature is a creature with power 1 and toughness 1, which the definition tests together on one creature.",
-    "missing": [
-      "1/1"
-    ],
-    "extra": [
-      "1",
-      "1",
-      "power",
-      "toughness"
     ]
   },
   "Syr Carah, the Bold": {
@@ -12928,6 +12902,39 @@
     ],
     "extra": [
       "permanent"
+    ]
+  },
+  "Cloud Key": {
+    "reason": "wording",
+    "note": "The renderer says \"a card type\" for the printed list; the definition offers only artifact, creature, enchantment, instant and sorcery.",
+    "missing": [
+      "artifact",
+      "creature",
+      "enchantment",
+      "instant",
+      "sorcery"
+    ],
+    "extra": [
+      "card",
+      "type"
+    ]
+  },
+  "Lost Hours": {
+    "reason": "wording",
+    "note": "You make the choice either way, and the chosen card goes into its owner's library, who is the targeted player whose hand it was in.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Shapeshifter's Marrow": {
+    "reason": "wording",
+    "note": "The revealed card is the top card of that player's library, so that player reveals it and its owner's graveyard is theirs.",
+    "missing": [],
+    "extra": [
+      "owner"
     ]
   }
 }

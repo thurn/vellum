@@ -115,6 +115,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bpay \{0\} rather than pay ~'s mana cost\b",
         "cast ~ without paying its mana cost",
     ),
+    # A creature's power and toughness together: "a 1/1 creature" is a creature with power 1
+    # and toughness 1, which the renderer says as two tests of one creature.
+    (
+        r"\b(creature(?: you control)?) with power (\d+) with toughness (\d+)\b",
+        r"\2/\3 \1",
+    ),
     # Discarding your hand discards every card in it.
     (r"\bdiscard all the cards in your hand\b", "discard your hand"),
     # One life per card in hand is life equal to the size of that hand.

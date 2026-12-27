@@ -255,6 +255,14 @@ def test_cards_your_opponents_drew_are_those_each_opponent_drew() -> None:
     ) == card_words.spoken("1 less to cast for each card each opponent drew this turn.")
 
 
+def test_a_creatures_power_and_toughness_said_apart_are_its_size() -> None:
+    assert card_words.spoken(
+        "Whenever a 1/1 creature you control enters, draw a card."
+    ) == card_words.spoken(
+        "Whenever a creature you control with power 1 with toughness 1 enters, draw a card."
+    )
+
+
 def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
     oracle = (
         "Target creature gets -2/-2 until end of turn.\nVoid — That creature gets "

@@ -11701,5 +11701,11 @@
     "card": "Plague of Vermin",
     "scenario": "Each player gets a Rat for each life they paid over every round",
     "gap": "Forge's script has the player choose a number and then pay it as an optional PayLife<X> cost, where Vellum asks for the amount alone, so the harness never meets the question that Vellum answered."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cloud Key",
+    "scenario": "generated 6: cast a nonmatching spell on the battlefield",
+    "gap": "Cloud Key starts on the battlefield, where XMage still asks for its as-enters card type, and the exporter writes no answer, so XMage fails with \"Missing CHOICE def\"."
   }
 ]
