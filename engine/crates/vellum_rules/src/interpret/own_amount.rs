@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads printed numbers, a player's own zone sizes and a spell's X.
 
-use vellum_card::{Amount, Condition, Objects, Players, Zone};
+use vellum_card::{Amount, Castings, Condition, Objects, Players, Zone};
 use vellum_kernel::memos::ObjectMarks;
 
 use crate::filter::Filter;
@@ -25,6 +25,40 @@ pub(crate) fn amount_of_source<L: Layout>(
     let mut subject = super::of_player(s, t, source.slot, player);
     subject.of.source = Some(source);
     super::without_resolution(s, t, &subject, None, |scene| scene.count_amount(amount))
+}
+
+/// [`super::amount_for`] for a spell being cast whose announced X is `x` and whose chosen casting
+/// options are `costs`, which no stack entry has been read for yet: "twice X damage" divided as
+/// the targets are chosen.
+#[cold]
+#[inline(never)]
+pub(crate) fn amount_for_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    costs: Option<Castings>,
+    amount: Amount,
+    x: L::Count,
+) -> Result<u32, Full> {
+    let subject = super::of_player(s, t, slot, player);
+    let registers = super::scene::Registers {
+        paid_x: Some(x),
+        ..super::scene::Registers::default()
+    };
+    let words = subject.words.unwrap_or(crate::state::READ_NOW);
+    super::scene::Scene {
+        s,
+        t,
+        subject: &subject,
+        costs,
+        x,
+        targets: &[],
+        registers: &registers,
+        words,
+        direct_words: None,
+    }
+    .count_amount(amount)
 }
 
 /// The value of `amount` for the player `you`, where it is a printed number, the number of cards

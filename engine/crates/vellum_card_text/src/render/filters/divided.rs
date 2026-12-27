@@ -20,15 +20,26 @@ impl Ctx {
         if let DividedTotal::Of(&crate::Amount::If {
             condition,
             then,
-            otherwise: &crate::Amount::X,
+            otherwise,
         }) = total
         {
             let recipients = self.divided_recipients(spec, total);
             let this = self.this_word();
+            let first = match otherwise {
+                &crate::Amount::X => "X damage".to_owned(),
+                _ => format!("{} damage", self.amount(*otherwise)),
+            };
             let condition = self.condition(*condition);
             let then = self.amount(*then);
+            let instead = match (otherwise, self.targets.get(spec.index())) {
+                (&crate::Amount::X, _) => "them",
+                (_, Some(target)) if target.kind == TargetKind::PermanentOrPlayer => {
+                    "those permanents and/or players"
+                }
+                _ => "them",
+            };
             return format!(
-                "{this} deals X damage divided as you choose among {recipients}. If {condition}, {} deals {then} damage divided as you choose among them instead",
+                "{this} deals {first} divided as you choose among {recipients}. If {condition}, {} deals {then} damage divided as you choose among {instead} instead",
                 self.this_word()
             );
         }

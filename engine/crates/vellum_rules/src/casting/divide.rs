@@ -12,7 +12,9 @@
 
 use core::cell::Cell;
 
-use vellum_card::{Amount, Behavior, DividedTotal, Effect, Prompt, Purpose, SpecIx, TargetSpec};
+use vellum_card::{
+    Amount, Behavior, Castings, DividedTotal, Effect, Prompt, Purpose, SpecIx, TargetSpec,
+};
 
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
@@ -90,13 +92,14 @@ pub(super) fn most_shares<L: Layout>(
     local: SpecIx,
     spell: L::Slot,
     player: Seat,
+    costs: Castings,
     x: u64,
 ) -> Result<Option<u8>, Full> {
     let Some((_, DividedTotal::Of(amount))) = divided_by(effect, local) else {
         return Ok(None);
     };
     let x = L::Count::try_from_u64(x).ok_or(Full::here())?;
-    let total = interpret::amount_for_x(state, table, spell, player, *amount, x)?;
+    let total = interpret::amount_for_x(state, table, spell, player, Some(costs), *amount, x)?;
     Ok(Some(u8::try_from(total).unwrap_or(u8::MAX)))
 }
 
@@ -130,11 +133,13 @@ fn total_of<L: Layout>(
             let source = entry
                 .object()
                 .expect("a spell or an ability that reads an amount has a source");
+            let costs = entry.spell().map(|_| entry.costs());
             let value = interpret::amount_for_x(
                 state,
                 table,
                 source.slot,
                 entry.controller(),
+                costs,
                 *amount,
                 entry.x,
             )?;
