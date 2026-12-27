@@ -58,6 +58,9 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"(\breveal a creature card from your hand\b.*?)\bthe chosen creature or card\b",
         r"\1the revealed card",
     ),
+    # Oracle's "the chosen name" or "the chosen type" is the renderer's "that name" or "that
+    # type": the one that was just chosen.
+    (r"\bthe chosen (?:creature )?(name|type)\b", r"that \1"),
     # "Round up each time" rounds up each of three halves. All three must say "rounded up", so
     # that one that rounds down, or a fourth, still differs.
     (

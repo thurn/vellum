@@ -1108,3 +1108,11 @@ def test_treefolk_and_kithkin_are_their_own_plurals() -> None:
     assert card_words.spoken("Tap three untapped Kithkin.") == card_words.spoken(
         "Tap three untapped Kithkins."
     )
+
+
+@pytest.mark.parametrize("kind", ["name", "type", "creature type"])
+def test_the_chosen_name_or_type_is_that_name_or_type(kind: str) -> None:
+    said = kind.removeprefix("creature ")
+    assert card_words.spoken(
+        f"exile all cards with the chosen {kind}."
+    ) == card_words.spoken(f"exile all cards with that {said}.")
