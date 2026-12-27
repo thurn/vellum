@@ -7,7 +7,7 @@
 //! among them, each is picked where it lies, and the graveyard is outlined and opens its
 //! viewer, whose cards are picked like the permanents (`92KeSu_ByBg` 21:33).
 
-use vellum_engine::card::{Part, Purpose};
+use vellum_engine::card::{Measure, Part, Purpose};
 use vellum_engine::{Decision, GameTable, Layout, Observation, Opt, State, Zone};
 use vellum_messages::Msg;
 
@@ -25,6 +25,27 @@ pub(in crate::prompt) fn picks<L: Layout>(
     d.prompt.purpose == Purpose::ExileCost
         && d.prompt.part == Part::Pick
         && vellum_engine::choosing_materials(shown, t)
+}
+
+/// What `d`, the decision open in `shown`, takes where it picks the cards of a graveyard for a
+/// cost of as many as the player likes: "one or more creature cards". They are laid out in the
+/// browser that craft's materials in a graveyard are, under the same words.
+pub(in crate::prompt) fn any_number_of_cards<L: Layout>(
+    shown: &State<L>,
+    t: &GameTable,
+    d: &Decision<L>,
+) -> Option<String> {
+    if d.prompt.purpose != Purpose::ExileCost
+        || d.prompt.part != Part::Pick
+        || vellum_engine::choosing_materials(shown, t)
+    {
+        return None;
+    }
+    let (_, chosen, words) = vellum_engine::chosen_cost_being_paid(shown, t)?;
+    if chosen.zone != Zone::Graveyard || !matches!(chosen.measure, Measure::AtLeast(_)) {
+        return None;
+    }
+    vellum_card_text::render_cost_cards(*chosen, &words)
 }
 
 /// Whether the open decision on `table` picks craft's materials.

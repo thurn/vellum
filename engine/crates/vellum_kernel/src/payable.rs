@@ -165,12 +165,12 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::PayCountersX(_)
         | CostPart::DiscardHand
         // "Exile X artifact cards from your graveyard", with the X announced for the ability
-        // (see CR 107.3a).
+        // (see CR 107.3a), or "one or more creature cards", as many as the player likes.
         | CostPart::Chosen(
             CostAction::Exile,
             Chosen {
                 zone: Zone::Graveyard,
-                measure: Measure::ExactlyX,
+                measure: Measure::ExactlyX | Measure::AtLeast(1..),
                 ..
             }
             // "Exile one or more other artifacts you control with total mana value X".
@@ -501,8 +501,8 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// card discarded from a hand too, where the effect only asks what kind of card it was: "If the
 /// discarded card was a Zombie card".
 ///
-/// Of a part that sacrifices any number of permanents from one up ([`Measure::AtLeast`]) it
-/// keeps only how many, as the entry's X, so every reference is the count of them
+/// Of a part that sacrifices any number of permanents from one up, or exiles any number of cards
+/// from a graveyard ([`Measure::AtLeast`]), it keeps only how many, as the entry's X, so every reference is the count of them
 /// ([`vellum_card::Amount::Count`]) and the cost has no {X} of its own.
 pub fn keeps_paid_object(a: &Ability) -> bool {
     if a.is_enlist() {

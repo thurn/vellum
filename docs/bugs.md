@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player who paid "exile one or more creature cards from your graveyard" with
+  cards that were all alike, such as three Grizzly Bears, was not asked for the
+  first one. The engine offers one of several interchangeable cards, saw a
+  decision with one answer and took it, so the prompt opened with one card
+  already spent, and submitting none exiled one. "Sacrifice one or more" and
+  craft had the same fault. A human is now asked whenever several such objects
+  are left (`any_number_alike`). Guard: the session test
+  `cards_just_alike_are_each_a_pick_of_their_own`.
+
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could
   see, but the effect never ended: the departure cleanup ended only effects
@@ -19,14 +28,17 @@ was not found and fixed in the same session. Newest first.
   `forget_unnamed_rows` looked for the paid object only among the entries still
   on the stack, and dropped what it was. Guard: the scenario in
   `library/costs_that_read_payment.rs` that counters the ability first.
+
 - Five identical red tokens attacking under Torbran, Thane of Red Fell dealt 7
   damage instead of 15 while any prevention shield waited in the game. A shield
   makes combat replace the damage of a whole token stack as one amount, and the
   addition was made once for it and not for each token. Guard: the rules test
   `each_token_of_a_stack_deals_the_added_damage_while_a_shield_waits`.
-- Harvest Season skipped its search and shuffle when no creatures were tapped.
-  A search for up to X now resolves both instructions at zero (CR 608.2c).
-  The card's scenarios check that Archivist of Oghma sees the search, Cosi's
+
+- Harvest Season skipped its search and shuffle when no creatures were tapped. A
+  search for up to X now resolves both instructions at zero (CR 608.2c). The
+  card's scenarios check that Archivist of Oghma sees the search, Cosi's
+
 - Harvest Season skipped its search and shuffle when no creatures were tapped. A
   search for up to X now resolves both instructions at zero (CR 608.2c). The
   card's scenarios check that Archivist of Oghma sees the search, Cosi's
@@ -54,6 +66,7 @@ was not found and fixed in the same session. Newest first.
   asked whether the source's name was banned. It now asks for each ability.
   Guard: the scenario "Revoker stops an ability that an effect gave a card in a
   graveyard".
+
 - "It deals damage equal to its power" read 0 for a creature that a reflexive
   ability carried and that had left the battlefield, so bolting the creature in
   response prevented all of its damage. Amounts had a last-known-information
@@ -9995,12 +10008,11 @@ was not found and fixed in the same session. Newest first.
   does so with the last mining counter, when the land is sacrificed before the
   color is chosen. checks the draw. color is chosen. color is chosen. checks the
   draw. color is chosen. checks the draw. color is chosen. draw. color is
-  chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen.
-  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
-  draw. checks the draw. draw. color is chosen. checks the draw. color is
-  chosen. draw. color is chosen. checks the draw. checks the draw.
-  draw.
+  chosen. checks the draw. checks the draw. color is chosen. checks the draw.
+  color is chosen. chosen. checks the draw. color is chosen. draw. color is
+  chosen. checks the draw. checks the draw. draw. color is chosen. checks the
+  draw. color is chosen. draw. color is chosen. checks the draw. checks the
+  draw. draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

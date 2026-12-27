@@ -12,6 +12,7 @@ use super::{
 use super::{OPTIONS, Opt, mana_before_parts, tap_beside_mana};
 use crate::card::Chosen;
 use crate::casting::costs::spent_by_entry;
+use crate::ids::Seat;
 use crate::mana;
 use crate::state::CastKind;
 use vellum_kernel::UnsignedNumber as _;
@@ -119,8 +120,37 @@ pub(super) fn choices<L: Layout>(
                     .filter(|&slot| completable.contains(slot)),
             )
         }
+        (Measure::AtLeast(_), Zone::Graveyard) => {
+            next_of_any_number(s, c.player, &paying, able, completable)
+        }
         _ => collapse(s, completable),
     })
+}
+
+/// The cards of `completable` that a part taking "one or more" cards of `player`'s graveyard may
+/// take next. As with a number of cards, they are taken from the bottom up, so that every set of
+/// cards is one sequence of answers, and each leaves enough of `able` above it for the least the
+/// part still takes. None once no card is left above the last one taken.
+#[cold]
+#[inline(never)]
+fn next_of_any_number<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    paying: &PayingObjects<L>,
+    able: Bitboard<L::Slot>,
+    completable: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    let graveyard = s.graveyard(player);
+    let above = &graveyard[graveyard_start(graveyard, paying)..];
+    let still = usize::from(paying.left.saturating_sub(1));
+    let last = (above.iter().enumerate().rev())
+        .filter(|&(_, &slot)| able.contains(slot))
+        .nth(still);
+    let Some((last, _)) = last else {
+        return Bitboard::EMPTY;
+    };
+    let offered = above[..=last].iter().copied();
+    collapse_in_order(s, offered.filter(|&slot| completable.contains(slot)))
 }
 
 /// The picks of `offered` after which the activation's mana can still be paid, where its
@@ -236,8 +266,9 @@ pub(in crate::casting) fn decision<L: Layout>(
                 .count(u16::from(step_count(entry.x.to_u64())?))
                 .most(u16::from(left)),
         ),
-        // "Sacrifice one or more artifacts": once the least is picked, the player may end, and
-        // the end comes first, so that a rollout sacrifices no more than it must.
+        // "Sacrifice one or more artifacts", "Exile one or more creature cards from your
+        // graveyard": once the least is picked, the player may end, and the end comes first, so
+        // that a rollout gives up no more than it must.
         Measure::AtLeast(_) => {
             let able = choices(s, t, entry, c)?;
             let most = left_to_pick(s, t, entry, c, action, chosen);
@@ -433,7 +464,8 @@ fn after_waterbend<L: Layout>(
 
 /// How many objects may still be picked for the part of a cost that takes "one or more", though
 /// [`choices`] offers one of each set of interchangeable ones. Craft's materials come from the
-/// graveyard too (see CR 702.167a).
+/// graveyard too (see CR 702.167a). Of a graveyard's cards only those above the last one picked
+/// are left ([`next_of_any_number`]).
 fn left_to_pick<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -443,10 +475,17 @@ fn left_to_pick<L: Layout>(
     chosen: &Chosen,
 ) -> u16 {
     let words = s.entry_words(entry);
-    let every = if materials::is_materials(part_at(t, entry, step(c).part)) {
+    let mut every = if materials::is_materials(part_at(t, entry, step(c).part)) {
         materials::candidates(s, t, c.player, itself(entry), chosen, words)
     } else {
-        candidates_through(s, t, c.player, itself(entry), action, chosen, words)
+        let mut able = candidates_through(s, t, c.player, itself(entry), action, chosen, words);
+        if chosen.zone == Zone::Graveyard {
+            let graveyard = s.graveyard(c.player);
+            let above = &graveyard[graveyard_start(graveyard, &step(c))..];
+            able &= above.iter().copied().collect();
+        }
+        able
     };
-    u16::try_from(s.count_objects(every & !step(c).chosen)).unwrap_or(u16::MAX)
+    every &= !step(c).chosen;
+    u16::try_from(s.count_objects(every)).unwrap_or(u16::MAX)
 }

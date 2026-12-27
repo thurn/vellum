@@ -7,7 +7,7 @@
 use vellum_kernel::{StepPosition, StepTarget};
 
 use crate::bitboard::Bitboard;
-use crate::card::{Part, Purpose};
+use crate::card::{Measure, Part, Purpose};
 use crate::combat;
 use crate::decision::{Candidates, Decision, DecisionKind};
 use crate::ids::Seat;
@@ -59,7 +59,9 @@ pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) ->
 /// or a costed mode or payment even when only one is available to the human. So is the only
 /// card in hand to behold, as beholding it reveals it (see CR 701.4a); a lone permanent is not.
 /// So is the only permanent a human can sacrifice for bargain or casualty, so that they see what they give
-/// up before it is gone. Any other sacrifice cost with one candidate is paid unasked.
+/// up before it is gone. Any other sacrifice cost with one candidate is paid unasked, but a human is
+/// asked for the first of "one or more" objects when several are left and all are just alike, since
+/// they still choose how many ([`any_number_alike`]).
 /// So is the only number of multikicker payments of a spell that must be kicked to be paid for,
 /// so that a human sees the cost they add before it is paid.
 /// A human also sees the first choice of a range when only one mode is legal.
@@ -82,6 +84,7 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
         return false;
     }
     asks_revealed_pick(s, d)
+        || (profile.taps_mana.contains(d.player) && any_number_alike(s, t, d))
         || (profile.taps_mana.contains(d.player)
             && (matches!(
                 d.prompt.purpose,
@@ -118,6 +121,15 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
                 // A lone retarget is already answered inside the resolution. A paused
                 // lone target here belongs to a cast asking under this stop setting.
                 || matches!(s.pending(), Pending::Resolving(_)))
+}
+
+/// Whether `d` has one candidate only because the objects that could pay a cost of "one or more"
+/// of them ([`Measure::AtLeast`]) are interchangeable, as three Grizzly Bears in a graveyard are.
+fn any_number_alike<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> bool {
+    matches!(d.prompt.purpose, Purpose::ExileCost | Purpose::Sacrifice)
+        && d.prompt.most > 1
+        && crate::casting::chosen_cost_being_paid(s, t)
+            .is_some_and(|(_, chosen, _)| matches!(chosen.measure, Measure::AtLeast(_)))
 }
 
 /// See CR 608.2d: "the player announces these while applying the effect." Keep the
