@@ -1,4 +1,4 @@
-//! Shared-deck format (`Format::SHARED_DECK`): one shared library and one shared graveyard.
+//! Shared-deck format (`Format::shared_deck()`): one shared library and one shared graveyard.
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, Ending, P0, P1, Pick, Scenario};

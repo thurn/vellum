@@ -53,7 +53,7 @@ fn commander_table() -> GameTable {
     let leaders: Vec<[(u8, &str); 1]> =
         decks.iter().map(|deck| [(1, deck.commanders[0])]).collect();
     let leader_lists: Vec<&[(u8, &str)]> = leaders.iter().map(<[_; 1]>::as_slice).collect();
-    GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leader_lists, &[]).unwrap()
+    GameTable::with_commanders(Format::commander(), &CARDS, &lists, &leader_lists, &[]).unwrap()
 }
 
 /// Plays game `seed` of `t` with seeded random choices to its end or its hundredth turn. In a

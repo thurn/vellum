@@ -73,7 +73,7 @@ fn paired_games_share_a_seed_from_both_seats() {
 #[test]
 fn a_tournament_plays_the_deck_it_names() {
     let t = vellum_cli::game::table(&TEST, "forgetful-fish").unwrap();
-    assert_eq!(t.format(), vellum_engine::Format::SHARED_DECK);
+    assert_eq!(t.format(), vellum_engine::Format::shared_deck());
     assert!(vellum_cli::game::table(&TEST, "no-such-deck").is_err());
     let agents = ["greedy".to_owned(), "random".to_owned()];
     let r = run(
@@ -106,7 +106,7 @@ fn a_game_with_no_deck_plays_the_test_pairing_of_its_seed() {
         let (keys, t) = game_table(&TEST, None, seed).unwrap();
         assert_eq!(keys, test_pairing_keys(seed), "seed {seed}");
         assert!(!seen.contains(&keys), "seed {seed} repeats {keys:?}");
-        assert_eq!(t.format(), vellum_engine::Format::CONSTRUCTED);
+        assert_eq!(t.format(), vellum_engine::Format::constructed());
         for key in &keys {
             for (_, name) in named(key).unwrap().list {
                 assert!(
@@ -140,7 +140,7 @@ fn a_deck_too_large_for_small_is_played_in_large() {
     let lands = vellum_cards::decks::named("legacy-lands").unwrap().list;
     let deck: Vec<(u8, &str)> = lands.iter().copied().chain([(40, "Forest")]).collect();
     let t = GameTable::new(
-        Format::CONSTRUCTED,
+        Format::constructed(),
         TEST.cards,
         [deck.as_slice(), deck.as_slice()],
     )

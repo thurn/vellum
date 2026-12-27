@@ -246,7 +246,7 @@ fn family_table(catalog: &'static Catalog, cards: &[&CardDef], seed: u64) -> Gam
         (catalog.fuzz_deck_from)(seed.wrapping_add(1 << 32), cards),
     ];
     GameTable::new(
-        Format::CONSTRUCTED,
+        Format::constructed(),
         catalog.cards,
         [decks[0].as_slice(), decks[1].as_slice()],
     )

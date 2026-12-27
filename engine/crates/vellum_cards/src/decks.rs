@@ -176,7 +176,7 @@ pub fn fuzz_deck_from(seed: u64, cards: &[&CardDef]) -> Vec<(u8, &'static str)> 
     deck
 }
 
-/// The one library of a shared-deck game (`Format::SHARED_DECK`) that `deal` gives for `seed`:
+/// The one library of a shared-deck game (`Format::shared_deck()`) that `deal` gives for `seed`:
 /// the two decks a per-player game of the same seed deals, from `seed` and from `seed + 2^32`,
 /// one after the other. With 40-card fuzz decks it is 80 cards, the size of the format's own
 /// deck. The fixture deck names `shared-fuzz:<seed>` and `shared-fuzz:<seed + 2^32>` give the

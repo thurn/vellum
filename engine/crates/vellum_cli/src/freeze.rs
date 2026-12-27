@@ -198,7 +198,7 @@ fn play(catalog: &'static Catalog, seed: u64, i: u64) -> Played {
         owned(&catalog.fuzz_deck(seed))
     };
     let start = StartGame {
-        format: vellum_session::Format::CONSTRUCTED,
+        format: vellum_session::Format::constructed(),
         seed,
         decks: vec![first, owned(&catalog.fuzz_deck(seed ^ 1 << 40))],
         humans: vec![Seat::P0],

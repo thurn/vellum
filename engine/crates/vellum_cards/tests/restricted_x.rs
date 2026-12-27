@@ -24,8 +24,9 @@ struct Game {
 
 impl Game {
     fn new(payment: Payment) -> Self {
-        let table = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &[DECK; 3], &[&[], &[], &[]])
-            .unwrap();
+        let table =
+            GameTable::for_seats(Format::constructed(), &CARDS, &[DECK; 3], &[&[], &[], &[]])
+                .unwrap();
         let mut state = State::deal(
             &table,
             3,

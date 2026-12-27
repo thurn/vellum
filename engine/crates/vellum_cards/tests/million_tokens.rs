@@ -22,7 +22,7 @@ fn large_game(
     p0_cards: &[(u8, &'static str)],
     p1_cards: &[(u8, &'static str)],
 ) -> (GameTable, State<Large>) {
-    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [p0_cards, p1_cards]).unwrap();
+    let t = GameTable::new(Format::constructed(), &CARDS, [p0_cards, p1_cards]).unwrap();
     let s = first_main(&t);
     (t, s)
 }
@@ -743,7 +743,7 @@ fn a_graveyard_replacement_leaves_scute_swarm_triggers_batched() {
     let plains: &[(u8, &str)] = &[(20, names::PLAINS)];
     let leader: &[(u8, &str)] = &[(1, names::ADELINE_RESPLENDENT_CATHAR)];
     let t = GameTable::with_commanders(
-        Format::COMMANDER,
+        Format::commander(),
         &CARDS,
         &[lands_and_swarm, plains],
         &[leader, leader],

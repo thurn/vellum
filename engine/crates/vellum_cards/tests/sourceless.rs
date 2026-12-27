@@ -126,7 +126,7 @@ impl Harness {
         let deck: &'static [(u8, &'static str)] = Box::leak(deck.into_boxed_slice());
         let sb: Vec<(u8, &'static str)> = sideboard.iter().map(|&n| (1, n)).collect();
         let table = GameTable::with_sideboards(
-            Format::CONSTRUCTED,
+            Format::constructed(),
             card_table,
             [deck, deck],
             [sb.as_slice(), &[]],

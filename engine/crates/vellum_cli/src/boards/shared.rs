@@ -1,5 +1,5 @@
 //! The verb suite's boards in a game with one shared library and graveyard
-//! (`Format::SHARED_DECK`): each plays what its per-player board in `verbs` plays, with both
+//! (`Format::shared_deck()`): each plays what its per-player board in `verbs` plays, with both
 //! players' libraries made one, so that the client's draws, mills, looks, reveals and cards put
 //! back into a library start or end at the shared piles, from both seats.
 

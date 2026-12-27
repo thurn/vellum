@@ -33,10 +33,10 @@ pub fn table_for(catalog: &Catalog, decks: [&NamedDeck; 2]) -> GameTable {
     let [first, second] = decks;
     let built = if first.shared {
         assert_eq!(first, second, "a shared deck is played by both seats");
-        GameTable::new(Format::SHARED_DECK, catalog.cards, [first.list, &[]])
+        GameTable::new(Format::shared_deck(), catalog.cards, [first.list, &[]])
     } else {
         GameTable::with_sideboards(
-            Format::CONSTRUCTED,
+            Format::constructed(),
             catalog.cards,
             [first.list, second.list],
             [first.sideboard, second.sideboard],
@@ -103,7 +103,7 @@ pub fn commander_table(catalog: &'static Catalog, keys: &[String]) -> Result<Gam
         .iter()
         .map(|(_, leaders)| leaders.as_slice())
         .collect();
-    GameTable::with_commanders(Format::COMMANDER, catalog.cards, &lists, &leaders, &[])
+    GameTable::with_commanders(Format::commander(), catalog.cards, &lists, &leaders, &[])
         .map_err(|e| format!("decks {keys:?}: {e:?}"))
 }
 

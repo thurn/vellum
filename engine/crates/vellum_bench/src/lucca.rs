@@ -207,7 +207,7 @@ pub fn table(p: usize) -> GameTable {
         seated.swap(0, 1);
     }
     GameTable::with_sideboards(
-        Format::CONSTRUCTED,
+        Format::constructed(),
         &CARDS,
         seated.map(|d| d.list),
         seated.map(|d| d.sideboard),
@@ -221,7 +221,7 @@ pub fn table(p: usize) -> GameTable {
 ///
 /// When the Dandân deck does not build.
 pub fn dandan_table() -> GameTable {
-    GameTable::new(Format::SHARED_DECK, &CARDS, [FORGETFUL_FISH, &[]]).expect("the Dandân deck")
+    GameTable::new(Format::shared_deck(), &CARDS, [FORGETFUL_FISH, &[]]).expect("the Dandân deck")
 }
 
 /// Where the corpus is committed: this crate's `corpus/`.

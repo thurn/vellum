@@ -22,7 +22,7 @@ fn game() -> (State, GameTable) {
         (1, names::AGGRESSIVE_MINING),
         (12, names::ISLAND),
     ];
-    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+    let t = GameTable::new(Format::constructed(), &CARDS, [deck, deck]).unwrap();
     let mut s = State::new(&t, 3, Profile::EXACT).unwrap();
     s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
     (s, t)

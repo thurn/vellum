@@ -81,7 +81,7 @@ pub fn table(catalog: &Catalog, b: &Board) -> Result<GameTable, String> {
     let [first, second] =
         decks.map(|d| d.into_iter().map(|(name, n)| (n, name)).collect::<Vec<_>>());
     GameTable::new(
-        Format::CONSTRUCTED,
+        Format::constructed(),
         catalog.cards,
         [first.as_slice(), second.as_slice()],
     )

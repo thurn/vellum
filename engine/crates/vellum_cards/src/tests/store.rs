@@ -40,6 +40,6 @@ fn store_cards_are_apart_from_the_cards_with_files() {
 #[test]
 fn a_decklist_of_store_cards_starts_a_game() {
     let deck = &[(20, crate::names::PLAINS), (20, VANILLA)];
-    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+    let table = GameTable::new(Format::constructed(), &CARDS, [deck, deck]).unwrap();
     State::new(&table, 1, vellum_engine::Profile::SMART).unwrap();
 }

@@ -53,7 +53,7 @@ fn token_stacks_end_where_single_tokens_do() {
 #[test]
 fn a_layout_mismatch_names_the_first_decision_and_differing_state_field() {
     static CARDS: CardTable = CardTable::new(&[]);
-    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [&[], &[]]).unwrap();
+    let table = GameTable::new(Format::constructed(), &CARDS, [&[], &[]]).unwrap();
     let mut small = State::new(&table, 0, Profile::EXACT).unwrap();
     let mut comparison = LayoutComparison::new(&small, &table);
     small.board().set_life(Seat::P0, 12);

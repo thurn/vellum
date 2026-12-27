@@ -108,7 +108,7 @@ fn named_jeskai_control_builds_a_constructed_mirror() {
     assert_eq!(deck.list, decks::LEGACY_JESKAI_CONTROL);
     assert_eq!(deck.sideboard, decks::LEGACY_JESKAI_CONTROL_SIDEBOARD);
     GameTable::with_sideboards(
-        Format::CONSTRUCTED,
+        Format::constructed(),
         &CARDS,
         [deck.list; 2],
         [deck.sideboard; 2],
@@ -123,7 +123,7 @@ fn named_deadguy_ale_builds_a_constructed_mirror() {
     assert_eq!(deck.list, decks::DEADGUY_ALE);
     assert_eq!(deck.sideboard, decks::DEADGUY_ALE_SIDEBOARD);
     GameTable::with_sideboards(
-        Format::CONSTRUCTED,
+        Format::constructed(),
         &CARDS,
         [deck.list; 2],
         [deck.sideboard; 2],
@@ -201,7 +201,7 @@ fn a_game_of_the_three_lands_runs_to_decking() {
         (13, names::ISLAND),
         (13, names::TUNDRA),
     ];
-    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+    let t = GameTable::new(Format::constructed(), &CARDS, [deck, deck]).unwrap();
     let mut s = State::new(&t, 42, Profile::SMART).unwrap();
     let mut x = Scratch::new();
     let choose = |d: &Decision| match d.kind {
@@ -320,7 +320,7 @@ fn a_question_after_a_look_keeps_the_look() {
         (1, names::SPHINX_OF_FALSE_CONCLUSIONS),
         (1, names::ISLAND),
     ];
-    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [p0, p1]).unwrap();
+    let t = GameTable::new(Format::constructed(), &CARDS, [p0, p1]).unwrap();
     let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
     s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
     for player in [Seat::P0, Seat::P1] {

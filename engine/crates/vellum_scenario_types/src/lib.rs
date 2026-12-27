@@ -77,7 +77,7 @@ pub struct Setup {
     pub players: [PlayerSetup; Seat::MAX],
     /// Constructed or Commander. A shared-deck game is a constructed setup with `shared` set.
     pub format: GameFormat,
-    /// The shared library and graveyard of a `Format::SHARED_DECK` game, when set.
+    /// The shared library and graveyard of a `Format::shared_deck()` game, when set.
     pub shared: Option<SharedSetup>,
     /// Whether the game starts as day or night, or neither (CR 732.1).
     pub day_night: TimeOfDay,
@@ -134,7 +134,7 @@ impl GameFormat {
     }
 }
 
-/// The shared zones of a `Format::SHARED_DECK` setup.
+/// The shared zones of a `Format::shared_deck()` setup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SharedSetup {
     /// Top first: the whole shared library, in order. A shared setup that doesn't set it gets
@@ -668,7 +668,7 @@ impl Scenario {
         self
     }
 
-    /// Marks this scenario as a `Format::SHARED_DECK` game, using [`FILLER_LIBRARY`] and an
+    /// Marks this scenario as a `Format::shared_deck()` game, using [`FILLER_LIBRARY`] and an
     /// empty shared graveyard unless set otherwise.
     #[must_use]
     pub const fn shared(mut self) -> Scenario {
@@ -678,7 +678,7 @@ impl Scenario {
         self
     }
 
-    /// The shared library of a `Format::SHARED_DECK` game, top first, in place of
+    /// The shared library of a `Format::shared_deck()` game, top first, in place of
     /// [`FILLER_LIBRARY`].
     #[must_use]
     pub const fn shared_library(mut self, cards: &'static [&'static str]) -> Scenario {
@@ -691,7 +691,7 @@ impl Scenario {
         self
     }
 
-    /// The shared graveyard of a `Format::SHARED_DECK` game, top first.
+    /// The shared graveyard of a `Format::shared_deck()` game, top first.
     #[must_use]
     pub const fn shared_graveyard(mut self, cards: &'static [&'static str]) -> Scenario {
         let mut shared = match self.setup.shared {

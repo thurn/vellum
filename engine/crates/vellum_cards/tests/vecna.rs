@@ -53,7 +53,7 @@ impl Game {
         let cards: &'static CardTable = Box::leak(Box::new(CardTable::new(cards)));
         let deck: &'static [(u8, &'static str)] = Box::leak(names.to_vec().into_boxed_slice());
         let table =
-            GameTable::with_sideboards(Format::CONSTRUCTED, cards, [deck, deck], [&[], &[]])
+            GameTable::with_sideboards(Format::constructed(), cards, [deck, deck], [&[], &[]])
                 .expect("the table builds");
         let state = State::deal(&table, 1, Profile::EXACT).expect("the game deals");
         let mut game = Game {

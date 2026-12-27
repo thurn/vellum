@@ -829,9 +829,12 @@ mod tests {
         d.decider = Seat::P0;
         let options = [Opt::Player(Seat::P0), Opt::Player(Seat::P1)];
         let deck: &[(u8, &str)] = &[(10, CARD.name)];
-        let table =
-            vellum_engine::GameTable::new(vellum_engine::Format::CONSTRUCTED, &CARDS, [deck, deck])
-                .unwrap();
+        let table = vellum_engine::GameTable::new(
+            vellum_engine::Format::constructed(),
+            &CARDS,
+            [deck, deck],
+        )
+        .unwrap();
         let s =
             vellum_engine::State::<Small>::new(&table, 1, vellum_engine::Profile::EXACT).unwrap();
         let click = |player| named(&s, &d, &options, Subject::Player { player });

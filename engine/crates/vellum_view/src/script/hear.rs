@@ -400,7 +400,7 @@ mod tests {
         );
         static CARDS: CardTable = CardTable::new(&[&CARD]);
         let deck: &[(u8, &str)] = &[(10, CARD.name)];
-        let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+        let table = GameTable::new(Format::constructed(), &CARDS, [deck, deck]).unwrap();
         let mut names = Names::default();
         let arrives = |cause| {
             let entry = ability();

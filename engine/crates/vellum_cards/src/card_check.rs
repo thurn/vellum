@@ -263,7 +263,7 @@ fn sourceless_emblems(def: &'static CardDef) -> Vec<String> {
             }
             i += 1;
         }
-        let table = GameTable::with_extra(Format::CONSTRUCTED, &CARDS, [&[], &[]], &held);
+        let table = GameTable::with_extra(Format::constructed(), &CARDS, [&[], &[]], &held);
         match table.err() {
             None => {}
             Some(TableError::Unlisted { card, creates }) => failures.push(format!(

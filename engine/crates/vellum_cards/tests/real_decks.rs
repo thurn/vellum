@@ -28,7 +28,7 @@ impl Game {
     /// A game of `deck` mirrors past the mulligans, with empty hands, in the starting player's
     /// main phase.
     fn with(deck: &Decklist) -> Game {
-        let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+        let t = GameTable::new(Format::constructed(), &CARDS, [deck, deck]).unwrap();
         let s = State::new(&t, 5, Profile::EXACT).unwrap();
         let mut g = Game {
             t,

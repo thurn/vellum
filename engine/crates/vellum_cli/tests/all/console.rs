@@ -43,7 +43,7 @@ fn deciding(view: &PlayerView) -> Option<&DecisionView> {
 /// decisions have been recorded, returning the replay and one battlefield object's slot number.
 fn record_sample_game() -> (ReplayFile, u16) {
     let start = StartGame {
-        format: vellum_session::Format::CONSTRUCTED,
+        format: vellum_session::Format::constructed(),
         seed: 7,
         decks: [0, 1]
             .map(|_| owned(named("legacy-jeskai-control").unwrap().list))

@@ -524,7 +524,7 @@ pub fn start_decks(
 ) -> Result<(vellum_session::Format, SeatDecks), String> {
     if names[0] == "forgetful-fish" && names[1] == "forgetful-fish" {
         return Ok((
-            vellum_session::Format::SHARED_DECK,
+            vellum_session::Format::shared_deck(),
             [owned_deck(FORGETFUL_FISH), Vec::new()],
         ));
     }
@@ -544,7 +544,7 @@ pub fn start_decks(
         };
         combined.extend(catalog.fuzz_deck(second));
         return Ok((
-            vellum_session::Format::SHARED_DECK,
+            vellum_session::Format::shared_deck(),
             [owned_deck(&combined), Vec::new()],
         ));
     }
@@ -557,7 +557,7 @@ pub fn start_decks(
         ));
     }
     Ok((
-        vellum_session::Format::CONSTRUCTED,
+        vellum_session::Format::constructed(),
         [deck(catalog, &names[0])?, deck(catalog, &names[1])?],
     ))
 }

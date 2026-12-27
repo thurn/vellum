@@ -1,4 +1,4 @@
-//! Cards in a game of the shared-deck format ([`Format::SHARED_DECK`]), whose players share one
+//! Cards in a game of the shared-deck format ([`Format::shared_deck()`]), whose players share one
 //! library and one graveyard. The format's rule: "Anything referring to 'your' graveyard or
 //! library is referencing the shared zone". So a card in the shared graveyard is in each
 //! player's graveyard: either player may cast it from there or have its ability trigger for
@@ -35,7 +35,7 @@ impl Game {
 
     /// [`Game::new`], in `step` of that turn.
     fn new_at(deck: &[(u8, &'static str)], active: Seat, step: TurnStep) -> Self {
-        let t = GameTable::new(Format::SHARED_DECK, &CARDS, [deck, &[]]).unwrap();
+        let t = GameTable::new(Format::shared_deck(), &CARDS, [deck, &[]]).unwrap();
         let mut s = State::new(&t, 0, Profile::EXACT).unwrap();
         assert!(s.shares_zones());
         s.board().begin_at(3, active, step);
@@ -335,7 +335,7 @@ struct Position {
 
 impl Position {
     fn new(active: Seat) -> Position {
-        let t = GameTable::new(Format::SHARED_DECK, &CARDS, [DECK, &[]]).unwrap();
+        let t = GameTable::new(Format::shared_deck(), &CARDS, [DECK, &[]]).unwrap();
         let mut s = State::deal(&t, 7, Profile::EXACT).unwrap();
         assert!(s.shares_zones());
         let turn = if active == Seat::P0 { 1 } else { 2 };
@@ -557,7 +557,7 @@ fn a_sacrificed_dandan_has_no_owner_in_the_shared_graveyard() {
 #[test]
 fn a_seeded_forgetful_fish_game_between_random_agents_reaches_an_outcome() {
     let t = GameTable::new(
-        Format::SHARED_DECK,
+        Format::shared_deck(),
         &CARDS,
         [vellum_cards::decks::FORGETFUL_FISH, &[]],
     )
@@ -679,7 +679,7 @@ fn shared_controller_game(
         (1, EACH_EXILES.name),
         (12, FILLER.name),
     ];
-    let t = GameTable::new(Format::SHARED_DECK, &CATALOG, [&deck, &[]]).unwrap();
+    let t = GameTable::new(Format::shared_deck(), &CATALOG, [&deck, &[]]).unwrap();
     let mut s = State::new(&t, 0, Profile::EXACT).unwrap();
     s.board().begin_at(3, active, TurnStep::PrecombatMain);
     let g = Game {

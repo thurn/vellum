@@ -36,11 +36,11 @@ fn deck_names_map_to_constructed_and_shared_decks() {
         &["legacy-jeskai-control".into(), "dimir-hogaak".into()],
     )
     .unwrap();
-    assert_eq!(format, vellum_session::Format::CONSTRUCTED);
+    assert_eq!(format, vellum_session::Format::constructed());
     assert!(!decks[0].is_empty() && !decks[1].is_empty());
 
     let (format, decks) = start_decks(&TEST, &["fuzz:7".into(), "fuzz:8".into()]).unwrap();
-    assert_eq!(format, vellum_session::Format::CONSTRUCTED);
+    assert_eq!(format, vellum_session::Format::constructed());
     assert_eq!(
         decks[0].iter().map(|(n, _)| usize::from(*n)).sum::<usize>(),
         40
@@ -52,7 +52,7 @@ fn deck_names_map_to_constructed_and_shared_decks() {
 
     let (format, decks) =
         start_decks(&TEST, &["forgetful-fish".into(), "forgetful-fish".into()]).unwrap();
-    assert_eq!(format, vellum_session::Format::SHARED_DECK);
+    assert_eq!(format, vellum_session::Format::shared_deck());
     assert_eq!(
         decks[0].iter().map(|(n, _)| usize::from(*n)).sum::<usize>(),
         80
@@ -61,7 +61,7 @@ fn deck_names_map_to_constructed_and_shared_decks() {
 
     let (format, decks) =
         start_decks(&TEST, &["shared-fuzz:7".into(), "shared-fuzz:7".into()]).unwrap();
-    assert_eq!(format, vellum_session::Format::SHARED_DECK);
+    assert_eq!(format, vellum_session::Format::shared_deck());
     assert_eq!(
         decks[0].iter().map(|(n, _)| usize::from(*n)).sum::<usize>(),
         80
