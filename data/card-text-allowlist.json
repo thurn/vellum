@@ -11086,5 +11086,17 @@
     ],
     "extra": [],
     "order": "activate -> "
+  },
+  "Monomania": {
+    "reason": "wording",
+    "note": "The renderer says \"discards the rest\" as the owner discarding every card in that hand other than the one chosen from among them.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "other",
+      "owner"
+    ]
   }
 }
