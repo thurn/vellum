@@ -377,14 +377,24 @@ impl Ctx {
                     }
                 )
             );
+        // "By creatures your opponents control", with no "all" before them.
+        let opponents = matches!(
+            to,
+            Recipients::Permanents(Objects::All {
+                filter: Filter::All(parts),
+                ..
+            }) if parts.contains(&Filter::Whose(&Players::EachOpponent))
+        );
         // "Prevent all combat damage that would be dealt this turn by target attacking
         // creature" and "by creatures target opponent controls": how long comes before what deals it.
         if side == PreventSide::By
             && source.is_none()
             && prevention == Prevention::All
             && (subject.starts_with("target ") && subject.contains(" with ")
-                || matches!(to, Recipients::Permanents(Objects::InZoneOf { .. })))
+                || matches!(to, Recipients::Permanents(Objects::InZoneOf { .. }))
+                || opponents)
         {
+            let subject = subject.strip_prefix("all ").unwrap_or(&subject);
             return format!("prevent all {damage} that would be dealt this turn by {subject}");
         }
         // "Prevent all damage that would be dealt to you this turn by a source of your choice",

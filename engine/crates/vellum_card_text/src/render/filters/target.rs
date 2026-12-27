@@ -129,7 +129,9 @@ impl Ctx {
             (self.targets.get(usize::from(of)))
                 .is_some_and(|first| first.kind == TargetKind::Player)
         });
+        let second = spec.distinct && (self.wording).is_some_and(|w| w.calls_it_second());
         let other = match spec.other || (spec.distinct && !follows_player) || of_the_dead {
+            true if spec.count == 1 && !spec.optional && second => "a second ",
             true if spec.count == 1 && !spec.optional => "another ",
             true => "other ",
             false => "",

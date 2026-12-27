@@ -101,6 +101,7 @@ pub struct Wording {
     short_name: bool,
     if_you_pay: bool,
     if_destroyed: bool,
+    second_target: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -126,6 +127,7 @@ impl Wording {
             short_name: false,
             if_you_pay: false,
             if_destroyed: false,
+            second_target: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -172,6 +174,21 @@ impl Wording {
     /// Whether the text asks "if ... is destroyed this way" ([`Wording::says_if_destroyed`]).
     pub const fn asks_if_destroyed(&self) -> bool {
         self.if_destroyed
+    }
+
+    /// The text calls a target that must differ from an earlier one "a second target", where it
+    /// usually says "another target", as Daghatar the Adamant does.
+    #[must_use]
+    pub const fn says_second_target(self) -> Wording {
+        Wording {
+            second_target: true,
+            ..self
+        }
+    }
+
+    /// Whether the text says "a second target" ([`Wording::says_second_target`]).
+    pub const fn calls_it_second(&self) -> bool {
+        self.second_target
     }
 
     /// The text names "you" where the controller carries out an instruction, as "you draw a

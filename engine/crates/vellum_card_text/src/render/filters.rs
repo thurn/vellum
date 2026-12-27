@@ -3,6 +3,7 @@
 //! and what a [`TargetSpec`] says: "up to one other target nonland permanent".
 
 use super::Ctx;
+use super::protection::ONE_OR_MORE_COLORS;
 pub(super) use super::words::zone_name;
 use super::words::{colors, keywords, list, plural, supertypes, types, with_article};
 use super::zone_moves::DISCARDED;
@@ -304,7 +305,10 @@ impl Ctx {
                 .adjectives
                 .push(list(&colors(set.read(&self.words)), "or")),
             Filter::Colorless => noun.adjectives.push("colorless".to_owned()),
-            Filter::Colored => noun.adjectives.push("colored".to_owned()),
+            Filter::Colored => noun.numbered_suffix(
+                format!("that's {ONE_OR_MORE_COLORS}"),
+                format!("that are {ONE_OR_MORE_COLORS}"),
+            ),
             Filter::SharesColorWithThis => noun.numbered_suffix(
                 "that shares a color with it".to_owned(),
                 "that each share a color with it".to_owned(),

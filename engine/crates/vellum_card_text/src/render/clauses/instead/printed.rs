@@ -5,7 +5,7 @@
 use crate::ability::Ability;
 use crate::cost::CastingKind;
 use crate::definition::WordPlace;
-use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
+use crate::effect::{Amount, Condition, Effect, Objects, Prevention, Recipients};
 use crate::render::Ctx;
 use crate::render::words::number;
 
@@ -124,6 +124,19 @@ impl Ctx {
             alternative
                 .first_mut()?
                 .insert_str(0, &format!("if {condition}, "));
+        }
+        // "Instead prevent all combat damage that ... by creatures your opponents control."
+        if let Effect::PreventDamage {
+            prevention: Prevention::All,
+            ..
+        } = then
+            && !condition_last
+        {
+            let first = alternative.first_mut()?;
+            *first =
+                first
+                    .trim_end_matches(" instead")
+                    .replacen(", prevent ", ", instead prevent ", 1);
         }
         clauses.extend(alternative);
         Some(clauses)

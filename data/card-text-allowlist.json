@@ -5661,18 +5661,6 @@
     "extra": [],
     "order": "deal, exile, shuffle -> deal, exile, exile, shuffle"
   },
-  "Vanishing Verse": {
-    "reason": "wording",
-    "note": "A monocolored permanent is one that is colored and not multicolored.",
-    "missing": [
-      "monocolored"
-    ],
-    "extra": [
-      "colored",
-      "multicolored",
-      "not"
-    ]
-  },
   "Corpse Appraiser": {
     "reason": "wording",
     "note": "Exiling up to one card puts at most one into exile, so \"a card was exiled this way\" asks whether one was.",
@@ -6238,18 +6226,6 @@
     "missing": [],
     "extra": [
       "1"
-    ]
-  },
-  "Ugin, the Spirit Dragon": {
-    "reason": "wording",
-    "note": "\"Colored\" permanents are exactly those that are one or more colors, and the last ability's three steps are only joined differently.",
-    "missing": [
-      "1",
-      "color",
-      "least"
-    ],
-    "extra": [
-      "colored"
     ]
   },
   "Chandra, Flame's Catalyst": {
@@ -8222,16 +8198,12 @@
   },
   "Emergent Ultimatum": {
     "reason": "wording",
-    "note": "A monocolored card is a colored card that isn't multicolored, and after one of up to three cards is shuffled away the other cards are the up to two still exiled spells.",
+    "note": "After one of up to three cards is shuffled away, the other cards are the up to two still exiled spells.",
     "missing": [
-      "monocolored",
       "other"
     ],
     "extra": [
       "2",
-      "colored",
-      "multicolored",
-      "not",
       "spell"
     ]
   },
