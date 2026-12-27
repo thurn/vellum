@@ -6,7 +6,7 @@ use super::super::filters::Kind;
 use super::super::words::number;
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Governed, Group, RuleChange, When};
-use crate::effect::{Effect, Objects, Players};
+use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -302,6 +302,18 @@ impl Ctx {
                 format!("{blockers} can block an additional {more} creatures each combat")
             }
         }
+    }
+
+    /// "This creature can block an additional creature each combat for each Equipment attached to
+    /// this creature."
+    pub(super) fn blocks_counted(&mut self, blockers: Objects, more: Amount) -> String {
+        if let Amount::Count(counted) = more {
+            let one = self.blocks_more(blockers, Some(1));
+            return format!("{one} for each {}", self.one_of_counted(*counted));
+        }
+        let some = self.blocks_more(blockers, Some(1));
+        let some = some.replace("an additional creature", "an additional X creatures");
+        format!("{some}, where X is {}", self.amount(more))
     }
 
     /// "This creature can't block this combat."

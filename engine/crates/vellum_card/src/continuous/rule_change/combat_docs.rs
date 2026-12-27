@@ -30,6 +30,16 @@
 //! of the blocker for the controller of the permanent with the ability, and each such permanent
 //! adds its own number.
 //!
+//! # `BlockAdditionalAmount`
+//!
+//! [`BlockAdditional`](super::Governed::BlockAdditional) with a number that is counted, as "This
+//! creature can block an additional creature each combat for each Equipment attached to this
+//! creature." says. Only a static ability says it. Whenever the limit of [CR 509.1a] is asked for,
+//! the amount is read anew for the permanent with the ability and its controller, so Equipment that
+//! leaves before blockers are declared doesn't count. It is about the creature with the ability,
+//! the one that permanent is attached to, or a [`Group`]. A resolving effect would have to keep the
+//! number it began with, which nothing stores.
+//!
 //! # `Attack`
 //!
 //! Attacking with these creatures, as "This creature can't attack." says ([CR 508.1c]):
@@ -41,6 +51,12 @@
 //! could attack, through the words of the text of the permanent with the ability: when a
 //! text change makes Dandân's "Island" read as "Swamp", it asks for a Swamp. The players
 //! are those who would declare the attack: "you", the creatures' controller.
+//!
+//! # `AttackItsOwner`
+//!
+//! Attacking their owner with these creatures, as Alexios, Deimos of Kosmos's "can't attack its
+//! owner" says (see CR 508.1c). Their owner's planeswalkers, and battles that player protects,
+//! can still be attacked. Made with [`When::Never`] for "you", of [`Objects::This`].
 //!
 //! # `AttackYouOrYourPlaneswalkers`
 //!

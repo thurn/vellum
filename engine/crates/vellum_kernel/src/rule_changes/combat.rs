@@ -273,6 +273,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::UntapInUntapStep(_)
         | Governed::BlockAnyNumber(_)
         | Governed::BlockAdditional(..)
+        | Governed::BlockAdditionalAmount(..)
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
@@ -387,18 +388,25 @@ fn for_controller(rule: &RuleChange, kind: RuleKind) -> Result<RuleKind, Uncheck
 /// The kind of "can block an additional creature each combat", said of the creature with the
 /// ability, of the one it is attached to, of one an effect targets, or of the creatures a filter
 /// accepts. The filter is read of each blocker, for the controller of the permanent that says it.
+/// One with a counted number is never of a target: a resolved effect would have to keep the number.
 pub(super) fn of_more_blocks(what: Governed) -> Result<RuleKind, Unchecked> {
-    let Governed::BlockAdditional(blockers, 1..) = what else {
+    let (blockers, counted) = if let Governed::BlockAdditional(blockers, 1..) = what {
+        (blockers, false)
+    } else if let Governed::BlockAdditionalAmount(blockers, amount) = what
+        && !amount.needs_a_resolution()
+    {
+        // Read anew at each declaration, for the permanent that says it.
+        (blockers, true)
+    } else {
         return Err(Unchecked::Rule);
     };
     if let Some(group) = what.group() {
         if !of_a_permanent(group.filter) {
             return Err(Unchecked::Filter);
         }
-    } else if !matches!(
-        blockers,
-        Objects::This | Objects::AttachedTo | Objects::Target(_)
-    ) {
+    } else if !(matches!(blockers, Objects::This | Objects::AttachedTo)
+        || matches!(blockers, Objects::Target(_)) && !counted)
+    {
         return Err(Unchecked::Rule);
     }
     Ok(RuleKind::BlockAdditional)

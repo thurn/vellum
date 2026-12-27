@@ -103,6 +103,8 @@ pub enum Governed {
     BlockAnyNumber(Objects),
     /// Each may block this many attackers more. [Rules](combat_docs#blockadditional).
     BlockAdditional(Objects, u8),
+    /// The same, by an amount read at declaration. [Rules](combat_docs#blockadditionalamount).
+    BlockAdditionalAmount(Objects, &'static Amount),
     /// Attacking with these creatures, as "This creature can't attack." says.
     /// [Rules](combat_docs#attack).
     Attack(Objects),
@@ -110,9 +112,7 @@ pub enum Governed {
     /// Charmed Apple's "Each creature that's enchanted by an Aura you control can't attack you
     /// or planeswalkers you control." says. [Rules](combat_docs#attackyouoryourplaneswalkers).
     AttackYouOrYourPlaneswalkers(Objects),
-    /// Attacking their owner with these creatures, as Alexios, Deimos of Kosmos's "can't attack its
-    /// owner" says (see CR 508.1c). Their owner's planeswalkers, and battles that player protects,
-    /// can still be attacked. Made with [`When::Never`] for "you", of [`Objects::This`].
+    /// Attacking their owner with these creatures. [Rules](combat_docs#attackitsowner).
     AttackItsOwner(Objects),
     /// Activating the activated abilities of the sources these name, as "Activated
     /// abilities of sources with the chosen name can't be activated unless they're mana

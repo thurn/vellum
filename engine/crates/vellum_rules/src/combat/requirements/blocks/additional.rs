@@ -1,7 +1,8 @@
 //! Blockers that can block a few attackers, but not every attacker they could, in the search for
 //! the most blocking requirements a legal declaration of blockers can obey. "This creature can
 //! block an additional creature each combat." makes one
-//! ([`Governed::BlockAdditional`](vellum_card::Governed::BlockAdditional)).
+//! ([`Governed::BlockAdditional`](vellum_card::Governed::BlockAdditional)), and so does one with a
+//! counted number ([`Governed::BlockAdditionalAmount`](vellum_card::Governed::BlockAdditionalAmount)).
 //!
 //! What each of them blocks is chosen before the other blockers of [`BlockSearch`] are placed,
 //! as a set of attackers no larger than its limit.

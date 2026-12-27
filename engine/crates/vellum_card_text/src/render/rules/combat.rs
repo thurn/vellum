@@ -135,6 +135,7 @@ impl Ctx {
             | Governed::UntapInUntapStep(_)
             | Governed::BlockAnyNumber(_)
             | Governed::BlockAdditional(..)
+            | Governed::BlockAdditionalAmount(..)
             | Governed::Attack(_)
             | Governed::AttackOrBlock(_)
             | Governed::AttackYouOrYourPlaneswalkers(_)

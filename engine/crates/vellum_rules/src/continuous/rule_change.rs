@@ -279,6 +279,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)
         | Governed::BlockAdditional(..)
+        | Governed::BlockAdditionalAmount(..)
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)

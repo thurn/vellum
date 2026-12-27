@@ -3,7 +3,7 @@
 use super::blocked_by::blocked_by_words;
 use super::player_words::player_words;
 use super::spell_cost::cost_words;
-use super::{Assigns, EquipRule, Governed, HandSize, RuleChange, SpellCost, When};
+use super::{EquipRule, Governed, HandSize, RuleChange, SpellCost, When};
 use crate::characteristics::{Keywords, Types};
 use crate::filter::Filter;
 
@@ -17,17 +17,6 @@ pub(super) fn alternative_cost_words(spells: &str, nth: Option<u8>, own_turn: bo
         words.push_str(", on their own turn");
     }
     words
-}
-
-/// [`RuleChange::words`] of a rule about how creatures assign their combat damage.
-const fn assigns_words(by: Assigns) -> &'static str {
-    match by {
-        Assigns::Toughness => "with creatures that assign combat damage equal to their toughness",
-        Assigns::Nothing => "with creatures that assign no combat damage",
-        Assigns::AsThoughUnblocked => {
-            "with creatures that may assign combat damage as though unblocked"
-        }
-    }
 }
 
 /// [`RuleChange::words`] of a combat requirement, restriction or cost to attack.
@@ -55,7 +44,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::AttackDespiteDefender(_) => {
             "with creatures that can attack as though they didn't have defender".to_owned()
         }
-        Governed::AssignsCombatDamage { by, .. } => assigns_words(by).to_owned(),
+        Governed::AssignsCombatDamage { by, .. } => by.words().to_owned(),
         Governed::MustAttack(_) => "with creatures that attack each combat if able".to_owned(),
         Governed::BlocksAnyIfAble(_) => "with creatures that block if able".to_owned(),
         Governed::AttacksOthersIfAble(_) => {
@@ -111,6 +100,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::UntapInUntapStep(_)
         | Governed::BlockAnyNumber(_)
         | Governed::BlockAdditional(..)
+        | Governed::BlockAdditionalAmount(..)
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
@@ -439,9 +429,12 @@ impl RuleChange {
                 "with creatures that station permanents using their toughness".to_owned()
             }
             (Governed::CrewsWith { by, .. }, _) => by.words(),
-            (Governed::BlockAnyNumber(_) | Governed::BlockAdditional(..), _) => {
-                "with creatures that can block more than one creature".to_owned()
-            }
+            (
+                Governed::BlockAnyNumber(_)
+                | Governed::BlockAdditional(..)
+                | Governed::BlockAdditionalAmount(..),
+                _,
+            ) => "with creatures that can block more than one creature".to_owned(),
             (Governed::Block(_), When::Never) => "with creatures that can't block".to_owned(),
             (Governed::Block(_), When::OnlyAsSorcery | When::AsInstant) => {
                 "with creatures that block at a changed time".to_owned()

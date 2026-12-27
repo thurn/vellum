@@ -403,9 +403,10 @@ impl RuleKind {
             (Governed::BlockAnyNumber(Objects::This | Objects::Target(_)), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
             }
-            (what @ Governed::BlockAdditional(..), When::AsUsual) => {
-                of_more_blocks(what).and_then(for_controller)
-            }
+            (
+                what @ (Governed::BlockAdditional(..) | Governed::BlockAdditionalAmount(..)),
+                When::AsUsual,
+            ) => of_more_blocks(what).and_then(for_controller),
             // Its controller declares the attack (see CR 508.1a), so the change is asked of the
             // creature, and is for "you" or for nobody.
             (
@@ -746,6 +747,7 @@ impl RuleKind {
                 | Governed::UntapInUntapStep(_)
                 | Governed::BlockAnyNumber(_)
                 | Governed::BlockAdditional(..)
+                | Governed::BlockAdditionalAmount(..)
                 | Governed::Attack(_)
                 | Governed::AttackOrBlock(_)
                 | Governed::AttackYouOrYourPlaneswalkers(_)

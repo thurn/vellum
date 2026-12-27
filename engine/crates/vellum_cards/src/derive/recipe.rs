@@ -671,6 +671,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             Governed::Block(_)
             | Governed::BlockAnyNumber(_)
             | Governed::BlockAdditional(..)
+            | Governed::BlockAdditionalAmount(..)
             | Governed::BlocksOnly { .. } => {
                 recipes.push(Recipe::Attack(P1));
             }

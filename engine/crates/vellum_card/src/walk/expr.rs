@@ -1,9 +1,29 @@
 //! Walking expression nodes: [`Filter`], [`Objects`], [`Players`], [`Amount`] and [`Condition`].
 
+use crate::continuous::SpellCost;
 use crate::effect::{Amount, Condition, Objects, Players, Tally};
 use crate::filter::Filter;
 
 use super::{Node, Visit};
+
+impl SpellCost {
+    /// Calls `visit` with every part of this change to what a spell costs.
+    pub(super) fn walk(&self, visit: Visit) {
+        if let SpellCost::LessBy(amount)
+        | SpellCost::NextLessBy(amount)
+        | SpellCost::MoreBy(amount)
+        | SpellCost::LessManaForEach((_, amount)) = *self
+        {
+            amount.walk(visit);
+        }
+        if let SpellCost::LessPerSharedCardType(objects) = *self {
+            objects.walk(visit);
+        }
+        if let Some(condition) = self.target_controller_condition() {
+            condition.walk(visit);
+        }
+    }
+}
 
 impl Filter {
     /// Calls `visit` with this filter and then with every part inside it.
