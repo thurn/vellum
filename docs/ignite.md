@@ -6001,8 +6001,8 @@ oracle scenario sources and data are product paths.
 A release train replaces the continuous and candidate promotion of `staging` to
 `master` with scheduled releases. It is off unless `[train] enabled = true`. The
 live `ignite.toml` enables it, with `repository.train = "refs/ignite/train"`, a
-four-hour interval, a 30-minute repair window, a 150-minute promotion target
-and `freeze_after_hours = 24`. The `[candidate]` table stays, because the train
+four-hour interval, a 30-minute repair window, a 150-minute promotion target and
+`freeze_after_hours = 24`. The `[candidate]` table stays, because the train
 reuses its obligations and canonical hosts. Where a later section describes
 candidate rounds, continuous verification or the six-hour freeze, a train
 replaces it only while the policy is enabled.
@@ -6079,8 +6079,8 @@ Release train 7 began generation 2 on an unchanged head at 2:56 PM on December
 
 ### The deadline
 
-This repository sets `[train] deadline_minutes` to 150. This sets a
-target measured from the cut and enables the reductions below. Earlier trains
+This repository sets `[train] deadline_minutes` to 150. This sets a target
+measured from the cut and enables the reductions below. Earlier trains
 illustrate the cost of waiting for every check. Release train 4 took more than
 eight hours, and train 5 was cut at 11:54 PM Pacific on December 16 and was
 still verifying its fifth generation at 8:51 AM on December 17. The only other
