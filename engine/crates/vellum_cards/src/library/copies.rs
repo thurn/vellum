@@ -422,8 +422,6 @@ pub const COPY_ABILITY_TIMES: &[Scenario] = &[
 const CAMERA: &[Permanent] =
     &[Permanent::new(names::PETER_PARKERS_CAMERA).counters(CounterKind::Film, 3)];
 
-/// This module's scenarios by the card that has the effect, which the oracles play as
-/// that card's ([`crate::library::by_card`]).
 /// A copy of "that creature" is made though it has left the battlefield before the ability
 /// resolves ([CR 608.2h]): "the effect uses the object's last known information."
 ///
@@ -456,8 +454,195 @@ pub const COPIES_WHAT_LEFT: &[Scenario] =
             ]),
     ];
 
+const MIRRORWING: &str = names::MIRRORWING_DRAGON;
+const BEARS: &str = props::GREEN_CREATURE.card;
+const WOLF: &str = props::GREEN_WHITE_CREATURE.card;
+const GROWTH: &str = names::BATTLEGROWTH;
+
+/// "That player copies that spell for each other creature they control that the spell could
+/// target" ([CR 707.10d]): the caster's creatures, whoever controls the Dragon.
+///
+/// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d
+pub const COPIES_FOR_THE_CASTER: &[Scenario] = &[
+    Scenario::new("Mirrorwing copies the opponent's spell for each of the opponent's creatures")
+        .interaction(&[GROWTH])
+        .battlefield(P0, &[MIRRORWING, BEARS])
+        .battlefield(P1, &[BEARS, WOLF, names::FOREST])
+        .hand(P1, &[GROWTH])
+        .actions(&[
+            THEM.casts(GROWTH),
+            THEM.targets(MIRRORWING),
+            stack(2),
+            Resolve,
+            // The caster orders the copies: the one put on the stack first resolves last.
+            THEM.picks(BEARS),
+            stack(3),
+            Resolve,
+            THEM.counters(WOLF, CounterKind::PlusOne, 1),
+            THEM.counters(BEARS, CounterKind::PlusOne, 0),
+            Resolve,
+            THEM.counters(BEARS, CounterKind::PlusOne, 1),
+            Resolve,
+            ME.counters(MIRRORWING, CounterKind::PlusOne, 1),
+            ME.counters(BEARS, CounterKind::PlusOne, 0),
+        ]),
+    Scenario::new("Mirrorwing's caster gets the copies of a spell another player has taken")
+        .interaction(&[GROWTH, names::INVERT_POLARITY])
+        // A seed whose first coin flip is won.
+        .seed(0)
+        .battlefield(P0, &[MIRRORWING, names::ISLAND, names::ISLAND, names::MOUNTAIN])
+        .hand(P0, &[names::INVERT_POLARITY])
+        // A second spell keeps its caster asked for priority before each object resolves.
+        .battlefield(P1, &[BEARS, names::FOREST, names::FOREST])
+        .hand(P1, &[GROWTH, GROWTH])
+        .actions(&[
+            THEM.casts(GROWTH),
+            THEM.targets(MIRRORWING),
+            THEM.passes(),
+            ME.casts(names::INVERT_POLARITY),
+            stack(3),
+            Resolve,
+            ME.targets(MIRRORWING),
+            stack(2),
+            Resolve,
+            stack(2),
+            Resolve,
+            THEM.counters(BEARS, CounterKind::PlusOne, 1),
+            Resolve,
+            ME.counters(MIRRORWING, CounterKind::PlusOne, 1),
+        ]),
+    Scenario::new("Mirrorwing gives no copy to a creature with protection from the spell")
+        .interaction(&[names::LIGHTNING_BOLT, names::SILVER_KNIGHT])
+        .battlefield(P0, &[MIRRORWING, BEARS])
+        .battlefield(
+            P1,
+            &[names::SILVER_KNIGHT, BEARS, names::MOUNTAIN, names::MOUNTAIN],
+        )
+        .hand(P1, &[names::LIGHTNING_BOLT, names::LIGHTNING_BOLT])
+        .actions(&[
+            THEM.casts(names::LIGHTNING_BOLT),
+            THEM.targets(MIRRORWING),
+            stack(2),
+            Resolve,
+            stack(2),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.controls(names::SILVER_KNIGHT, 1),
+            Resolve,
+            ME.controls(MIRRORWING, 1),
+            ME.controls(BEARS, 1),
+        ]),
+    Scenario::new("Mirrorwing makes no copy when its caster has no other legal creature")
+        .interaction(&[names::LIGHTNING_BOLT, names::SILVER_KNIGHT])
+        .battlefield(P0, &[MIRRORWING, BEARS])
+        .battlefield(
+            P1,
+            &[names::SILVER_KNIGHT, names::MOUNTAIN, names::MOUNTAIN],
+        )
+        .hand(P1, &[names::LIGHTNING_BOLT, names::LIGHTNING_BOLT])
+        .actions(&[
+            THEM.casts(names::LIGHTNING_BOLT),
+            THEM.targets(MIRRORWING),
+            stack(2),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.controls(MIRRORWING, 1),
+            ME.controls(BEARS, 1),
+        ]),
+    Scenario::new("Mirrorwing's copy of Seeds of Strength aims all three targets at one creature")
+        .interaction(&[names::SEEDS_OF_STRENGTH])
+        .battlefield(P0, &[MIRRORWING, BEARS, names::FOREST, names::PLAINS])
+        .hand(P0, &[names::SEEDS_OF_STRENGTH])
+        .actions(&[
+            ME.casts(names::SEEDS_OF_STRENGTH),
+            ME.targets(MIRRORWING),
+            ME.targets(MIRRORWING),
+            ME.targets(MIRRORWING),
+            Resolve,
+            stack(2),
+            Resolve,
+            ME.pt(BEARS, 5, 5),
+            Resolve,
+            ME.pt(MIRRORWING, 7, 8),
+        ]),
+    Scenario::new("Mirrorwing copies a spell that was countered before its ability resolves")
+        .interaction(&[GROWTH])
+        .battlefield(
+            P0,
+            &[MIRRORWING, BEARS, names::FOREST, names::ISLAND, names::ISLAND],
+        )
+        .hand(P0, &[GROWTH, names::COUNTERSPELL])
+        .actions(&[
+            ME.casts(GROWTH),
+            ME.targets(MIRRORWING),
+            ME.casts(names::COUNTERSPELL),
+            ME.counters(BEARS, CounterKind::PlusOne, 1),
+            ME.counters(MIRRORWING, CounterKind::PlusOne, 0),
+        ]),
+];
+
+/// "Exile all other spells and counter all abilities": Abrupt Decay can't be countered and is
+/// exiled, Twincast's copy of it goes too, Young Pyromancer's trigger and Prodigal Sorcerer's
+/// ability are countered, and Stonebinder's Familiar triggers on the exile afterwards.
+pub const CLEARS_THE_STACK: &[Scenario] = &[Scenario::new(
+    "Summary Dismissal exiles an uncounterable spell and its copy and counters both abilities",
+)
+.interaction(&[
+    names::ABRUPT_DECAY,
+    names::TWINCAST,
+    names::YOUNG_PYROMANCER,
+    names::PRODIGAL_SORCERER,
+    names::STONEBINDERS_FAMILIAR,
+])
+.battlefield(
+    P0,
+    &[
+        names::YOUNG_PYROMANCER,
+        names::PRODIGAL_SORCERER,
+        names::STONEBINDERS_FAMILIAR,
+        names::SWAMP,
+        names::FOREST,
+        names::ISLAND,
+        names::ISLAND,
+    ],
+)
+.hand(P0, &[names::ABRUPT_DECAY, names::TWINCAST])
+.battlefield(
+    P1,
+    &[
+        BEARS,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+    ],
+)
+.hand(P1, &[names::SUMMARY_DISMISSAL])
+.actions(&[
+    ME.casts(names::ABRUPT_DECAY),
+    ME.targets(BEARS),
+    Resolve,
+    ME.casts(names::TWINCAST),
+    Resolve,
+    Resolve,
+    ME.targets(BEARS),
+    ME.activates(names::PRODIGAL_SORCERER, 0),
+    ME.targets_player(THEM),
+    THEM.casts(names::SUMMARY_DISMISSAL),
+    Resolve,
+        ME.counters(names::STONEBINDERS_FAMILIAR, CounterKind::PlusOne, 1),
+    ME.has(Zone::Exile, names::ABRUPT_DECAY, 1),
+    THEM.controls(BEARS, 1),
+    THEM.life(20),
+])];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::NECRODUALITY, COPIES_WHAT_LEFT),
+    (MIRRORWING, COPIES_FOR_THE_CASTER),
+    (names::SUMMARY_DISMISSAL, CLEARS_THE_STACK),
     (names::SYNDIC_OF_TITHES, EXTORT),
     (names::POWDER_GANGER, SQUAD),
     (names::GHASTLY_DISCOVERY, CONSPIRE),

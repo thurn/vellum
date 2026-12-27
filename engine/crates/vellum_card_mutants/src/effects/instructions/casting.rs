@@ -78,6 +78,15 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
             found.push((name, copy(other)));
         }
     }
+    if let StackEffect::CopyForEachLegal { of, among } = instruction {
+        let copy = |among| {
+            let among = leak(among);
+            Effect::OnStack(StackEffect::CopyForEachLegal { of, among })
+        };
+        for (name, other) in objects_in(*among, &copy) {
+            found.push((name, copy(other)));
+        }
+    }
     if found.is_empty() {
         add(
             Kind::SequenceStep,

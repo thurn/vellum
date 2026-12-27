@@ -1,6 +1,7 @@
 //! Copies whose targets the effect names, where [`vellum_card::StackEffect::CopyTargeting`]
 //! says "Copy that spell. The copy targets [this]", or "copy that spell for each other creature
-//! you control that the spell could target".
+//! you control that the spell could target", and [`vellum_card::StackEffect::CopyForEachLegal`]
+//! says the latter of the spell's caster.
 //!
 //! Implements: none. Applies the parent module's rules to copies with their targets given.
 
@@ -11,13 +12,33 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::casting;
 use crate::continuous::rule_change;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, Scene};
 use crate::layout::{Layout, Queue as _};
 use crate::state::{Shares, StackEntry, StackItem, State, Target, TargetPlace};
 use crate::table::{Capability, GameTable};
 
+/// Who puts the copies on the stack, controls them and orders them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CopiedBy {
+    /// "Copy that spell", said to the ability's controller.
+    AbilityController,
+    /// "That player copies that spell": the player who cast it, whom the trigger recorded,
+    /// whoever controls it by now.
+    Caster,
+}
+
+impl CopiedBy {
+    fn player<L: Layout>(self, run: &Run<'_, '_, L>) -> Seat {
+        match self {
+            CopiedBy::AbilityController => run.resolution().entry.controller(),
+            CopiedBy::Caster => run.scene().that_player(),
+        }
+    }
+}
+
 /// The copy of the spell `of` names for each permanent that `to` names, every target of which is
-/// that permanent, put on the stack by the ability's controller. It is the spell that made the
+/// that permanent, put on the stack by the player `by` says. It is the spell that made the
 /// ability trigger, as it is on the stack or else as it last was there (see CR 608.2h). The new
 /// targets must be legal ([CR 707.10c]): "If the player chooses to change some or all of the
 /// targets, the new targets must be legal." So a permanent that the copy can't target gets none:
@@ -37,6 +58,7 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     of: Objects,
     to: Objects,
+    by: CopiedBy,
 ) -> Result<Outcome<L>, Stop> {
     let mut named = run.permanents(to);
     let every = !matches!(to, Objects::This | Objects::Those);
@@ -71,7 +93,7 @@ pub(crate) fn instruction<L: Layout>(
     if refuses_copies(run.game().table, &original) || original.targets.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    let controller = run.resolution().entry.controller();
+    let controller = by.player(run);
     let t = run.game().table;
     let mut probe: StackEntry<L> = original.clone();
     probe.item = StackItem::Spell {

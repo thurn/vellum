@@ -2,7 +2,7 @@
 
 mod stack_targets;
 
-use self::stack_targets::{change_targets_ok, each_it_could_target, targets_a_spell};
+use self::stack_targets::{change_targets_ok, targets_a_spell};
 use super::costs::ward_cost_ok;
 use super::dice::die_table;
 use super::modifications::one_keyword_each;
@@ -88,16 +88,10 @@ impl Scope<'_> {
                     Err(Malformed::GainControlOfSpell)
                 }
             }
-            // The copy is of the spell that made the ability trigger.
-            Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => {
-                if matches!(of, Objects::TriggeredOn)
-                    && (matches!(to, Objects::This | Objects::Those) || each_it_could_target(*to))
-                {
-                    Ok(())
-                } else {
-                    Err(Malformed::NotYet("a copy that targets something else"))
-                }
-            }
+            Effect::OnStack(
+                copy @ (crate::StackEffect::CopyTargeting { .. }
+                | crate::StackEffect::CopyForEachLegal { .. }),
+            ) => stack_targets::copies_the_trigger(*copy),
             Effect::OnStack(crate::StackEffect::DoubleX(spells)) => {
                 super::trigger::doubles_x(self.ability, spells)
             }
@@ -694,7 +688,10 @@ impl Scope<'_> {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalPhases { .. }
             | Effect::RollAgain
-            | Effect::OnStack(crate::StackEffect::CounterOpponentsUnlessPaid(_))
+            | Effect::OnStack(
+                crate::StackEffect::CounterOpponentsUnlessPaid(_)
+                | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
+            )
             | Effect::ExtraTurn(_, None) => Ok(()),
         };
         let operands = if matches!(

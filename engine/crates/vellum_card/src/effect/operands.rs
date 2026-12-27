@@ -105,7 +105,9 @@ impl Effect {
             | Effect::ForEachColor(_)
             | Effect::OneOf(_)
             | Effect::OnStack(
-                crate::StackEffect::Ward | crate::StackEffect::CounterOpponentsUnlessPaid(_),
+                crate::StackEffect::Ward
+                | crate::StackEffect::CounterOpponentsUnlessPaid(_)
+                | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
             )
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
@@ -155,6 +157,10 @@ impl Effect {
             }
             Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => Operands {
                 to: Some(to),
+                ..Operands::of_objects(of)
+            },
+            Effect::OnStack(crate::StackEffect::CopyForEachLegal { of, among }) => Operands {
+                to: Some(*among),
                 ..Operands::of_objects(of)
             },
             Effect::ChangeMana { change, .. } => match change {

@@ -54,6 +54,10 @@ impl Ctx {
             ),
             StackEffect::GainControl { of } => format!("gain control of {}", self.taken_spell(of)),
             StackEffect::CopyTargeting { of, to } => self.copy_targeting(of, to),
+            StackEffect::CopyForEachLegal { of, among } => self.copy_for_each_legal(of, *among),
+            StackEffect::ExileOtherSpellsAndCounterAbilities => {
+                "exile all other spells and counter all abilities".to_owned()
+            }
             StackEffect::GainsRebound(spells) => format!("{} gains rebound", self.objects(spells)),
             // "Whenever you cast ... with a mana cost that contains {X}, double the value of X."
             StackEffect::DoubleX(_) => "double the value of X".to_owned(),
@@ -98,6 +102,29 @@ impl Ctx {
             );
         }
         format!("copy {spell}. The copy targets {}", self.objects(to))
+    }
+
+    /// "That player copies that spell for each other creature they control that the spell could
+    /// target. Each copy targets a different one of those creatures": Mirrorwing Dragon's.
+    fn copy_for_each_legal(&mut self, of: Objects, among: Objects) -> String {
+        let Objects::Other(&Objects::InZoneOf {
+            players: Players::ThatPlayer,
+            filter: Filter::All(parts),
+            ..
+        }) = among
+        else {
+            return format!("that player copies {}", self.copy_targeting(of, among));
+        };
+        let spell = self.taken_spell(of);
+        let (one, those) = if parts.contains(&Filter::Types(crate::Types::CREATURE)) {
+            ("creature", "creatures")
+        } else {
+            ("permanent", "permanents")
+        };
+        format!(
+            "that player copies {spell} for each other {one} they control that the spell could \
+             target. Each copy targets a different one of those {those}"
+        )
     }
 
     /// "Choose one of those creatures. Copy that spell. The copy targets the chosen creature": of

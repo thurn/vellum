@@ -50,8 +50,11 @@ pub(super) const fn targets_a_spell(ability: &crate::Ability, of: &Objects) -> b
 
 /// Whether `to` is every permanent of a filter that says the triggering spell could target it:
 /// "each other creature you control that the spell could target".
-pub(super) const fn each_it_could_target(to: Objects) -> bool {
-    let (Objects::Other(&Objects::All { zone, filter }) | Objects::All { zone, filter }) = to
+const fn each_it_could_target(to: Objects) -> bool {
+    let (Objects::Other(
+        &(Objects::All { zone, filter } | Objects::InZoneOf { zone, filter, .. }),
+    )
+    | Objects::All { zone, filter }) = to
     else {
         return false;
     };
@@ -66,4 +69,34 @@ pub(super) const fn each_it_could_target(to: Objects) -> bool {
         i += 1;
     }
     false
+}
+
+/// A copy of the spell that made the ability trigger, aimed at this permanent, those chosen, or
+/// each other one it could target.
+pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), super::Malformed> {
+    let ok = match copy {
+        crate::StackEffect::CopyTargeting { of, to } => {
+            matches!(of, Objects::TriggeredOn)
+                && (matches!(to, Objects::This | Objects::Those) || each_it_could_target(to))
+        }
+        crate::StackEffect::CopyForEachLegal { of, among } => {
+            matches!(of, Objects::TriggeredOn) && each_it_could_target(*among)
+        }
+        // No other instruction is a copy of what triggered the ability.
+        crate::StackEffect::Ward
+        | crate::StackEffect::ChangeTargets { .. }
+        | crate::StackEffect::GainControl { .. }
+        | crate::StackEffect::GainsRebound(_)
+        | crate::StackEffect::PlotAsResolves(_)
+        | crate::StackEffect::ExileAndReturnAtEndStep(_)
+        | crate::StackEffect::ExileOtherSpellsAndCounterAbilities
+        | crate::StackEffect::DoubleX(_)
+        | crate::StackEffect::CounterOpponentsUnlessPaid(_)
+        | crate::StackEffect::CounterThenMayCopy { .. } => false,
+    };
+    if ok {
+        Ok(())
+    } else {
+        Err(super::Malformed::NotYet("a copy that targets something else"))
+    }
 }

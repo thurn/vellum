@@ -162,3 +162,36 @@ pub(crate) fn into_instruction<L: Layout>(
     run.keep_countered_sources(sources);
     Ok(Outcome::acted_on(run.state(), countered))
 }
+
+/// [`StackEffect::ExileOtherSpellsAndCounterAbilities`]: every spell but the resolving one is
+/// exiled, so one that can't be countered leaves too, and then every ability on the stack is
+/// countered, topmost first, unless "spells and abilities can't be countered" keeps it there. All
+/// members of a batch of like abilities are countered.
+///
+/// [`StackEffect::ExileOtherSpellsAndCounterAbilities`]: vellum_card::StackEffect
+#[cold]
+#[inline(never)]
+pub(crate) fn dismiss_instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<(), Full> {
+    let mut spells = casting::spells(run.state());
+    if let Some(own) = run.resolution().entry.spell() {
+        spells.remove(own.slot);
+    }
+    let you = run.you();
+    super::exile::exile(run.game(), you, spells)?;
+    // An entry leaving moves only the places above it.
+    for place in (0..run.state().stack().len()).rev() {
+        let entry = &run.state().stack()[place];
+        if entry.spell().is_some() {
+            continue;
+        }
+        let (controller, members) = (entry.controller(), entry.batch.count());
+        let table = run.game().table;
+        if rule_change::protects_abilities(run.state(), table, controller) {
+            continue;
+        }
+        for _ in 0..members {
+            counter_ability(run.game(), place)?;
+        }
+    }
+    Ok(())
+}

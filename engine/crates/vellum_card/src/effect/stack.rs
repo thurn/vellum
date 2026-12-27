@@ -80,6 +80,25 @@ pub enum StackEffect {
     /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
     /// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d
     CopyTargeting { of: Objects, to: Objects },
+    /// The spell's caster copies it once per other legal recipient in the set and retargets each
+    /// copy to that recipient ([CR 707.10d]): Mirrorwing Dragon's "that player copies that spell
+    /// for each other creature they control that the spell could target". The player who cast it,
+    /// whom the trigger recorded, puts the copies on the stack, controls them and orders them,
+    /// even if another player controls the spell or the ability by then. Otherwise
+    /// it is [`StackEffect::CopyTargeting`] with a filter.
+    ///
+    /// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d
+    CopyForEachLegal {
+        of: Objects,
+        among: &'static Objects,
+    },
+    /// Exile each other spell, then counter every counterable ability on the stack
+    /// ([CR 701.6a]): "To counter a spell or ability means to cancel it, removing it from the
+    /// stack." A spell that can't be countered is exiled all the same, the resolving spell stays,
+    /// and an ability that triggers on an exile goes on the stack afterwards. Summary Dismissal.
+    ///
+    /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+    ExileOtherSpellsAndCounterAbilities,
     /// "Double the value of X", of the spell its ability's trigger recorded
     /// ([`Objects::TriggeredOn`]), as Unbound Flourishing says of a permanent spell. While a
     /// spell is on the stack, every X of it has its announced value ([CR 107.3a]): "While a spell

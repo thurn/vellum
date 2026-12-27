@@ -43,10 +43,12 @@ fn copies_for_each(ability: &Ability) -> bool {
     has_effect(ability, &|e| {
         matches!(
             e,
-            Effect::OnStack(StackEffect::CopyTargeting {
-                to: Objects::Other(_) | Objects::All { .. },
-                ..
-            })
+            Effect::OnStack(
+                StackEffect::CopyTargeting {
+                    to: Objects::Other(_) | Objects::All { .. },
+                    ..
+                } | StackEffect::CopyForEachLegal { .. }
+            )
         )
     })
 }

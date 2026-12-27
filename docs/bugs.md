@@ -44,6 +44,12 @@ was not found and fixed in the same session. Newest first.
   was cast from, but not who cast it. It now also requires that you control the
   permanent the spell became. Guard: the scenario of Prized Amalgam and
   Tinybones.
+- While "that player copies that spell for each other creature they control"
+  was being written, the copies went to whoever controlled the spell as the
+  ability resolved. A player who took control of the spell with Invert Polarity
+  would have got the caster's copies. The copies now go to the player the cast
+  trigger recorded. Guard: the Invert Polarity scenario of Mirrorwing Dragon in
+  `engine/crates/vellum_cards/src/library/copies.rs`.
 
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.

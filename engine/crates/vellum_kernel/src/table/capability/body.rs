@@ -597,10 +597,15 @@ fn copies_triggering_spell(effect: &Effect) -> bool {
             Effect::CopySpell {
                 spells: Objects::TriggeredOn,
                 ..
-            } | Effect::OnStack(vellum_card::StackEffect::CopyTargeting {
-                of: Objects::TriggeredOn,
-                ..
-            }) | Effect::BecomeCopy {
+            } | Effect::OnStack(
+                vellum_card::StackEffect::CopyTargeting {
+                    of: Objects::TriggeredOn,
+                    ..
+                } | vellum_card::StackEffect::CopyForEachLegal {
+                    of: Objects::TriggeredOn,
+                    ..
+                },
+            ) | Effect::BecomeCopy {
                 of: Objects::TriggeredOn,
                 ..
             } | Effect::Reflexive {

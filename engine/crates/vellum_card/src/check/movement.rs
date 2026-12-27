@@ -85,7 +85,9 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::ExileAndReturnAtEndStep(_)
             | crate::StackEffect::DoubleX(_)
             | crate::StackEffect::CounterOpponentsUnlessPaid(_)
-            | crate::StackEffect::CopyTargeting { .. },
+            | crate::StackEffect::CopyTargeting { .. }
+            | crate::StackEffect::CopyForEachLegal { .. }
+            | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
         )
         | Effect::Sequence(_)
         | Effect::RollDie(crate::Roll { .. })
