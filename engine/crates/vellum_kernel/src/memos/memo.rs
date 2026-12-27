@@ -585,6 +585,11 @@ pub enum Memo<L: Layout = Small> {
     /// This spell was the nth spell cast this turn, by any player. Never 0. Written as it becomes
     /// cast (see CR 601.2i), only in a game with [`crate::Capability::RemembersCastOrdinal`].
     CastOrdinal(L::Count),
+    /// This player activated one more loyalty ability of the permanent this turn than the rules
+    /// allow (see CR 606.3), as an effect lets them
+    /// ([`vellum_card::Governed::ExtraLoyaltyActivations`]). One memo for each such activation ([`State::note_extra_loyalty`]). Written only in a game with
+    /// such an effect, and ended as the next turn begins.
+    LoyaltyExtra(Seat),
 }
 
 impl<L: Layout> Memo<L> {
@@ -641,6 +646,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityUsedOnce(_)
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
+            | Memo::LoyaltyExtra(_)
             | Memo::DiscardedOn { .. }
             | Memo::ModeChosenThisTurn { .. }
             | Memo::FirstCast(..)
@@ -764,6 +770,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Holds(_)
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
+            | Memo::LoyaltyExtra(_)
             | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::FirstCast(..)

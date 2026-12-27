@@ -752,6 +752,7 @@ impl<L: Layout> State<L> {
                         | Memo::DiscardedOn { .. }
                         | Memo::LorePutBy(_)
                         | Memo::TargetedBy(_)
+                        | Memo::LoyaltyExtra(_)
                         | Memo::FirstCast(..)
                         | Memo::FirstEntry(..)
                         | Memo::PutIntoGraveyardThisCombat

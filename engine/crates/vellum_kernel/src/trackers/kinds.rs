@@ -442,6 +442,12 @@ kinds! {
         /// attacking is never counted (see CR 508.4). The end of combat clears it
         /// ([`State::forget_combat_attackers`]).
         AttackersDeclaredThisCombat = "creatures declared as attackers this combat" => None,
+        /// The loyalty abilities of planeswalkers the player activated this turn (see [CR 606.2]).
+        /// The Chain Veil's "if you didn't activate a loyalty ability of a planeswalker this turn"
+        /// reads it (`vellum_card`'s `Tally::PlaneswalkerLoyaltyActivations`).
+        ///
+        /// [CR 606.2]: https://yawgatog.com/resources/magic-rules/#R6062
+        PlaneswalkerLoyaltyActivations = "loyalty abilities of planeswalkers activated this turn" => None,
     }
 }
 

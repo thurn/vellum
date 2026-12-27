@@ -178,6 +178,9 @@ impl Ctx {
             Tally::ExhaustActivations => {
                 format!("the number of exhaust abilities {who} activated {when}")
             }
+            Tally::PlaneswalkerLoyaltyActivations => {
+                format!("the number of loyalty abilities of planeswalkers {who} activated {when}")
+            }
             Tally::CreaturesEntered => self.entered_amount("creatures", players, when),
             Tally::ArtifactsEntered => self.entered_amount("artifacts", players, when),
             Tally::LandsEntered => self.entered_amount("lands", players, when),

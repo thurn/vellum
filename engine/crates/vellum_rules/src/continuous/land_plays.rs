@@ -2,13 +2,13 @@
 //! the rule changes in force for them add (see [CR 305.2]): "A player can normally play one
 //! land during their turn; however, continuous effects may increase this number." None while a
 //! rule change says that they can't play lands. A game whose cards make no such change asks one
-//! test of its table.
+//! test of its table. The extra loyalty activations of a turn add up the same way.
 //!
 //! [CR 305.2]: https://yawgatog.com/resources/magic-rules/#R3052
 //!
 //! Implements: none. Counts the land plays the turn module compares (see CR 305.2a).
 
-use vellum_card::Governed;
+use vellum_card::{Governed, RuleChange};
 use vellum_kernel::effects::{Affects, Payload};
 
 use super::rule_change::{maker_of, object_rules, own_condition_holds};
@@ -40,7 +40,7 @@ pub(crate) fn land_plays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -
     if of_kind.is_empty() {
         return normal;
     }
-    normal + extra_land_plays(s, t, player, of_kind)
+    normal + total_extra(s, t, player, of_kind)
 }
 
 /// Whether a rule change in force stops `player` from playing any land ([`Governed::PlayLands`]),
@@ -60,7 +60,33 @@ pub fn land_plays_left<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> 
     land_plays(s, t, player).saturating_sub(u32::from(s.player(player).lands_played()))
 }
 
-/// The extra land plays of [`land_plays`] in a game whose cards make some, of `of_kind`: the
+/// How many more loyalty abilities of each planeswalker they control `player` may activate this
+/// turn than the one that the rules allow (see CR 606.3,
+/// [`Governed::ExtraLoyaltyActivations`]). One test in a game
+/// whose cards make no such change.
+#[inline]
+pub(crate) fn extra_loyalty_activations<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> u32 {
+    let of_kind = t.rules_of(RuleKind::ExtraLoyaltyActivations);
+    if of_kind.is_empty() {
+        return 0;
+    }
+    total_extra(s, t, player, of_kind)
+}
+
+/// The number that `rule`, a change that adds land plays or loyalty activations, adds.
+fn added(rule: &RuleChange) -> u32 {
+    let (Governed::ExtraLandPlays(n) | Governed::ExtraLoyaltyActivations(n)) = rule.what else {
+        unreachable!("a rule change of a kind that adds land plays or loyalty activations");
+    };
+    u32::from(n)
+}
+
+/// The extra land plays of [`land_plays`] or the extra activations of
+/// [`extra_loyalty_activations`] in a game whose cards make some, of `of_kind`: the
 /// sum over the permanents that make one in force for `player`, each counted once for each such
 /// rule it makes, and over the effects of resolved spells and abilities on `player`. A rule change is numbered once for the game, so two permanents with the same
 /// ability are counted as two, as two Explorations let a player play three lands. The sum is
@@ -68,7 +94,7 @@ pub fn land_plays_left<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> 
 /// at most 255, on each permanent.
 #[cold]
 #[inline(never)]
-fn extra_land_plays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, of_kind: Rules) -> u32 {
+fn total_extra<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, of_kind: Rules) -> u32 {
     let in_force = s.rules_for(player).common(of_kind);
     if in_force.is_empty() {
         return 0;
@@ -78,14 +104,11 @@ fn extra_land_plays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, of_kin
     for (maker, d) in s.permanents_with_derived() {
         for id in object_rules(s, t, maker).common(in_force).iter() {
             let rule = t.rule(id);
-            let Governed::ExtraLandPlays(n) = rule.what else {
-                unreachable!("a rule change of the kind that adds land plays");
-            };
             if filter::is_for(&rule.players, player, d.controller)
                 && (!lost || maker_of(s, t, maker, id).is_some())
                 && own_condition_holds(s, t, maker, id)
             {
-                total += u32::from(n);
+                total += added(rule);
             }
         }
     }
@@ -95,9 +118,8 @@ fn extra_land_plays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, of_kin
         if let (Affects::Player(who), Payload::Rule(id)) = (effect.affected, effect.payload)
             && who == player
             && in_force.contains(id)
-            && let Governed::ExtraLandPlays(n) = t.rule(id).what
         {
-            total += u32::from(n);
+            total += added(t.rule(id));
         }
     }
     total

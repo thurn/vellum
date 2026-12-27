@@ -595,6 +595,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
     };
     let restricting = matches!(rule.when, When::Never);
     let harmful = ToneAcc::One(TargetTone::Harmful);
+    let helpful = ToneAcc::One(TargetTone::Beneficial);
     match rule.what {
         Governed::Block(objects)
         | Governed::Attack(objects)
@@ -611,16 +612,14 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
             sources: crate::continuous::AbilitySources::AttachedTo,
             ..
         } if restricting && target.is_none() => harmful,
-        Governed::BeBlocked(objects) if restricting && matches_obj(objects) => {
-            ToneAcc::One(TargetTone::Beneficial)
-        }
+        Governed::BeBlocked(objects) if restricting && matches_obj(objects) => helpful,
         Governed::BlockAnyNumber(objects)
         | Governed::BlockAdditional(objects, _)
         | Governed::BlockAdditionalAmount(objects, _)
         | Governed::AttackDespiteDefender(objects)
             if matches_obj(objects) =>
         {
-            ToneAcc::One(TargetTone::Beneficial)
+            helpful
         }
         Governed::OfPermanents {
             permanents,
@@ -708,6 +707,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
+        | Governed::ExtraLoyaltyActivations(_)
         | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
         | Governed::SpendAsAnyColor(_)

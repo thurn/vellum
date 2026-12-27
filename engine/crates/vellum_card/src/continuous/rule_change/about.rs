@@ -245,6 +245,7 @@ impl Governed {
             | Governed::Player(_)
             | Governed::PlayerProtection(_)
             | Governed::LoyaltyCosts(_)
+            | Governed::ExtraLoyaltyActivations(_)
             | Governed::ExtraDevotion(_)
             | Governed::Goaded
             | Governed::CombatLimit { .. }

@@ -127,6 +127,7 @@ impl<L: Layout> State<L> {
                 | Memo::DiscardedOn { .. }
                 | Memo::LorePutBy(_)
                 | Memo::TargetedBy(_)
+                | Memo::LoyaltyExtra(_)
                 | Memo::Solved
                 | Memo::Monstrous
                 | Memo::AttackedBattle

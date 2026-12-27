@@ -315,6 +315,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
+        | Governed::ExtraLoyaltyActivations(_)
         | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)

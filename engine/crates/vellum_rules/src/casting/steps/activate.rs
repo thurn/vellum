@@ -63,11 +63,12 @@ pub(crate) fn begin_activate<L: Layout>(
     if a.is_loyalty()
         && let Some(permanent) = s.permanent_at(slot)
     {
-        // Only an effect or the permanent's own ability allowing two lets a second be activated.
+        // Only an effect or the permanent's own ability lets another be activated.
         if s.tracked(Tracker::LoyaltyActivated, slot) {
-            s.mark(slot, ObjectMarks::LOYALTY_AGAIN)?;
+            rule_change::loyalty_begun_again(s, t, slot, player)?;
         }
         s.track(t, Tracker::LoyaltyActivated, permanent);
+        rule_change::count_loyalty(s, t, slot, player)?;
     }
     if t.can(Capability::ReadsActivated) && !a.is_special_action() && s.permanent_at(slot).is_some()
     {

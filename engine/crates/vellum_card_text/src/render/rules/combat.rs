@@ -177,6 +177,7 @@ impl Ctx {
             | Governed::Player(_)
             | Governed::PlayerProtection(_)
             | Governed::LoyaltyCosts(_)
+            | Governed::ExtraLoyaltyActivations(_)
             | Governed::ExtraDevotion(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)

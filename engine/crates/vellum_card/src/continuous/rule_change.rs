@@ -25,6 +25,7 @@ mod exiled;
 mod hand_size;
 pub mod land_docs;
 pub mod life_docs;
+pub mod loyalty_docs;
 mod named;
 mod of_permanents;
 pub mod opponent_docs;
@@ -818,11 +819,11 @@ pub enum Governed {
     /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
     PlayerProtection(super::Protection),
     /// "Planeswalkers' loyalty abilities you activate cost an additional [+N] to activate."
-    /// ([CR 606.4], [CR 606.5]).
-    ///
-    /// [CR 606.4]: https://yawgatog.com/resources/magic-rules/#R6064
-    /// [CR 606.5]: https://yawgatog.com/resources/magic-rules/#R6065
+    /// [Rules](loyalty_docs#loyaltycosts).
     LoyaltyCosts(i8),
+    /// Each planeswalker you control allows this many more loyalty activations this turn.
+    /// [Rules](loyalty_docs#extraloyaltyactivations).
+    ExtraLoyaltyActivations(u8),
     /// "Your devotion to each color and each combination of colors is increased by N" (see CR 700.5).
     ExtraDevotion(u32),
     /// Spells and abilities opponents control can't cause their controller to search their library ([rules](opponent_docs#cantsearchlibrarybyopponents)).

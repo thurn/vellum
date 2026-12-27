@@ -142,6 +142,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
+        | Governed::ExtraLoyaltyActivations(_)
         | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
@@ -600,6 +601,10 @@ impl RuleChange {
             }
             (Governed::LoyaltyCosts(added), _) => {
                 format!("with loyalty abilities that cost {added:+} more loyalty")
+            }
+            (Governed::ExtraLoyaltyActivations(n), _) => {
+                let times = if n == 1 { "time" } else { "times" };
+                format!("able to activate each planeswalker they control {n} more {times}")
             }
             (Governed::ExtraDevotion(added), _) => format!("with devotion +{added}"),
             (Governed::GrantEmerge { spells: filter }, _) => {

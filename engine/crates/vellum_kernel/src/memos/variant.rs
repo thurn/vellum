@@ -109,6 +109,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
+            | Memo::LoyaltyExtra(_)
             | Memo::Doors(_)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn
@@ -218,7 +219,9 @@ impl<L: Layout> Memo<L> {
             (Memo::Spliced(_), Memo::Spliced(_))
             | (Memo::AbilityUsedThisTurn(_), Memo::AbilityUsedThisTurn(_))
             | (Memo::AbilityTriggered { .. }, Memo::AbilityTriggered { .. })
-            | (Memo::SpellTakenFrom(_), Memo::SpellTakenFrom(_)) => false,
+            | (Memo::SpellTakenFrom(_), Memo::SpellTakenFrom(_))
+            // A permanent has one memo for each extra loyalty activation.
+            | (Memo::LoyaltyExtra(_), Memo::LoyaltyExtra(_)) => false,
             // A source may hold several effects, one memo for each timestamp.
             (Memo::Holds(a), Memo::Holds(b)) => a == b,
             // An object may have had several modes chosen, one memo for each.
@@ -332,6 +335,7 @@ impl<L: Layout> Memo<L> {
             Memo::DiscardedOn { turn, by } => Memo::DiscardedOn { turn, by },
             Memo::LorePutBy(player) => Memo::LorePutBy(player),
             Memo::TargetedBy(player) => Memo::TargetedBy(player),
+            Memo::LoyaltyExtra(player) => Memo::LoyaltyExtra(player),
             Memo::CastRank(first, second) => Memo::CastRank(number(first), number(second)),
             Memo::CastOrdinal(nth) => Memo::CastOrdinal(number(nth)),
             Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),

@@ -790,6 +790,7 @@ impl crate::RuleChange {
             | Governed::PlayExiledWithThis
             | Governed::Player(_)
             | Governed::LoyaltyCosts(_)
+            | Governed::ExtraLoyaltyActivations(_)
             | Governed::ExtraDevotion(_)
             | Governed::CounterAny
             | Governed::TargetGraveyardCards

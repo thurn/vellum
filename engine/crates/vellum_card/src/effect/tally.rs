@@ -139,6 +139,13 @@ pub enum Tally {
     /// The exhaust abilities the player began to activate, mana abilities included: Elvish
     /// Refueler's "as long as you haven't activated an exhaust ability this turn".
     ExhaustActivations,
+    /// The loyalty abilities of planeswalkers the player activated: The Chain Veil's "if you didn't
+    /// activate a loyalty ability of a planeswalker this turn". Each counts as it is activated, so
+    /// it doesn't matter whether the ability resolved or whether the planeswalker is still on the
+    /// battlefield. A copy of the ability on the stack was not activated ([CR 707.10]).
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    PlaneswalkerLoyaltyActivations,
     /// The spells the player cast from their own hand, whatever became of them: Canyon Crab's "if
     /// you haven't cast a spell from your hand this turn". Each is counted as it becomes cast, by
     /// the zone it was in "before starting the process of casting" ([CR 601.2a]). So a spell cast
