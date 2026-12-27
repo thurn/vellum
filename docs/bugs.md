@@ -9,9 +9,9 @@ was not found and fixed in the same session. Newest first.
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a
   Forest destroyed with it made no Insect. The count of arrivals held the
-  silenced land, but the batch it was compared with did not. The batch now
-  holds silenced arrivals too. Guard: the card's scenario "A silenced land death
-  does not hide the other land of the batch".
+  silenced land, but the batch it was compared with did not. The batch now holds
+  silenced arrivals too. Guard: the card's scenario "A silenced land death does
+  not hide the other land of the batch".
 
 - While Vampire Nocturnus was being written, a debug build stopped as a player's
   top card was revealed. The reveal marks the layer results stale, because the

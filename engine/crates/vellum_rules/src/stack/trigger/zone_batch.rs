@@ -9,7 +9,6 @@ use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::times::Caused;
 use super::{ability, graveyard, subject::MatchSubject, visit_kind};
-use vellum_card::ZoneMoves;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Limit, Node, Objects, Subject, Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
@@ -20,6 +19,7 @@ use crate::state::{
     AbilityRef, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable};
+use vellum_card::ZoneMoves;
 
 /// Matches each "one or more cards are put into" listener against all the cards that
 /// reached the graveyard after replacements. It fires once if any matches (see [CR 603.2c]):

@@ -86,7 +86,10 @@ pub mod scenarios {
                 ME.controls(INSECT_TOKEN, 1),
             ]),
         Scenario::new("A land put there before the Sensation entered was the first time")
-            .battlefield(P0, &[ORB, Card::Forest, Card::Forest, Card::Forest, Card::Swamp])
+            .battlefield(
+                P0,
+                &[ORB, Card::Forest, Card::Forest, Card::Forest, Card::Swamp],
+            )
             .hand(P0, &[SENSATION])
             .interaction(&[ORB])
             .actions(&[

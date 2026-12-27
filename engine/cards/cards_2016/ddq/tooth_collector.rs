@@ -72,7 +72,12 @@ pub mod scenarios {
         .battlefield(P2, &[GIANT])
         .graveyard(
             P0,
-            &[Card::Swamp, Card::LightningBolt, Card::Divination, Card::GrizzlyBears],
+            &[
+                Card::Swamp,
+                Card::LightningBolt,
+                Card::Divination,
+                Card::GrizzlyBears,
+            ],
         )
         .library(P0, &[Card::Swamp; 3])
         .library(P1, &[Card::Swamp; 3])
