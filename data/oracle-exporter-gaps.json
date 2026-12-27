@@ -10509,5 +10509,11 @@
     "card": "Inferno Titan",
     "scenario": "generated 440: attack a player with less life beside a smaller creature on the battlefield",
     "gap": "XMage asks for divided damage as target amounts, and the exporter answers with a plain target player, which XMage does not find."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Worldly Counsel",
+    "scenario": "generated 10: cast from hand",
+    "gap": "With one basic land type the player looks at one card, which XMage puts into the hand without asking, so the script's queued choice of that card is left over and the run fails."
   }
 ]

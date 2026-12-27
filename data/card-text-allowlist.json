@@ -40,6 +40,16 @@
       "among"
     ]
   },
+  "Corrupted Roots": {
+    "reason": "wording",
+    "note": "The Aura can only be attached to a Forest or Plains, so the permanent it enchants is always that land.",
+    "missing": [
+      "land"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
   "Currency Converter": {
     "reason": "wording",
     "note": "\"Otherwise\" after \"if it's a land card\" is \"if it's a nonland card\", and the card is put into the graveyard only if one was chosen.",
@@ -59,6 +69,17 @@
       "+1/+1",
       "1"
     ]
+  },
+  "Dark Temper": {
+    "reason": "wording",
+    "note": "Both destroy the creature when you control a black permanent and otherwise deal it 2 damage; the renderer states the condition first.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, destroy -> destroy, deal"
   },
   "Demolition Field": {
     "reason": "wording",
@@ -100,6 +121,16 @@
     "extra": [
       "other",
       "owner"
+    ]
+  },
+  "Drag Down": {
+    "reason": "wording",
+    "note": "-X/-X, where X counts your basic land types, is -1/-1 for each of them.",
+    "missing": [
+      "-1/-1"
+    ],
+    "extra": [
+      "-x/-x"
     ]
   },
   "Drag to the Roots": {
@@ -202,6 +233,16 @@
     ],
     "extra": []
   },
+  "Manaforce Mace": {
+    "reason": "wording",
+    "note": "+X/+X, where X counts your basic land types, is +1/+1 for each of them.",
+    "missing": [
+      "+1/+1"
+    ],
+    "extra": [
+      "+x/+x"
+    ]
+  },
   "Master's Guide-Mural // Master's Manufactory": {
     "reason": "wording",
     "note": "This permanent is itself an artifact, so \"this artifact or another artifact\" entered is the same condition as \"an artifact\" entered.",
@@ -243,6 +284,17 @@
     ],
     "extra": [
       "otherwise"
+    ]
+  },
+  "Skyward Eye Prophets": {
+    "reason": "wording",
+    "note": "The revealed card comes from your library, so it enters under your control, which is its owner's, whether it is put or returned there.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
     ]
   },
   "Surgical Extraction": {
