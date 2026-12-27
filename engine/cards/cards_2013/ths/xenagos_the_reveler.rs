@@ -8,6 +8,7 @@
 //! −6: Exile the top seven cards of your library. You may put any number of creature and/or land
 //! cards from among them onto the battlefield.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

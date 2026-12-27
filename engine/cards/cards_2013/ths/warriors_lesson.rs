@@ -5,6 +5,7 @@
 //! Until end of turn, up to two target creatures you control each gain "Whenever this creature
 //! deals combat damage to a player, draw a card."
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

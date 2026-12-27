@@ -7,6 +7,7 @@
 //! This creature and enchanted creature each get +X/+X, where X is the number of creature cards in
 //! all graveyards.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

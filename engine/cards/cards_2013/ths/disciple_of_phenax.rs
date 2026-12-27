@@ -6,6 +6,7 @@
 //! devotion to black. You choose one of them. That player discards that card. (Each {B} in the mana
 //! costs of permanents you control counts toward your devotion to black.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

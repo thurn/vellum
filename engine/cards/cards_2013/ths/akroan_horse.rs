@@ -6,6 +6,7 @@
 //! When this creature enters, an opponent gains control of it.
 //! At the beginning of your upkeep, each opponent creates a 1/1 white Soldier creature token.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
