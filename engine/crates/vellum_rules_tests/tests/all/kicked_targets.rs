@@ -316,7 +316,7 @@ fn a_copy_has_every_target() {
     if g.current().kind == DecisionKind::Target {
         g.pick(Opt::Player(g.me));
     }
-    let storm = g.s.stack().last().and_then(|entry| entry.object());
+    let storm = g.s.stack().last().expect("an entry").object();
     let twin = g.give(g.me, TWIN.name, Zone::Hand);
     g.pick(cast(twin));
     if g.current().kind == DecisionKind::Target {
