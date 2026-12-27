@@ -2,6 +2,7 @@
 //! control", "a token you control".
 
 use super::Kind;
+use crate::characteristics::Types;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -48,7 +49,11 @@ impl Ctx {
             Some(TargetKind::GraveyardCard) => "that card",
             Some(TargetKind::Spell | TargetKind::SpellOrTriggeredAbility) => "that spell",
             Some(TargetKind::SpellOrAbility) => "that spell or ability",
-            _ => "that permanent",
+            // "The same name as that creature", of a target that had to be one.
+            _ => match self.targets.get(n.index()).map(|spec| spec.filter) {
+                Some(Filter::Types(Types::CREATURE)) => "that creature",
+                _ => "that permanent",
+            },
         }
         .to_owned()
     }

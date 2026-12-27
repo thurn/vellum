@@ -662,7 +662,8 @@ impl Ctx {
     }
 
     /// "Target attacking creature gets +1/+1 until end of turn. If it's attacking a battle, put a
-    /// +1/+1 counter on it instead."
+    /// +1/+1 counter on it instead." Also "put a +1/+1 counter on target creature you control. If
+    /// that creature is a Human, put two +1/+1 counters on it instead."
     fn counter_instead(
         &mut self,
         condition: Condition,
@@ -675,6 +676,10 @@ impl Ctx {
                 ..
             },
             Effect::Modify {
+                objects: Objects::Target(same),
+                ..
+            }
+            | Effect::AddCounters {
                 objects: Objects::Target(same),
                 ..
             },

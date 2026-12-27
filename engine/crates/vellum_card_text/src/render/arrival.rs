@@ -155,6 +155,15 @@ impl Ctx {
         if let Some(name) = entering_by_name(token, count, arrival) {
             return format!("{tokens}. {name} enters tapped and attacking");
         }
+        // "Create a 2/2 green Wolf creature token that's tapped and attacking for each creature
+        // card in your graveyard": how each one arrives comes before what is counted.
+        if arrival.attacking.is_some()
+            && arrival.counters.is_empty()
+            && let Some((one, each)) = tokens.split_once(" for each ")
+            && let Some(words) = self.arrival_words(arrival, Amount::Fixed(1))
+        {
+            return format!("{one} {words} for each {each}");
+        }
         match self.arrival_words(arrival, count) {
             Some(words) => format!("{tokens} {words}"),
             None => tokens,
