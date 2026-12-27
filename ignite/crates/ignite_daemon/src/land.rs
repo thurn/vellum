@@ -94,6 +94,7 @@ mod stack;
 mod staging_tip;
 pub mod stale;
 mod timeline;
+mod toolchain;
 mod train;
 mod tree;
 mod turn;

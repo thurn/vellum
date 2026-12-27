@@ -250,6 +250,10 @@ impl Hub for LeaseHub {
     fn store(&self, results: &[NewResult]) -> Result<()> {
         self.hub.store(results)
     }
+    fn fleet_versions(&self) -> Result<ignite_core::protocol::fleet::FleetVersions> {
+        self.hub.fleet_versions()
+    }
+
     fn next(&self, free: &MachineFree) -> Result<Option<Reservation>> {
         self.hub.next(free)
     }

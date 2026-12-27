@@ -82,6 +82,10 @@ pub enum Command {
         /// Run this gate in a landing checkout and stack one same-worker successor.
         #[arg(long = "async")]
         asynchronous: bool,
+        /// Only check whether a change of the pinned compiler is safe to land: its rollout plan,
+        /// the fleet's installed compilers and the candidate checks. Lands nothing.
+        #[arg(long, conflicts_with = "asynchronous")]
+        preflight: bool,
         /// The note dependent tickets will read; the landed commits' subjects when omitted.
         #[arg(short = 'm', long = "message")]
         note: Option<String>,

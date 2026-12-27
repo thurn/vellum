@@ -498,6 +498,9 @@ The verbs an agent uses while working:
   checkout, pushes them, records the note for dependent tickets, closes the
   ticket and releases the tree. See [Landing](#landing). The note is the landed
   commits' subjects, one per line; `-m "<note>"` gives an explicit one.
+  `ignite land --preflight` lands nothing and says whether a change of the
+  pinned compiler is safe to land (see
+  [Upgrading the compiler](#upgrading-the-compiler)).
 
 - `ignite run -- <command>` runs any other heavy command with cores from the
   daemon, and records it. A `cargo` on the tree's `PATH` does the same for plain
@@ -3137,7 +3140,11 @@ not hash file contents itself:
   [Declaring a family](#declaring-a-family)).
 - The input hash is SHA-256 over the sorted inputs, the family's commands, the
   toolchain version and, for a check that is not `platforms = "any"`, the
-  operating system.
+  operating system. The toolchain version is what `rustc --version` answers in
+  the tree being checked, so trees with different pins keep separate results. If
+  it does not answer, the tree cannot be opened and its checks are incomplete.
+  Before December 27, 2026 a failed answer was hashed as an empty version, which
+  trees with different missing compilers would have shared.
 
 ```text
 $ ignite why rust:vellum_rules::tests::divided_damage::an_illegal_damage_target_loses_its_share --inputs
@@ -4649,6 +4656,9 @@ Credentials in a remote's URL are removed from Git's messages.
   the daemon later checks whether its commit reached `staging`; if it did, the
   daemon closes the ticket and releases the ticket tree, as the landing would
   have, unless the tree is leased to another ticket by then.
+- A change of the compiler that `[toolchain] file` pins is refused, before any
+  rebase or gate, until its rollout is planned and the fleet is ready for it
+  (see [Upgrading the compiler](#upgrading-the-compiler)).
 - Paths in a failed gate's output are relative to the repository, because the
   gate may have run in a landing tree that the next landing reuses. The rerun
   command works in the ticket tree.
@@ -7103,6 +7113,141 @@ and confirmed, and `rollback` shows `draining`, `blocked` with the reason, or
 promotion, which cannot check a replacement against the original failure, waits
 until ancestry, outstanding exclusions and repair custody are safe. Two
 promotion authorities never run at once.
+
+### Upgrading the compiler
+
+Every input hash names the compiler, so a new Rust pin gives every check that
+builds or runs Rust a new key. On a new train that cost is real: the checks must
+run again. On a train that is already being verified it is only a loss, because
+the train still builds with the compiler it was cut with. At 3:53 AM Pacific on
+December 27, 2026 one machine's main checkout moved from Rust 1.98.1 to 1.101.0,
+and release train 52 lost 622,446 results on an unchanged commit. Each tree is
+now keyed by its own compiler, and `ignite land` refuses a new pin that the
+fleet is not ready for.
+
+The guard is configured by `[toolchain]` in `ignite.toml`: the `file` that holds
+the pin, and the `candidate` checks that must pass with the new compiler. It
+reads the plan from the change itself. It reads the compilers each machine has
+from the hub, which each daemon tells with every heartbeat. A landing is refused
+unless all of these hold:
+
+- Both pins are exact releases, such as `1.101.0`. A channel such as `stable`
+  moves on each machine at a different time.
+- `[toolchain.rollout]` plans exactly this change, and names an owner and a
+  budget (`expected_checks` and `budget_minutes`). With cloud workers it also
+  names the `cloud_image` that was seen to hold both compilers. The guard cannot
+  look inside an image, so this is the owner's word.
+- The next cut is the plan's `first_cut`. An earlier landing would put the new
+  compiler in an earlier train, and a later one would miss the planned train.
+- Every machine has the old pin, the new pin and the pins of `master` and of the
+  release train's head, each with its components and targets. A machine whose
+  state is `off` with no end is held out of the rollout and may lack them. Any
+  other machine must have reported within 10 minutes.
+- The compiler that runs in the ticket's tree is the one the tree pins.
+- Every `candidate` check passes in the ticket's own tree. They run last,
+  because they build with the new compiler, and a pass is kept for the landing.
+
+A change of only the pin's components or targets needs no plan, but every
+machine must have them. A repair of a release train may roll the compiler back
+and may not upgrade it. `ignite land --async` never lands a new pin.
+
+**Plan.**
+
+1. File one ticket for the upgrade. Its owner watches the rollout until the old
+   compiler is removed. Pin the ticket to a machine that runs every `candidate`
+   check; a cloud session cannot read the fleet's compilers, so it cannot land
+   one.
+2. Run `ignite train show` and `ignite fleet`. Note the active train, its
+   repairs and the machines. Choose a `first_cut` that leaves the active train
+   time to finish, and that starts when no other large change is due.
+3. Set the budget. `expected_checks` is about the number of checks the last
+   train listed, and `budget_minutes` is what they took the last time their
+   results were all new. A new pin does not make the count gate or any other
+   limit less strict, and no result of the old compiler is reused under the new
+   one.
+4. Write `[toolchain.rollout]` in the ticket's tree. The comment above
+   `[toolchain]` in `ignite.toml` shows every key. The plan can land with the
+   pin.
+
+**Install.** On each machine, install the new release beside the old one, with
+the components and targets the toolchain file lists:
+
+```text
+rustup toolchain install <new> --profile minimal \
+  --component rustfmt --component clippy \
+  --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl
+rustup toolchain list
+```
+
+Do the same for the cloud environment's snapshot and the cloud build pack, and
+start one container to check that both releases are there. Leave the old release
+installed. If a machine cannot hold both, for example for lack of disk, run
+`ignite fleet machine <name> --state off --indefinitely` and turn it on again,
+with the new release, after the old train has completed. The machine takes no
+work in between, so choose a cut that it is not needed for.
+
+**Check a candidate.** The ticket's own tree is the isolated candidate. Its
+build output is separate, and no other tree sees its pin.
+
+1. Change the pin, and in the same tree fix what the new compiler and Clippy
+   refuse in the manifests, `Cargo.lock` and the sources. If Ignite's own source
+   needs a fix, land that first under its own ticket, in a form both compilers
+   accept: Ignite's source and other files never land together.
+2. If the instruction counts moved, set the count gate's bar by the rule in
+   `engine/crates/vellum_bench/count-gate.toml`, from counts of the same commit
+   with both compilers.
+3. Commit, and run `ignite land --preflight`. It prints the plan, the pins still
+   in use and each machine's compilers, then each problem. Repeat it until it
+   says `ready`.
+
+**Land and verify.** Run `ignite land` in the four hours before `first_cut`. The
+guard runs again when the landing starts, not at its push, so begin early enough
+that the gate ends before the cut. If the landing misses the cut, the next train
+takes the new compiler, and the owner updates `first_cut` in `ignite.toml`.
+While the first train with the new compiler is verified, compare
+`ignite train show` with the budget. The older train keeps its keys and its
+results, and a repair of it still builds with the old compiler.
+
+**Stop** the rollout, and roll back if the pin has landed, when any of these
+happens:
+
+- A machine or an image lacks a component or target, or a tree reports that its
+  compiler cannot be read. Before the landing, install it. After the landing,
+  install it at once or roll back.
+- A train that was cut with the old compiler lists checks again on an unchanged
+  head. Nothing about a planned upgrade does that, so it is a fault in Ignite.
+- More checks than `expected_checks` run again, or verification takes longer
+  than `budget_minutes`.
+- Verification stalls: `ignite train show` reports no progress for 30 minutes on
+  a machine that is on.
+- A `candidate` check fails for a reason that is not fixed in the ticket. Do not
+  leave the check out of the list to go on.
+
+**Roll back.** Start a ticket and run `git revert <commit>` for the landing that
+changed the pin. That puts back the pin, `Cargo.lock`, the source fixes and the
+count gate's bar together. Keep `[toolchain.rollout]` in `ignite.toml` as it
+was, because the guard recognizes the rollback by it. A rollback needs no cut,
+no budget and no candidate checks, and a machine that is silent does not hold it
+up, but every machine that is not held out must still have the old compiler.
+Then:
+
+1. `rustc --version` in the ticket's tree answers the old release.
+2. `ignite why <check> --inputs`, for a check whose inputs have not changed
+   since before the upgrade, shows the old hash with its old result. The keys
+   depend only on the inputs, the commands and the compiler, so the results
+   stored before the upgrade answer again.
+3. Run `ignite land`. If the active train was cut with the new compiler, a
+   repair ticket of that train can carry the same revert.
+
+An automatic revert by a tip round is not a landing, so the guard does not see
+it. It is safe for the same reason a rollback is: the old release is still
+installed.
+
+**Finish.** Remove the old release from the machines and images only when every
+train cut with it is complete, its repairs and deferred checks are closed, and a
+train with the new compiler has moved `master`. After that a rollback would
+first have to install the old release again. Turn on the machines that were held
+out, and leave the plan in `ignite.toml` until the next upgrade replaces it.
 
 ## The four stages
 

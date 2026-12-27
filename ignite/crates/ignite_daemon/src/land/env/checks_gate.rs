@@ -1,7 +1,7 @@
 //! [`LandGate`] implementation over the daemon's [`Checks`] runner.
 
 use std::collections::{BTreeMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ignite_core::config::Os;
@@ -232,6 +232,10 @@ impl ChecksGate {
 }
 
 impl LandGate for ChecksGate {
+    fn compiler(&self, path: &Path) -> Result<Option<String>> {
+        self.checks.compiler_of(path)
+    }
+
     fn gate_history(
         &self,
         options: &RunOptions,

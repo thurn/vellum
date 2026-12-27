@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 use crate::config::Os;
 use crate::ids::{CheckName, Commit};
 use crate::protocol::hub::ResultKey;
-use crate::shutdown::local_text;
-use crate::time::{Timestamp, pacific_offset_minutes};
+use crate::shutdown::pacific_text as pacific;
+use crate::time::Timestamp;
 
 use super::{BranchDisposition, Disposition, Phase, Record, Rollback, RoundOutcome};
 
@@ -304,10 +304,6 @@ impl VerdictAges {
         }
         lines
     }
-}
-
-fn pacific(time: Timestamp) -> String {
-    format!("{} Pacific", local_text(time, pacific_offset_minutes(time)))
 }
 
 impl fmt::Display for Phase {

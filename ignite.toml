@@ -561,6 +561,34 @@ sweep_deferred = true
 # helper. `helpers = []` leaves each portable family to its one canonical owner, as before.
 helpers = ["multivac", "cygnus"]
 
+# The guard on a new compiler pin (docs/ignite.md, "Upgrading the compiler"). At 3:53 AM Pacific on
+# 2026-12-27 the main checkout of one machine moved to a new Rust while release train 52 was being
+# verified, and the train lost 622,446 results on an unchanged commit. `ignite land` now refuses a
+# change of `file` until `[toolchain.rollout]` plans it, every machine has both compilers and the
+# checks in `candidate` pass in the ticket's own tree. Those cover the lints of the engine, the
+# client and Ignite, a type-check of the client, an engine test binary and the benchmark, and
+# every one builds with `--locked`. Only jarvis and cygnus run `counts`, so an upgrade lands from
+# one of them. The plan stays here after the upgrade, because its rollback reads it:
+#
+#   [toolchain.rollout]
+#   owner = "<who watches it>"
+#   from = "1.101.0"
+#   to = "1.102.0"
+#   first_cut = "2027-01-05T20:00:00Z"  # noon Pacific, a boundary of `[train] interval_hours`
+#   expected_checks = 620000
+#   budget_minutes = 420
+#   cloud_image = "<the environment snapshot or pack seen to hold both>"
+[toolchain]
+file = "rust-toolchain.toml"
+candidate = [
+  "clippy:vellum_rules",
+  "client-clippy:app_client",
+  "ignite-clippy:clippy",
+  "client-boundary:typecheck",
+  "rust:vellum_rules::tests::divided_damage::an_illegal_damage_target_loses_its_share",
+  "counts:champion",
+]
+
 # Improvement rules (docs/ignite.md, "Improvement tickets"). A report-only rule files nothing.
 # Set the Efficiency improvements allocation on the dashboard's Pool page to manage dispatch.
 # Upkeep leaves protected checks on when it files a remedy, and never switches one off for holding

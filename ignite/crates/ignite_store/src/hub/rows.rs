@@ -258,6 +258,7 @@ crate::tables! {
     Machine = "machines" {
         id: String, name: String, os: String, cores: i64, memory_mb: i64, families: String,
         version: String, last_seen: String, cli_apps: String, replaced_by: Option<String>, train_version: Option<i64>,
+        toolchains: Option<String>,
     }
 
     TicketOperation = "ticket_operations" {

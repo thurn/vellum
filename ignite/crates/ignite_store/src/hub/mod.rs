@@ -31,6 +31,7 @@ pub mod fix_outcomes;
 pub mod flaky_triage;
 pub mod fleet;
 pub mod fleet_settings;
+pub mod fleet_toolchains;
 pub mod incidents;
 mod landed;
 pub mod landing_protection;
@@ -787,6 +788,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 138,
         sql: crate::listing_frames::SCHEMA,
+        code: None,
+    },
+    Migration {
+        version: 139,
+        sql: "ALTER TABLE machines ADD COLUMN toolchains TEXT;",
         code: None,
     },
 ];

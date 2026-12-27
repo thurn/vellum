@@ -42,6 +42,11 @@ impl Checks {
         self.open_scoped(ctx, tree, stage, None)
     }
 
+    /// The compiler that the checkout at `path` selects (see `TreeSource::toolchain`).
+    pub(crate) fn compiler_of(&self, path: &std::path::Path) -> Result<Option<String>> {
+        self.trees.toolchain(path)
+    }
+
     pub(super) fn open_scoped(
         &self,
         ctx: &Context,
@@ -59,8 +64,12 @@ impl Checks {
         let mut settings = self.settings.clone();
         // Updating the main checkout during a train used to change every check key even
         // though the train still built with the compiler pinned in its own checkout.
-        if let Some(version) = self.trees.toolchain(&path) {
+        if let Some(version) = self.trees.toolchain(&path)? {
             settings.toolchain = version;
+        }
+        // Trees with different compilers would share every key.
+        if settings.toolchain.is_empty() {
+            return Err(Error::Invalid(format!("no compiler is known for {tree}")));
         }
         if let Some(own) = own {
             settings.declared = own.families.keys().cloned().collect();

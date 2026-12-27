@@ -617,18 +617,6 @@ pub(crate) fn checkout(cwd: &Path, home: &Home) -> PathBuf {
         .map_or_else(|_| cwd.to_path_buf(), |text| PathBuf::from(text.trim()))
 }
 
-/// The Rust toolchain every input hash includes: `rustc --version`, run in the checkout so that
-/// its toolchain file applies, or empty where `rustc` cannot run.
-pub(crate) fn toolchain(repo: &Path) -> String {
-    std::process::Command::new("rustc")
-        .arg("--version")
-        .current_dir(repo)
-        .output()
-        .ok()
-        .filter(|out| out.status.success())
-        .map_or_default(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned())
-}
-
 pub(crate) fn read_config(repo: &Path) -> Result<Config> {
     let path = repo.join("ignite.toml");
     let text = std::fs::read_to_string(&path)

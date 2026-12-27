@@ -32,6 +32,7 @@ fn register(conn: &rusqlite::Connection, now: Timestamp) {
 fn beat(ticket: &str, land_since: Option<Timestamp>, idle_worker: bool) -> Heartbeat {
     Heartbeat {
         booted_at: None,
+        toolchains: None,
         tip_activity: None,
         tip_rounds_without_verdict: None,
         machine: "m-1".parse().unwrap(),

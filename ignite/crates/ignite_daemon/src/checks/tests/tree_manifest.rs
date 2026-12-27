@@ -65,6 +65,56 @@ fn a_compiler_update_in_main_preserves_the_train_keys() {
     );
 }
 
+/// The keys of the tree's checks, after its toolchain file selects `version`.
+fn keys_with(
+    world: &World,
+    version: &str,
+) -> ignite_core::traits::Result<Vec<ignite_core::ids::InputHash>> {
+    fs::write(world.dir.join("toolchain"), version).unwrap();
+    let set = world.checks.regression_checks(&world.ctx, &tree())?;
+    assert_eq!(set.checks.len(), 2);
+    Ok(set.checks.into_iter().map(|c| c.key.hash).collect())
+}
+
+/// A train cut with the old compiler, the staging tip with the new one and a rollback, all
+/// checked by one daemon.
+#[test]
+fn trees_with_different_compilers_keep_their_own_keys_and_a_rollback_restores_the_old_ones() {
+    let (train, tip) = (held_world(), held_world());
+    tree_declares(&train, TREE_MANIFEST);
+    tree_declares(&tip, TREE_MANIFEST);
+
+    let old = keys_with(&train, "1.98.1").unwrap();
+    let before = keys_with(&tip, "1.98.1").unwrap();
+    let new = keys_with(&tip, "1.101.0").unwrap();
+    let during = keys_with(&train, "1.98.1").unwrap();
+    let rolled_back = keys_with(&tip, "1.98.1").unwrap();
+
+    assert_eq!(old, before);
+    assert_eq!(old, during);
+    assert!(old.iter().zip(&new).all(|(old, new)| old != new));
+    assert_eq!(old, rolled_back);
+}
+
+/// A compiler that did not run used to be hashed as an empty version, so trees with different
+/// uninstalled compilers shared their results.
+#[test]
+fn a_tree_whose_compiler_is_missing_has_no_keys_and_runs_nothing() {
+    let world = held_world();
+    tree_declares(&world, TREE_MANIFEST);
+
+    let error = keys_with(&world, "missing").unwrap_err();
+    assert!(error.to_string().contains("not installed"), "{error}");
+    let missing = run(&world, &["unit:a"]);
+    assert_eq!(outcome(&missing, "unit:a"), Outcome::Incomplete);
+    assert!(keys_with(&world, "").is_err());
+    assert!(world.launcher.commands("lister").is_empty());
+
+    // Installing it is enough: nothing was kept from the failed attempts.
+    keys_with(&world, "1.98.1").unwrap();
+    assert_eq!(outcome(&run(&world, &["unit:a"]), "unit:a"), Outcome::Pass);
+}
+
 #[test]
 fn running_named_checks_uses_the_trees_manifests() {
     let world = held_world();

@@ -283,8 +283,16 @@ impl TreeSource for FakeTrees {
         Some(self.dir.clone())
     }
 
-    fn toolchain(&self, _path: &Path) -> Option<String> {
-        Some("1.0".to_owned())
+    /// The version in the tree's `toolchain` file, as rustup selects one, where a test writes
+    /// it. The version `missing` is not installed.
+    fn toolchain(&self, path: &Path) -> Result<Option<String>> {
+        match std::fs::read_to_string(path.join("toolchain")) {
+            Ok(version) if version == "missing" => {
+                Err(Error::Invalid("the compiler is not installed".to_owned()))
+            }
+            Ok(version) => Ok(Some(version)),
+            Err(_) => Ok(Some("1.0".to_owned())),
+        }
     }
 
     fn tracked(&self, _path: &Path) -> Result<Vec<String>> {

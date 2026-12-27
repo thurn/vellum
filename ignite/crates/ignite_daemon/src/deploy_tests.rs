@@ -87,6 +87,9 @@ fn machine(name: &str, version: &str, seen_s_ago: f64) -> MachineVersion {
         name: name.to_owned(),
         version: version.to_owned(),
         last_seen: start().plus_seconds(-seen_s_ago),
+        state: ignite_core::fleet::MachineState::Active,
+        state_until: None,
+        toolchains: None,
     }
 }
 

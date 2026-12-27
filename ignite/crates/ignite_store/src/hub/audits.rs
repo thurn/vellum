@@ -438,7 +438,7 @@ pub fn health(conn: &Connection, now: Timestamp) -> Result<(bool, bool)> {
     let available: BTreeMap<String, bool> = {
         let mut stmt = conn.prepare(
             "SELECT id, name, os, cores, memory_mb, families, version, last_seen, cli_apps,
-                    replaced_by, train_version
+                    replaced_by, train_version, toolchains
              FROM machines",
         )?;
         stmt.query_map([], |row| {
@@ -454,6 +454,7 @@ pub fn health(conn: &Connection, now: Timestamp) -> Result<(bool, bool)> {
                 cli_apps: row.get(8)?,
                 replaced_by: row.get(9)?,
                 train_version: row.get(10)?,
+                toolchains: row.get(11)?,
             };
             let online = machine.replaced_by.is_none()
                 && fleet_settings::machine_online_and_active(&machine, &settings, &stuck, now);

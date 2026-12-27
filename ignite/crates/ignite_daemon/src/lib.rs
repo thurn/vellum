@@ -78,6 +78,7 @@ mod test_process;
 #[cfg(test)]
 mod testhub;
 pub mod tip;
+pub(crate) mod toolchains;
 pub mod trees;
 pub mod trees_verb;
 pub mod update;

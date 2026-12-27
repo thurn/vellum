@@ -85,6 +85,7 @@ pub fn heartbeat_with_version(
             params![machine, families],
         )?;
     }
+    super::fleet_toolchains::record(&tx, machine, heartbeat.toolchains.as_deref())?;
     if let Some(volumes) = &heartbeat.tree_volumes {
         super::fleet_settings::record_tree_volumes(&tx, machine, now, volumes)?;
     }
@@ -164,7 +165,7 @@ pub fn idle_since(conn: &Connection, session: &str) -> Result<Option<String>> {
 pub fn machines(conn: &Connection) -> Result<Vec<rows::Machine>> {
     let mut statement = conn.prepare(
         "SELECT id, name, os, cores, memory_mb, families, version, last_seen, cli_apps,
-                replaced_by, train_version
+                replaced_by, train_version, toolchains
          FROM machines WHERE replaced_by IS NULL ORDER BY name, id",
     )?;
     let machines = statement
@@ -181,6 +182,7 @@ pub fn machines(conn: &Connection) -> Result<Vec<rows::Machine>> {
                 cli_apps: row.get(8)?,
                 replaced_by: row.get(9)?,
                 train_version: row.get(10)?,
+                toolchains: row.get(11)?,
             })
         })?
         .collect::<std::result::Result<_, _>>()?;
@@ -616,6 +618,7 @@ mod tests {
         register(&conn, &register_message(), clock.now()).unwrap();
         let mut beat = Heartbeat {
             booted_at: None,
+            toolchains: None,
             operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,
@@ -657,6 +660,7 @@ mod tests {
         register(&conn, &register_message(), clock.now()).unwrap();
         let mut beat = Heartbeat {
             booted_at: None,
+            toolchains: None,
             operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,
@@ -682,6 +686,7 @@ mod tests {
         let mut conn = hub::open_in_memory().unwrap();
         let beat = Heartbeat {
             booted_at: None,
+            toolchains: None,
             operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,
@@ -767,6 +772,7 @@ mod tests {
         running.command_running = true;
         let beat = Heartbeat {
             booted_at: None,
+            toolchains: None,
             operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,

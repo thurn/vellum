@@ -416,9 +416,15 @@ pub struct CacheGate {
     pub unbuildable_with: Mutex<Vec<Unbuildable>>,
     /// When every landing's handle began, if the test says.
     pub handle_began: Mutex<Option<Timestamp>>,
+    /// What the compiler of every tree answers to `--version`; `None` leaves it unknown.
+    pub compiler: Mutex<Option<String>>,
 }
 
 impl LandGate for CacheGate {
+    fn compiler(&self, _path: &Path) -> Result<Option<String>> {
+        Ok(self.compiler.lock().unwrap().clone())
+    }
+
     fn run_family(
         &self,
         _ctx: &Context,
