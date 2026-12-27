@@ -3,12 +3,14 @@
 //!
 //! Implements: none. Applies the parent module's rules to some of its destinations.
 
-use vellum_card::Found;
+use vellum_card::{Found, Players};
+use vellum_kernel::Attachment;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Purpose, Stop};
 use crate::game::Game;
 use crate::ids::Seat;
+use crate::interpret::Run;
 use crate::layout::Layout;
 use crate::objects::linked;
 use crate::replacement::event::Reason;
@@ -36,6 +38,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::RevealToHand
         | Found::OntoBattlefield
         | Found::OntoBattlefieldAttachedToThis
+        | Found::OntoBattlefieldAttachedToPlayer(_)
         | Found::ThatCardOntoBattlefield
         | Found::OntoBattlefieldTapped
         | Found::IntoGraveyard
@@ -55,6 +58,25 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldWithCounters { .. } => Purpose::Search,
     }
+}
+
+/// [`Found::OntoBattlefieldAttachedToPlayer`]: the Aura cards found enter attached to the
+/// player `to` names (see CR 303.4f), and stay in the library where it names nobody (see
+/// CR 303.4i).
+#[cold]
+#[inline(never)]
+pub(super) fn attach_to_player<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    to: Players,
+) -> Result<(), Stop> {
+    let host = run.scene().players(to).in_seat_order().next();
+    if let Some(host) = host {
+        let host = Attachment::Player(host);
+        zones::put_onto_battlefield_attached(run.game(), player, cards, host)?;
+    }
+    Ok(())
 }
 
 /// [`Found::ExileWithThis`]: the cards found are exiled face up, and those that reached exile

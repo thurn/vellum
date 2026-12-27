@@ -450,14 +450,26 @@ pub(crate) fn put_onto_battlefield_attached_to_source<L: Layout>(
     {
         return Ok(());
     }
+    put_onto_battlefield_attached(game, player, cards, Attachment::Object(source.slot))
+}
+
+/// `player` puts each of `cards` onto the battlefield attached to `host`, under its owner's
+/// control. An Aura that can't enchant `host` stays where it is (see CR 303.4i).
+#[cold]
+#[inline(never)]
+pub(crate) fn put_onto_battlefield_attached<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    host: Attachment<L::Slot>,
+) -> Result<(), Full> {
     for &slot in game.state.in_game_order(game.table, cards)?.iter() {
         let entry = Entry {
-            attach: Some(Attachment::Object(source.slot)),
+            attach: Some(host),
             ..Entry::default()
         };
         let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
-        let host = Some(Attachment::Object(source.slot));
-        let (_, attaches) = may_enter_attached_to(s, t, sink, slot, entry, host)?;
+        let (_, attaches) = may_enter_attached_to(s, t, sink, slot, entry, Some(host))?;
         if attaches {
             let (to, reason) = (Zone::Battlefield, Reason::Effect);
             let card = Bitboard::single(slot);

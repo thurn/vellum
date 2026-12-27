@@ -12,7 +12,7 @@
 //!
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
-use vellum_card::{ActionSet, AlsoPays, ManaRestriction, ObjectAbility, ZoneSet};
+use vellum_card::{ActionSet, AlsoPays, Filter, ManaRestriction, ObjectAbility, ZoneSet};
 
 use crate::card::{Castings, Face, FaceIx, Keywords, ManaColor, Words};
 use crate::continuous::ability_cost::is_raised;
@@ -442,6 +442,10 @@ impl<L: Layout> Paying<L> {
                 spelled.as_ref(),
                 chosen_type,
             );
+        }
+        if matches!(restriction.cast, Filter::HasFlashback) {
+            let cast = (spell, face);
+            return spells::has_flashback(s, t, cast, self.costs, self.object, self.card_at);
         }
         let spelled = self.spelled(s, t, spell);
         rule_change::accepts_spelled(restriction.cast, spell, spelled.as_ref(), 0)

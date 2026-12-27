@@ -125,6 +125,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::KeepWithoutShuffle => unreachable!("library search only"),
         Found::DifferentNamesOpponentShuffle { .. }
         | Found::OntoBattlefieldAttachedToThis
+        | Found::OntoBattlefieldAttachedToPlayer(_)
         | Found::ToHand
         | Found::ItToHand
         | Found::RevealToHand
@@ -222,6 +223,9 @@ pub(crate) fn zones_instruction<L: Layout>(
         Found::OntoBattlefieldTapped => zones::put_onto_battlefield_tapped(game, searcher, cards)?,
         Found::OntoBattlefieldAttachedToThis => {
             zones::put_onto_battlefield_attached_to_source(game, resolution, searcher, cards)?;
+        }
+        Found::OntoBattlefieldAttachedToPlayer(_) => {
+            unreachable!("a search of a library only")
         }
         Found::Split { first, rest } => {
             split(game, resolution, searcher, cards, 1, (first, rest))?;

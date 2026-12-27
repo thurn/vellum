@@ -483,6 +483,9 @@ pub(crate) fn instruction<L: Layout>(
             Found::OntoBattlefieldAttachedToThis => {
                 zones::put_onto_battlefield_attached_to_source(game, resolution, player, cards)?;
             }
+            Found::OntoBattlefieldAttachedToPlayer(to) => {
+                found::attach_to_player(run, player, cards, to)?;
+            }
             Found::OntoBattlefieldTappedWithoutShuffle => {
                 zones::put_onto_battlefield_tapped(game, player, cards)?;
                 all |= cards;
@@ -575,6 +578,7 @@ pub(super) fn found_by<L: Layout>(
             | Found::ThatCardOntoBattlefield
             | Found::DifferentNamesOntoBattlefield
             | Found::OntoBattlefieldAttachedToThis
+            | Found::OntoBattlefieldAttachedToPlayer(_)
             | Found::OntoBattlefieldTapped
             | Found::DifferentNamesOntoBattlefieldTapped
             | Found::OntoBattlefieldTappedWithoutShuffle

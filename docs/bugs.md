@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Restricted mana "to cast spells with flashback" (Altar of the Lost) counted
+  toward a spell given flashback that was then cast by a graveyard cost of its
+  own, and the payment refused it. The check before casting read any grant of
+  flashback, and the payment only the permission the spell was cast under.
+  `has_flashback` now asks both times for the permission casting would use.
+  Guard: none beyond that shared lookup; no card here casts such a spell by a
+  second graveyard cost.
+
 - Soul of Emancipation destroyed permanents without giving their controllers
   Angels. The token instruction looked up the targets after they had changed
   zones. Token creation for each target's controller now includes legal targets

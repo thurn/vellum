@@ -753,6 +753,7 @@ impl Effect {
                 found,
             } => Operands {
                 condition: found.condition(),
+                others: found.attached_to(),
                 ..Operands::of_players(player)
                     .amount(count)
                     .filter(Some(filter))

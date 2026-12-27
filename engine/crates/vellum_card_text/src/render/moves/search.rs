@@ -10,6 +10,26 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
+    /// "Put that card onto the battlefield attached to [this]"
+    /// ([`Found::OntoBattlefieldAttachedToThis`]), or "put it onto the battlefield attached to
+    /// that player" ([`Found::OntoBattlefieldAttachedToPlayer`]), whom the search's own words
+    /// have named: "a Curse attached to enchanted player".
+    pub(super) fn attached(
+        &mut self,
+        found: Found,
+        put: &str,
+        (that, it): (&str, &str),
+    ) -> String {
+        let (card, host) = match found {
+            Found::OntoBattlefieldAttachedToPlayer(Players::Enchanted) => {
+                (it, "that player".to_owned())
+            }
+            Found::OntoBattlefieldAttachedToPlayer(to) => (it, self.player(to)),
+            _ => (that, self.objects(Objects::This)),
+        };
+        format!("{put} {card} onto the battlefield attached to {host}")
+    }
+
     /// "Put it onto the battlefield if its mana value is 2 or less. Otherwise, put it into
     /// your hand", of a card found and sorted ([`Found::Sorted`]).
     pub(super) fn sorted(
@@ -124,6 +144,7 @@ impl Ctx {
             | Found::RevealToHand
             | Found::OntoBattlefield
             | Found::OntoBattlefieldAttachedToThis
+            | Found::OntoBattlefieldAttachedToPlayer(_)
             | Found::ThatCardOntoBattlefield
             | Found::OntoBattlefieldTapped
             | Found::IntoGraveyard
@@ -283,10 +304,10 @@ impl Ctx {
                 Found::OntoBattlefieldTapped => {
                     format!("{} {it} onto the battlefield tapped", c.verb("put", "puts"))
                 }
-                Found::OntoBattlefieldAttachedToThis => {
-                    let this = c.objects(Objects::This);
+                Found::OntoBattlefieldAttachedToThis
+                | Found::OntoBattlefieldAttachedToPlayer(_) => {
                     let put = c.verb("put", "puts");
-                    format!("{put} {it} onto the battlefield attached to {this}")
+                    c.attached(found, put, (it, it))
                 }
                 Found::Split { .. } | Found::SplitMany { .. } => {
                     let put = c.verb("put", "puts");

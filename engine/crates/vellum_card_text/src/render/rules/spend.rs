@@ -424,6 +424,11 @@ fn spent_from_a_place(restriction: &ManaRestriction, spell: &str, rider: &str) -
         format!("{spell} from anywhere other than your hand")
     } else if restriction.from == ZoneSet::of(Zone::Graveyard) && restriction.cast == Filter::Any {
         "a spell from your graveyard".to_owned()
+    } else if restriction.from == ZoneSet::of(Zone::Graveyard)
+        && restriction.cast == Filter::HasFlashback
+    {
+        // Mana made two at a time, which Oracle still says of one graveyard.
+        "spells with flashback from a graveyard".to_owned()
     } else {
         return None;
     };

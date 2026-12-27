@@ -2,12 +2,16 @@
 //!
 //! Implements: none. The module above declares the rules of restricted mana.
 
-use vellum_card::Filter;
+use vellum_card::{CastingOption, Castings, Filter};
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::reference::Spell;
 
 use crate::card::{Face, FaceIx};
+use crate::casting::start;
 use crate::continuous::rule_change::{self, Spelled};
-use crate::layout::Small;
+use crate::keywords::flashback;
+use crate::layout::{Layout, Small};
+use crate::state::State;
 use crate::table::GameTable;
 
 /// Whether mana under a restriction to the spells `filter` accepts may pay for a spell cast as
@@ -20,6 +24,11 @@ use crate::table::GameTable;
 )]
 pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled>) -> bool {
     let may = |f: Filter| may_pay_for(f, spell, spelled);
+    // Flashback is no characteristic a face alone says: an effect may give it, which
+    // [`has_flashback`] reads of the card as the mana is paid.
+    if matches!(filter, Filter::HasFlashback) {
+        return true;
+    }
     if !filter.reads_chosen() {
         return rule_change::accepts_spelled(filter, spell, spelled, 0);
     }
@@ -288,4 +297,39 @@ pub(super) fn spell_has_chosen(
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),
     }
+}
+
+/// Whether the spell paid for has flashback, for mana to be spent "only to cast spells with
+/// flashback" (see [CR 702.34a]): "'Flashback [cost]' means 'You may cast this card from your
+/// graveyard if the resulting spell is an instant or sorcery spell by paying [cost] rather than
+/// paying its mana cost'". It need not be cast for that cost. It has flashback if its face prints
+/// it, or if an effect gave it: on the stack (`object`), the permission it was cast under says
+/// so, and before it is there (`card_at`, cast with `costs`), the permission it would be cast
+/// under, which a graveyard cost of the card's own takes the place of.
+///
+/// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
+#[cold]
+#[inline(never)]
+pub(super) fn has_flashback<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (spell, face): (&Face, FaceIx),
+    costs: Castings,
+    object: Option<Spell<L>>,
+    card_at: Option<L::Slot>,
+) -> bool {
+    let printed = spell.casting.iter().any(|option| {
+        matches!(
+            option,
+            CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. }
+        )
+    });
+    printed
+        || object.is_some_and(|object| flashback::paid(s, object.into()))
+        || card_at.is_some_and(|slot| {
+            let player = (s.controller_or_owner(slot)).unwrap_or_else(|| s.turn().active());
+            !(costs.paid(spell, t.keyed_grants())).any(vellum_card::CastingOption::from_graveyard)
+                && start::permission(s, t, player, slot, face)
+                    .is_some_and(|permission| permission.terms.is_flashback())
+        })
 }

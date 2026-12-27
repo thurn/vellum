@@ -1,6 +1,7 @@
 //! Where the cards a search finds go.
 
 use super::{Condition, PutTo, Quality};
+use crate::Players;
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::ids::Zone;
@@ -63,6 +64,10 @@ pub enum Found {
     /// Emperor's Voice does with an Aura. An Aura that can't be attached to the source, or a
     /// source that has left the battlefield, leaves the card where it is (see CR 303.4i).
     OntoBattlefieldAttachedToThis,
+    /// "Put it onto the battlefield attached to that player, then shuffle", as Curse of
+    /// Misfortunes does with a Curse. An Aura that can't be attached to the player, or with no
+    /// such player, leaves the card where it is (see CR 303.4i).
+    OntoBattlefieldAttachedToPlayer(Players),
     /// "Put that card into your hand", without revealing it
     /// ([CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)): "If the effect that
     /// contains the search instruction doesn't also contain instructions to reveal the found
@@ -214,6 +219,15 @@ impl Found {
         }
     }
 
+    /// The players a found card is put onto the battlefield attached to, where it names some.
+    pub const fn attached_to(&self) -> Option<&Players> {
+        if let Found::OntoBattlefieldAttachedToPlayer(players) = self {
+            Some(players)
+        } else {
+            None
+        }
+    }
+
     /// Whether what a search finds may go onto the battlefield.
     pub const fn may_enter_battlefield(self) -> bool {
         matches!(
@@ -222,6 +236,7 @@ impl Found {
                 | Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
                 | Found::OntoBattlefieldAttachedToThis
+                | Found::OntoBattlefieldAttachedToPlayer(_)
                 | Found::ThatCardOntoBattlefield
                 | Found::OntoBattlefieldTapped
                 | Found::TappedWithCounters { .. }
