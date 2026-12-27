@@ -609,7 +609,7 @@ impl<E: FnMut(PlayerView)> Play<E> {
     /// does not answer for them.
     fn play_on(&mut self) -> Option<&'static str> {
         loop {
-            if self.game.is_stopped() {
+            if self.ends_stopped() {
                 return Some("stopped");
             }
             loop {
@@ -623,7 +623,7 @@ impl<E: FnMut(PlayerView)> Play<E> {
                 if self.publish(view, true) {
                     return Some("replaced");
                 }
-                if self.game.is_stopped() {
+                if self.ends_stopped() {
                     return Some("stopped");
                 }
                 // The game plays on without the human: it takes their concession before the
@@ -642,12 +642,19 @@ impl<E: FnMut(PlayerView)> Play<E> {
             }
             if !self.game.answer_by_stand_in() {
                 return if self.game.is_stopped() {
-                    Some("stopped")
+                    self.concession().or(Some("stopped"))
                 } else {
                     None
                 };
             }
         }
+    }
+
+    /// Whether the game was told to stop with no concession left to take. A session that closes
+    /// stops its games, and one whose human has conceded still takes the concession first, so
+    /// that its result is saved.
+    fn ends_stopped(&self) -> bool {
+        self.game.is_stopped() && self.shared.conceded.load(Ordering::Relaxed) == 0
     }
 
     /// Takes a requested concession, if any, and emits its view. Returns why the game ended,
