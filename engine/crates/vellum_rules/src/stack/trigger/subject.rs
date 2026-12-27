@@ -152,7 +152,7 @@ impl<L: Layout> MatchSubject<'_, L> {
     /// filter may read a value its source chose ([`vellum_card::Filter::Chosen`]), compare the
     /// spell's mana value with an amount ([`vellum_card::StatValue::Amount`]) or ask what the
     /// spell targets ([`vellum_card::Filter::Targets`]), which reads the ability's source, compare
-    /// its name with those of the cards exiled with the source
+    /// its name with those of the cards exiled with the source or in `caster`'s graveyard
     /// ([`vellum_card::Filter::compares_with_cards`]), or in
     /// which a rule may give a spell `caster` casts convoke, delve or improvise
     /// ([`payment_keywords::of`]). The
@@ -219,6 +219,9 @@ impl<L: Layout> MatchSubject<'_, L> {
             }
             if matches!(filter, Filter::SameNameAs(Objects::ExiledWithThis)) {
                 return self.names_an_exiled_card(spell.slot);
+            }
+            if filter.names_a_card_in_casters_graveyard() {
+                return names_a_card_in_graveyard(s, t, spell.slot, caster);
             }
             if let Some(cards) = filter.shares_type_with_graveyard() {
                 return shares_type_with_graveyard(s, t, spell.slot, &cards, you, &words);
@@ -419,6 +422,26 @@ impl<L: Layout> MatchSubject<'_, L> {
             });
         self.state.count_objects(matching)
     }
+}
+
+/// Whether the spell in `slot` has a name in common with a card in `player`'s graveyard, as
+/// "a creature or planeswalker spell with the same name as a card in their graveyard" asks of the
+/// spell's caster alone. A spell cast face down has no name, and shares none (see [CR 201.2a]):
+/// "Two or more objects have the same name if they have at least one name in common".
+///
+/// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+#[cold]
+#[inline(never)]
+fn names_a_card_in_graveyard<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+) -> bool {
+    let names = s.names_of(t, slot);
+    s.graveyard(player)
+        .iter()
+        .any(|&card| same_name(names, s.names_of(t, card)))
 }
 
 /// Whether the spell in `slot` has a creature type in common with a card in the graveyard of `you`

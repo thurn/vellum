@@ -452,8 +452,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::SameName.bit() | Capability::ReadsSourceStats.bit()
         }
         // The matcher of a cast compares the spell's name with those of the cards exiled with the
-        // ability's source.
-        Node::Filter(Filter::SameNameAs(Objects::ExiledWithThis)) => {
+        // ability's source, or of the cards in its caster's graveyard.
+        Node::Filter(filter @ Filter::SameNameAs(_)) if filter.compares_with_cards() => {
             Capability::SameName.bit() | Capability::ManaValueAmount.bit()
         }
         Node::Filter(

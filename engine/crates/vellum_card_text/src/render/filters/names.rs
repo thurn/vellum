@@ -2,7 +2,7 @@
 //! control", "a token you control".
 
 use super::Kind;
-use crate::effect::Objects;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::render::Ctx;
@@ -28,6 +28,15 @@ impl Ctx {
             // One name in common is enough: "the same name as a card exiled with this enchantment".
             if objects == Objects::ExiledWithThis {
                 return format!("a card exiled with {}", self.this);
+            }
+            // "Their" is the player who casts the spell, the graveyard's owner.
+            if let Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::ThatPlayer,
+                filter: Filter::Any,
+            } = objects
+            {
+                return "a card in their graveyard".to_owned();
             }
             return self.objects(objects);
         };

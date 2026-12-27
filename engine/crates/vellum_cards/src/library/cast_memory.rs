@@ -7,6 +7,7 @@
 //! [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
 
 mod dragon_bonus;
+mod namesake;
 
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
@@ -771,4 +772,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         dragon_bonus::SENTINELS_SCENARIOS,
     ),
     (RIKU, MODES_CHOSEN),
+    (names::DRAGONLORD_KOLAGHAN, namesake::SCENARIOS),
 ];

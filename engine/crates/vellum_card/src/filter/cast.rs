@@ -141,11 +141,13 @@ impl Filter {
     /// resolution, itself or through a filter it is made of: its name with those of the cards exiled
     /// with the filter's source ([`Filter::SameNameAs`] of [`crate::Objects::ExiledWithThis`]), as
     /// "whenever an opponent casts a Vampire spell with the same name as a card exiled with this
-    /// enchantment", or its creature types with those of cards in a graveyard of yours
-    /// ([`Filter::shares_type_with_graveyard`]).
+    /// enchantment", or with those of the cards in its caster's graveyard
+    /// ([`Filter::names_a_card_in_casters_graveyard`]), or its creature types with those of cards
+    /// in a graveyard of yours ([`Filter::shares_type_with_graveyard`]).
     pub const fn compares_with_cards(&self) -> bool {
         if let Filter::SameNameAs(objects) = self {
             matches!(objects, crate::Objects::ExiledWithThis)
+                || self.names_a_card_in_casters_graveyard()
         } else if let Filter::Not(filter) = self {
             filter.compares_with_cards()
         } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
@@ -160,6 +162,20 @@ impl Filter {
         } else {
             self.shares_type_with_graveyard().is_some()
         }
+    }
+
+    /// Whether this is "a spell with the same name as a card in their graveyard", where "their" is
+    /// the player who casts the spell: [`Filter::SameNameAs`] of every card in the graveyard of
+    /// [`crate::Players::ThatPlayer`]. Only the matcher of a cast reads it.
+    pub const fn names_a_card_in_casters_graveyard(&self) -> bool {
+        matches!(
+            self,
+            Filter::SameNameAs(crate::Objects::InZoneOf {
+                zone: crate::Zone::Graveyard,
+                players: crate::Players::ThatPlayer,
+                filter: Filter::Any,
+            })
+        )
     }
 
     /// Which cards in your graveyard this asks an object to share a creature type with
