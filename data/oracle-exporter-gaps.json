@@ -10855,5 +10855,11 @@
     "card": "Curse of the Pierced Heart",
     "scenario": "the Curse's controller may damage the enchanted player's planeswalker",
     "gap": "XMage first asks whether to redirect the damage to a planeswalker, a yes or no question the script never answers"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Magosi, the Waterveil",
+    "scenario": "generated 16: cannot pay counters for ability 3 on the battlefield",
+    "gap": "assertActivationAvailable checks whether any non-mana activated ability of Magosi, the Waterveil is playable, and its {U}, {T} ability is playable even with no eon counter."
   }
 ]

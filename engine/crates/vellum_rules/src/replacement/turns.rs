@@ -56,9 +56,28 @@ pub(crate) fn skip_extra_turn<L: Layout>(s: &mut State<L>, t: &GameTable) -> boo
     true
 }
 
-/// Skips extra turns ([`skip_extra_turn`]) until the turn that would begin next is one that
-/// nothing replaces, or one that its player may replace in another way, whose question it
-/// returns. An answer that declines leaves the turn to [`skip_extra_turn`] again.
+/// Skips the turn that would begin next if an effect has that player skip their next turn
+/// ([CR 614.10a]: "If two effects each cause a player to skip their next occurrence, that player
+/// must skip the next two; one effect will be satisfied in skipping the first occurrence, while
+/// the other will remain until another occurrence can be skipped."). Returns whether it did.
+///
+/// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+pub(crate) fn skip_next_turn<L: Layout>(s: &mut State<L>) -> bool {
+    if !s.has_skip_turn() {
+        return false;
+    }
+    let player = s.next_turn_player();
+    if !s.skip_next_turn_for(player) {
+        return false;
+    }
+    s.skip_turn();
+    true
+}
+
+/// Skips extra turns ([`skip_extra_turn`]) and skipped-turn effects ([`skip_next_turn`]) until
+/// the turn that would begin next is one that nothing replaces, or one that its player may
+/// replace in another way, whose question it returns. An answer that declines leaves the turn to
+/// [`skip_extra_turn`] and [`skip_next_turn`] again.
 pub(crate) fn question<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -67,22 +86,49 @@ pub(crate) fn question<L: Layout>(
         if let Some(choice) = choose(s, t)? {
             return Ok(Some(choice));
         }
-        if !skip_extra_turn(s, t) {
+        if !skip_extra_turn(s, t) && !skip_next_turn(s) {
             return Ok(None);
         }
     }
 }
 
 /// The player whose turn comes after this one as the game stands, for a player to see: the first
-/// extra turn that no permanent would have skipped, or the next in turn order. A turn that a
-/// player may choose to skip counts as taken.
+/// extra turn that no permanent or skip-turn effect would have skipped, or the next unskipped
+/// turn in turn order. A turn that a player may choose to skip counts as taken.
 pub fn next_turn_player<L: Layout>(s: &State<L>, t: &GameTable) -> Seat {
-    if !may_replace_turns(s) {
+    let replaces = may_replace_turns(s);
+    if !replaces && !s.has_skip_turn() {
         return s.next_turn_player();
     }
-    s.extra_turn_players()
-        .find(|&player| skips_extra(s, t, player).is_none())
-        .unwrap_or_else(|| s.next_regular_turn_player())
+    let mut skips: Vec<(Seat, usize)> = s
+        .players()
+        .in_seat_order()
+        .map(|p| (p, s.skip_turns_for(p)))
+        .collect();
+    let consume = |skips: &mut [(Seat, usize)], player: Seat| -> bool {
+        if let Some((_, n)) = skips.iter_mut().find(|(p, _)| *p == player)
+            && *n > 0
+        {
+            *n -= 1;
+            true
+        } else {
+            false
+        }
+    };
+    for player in s.extra_turn_players() {
+        if replaces && skips_extra(s, t, player).is_some() {
+            continue;
+        }
+        if consume(&mut skips, player) {
+            continue;
+        }
+        return player;
+    }
+    let mut player = s.next_regular_turn_player();
+    while consume(&mut skips, player) {
+        player = s.next_player(player);
+    }
+    player
 }
 
 /// The affected player can take the turn or pick one of their tapped permanents whose

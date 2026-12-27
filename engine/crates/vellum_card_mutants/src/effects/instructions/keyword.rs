@@ -179,6 +179,10 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let skips = |player| KeywordEffect::NextTime(NextTime::SkipPhase(player, phase));
             other_players(player, skips, add);
         }
+        KeywordEffect::NextTime(NextTime::SkipTurn(player)) => {
+            let skips = |player| KeywordEffect::NextTime(NextTime::SkipTurn(player));
+            other_players(player, skips, add);
+        }
         KeywordEffect::NextTime(NextTime::KeepTapped(player, types)) => {
             let keeps = |player| KeywordEffect::NextTime(NextTime::KeepTapped(player, types));
             other_players(player, keeps, add);

@@ -11592,5 +11592,15 @@
       "battlefield"
     ],
     "extra": []
+  },
+  "Kalitas, Bloodchief of Ghet": {
+    "reason": "wording",
+    "note": "\"Dies\" means \"is put into a graveyard from the battlefield\" (CR 700.4), so \"if that creature is put into a graveyard this way\" after destroying a creature on the battlefield is the same condition.",
+    "missing": [
+      "die"
+    ],
+    "extra": [
+      "graveyard"
+    ]
   }
 }

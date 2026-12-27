@@ -137,8 +137,37 @@ static COPY: CardDef = card(
     },
 );
 
+static TARGET_BAN: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::CantBeTargetedByOpponents(target()),
+    when: When::Never,
+};
+
+/// "Target creature can't be the target of spells or abilities your opponents control this turn."
+static LASTING_BAN: CardDef = card(
+    "Test Lasting Ban",
+    &Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().target(&ANY_CREATURE).effect(
+            &vellum_card::effect::build::change_rule(&TARGET_BAN, Duration::EndOfTurn),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    },
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &SHIELDED, &PLAIN, &TAPPER, &RED, &GOLD, &GREEN, &SNATCH, &REDIRECT, &COPY,
+    &LAND,
+    &SHIELDED,
+    &PLAIN,
+    &TAPPER,
+    &RED,
+    &GOLD,
+    &GREEN,
+    &SNATCH,
+    &REDIRECT,
+    &COPY,
+    &LASTING_BAN,
 ]);
 
 fn game() -> Game {
@@ -155,6 +184,7 @@ fn game() -> Game {
             (1, SNATCH.name),
             (1, REDIRECT.name),
             (1, COPY.name),
+            (2, LASTING_BAN.name),
         ],
         Profile::EXACT,
     )
@@ -310,4 +340,47 @@ fn copy_may_target(spell: &CardDef) -> bool {
 fn a_copy_of_an_opponents_red_spell_cannot_choose_it() {
     assert!(!copy_may_target(&RED));
     assert!(copy_may_target(&GREEN));
+}
+
+/// Casting a lasting opponent-targeting ban on an opponent's creature prevents that opponent from
+/// targeting their own creature (fizzling their spell on the stack) while still allowing the
+/// caster to target it.
+#[test]
+fn lasting_opponent_ban_uses_spells_controller_not_creatures() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let theirs = creature(&mut g, them, &PLAIN);
+    let their_kill = g.give(them, GREEN.name, Zone::Hand);
+    let my_ban = g.give(me, LASTING_BAN.name, Zone::Hand);
+    let my_kill = g.give(me, GREEN.name, Zone::Hand);
+    // Opponent targets their own creature; I respond with the ban.
+    pass(&mut g);
+    cast_at(&mut g, their_kill, theirs);
+    pass(&mut g);
+    cast_at(&mut g, my_ban, theirs);
+    g.pass_both();
+    // Their spell on the stack now has an illegal target and fizzles.
+    g.pass_both();
+    assert!(g.s.stack().is_empty());
+    assert_eq!(g.s.object(theirs).zone(), Zone::Battlefield);
+    // Opponent cannot cast a new spell targeting their own creature, nor tap it with an ability.
+    let their_second = g.give(them, RED.name, Zone::Hand);
+    let their_tapper = g.give(them, TAPPER.name, Zone::Battlefield);
+    pass(&mut g);
+    assert!(!offers(&mut g, their_second));
+    assert!(
+        index_of(
+            &g.current(),
+            Opt::Activate {
+                slot: their_tapper,
+                ability: TAP,
+            }
+        )
+        .is_none()
+    );
+    // I can still target their creature with my own spell.
+    pass(&mut g);
+    cast_at(&mut g, my_kill, theirs);
+    g.pass_both();
+    assert_eq!(g.s.object(theirs).zone(), Zone::Graveyard);
 }

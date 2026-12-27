@@ -124,8 +124,13 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
                 .to_owned()
         }
         Governed::CantBeTargetedByOpponents(objects) => {
+            let targets = if ctx.is_plural(objects) {
+                "targets"
+            } else {
+                "target"
+            };
             format!(
-                "{} can't be the targets of spells or abilities your opponents control",
+                "{} can't be the {targets} of spells or abilities your opponents control",
                 targeted_zones(ctx, objects)
             )
         }

@@ -26,6 +26,7 @@ pub(super) fn instruction<L: Layout>(
     match next {
         NextTime::SkipUntapStep(players) => skip(run, players, Skip::Step(TurnStep::Untap)),
         NextTime::SkipPhase(players, phase) => skip(run, players, Skip::Phase(phase)),
+        NextTime::SkipTurn(players) => skip(run, players, Skip::Turn),
         NextTime::KeepTapped(players, types) => {
             let named = run.scene().players(players);
             let (game, resolution) = run.resolving();

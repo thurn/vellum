@@ -283,6 +283,11 @@ impl Ctx {
                     format!("{} next {phase}", c.possessive(player))
                 })]
             }
+            KeywordEffect::NextTime(NextTime::SkipTurn(player)) => {
+                vec![self.clause(player, ("skip", "skips"), |c| {
+                    format!("{} next turn", c.possessive(player))
+                })]
+            }
             KeywordEffect::NextTime(NextTime::KeepTapped(player, types)) => {
                 let kinds: Vec<String> = super::words::types(types)
                     .iter()

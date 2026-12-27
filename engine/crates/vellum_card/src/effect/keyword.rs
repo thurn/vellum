@@ -523,6 +523,7 @@ impl KeywordEffect {
             | KeywordEffect::NextTime(
                 NextTime::SkipUntapStep(player)
                 | NextTime::SkipPhase(player, _)
+                | NextTime::SkipTurn(player)
                 | NextTime::KeepTapped(player, _),
             )
             | KeywordEffect::NextSpellCantBeCountered(player)
@@ -695,7 +696,9 @@ impl KeywordEffect {
             | KeywordEffect::Learn(player)
             | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
             | KeywordEffect::NextTime(
-                NextTime::SkipUntapStep(player) | NextTime::SkipPhase(player, _),
+                NextTime::SkipUntapStep(player)
+                | NextTime::SkipPhase(player, _)
+                | NextTime::SkipTurn(player),
             )
             | KeywordEffect::Populate { player }
             | KeywordEffect::CollectEvidenceX(player)

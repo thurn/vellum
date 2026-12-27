@@ -211,6 +211,7 @@ impl RuleKind {
                 | RuleKind::PermanentCantGetAnyCounters
                 | RuleKind::CantActivateOn
                 | RuleKind::ActivatesLoyaltyTwice
+                | RuleKind::CantBeTargeted
                 | RuleKind::Ignored
         ) || (self.is_combat()
             && !self.of_players()

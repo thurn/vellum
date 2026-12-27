@@ -145,6 +145,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::MoreSpellsThisTurn(_)
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::ChooseBlocks(_)
+            | Governed::CantBeTargetedByOpponents(Objects::Target(_))
             | Governed::SpellCosts {
                 change: SpellCost::NextLessBy(_),
                 ..
@@ -315,6 +316,7 @@ fn number_for(
         // group ([`Governed::group`]), as "Islands don't untap ..." is.
         (true, false)
             if kind.started_on_a_permanent()
+                && kind != RuleKind::CantBeTargeted
                 && !matches!(rule.what.about(), Some(Objects::This | Objects::AttachedTo))
                 && rule.what.group().is_none()
                 && !matches!(

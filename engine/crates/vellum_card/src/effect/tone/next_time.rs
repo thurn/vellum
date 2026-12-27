@@ -11,6 +11,7 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
     match next {
         NextTime::SkipUntapStep(player)
         | NextTime::SkipPhase(player, _)
+        | NextTime::SkipTurn(player)
         | NextTime::KeepTapped(player, _)
             if is_target_player(player, target) =>
         {
@@ -27,6 +28,7 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
         }
         NextTime::SkipUntapStep(_)
         | NextTime::SkipPhase(..)
+        | NextTime::SkipTurn(_)
         | NextTime::AdaptAsBare(_)
         | NextTime::KeepTapped(..)
         | NextTime::TapAndSkipUntapOf { .. } => ToneAcc::None,

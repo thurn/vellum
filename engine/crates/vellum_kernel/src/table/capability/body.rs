@@ -606,6 +606,7 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
             Effect::Keyword(vellum_card::KeywordEffect::NextTime(
                 vellum_card::effect::NextTime::SkipUntapStep(_)
                     | vellum_card::effect::NextTime::SkipPhase(..)
+                    | vellum_card::effect::NextTime::SkipTurn(_)
             ))
         )
 }
