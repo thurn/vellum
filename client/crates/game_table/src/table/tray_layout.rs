@@ -504,6 +504,7 @@ fn laid_piles(
     space: &TraySpace,
     span: (f32, f32),
     boxed_single: bool,
+    side_by_side: bool,
 ) -> Laid {
     if counts.len() == 1 && !boxed_single {
         return Laid::from_grid(space.fit().rows(counts[0], space.region(span)));
@@ -518,7 +519,8 @@ fn laid_piles(
         })
         .collect();
     let band = space.region(span);
-    let second = space.second_band().map(|second| Rect {
+    let second = space.second_band().filter(|_| !side_by_side);
+    let second = second.map(|second| Rect {
         y: second.y,
         height: second.height.max(0.0),
         ..band
@@ -545,6 +547,7 @@ fn surveil(
         &[Some(room), Some(room + 1)],
         space,
         span,
+        false,
         false,
     );
     if space.second_band().is_none() {
@@ -647,7 +650,8 @@ fn laid_out(held: &Held, mut space: TraySpace, size: Size) -> Laid {
         (kind, _) => {
             let counts: Vec<usize> = held.piles.iter().map(Vec::len).collect();
             let boxed = matches!(kind, TrayKind::SingleBox | TrayKind::Owned);
-            laid_piles(&counts, &held.rooms, space, span, boxed)
+            let beside = *kind == TrayKind::Owned;
+            laid_piles(&counts, &held.rooms, space, span, boxed, beside)
         }
     };
     for area in &mut laid.boxes {
@@ -745,7 +749,7 @@ pub fn tray<T>(piles: &[&[T]], mut space: TraySpace, camera: &Camera) -> Vec<Pos
     let counts: Vec<usize> = piles.iter().map(|pile| pile.len()).collect();
     let rooms: Vec<Option<usize>> = counts.iter().copied().map(Some).collect();
     let span = across(&space, stage_width, space.grid_target);
-    let laid = laid_piles(&counts, &rooms, &space, span, false);
+    let laid = laid_piles(&counts, &rooms, &space, span, false, false);
     poses(&laid, &space, stage_width, camera)
 }
 
