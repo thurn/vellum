@@ -21,6 +21,10 @@ SEARCH_HAND_GRAVEYARD, SEARCH_ALL = 3, 4
 # effect asks of each zone in turn, and nothing before that.
 SEARCHES_WITHOUT_MAY = "SearchLibraryGraveyardPutInHandEffect(filter, false, true)"
 
+# "Search your library and graveyard" of an XMage class: the effect searches the library, and
+# only when nothing is found there asks whether to search the graveyard.
+SEARCHES_BOTH = "SearchLibraryGraveyardPutInHandEffect(filter, true)"
+
 
 def answered(
     exporter: Exporter,
@@ -42,6 +46,17 @@ def answered(
         if pick["pick"] == "No":
             exporter.emit(f"setChoice({who}, false);")
             exporter.emit(f"setChoice({who}, false);")
+        return True
+    if (
+        purpose == "search"
+        and card is not None
+        and p.stack
+        and p.decider is not None
+        and only_in_graveyard(exporter, p.decider, card)
+        and xmage_classes.uses(cast(str, p.stack[-1]["name"]), SEARCHES_BOTH)
+    ):
+        exporter.emit(f"setChoice({who}, true);")
+        exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         return True
     if purpose == "search-zone" and pick["pick"] == "Number":
         # XMage's `SearchLibraryGraveyardPutInHandEffect` asks whether to search the library,
@@ -115,6 +130,14 @@ def answered(
         exporter.pile_opponent_named = True
         exporter.emit('setChoice(playerA, "PlayerB");')
     return False
+
+
+def only_in_graveyard(exporter: Exporter, seat: int, card: str) -> bool:
+    """Whether the scenario starts with `card` in `seat`'s graveyard and not in their library."""
+    player = cast("list[Json]", exporter.setup["players"])[seat]
+    return card in cast("list[object]", player.get("graveyard", [])) and (
+        card not in cast("list[object]", player.get("library", []))
+    )
 
 
 def one_per_opponent(

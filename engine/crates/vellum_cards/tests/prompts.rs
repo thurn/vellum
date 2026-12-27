@@ -620,3 +620,37 @@ fn generated_restricted_mana_scenarios_answer_the_spells_target() {
         );
     }
 }
+
+/// "Choose a nonartifact, nonland card name" offers no artifact's or land's name, though both
+/// are in the game.
+#[test]
+fn a_nonartifact_nonland_name_offers_no_artifact_or_land() {
+    const fn naming(name: &'static str) -> Scenario {
+        const fn actions(name: &'static str) -> [Action; 4] {
+            [
+                ME.casts(names::LOST_LEGACY),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.names(name),
+            ]
+        }
+        const ARTIFACT: [Action; 4] = actions(names::SOL_RING);
+        const LAND: [Action; 4] = actions(names::SWAMP);
+        const INSTANT: [Action; 4] = actions(names::UNSUMMON);
+        let chosen: &[Action] = match name.as_bytes() {
+            b"Sol Ring" => &ARTIFACT,
+            b"Swamp" => &LAND,
+            _ => &INSTANT,
+        };
+        Scenario::new("Lost Legacy naming")
+            .battlefield(P0, &[names::SWAMP; 3])
+            .hand(P0, &[names::LOST_LEGACY])
+            .hand(P1, &[names::SOL_RING, names::UNSUMMON])
+            .actions(chosen)
+    }
+    vellum_scenario::run(&CARDS, &naming(names::UNSUMMON)).unwrap();
+    for forbidden in [names::SOL_RING, names::SWAMP] {
+        let error = vellum_scenario::run(&CARDS, &naming(forbidden)).unwrap_err();
+        assert!(error.to_string().contains(forbidden), "{error}");
+    }
+}
