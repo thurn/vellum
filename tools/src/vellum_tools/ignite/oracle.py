@@ -752,7 +752,8 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
     oracles.require_built()
     entries: list[dict[str, object]]
     wanted: dict[str, set[str]]
-    if family == "oracle-generated":
+    generated: bool = family == "oracle-generated"
+    if generated:
         entries, wanted, failed = oracle_seeds.selected(
             family, names, functools.partial(dump, repo)
         )
@@ -799,7 +800,6 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
             append(results, found)
 
     width = oracle_seeds.lanes()
-    generated = family == "oracle-generated"
     parts = oracle_seeds.chunks(entries, width) if generated else [entries]
     # XMage takes longer than Forge, so its chunks start first and none is left alone at the end.
     runs = [
