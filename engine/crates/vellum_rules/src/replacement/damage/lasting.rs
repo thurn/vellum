@@ -116,7 +116,8 @@ pub(super) fn stored<L: Layout>(
 }
 
 /// The instruction that deals damage to a permanent instead ([`Rewrite::DealtTo`]): that
-/// permanent is the one `to` names now, chosen earlier in the resolution or enchanted by the
+/// permanent is the one `to` names now: the source itself, one chosen earlier in the
+/// resolution or one enchanted by the
 /// source, as it was last if the source has left. With none on the
 /// battlefield, nothing starts.
 fn redirection<L: Layout>(
@@ -230,6 +231,9 @@ fn accepts<L: Layout>(
         // and permanents you control": whichever are of that kind, under the control of the
         // effect's controller, as they would be dealt it.
         to if redirects => match (to, matching.to) {
+            (Recipient::Player(player), Some(Recipients::Players(Players::You))) => {
+                player == at.effect.controller
+            }
             (Recipient::Player(player), Some(Recipients::Both(Players::You, _))) => {
                 player == at.effect.controller
             }

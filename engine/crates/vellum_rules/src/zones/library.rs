@@ -25,6 +25,7 @@ use crate::zone::Place;
 use crate::zones;
 use vellum_kernel::reference::Library;
 
+mod arranger;
 mod hide;
 mod owners_choice;
 mod put;
@@ -587,9 +588,15 @@ pub(crate) fn put_instruction<L: Layout>(
         LibraryPosition::TopOrBottom => return owners_choice::put(run, objects, 1),
         LibraryPosition::FromTopOrBottom(n) => return owners_choice::put(run, objects, n),
         LibraryPosition::TopAnyOrder | LibraryPosition::TopOwnerOrder => {
-            return put_in_any_order(run, objects, Place::Top);
+            return put_in_any_order(run, objects, Place::Top, None);
         }
-        LibraryPosition::BottomAnyOrder => return put_in_any_order(run, objects, Place::Bottom),
+        LibraryPosition::TopAnyOrderByController => {
+            let taker = run.taker();
+            return put_in_any_order(run, objects, Place::Top, Some(taker));
+        }
+        LibraryPosition::BottomAnyOrder => {
+            return put_in_any_order(run, objects, Place::Bottom, None);
+        }
     };
     Ok(zones::put_instruction(run, objects, Zone::Library, place)?)
 }
@@ -599,17 +606,20 @@ pub(crate) fn put_instruction<L: Layout>(
 /// more cards in a specific position in a library at the same time, the owner of those cards
 /// may arrange them in any order. That library's owner doesn't reveal the order in which the
 /// cards go into the library." The player performing the instruction arranges cards of a
-/// shared library. The outcome is the cards in a library.
+/// shared library. Where the card names an `arranger`, that player orders every owner's cards
+/// instead (see CR 101.1). The outcome is the cards in a library.
 #[cold]
 #[inline(never)]
 fn put_in_any_order<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
     place: Place,
+    arranger: Option<Seat>,
 ) -> Result<Outcome<L>, Stop> {
     let all = run.scene().objects(objects);
     let moving = run.elsewhere_than(objects, Zone::Library);
     let taker = run.taker();
+    let known = arranger.map(|player| (player, arranger::known(run, player, moving)));
     if !moving.is_empty() {
         run.remember(moving)?;
         let game = run.game();
@@ -618,6 +628,10 @@ fn put_in_any_order<L: Layout>(
         let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
         event::move_batch_to_by(s, t, sink, taker, rest, to, place, reason, entry)?;
     }
+    if let Some((player, known)) = known {
+        let game = run.game();
+        game.state.look(game.sink, player, known);
+    }
     let placed = run.now_in(all, Zone::Library);
     for owner in run.in_turn_order(Players::EachPlayer) {
         let (game, resolution) = run.resolving();
@@ -625,7 +639,8 @@ fn put_in_any_order<L: Layout>(
         let theirs = placed
             .objects
             .filter(|slot| s.object(slot).owner().unwrap_or(taker) == owner);
-        arrange_in_place(game, resolution, owner, theirs, place)?;
+        let player = arranger.unwrap_or(owner);
+        arrange_in_place(game, resolution, player, theirs, place)?;
     }
     Ok(placed)
 }

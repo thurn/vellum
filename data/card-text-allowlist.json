@@ -12823,5 +12823,12 @@
     "diff": [
       "Favor of the Mighty: [-each creature-] {+creatures+} with the greatest mana value [-has-] {+have+} protection from each color ."
     ]
+  },
+  "Agonizing Memories": {
+    "reason": "wording",
+    "note": "Choosing two cards from among that player's hand is choosing two cards from the hand just looked at, and the instructions come in the same order.",
+    "diff": [
+      "Agonizing Memories: look at target player's hand [-and-] {+.+} choose two cards from [-it-] {+among that player's hand+} . put them on top of that player's library in any order ."
+    ]
   }
 }

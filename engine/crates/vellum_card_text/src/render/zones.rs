@@ -520,6 +520,12 @@ impl Ctx {
                 objects,
                 &format!(" on top of {library} in any order"),
             )],
+            // Another player orders them, so the cards are one player's.
+            LibraryPosition::TopAnyOrderByController => vec![self.acts(
+                ("put", "puts"),
+                objects,
+                " on top of that player's library in any order",
+            )],
             // "Put all creatures on the bottom of their owners' libraries": the owners
             // arranging them is the rule (CR 401.4), which the card does not say.
             LibraryPosition::Bottom | LibraryPosition::BottomAnyOrder => vec![self.acts(

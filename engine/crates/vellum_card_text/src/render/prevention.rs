@@ -673,6 +673,14 @@ impl Ctx {
                     1,
                 );
             }
+            // "... by unblocked creatures this turn is dealt to this creature instead."
+            Rewrite::DealtTo(to @ Objects::This) if duration == Duration::EndOfTurn => {
+                return self.redirected_damage(*matching, to).replacen(
+                    " is dealt to ",
+                    " this turn is dealt to ",
+                    1,
+                );
+            }
             Rewrite::DealtTo(Objects::Those)
                 if matches!(matching.to, Some(Recipients::Both(..)))
                     && duration == Duration::EndOfTurn =>

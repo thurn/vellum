@@ -7,7 +7,8 @@
 
 use vellum_card::{
     Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, CounterKind, Duration, Filter,
-    ModeIx, ModePicks, Modification, Objects, Players, Prompt, Purpose, Subtype, Types,
+    LibraryOrder, ModeIx, ModePicks, Modification, Objects, Players, Prompt, Purpose, Subtype,
+    Types,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -109,7 +110,12 @@ pub(super) fn instruction<L: Layout>(
         ),
         ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => land_guess(run),
         ChoiceEffect::GuessChosenManaValue { player, over } => guess_mv(run, player, over),
-        ChoiceEffect::ChooseLandOrNonlandRevealUntil => kinds::land_or_nonland_until(run),
+        ChoiceEffect::ChooseLandOrNonlandRevealUntil => {
+            kinds::land_or_nonland_until(run, LibraryOrder::Random)
+        }
+        ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder => {
+            kinds::land_or_nonland_until(run, LibraryOrder::Any)
+        }
         ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
             kinds::each_chooses_creature_type(run, among)
         }

@@ -114,6 +114,7 @@ impl Effect {
                 | ChoiceEffect::ChooseUnchosenCardCopy(_)
                 | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
                 | ChoiceEffect::ChooseLandOrNonlandRevealUntil
+                | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
                 | ChoiceEffect::ChooseColors
                 | ChoiceEffect::FlipCoinsRange(_)
                 | ChoiceEffect::FlipUntilLoss

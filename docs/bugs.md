@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- While `Agonizing Memories` was being written, its caster was asked to order
+  two cards the engine thought they no longer knew. A card put from a hand into
+  a library unrevealed is forgotten, with the rest of that hand, by everyone but
+  its owner, even by the player who chose it. The new placement now has that
+  player look again at what they knew. Guard: the debug assertion that a player
+  asked to order cards knows them, which the card's generated scenarios reach.
+  No test reads that they still know the rest of the hand, and no type stops
+  another effect that moves a chosen card out of a hand from forgetting it.
+
 - `Triton Tactics` did not tap a creature, or keep it from untapping, if the
   targeted creature that blocked it had died before the end of combat. The
   delayed ability asked what its carried creatures had blocked through the

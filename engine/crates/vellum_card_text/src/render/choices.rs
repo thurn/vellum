@@ -370,6 +370,12 @@ impl Ctx {
                  the bottom of your library in a random order"
                     .to_owned()
             }
+            ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder => {
+                "choose land or nonland and reveal cards from the top of your library until you \
+                 reveal a card of the chosen kind. Put that card into your hand and put all other \
+                 cards revealed this way on the bottom of your library in any order"
+                    .to_owned()
+            }
             ChoiceEffect::EachPlayerChoosesCreatureType { .. } => {
                 "each player chooses a creature type".to_owned()
             }

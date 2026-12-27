@@ -33,8 +33,7 @@ impl Ctx {
         let source = if matching.source == Filter::Any {
             String::new()
         } else {
-            let source = self.noun(matching.source, Kind::Source);
-            format!(" by {}", source.plural(Kind::Source))
+            format!(" by {}", self.damage_sources(matching.source))
         };
         let damage = match matching.combat {
             None => "damage",

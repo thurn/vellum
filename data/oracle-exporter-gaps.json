@@ -11617,5 +11617,41 @@
     "card": "Mossbridge Troll",
     "scenario": "generated 12: pay ability 1 with a non-artifact creature on the battlefield",
     "gap": "The exporter names every cost measured in total power \"Crew N\". XMage lists this ability under the words of its cost, so the script finds no ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abundance",
+    "scenario": "generated 2: draw outside the draw step on the battlefield",
+    "gap": "The harness leaves an XMage choice naming the other player unused when the draw that Abundance replaces happens outside the draw step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Abundance",
+    "scenario": "generated 2: draw outside the draw step on the battlefield",
+    "gap": "The Forge harness does not answer the land-or-nonland choice; Forge never asks a question it recognizes for that purpose."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Agonizing Memories",
+    "scenario": "generated 11: cast from hand",
+    "gap": "XMage picks each card from the hand with its own target dialog, and the harness's scripted pick of the second card is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Agonizing Memories",
+    "scenario": "generated 11: cast from hand",
+    "gap": "The Forge harness does not answer the caster's ordering of the two chosen cards on top of the other player's library."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Agonizing Memories",
+    "scenario": "Agonizing Memories lets its caster order two cards on the other library",
+    "gap": "XMage picks each card from the hand with its own target dialog, and the harness's scripted pick is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Agonizing Memories",
+    "scenario": "Agonizing Memories lets its caster order two cards on the other library",
+    "gap": "The Forge harness does not answer the caster's ordering of the two chosen cards on top of the other player's library."
   }
 ]
