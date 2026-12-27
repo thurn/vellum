@@ -9,9 +9,24 @@
 pub enum ControlSpan {
     /// "During that player's next turn", as Mindslaver says.
     NextTurn,
+    /// Control the next turn this player actually takes and give them an extra turn immediately
+    /// after that turn: "You gain control of target opponent during that player's next turn.
+    /// After that turn, that player takes an extra turn." Nobody controls the extra turn, and
+    /// the player takes it even when a control created later overwrites this one.
+    NextTurnThenExtra,
     /// "During their next combat phase", as Secret of Bloodbending says: a limited duration, as
     /// [CR 724.2] calls it, which ends as that phase does.
     ///
     /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
     NextCombatPhase,
+}
+
+impl ControlSpan {
+    /// Whether the control is of a whole turn, not of one phase.
+    pub const fn is_turn(self) -> bool {
+        match self {
+            ControlSpan::NextTurn | ControlSpan::NextTurnThenExtra => true,
+            ControlSpan::NextCombatPhase => false,
+        }
+    }
 }

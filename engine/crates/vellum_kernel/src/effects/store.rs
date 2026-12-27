@@ -4,6 +4,8 @@
 //!
 //! Implements: none. Maintains effect indexes and converts the store between layouts.
 
+use vellum_card::ControlSpan;
+
 use crate::bitboard::Bitboard;
 use crate::fit::{Misfit, fits_number, room};
 use crate::fixed::Full;
@@ -18,6 +20,7 @@ use crate::state::{State, Zone};
 use crate::store::{Duration, Ended, SeatBoundKind, Store};
 use crate::table::GameTable;
 
+use super::control::Controlling;
 use super::sets::Sets;
 use super::{Affects, Continuous, ContinuousEffect, EFFECTS, Effects, Kinds, LayerChange, Payload};
 
@@ -237,8 +240,8 @@ impl<L: Layout> Store<L> for Effects<L> {
     }
 
     /// The first of: an effect on an object or a set that is no permission to cast, then
-    /// a permission, then a rule change on a player, an extra turn, a damage change and a source
-    /// of this turn's damage. That
+    /// a permission, then a rule change on a player, an extra turn, one held by a
+    /// control of a player, a damage change and a source of this turn's damage. That
     /// order and these words are what saves hold for them: a permission is said by its player
     /// and card, not by what granted it, and a rule change by its player, not by the card it
     /// came from.
@@ -299,6 +302,24 @@ impl<L: Layout> Store<L> for Effects<L> {
             let player = extra.player.get();
             Some(format!("a pending extra turn for player {player}"))
         };
+        // The extra turn that a control of a player's next turn holds, with or without the control.
+        let turn_after_next = || {
+            let holds = |when| {
+                matches!(
+                    when,
+                    Controlling::Waiting(ControlSpan::NextTurnThenExtra)
+                        | Controlling::ExtraTurnOnly
+                )
+            };
+            let held = |e: &ContinuousEffect<L>| match (e.affected, e.payload) {
+                (Affects::Player(player), Payload::Control(_, when)) if holds(when) => Some(player),
+                _ => None,
+            };
+            let player = self.of(Kinds::CONTROL).iter().find_map(held)?.get();
+            Some(format!(
+                "an extra turn for player {player} after their next turn"
+            ))
+        };
         let damage = || {
             let e = (self.entries.iter()).find(|e| matches!(e.payload, Payload::Damage(_)))?;
             let Affects::Player(player) = e.affected else {
@@ -341,6 +362,7 @@ impl<L: Layout> Store<L> for Effects<L> {
             .or_else(permission)
             .or_else(rule_change)
             .or_else(extra_turn)
+            .or_else(turn_after_next)
             .or_else(damage)
             .or_else(replacing)
             .or_else(damage_source)

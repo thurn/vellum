@@ -15,7 +15,9 @@ use super::start;
 /// during [span]" (see [CR 724.1]): an effect on each player named, which waits for that player's
 /// next turn ([`State::begin_turn`](crate::state::State::begin_turn)) or combat phase
 /// ([`State::begin_step`](crate::state::State::begin_step)). The outcome is how many players it
-/// is on.
+/// is on. A span with an extra turn after the controlled one
+/// ([`ControlSpan::NextTurnThenExtra`]) adds that turn as the controlled turn begins, so it never
+/// follows the turn under way.
 ///
 /// [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
 pub(crate) fn control_player_instruction<L: Layout>(

@@ -192,6 +192,21 @@ fn a_reduction_by_a_count_renders_its_count() {
         render(&ACT),
         "This spell costs {1} less to cast for each creature on the battlefield."
     );
+    static TYPES: Amount = Amount::Distinct(
+        crate::Quality::CardType,
+        &crate::effect::build::graveyard_of(&Players::You),
+    );
+    static TYPES_RULE: RuleChange = RuleChange::costs_less_for_each(&TYPES);
+    static DELIRIOUS: CardDef = one_face(
+        "Test Delirious",
+        &[Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(&[Ability::rule_change(&TYPES_RULE).on_the_stack()])],
+    );
+    assert_eq!(
+        render(&DELIRIOUS),
+        "This spell costs {1} less to cast for each card type among cards in your graveyard."
+    );
     assert_eq!(
         render(&ELEMENTAL),
         "Creature spells you cast cost {1} less to cast for each +1/+1 counter on this creature."

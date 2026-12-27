@@ -2,9 +2,9 @@
 //! words of the cards that have them.
 
 use crate::effect::build::{
-    airbend, control_player_in_combat, create_copy, distribute_among, draw, exile, for_each_player,
-    may_choose, permanents, permit_cast, sequence, starting_with_you, target, target_player,
-    that_player, those, you,
+    airbend, control_player_in_combat, control_player_then_extra_turn, create_copy,
+    distribute_among, draw, exile, for_each_player, may_choose, permanents, permit_cast, sequence,
+    starting_with_you, target, target_player, that_player, those, you,
 };
 use crate::filter::Filter;
 use crate::render::{render_ability, render_casting_option};
@@ -332,5 +332,19 @@ fn a_permanent_played_this_way_entering_tapped_renders() {
     assert!(
         text.ends_with(" this turn. If you do, it enters tapped."),
         "{text}"
+    );
+}
+
+/// The control of a turn and the extra turn after it, as one instruction says them.
+#[test]
+fn a_control_with_an_extra_turn_renders_both_sentences() {
+    static CONTROL: Effect = control_player_then_extra_turn(target_player());
+    static ABILITY: Ability = Ability::spell()
+        .target(&TargetSpec::opponent())
+        .effect(&CONTROL);
+    assert_eq!(
+        render_ability(&ABILITY),
+        "You gain control of target opponent during that player's next turn. After that turn, \
+         that player takes an extra turn."
     );
 }
