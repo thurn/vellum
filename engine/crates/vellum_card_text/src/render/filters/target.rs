@@ -190,17 +190,24 @@ impl Ctx {
 
     /// The phrase of the `n`th target where the text counts the targets: "1 damage to any target,
     /// 2 damage to another target, and 3 damage to a third target". With only two of them, the
-    /// second is "any other target".
-    pub(in crate::render) fn counted_target(&self, n: crate::SpecIx) -> Option<&'static str> {
+    /// second is "any other target". Three creatures are counted the same way.
+    pub(in crate::render) fn counted_target(&self, n: crate::SpecIx) -> Option<String> {
         let [first, later @ ..] = self.targets else {
             return None;
         };
-        let counted = *first == TargetSpec::any_target()
-            && later.len() == 2
-            && (later.iter()).all(|spec| *spec == TargetSpec::any_target().distinct());
+        let noun = if *first == TargetSpec::any_target() {
+            ""
+        } else if *first == TargetSpec::creature() {
+            " creature"
+        } else {
+            return None;
+        };
+        if later.len() != 2 || !(later.iter()).all(|spec| *spec == first.distinct()) {
+            return None;
+        }
         match n.index() {
-            1 if counted => Some("another target"),
-            2 if counted => Some("a third target"),
+            1 => Some(format!("another target{noun}")),
+            2 => Some(format!("a third target{noun}")),
             _ => None,
         }
     }

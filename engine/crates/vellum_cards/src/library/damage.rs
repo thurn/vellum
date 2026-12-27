@@ -16,6 +16,7 @@ pub use excess::{ADDED_AS_MANA, GAINED_AS_LIFE};
 mod measured;
 mod players_and_chosen;
 mod prevention;
+mod recipients;
 mod sole_target;
 mod split;
 mod taken;
@@ -763,6 +764,10 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (taken::COLONY, taken::TOKENS_FOR_DAMAGE),
     (taken::TORCH, taken::EXILED_IF_DAMAGED),
     (split::HOWL, split::NAMED_TWICE),
+    (names::LITHOMANCERS_FOCUS, recipients::FOCUS),
+    (names::LITHOMANCERS_FOCUS, recipients::DEVOID_SOURCE),
+    (names::SERPENTINE_SPIKE, recipients::SPIKE),
+    (names::PATHWAY_ARROWS, recipients::ARROWS),
     (split::LYNX, split::FOR_EACH_PLAYER),
     (split::BOLT, split::CREATURE_AND_CONTROLLER),
     (split::SELF_DESTRUCT, split::TARGET_AND_ITSELF),

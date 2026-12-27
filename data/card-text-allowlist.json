@@ -9980,5 +9980,15 @@
       "player"
     ],
     "extra": []
+  },
+  "Pathway Arrows": {
+    "reason": "wording",
+    "note": "The one permanent the damage instruction dealt damage to is what is \"dealt damage this way\"; the renderer describes it as \"it's a colorless creature card\".",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "card"
+    ]
   }
 }

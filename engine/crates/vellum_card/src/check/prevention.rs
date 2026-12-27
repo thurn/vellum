@@ -76,7 +76,6 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             prevention: Prevention::AllFromOthersToYouAndYours,
             ..
         } => linked(scope, effect),
-        // Each shield is on you, whom its filters read as "you", and outlasts the resolution.
         Effect::PreventDamage {
             prevention: Prevention::AllFromSources | Prevention::AllFromAnySource,
             ..
@@ -166,7 +165,8 @@ const fn all_from(effect: &Effect) -> Checked {
 }
 
 /// [`Prevention::AllFromSources`] and [`Prevention::AllFromAnySource`] shield you and the
-/// permanents of a filter, with a `from` filter that needs no resolution.
+/// permanents of a filter, with a `from` filter that needs no resolution. The latter may also
+/// shield a target permanent from sources of a color or type.
 const fn all_from_sources(effect: &Effect) -> Checked {
     let Effect::PreventDamage {
         to,
@@ -178,6 +178,25 @@ const fn all_from_sources(effect: &Effect) -> Checked {
     else {
         return Ok(());
     };
+    let to_them = matches!(side, PreventSide::To) && then.is_none();
+    // "That creature ... by colorless sources": the shield is on the target and can't tell who
+    // cast the spell, so its filter may only read what the source is.
+    if to_them
+        && matches!(
+            effect,
+            Effect::PreventDamage {
+                to: Recipients::Permanents(Objects::Target(_)),
+                prevention: Prevention::AllFromAnySource,
+                from: Some(
+                    Filter::Colorless | Filter::Colored | Filter::ColorWords(_) | Filter::Types(_)
+                ),
+                ..
+            }
+        )
+    {
+        return Ok(());
+    }
+    // Each shield is on you, whom its filters read as "you", and outlasts the resolution.
     let yours = matches!(
         to,
         Recipients::Players(Players::You)
@@ -194,7 +213,7 @@ const fn all_from_sources(effect: &Effect) -> Checked {
             )
     );
     match from {
-        Some(from) if yours && matches!(side, PreventSide::To) && then.is_none() => {
+        Some(from) if yours && to_them => {
             if from.needs_a_resolution() {
                 Err(Malformed::ShieldFilter)
             } else {
