@@ -10509,5 +10509,11 @@
     "card": "Inferno Titan",
     "scenario": "generated 440: attack a player with less life beside a smaller creature on the battlefield",
     "gap": "XMage asks for divided damage as target amounts, and the exporter answers with a plain target player, which XMage does not find."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abuna Acolyte",
+    "scenario": "generated 42: activate ability 1 on the battlefield then deal 2 damage to each creature",
+    "gap": "Both activated abilities have the same cost, {T}, and the exporter picks XMage's ability by its cost, so it activates the first one and prevents 1 damage instead of 2."
   }
 ]

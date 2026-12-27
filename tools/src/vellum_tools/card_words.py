@@ -65,6 +65,9 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" greatest \2\b",
         r"\1 with \2 greater than or equal to the greatest \2 among \1s",
     ),
+    # The cards a player "has drawn" this turn are the cards they "drew" this turn.
+    (r"\b(?:has|have) drawn\b(?=[^.]*\bthis turn\b)", "drew"),
+    (r"\b(they|you)'ve drawn\b(?=[^.]*\bthis turn\b)", r"\1 drew"),
     # Cycling a card discards it (CR 702.29a), so the cards cycled are among those discarded.
     (r"\byou've cycled or discarded\b", "you've discarded"),
     # A life total that becomes equal to a number becomes that number.
