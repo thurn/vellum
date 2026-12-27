@@ -516,7 +516,9 @@ fn unless_life_about<L: Layout>(
         return (UNLESS_LIFE, Bitboard::EMPTY);
     };
     let end = match position {
-        LibraryPosition::Top | LibraryPosition::TopAnyOrder => Place::Top,
+        LibraryPosition::Top | LibraryPosition::TopAnyOrder | LibraryPosition::TopOwnerOrder => {
+            Place::Top
+        }
         LibraryPosition::Bottom
         | LibraryPosition::BottomRandom
         | LibraryPosition::BottomAnyOrder => Place::Bottom,

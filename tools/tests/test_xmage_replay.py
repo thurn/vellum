@@ -578,3 +578,57 @@ def test_a_response_after_a_cast_trigger_waits_for_it_to_resolve() -> None:
     assert resolved_above(trace, 1, "at", "playerB", lambda _: False) == [
         "waitStack(at, playerB, 1, 0);"
     ]
+
+
+def test_payment_uses_the_recorded_color_of_a_dual_land() -> None:
+    cards = Cards(
+        {
+            "Serpent's Pass": {
+                "faces": [
+                    {
+                        "name": "Serpent's Pass",
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": {"parts": [TAP]},
+                                "produces": {"colors": ["Blue", "Black"], "amount": 1},
+                            },
+                        ],
+                    }
+                ]
+            },
+            "Rakdos Carnarium": {
+                "faces": [
+                    {
+                        "name": "Rakdos Carnarium",
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": {"parts": [TAP]},
+                                "produces": {"colors": ["Black"], "amount": 1},
+                            },
+                        ],
+                    }
+                ]
+            },
+        },
+        {"Serpent's Pass": "{T}: Add {U} or {B}."},
+    )
+    mana: list[Json] = [
+        {"source": source, "color": color, "amount": 1, "restricted": False}
+        for source, color in [
+            ("Serpent's Pass", "Blue"),
+            ("Rakdos Carnarium", "Black"),
+            ("Rakdos Carnarium", "Red"),
+        ]
+    ]
+    at = "1, PhaseStep.PRECOMBAT_MAIN"
+    lines = Payments(cards).pay(
+        "playerA",
+        at,
+        False,
+        ["Serpent's Pass", "Rakdos Carnarium"],
+        mana,
+        None,
+    )
+    assert lines[0] == cards.tap_source(at, "playerA", "Serpent's Pass", "{T}: Add {U}")

@@ -724,17 +724,18 @@ def append(results: Path, found: Sequence[Mapping[str, str]]) -> None:
             out.write(json.dumps(line) + "\n")
 
 
-def failed_to_compile(
+def chunk_outcome(
     family: str,
     engine: str,
     entries: Sequence[Mapping[str, object]],
     wanted: Mapping[str, set[str]],
-    error: oracle_runner.HarnessCompileError,
+    outcome: str,
+    error: Exception,
 ) -> list[dict[str, str]]:
-    """One failed result per check of `engine` that was asked for."""
+    """The chunk-wide outcome for each requested check of the affected engine."""
     message = clip(str(error))
     return [
-        {"check": check_name(family, e, engine), "outcome": "fail", "message": message}
+        {"check": check_name(family, e, engine), "outcome": outcome, "message": message}
         for e in entries
         if engine in wanted.get(oracle_exports.label(e), set())
     ]
@@ -745,8 +746,8 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
     in the core grant. The random scenarios are played in chunks, and each engine's results of
     a chunk are written as it finishes, so a command stopped at its time limit keeps them. A
     regression family is one chunk, because one compiled test class holds a card's scenarios.
-    A failed run reports no results unless the harness fails to compile, in which case each
-    requested check for that engine fails.
+    A broken harness fails the affected checks. A run stopped by an oracle error leaves
+    its exploration checks incomplete so Ignite can play them again.
     """
     oracles.require_built()
     entries: list[dict[str, object]]
@@ -781,21 +782,23 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
                 result = oracles.check_forge(mine, work, log)
         except oracle_runner.HarnessCompileError as e:
             print(f"oracle: {engine}: {e}", file=sys.stderr)
-            found = failed_to_compile(family, engine, part, wanted, e)
+            found = chunk_outcome(family, engine, part, wanted, "fail", e)
         except (
             oracles.StepFailed,
             RuntimeError,
             subprocess.CalledProcessError,
         ) as e:
             print(f"oracle: {engine}: {e}", file=sys.stderr)
-            return
+            if not generated:
+                return
+            # Ignite replays incomplete checks, but files missing results as failures.
+            found = chunk_outcome(family, engine, part, wanted, "incomplete", e)
         else:
             found = report(family, engine, result, wanted)
         with results_lock:
             append(results, found)
 
     width = oracle_seeds.lanes()
-    # One compiled test class holds a card's scenarios, so a regression family is not cut.
     generated = family == "oracle-generated"
     parts = oracle_seeds.chunks(entries, width) if generated else [entries]
     # XMage takes longer than Forge, so its chunks start first and none is left alone at the end.

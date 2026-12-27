@@ -328,6 +328,13 @@ class Payments:
                 text = priced_mana_text(
                     self.cards.abilities(name), self.cards.paragraphs(name)
                 )
+            if (
+                text is None
+                and len(produced) == 1
+                and name not in self.cards.modal_back
+            ):
+                # XMage can split a dual land's mana ability by color.
+                text = self.cards.made_text(name, produced[0])
             if text is not None:
                 if who in self.left_to_xmage:
                     # XMage paid an earlier spell with sources of its own choosing, and may

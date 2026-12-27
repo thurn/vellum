@@ -263,7 +263,7 @@ pub struct Instruction {
     /// A dig's cards put on top of the library before the rest.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub top: Option<u8>,
-    /// A dig's order for the rest, or where a search puts what it finds.
+    /// Where a search or library placement puts cards, or a dig's order for the rest.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rest: Option<String>,
     /// What "unless [player] pays" asks.
@@ -782,9 +782,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         Effect::OnStack(vellum_card::StackEffect::ChangeTargets { how, .. }) => {
             out.change = Some(variant(&how));
         }
-        Effect::KeepByTypeSacrificeRest { types, .. } => {
-            out.keep_categories = Some(types.len());
-        }
+        Effect::KeepByTypeSacrificeRest { types, .. } => out.keep_categories = Some(types.len()),
         Effect::MayCast { face, .. } if face != vellum_card::CastFace::Up => {
             out.cast_face = Some(variant(&face));
         }
@@ -800,11 +798,14 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
             out.optional = top_optional;
             out.rest = Some(rest_name(rest));
         }
+        Effect::PutIntoLibrary {
+            position: vellum_card::LibraryPosition::TopOwnerOrder,
+            ..
+        } => out.rest = Some("TopOwnerOrder".to_owned()),
         Effect::Search { found, .. } | Effect::SearchZones { found, .. } => {
             out.rest = Some(variant(&found));
         }
-        // "You may pay {1}{C}": the mana, as an "unless" names its cost. "You may pay 2 life"
-        // or "you may pay {E}{E}{E}": each part as well.
+        // An optional payment names its mana and any other parts, like an unless cost.
         Effect::MayPay { cost, .. } if cost.parts().is_empty() => {
             out.cost = mana_cost_facts(cost.mana);
         }

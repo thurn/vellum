@@ -442,7 +442,7 @@ def queue_answer(
         kind == "ChooseObject"
         and card is not None
         and p.purpose == "arrange"
-        and xmage_arrange.only_reorders(exporter.cards, resolving)
+        and xmage_arrange.orders_library_top(exporter.cards, resolving)
     ):
         xmage_arrange.reorder(exporter, who, p.surveil_look, card)
         return
