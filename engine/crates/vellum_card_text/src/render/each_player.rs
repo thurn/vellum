@@ -36,14 +36,22 @@ impl Ctx {
                         Comparison::AtLeast,
                         Amount::Fixed(1),
                     )),
-                then: Effect::LoseGame(Players::ThatPlayer),
+                then,
                 otherwise: None,
             } = effect
+            && let Some(loses) = match **then {
+                Effect::LoseGame(Players::ThatPlayer) => Some("the game".to_owned()),
+                Effect::LoseLife {
+                    player: Players::ThatPlayer,
+                    amount: Amount::Fixed(life),
+                } => Some(format!("{life} life")),
+                _ => None,
+            }
         {
             let kind = Kind::Permanent;
             let object = words::with_article(&self.noun(*filter, kind).singular(kind));
             return vec![format!(
-                "each opponent who doesn't control {object} loses the game"
+                "each opponent who doesn't control {object} loses {loses}"
             )];
         }
         if let Some(clauses) = self.cast_from_each_graveyard(players, effect) {
