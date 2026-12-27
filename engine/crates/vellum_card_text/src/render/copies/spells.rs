@@ -175,6 +175,12 @@ impl Ctx {
                 except.push_str(&self.copy_change(change, !single));
             }
         }
+        let again = (self.wording).is_some_and(|wording| wording.copies_additional_time());
+        let times = if again {
+            " an additional time".to_owned()
+        } else {
+            times
+        };
         let rest = format!("{times}{except}");
         // Demonstrate's "That player copies the spell": another player puts the copy on the
         // stack and chooses its targets.

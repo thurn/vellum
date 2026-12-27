@@ -103,7 +103,7 @@ impl Ctx {
             // "Sacrifices a creature with the greatest power among creatures they control": the
             // one who sacrifices is the one who controls them, and no choice is mentioned.
             if names_greatest(filter) {
-                chosen.replace(" that player controls", " they control")
+                c.of_the_sacrificer(chosen)
             } else if player == Players::You || half_of_theirs(player, filter, count).is_some() {
                 chosen
             } else {

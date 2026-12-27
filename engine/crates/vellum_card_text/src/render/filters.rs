@@ -16,6 +16,7 @@ use crate::target::{Abilities, TargetKind, TargetSpec};
 
 mod adventure;
 mod alternatives;
+mod attached_to;
 mod card_types;
 mod combat;
 pub(super) use combat::are_blocking;
@@ -475,10 +476,7 @@ impl Ctx {
             }
             // "Each Aura and Equipment attached to it": the affected creature was just named.
             Filter::AttachedTo(Objects::AttachedTo) => noun.suffix("attached to it".to_owned()),
-            Filter::AttachedTo(objects) => {
-                let host = self.host(*objects);
-                noun.suffix(format!("attached to {host}"));
-            }
+            Filter::AttachedTo(objects) => self.add_attached_to(noun, *objects),
             Filter::AttachedToPlayer(players) => {
                 let host = self.player(*players);
                 noun.suffix(format!("attached to {host}"));

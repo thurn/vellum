@@ -1046,14 +1046,6 @@
     ],
     "extra": []
   },
-  "Vincent Valentine // Galian Beast": {
-    "reason": "wording",
-    "note": "The same words in another order, and \"~\" for \"it\". Galian Beast's text names no controller for its return, so it enters under the control of the player who returns it.",
-    "diff": [
-      "Vincent Valentine: whenever a creature an opponent controls dies , put a number of +1/+1 counters [-on ~-] equal to that creature's power {+on ~+} .",
-      "Vincent Valentine: whenever ~ attacks , you may transform [-it-] {+~+} ."
-    ]
-  },
   "Guidelight Optimizer": {
     "reason": "wording",
     "note": "\"An ability of a source\" with no restriction on the source is any ability, which is what \"activate an ability\" says.",
@@ -3673,14 +3665,9 @@
   },
   "Mount Doom": {
     "reason": "wording",
-    "note": "The renderer prints \"Sacrifice ~, Sacrifice a legendary artifact\" and \"Choose up to two from among creatures. Destroy all other creatures.\" instead of \"Sacrifice ~ and a legendary artifact\" and \"Choose up to two creatures, then destroy the rest.\".",
-    "missing": [
-      "rest"
-    ],
-    "extra": [
-      "among",
-      "other"
-    ],
+    "note": "The renderer lists the two sacrifices as two costs where the card names both after one \"Sacrifice\", and writes \", then\" as a new sentence.",
+    "missing": [],
+    "extra": [],
     "order": "sacrifice, destroy, activate -> sacrifice, sacrifice, destroy, activate"
   },
   "Invasion of Lorwyn // Winnowing Forces": {
@@ -4274,17 +4261,6 @@
     "missing": [],
     "extra": [
       "controller"
-    ]
-  },
-  "Gift of Fangs": {
-    "reason": "wording",
-    "note": "\"Otherwise\" is written as a second static ability that applies while the enchanted creature isn't a Vampire.",
-    "missing": [
-      "otherwise"
-    ],
-    "extra": [
-      "card",
-      "not"
     ]
   },
   "Sorin the Mirthless": {

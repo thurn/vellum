@@ -137,6 +137,9 @@ impl Ctx {
         }
         if limit.is_up_to() {
             self.plural = true;
+            if let Some(clauses) = self.choose_up_to_permanents(player, among, count, limit) {
+                return clauses;
+            }
             return vec![self.clause(player, ("choose", "chooses"), |c| {
                 let named = among;
                 let among = c.objects(among);
@@ -227,6 +230,60 @@ impl Ctx {
         };
         self.plural = !matches!(count, crate::Amount::Fixed(1));
         vec![clause]
+    }
+
+    /// "Choose up to one creature", after which the others are "the rest". `None` for any
+    /// other choice.
+    fn choose_up_to_permanents(
+        &mut self,
+        player: Players,
+        among: Objects,
+        count: Amount,
+        limit: PickLimit,
+    ) -> Option<Vec<String>> {
+        let Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter,
+        } = among
+        else {
+            return None;
+        };
+        let Amount::Fixed(n @ 1..=254) = count else {
+            return None;
+        };
+        if limit != PickLimit::UpTo {
+            return None;
+        }
+        self.chosen_among = Some(among);
+        Some(vec![self.clause(player, ("choose", "chooses"), |c| {
+            let noun = c.noun(filter, Kind::Permanent);
+            let noun = if n == 1 {
+                let one = noun.indefinite(Kind::Permanent);
+                one.split_once(' ')
+                    .map_or(one.clone(), |(_, noun)| noun.to_owned())
+            } else {
+                noun.plural(Kind::Permanent)
+            };
+            format!("up to {} {noun}", super::super::words::number(n))
+        })])
+    }
+
+    /// Objects but the ones the instruction before acted on: "all other Nightmare tokens you
+    /// control" than the token just created, "all other nonland permanents" than those chosen,
+    /// and of another zone "... other than those".
+    pub(in crate::render) fn except_those(&mut self, objects: Objects) -> String {
+        if self.chosen_among == Some(objects) {
+            return "the rest".to_owned();
+        }
+        if let Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter,
+        } = objects
+        {
+            let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+            return format!("all other {noun}");
+        }
+        format!("{} other than those", self.objects(objects))
     }
 
     /// "Choose a creature card in your graveyard at random", which later instructions name as

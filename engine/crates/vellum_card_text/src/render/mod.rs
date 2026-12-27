@@ -237,6 +237,9 @@ struct Ctx {
     /// Whether the cards the instruction before chose ([`crate::Effect::ChooseCards`]) are in
     /// the ability controller's own hand, library or graveyard.
     those_yours: bool,
+    /// What an instruction chose "up to" some of from the battlefield, so that the others are
+    /// "the rest".
+    chosen_among: Option<crate::Objects>,
     /// The object named by "for each", while rendering the effect on that object.
     each: Option<EachObject>,
     /// Whether the object is "it" in the text being written: in the condition of its own
@@ -581,6 +584,7 @@ impl Ctx {
             group: None,
             plural: false,
             those_yours: false,
+            chosen_among: None,
             each: None,
             this_is_it: false,
             still_land_follows: false,
@@ -669,6 +673,7 @@ impl Ctx {
         self.group = None;
         self.plural = false;
         self.those_yours = false;
+        self.chosen_among = None;
         self.each = None;
         self.this_is_it = false;
         self.it_next.set(false);

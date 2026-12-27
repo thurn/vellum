@@ -108,6 +108,9 @@ pub struct Wording {
     each_controller: bool,
     shuffle_apart: bool,
     owner_shuffles: bool,
+    that_player_controls: bool,
+    additional_time: bool,
+    that_spell: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -140,10 +143,57 @@ impl Wording {
             each_controller: false,
             shuffle_apart: false,
             owner_shuffles: false,
+            that_player_controls: false,
+            additional_time: false,
+            that_spell: false,
             you_at: &[],
             joins: &[],
             references: &[],
         }
+    }
+
+    /// "Each opponent sacrifices a creature with the greatest power among creatures that
+    /// player controls", where another card says "they control".
+    #[must_use]
+    pub const fn says_that_player_controls(self) -> Wording {
+        Wording {
+            that_player_controls: true,
+            ..self
+        }
+    }
+
+    /// Whether the text says "that player controls"
+    /// ([`Wording::says_that_player_controls`]).
+    pub const fn names_that_player(&self) -> bool {
+        self.that_player_controls
+    }
+
+    /// The text copies a spell "an additional time", as the second of two such abilities does.
+    #[must_use]
+    pub const fn says_additional_time(self) -> Wording {
+        Wording {
+            additional_time: true,
+            ..self
+        }
+    }
+
+    /// Whether the text says "an additional time" ([`Wording::says_additional_time`]).
+    pub const fn copies_additional_time(&self) -> bool {
+        self.additional_time
+    }
+
+    /// "Copy that spell", where another card says "copy it" of the spell just cast.
+    #[must_use]
+    pub const fn says_that_spell(self) -> Wording {
+        Wording {
+            that_spell: true,
+            ..self
+        }
+    }
+
+    /// Whether the text says "that spell" ([`Wording::says_that_spell`]).
+    pub const fn names_that_spell(&self) -> bool {
+        self.that_spell
     }
 
     /// This ability refers to its source by the first word of its name.

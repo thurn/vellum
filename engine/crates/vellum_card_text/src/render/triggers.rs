@@ -492,7 +492,7 @@ impl Ctx {
             TriggerEvent::AbilityTriggers { .. }
             | TriggerEvent::BecomesTargetOfBackupAbility => "that ability",
             TriggerEvent::Enters if self.names_equipment(trigger.subject) => "that Equipment",
-            TriggerEvent::Casts if trigger.this_turn => "it",
+            TriggerEvent::Casts if trigger.this_turn && !self.names_that_spell() => "it",
             TriggerEvent::Discards
             | TriggerEvent::DiscardedByOpponent
             | TriggerEvent::Draws(_)
