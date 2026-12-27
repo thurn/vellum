@@ -93,7 +93,7 @@ pub fn discard_cards<L: Layout>(
     player: Seat,
     n: u32,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    if crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+    if crate::continuous::rule_change::cant_cause_discard(
         game.state,
         game.table,
         player,
@@ -162,7 +162,7 @@ pub fn discard_one_of<L: Layout>(
     cards: Bitboard<L::Slot>,
 ) -> Result<Option<L::Slot>, Stop> {
     if cards.is_empty()
-        || crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+        || crate::continuous::rule_change::cant_cause_discard(
             game.state,
             game.table,
             player,
@@ -233,7 +233,7 @@ pub(crate) fn optional_one<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
 ) -> Result<Outcome<L>, Stop> {
-    if crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+    if crate::continuous::rule_change::cant_cause_discard(
         run.state(),
         run.scene().t,
         player,
@@ -307,7 +307,7 @@ fn move_cards<L: Layout>(
         for player in run.in_turn_order(players) {
             if counts[player as usize] > 0
                 && (run.state().cards_in(player, Hand).slots().is_empty()
-                    || crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+                    || crate::continuous::rule_change::cant_cause_discard(
                         run.state(),
                         run.scene().t,
                         player,
@@ -376,7 +376,7 @@ fn together<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let mut chosen = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
-        if crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+        if crate::continuous::rule_change::cant_cause_discard(
             run.state(),
             run.scene().t,
             player,
@@ -432,9 +432,7 @@ fn named_move_cards<L: Layout>(
     let discarded = cards.filter(|slot| {
         state.card_in(state.object_ref(slot), Hand).is_some()
             && state.object(slot).owner().is_none_or(|owner| {
-                !crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
-                    state, table, owner, you,
-                )
+                !crate::continuous::rule_change::cant_cause_discard(state, table, owner, you)
             })
     });
     discard_batch(run, discarded)
@@ -465,7 +463,7 @@ fn up_to_move_cards<L: Layout>(
     // See CR 101.4: the players make their choices in turn order, then "the actions happen
     // simultaneously."
     for player in run.in_turn_order(players) {
-        if crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+        if crate::continuous::rule_change::cant_cause_discard(
             run.state(),
             run.scene().t,
             player,
@@ -521,7 +519,7 @@ fn at_random_move_cards<L: Layout>(
     let mut ordered = L::Queue::<L::Slot, 128>::default();
     let mut discarded = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
-        if crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+        if crate::continuous::rule_change::cant_cause_discard(
             run.state(),
             run.scene().t,
             player,

@@ -63,7 +63,11 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndRemoveUpTo(_)
                     // Or it puts a counter for each damage a shield left, which a multiplier or
                     // an addition before it would make more.
-                    | Rewrite::AsCounters(_),
+                    | Rewrite::AsCounters(_)
+                    // Or it leaves half of what is there, so a multiplier after it has less to
+                    // multiply, or exiles cards as one that mills does.
+                    | Rewrite::PreventHalfRoundedUp
+                    | Rewrite::PreventAndExileTop,
                 ) => 2,
                 // It deals nothing, and the player draws.
                 Some(Rewrite::PreventAndBothDrawHalf) => 4,
@@ -83,6 +87,19 @@ impl<L: Layout> Policy<'_, L> {
     fn damage_change(&self, slot: L::Slot) -> Option<Rewrite> {
         let card = self.obs.card(slot)?;
         let face = self.t.def(card).face(self.obs.object(slot).face());
+        // A permanent of the policy's own that halves what it is dealt may also double what
+        // others are dealt, and the choice asked about damage to it is the halving.
+        let halves = (self.obs.controller(slot) == self.me)
+            .then(|| {
+                (face.abilities.iter())
+                    .filter_map(Ability::replacement)
+                    .map(|r| r.rewrite)
+                    .find(|r| *r == Rewrite::PreventHalfRoundedUp)
+            })
+            .flatten();
+        if halves.is_some() {
+            return halves;
+        }
         face.abilities
             .iter()
             .filter(|a| a.kind() == AbilityKind::Replacement)
@@ -101,6 +118,8 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::InsteadDamagedPlayerMills
                     | Rewrite::PreventAndBothDrawHalf
+                    | Rewrite::PreventHalfRoundedUp
+                    | Rewrite::PreventAndExileTop
                     | Rewrite::PreventAndPutCounter(_)),
                 )
                 | (

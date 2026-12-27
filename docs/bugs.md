@@ -10986,3 +10986,11 @@ was not found and fixed in the same session. Newest first.
   whether the library was searched (`actions/search/zones_searched.rs` in
   `vellum_rules`). Guard: a scenario in `linked_search_and_attached.rs` in
   `vellum_cards` that reads the library's order after such a search.
+- With `Tamiyo, Collector of Tales` on the battlefield, an opponent's ability
+  that let several players each sacrifice a permanent to stop it ("unless that
+  player sacrifices a creature") still asked Tamiyo's controller, and so did an
+  opponent's optional sacrifice or forage. The rule was checked where one player
+  was asked and not on these paths. The check is now where the sacrifice is
+  chosen. Guard: the two `Acererak the Archlich` scenarios in
+  `engine/cards/cards_2012/avr/sigarda_host_of_herons.rs`. No lint covers a new
+  path that offers a sacrifice without asking the rule.

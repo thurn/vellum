@@ -551,7 +551,7 @@ fn choose_unless_discards<L: Layout>(
     filter: crate::filter::Filter,
     chosen: Bitboard<L::Slot>,
 ) -> Result<Option<L::Slot>, Stop> {
-    if crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+    if crate::continuous::rule_change::cant_cause_discard(
         run.state(),
         run.scene().t,
         player,
@@ -592,7 +592,7 @@ fn unless_discards_at_random<L: Layout>(
     players: Players,
     n: u8,
 ) -> Result<bool, Stop> {
-    if crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+    if crate::continuous::rule_change::cant_cause_discard(
         run.state(),
         run.scene().t,
         player,

@@ -10219,5 +10219,23 @@
     "card": "Polymorphous Rush",
     "scenario": "generated 10: cast from hand with exclusive partners",
     "gap": "Polymorphous Rush chooses the creature to copy at resolution without targeting it, but XMage implements that choice via controller.chooseTarget, so its test player expects a TARGET definition the exporter does not emit for a ChooseObject decision. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Descent into Madness",
+    "scenario": "each player exiles a permanent or a card from their hand",
+    "gap": "XMage asks for a permanent first and then for a card from hand. Our script does not answer the first question with no permanent, so it cannot choose the hand card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigarda, Host of Herons",
+    "scenario": "Sigarda stops each opponent's optional sacrifice",
+    "gap": "XMage still asks the protected player which creature to sacrifice and then refuses the sacrifice. Our script has no answer for that question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigarda, Host of Herons",
+    "scenario": "Tamiyo stops each opponent's optional sacrifice",
+    "gap": "XMage still asks the protected player which creature to sacrifice and then refuses the sacrifice. Our script has no answer for that question."
   }
 ]

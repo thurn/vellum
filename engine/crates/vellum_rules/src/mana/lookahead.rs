@@ -287,6 +287,10 @@ fn sorcery_window<L: Layout>(
 /// '[This permanent] enters with . . . ,' 'As [this permanent] enters . . . ,' or '[This
 /// permanent] enters as . . . ' are replacement effects." One that asks for life enters
 /// untapped if the player pays, which is theirs to choose.
+#[allow(
+    clippy::too_many_lines,
+    reason = "every rewrite is classified explicitly"
+)]
 fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> bool {
     face.abilities
         .iter()
@@ -367,6 +371,8 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::CreateInstead(_)
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
+            | Rewrite::PreventHalfRoundedUp
+            | Rewrite::PreventAndExileTop
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
             | Rewrite::PreventCounted(_)

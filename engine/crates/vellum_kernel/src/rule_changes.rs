@@ -18,6 +18,7 @@ use vellum_card::{
 
 mod classify;
 mod devotion;
+mod grants;
 mod kinds;
 mod number;
 mod permanents;

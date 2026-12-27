@@ -118,6 +118,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
         | Governed::CantCauseDiscardOrSacrifice
+        | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::TargetedBySource(..)
@@ -140,6 +141,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::LifeForLess { .. }
         | Governed::PayLifeToCastOrActivate
         | Governed::ForbidManaLifeAndNonlandSacrifice
+        | Governed::ForbidLifeAndCreatureSacrifice
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::GrantMadness(_)
@@ -598,6 +600,10 @@ impl RuleChange {
                 "paying life or sacrificing nonland permanents to cast spells or activate abilities"
                     .to_owned()
             }
+            (Governed::ForbidLifeAndCreatureSacrifice, _) => {
+                "paying life or sacrificing creatures to cast spells or activate abilities"
+                    .to_owned()
+            }
             (Governed::PayLifeToCastOrActivate, _) => {
                 "paying life to cast spells or activate abilities".to_owned()
             }
@@ -750,6 +756,9 @@ impl RuleChange {
             (Governed::CantCauseDiscardOrSacrifice, _) => {
                 "protected from opponents' spells and abilities causing discard or sacrifice"
                     .to_owned()
+            }
+            (Governed::CantCauseSacrifice, _) => {
+                "protected from opponents' spells and abilities causing sacrifices".to_owned()
             }
             (Governed::CantBeTargetedByOpponents(_), _) => {
                 "with objects opponents' spells and abilities can't target".to_owned()

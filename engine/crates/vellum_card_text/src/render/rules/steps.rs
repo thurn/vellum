@@ -88,6 +88,10 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
              sacrifice permanents"
                 .to_owned()
         }
+        Governed::CantCauseSacrifice => {
+            "spells and abilities your opponents control can't cause you to sacrifice permanents"
+                .to_owned()
+        }
         // "Creatures your opponents control can be the targets of spells and abilities as though
         // they didn't have hexproof."
         Governed::IgnoreHexproof(objects) => {

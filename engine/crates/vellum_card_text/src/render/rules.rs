@@ -236,6 +236,7 @@ impl Ctx {
             }
             Governed::CantSearchLibraryByOpponents
             | Governed::CantCauseDiscardOrSacrifice
+            | Governed::CantCauseSacrifice
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
             | Governed::TargetedBySource(..)
@@ -538,6 +539,7 @@ impl Ctx {
             | Governed::LifeForLess { .. }
             | Governed::PayLifeToCastOrActivate
             | Governed::ForbidManaLifeAndNonlandSacrifice
+            | Governed::ForbidLifeAndCreatureSacrifice
             | Governed::ManaAbilitiesCostLife { .. } => return self.life_rule(rule, &who),
             Governed::LoyaltyCosts(_)
             | Governed::ExtraLoyaltyActivations(_)

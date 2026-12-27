@@ -86,8 +86,8 @@ pub(crate) use makers::{
 };
 pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
 pub(crate) use opponent_rules::{
-    Targeting, asks_what_targets, cant_cause_discard_or_sacrifice, cant_search_own_library,
-    without_untargetable,
+    Targeting, asks_what_targets, cant_cause_discard, cant_cause_sacrifice,
+    cant_search_own_library, without_untargetable,
 };
 pub(crate) use permanent_rules::{
     attackers_allowed, boasts_again, cant_get_counters, costs_a_barred_counter, count_loyalty,
@@ -305,6 +305,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::LifeForLess { .. }
         | Governed::PayLifeToCastOrActivate
         | Governed::ForbidManaLifeAndNonlandSacrifice
+        | Governed::ForbidLifeAndCreatureSacrifice
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::GrantMadness(_)
@@ -314,6 +315,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
         | Governed::CantCauseDiscardOrSacrifice
+        | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::TargetedBySource(..)

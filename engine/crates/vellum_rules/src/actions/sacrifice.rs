@@ -53,7 +53,7 @@ fn able<L: Layout>(run: &Run<'_, '_, L>, permanents: Permanents<L>) -> Bitboard<
     let table = run.scene().t;
     let you = run.you();
     rule_change::sacrificable(state, table, permanents.slots()).filter(|slot| {
-        !rule_change::cant_cause_discard_or_sacrifice(state, table, state.controller(slot), you)
+        !rule_change::cant_cause_sacrifice(state, table, state.controller(slot), you)
     })
 }
 
@@ -145,7 +145,7 @@ fn named<L: Layout>(run: &mut Run<'_, '_, L>, objects: Objects) -> Result<Perman
 /// its own controller's.
 fn granters<L: Layout>(run: &Run<'_, '_, L>, player: Seat) -> Bitboard<L::Slot> {
     let state = run.state();
-    if rule_change::cant_cause_discard_or_sacrifice(state, run.scene().t, player, run.you()) {
+    if rule_change::cant_cause_sacrifice(state, run.scene().t, player, run.you()) {
         return Bitboard::EMPTY;
     }
     let named = run.permanents(Objects::Granter).slots();
@@ -237,7 +237,7 @@ pub(crate) fn candidates<L: Layout>(
     other: bool,
 ) -> Bitboard<L::Slot> {
     let state = run.state();
-    if rule_change::cant_cause_discard_or_sacrifice(state, run.scene().t, player, run.you()) {
+    if rule_change::cant_cause_sacrifice(state, run.scene().t, player, run.you()) {
         return Bitboard::EMPTY;
     }
     let theirs = state
@@ -551,12 +551,7 @@ pub(crate) fn keep_from<L: Layout>(
     layers::refresh(game.state, game.table, game.sink)?;
     let mut to_sacrifice = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
-        if rule_change::cant_cause_discard_or_sacrifice(
-            run.state(),
-            run.scene().t,
-            player,
-            run.you(),
-        ) {
+        if rule_change::cant_cause_sacrifice(run.state(), run.scene().t, player, run.you()) {
             continue;
         }
         let ours = run

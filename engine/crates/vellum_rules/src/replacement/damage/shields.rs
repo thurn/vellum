@@ -377,6 +377,19 @@ pub(super) fn partial<S: Copy>(
 }
 
 /// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once
+/// half of what each of them deals, rounded up, is prevented.
+pub(super) fn half<L: Layout>(
+    amount: L::Count,
+    sources: u64,
+) -> Result<L::Count, crate::fixed::Full> {
+    let amount = vellum_kernel::UnsignedNumber::to_u64(amount);
+    let each = amount / sources.max(1);
+    let prevented = each.div_ceil(2).saturating_mul(sources.max(1));
+    <L::Count as vellum_kernel::Number>::try_from_u64(amount.saturating_sub(prevented))
+        .ok_or_else(crate::fixed::Full::here)
+}
+
+/// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once
 /// all but `n` of what each of them deals is prevented.
 pub(super) fn all_but<L: Layout>(
     amount: L::Count,

@@ -16,6 +16,7 @@ use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
 
 mod milled;
+mod partly;
 mod recipient;
 mod redirect;
 mod rider;
@@ -791,51 +792,6 @@ impl Ctx {
             Dealt::Times(n) => format!("{} times that damage", number(n)),
         };
         format!("if {source} would deal {damage} to {to}, it deals {dealt}{that} instead")
-    }
-
-    /// "If a source you control would deal damage to an opponent, prevent that damage and each
-    /// opponent mills that many cards" ([`crate::Rewrite::PreventAndMill`]), or "if damage would
-    /// be dealt to you, prevent that damage and mill twice that many cards"
-    /// ([`crate::Rewrite::PreventAndMillTimes`]).
-    pub(super) fn prevented_to_mill(
-        &mut self,
-        matching: DamageMatch,
-        players: Players,
-        times: u8,
-    ) -> String {
-        let many = match times {
-            1 => "that many cards".to_owned(),
-            2 => "twice that many cards".to_owned(),
-            n => format!("{} times that many cards", number(n)),
-        };
-        let source = self.noun(matching.source, Kind::Source);
-        let source = source.indefinite(Kind::Source);
-        let damage = damage_kind(matching.combat);
-        let to = matching.to.map_or_else(
-            || "a permanent or player".to_owned(),
-            |to| self.one_recipient(to),
-        );
-        let mills = self.clause(players, ("mill", "mills"), |_| many.clone());
-        if matching.source == Filter::Any {
-            return format!("if {damage} would be dealt to {to}, prevent that damage and {mills}");
-        }
-        format!("if {source} would deal {damage} to {to}, prevent that damage and {mills}")
-    }
-
-    /// "If this creature would deal combat damage to a player, prevent that damage. This creature's
-    /// controller and that player each draw half that many cards, rounded down"
-    /// ([`crate::Rewrite::PreventAndBothDrawHalf`]).
-    pub(super) fn prevented_and_both_draw(&mut self, matching: DamageMatch) -> String {
-        let this = self.this_word();
-        let damage = damage_kind(matching.combat);
-        let to = matching
-            .to
-            .map_or_else(|| "a player".to_owned(), |to| self.one_recipient(to));
-        let owner = super::words::capitalized(&this);
-        format!(
-            "if {this} would deal {damage} to {to}, prevent that damage. {owner}'s controller and \
-             that player each draw half that many cards, rounded down"
-        )
     }
 }
 

@@ -149,6 +149,8 @@ impl Change {
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
+            | Rewrite::PreventHalfRoundedUp
+            | Rewrite::PreventAndExileTop
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
             | Rewrite::PreventCounted(_)

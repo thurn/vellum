@@ -332,6 +332,9 @@ pub enum Governed {
     /// "Players can't pay life or sacrifice nonland permanents to cast spells or activate
     /// abilities." [Rules](life_docs#forbidmanalifeandnonlandsacrifice).
     ForbidManaLifeAndNonlandSacrifice,
+    /// "Players can't pay life or sacrifice creatures to cast spells or activate abilities."
+    /// [Rules](life_docs#forbidlifeandcreaturesacrifice).
+    ForbidLifeAndCreatureSacrifice,
     /// "Mana abilities of this land cost an additional 1 life to activate.": each activated mana
     /// ability of these permanents takes this much more life, those of their basic land types
     /// ([CR 305.6]) and those an effect grants them among them. It is a cost increase ([CR 601.2f]),
@@ -839,6 +842,8 @@ pub enum Governed {
     CantSearchLibraryByOpponents,
     /// Spells and abilities opponents control can't cause you to discard or sacrifice ([rules](opponent_docs#cantcausediscardorsacrifice)).
     CantCauseDiscardOrSacrifice,
+    /// Spells and abilities opponents control can't cause you to sacrifice permanents ([rules](opponent_docs#cantcausesacrifice)).
+    CantCauseSacrifice,
     /// Matching objects on the battlefield or in graveyards can't be targeted by opponents' spells or abilities ([rules](opponent_docs#cantbetargetedbyopponents)).
     CantBeTargetedByOpponents(Objects),
     /// Objects can't be the targets of matching spells your opponents control ([rules](opponent_docs#cantbetargetedbyopponentsspells)).

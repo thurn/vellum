@@ -9,9 +9,9 @@ use vellum_card::{
 
 use super::{
     RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_an_amount,
-    of_a_permanent_or_the_chosen_type, of_a_spells_characteristics, of_ability_cost,
-    of_cast_zone_and_characteristics, of_casting, of_combat, of_cost, of_library_casts,
-    of_library_casts_or_the_chosen_type, of_more_blocks, of_permanents, of_targeting, paid_beside,
+    of_a_permanent_or_the_chosen_type, of_a_spells_characteristics, of_ability_cost, of_casting,
+    of_combat, of_cost, of_library_casts, of_library_casts_or_the_chosen_type, of_more_blocks,
+    of_permanents, of_targeting, paid_beside,
 };
 
 impl RuleKind {
@@ -90,14 +90,8 @@ impl RuleKind {
                 }
                 for_players(RuleKind::KeyedCost)
             }
-            // "Noncreature spells you cast from exile have convoke": the zone is read of the spell
-            // as its cost is paid, as a cost change's is.
-            (Governed::GrantPayment { spells, .. }, When::AsUsual) => {
-                if !of_a_spells_characteristics(spells) && !of_cast_zone_and_characteristics(spells)
-                {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::GrantPayment)
+            (Governed::GrantPayment { .. }, When::AsUsual) => {
+                super::grants::of_payment(rule.what).and_then(for_players)
             }
             (Governed::LifeForMana(_), When::AsUsual) => for_players(RuleKind::LifeForMana),
             // Each permanent that says it offers it once, so it is asked of the permanents.
@@ -107,7 +101,11 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::LifeForLess)
             }
-            (Governed::ForbidManaLifeAndNonlandSacrifice, When::Never) => {
+            (
+                Governed::ForbidManaLifeAndNonlandSacrifice
+                | Governed::ForbidLifeAndCreatureSacrifice,
+                When::Never,
+            ) => {
                 for_players(RuleKind::ForbidManaLifeAndNonlandSacrifice)
             }
             (Governed::PayLifeToCastOrActivate, When::Never) => {
@@ -580,7 +578,9 @@ impl RuleKind {
                 Ok(RuleKind::Player)
             }
             (
-                Governed::CantSearchLibraryByOpponents | Governed::CantCauseDiscardOrSacrifice,
+                Governed::CantSearchLibraryByOpponents
+                | Governed::CantCauseDiscardOrSacrifice
+                | Governed::CantCauseSacrifice,
                 _,
             ) => super::targeting::of_opponent_restriction(rule.what, rule.when)
                 .and_then(for_players),
@@ -773,6 +773,7 @@ impl RuleKind {
                 | Governed::LifeForLess { .. }
                 | Governed::PayLifeToCastOrActivate
                 | Governed::ForbidManaLifeAndNonlandSacrifice
+                | Governed::ForbidLifeAndCreatureSacrifice
                 | Governed::ManaAbilitiesCostLife { .. }
                 | Governed::GrantEmerge { .. }
                 | Governed::GrantMadness(_)

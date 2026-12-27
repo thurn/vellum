@@ -25,8 +25,8 @@ pub(crate) fn cant_be_sacrificed<L: Layout>(s: &State<L>, t: &GameTable, slot: L
     !of_kind.is_empty() && says_of_itself(s, t, slot, of_kind)
 }
 
-/// The restriction on both positive life payments and nonland sacrifices for casting and
-/// activation, including mana abilities. See CR 101.2: "the "can't" effect takes precedence."
+/// The restriction on positive life payments, and on the sacrifices [`cant_sacrifice_to_pay`]
+/// names, for casting and activation, including mana abilities. See CR 101.2: "the "can't" effect takes precedence."
 /// See CR 602.2b: "The remainder of the process for activating an ability is identical to
 /// the process for casting a spell listed in rules 601.2b-i." The rule applies to the total
 /// cost (see CR 601.2f), not to a resolving effect.
@@ -42,7 +42,8 @@ pub(crate) fn payment_restricted<L: Layout>(
 
 /// Whether the payer is barred from sacrificing this permanent as a cost (see CR 118.3:
 /// "A player can't pay a cost without having the necessary resources to pay it fully.").
-/// Read its current types so a land creature can still pay.
+/// Read its current types: a land creature can still pay under the ban on nonland permanents,
+/// and can't under the ban on creatures.
 #[inline]
 pub(crate) fn cant_sacrifice_to_pay<L: Layout>(
     s: &State<L>,
@@ -51,8 +52,27 @@ pub(crate) fn cant_sacrifice_to_pay<L: Layout>(
     slot: L::Slot,
 ) -> bool {
     cant_be_sacrificed(s, t, slot)
-        || (payment_restricted(s, t, player)
-            && !s.types(t, slot).intersects(vellum_card::Types::LAND))
+        || (payment_restricted(s, t, player) && banned_from_paying(s, t, player, slot))
+}
+
+/// Whether one of the bans in force on `player` names a permanent of the types `slot` has now.
+#[cold]
+#[inline(never)]
+fn banned_from_paying<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: crate::ids::Seat,
+    slot: L::Slot,
+) -> bool {
+    let rules = t.rules_of(RuleKind::ForbidManaLifeAndNonlandSacrifice);
+    let types = s.types(t, slot);
+    s.rules_for(player).common(rules).iter().any(|id| {
+        if matches!(t.rule(id).what, Governed::ForbidLifeAndCreatureSacrifice) {
+            types.intersects(vellum_card::Types::CREATURE)
+        } else {
+            !types.intersects(vellum_card::Types::LAND)
+        }
+    })
 }
 
 /// Those of `objects` that can be sacrificed as far as their own abilities say

@@ -118,12 +118,16 @@ fn controlled_by<L: Layout>(
 }
 
 /// The permanents `player` may sacrifice for `chosen`: [`controlled_by`], without what "can't be
-/// sacrificed".
+/// sacrificed", and with none of them where the ability's controller can't cause `player` to
+/// sacrifice.
 pub(super) fn sacrificed_by<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
     chosen: &Chosen,
 ) -> Bitboard<L::Slot> {
+    if rule_change::cant_cause_sacrifice(run.state(), run.scene().t, player, run.you()) {
+        return Bitboard::EMPTY;
+    }
     let able = controlled_by(run, player, chosen);
     let (game, _) = run.resolving();
     rule_change::sacrificable(game.state, game.table, able)

@@ -198,6 +198,8 @@ impl Scope<'_> {
                 | Rewrite::CreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::PreventHalfRoundedUp
+                | Rewrite::PreventAndExileTop
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)

@@ -1,7 +1,8 @@
 //! Who mills cards for damage that a static ability replaces, and how many for each damage:
 //! players an ability names that prevents the damage ([`Rewrite::PreventAndMill`],
 //! [`Rewrite::PreventAndMillTimes`]), or the player who would be dealt it
-//! ([`Rewrite::InsteadDamagedPlayerMills`]).
+//! ([`Rewrite::InsteadDamagedPlayerMills`]). The controller may exile that many cards from the top
+//! of their library instead ([`Rewrite::PreventAndExileTop`]).
 //!
 //! Implements: none. Reads the rewrites that its parent module gathers.
 
@@ -26,19 +27,21 @@ pub(super) fn change<L: Layout>(
 ) -> Option<Change> {
     let you = s.controller(slot);
     let named = |players| s.players().filter(|player| is_for(&players, player, you));
-    let (mills, replaces) = match (rewrite, p.to) {
-        (Rewrite::PreventAndMill(players), _) => ((named(players), 1), preventable),
+    let (mills, replaces, exiles) = match (rewrite, p.to) {
+        (Rewrite::PreventAndMill(players), _) => ((named(players), 1), preventable, false),
         (Rewrite::PreventAndMillTimes { players, times }, _) => {
-            ((named(players), times), preventable)
+            ((named(players), times), preventable, false)
         }
+        (Rewrite::PreventAndExileTop, _) => ((PlayerSet::only(you), 1), preventable, true),
         (Rewrite::InsteadDamagedPlayerMills, Recipient::Player(player)) => {
-            ((PlayerSet::only(player), 1), true)
+            ((PlayerSet::only(player), 1), true, false)
         }
         _ => return None,
     };
     Some(Change::PreventForMill {
         mills,
         prevents: replaces,
+        exiles,
     })
 }
 

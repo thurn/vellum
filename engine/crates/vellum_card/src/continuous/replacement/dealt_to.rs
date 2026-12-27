@@ -3,7 +3,7 @@
 
 use super::{DamageMatch, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 
@@ -232,6 +232,28 @@ impl Replacement {
         Replacement {
             replaces: Replaced::Damage(matching),
             rewrite: Rewrite::PreventAndMillTimes { players, times },
+        }
+    }
+
+    /// "If [a source] would deal damage to [a recipient], prevent half that damage, rounded up"
+    /// ([`Rewrite::PreventHalfRoundedUp`]), of the damage `matching` accepts.
+    pub const fn prevents_half_damage_matching(matching: &'static DamageMatch) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventHalfRoundedUp,
+        }
+    }
+
+    /// "If combat damage would be dealt to this creature, prevent that damage and exile that many
+    /// cards from the top of your library" ([`Rewrite::PreventAndExileTop`]).
+    pub const fn prevents_combat_damage_and_exiles_top() -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(&DamageMatch {
+                source: Filter::Any,
+                to: Some(Recipients::Permanents(Objects::This)),
+                combat: Some(true),
+            }),
+            rewrite: Rewrite::PreventAndExileTop,
         }
     }
 

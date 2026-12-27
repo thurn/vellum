@@ -401,6 +401,8 @@ impl Ability {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::PreventHalfRoundedUp
+                | Rewrite::PreventAndExileTop
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)
@@ -805,11 +807,13 @@ impl crate::RuleChange {
             | Governed::CantSearchLibraryByOpponents
             | Governed::SpendAsAnyColorForAnything
             | Governed::CantCauseDiscardOrSacrifice
+            | Governed::CantCauseSacrifice
             | Governed::IgnoreOpponentHexproof
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::LifeForMana(_)
             | Governed::PayLifeToCastOrActivate
             | Governed::ForbidManaLifeAndNonlandSacrifice
+            | Governed::ForbidLifeAndCreatureSacrifice
             | Governed::PreventDamage { .. }
             | Governed::TakeStep(_)
             | Governed::Goaded
