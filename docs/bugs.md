@@ -50,11 +50,13 @@ was not found and fixed in the same session. Newest first.
   offers the stack once for each token. No type tells a stack from one token, so
   the guard is `some_tokens_of_a_stack_are_devoured_and_the_rest_stay` in
   `engine/crates/vellum_rules_tests/tests/all/devoured.rs`.
+
 - An enters ability that counts what its creature devoured counted 0 once that
   creature had left the battlefield, because only the creature remembered the
   number. The ability now carries it (CR 608.2h). No card had read the number
   before. Guard: `the_ability_counts_what_a_creature_that_has_left_devoured` in
   the same file.
+
 - Destroying Curse of Misfortunes in response to its trigger let its controller
   find a duplicate Curse and left the card in the library. The engine remembered
   only attached objects. It now keeps the enchanted player when an Aura leaves
