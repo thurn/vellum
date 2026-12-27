@@ -140,3 +140,64 @@ fn a_listing_over_the_part_size_is_stored_in_parts_and_read_back_whole() {
     assert!(hub.seen().iter().all(|seen| seen.body.len() < 400));
     assert_eq!(client.listings(&[key]).unwrap(), [Some(listing)]);
 }
+
+#[test]
+fn a_repeated_lookup_of_a_listing_that_lacks_a_part_asks_for_that_part_alone() {
+    use std::collections::HashMap;
+    use std::sync::{Arc, Mutex};
+
+    let held: Arc<Mutex<HashMap<String, String>>> = Arc::default();
+    let shared = Arc::clone(&held);
+    let hub = FakeHttpHub::start(move |_, url, body| {
+        let mut held = shared.lock().unwrap();
+        if url.ends_with("/listings/store") {
+            let stored: StoredListing = serde_json::from_str(body).unwrap();
+            held.insert(stored.key.family, stored.listing);
+            (200, r#"{"ok": true}"#.to_owned())
+        } else {
+            let lookup: ListingLookup = serde_json::from_str(body).unwrap();
+            let listings = lookup.keys.iter().map(|k| held.get(&k.family).cloned());
+            let listings = listings.collect();
+            (
+                200,
+                serde_json::to_string(&ListingReply { listings }).unwrap(),
+            )
+        }
+    });
+    let key = ListingKey {
+        family: "unit".to_owned(),
+        hash: ignite_core::ids::InputHash::new("d".repeat(64)).unwrap(),
+    };
+    let client = hub.client();
+    let store = |listing: &str| {
+        let stored = StoredListing {
+            key: key.clone(),
+            listing: listing.to_owned(),
+        };
+        client.store_listing_in_parts(&stored, 4).unwrap();
+    };
+    // The requests one lookup sends, and what it finds.
+    let look_up = || {
+        let before = hub.seen().len();
+        let found = client.listings(std::slice::from_ref(&key)).unwrap();
+        (hub.seen().len() - before, found)
+    };
+    store("aaaabbbbccccdddd");
+    let pruned = held.lock().unwrap().remove("unit#part2").unwrap();
+    // The head, then parts 0 to 2. Part 3 is of no use without part 2.
+    assert_eq!(look_up(), (4, vec![None]));
+    // The head and the part that was missing.
+    assert_eq!(look_up(), (2, vec![None]));
+
+    held.lock().unwrap().insert("unit#part2".to_owned(), pruned);
+    let whole = Some("aaaabbbbccccdddd".to_owned());
+    assert_eq!(look_up(), (5, vec![whole]));
+
+    store("eeeeffffgggghhhh");
+    let changed = Some("eeeeffffgggghhhh".to_owned());
+    assert_eq!(look_up(), (5, vec![changed]));
+
+    // Another part goes missing than the one remembered.
+    held.lock().unwrap().remove("unit#part0");
+    assert_eq!(look_up(), (2, vec![None]));
+}

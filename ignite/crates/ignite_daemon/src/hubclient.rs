@@ -95,6 +95,9 @@ pub struct HubClient {
     /// How long a hub that looks restarting is tried, beyond `retries` (see [`RESTART_WINDOW`]).
     pub restart_window: Duration,
     agent: ureq::Agent,
+    /// The part each split listing was last found to lack, shared by the client's clones (see
+    /// [`listing_parts`]).
+    missing_parts: listing_parts::MissingParts,
 }
 
 /// A response the hub sent, with its status.
@@ -125,6 +128,7 @@ impl HubClient {
             retry_pause: Duration::from_millis(500),
             restart_window: RESTART_WINDOW,
             agent: ureq::Agent::new_with_config(config),
+            missing_parts: listing_parts::MissingParts::default(),
         }
     }
 

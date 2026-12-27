@@ -6,6 +6,15 @@
 //! names `<family>#part0`, `<family>#part1` and so on (same hash), and the listing's own key
 //! holds a short head naming the part count. Parts are stored before the head, so a head that
 //! a lookup finds always has its parts (unless the hub has pruned them).
+//!
+//! A listing that lacks a part is useless, but each later lookup of it, such as a landing's next
+//! pass, downloaded every other part again, up to [`PART_BYTES`] each, only to discard them. So
+//! a lookup stops at the first missing part, and the client remembers which one it was and asks
+//! for it first the next time. No text of a part is kept: a part that has come back, or changed,
+//! is read from the hub.
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use ignite_core::protocol::hub::{ListingKey, StoredListing};
 use ignite_core::traits::Result;
@@ -21,6 +30,9 @@ pub(super) const PART_BYTES: usize = 25 * 1024 * 1024;
 /// Starts the head that stands for a listing stored in parts. A listing is JSON text, which
 /// never begins with this.
 const HEAD: &str = "ignite-listing-parts ";
+
+/// The index of the part that each split listing was last found to lack.
+pub(super) type MissingParts = Arc<Mutex<HashMap<ListingKey, usize>>>;
 
 fn part_key(key: &ListingKey, index: usize) -> ListingKey {
     ListingKey {
@@ -86,18 +98,44 @@ impl HubClient {
                 joined.push(text);
                 continue;
             };
-            let wanted: Vec<ListingKey> = (0..count).map(|i| part_key(key, i)).collect();
-            let mut whole = Some(String::new());
-            // One part per request, so a reply stays under the size the client reads.
-            for part in &wanted {
-                let reply = self.listings_raw(std::slice::from_ref(part))?;
-                match (whole.as_mut(), reply.into_iter().next().flatten()) {
-                    (Some(whole), Some(text)) => whole.push_str(&text),
-                    _ => whole = None,
-                }
-            }
-            joined.push(whole);
+            joined.push(self.join_parts(key, count)?);
         }
         Ok(joined)
+    }
+
+    /// The `count` parts of `key`'s listing as one text, or `None` if the hub lacks one. One
+    /// part per request, so a reply stays under the size the client reads.
+    fn join_parts(&self, key: &ListingKey, count: usize) -> Result<Option<String>> {
+        let part = |index| -> Result<Option<String>> {
+            let reply = self.listings_raw(&[part_key(key, index)])?;
+            Ok(reply.into_iter().next().flatten())
+        };
+        let missing = || {
+            self.missing_parts
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+        };
+        let lacked = missing().get(key).copied().filter(|&index| index < count);
+        let mut read_first = None;
+        if let Some(index) = lacked {
+            let Some(text) = part(index)? else {
+                return Ok(None);
+            };
+            read_first = Some((index, text));
+        }
+        let mut whole = String::new();
+        for index in 0..count {
+            let text = match read_first.take_if(|(first, _)| *first == index) {
+                Some((_, text)) => Some(text),
+                None => part(index)?,
+            };
+            let Some(text) = text else {
+                missing().insert(key.clone(), index);
+                return Ok(None);
+            };
+            whole.push_str(&text);
+        }
+        missing().remove(key);
+        Ok(Some(whole))
     }
 }

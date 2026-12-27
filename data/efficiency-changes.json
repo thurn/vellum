@@ -4615,5 +4615,10 @@
     "label": "Full release trains share each CPU reservation across check families so helpers and the verifier can start independent batches together.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A repeated hub lookup of a split listing that lacks a part asks for that part instead of downloading the other parts again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
