@@ -123,10 +123,11 @@ impl Trees {
 
     fn send(locked: &Locked, source: &Source, record: &Record) {
         let (verb, tree, at) = (&record.verb, record.tree.as_ref(), record.at);
-        // Cloud commands have no daemon outbox loop and only one tree.
+        // The outbox of a cloud session's daemon sends to a distant hub.
         if source
             .cloud
             .as_ref()
+            .filter(|hub| !hub.is_distant())
             .is_some_and(|hub| hub.records(std::slice::from_ref(record)).is_ok())
         {
             return;

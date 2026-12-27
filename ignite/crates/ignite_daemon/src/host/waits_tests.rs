@@ -36,6 +36,7 @@ fn a_restarted_daemon_adds_to_the_waits_recorded_before_it() {
         gate_notices: Vec::new(),
         gate: false,
         uncovered: false,
+        landed: false,
     };
     let first = start();
     first.step(&context(), &waiting);
@@ -102,6 +103,7 @@ fn a_slow_step_and_the_wait_inside_it_are_each_recorded_once_across_a_restart() 
         gate_notices: Vec::new(),
         gate: false,
         uncovered,
+        landed: false,
     };
     let (reset, copy) = ("taking a landing tree", "a build directory copy");
     let first = start();
@@ -155,5 +157,80 @@ fn a_slow_step_and_the_wait_inside_it_are_each_recorded_once_across_a_restart() 
         &Reply::text(Exit::Success, "landed\n"),
     );
     second.finished(&handle).unwrap();
+    let _ = fs::remove_dir_all(&runs);
+}
+
+/// A cloud landing ends its session's right to send records when it tells the hub that it landed.
+/// It waited 14 minutes for the turn of another landing, and the hub learned of that wait only
+/// when the command ended, which was too late. The daemon now takes the waits before the landing
+/// is reported, and a restart afterwards does not count them again.
+#[test]
+fn a_landings_waits_are_recorded_before_the_hub_hears_that_it_landed() {
+    use ignite_core::fakes::FakeHub;
+
+    let db = database();
+    let runs = runs_folder("landed");
+    let handle = running(&db, "L-5");
+    let clock = Arc::new(FakeClock::new(T0));
+    let host = Host::with_timing(
+        HostParts {
+            headless_dispatch: None,
+            starter: Starter::new(&runs, None),
+            builds: Arc::new(FakeBuilds::default()),
+            landing: Arc::new(Landing::default()),
+            db: db.clone(),
+            steps: Arc::new(Steps::new(clock.clone())),
+            clock: clock.clone(),
+        },
+        timing(),
+    );
+    let turn = "the staging lease: it is the turn of t.9, which has lost 2 passes";
+    let doing = |waiting: &[&str], landed: bool| StepUpdate {
+        handle: handle.clone(),
+        step: Some("pushing".to_owned()),
+        waiting: waiting.iter().map(|&what| what.to_owned()).collect(),
+        class: None,
+        ticket: None,
+        failed: Vec::new(),
+        gate_notices: Vec::new(),
+        gate: false,
+        uncovered: false,
+        landed,
+    };
+    host.step(&context(), &doing(&[turn], false));
+    clock.advance(840.0);
+    host.step(&context(), &doing(&[], false));
+    clock.advance(60.0);
+    let activity = host.remote(&context(), &handle).unwrap();
+    host.save_waits(&handle, &activity);
+
+    let waits = activity.waits_before_landing().unwrap();
+    let hub = Arc::new(FakeHub::default());
+    crate::cache::ResultCache::new(
+        ignite_store::local::open_in_memory().unwrap(),
+        hub.clone(),
+        "m-1".parse().unwrap(),
+        clock.clone(),
+    )
+    .record_waits_and_disk(&waits, "version");
+    let [wait] = &hub.stored_records()[..] else {
+        panic!("one record of the wait: {:?}", hub.stored_records());
+    };
+    assert_eq!(wait.family.as_deref(), Some("land:landing-turn"));
+    // It is dated at its own end, a minute before the landing.
+    assert_eq!((wait.at.seconds_since(T0), wait.wall_s), (840.0, 840.0));
+    assert_eq!(wait.waiting_for, Some(format!("840 s: {turn}")));
+
+    host.step(&context(), &doing(&[], true));
+    assert!(activity.test_snapshot().by.is_empty());
+    let saved = verb_waits::get(&lock(&db), handle.as_str()).unwrap();
+    assert!(saved.is_empty(), "{saved:?}");
+    finish_row(
+        &db,
+        &handle,
+        "done",
+        &Reply::text(Exit::Success, "landed\n"),
+    );
+    host.finished(&handle).unwrap();
     let _ = fs::remove_dir_all(&runs);
 }

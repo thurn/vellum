@@ -33,6 +33,7 @@ use ignite_store::local::{listings, outbox as queue, passes, results, rows};
 
 use crate::outbox;
 
+pub(crate) mod distant;
 mod operation;
 mod waits;
 
@@ -55,6 +56,7 @@ pub struct ResultCache {
     hub: Arc<dyn Hub>,
     machine: MachineId,
     clock: Arc<dyn Clock>,
+    misses: distant::Misses,
 }
 
 impl ResultCache {
@@ -70,6 +72,7 @@ impl ResultCache {
             hub,
             machine,
             clock,
+            misses: distant::Misses::default(),
         }
     }
 
@@ -95,9 +98,10 @@ impl ResultCache {
             let conn = self.conn();
             keys.iter().map(|key| self.local(&conn, key)).collect()
         };
-        let missing: Vec<usize> = (0..keys.len())
+        let mut missing: Vec<usize> = (0..keys.len())
             .filter(|&i| found[i].as_ref().is_none_or(|r| r.outcome == Outcome::Fail))
             .collect();
+        self.leave_recent_misses(keys, &found, &mut missing);
         if missing.is_empty() {
             return found;
         }
@@ -105,6 +109,7 @@ impl ResultCache {
         let Ok(answers) = self.hub.lookup(&asked) else {
             return found;
         };
+        self.note_misses(&asked, &answers);
         let conn = self.conn();
         for (index, answer) in missing.into_iter().zip(answers) {
             if let Some(result) = answer.filter(|r| cacheable(r.outcome)) {
@@ -211,7 +216,8 @@ impl ResultCache {
     }
 
     /// Sends a command's record to the hub, or queues it when the hub cannot take it. Returns
-    /// the ID the hub gave it, or `None` when it was queued.
+    /// the ID the hub gave it, or `None` when it was queued, as every record for a distant hub
+    /// is (see [`distant`]).
     pub fn record(&self, record: &Record) -> Option<RecordId> {
         // Every build record says why the build ran, so the cost of builds can be attributed
         // (`ignite_store`'s build report counts one without a reason as `unattributed`).
@@ -224,6 +230,9 @@ impl ResultCache {
             "build record for {:?} has no build_reason",
             record.family
         );
+        if self.queue_records(std::slice::from_ref(record)) {
+            return None;
+        }
         if let Ok(ids) = self.hub.numbered_records(std::slice::from_ref(record)) {
             return ids.first().copied();
         }
@@ -241,19 +250,6 @@ impl ResultCache {
             };
             let _ = outbox::push_metrics(&self.conn(), &import, self.clock.now());
         }
-    }
-
-    /// Records elapsed time for ticket verbs, including interrupted gates, and preserves the
-    /// existing wait records. The full spans overlap builds and checks, so keep them outside
-    /// command-cost records.
-    pub fn verb_records(
-        self,
-        ignite: String,
-    ) -> Box<dyn Fn(crate::steps::waited::FinishedVerb) + Send + Sync> {
-        Box::new(move |waited| {
-            self.record_verb(&waited, &ignite);
-            self.record_waits_and_disk(&waited, &ignite);
-        })
     }
 
     fn record_verb(&self, waited: &crate::steps::waited::FinishedVerb, ignite: &str) {
@@ -573,6 +569,7 @@ mod tests {
                 started,
                 at,
                 stop_requested: true,
+                goes_on: false,
                 by: Vec::new(),
                 details: std::collections::BTreeMap::new(),
                 intervals: std::collections::BTreeMap::new(),

@@ -296,6 +296,12 @@ pub trait Hub: Send + Sync {
     fn lands_without_lease(&self) -> bool {
         false
     }
+    /// Whether each request takes about a second, as a cloud session's do. Command records for
+    /// such a hub are queued and sent together, and a result it lacks is not asked for again at
+    /// once. It takes no results either, so nothing needs the ID of a record.
+    fn is_distant(&self) -> bool {
+        false
+    }
     fn feed(&self, since: Seq, wait_s: u32) -> Result<FeedBatch>;
     fn records(&self, batch: &[Record]) -> Result<()>;
     /// Sends records as [`Hub::records`] does and returns the IDs the hub gave them, in order,

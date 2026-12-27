@@ -171,6 +171,8 @@ pub trait StopKeeper: Send + Sync {
     fn refuse_stop(&self, reason: &str) -> RefuseStopReply;
     /// Lifts the refusal.
     fn allow_stop(&self);
+    /// Has the daemon send what `activity` has waited for so far, and returns once it has.
+    fn send_waits(&self, _activity: &Activity) {}
 }
 
 /// One running piece of work. See the module documentation.

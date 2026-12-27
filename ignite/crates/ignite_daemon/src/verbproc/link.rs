@@ -133,6 +133,7 @@ impl Link {
             gate_notices: Vec::new(),
             gate: false,
             uncovered: false,
+            landed: false,
         };
         Link {
             host,

@@ -219,6 +219,8 @@ pub(super) struct Turns {
     /// How many seconds the checks of [`Turns::fails_on_staging`] last ran on a `staging`
     /// commit.
     staging_s: f64,
+    /// What the last complete recheck read, if its checks passed.
+    read: Option<read::Read>,
     /// Whether a turn was cut off at its limit and no complete recheck has been timed since that
     /// may fit in one.
     outlasted: bool,
@@ -340,12 +342,18 @@ impl Turns {
         } else {
             self.staging_s
         };
-        self.recheck_s.map(|seconds| seconds + on_staging)
+        let on_replay = if self.answered() {
+            Some(0.0)
+        } else {
+            self.recheck_s
+        };
+        on_replay.map(|seconds| seconds + on_staging)
     }
 
     /// Whether the next recheck is known to fit in a turn.
     fn short_recheck(&self) -> bool {
-        !self.outlasted && self.recheck_needs().is_some_and(|s| s <= TURN_LIMIT_S)
+        (self.answered() || !self.outlasted)
+            && self.recheck_needs().is_some_and(|s| s <= TURN_LIMIT_S)
     }
 
     /// The passes to lose before a turn: fewer when the last recheck was short, or for a
@@ -363,6 +371,7 @@ impl Turns {
     pub(super) fn note_recheck(&mut self, seconds: f64) {
         self.next_heeds = None;
         self.skipped = 0;
+        self.read_again();
         if !std::mem::take(&mut self.cut_off) {
             self.recheck_s = Some(seconds);
             self.outlasted = false;
@@ -402,6 +411,7 @@ impl Turns {
                 "{staging} moved from {onto} to {tip} before the recheck began, so nothing ran"
             );
         };
+        self.forget_reads();
         if stale.only_listed {
             self.skipped += 1;
             if seconds <= TURN_LIMIT_S {
@@ -478,7 +488,7 @@ impl Turns {
     fn limit_for(&self, needed: Option<f64>) -> Limit {
         match needed {
             Some(seconds) if seconds > TURN_LIMIT_S => Limit::TooLong(seconds),
-            _ if self.outlasted => Limit::CutOff,
+            _ if self.outlasted && !self.answered() => Limit::CutOff,
             _ => Limit::Turn,
         }
     }
@@ -564,6 +574,7 @@ impl Turns {
     pub(super) fn over_limit(&mut self, work: &str) -> String {
         self.outlasted = true;
         self.cut_off = true;
+        self.forget_reads();
         format!(
             "this landing's turn ended after {:.0} minutes, before its {work} did",
             TURN_LIMIT_S / 60.0
@@ -735,5 +746,6 @@ impl Landing {
 }
 
 mod begin;
+mod read;
 #[cfg(test)]
 mod tests;

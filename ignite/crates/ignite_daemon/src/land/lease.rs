@@ -465,6 +465,8 @@ impl super::Landing {
         };
         // When the hub's first unusable answer in a row came, and the pause before the next try.
         let mut unanswered: Option<(Timestamp, f64)> = None;
+        // The wait for the present holder, held while the landing asks again.
+        let mut waiting: Option<(String, crate::steps::Waiting)> = None;
         loop {
             if crate::steps::stop_requested() {
                 return Err(ignite_core::traits::Error::Conflict(
@@ -473,6 +475,7 @@ impl super::Landing {
             }
             match ask(ctx, holder, said(ctx, ticket, turn), Some(lost), true) {
                 Err(error) if ctx.hub.lands_without_lease() => {
+                    waiting = None;
                     let now = ctx.clock.now();
                     let (since, pause) = unanswered.unwrap_or((now, 1.0));
                     if now.seconds_since(since) >= UNANSWERED_LIMIT_S {
@@ -515,10 +518,17 @@ impl super::Landing {
                         return Ok(None);
                     }
                     let whose = turn_of(&busy);
-                    let _waiting = crate::steps::waiting(match &whose {
+                    let what = match &whose {
                         Some(whose) => format!("the {name} lease: it is the turn of {whose}"),
                         None => format!("the {name} lease, which another landing holds"),
-                    });
+                    };
+                    if waiting.as_ref().is_none_or(|(known, _)| *known != what) {
+                        waiting = None;
+                        waiting.get_or_insert_with(|| {
+                            let guard = crate::steps::waiting(&what);
+                            (what, guard)
+                        });
+                    }
                     if let Some(whose) = whose
                         && waited_for.last() != Some(&whose)
                     {

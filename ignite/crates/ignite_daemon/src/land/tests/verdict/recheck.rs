@@ -834,7 +834,8 @@ fn a_lost_pass_records_its_slow_step_and_nested_wait_once_and_skips_the_lost_rep
     assert_eq!(
         spans,
         [
-            // The lost pass: the reset, and the copy inside it.
+            // The lost pass: the wait for a tree, the reset, and the copy inside it.
+            ("land:landing-tree", 0.0, 15.0),
             ("land:step", 15.0, 40.0),
             ("land:tree-copy", 40.0, 60.0),
             // The pass that lands begins at 75 seconds with a step of the same name, because every
@@ -842,8 +843,6 @@ fn a_lost_pass_records_its_slow_step_and_nested_wait_once_and_skips_the_lost_rep
             ("land:step", 60.0, 100.0),
             ("land:tree-copy", 100.0, 120.0),
             ("land:step", 120.0, 135.0),
-            // The 15 seconds of waiting for a tree. This cause has only a total, dated at the end.
-            ("land:other", 220.0, 235.0),
         ]
     );
 }

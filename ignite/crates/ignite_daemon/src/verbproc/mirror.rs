@@ -41,6 +41,14 @@ impl StopKeeper for HostStop {
             eprintln!("ignite: cannot tell the daemon that stopping is allowed: {error}");
         }
     }
+
+    fn send_waits(&self, activity: &Activity) {
+        let mut update = update_of(&self.0, activity);
+        update.landed = true;
+        if let Err(error) = self.0.step(&update) {
+            eprintln!("ignite: the daemon did not send what the landing waited for: {error}");
+        }
+    }
 }
 
 /// The step update that describes `activity` now.
@@ -57,6 +65,7 @@ fn update_of(link: &Link, activity: &Activity) -> StepUpdate {
         gate_notices: activity.gate_notices(),
         gate: activity.in_gate(),
         uncovered: activity.uncovered(),
+        landed: false,
     }
 }
 

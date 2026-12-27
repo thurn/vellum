@@ -138,6 +138,12 @@ impl Host {
         }
         activity.report_gate(call.gate);
         activity.report_uncovered(call.uncovered);
+        if call.landed
+            && let Some(waits) = activity.waits_before_landing()
+        {
+            crate::steps::waited::emit(waits);
+            let _ = verb_waits::delete(&lock(&self.db), call.handle.as_str());
+        }
         StopState {
             stop: activity.stop_requested(),
             daemon_started: Some(daemon_started()),

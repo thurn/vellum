@@ -453,6 +453,11 @@ pub struct StepUpdate {
     /// then charges nothing to its steps.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub uncovered: bool,
+    /// Whether the landing is about to tell the hub that it landed, which ends a cloud session's
+    /// right to send records. The daemon then sends what the landing has waited for so far before
+    /// it answers. A daemon that does not know the field ignores it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub landed: bool,
 }
 
 /// Whether someone has asked the verb to stop.

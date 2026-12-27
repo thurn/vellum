@@ -63,6 +63,9 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 pub struct FakeHub {
     unreachable: AtomicBool,
     records_down: AtomicBool,
+    distant: AtomicBool,
+    /// The number of records in each request, in order.
+    record_batches: Mutex<Vec<usize>>,
     results: Mutex<HashMap<ResultKey, CachedResult>>,
     /// Every result sent to `store`, in order.
     stored: Mutex<Vec<NewResult>>,
@@ -145,6 +148,16 @@ impl FakeHub {
     /// Makes `records` alone fail, as a hub that refuses telemetry does.
     pub fn set_records_down(&self, down: bool) {
         self.records_down.store(down, Ordering::SeqCst);
+    }
+
+    /// Makes the hub one whose every request takes a second (see [`Hub::is_distant`]).
+    pub fn set_distant(&self) {
+        self.distant.store(true, Ordering::SeqCst);
+    }
+
+    /// The number of records in each request that sent some, in order.
+    pub fn record_batches(&self) -> Vec<usize> {
+        lock(&self.record_batches).clone()
     }
 
     pub fn set_unreachable(&self, unreachable: bool) {
@@ -327,6 +340,10 @@ impl FakeHub {
 }
 
 impl Hub for FakeHub {
+    fn is_distant(&self) -> bool {
+        self.distant.load(Ordering::SeqCst)
+    }
+
     fn lookup(&self, keys: &[ResultKey]) -> Result<Vec<Option<CachedResult>>> {
         self.reachable()?;
         lock(&self.looked_up).extend_from_slice(keys);
@@ -499,6 +516,7 @@ impl Hub for FakeHub {
             return Err(Error::Unreachable("records are refused".to_owned()));
         }
         lock(&self.records).extend_from_slice(batch);
+        lock(&self.record_batches).push(batch.len());
         Ok(())
     }
 

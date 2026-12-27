@@ -250,6 +250,47 @@ fn a_recheck_is_not_repeated_when_the_new_commits_touch_none_of_its_inputs() {
     assert_eq!(rechecks(&world), [vec!["unit:both".to_owned()], Vec::new()]);
 }
 
+/// On December 26, 2026 a cloud landing rechecked for 611 seconds and lost the tip. That time
+/// denied it a turn, so it lost the next two passes as well, although each would have found nearly
+/// every result in the cache. Here the lost tip changed nothing that the recheck read. The next
+/// pass is a turn, so another machine that wants to land during it has to wait.
+#[test]
+fn a_long_recheck_that_the_new_commits_leave_valid_is_followed_by_a_turn() {
+    for (path, tries, passes, turns) in [
+        ("z.txt", vec![true, false], 2, 1),
+        // The recheck read this one, so it has to run again and gets no turn.
+        ("b.txt", vec![true, true, false], 3, 0),
+    ] {
+        let world = gated();
+        world.trees.only_tree.store(true, Ordering::SeqCst);
+        let tried = Arc::new(Mutex::new(Vec::new()));
+        let (hub, git, slot) = (world.hub.clone(), world.git.clone(), tried.clone());
+        let clock = world.clock.clone();
+        world.gate.during_recheck(move || {
+            let mut tried = slot.lock().unwrap();
+            let n = tried.len();
+            let won = n < 2 && {
+                let path = if n == 0 { path } else { "b.txt" };
+                hub.other_takes("staging", || {
+                    git.land_other(&[(path, &format!("moved {n}"))]);
+                })
+            };
+            tried.push(won);
+            if won {
+                clock.advance(611.0);
+            }
+        });
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert_eq!(*tried.lock().unwrap(), tries, "{path}");
+        assert_eq!(reply.json.as_ref().unwrap()["passes"], passes, "{path}");
+        assert_eq!(world.hub.turns_taken(), turns, "{path}");
+        assert_eq!(world.hub.holder("staging"), None);
+    }
+}
+
 #[test]
 fn a_turn_keeps_the_landing_tree_of_the_pass_before_it() {
     let world = gated();

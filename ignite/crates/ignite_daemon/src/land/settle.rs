@@ -22,6 +22,9 @@ impl Landing {
     ) -> Settled {
         self.forget_refusal(&held.ticket);
         self.records.forget_progress(&held.ticket);
+        if ctx.hub.is_distant() {
+            crate::steps::waited::send_before_landing();
+        }
         let closed =
             match self
                 .records

@@ -448,16 +448,21 @@ impl Landing {
         let before_s = turns.waited_protected_s;
         let mut answered = began;
         let mut polls = 0;
+        // Held while the landing asks again, so that the whole wait is one interval.
+        let mut waiting: Option<(TicketId, steps::Waiting)> = None;
         loop {
             if steps::stop_requested() {
                 return Err(Error::Conflict("the landing was stopped".to_owned()));
             }
             turns.kept.free_if_wanted();
-            let waiting = steps::waiting(format!(
-                "the protected landing of {other}, which this change conflicts with, to end"
-            ));
+            if waiting.as_ref().is_none_or(|(known, _)| *known != other) {
+                waiting = None;
+                let what = format!(
+                    "the protected landing of {other}, which this change conflicts with, to end"
+                );
+                waiting.get_or_insert_with(|| (other.clone(), steps::waiting(what)));
+            }
             (self.pause)(POLL_S);
-            drop(waiting);
             polls += 1;
             turns.waited_protected_s = before_s + ctx.clock.now().seconds_since(began);
             if turns.waited_protected_s >= PROTECTED_S {

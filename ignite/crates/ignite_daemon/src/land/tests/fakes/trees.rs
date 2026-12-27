@@ -24,6 +24,8 @@ pub struct TestTrees {
     /// The landing trees leased, by holder: a holder asking again gets its tree back, as a
     /// landing's handle does from the machine's trees.
     pub held: Mutex<Vec<(String, GateTree)>>,
+    /// Whether replays run in the only tree there is, as in a cloud container.
+    pub only_tree: std::sync::atomic::AtomicBool,
     /// Runs as each replay's lease checks its tree out, at the commit it is given.
     pub on_replay_checkout: Mutex<Option<CheckoutHook>>,
     /// Live replays waiting for the next free landing tree.
@@ -235,6 +237,9 @@ impl LandTrees for TestTrees {
     fn cancel_landing_wait(&self, holder: &str) -> Result<()> {
         self.landing_waiters.lock().unwrap().retain(|w| w != holder);
         Ok(())
+    }
+    fn lends_only_tree(&self) -> bool {
+        self.only_tree.load(std::sync::atomic::Ordering::SeqCst)
     }
     fn replay_waits(&self) -> bool {
         !self.landing_waiters.lock().unwrap().is_empty()

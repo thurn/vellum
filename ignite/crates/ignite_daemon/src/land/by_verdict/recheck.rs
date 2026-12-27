@@ -1,6 +1,6 @@
 //! Checks that run on an overlapping replay before it takes the push lease.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use serde_json::json;
 
@@ -73,6 +73,11 @@ impl Landing {
             let keep = more || kept_for_turn || self.trees.lends_only_tree();
             let passed = held::unproven(recheck.held, &ran.held).is_empty()
                 && all_cleared(&recheck.judged(&ran.verdicts), recheck.left, &ran.verdicts);
+            if passed {
+                turns.note_reads(&candidate.onto, ran.reads);
+            } else {
+                turns.forget_reads();
+            }
             if keep && passed {
                 turns.kept.set(ran.tree);
             }
@@ -102,6 +107,7 @@ impl Landing {
             verdicts,
             held: CheckRun::default(),
             seconds,
+            reads: HashSet::new(),
             tree: KeptTree::new(self.trees.clone(), tree, commit.clone()),
         })
     }

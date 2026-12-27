@@ -50,6 +50,15 @@ const POLL: Duration = if cfg!(test) {
 /// checkout's last fetch.
 const FETCH_EVERY: u32 = 3;
 
+/// Whether an edit of the paths `landed` changes any of `read`, the files and directories that
+/// checks read.
+pub(super) fn touches(landed: &[String], read: &HashSet<String>) -> bool {
+    // A deleted file counts only for a check that reads a directory above it: this may leave a
+    // useless recheck running, but never ends a useful one.
+    let edited = landed.iter().map(String::as_str).collect();
+    Side::new(landed, &edited).touches(read.iter().map(String::as_str))
+}
+
 /// How a recheck heeds a `staging` that moves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Heeds {
@@ -104,13 +113,15 @@ impl ReadPaths {
         }
     }
 
+    /// The paths added so far.
+    pub(super) fn take(&self) -> HashSet<String> {
+        std::mem::take(&mut self.paths.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
     /// Whether any check added so far reads one of the edited paths `landed`.
     fn touched_by(&self, landed: &[String]) -> bool {
-        // A deleted file counts only for a check that reads a directory above it: this may leave
-        // a useless recheck running, but never ends a useful one.
-        let edited = landed.iter().map(String::as_str).collect();
         let known = self.paths.lock().unwrap_or_else(PoisonError::into_inner);
-        Side::new(landed, &edited).touches(known.iter().map(String::as_str))
+        touches(landed, &known)
     }
 
     /// Whether the checks just listed, whose inputs were added, must not begin because `staging`

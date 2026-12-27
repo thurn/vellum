@@ -5,9 +5,52 @@ use std::collections::BTreeMap;
 use ignite_core::time::Timestamp;
 use ignite_store::local::rows::VerbWait;
 
-use super::{Activity, Handle, OTHER, STEP, Tally, lock};
+use super::{Activity, Handle, OTHER, STEP, Tally, current, lock};
+use crate::steps::Waiting;
+use crate::steps::uncovered::SHORTEST_S;
 
 pub(crate) type Intervals = BTreeMap<&'static str, Vec<WaitInterval>>;
+
+/// What a landing waits for between its checks: another landing, a tree or the fleet. It asks
+/// again every few seconds until the wait is over.
+const BETWEEN_PASSES: &[&str] = &[
+    "landing-tree",
+    "landing-turn",
+    "protected-landing",
+    "verification",
+    "comparison",
+];
+
+/// Whether `cause` is one of [`BETWEEN_PASSES`]. Its record was once a single total dated at the
+/// end of the landing, so a landing that waited 14 minutes for another one showed as 14 minutes
+/// without any record.
+pub(crate) fn between_passes(cause: &str) -> bool {
+    BETWEEN_PASSES.contains(&cause)
+}
+
+/// Shows the calling thread's work as waiting for `what`, a request to the hub. A thread that is
+/// in a wait [`between_passes`] only asks whether that wait is over, so the time stays with it.
+/// A landing that waited 5 minutes for a protected one was recorded as 30 waits for it with 30
+/// waits for the hub between them.
+pub(crate) fn waiting_for_hub(what: &str) -> Option<Waiting> {
+    let thread = Some(std::thread::current().id());
+    let asks = current().is_some_and(|activity| {
+        let state = lock(&activity.state);
+        let innermost = state.waits.iter().rev().find(|wait| wait.thread == thread);
+        innermost.is_some_and(|wait| between_passes(&wait.cause))
+    });
+    (!asks).then(|| crate::steps::waiting(what))
+}
+
+/// Has the daemon send what this landing has waited for so far. Only a verb process does so: a
+/// landing that runs in the daemon belongs to a fleet machine, which can always send records.
+pub(crate) fn send_before_landing() {
+    if let Some(activity) = current()
+        && let Some(keeper) = activity.keeper.get()
+    {
+        keeper.send_waits(&activity);
+    }
+}
 
 fn timed(cause: &str) -> Option<&'static str> {
     const CAUSES: &[&str] = &[
@@ -19,7 +62,8 @@ fn timed(cause: &str) -> Option<&'static str> {
         "tree-cleanup",
         STEP,
     ];
-    CAUSES.iter().copied().find(|name| *name == cause)
+    let mut causes = CAUSES.iter().chain(BETWEEN_PASSES).copied();
+    causes.find(|name| *name == cause)
 }
 
 /// The portion of a wait that was innermost, with its admission reason or build owner.
@@ -32,7 +76,9 @@ pub(crate) struct WaitInterval {
 
 impl Tally {
     /// A status update or a checkpoint can split a wait. Join only touching intervals
-    /// with the same reason, excluding work and daemon downtime.
+    /// with the same reason, excluding work and daemon downtime. A wait [`between_passes`] ends
+    /// for a moment while the landing looks again, and a step of under [`SHORTEST_S`] has no
+    /// record of its own, so such a wait is joined over a gap that short.
     pub(super) fn charge_interval(
         &mut self,
         cause: &str,
@@ -45,8 +91,10 @@ impl Tally {
         if at <= started {
             return;
         }
+        let looks_again =
+            |ended: Timestamp| between_passes(cause) && started.seconds_since(ended) < SHORTEST_S;
         if let Some(last) = intervals.last_mut()
-            && last.at == started
+            && (last.at == started || looks_again(last.at))
             && last.what == what
         {
             last.at = at;
@@ -67,6 +115,19 @@ impl Activity {
         let mut state = lock(&self.state);
         state.charge_waits(self.clock.now());
         state.waited.intervals.clone()
+    }
+
+    /// What a landing has waited for up to now, when it is about to tell the hub that it landed.
+    /// Its later waits are counted from here, so none is recorded twice.
+    pub(crate) fn waits_before_landing(&self) -> Option<super::FinishedVerb> {
+        let super::Kind::Verb(verb) = &self.kind else {
+            return None;
+        };
+        let waits = super::snapshot(self, &mut lock(&self.state), verb);
+        Some(super::FinishedVerb {
+            goes_on: true,
+            ..waits
+        })
     }
 
     /// Save the open wait only up to this checkpoint. On restart the next report
@@ -320,6 +381,46 @@ mod tests {
         );
     }
 
+    /// A landing waits 5 minutes for a protected one and asks the hub every 10 seconds whether it
+    /// has ended. It was recorded as one total dated at the end of the landing, and as 30 waits for
+    /// the hub.
+    #[test]
+    fn a_wait_between_passes_is_one_dated_record_that_holds_its_own_questions_to_the_hub() {
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let land = Steps::new(clock.clone()).begin(Kind::Verb("land".into()), Work::default());
+        let entered = land.enter();
+        let ask = || {
+            let _hub = super::waiting_for_hub("the hub for POST /landing-protection");
+            clock.advance(1.0);
+        };
+        ask();
+        let protected = "the protected landing of t.lock, which this change conflicts with, to end";
+        let guard = waiting(protected);
+        for _ in 0..30 {
+            clock.advance(9.0);
+            ask();
+        }
+        drop(guard);
+        // Each try for a landing tree ends the wait for a moment.
+        for _ in 0..4 {
+            let guard = waiting("a free landing tree");
+            clock.advance(15.0);
+            drop(guard);
+            clock.advance(0.1);
+        }
+        drop(entered);
+        let waits = land.test_snapshot().intervals;
+        let spans = |cause: &str| {
+            let waits = waits.get(cause).into_iter().flatten();
+            waits
+                .map(|w| (w.started.millis(), w.at.millis()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(spans("hub"), [(0, 1_000)]);
+        assert_eq!(spans("protected-landing"), [(1_000, 301_000)]);
+        assert_eq!(spans("landing-tree"), [(301_000, 361_300)]);
+    }
+
     /// A landing whose every pass compiles for minutes while it lists its families. The compile
     /// was recorded as minutes of `land:listing` in each pass, though listing took seconds.
     #[test]
@@ -501,6 +602,11 @@ mod tests {
             (
                 "the landing-2 lease, which another landing holds",
                 "landing-tree",
+            ),
+            ("a free landing tree", "landing-tree"),
+            (
+                "the landing of t.lock to run the same check at 0123456",
+                "comparison",
             ),
             (
                 "the staging lease: it is the turn of t.9, which has lost 2 passes",

@@ -2,8 +2,27 @@
 
 use super::{Record, ResultCache};
 use crate::steps::uncovered::{SHORTEST_S, STEP};
+use crate::steps::waited::between_passes;
 
 impl ResultCache {
+    /// Records elapsed time for ticket verbs, including interrupted gates, and preserves the
+    /// existing wait records. The full spans overlap builds and checks, so keep them outside
+    /// command-cost records.
+    pub fn verb_records(
+        self,
+        ignite: String,
+    ) -> Box<dyn Fn(crate::steps::waited::FinishedVerb) + Send + Sync> {
+        Box::new(move |waited| {
+            if !waited.goes_on {
+                self.record_verb(&waited, &ignite);
+            }
+            self.record_waits_and_disk(&waited, &ignite);
+            if waited.goes_on {
+                self.send_before_landing();
+            }
+        })
+    }
+
     pub(crate) fn record_waits_and_disk(
         &self,
         waited: &crate::steps::waited::FinishedVerb,
@@ -80,13 +99,13 @@ impl ResultCache {
         intervals: &[crate::steps::waited::WaitInterval],
         total: f64,
     ) {
-        let steps = cause == STEP;
+        let brief = cause == STEP || between_passes(cause);
         let mut remaining = total;
         let mut records = Vec::new();
         for wait in intervals {
             let wall_s = wait.at.seconds_since(wait.started);
-            // A landing passes through many steps of a few milliseconds.
-            if steps && wall_s < SHORTEST_S {
+            // A landing passes through many steps and locks of a few milliseconds.
+            if brief && wall_s < SHORTEST_S {
                 remaining -= wall_s;
                 continue;
             }
@@ -112,6 +131,9 @@ impl ResultCache {
                 waiting_for: Some("before daemon restart (interval unknown)".to_owned()),
                 ..record.clone()
             });
+        }
+        if self.queue_records(&records) {
+            return;
         }
         // As in the outbox, respect the cloud listener's 200-record limit.
         for batch in records.chunks(200) {

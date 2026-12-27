@@ -409,8 +409,9 @@ impl CloudHub {
         timeout: Option<Duration>,
     ) -> Sent {
         let endpoint = path.split('?').next().unwrap_or(path);
-        let _waiting = (endpoint != "/staging-lease")
-            .then(|| crate::steps::waiting(format!("the hub for {method} {endpoint}")));
+        let _waiting = (endpoint != "/staging-lease").then(|| {
+            crate::steps::waited::waiting_for_hub(&format!("the hub for {method} {endpoint}"))
+        });
         let url = self.session.url(path);
         let bearer = format!("Bearer {token}");
         let sent = match (method, body) {
@@ -603,6 +604,10 @@ impl Hub for CloudHub {
         true
     }
 
+    fn is_distant(&self) -> bool {
+        true
+    }
+
     fn feed(&self, since: ignite_core::ids::Seq, _wait_s: u32) -> Result<FeedBatch> {
         Ok(FeedBatch {
             seq: since,
@@ -615,7 +620,7 @@ impl Hub for CloudHub {
     }
 
     /// Sends the records of the session's commands (`POST /cloud/v1/records`), so the hub sees
-    /// what each build and check of a cloud landing cost as it ends. The hub stores them under
+    /// what each build and check of a cloud landing cost while the landing goes on. The hub stores them under
     /// the session's own machine, session and ticket.
     fn numbered_records(&self, batch: &[Record]) -> Result<Vec<RecordId>> {
         #[derive(serde::Deserialize)]

@@ -2144,37 +2144,39 @@ Rules for cores:
   such as `resource:bench-vm`), `cores`, `tree-copy`, `tree-cleanup`,
   `lease-build`, `build-slot`, `disk-space`, `disk-reclaim`, `shared-build`,
   `build-outputs`, `landing-tree`, `landing-turn`, `protected-landing`,
-  `verification`, `build-pack`, `listing`, `outputs-in-use`, `lock` and `other`
-  (`steps::waited::cause`). A record of `other` keeps the texts of its longest
-  waits in `waiting_for`. `disk-space` is a wait for another build or check to
-  end on a short disk, and `disk-reclaim` is the time spent deleting outputs
-  there. A wait for the commands that keep those outputs from being deleted is
-  `tree-cleanup`. `build-pack` is a cloud build's wait for its own verb's
-  commands to leave the tree, so that it can unpack a nearer build pack.
-  `listing` is a gate's time listing its families, recorded from one minute up.
-  It leaves out the time in which a build that a listing needs is running, which
-  that build's own record holds. Until December 26, 2026 it was counted twice.
-  `outputs-in-use` is a build's or a Cargo command's wait for commands that read
-  the outputs it replaces. Commands that run copied `programs` hold up only a
-  raw Cargo command. When a command of the same session holds them, the wait's
-  text names it with its handle, family and age, says when its results are for
-  files since edited and prints the `ignite stop` command; nothing is stopped.
-  Each holder writes a record beside the tree for this (`build/holders.rs`). The
-  host records actual waits while managing a build. The verb process's mirrored
-  “building” status is excluded from wait totals so that time spent compiling
-  does not appear under `other`. `landing-tree` includes a wait for the
-  `staging` lease while another landing pushes, and `landing-turn` is a wait for
-  it during another landing's turn. `protected-landing` is a wait for a landing
-  that is [protected from conflicts](#a-landing-protected-from-conflicts).
+  `verification`, `comparison`, `build-pack`, `listing`, `outputs-in-use`,
+  `lock` and `other` (`steps::waited::cause`). A record of `other` keeps the
+  texts of its longest waits in `waiting_for`. `disk-space` is a wait for
+  another build or check to end on a short disk, and `disk-reclaim` is the time
+  spent deleting outputs there. A wait for the commands that keep those outputs
+  from being deleted is `tree-cleanup`. `build-pack` is a cloud build's wait for
+  its own verb's commands to leave the tree, so that it can unpack a nearer
+  build pack. `listing` is a gate's time listing its families, recorded from one
+  minute up. It leaves out the time in which a build that a listing needs is
+  running, which that build's own record holds. Until December 26, 2026 it was
+  counted twice. `outputs-in-use` is a build's or a Cargo command's wait for
+  commands that read the outputs it replaces. Commands that run copied
+  `programs` hold up only a raw Cargo command. When a command of the same
+  session holds them, the wait's text names it with its handle, family and age,
+  says when its results are for files since edited and prints the `ignite stop`
+  command; nothing is stopped. Each holder writes a record beside the tree for
+  this (`build/holders.rs`). The host records actual waits while managing a
+  build. The verb process's mirrored “building” status is excluded from wait
+  totals so that time spent compiling does not appear under `other`.
+  `landing-tree` is a wait for a free landing tree or for the `staging` lease
+  while another landing pushes, and `landing-turn` is a wait for it during
+  another landing's turn. `protected-landing` is a wait for a landing that is
+  [protected from conflicts](#a-landing-protected-from-conflicts).
   `verification` is a cloud landing's wait for the fleet to run a check that
-  fails on `staging` too. `shared-build` is time spent waiting for the result of
-  the same build. `build-outputs` is time spent waiting for another build to
-  free overlapping output directories before a different build can run.
-  `lease-build` is the latter wait when speculative prebuilding holds the
-  outputs. Older records use `build-queue` for both sharing and output
-  contention and may include shared speculative builds under `lease-build`.
-  Compare the causes separately when estimating how much time a change to output
-  placement could save.
+  fails on `staging` too. `comparison` is a wait for another landing to run a
+  check on `staging` (see [Landing by verdict](#landing-by-verdict)).
+  `shared-build` is time spent waiting for the result of the same build.
+  `build-outputs` is time spent waiting for another build to free overlapping
+  output directories before a different build can run. `lease-build` is the
+  latter wait when speculative prebuilding holds the outputs. Older records use
+  `build-queue` for both sharing and output contention and may include shared
+  speculative builds under `lease-build`. Compare the causes separately when
+  estimating how much time a change to output placement could save.
 
 - A landing's time that is neither a wait nor a recorded span of checks has the
   family `land:step`: taking and resetting a tree, replaying commits in Git or
@@ -2182,9 +2184,12 @@ Rules for cores:
   text in `waiting_for`. At each moment the time goes to the innermost wait or
   to the step, so these records never overlap the waits, and passes that end
   without landing are included. The causes `hub`, `cores`, `shared-build`,
-  `build-outputs`, `tree-copy` and `tree-cleanup` also have one record per
-  interval. Each such record ends at its `at` and began `wall_s` earlier. The
-  landing's reply and the comment on a lost pass name the longest steps
+  `build-outputs`, `tree-copy`, `tree-cleanup`, `landing-tree`, `landing-turn`,
+  `protected-landing`, `verification` and `comparison` also have one record per
+  interval. During the last five a landing asks every few seconds whether the
+  wait is over, and those questions count as part of the wait, not as `hub`.
+  Each such record ends at its `at` and began `wall_s` earlier. The landing's
+  reply and the comment on a lost pass name the longest steps
   (`steps::uncovered`).
 
 - A quick command starts at once on one core, without waiting for a grant: one
@@ -3935,7 +3940,7 @@ to a moved tip or a lost lease takes a turn: its next pass takes the lease
 before it replays, and holds it through the recheck and the push. The recheck
 runs the same checks as in any pass. Every other landing waits meanwhile, so a
 turn lasts at most 4 minutes, and a landing whose recheck is known to need
-longer takes none.
+longer takes none, except as described below.
 
 A landing by verdict takes its turn after one lost pass when the checks of its
 last recheck ran for at most 4 minutes and the lease is free when the next pass
@@ -3952,6 +3957,14 @@ A landing finds that it lost a pass when it takes the lease for its push and
 sees that the tip has moved. After a recheck of at most 4 minutes it keeps that
 lease as its turn. It used to give the lease back and ask for it again, and
 another landing could take it in between.
+
+A longer recheck does not rule a turn out when the commits landed since it
+change nothing that it read. All of its results then still hold, so the next
+pass finds them in the result cache and may be the landing's turn. If more has
+to run after all, the turn ends at its limit of 4 minutes as any other does.
+This needs a landing tree kept from that recheck, which a cloud container always
+has. On December 26, 2026 a landing that had rechecked for 611 seconds was
+refused a turn for that time and lost the next two passes as well.
 
 No landing by verdict takes a turn for its first pass, although most lost passes
 are first passes: 23 of the 35 that cloud landings lost from 11:30 AM to 2:40 PM
@@ -9699,26 +9712,29 @@ result cache (`POST /cloud/v1/results/lookup`) and check history
 fleet already ran on the same inputs is then not run again, and the gate scores
 the rest by their record as a fleet machine's gate does. It writes neither: its
 own results and verdicts stay in the container's local database, because the
-fleet does not trust what an unwatched container reports. It does send the
-record of each command as the command ends (`POST /cloud/v1/records`), which the
-hub stores under the session's machine, session and ticket whatever the body
-says. Records only measure cost, and the hub's records show what each build and
-check of a cloud landing took while the landing is still running. A landing
-names the families the change may affect that the cloud does not run on a
-`deferred` line, and tip verification runs them on the machines that can. `land`
-pushes `staging` as any landing does. `release` sends the ticket's saved work to
-the hub as a git bundle, and the hub's machine pushes it to the ticket's
-saved-work ref, because the container may push no ref but a branch and may
-delete none. A session that never releases, because it stalled, crashed or was
-frozen, would lose its work with its container, so after each `ignite check` and
-each `ignite land` that did not land the session also sends the ticket's
-committed work (its `HEAD`, without uncommitted edits) the same way. It skips
-the bundle when the hub already has that `HEAD`, since every bundle counts
-against the session's quota of saved work. Before it trades the code,
-`ignite start` fetches the release ref, which a clone lacks, and builds the
-release branch's `ignite` and runs again with it when the release branch has
-changed Ignite's source since the commit the container's `ignite` was built
-from.
+fleet does not trust what an unwatched container reports. It does queue the
+record of each command as the command ends and sends what has gathered every 5
+seconds (`POST /cloud/v1/records`), so that no command waits for the hub. The
+hub stores them under the session's machine, session and ticket whatever the
+body says. Records only measure cost, and the hub's records show what each build
+and check of a cloud landing took while the landing is still running. A landing
+revokes the work token, so the daemon sends the landing's waits and whatever is
+still queued just before the landing is reported. A result that the hub did not
+have is not asked for again for a minute. A landing names the families the
+change may affect that the cloud does not run on a `deferred` line, and tip
+verification runs them on the machines that can. `land` pushes `staging` as any
+landing does. `release` sends the ticket's saved work to the hub as a git
+bundle, and the hub's machine pushes it to the ticket's saved-work ref, because
+the container may push no ref but a branch and may delete none. A session that
+never releases, because it stalled, crashed or was frozen, would lose its work
+with its container, so after each `ignite check` and each `ignite land` that did
+not land the session also sends the ticket's committed work (its `HEAD`, without
+uncommitted edits) the same way. It skips the bundle when the hub already has
+that `HEAD`, since every bundle counts against the session's quota of saved
+work. Before it trades the code, `ignite start` fetches the release ref, which a
+clone lacks, and builds the release branch's `ignite` and runs again with it
+when the release branch has changed Ignite's source since the commit the
+container's `ignite` was built from.
 
 **Ticket commands.** In a cloud session the `ignite ticket` commands work on any
 ticket and any field, as they do on a fleet machine: listing, showing, filing,

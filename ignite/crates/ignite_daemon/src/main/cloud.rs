@@ -60,11 +60,21 @@ pub struct CloudDaemon {
     pub server: Arc<Server>,
     pub ctx: Context,
     pub options: DaemonOptions,
+    /// The local database, until the thread that sends the outbox takes it.
+    outbox: Mutex<Option<Connection>>,
 }
 
 impl CloudDaemon {
-    /// Serves the socket until the process ends.
+    /// Serves the socket until the process ends, and sends the records that its commands queue
+    /// (see `crate::cache::distant`).
     pub fn serve(&self, socket: &Path) -> std::io::Result<()> {
+        let outbox = crate::handles::lock(&self.outbox).take();
+        if let Some(outbox) = outbox {
+            let hub = self.ctx.hub.clone();
+            std::thread::Builder::new()
+                .name("ignite-outbox".to_owned())
+                .spawn(move || crate::cache::distant::send_queued(&outbox, hub.as_ref()))?;
+        }
         crate::server::serve(&self.server, &socket.to_string_lossy())
     }
 }
@@ -156,6 +166,7 @@ impl Daemon {
         Ok(CloudDaemon {
             server,
             ctx,
+            outbox: Mutex::new(Some(base.open()?)),
             options: base.options,
         })
     }

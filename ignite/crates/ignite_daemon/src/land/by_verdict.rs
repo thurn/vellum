@@ -543,6 +543,7 @@ impl Landing {
             passes += 1;
             // Before the wait for a turn at the lease, and again once the tip is fetched.
             Self::refuse_if_policy_changed(ctx)?;
+            turns.weigh(ctx);
             let limit = turns.recheck_limit();
             self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
                 .map_err(io)?;
@@ -663,6 +664,7 @@ impl Landing {
             let now = Self::staging_tip(ctx, Stage::BeforePush)?;
             if now != tip {
                 last_cause = lease.tip_moved(&tip, &now);
+                turns.weigh(ctx);
                 turns.keep_lease(lease);
                 continue;
             }

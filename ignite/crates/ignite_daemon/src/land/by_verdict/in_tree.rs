@@ -1,5 +1,7 @@
 //! A replay's checks in a landing tree: the wait for the tree, and the run in it.
 
+use std::collections::HashSet;
+
 use ignite_core::ids::Commit;
 use ignite_core::traits::Error;
 
@@ -23,11 +25,14 @@ pub(super) struct Ran {
     pub held: CheckRun,
     /// How long the checks ran.
     pub seconds: f64,
+    /// The files and directories that the checks read.
+    pub reads: HashSet<String>,
     pub tree: KeptTree,
 }
 
-/// The verdicts of a run in a landing tree, the run of [`Recheck::held`], and how long they took.
-type Results = (Vec<CheckVerdict>, CheckRun, f64);
+/// The verdicts of a run in a landing tree, the run of [`Recheck::held`], how long they took and
+/// what the checks read.
+type Results = (Vec<CheckVerdict>, CheckRun, f64, HashSet<String>);
 
 /// How long a replay's recheck waits for a free landing tree before it gives up, and how often
 /// it asks for one meanwhile.
@@ -129,10 +134,11 @@ impl Landing {
                 recheck,
                 &self.tree_wait_timeout(limit_s),
             )),
-            Some(Some((Ok((verdicts, held, seconds)), tree))) => Ok(Ok(Ran {
+            Some(Some((Ok((verdicts, held, seconds, reads)), tree))) => Ok(Ok(Ran {
                 verdicts,
                 held,
                 seconds,
+                reads,
                 tree,
             })),
             Some(Some((Err(stale), tree))) => {
@@ -182,7 +188,7 @@ impl Landing {
                     reads,
                 )
             };
-            (verdicts, held)
+            (verdicts, held, reads.take())
         };
         let ran = if heeds == Heeds::Nothing {
             Ok(run(&ReadPaths::default()))
@@ -190,7 +196,7 @@ impl Landing {
             stale::unless_stale(ctx, onto, heeds, skips, run)
         };
         let seconds = ctx.clock.now().seconds_since(started);
-        ran.map(|(verdicts, held)| (verdicts, held, seconds))
+        ran.map(|(verdicts, held, reads)| (verdicts, held, seconds, reads))
             .map_err(|(tip, only_listed)| Stale {
                 tip,
                 ran_s: Some(seconds),

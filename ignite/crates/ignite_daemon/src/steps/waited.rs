@@ -5,9 +5,8 @@
 //! before it could clean the tree's build outputs recorded those minutes as listing a family,
 //! and the hub's records showed only a gap. Now each verb charges the time it spends waiting to
 //! the innermost wait at each moment, sorted into a few causes ([`cause`]), and when the verb
-//! finishes, the daemon sends one record per cause or timed interval: verb `wait`,
-//! the cause as its family, and
-//! the seconds as its wall time, under the verb's ticket, session and tree.
+//! finishes, the daemon sends one record per cause or timed interval: verb `wait`, the cause as
+//! its family and the seconds as its wall time, under the verb's ticket, session and tree.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -124,10 +123,11 @@ impl Tally {
 pub(crate) const OTHER: &str = "other";
 
 mod details;
-pub(crate) use details::{Intervals, WaitInterval};
+pub(crate) use details::{
+    Intervals, WaitInterval, between_passes, send_before_landing, waiting_for_hub,
+};
 
-/// The cause a wait's text names. The texts come from the daemon's own wait sites, and a test
-/// holds one example of each.
+/// The cause a wait's text names. A test holds an example of each text that the daemon uses.
 #[must_use]
 pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
     if let Some(name) = what.strip_prefix(RESOURCE_PREFIX) {
@@ -141,11 +141,13 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
     if what.starts_with(crate::build::holders::OWN) {
         return Cow::Borrowed("outputs-in-use");
     }
-    // First, because the text also names checks, whose names could hold any of the words below.
+    // First, because the text also names checks, which could hold any of the words below.
     Cow::Borrowed(if what.starts_with("the fleet's answer about ") {
         "verification"
     } else if what.starts_with("the protected landing of ") {
         "protected-landing"
+    } else if what.starts_with("the landing of ") {
+        "comparison"
     } else if cores || has(" cores") {
         "cores"
     } else if has("before unpacking a cloud build pack") {
@@ -160,7 +162,7 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
         "build-slot"
     } else if has("disk space") {
         "disk-space"
-    } else if has("lease, which another landing holds") {
+    } else if has("lease, which another landing holds") || what == "a free landing tree" {
         "landing-tree"
     } else if has(" lease: it is the turn of ") {
         "landing-turn"
@@ -214,6 +216,8 @@ pub struct FinishedVerb {
     pub started: Timestamp,
     pub at: Timestamp,
     pub stop_requested: bool,
+    /// Whether the verb goes on after this (see [`Activity::waits_before_landing`]).
+    pub(crate) goes_on: bool,
     /// Seconds by cause, each over zero, in name order.
     pub by: Vec<(Cow<'static, str>, f64)>,
     /// The longest blockers within each cause, with their durations.
@@ -268,6 +272,7 @@ fn snapshot(activity: &Activity, state: &mut State, verb: &str) -> FinishedVerb 
         started: activity.started,
         at: now,
         stop_requested: state.stop == Stop::Asked,
+        goes_on: false,
         by,
         disk_minimum: activity
             .disk_probe
@@ -279,7 +284,7 @@ fn snapshot(activity: &Activity, state: &mut State, verb: &str) -> FinishedVerb 
     }
 }
 
-pub(super) fn emit(finished: FinishedVerb) {
+pub(crate) fn emit(finished: FinishedVerb) {
     if let Some(sink) = SINK.get() {
         sink(finished);
     }
