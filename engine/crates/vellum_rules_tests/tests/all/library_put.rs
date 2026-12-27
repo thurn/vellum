@@ -456,8 +456,13 @@ static TEST_BASIC: CardDef = CardDef {
     tokens: &[],
 };
 
-static MAY_ENTER_CARDS: CardTable =
-    CardTable::new(&[&MAY_ENTER_DEVICE, &TEST_AURA, &TEST_WASTES, &TEST_BASIC, &LAND]);
+static MAY_ENTER_CARDS: CardTable = CardTable::new(&[
+    &MAY_ENTER_DEVICE,
+    &TEST_AURA,
+    &TEST_WASTES,
+    &TEST_BASIC,
+    &LAND,
+]);
 const WASTES_ONLY_DECK: &Decklist = &[
     (1, "Test May Enter Device"),
     (3, "Wastes"),
