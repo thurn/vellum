@@ -4605,5 +4605,10 @@
     "label": "A landing by verdict takes its turn when the checks that still lack a verdict at the new tip last took at most 4 minutes, not when its longest recheck did. The first recheck, which includes the builds, no longer rules a turn out by itself. A landing whose first pass ran for over 10 minutes queues for a turn that fits after one lost pass.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Full release trains share each CPU reservation across check families so helpers and the verifier can start independent batches together.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]

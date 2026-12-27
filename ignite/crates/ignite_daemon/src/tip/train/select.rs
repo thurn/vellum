@@ -388,7 +388,68 @@ impl TipVerifier {
 }
 
 impl TipVerifier {
-    /// Orders `queue` so the checks most likely to catch a product defect per second run first:
+    /// The hub admits a prefix of the reservation. On December 26 one family occupied both
+    /// machines for most of an hour while two families with over half a million checks waited.
+    /// Give each family a turn from the first slice, so independent workers can run together.
+    /// Take roughly one claim at a time, in order of the fraction of each family's work taken
+    /// so far. At equal fractions put the family with more verdicts per CPU second first.
+    /// Keep the checks in family order with their original charges, including startup.
+    pub(in crate::tip) fn spread_train_slice(
+        &self,
+        ctx: &Context,
+        checks: &mut [&TipCheck],
+        costs: &mut [f64],
+        rate: f64,
+    ) {
+        let Some(first) = checks.first() else { return };
+        if checks.iter().all(|c| c.family == first.family) {
+            return;
+        }
+        let mut families = BTreeMap::<&str, Vec<_>>::new();
+        for (&check, &cost) in checks.iter().zip(costs.iter()) {
+            families
+                .entry(&check.family)
+                .or_default()
+                .push((check, cost));
+        }
+        let claims = self.work.tip_claim_seconds();
+        let single = self.work.single_batch();
+        let mut turns = Vec::new();
+        for (&family, pending) in &families {
+            let total: f64 = pending.iter().map(|(_, cost)| cost).sum();
+            let average = total / f64::from(crate::tip::verify::count(pending.len()));
+            let claim = claims
+                .get(family)
+                .copied()
+                .unwrap_or(ctx.config.tip.claim_seconds)
+                * rate;
+            let limit = if single.contains(family) {
+                total
+            } else {
+                claim
+            };
+            let mut spent = 0.;
+            let mut start = 0;
+            let mut before = 0.;
+            for (i, &(_, cost)) in pending.iter().enumerate() {
+                spent += cost;
+                if spent - before >= limit || i + 1 == pending.len() {
+                    turns.push((before / total, average, &pending[start..=i]));
+                    start = i + 1;
+                    before = spent;
+                }
+            }
+        }
+        turns.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
+        let ordered = turns.into_iter().flat_map(|(_, _, turn)| turn);
+        for ((check, cost), &(next, charge)) in checks.iter_mut().zip(costs).zip(ordered) {
+            *check = next;
+            *cost = charge;
+        }
+    }
+
+    /// A full train keeps the reservation's family order for both the owner and the helpers.
+    /// A budgeted train runs the checks most likely to catch a product defect per second first:
     /// families by their rate, and each family's batches by theirs. A batch's rate is the sum of
     /// its checks' `value * billions` (the chance that they catch a defect in the train's
     /// commits) over the sum of their billions. The sorts are stable, so equal rates keep the
@@ -402,6 +463,15 @@ impl TipVerifier {
         tip: &Commit,
         queue: &mut [FamilyBatches],
     ) {
+        if ctx.config.train.full_validation() {
+            let mut order = HashMap::new();
+            for check in to_run {
+                let next = order.len();
+                order.entry(check.family.as_str()).or_insert(next);
+            }
+            queue.sort_by_key(|(family, _)| order[family.as_str()]);
+            return;
+        }
         let Some(base) = self.train.as_ref().map(super::Attempt::base) else {
             return;
         };
