@@ -1,11 +1,11 @@
 //! The copy exceptions of a [`super::Permanent`]'s copiable values.
 
 use serde::{Deserialize, Serialize};
-use vellum_engine::GameTable;
 use vellum_engine::additions::{Addition, DefinedStat};
 use vellum_engine::card::ExceptIx;
 use vellum_engine::layout::Layout;
 use vellum_engine::state::State;
+use vellum_engine::{CardId as _, GameTable};
 
 use super::face::Face;
 use super::{game_index, is_default};
