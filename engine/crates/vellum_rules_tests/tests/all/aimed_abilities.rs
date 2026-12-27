@@ -2,7 +2,7 @@
 //! depend on what the spell or ability it targets has chosen (see CR 115.9b), and "target instant
 //! spell, sorcery spell, or triggered ability", whose card types describe only the spells.
 
-use vellum_cards::names::{
+use vellum_card_names::names::{
     ARC_TRAIL, CRAW_WURM, FLAMETONGUE_KAVU, GRIZZLY_BEARS, ISLAND, LIGHTNING_BOLT, MOUNTAIN,
     NOT_OF_THIS_WORLD, PRODIGAL_SORCERER, SIREN_STORMTAMER, SPIDER_SENSE, ULAMOGS_CRUSHER,
     UNSUMMON,
@@ -39,7 +39,7 @@ enum At {
 
 /// A game in the opponent's main phase in which I hold `card` and control `lands` Islands.
 fn game(card: &str, lands: usize) -> (Game, Slot) {
-    let mut g = Game::with(&vellum_cards::CARDS, DECK, Profile::EXACT);
+    let mut g = Game::with(&crate::REAL_CARDS, DECK, Profile::EXACT);
     g.main(g.them);
     for _ in 0..lands {
         g.give(g.me, ISLAND, Zone::Battlefield);

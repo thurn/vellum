@@ -344,6 +344,40 @@ def test_clippy_hashes_no_set_crate_that_its_build_leaves_out() -> None:
     assert set(left_out) == listed
 
 
+def test_rust_tests_build_only_the_sets_the_rules_package_requests() -> None:
+    """Both the product and nextest must stay scoped. A dependency on the full
+    registry used to build every set even with the right package arguments."""
+    checks = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())
+    family = checks["family"]["rust"]
+    product = checks["product"]["rust-tests"]
+    for command in (product["build"], family["list"], family["run"]):
+        words = command.split()
+        assert "{packages}" in words
+        assert not {"--workspace", "-p", "--package"}.intersection(words)
+
+    package = "vellum_rules_tests"
+    manifest = tomllib.loads(
+        (paths.ENGINE / "crates" / package / "Cargo.toml").read_text()
+    )
+    requested = {
+        name
+        for name in manifest["target"]["cfg(not(lint_only))"]["dev-dependencies"]
+        if name.startswith("cards_")
+    }
+    tree = subprocess.run(
+        ["cargo", "tree", "--locked", "--prefix", "none", "-p", package],
+        cwd=paths.ENGINE,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    resolved = {line.split()[0] for line in tree.stdout.splitlines() if line.strip()}
+    assert "vellum_cards" not in resolved
+    assert {name for name in resolved if name.startswith("cards_")} == requested
+    all_sets = {p.parent.name for p in paths.ENGINE.glob("cards/*/Cargo.toml")}
+    assert requested and requested < all_sets
+
+
 def test_clippy_builds_no_set_crate_to_lint_another_package() -> None:
     """A dependency on a set crate that `lint_only` does not leave out makes each lint of the
     package, and of every package above it, compile that set crate, and run again when a card
