@@ -994,3 +994,17 @@ def test_cycled_cards_are_discarded_and_a_total_equal_to_a_number_is_it(
     oracle: str, rendered: str
 ) -> None:
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
+
+
+def test_the_greatest_or_tied_for_it_is_at_least_the_greatest() -> None:
+    oracle = (
+        "draw a card if you control the creature with the greatest power or tied for "
+        "the greatest power."
+    )
+    rendered = (
+        "draw a card if you control a creature with power greater than or equal to "
+        "the greatest power among creatures."
+    )
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)
+    least = rendered.replace("greater than or equal to", "less than or equal to")
+    assert card_words.spoken(oracle) != card_words.spoken(least)

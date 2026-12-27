@@ -936,17 +936,6 @@
       "other"
     ]
   },
-  "Summon: Fenrir": {
-    "reason": "wording",
-    "note": "Oracle says \"if you control the creature with the greatest power or tied for the greatest power\"; the definition compares the greatest power among your creatures with the greatest among all creatures, and asks that you control one.",
-    "missing": [
-      "tied"
-    ],
-    "extra": [
-      "among",
-      "least"
-    ]
-  },
   "Terra, Magical Adept // Esper Terra": {
     "reason": "wording",
     "note": "Oracle puts \"up to one enchantment card milled this way\" into your hand, which the renderer says as \"you may put an enchantment card from among them\". The sacrifice is written once for a Saga and once for anything else, since \"it\" names nothing after a condition that fails. Esper Terra names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
@@ -9315,17 +9304,6 @@
     ],
     "extra": []
   },
-  "Padeem, Consul of Innovation": {
-    "reason": "wording",
-    "note": "Controlling an artifact whose mana value is at least the greatest among artifacts is controlling the artifact with the greatest mana value or tied for it.",
-    "missing": [
-      "tied"
-    ],
-    "extra": [
-      "among",
-      "least"
-    ]
-  },
   "Sequestered Stash": {
     "reason": "wording",
     "note": "Choosing up to one artifact card in your own graveyard and putting it on top of your library is the optional put.",
@@ -10331,6 +10309,44 @@
     "missing": [],
     "extra": [
       "1"
+    ]
+  },
+  "Amass the Components": {
+    "reason": "wording",
+    "note": "The renderer says the card is chosen from among the cards in hand and names the library's owner, which is its controller's own for a card in their hand.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Descendants' Path": {
+    "reason": "wording",
+    "note": "\"Otherwise\" and a declined cast both leave the revealed card to go to the bottom of its owner's library, which is yours for a card from your library.",
+    "missing": [],
+    "extra": [
+      "otherwise",
+      "owner"
+    ]
+  },
+  "Primal Surge": {
+    "reason": "wording",
+    "note": "Choosing whether to put a permanent card from among the one exiled card is being allowed to put it onto the battlefield if it is a permanent card.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Tamiyo, the Moon Sage": {
+    "reason": "wording",
+    "note": "The tapped creatures in the target player's battlefield are those that player controls. A card is never a token, and the card returned is the one just put into your graveyard, whose owner you are.",
+    "missing": [
+      "control"
+    ],
+    "extra": [
+      "battlefield",
+      "nontoken",
+      "owner"
     ]
   }
 }

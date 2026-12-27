@@ -6841,6 +6841,18 @@
     "gap": "XMage's MayTapOrUntapTargetEffect asks whether to tap or untap as yes-or-no questions of its own, which the exporter does not answer from Vellum's optional effect, so the target ends tapped or untapped unlike in Vellum."
   },
   {
+    "oracle": "xmage",
+    "card": "Ghostly Touch",
+    "scenario": "generated 9: attack a player with less life from hand",
+    "gap": "XMage's MayTapOrUntapTargetEffect asks whether to tap or untap as yes-or-no questions of its own, which the exporter does not answer from Vellum's optional effect, so the target ends tapped or untapped unlike in Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ghostly Touch",
+    "scenario": "generated 10: attack a player with less life from hand",
+    "gap": "XMage's MayTapOrUntapTargetEffect asks whether to tap or untap as yes-or-no questions of its own, which the exporter does not answer from Vellum's optional effect, so the target ends tapped or untapped unlike in Vellum."
+  },
+  {
     "oracle": "forge",
     "card": "Chandra, Heart of Fire",
     "scenario": "generated 12: activate ability 1 on the battlefield with a shield counter",
@@ -9666,18 +9678,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Bruna, Light of Alabaster",
-    "scenario": "Bruna takes Auras from the battlefield, the graveyard and the hand",
-    "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Bruna, Light of Alabaster",
-    "scenario": "generated 11: attack on the battlefield with an Aura controlled by each player",
-    "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
-  },
-  {
-    "oracle": "xmage",
     "card": "Bane of Bala Ged",
     "scenario": "A defending player with one permanent exiles it",
     "gap": "Vellum takes the only permanent unasked. XMage still asks the defending player for a target, which the script does not queue."
@@ -9695,5 +9695,17 @@
     "scenario": "generated 15: pay exactly for ability 2 on the battlefield",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The exporter does not queue the target answer XMage asks for when the \u22127 ability, which takes a variable number of targets, is activated."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bruna, Light of Alabaster",
+    "scenario": "Bruna takes Auras from the battlefield, the graveyard and the hand",
+    "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bruna, Light of Alabaster",
+    "scenario": "generated 11: attack on the battlefield with an Aura controlled by each player",
+    "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
   }
 ]
