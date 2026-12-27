@@ -9,7 +9,7 @@
 
 use crate::continuous::{Replacement, Rewrite};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, Span, Tally};
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 use super::YOUR_UPKEEP;
@@ -50,6 +50,12 @@ pub(crate) static VANISHING: [Replacement; ENTRIES] = entering_with(CounterKind:
 
 /// Bloodthirst's replacements, by N (CR 702.54a).
 pub(crate) static BLOODTHIRST: [Replacement; ENTRIES] = entering_with(CounterKind::PlusOne);
+
+/// Bloodthirst X's replacement (CR 702.54b).
+pub(crate) static BLOODTHIRST_X: Replacement = Replacement::enters_with_counters(
+    CounterKind::PlusOne,
+    &Amount::Tally(Players::EachOpponent, Tally::DamageTaken, Span::ThisTurn),
+);
 
 /// Graft's replacements, by N (CR 702.58a).
 pub(crate) static GRAFT: [Replacement; ENTRIES] = entering_with(CounterKind::PlusOne);
@@ -242,6 +248,16 @@ impl Ability {
         assert!(n <= COUNTERS_MOST, "bloodthirst runs from 0 to 10");
         Ability::replacing(&BLOODTHIRST[n as usize]).only_if(&OPPONENT_DEALT_DAMAGE)
     }
+
+    /// Bloodthirst X ([CR 702.54b]): "“Bloodthirst X” is a special form of bloodthirst.
+    /// “Bloodthirst X” means “This permanent enters with X +1/+1 counters on it, where X is the
+    /// total damage your opponents have been dealt this turn.”" An opponent who has left the game
+    /// counts with the damage they were dealt. Petrified Wood-Kin has it.
+    ///
+    /// [CR 702.54b]: https://yawgatog.com/resources/magic-rules/#R70254b
+    pub const fn bloodthirst_x() -> Ability {
+        Ability::replacing(&BLOODTHIRST_X)
+    }
 }
 
 /// The counter keyword whose replacement `replacement` is, by the address of its table entry,
@@ -258,6 +274,9 @@ pub fn counter_keyword(replacement: &Replacement) -> Option<(CounterKeyword, u8)
     }
     if core::ptr::eq(replacement, &raw const COMPLEATED) {
         return Some((CounterKeyword::Compleated, 0));
+    }
+    if core::ptr::eq(replacement, &raw const BLOODTHIRST_X) {
+        return Some((CounterKeyword::BloodthirstX, 0));
     }
     [
         (CounterKeyword::Fading, &FADING),
@@ -277,5 +296,6 @@ pub enum CounterKeyword {
     Sunburst,
     Compleated,
     Bloodthirst,
+    BloodthirstX,
     Graft,
 }

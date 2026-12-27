@@ -5,7 +5,8 @@
 
 use vellum_card::prelude::{
     Ability, CardDef, DamageMatch, Face, Filter, Governed, ManaCost, Players, Recipients,
-    RuleChange, Subtype, Subtypes, TargetSpec, Types, When, card, damage_times,
+    RuleChange, Subtype, Subtypes, TargetSpec, Trigger, Types, When, card, damage_times, gain_life,
+    you,
 };
 
 use super::LAND;
@@ -48,6 +49,15 @@ static CAPS: CardDef = card(
     ])],
 );
 
+/// "Whenever enchanted player draws a card, you gain 1 life."
+static HEARS_DRAWS: CardDef = card(
+    "Test Drawing Curse",
+    &[CURSE.abilities(&[
+        Ability::spell().target(&TargetSpec::player()),
+        Ability::triggered(&Trigger::draws(Players::Enchanted)).effect(&gain_life(you(), 1)),
+    ])],
+);
+
 static BEAR: CardDef = card(
     "Test Free Bear",
     &[Face::EMPTY
@@ -64,12 +74,13 @@ static SPARK: CardDef = card(
         .abilities(&[Ability::spell()])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DOUBLES, &CAPS, &BEAR, &SPARK]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &DOUBLES, &CAPS, &HEARS_DRAWS, &BEAR, &SPARK]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
     (3, DOUBLES.name),
     (2, CAPS.name),
+    (2, HEARS_DRAWS.name),
     (4, BEAR.name),
     (4, SPARK.name),
 ];
@@ -169,4 +180,22 @@ fn a_spell_cast_before_the_aura_entered_counts() {
     enchant(&mut g, &CAPS, me);
     let next = g.give(me, SPARK.name, Zone::Hand);
     assert!(!g.offers_cast(next));
+}
+
+fn draw(g: &mut Game, player: Seat) {
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    crate::facade::zones::drawing::draw(&mut game, player, 1).unwrap();
+}
+
+/// Each card the enchanted player draws is heard once, and no card anyone else draws.
+#[test]
+fn an_aura_hears_each_card_the_enchanted_player_draws() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    enchant(&mut g, &HEARS_DRAWS, them);
+    draw(&mut g, me);
+    assert_eq!(g.s.triggers().len(), 0);
+    draw(&mut g, them);
+    draw(&mut g, them);
+    assert_eq!(g.s.triggers().len(), 2);
 }

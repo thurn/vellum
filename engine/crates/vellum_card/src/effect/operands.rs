@@ -7,6 +7,7 @@ use crate::effect::{
 };
 use crate::{PutOnto, cost::CostPart, filter::Filter};
 
+mod attached;
 mod chosen;
 mod separated;
 
@@ -29,8 +30,6 @@ pub struct Operands<'a> {
     /// The recipients and amounts of an [`Effect::DealDamageSplit`]; empty for any other.
     pub parts: &'a [(Recipients, Amount)],
 }
-
-mod attached;
 
 impl<'a> Operands<'a> {
     pub(crate) const NONE: Operands<'static> = Operands {
@@ -558,6 +557,7 @@ impl Effect {
                 ..
             } => Operands::of_players(player).objects(among).amount(count),
             Effect::KeepByPowerSacrificeRest { players, among, .. }
+            | Effect::KeepAndSacrificeRest { players, among, .. }
             | Effect::KeepByTypeSacrificeRest { players, among, .. }
             | Effect::KeepByTypeDestroyRest { players, among, .. }
             | Effect::Choice(

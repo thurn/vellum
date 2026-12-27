@@ -533,13 +533,13 @@ fn choose_by_type<L: Layout>(
     Ok(chosen)
 }
 
-/// The three "keep these, then sacrifice the rest" instructions, each a bound on what
-/// [`keep_from`] lets a player keep: total power, a number, or one for each card type.
+/// The "keep these, then sacrifice the rest" instructions, each a bound on what [`keep_from`]
+/// lets a player keep: total power, a number at most, a number exactly, or one for each card type.
 #[cold]
 #[inline(never)]
 #[allow(
     clippy::wildcard_enum_match_arm,
-    reason = "the caller's arm names the three instructions"
+    reason = "the caller's arm names the keep instructions"
 )]
 pub(crate) fn keep<L: Layout>(run: &mut Run<'_, '_, L>, keep: Effect) -> Result<Outcome<L>, Stop> {
     match keep {
@@ -564,6 +564,17 @@ pub(crate) fn keep<L: Layout>(run: &mut Run<'_, '_, L>, keep: Effect) -> Result<
             (filter, filter),
             (&[], false),
             Some(KeepLimit::Count(count)),
+        ),
+        Effect::KeepAndSacrificeRest {
+            players,
+            among,
+            count,
+        } => keep_from(
+            run,
+            players,
+            (among, among),
+            (&[], false),
+            Some(KeepLimit::Exactly(count)),
         ),
         Effect::KeepByTypeSacrificeRest {
             players,
@@ -595,6 +606,8 @@ pub(crate) enum KeepLimit {
     Power(u8),
     /// This many permanents or fewer.
     Count(u8),
+    /// This many permanents, or all of them if there are fewer.
+    Exactly(u8),
 }
 
 /// Each player chooses in turn order from those of their permanents `choose_from` accepts, then
@@ -658,6 +671,9 @@ fn keep_or_else<L: Layout>(
             }
             Some(KeepLimit::Count(count)) => {
                 keep = keep_up_to(game, resolution, player, pool, count)?;
+            }
+            Some(KeepLimit::Exactly(count)) => {
+                keep = keep_exactly(game, resolution, player, pool, count)?;
             }
             None => {}
         }
@@ -726,6 +742,31 @@ fn keep_up_to<L: Layout>(
         chosen.insert(slot);
     }
     Ok(chosen)
+}
+
+/// "Chooses three permanents they control": all of `pool` with nothing asked when it holds no more
+/// than `count` permanents, each token of a stack one of them, and otherwise one pick for each.
+#[cold]
+#[inline(never)]
+fn keep_exactly<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut crate::resolution::Resolution<'_, L>,
+    player: Seat,
+    pool: Bitboard<L::Slot>,
+    count: u8,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    if game.state.count_objects(pool) <= u64::from(count) {
+        return Ok(pool);
+    }
+    let mut kept = Bitboard::EMPTY;
+    for left in (1..=count).rev() {
+        let prompt = Prompt::new(Purpose::KeepExactly)
+            .count(u16::from(count))
+            .most(u16::from(left));
+        let offered = pool & !kept;
+        kept.insert(choices::pick(game, resolution, player, offered, prompt)?);
+    }
+    Ok(kept)
 }
 
 /// Any number includes zero (see CR 107.1c): "any positive number or zero."

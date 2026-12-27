@@ -211,6 +211,7 @@ impl Effect {
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. }
+            | Effect::KeepAndSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::KeepByTypeDestroyRest { .. }
             | Effect::SacrificeChosen { .. }

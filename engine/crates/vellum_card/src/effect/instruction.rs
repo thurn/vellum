@@ -644,10 +644,7 @@ pub enum Effect {
         carrying: Option<&'static Amount>,
         object: Option<&'static Objects>,
     },
-    /// "[Player] gets an emblem with [abilities]"
-    /// ([CR 114.2](https://yawgatog.com/resources/magic-rules/#R1142)): "This means that
-    /// [player] puts an emblem with [ability] into the command zone. The emblem is both
-    /// owned and controlled by that player." Its card lists it in [`CardDef::tokens`].
+    /// "[Player] gets an emblem with [abilities]" (see CR 114.2, quoted on `build::get_emblem`).
     GetEmblem {
         player: Players,
         emblem: &'static CardDef,
@@ -764,6 +761,12 @@ pub enum Effect {
     KeepUpToSacrificeRest {
         player: Players,
         filter: Filter,
+        count: u8,
+    },
+    /// "Each player chooses three permanents they control, then sacrifices the rest".
+    KeepAndSacrificeRest {
+        players: Players,
+        among: Filter,
         count: u8,
     },
     /// Each player keeps one permanent of `among` per type in `types`, then sacrifices the rest.

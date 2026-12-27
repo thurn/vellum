@@ -274,6 +274,7 @@ impl Ctx {
                 self.sacrifice_chosen(player, filter, count, distinct_types, other)
             }
             keep @ (Effect::KeepByPowerSacrificeRest { .. }
+            | Effect::KeepAndSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }) => vec![self.keep_bounded(&keep)],
             keep @ (Effect::KeepByTypeSacrificeRest { .. }
             | Effect::KeepByTypeDestroyRest { .. }) => self.keep_by_type_rest(&keep),

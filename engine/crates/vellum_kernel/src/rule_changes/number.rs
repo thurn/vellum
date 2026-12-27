@@ -80,15 +80,15 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
 
 /// Whether a resolved effect can start `rule`, about the permanents a filter accepts
 /// ([`Governed::started_group`]), and its filter can be read while the effect lasts: one with no
-/// value of the object that started it. Creatures that can't block may be compared with an amount,
-/// which the effect counts as it begins and keeps ([`crate::effects::Continuous::RuleBy`]). Those
-/// that can't block or can't attack may leave out a target ([`Governed::spared_target`]).
+/// value of the object that started it. Creatures that can't block or can't attack may be compared
+/// with an amount, which the effect counts as it begins and keeps
+/// ([`crate::effects::Continuous::RuleBy`]), or may leave out a target
+/// ([`Governed::spared_target`]).
 fn starts_a_group(rule: &RuleChange) -> bool {
     rule.what.started_group().is_some_and(|filter| {
         of_a_permanent(filter)
-            || matches!(rule.what, Governed::Block(_)) && of_a_permanent_or_an_amount(filter)
             || matches!(rule.what, Governed::Block(_) | Governed::Attack(_))
-                && of_a_permanent_beside_a_target(filter)
+                && (of_a_permanent_or_an_amount(filter) || of_a_permanent_beside_a_target(filter))
     })
 }
 

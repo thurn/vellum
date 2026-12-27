@@ -435,14 +435,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     let whose = match trigger.whose {
         Players::EachPlayer => Ok(()),
         // "At the beginning of enchanted player's upkeep", "whenever enchanted player is dealt
-        // damage", "whenever enchanted player casts a spell": the player the Aura with the ability
-        // is attached to.
+        // damage", "whenever enchanted player casts a spell", "whenever enchanted opponent draws a
+        // card": the player the Aura with the ability is attached to.
         Players::Enchanted
             if matches!(
                 classified,
                 ClassifiedTrigger::Step(_)
                     | ClassifiedTrigger::Cast(_)
                     | ClassifiedTrigger::CastOrCopy
+                    | ClassifiedTrigger::Draw(_)
                     | ClassifiedTrigger::DealtDamage {
                         to: DamageTaker::Player | DamageTaker::PlayerBySource,
                         ..

@@ -86,3 +86,14 @@ pub const fn sacrifice_one_of_each_type(player: Players, types: Types) -> Effect
 pub const fn sacrifice_in_chosen_order(players: Players, filters: &'static [Filter]) -> Effect {
     Effect::Choice(crate::ChoiceEffect::SacrificeInChosenOrder { players, filters })
 }
+
+/// [`Effect::KeepAndSacrificeRest`]: "each [player] chooses [count] [permanents] they control,
+/// then sacrifices the rest". A player with that many or fewer keeps them all and isn't asked.
+/// Razia's Purification.
+pub const fn keep_and_sacrifice_rest(players: Players, among: Filter, count: u8) -> Effect {
+    Effect::KeepAndSacrificeRest {
+        players,
+        among,
+        count,
+    }
+}

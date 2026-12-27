@@ -7,7 +7,7 @@ use super::super::filters::Kind;
 use super::subject_of;
 use crate::Purpose;
 use crate::TriggerEvent;
-use crate::continuous::{Governed, RuleChange, When};
+use crate::continuous::{Duration, Governed, RuleChange, When};
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 
 /// The condition after "unless" where Oracle text says "[instruction] unless [condition]" for
@@ -143,6 +143,17 @@ impl Ctx {
         };
         if attackers != blockers || duration != same {
             return None;
+        }
+        // "Each creature with mana value X can't attack or block this turn."
+        if let Objects::All { filter, .. } = *attackers
+            && *players == Players::You
+            && *duration == Duration::EndOfTurn
+            && filter.reads_amount().is_some()
+        {
+            let creature = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+            return Some(vec![format!(
+                "each {creature} can't attack or block this turn"
+            )]);
         }
         let both = RuleChange {
             players: *players,

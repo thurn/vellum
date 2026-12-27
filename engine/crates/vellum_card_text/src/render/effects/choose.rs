@@ -16,7 +16,7 @@ impl Ctx {
     /// A keep bounded by total power or by number.
     #[allow(
         clippy::wildcard_enum_match_arm,
-        reason = "the caller's arm names the two instructions"
+        reason = "the caller's arm names the three instructions"
     )]
     pub(super) fn keep_bounded(&mut self, keep: &Effect) -> String {
         match *keep {
@@ -29,7 +29,12 @@ impl Ctx {
                 player,
                 filter,
                 count,
-            } => self.keep_up_to(player, filter, count),
+            } => self.keep_number(player, filter, &format!("up to {}", number(count))),
+            Effect::KeepAndSacrificeRest {
+                players,
+                among,
+                count,
+            } => self.keep_number(players, among, &number(count)),
             _ => unreachable!("only the bounded keeps come here"),
         }
     }
@@ -43,8 +48,9 @@ impl Ctx {
         })
     }
 
-    /// "That player chooses up to two creatures they control, then sacrifices the rest."
-    fn keep_up_to(&mut self, players: Players, among: Filter, count: u8) -> String {
+    /// "That player chooses up to two creatures they control, then sacrifices the rest.", "Each
+    /// player chooses three permanents they control, then sacrifices the rest."
+    fn keep_number(&mut self, players: Players, among: Filter, count: &str) -> String {
         self.clause(players, ("choose", "chooses"), |ctx| {
             let kind = Kind::Permanent;
             let pool = ctx.noun(among, kind).plural(kind);
@@ -54,8 +60,7 @@ impl Ctx {
                 "they control"
             };
             let sacrifice = ctx.verb("sacrifice", "sacrifices");
-            let count = number(count);
-            format!("up to {count} {pool} {control}, then {sacrifice} the rest")
+            format!("{count} {pool} {control}, then {sacrifice} the rest")
         })
     }
 

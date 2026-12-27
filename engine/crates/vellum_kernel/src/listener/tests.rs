@@ -424,6 +424,18 @@ fn an_aura_hears_the_enchanted_players_casts_and_copies() {
     );
 }
 
+/// "Whenever enchanted opponent draws a card" is heard only from the battlefield, where an Aura has
+/// a player it enchants.
+#[test]
+fn an_aura_hears_the_enchanted_players_draws() {
+    let draws = Trigger::draws(Players::Enchanted);
+    assert!(matches!(listens_to(&draws, B), Ok(Some(_))));
+    assert_eq!(
+        listens_to(&draws, ZoneSet::GRAVEYARD),
+        Err(Unmatched::Whose)
+    );
+}
+
 /// "Whenever a creature enchanted player controls enters" is heard only from the battlefield, one
 /// creature at a time, and so is one an opponent controls, whom the ability names as "that player".
 /// Any other controller is said by the filter of what enters.

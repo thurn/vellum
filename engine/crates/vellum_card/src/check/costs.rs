@@ -648,7 +648,7 @@ impl Scope<'_> {
     /// A cost paid as an effect resolves ([`crate::Effect::Unless`]): mana alone, an amount of life
     /// alone, generic mana for an amount alone, some of the payer's own counters or of the source's alone, a discard from hand, a sacrifice from the
     /// battlefield, tapping an untapped permanent, or waterbending ([`Cost::waterbends`]). A
-    /// discard, sacrifice or tap takes one item accepted by its filter. Mana with {X} is the X announced for the spell or ability,
+    /// sacrifice or tap takes one item accepted by its filter, and a discard one or more. Mana with {X} is the X announced for the spell or ability,
     /// so it is legal only where that has {X} in its own cost ([`Malformed::UnlessX`]).
     pub(super) const fn resolution_cost(self, cost: &Cost) -> Checked {
         if let Err(malformed) = super::snow::as_it_resolves(cost) {
@@ -659,12 +659,21 @@ impl Scope<'_> {
             [] => Ok(()),
             // The amount is read as the instruction's operand is ([`Effect::operands`]). "Unless
             // they pay X life" may be 0 (see CR 119.4b). "Unless you remove two oil counters
-            // from it".
+            // from it". "Unless you discard two cards".
             [
                 CostPart::GenericFor(_)
                 | CostPart::PayCountersFor(..)
                 | CostPart::LifeFor(_)
-                | CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..))),
+                | CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..)))
+                | CostPart::Chosen(
+                    CostAction::Discard,
+                    Chosen {
+                        zone: Zone::Hand,
+                        filter: Filter::Any,
+                        other: false,
+                        measure: Measure::Count(2..),
+                    },
+                ),
             ] if no_mana(cost) => Ok(()),
             [CostPart::Life(n) | CostPart::PayCounters(_, n)] if *n > 0 && no_mana(cost) => Ok(()),
             [
@@ -725,6 +734,15 @@ impl Scope<'_> {
     pub(super) const fn cost_each_time(self, cost: &Cost, life: u8) -> Checked {
         match cost.parts() {
             [CostPart::OneOf(alternatives)] if takes_several(alternatives) => Err(Malformed::Cost),
+            [
+                CostPart::Chosen(
+                    _,
+                    Chosen {
+                        measure: Measure::Count(2..),
+                        ..
+                    },
+                ),
+            ] => Err(Malformed::Cost),
             [CostPart::Chosen(..) | CostPart::OneOf(_)] if life > 0 => self.resolution_cost(cost),
             _ => Err(Malformed::Cost),
         }

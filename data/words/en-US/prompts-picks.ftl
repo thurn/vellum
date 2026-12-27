@@ -333,7 +333,7 @@ prompt-discard-up-to =
 # Arena: bJQDi6NIrZA 23:29.0, 57:20.5 ("(Mox Diamond) Discard a land card?", over Decline and
 # Submit 0): `.whether`, the question a card asks as it enters.
 # Arena: 3sEoP_s4DQE 35:54.2, IEXcjBn3BXk 45:46.0 ("Discard a card?" over Decline and
-# counted Submit): `.whether-unnamed`.
+# counted Submit): `.whether-unnamed`, whose several cards are composed.
 # Arena: _IBqPx0gcag 7:59.5 ("Discard a card. (If you discard a nonland card, put a +1/+1
 # counter on the conniving creature.)", over Submit 0): `.connive`, connive's discard.
 # Arena: IEXcjBn3BXk 32:07.5, RwKoGGUmw2k 40:02.0 ("Discard a land card.", the cost of a retrace
@@ -347,7 +347,11 @@ prompt-discard =
     .instead = Discard { $what } or { prompt-number-word } cards.
     .named = Discard { $what }.
     .whether = Discard { $what }?
-    .whether-unnamed = Discard a card?
+    .whether-unnamed =
+        { $most ->
+            [1] Discard a card?
+           *[other] Discard { prompt-number-word } cards?
+        }
     .connive = Discard a card. (If you discard a nonland card, put a +1/+1 counter on the conniving creature.)
 
 # Composed: no cleanup discard is recorded. Arena uses figures for calculated counts
@@ -985,6 +989,10 @@ prompt-keep-power = Choose creatures to keep with total power { $limit } or less
 
 # Composed: for a choice of up to a number of creatures to keep. Submit is `prompt-submit-total`.
 prompt-keep-up-to = Choose up to { $count } creatures to keep.
+
+# Composed: for a choice of exactly a number of permanents to keep. Submit is
+# `prompt-submit-total`.
+prompt-keep-exactly = Choose { $count } permanents to keep.
 
 # Composed: for a search with two different kinds or different names.
 prompt-search-pair = Search for { $first } and { $second }.

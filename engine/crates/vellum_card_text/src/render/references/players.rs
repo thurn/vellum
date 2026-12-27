@@ -80,6 +80,7 @@ impl Ctx {
                     .plural(Kind::Permanent);
                 format!("each opponent who controls more {what} than you")
             }
+            Players::Enchanted if self.enchants_an_opponent() => "enchanted opponent".to_owned(),
             Players::Enchanted => "enchanted player".to_owned(),
             Players::DefendingPlayer => "defending player".to_owned(),
             // CR 702.174d: "The chosen player", which a gift's reminder text calls "they".
@@ -258,6 +259,20 @@ impl Ctx {
     /// player may pay 10 life."
     fn opponent_owns_target(&self, n: SpecIx) -> bool {
         self.target_says(n, Filter::Owned(&Players::EachOpponent))
+    }
+
+    /// Whether the face is an Aura with "enchant opponent", which calls the player it is attached to
+    /// "enchanted opponent" (see [CR 303.4b](https://yawgatog.com/resources/magic-rules/#R3034b)).
+    fn enchants_an_opponent(&self) -> bool {
+        self.face.is_some_and(|face| {
+            face.subtypes
+                .read(&crate::Words::NONE)
+                .contains(crate::Subtype::Aura)
+                && face.abilities.iter().any(|ability| {
+                    ability.kind() == crate::AbilityKind::Spell
+                        && ability.targets() == [crate::TargetSpec::opponent()]
+                })
+        })
     }
 
     /// Whether the `n`th target, already said, has `part` as its filter or as one part of it.

@@ -89,7 +89,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             choices::choose(player, among, prompt, optional, hidden, &mut add);
         }
         Effect::ChooseCards { .. } => cards::chosen(*effect, &mut add),
-        Effect::SacrificeChosen { .. } | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } | Effect::KeepByTypeDestroyRest { .. } => {
+        Effect::SacrificeChosen { .. } | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. } | Effect::KeepAndSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } | Effect::KeepByTypeDestroyRest { .. } => {
             sacrifice::neighbours(*effect, &mut add);
         }
         Effect::ChooseFor(o) => objects_of(o, Effect::ChooseFor, &mut add),

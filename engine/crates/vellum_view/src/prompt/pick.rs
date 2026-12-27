@@ -531,6 +531,14 @@ impl Objects {
         {
             return false;
         }
+        // Several cards or permanents that an effect lets a player give up are one cost too.
+        if matches!(self.purpose, Purpose::Discard | Purpose::Sacrifice)
+            && matches!(self.opens, Opens::Whether)
+            && picked > 0
+            && picked != usize::from(self.most)
+        {
+            return false;
+        }
         // An optional discard offers both Submit 0 and Decline.
         let optional_discard = self.purpose == Purpose::Discard && self.ends;
         let enough = (usize::from(self.least)..=usize::from(self.most)).contains(&picked)

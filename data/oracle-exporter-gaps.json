@@ -11995,5 +11995,11 @@
     "card": "Clockspinning",
     "scenario": "It removes the last time counter from a suspended card, which is cast",
     "gap": "Clockspinning asks \"Remove a counter?\" in XMage opposite to Vellum's yes/no polarity, so the exported script leaves unconsumed actions when removing the last time counter from suspended Rift Bolt."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Razia's Purification",
+    "scenario": "generated 10: cast from hand with several permanents of the same type",
+    "gap": "XMage's Razia's Purification asks each player to choose three permanents to keep through a target prompt that the harness does not script, so it stops with a missing TARGET definition. Forge plays it."
   }
 ]

@@ -29,6 +29,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
             player: players, ..
         }
         | Effect::KeepByPowerSacrificeRest { players, .. }
+        | Effect::KeepAndSacrificeRest { players, .. }
         | Effect::KeepByTypeSacrificeRest { players, .. }
         | Effect::KeepByTypeDestroyRest { players, .. } => Some(players),
         Effect::Choose { player, .. }

@@ -91,6 +91,7 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
         }
     }
     keep_up_to(effect, add);
+    keep_exactly(effect, add);
     keep_by_type(effect, add);
 }
 
@@ -169,6 +170,39 @@ fn keep_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
                     filter,
                     count,
                 },
+            );
+        }
+    }
+}
+
+/// The choosers of a keep of a number changed, and the number by one.
+fn keep_exactly(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    if let Effect::KeepAndSacrificeRest {
+        players,
+        among,
+        count,
+    } = effect
+    {
+        let with = |players, count| Effect::KeepAndSacrificeRest {
+            players,
+            among,
+            count,
+        };
+        for (name, players) in chooser(players) {
+            add(Kind::EffectPlayers, name, with(players, count));
+        }
+        if let Some(less) = count.checked_sub(1) {
+            add(
+                Kind::Amount,
+                "keeps one fewer".to_owned(),
+                with(players, less),
+            );
+        }
+        if let Some(more) = count.checked_add(1) {
+            add(
+                Kind::Amount,
+                "keeps one more".to_owned(),
+                with(players, more),
             );
         }
     }

@@ -250,6 +250,7 @@ impl<L: Layout> Run<'_, '_, L> {
             } => sacrifice::chosen_instruction(self, player, filter, count, distinct_types, other)?,
             keep @ (Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }
+            | Effect::KeepAndSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::KeepByTypeDestroyRest { .. }) => sacrifice::keep(self, keep)?,
             Effect::ReturnToHand(objects) => zones::return_to_hand_instruction(self, objects)?,

@@ -595,6 +595,12 @@ impl Scope<'_> {
             {
                 self.objects(objects)
             }
+            // "Counter that spell. That player creates X tokens, where X is the spell's mana value."
+            Amount::ManaValue(objects @ Objects::TriggeredOn)
+                if departed::keeps_spell(self.ability.trigger()) =>
+            {
+                self.objects(objects)
+            }
             // A card that leaves exile as its own ability there resolves keeps its counters for the
             // rest of the effect (`vellum_rules`' `Registers::source_counters`).
             Amount::Counters(objects @ Objects::This, _) if self.works_in_exile_alone() => {

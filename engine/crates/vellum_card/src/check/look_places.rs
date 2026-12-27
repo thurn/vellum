@@ -195,12 +195,14 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         // order" (Architects of Will).
         (Taken::None, LibraryRest::Top) if *top == 0 && !*top_optional => Ok(()),
         // "Look at the top two cards of that library. You may exile one of those cards. Then put
-        // the rest on top of that library in any order." (Psychic Surgery)
+        // the rest on top of that library in any order." (Psychic Surgery), and "then exile one of
+        // them" or "exile any number of those cards".
         (
             Taken::Choose(Choose {
-                count: 1,
-                up_to: true,
+                filter: Filter::Any,
+                count: 1..,
                 to: PutTo::Exile,
+                different: None,
                 ..
             }),
             LibraryRest::Top,

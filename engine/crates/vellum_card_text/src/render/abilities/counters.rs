@@ -63,6 +63,13 @@ impl Ctx {
                     ),
                 )
             }
+            CounterKeyword::BloodthirstX => (
+                "Bloodthirst X".to_owned(),
+                format!(
+                    "{this} enters with X +1/+1 counters on it, where X is the damage dealt to \
+                     your opponents this turn."
+                ),
+            ),
             CounterKeyword::Bloodthirst => {
                 let counters = counted(n, "+1/+1 counter", "+1/+1 counters");
                 (

@@ -192,6 +192,7 @@ impl Ctx {
     /// | `During { Some(You), Step(End) }` | "during your end step" |
     /// | `During { Some(You), Phase(Main) }` | "during your main phase" |
     /// | `All[During { None, Phase(Combat) }, During { None, BeforeStep(DeclareBlockers) }]` | "during combat before blockers are declared" |
+    /// | `All[During { None, Phase(Combat) }, Not(During { None, BeforeStep(DeclareBlockers) })]` | "during combat after blockers are declared" |
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other condition is not a point in the turn"
@@ -211,6 +212,18 @@ impl Ctx {
                     },
                 ],
             ) => Some(format!("during combat {}", self.during(None, *before))),
+            Condition::All(
+                [
+                    Condition::During {
+                        turn: None,
+                        point: TurnPoint::Phase(TurnPhase::Combat),
+                    },
+                    Condition::Not(Condition::During {
+                        turn: None,
+                        point: TurnPoint::BeforeStep(TurnStep::DeclareBlockers),
+                    }),
+                ],
+            ) => Some("during combat after blockers are declared".to_owned()),
             _ => None,
         }
     }

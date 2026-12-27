@@ -117,6 +117,18 @@ impl Scope<'_> {
                             ..
                         }),
                     )
+                    // "For each other red creature you control and ... for each other green creature
+                    // you control". A creature that is both counts twice.
+                    | Amount::Sum(
+                        Amount::Count(Objects::Other(Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        })),
+                        Amount::Count(Objects::Other(Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        })),
+                    )
                     | Amount::ManaValue(Objects::Paid(CostAction::ReturnToHand))
                     // "X is your life total".
                     | Amount::Life(crate::Players::You)
@@ -133,7 +145,8 @@ impl Scope<'_> {
                     // turn".
                     | Amount::Tally(
                         crate::Players::EachOpponent,
-                        crate::Tally::LifeLost,
+                        // Bloodthirst X: the total damage your opponents have been dealt.
+                        crate::Tally::LifeLost | crate::Tally::DamageTaken,
                         crate::Span::ThisTurn,
                     )
                     // "For each creature that died this turn", whoever controlled it.

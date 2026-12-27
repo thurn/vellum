@@ -113,6 +113,32 @@ impl Ctx {
                 with_article(&singular)
             );
         }
+        // Ulasht, the Hate Seed's "a +1/+1 counter on it for each other red creature you control and
+        // a +1/+1 counter on it for each other green creature you control": two counts of the
+        // battlefield, where one creature may be in both.
+        if let Amount::Sum(
+            &Amount::Count(
+                first @ Objects::Other(Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                }),
+            ),
+            &Amount::Count(
+                second @ Objects::Other(Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                }),
+            ),
+        ) = n
+        {
+            let first = self.one_of_counted(*first);
+            let second = self.one_of_counted(*second);
+            let counter = with_article(&singular);
+            return format!(
+                "{this} enters with {counter} on it for each {first} and {counter} on it for \
+                 each {second}"
+            );
+        }
         // Unbreathing Horde's "for each other Zombie you control and each Zombie card in your
         // graveyard".
         if let Amount::Sum(&Amount::Count(first), &Amount::Count(second)) = n {

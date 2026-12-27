@@ -133,6 +133,22 @@ fn bloodthirst_counts_its_counters_in_words() {
     );
 }
 
+/// Petrified Wood-Kin's bloodthirst X.
+#[test]
+fn bloodthirst_x_says_what_x_is() {
+    static KIN: CardDef = one_face(
+        "Test Kin",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::bloodthirst_x()])],
+    );
+    assert_eq!(
+        render(&KIN),
+        "Bloodthirst X (This creature enters with X +1/+1 counters on it, where X is the damage \
+         dealt to your opponents this turn.)"
+    );
+}
+
 /// Bloodthirst's condition said alone, as an intervening "if".
 #[test]
 fn the_dealt_damage_condition_renders_alone() {

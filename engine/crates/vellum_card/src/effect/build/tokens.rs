@@ -269,7 +269,10 @@ pub const fn copy_spell_except_keeping_targets(spells: Objects, except: ExceptIx
     }
 }
 
-/// [`Effect::GetEmblem`]: "[player] gets an emblem with [abilities]".
+/// [`Effect::GetEmblem`]: "[player] gets an emblem with [abilities]"
+/// ([CR 114.2](https://yawgatog.com/resources/magic-rules/#R1142)): "This means that
+/// [player] puts an emblem with [ability] into the command zone. The emblem is both
+/// owned and controlled by that player." Its card lists it in [`CardDef::tokens`].
 pub const fn get_emblem(player: Players, emblem: &'static CardDef) -> Effect {
     Effect::GetEmblem { player, emblem }
 }

@@ -493,6 +493,7 @@ impl Effect {
             | Effect::Choose { .. }
             | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }
+            | Effect::KeepAndSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::KeepByTypeDestroyRest { .. }
             | Effect::ChooseAtRandom(_)

@@ -1,6 +1,8 @@
 //! Choosing a permanent for each category before sacrificing the rest together.
 
-use vellum_card::effect::build::{gain_life, keep_by_type_sacrifice_rest, you};
+use vellum_card::effect::build::{
+    gain_life, keep_and_sacrifice_rest, keep_by_type_sacrifice_rest, you,
+};
 use vellum_card::{
     Ability, CardDef, Cost, Face, Filter, ObjectAbility, Players, Purpose, Subject, Trigger,
     TriggerEvent, Types,
@@ -31,6 +33,21 @@ static WATCHER: CardDef = vellum_card::definition::card(
                 Players::EachPlayer,
                 NONLAND,
                 CATEGORIES,
+            )),
+            Ability::triggered(&DIES).effect(&gain_life(you(), 1)),
+        ])],
+);
+/// "Each player chooses two permanents they control, then sacrifices the rest."
+static PURGE: CardDef = vellum_card::definition::card(
+    "Test Purge",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::activated(Cost::NONE).effect(&keep_and_sacrifice_rest(
+                Players::EachPlayer,
+                Filter::Any,
+                2,
             )),
             Ability::triggered(&DIES).effect(&gain_life(you(), 1)),
         ])],
@@ -72,6 +89,7 @@ static BEAR: CardDef = vellum_card::definition::card(
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &WATCHER,
+    &PURGE,
     &RELIC,
     &MACHINE,
     &ANIMATED_LAND,
@@ -81,6 +99,7 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &Decklist = &[
     (30, LAND.name),
     (1, WATCHER.name),
+    (1, PURGE.name),
     (1, RELIC.name),
     (2, MACHINE.name),
     (1, ANIMATED_LAND.name),
@@ -194,4 +213,69 @@ fn keep_by_type_can_distinguish_an_already_kept_copy_from_an_identical_permanent
     choose(&mut game, them, Types::CREATURE, [first, second], second);
     assert_eq!(game.s.object(first).zone(), Zone::Battlefield);
     assert_eq!(game.s.object(second).zone(), Zone::Battlefield);
+}
+
+/// See CR 101.4: the active player chooses first, the next player with that choice made, "then the
+/// actions happen at the same time". The enchantment that keeps itself sees all of them die at once.
+#[test]
+fn each_player_keeps_exactly_as_many_as_said_and_the_rest_are_sacrificed_together() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (game.me, game.them);
+    let purge = game.give(me, PURGE.name, Zone::Battlefield);
+    let mine = [RELIC.name, BEAR.name].map(|name| game.give(me, name, Zone::Battlefield));
+    let theirs = [RELIC.name, BEAR.name, ARTIFACT_LAND.name, LAND.name]
+        .map(|name| game.give(them, name, Zone::Battlefield));
+    game.pick(Opt::Activate {
+        slot: purge,
+        ability: ObjectAbility::own(0),
+    });
+    game.pass_both();
+    for (player, kept, left) in [
+        (me, purge, 2),
+        (me, mine[1], 1),
+        (them, theirs[3], 2),
+        (them, theirs[0], 1),
+    ] {
+        let decision = game.current();
+        assert_eq!(
+            (
+                decision.player,
+                decision.prompt.purpose,
+                decision.prompt.count,
+                decision.prompt.most
+            ),
+            (player, Purpose::KeepExactly, 2, left),
+        );
+        // Nothing is sacrificed before the last choice, and no player may stop early.
+        assert_eq!(game.s.object(mine[0]).zone(), Zone::Battlefield);
+        assert!((0..decision.len()).all(|i| {
+            decision.candidates.option(crate::facade::Choice(i as u16)) != Some(Opt::Done)
+        }));
+        game.pick_object(kept);
+    }
+    for slot in [purge, mine[1], theirs[3], theirs[0]] {
+        assert_eq!(game.s.object(slot).zone(), Zone::Battlefield);
+    }
+    for slot in [mine[0], theirs[1], theirs[2]] {
+        assert_eq!(game.s.object(slot).zone(), Zone::Graveyard);
+    }
+    assert_eq!(game.s.stack().len(), 1);
+}
+
+#[test]
+fn a_player_with_no_more_than_they_may_keep_is_not_asked() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (game.me, game.them);
+    let purge = game.give(me, PURGE.name, Zone::Battlefield);
+    let theirs = [RELIC.name, BEAR.name].map(|name| game.give(them, name, Zone::Battlefield));
+    game.pick(Opt::Activate {
+        slot: purge,
+        ability: ObjectAbility::own(0),
+    });
+    game.pass_both();
+    assert_eq!(game.current().kind, DecisionKind::Priority);
+    for slot in [purge, theirs[0], theirs[1]] {
+        assert_eq!(game.s.object(slot).zone(), Zone::Battlefield);
+    }
+    assert_eq!(game.s.stack().len(), 0);
 }

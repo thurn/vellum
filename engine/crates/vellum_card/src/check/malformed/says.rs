@@ -129,7 +129,7 @@ impl Malformed {
                 "`Effect::CounterInto` takes only `Zone::Exile` or `Zone::Library`: escalate any other zone in `data/card-escalations.json`"
             }
             Malformed::Cost => {
-                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)`, `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` alone, the discard of one card from hand, the sacrifice of one permanent, or (for `Effect::Unless`) the tapping of one permanent or `CostPart::waterbend(n)` beside n generic mana, or (for `Effect::Unless`) a choice of one sacrifice or an amount of life: escalate any other cost in `data/card-escalations.json`"
+                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)`, `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` alone, the discard of one card from hand (for `Effect::Unless`, of one or more), the sacrifice of one permanent, or (for `Effect::Unless`) the tapping of one permanent or `CostPart::waterbend(n)` beside n generic mana, or (for `Effect::Unless`) a choice of one sacrifice or an amount of life: escalate any other cost in `data/card-escalations.json`"
             }
             Malformed::UnlessX => {
                 "an `Effect::Unless` cost with {X} needs {X} in the mana cost of its spell or the activation cost of its ability, which announces the value"
@@ -290,7 +290,7 @@ impl Malformed {
                 "an `Ability::room` belongs on a face of type Dungeon, and each name in its `leads_to` must be the name of another `Ability::room` of the same face, as the card prints it"
             }
             Malformed::EntersWith => {
-                "`Replacement::enters_with_counters` takes `&Amount::Fixed(n)`, `&Amount::X`, `&Amount::TimesKicked` on a face with multikicker, or `&Amount::Count` of `Objects::ExiledWithThis` (or of `Objects::Matching` over it), or `&Amount::Greatest(Stat::ManaValue, ..)` of cards in exile, or `&Amount::Tally` of `Players::You` this turn of `Tally::LandsEntered`, `Tally::InstantsAndSorceriesCast` or `Tally::CreaturesDied`, the last also of `Players::EachPlayer`, or of `Tally::LifeLost` of `Players::EachOpponent` this turn, or `&Amount::OTHER_SPELLS_CAST_BY_ANYONE`: escalate any other amount in `data/card-escalations.json`"
+                "`Replacement::enters_with_counters` takes `&Amount::Fixed(n)`, `&Amount::X`, `&Amount::TimesKicked` on a face with multikicker, or `&Amount::Count` of `Objects::ExiledWithThis` (or of `Objects::Matching` over it), or `&Amount::Greatest(Stat::ManaValue, ..)` of cards in exile, or `&Amount::Tally` of `Players::You` this turn of `Tally::LandsEntered`, `Tally::InstantsAndSorceriesCast` or `Tally::CreaturesDied`, the last also of `Players::EachPlayer`, or of `Tally::LifeLost` or `Tally::DamageTaken` of `Players::EachOpponent` this turn, or `&Amount::OTHER_SPELLS_CAST_BY_ANYONE`, or `&Amount::Sum` of two `&Amount::Count`s of other permanents: escalate any other amount in `data/card-escalations.json`"
             }
             Malformed::OffBattlefieldSelfStatic => {
                 "an off-battlefield self-static ability can add card types, subtypes, or colors, or set base power and toughness"

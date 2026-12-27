@@ -43,3 +43,14 @@ fn only_a_permanents_power_and_toughness_are_read_after_it_was_moved() {
     assert_eq!(checked(MANA_VALUE), Err(Malformed::LastKnown));
     assert_eq!(checked(SPELL), Err(Malformed::LastKnown));
 }
+
+/// Dovescape counters a noncreature spell and then counts its mana value: a spell keeps its mana
+/// value, with the X announced for it, after it leaves the stack. A card a permanent became does not.
+#[test]
+fn a_cast_spells_mana_value_is_read_after_it_was_countered() {
+    const CASTS: Trigger = Trigger::casts(Players::EachPlayer, Filter::Any);
+    const SPELL: &[Ability] = &[Ability::triggered(&CASTS).effect(&sequence(
+        &const { then_gains(exile(that_card()), Amount::ManaValue(that_card())) },
+    ))];
+    assert_eq!(checked(SPELL), Ok(()));
+}

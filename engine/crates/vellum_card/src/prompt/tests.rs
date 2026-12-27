@@ -213,6 +213,7 @@ const NUMBERED: &[&str] = &[
     "artifact-or-color",
     "may-prevent",
     "reveal-as-enters",
+    "keep-exactly",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

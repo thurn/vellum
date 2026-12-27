@@ -1,14 +1,65 @@
-//! How many cards an effect has a player discard, for the question that offers to avoid it.
+//! How many cards an effect has a player discard, for the question that offers to avoid it, and
+//! the discard of several cards that avoids one.
 //!
-//! Implements: none. Reads an effect that its parent module offers to prevent.
+//! Implements: none. Reads and pays for an effect that its parent module offers to prevent.
 
-use vellum_card::Effect;
+use vellum_card::{Effect, Filter};
 
 use crate::actions::discard;
+use crate::bitboard::Bitboard;
+use crate::card::{Part, Prompt, Purpose, Stop};
+use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::interpret::Run;
+use crate::interpret::{Run, choices};
 use crate::layout::Layout;
+use crate::state::{Zone, ZoneKey};
+
+/// "Unless you discard two cards": whether `player` discarded `n` cards that `filter` accepts, all
+/// at once, so that the effect does not happen. One question, a yes or no about those cards
+/// ([`Part::Whether`]) and then a pick of each. A player with fewer such cards can't pay and
+/// isn't asked (see [CR 118.3]): "A player can't pay a cost without having the necessary resources
+/// to pay it fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(super) fn unless_several<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    filter: Filter,
+    n: u8,
+) -> Result<bool, Stop> {
+    if rule_change::cant_cause_discard(run.state(), run.scene().t, player, run.you()) {
+        return Ok(false);
+    }
+    let state = run.state();
+    let hand = state.only_cards(state.zone(ZoneKey::Of(player, Zone::Hand)));
+    let mut left = super::either::accepted(run, player, filter, hand);
+    if left.count() < u32::from(n) {
+        return Ok(false);
+    }
+    let prompt = |left: u8| Prompt::new(Purpose::Discard).most(u16::from(left));
+    let (game, resolution) = run.resolving();
+    let chosen = resolution.described_by(filter, |resolution| {
+        let whether = prompt(n).part(Part::Whether);
+        if !choices::yes_no(game, resolution, player, whether, left)? {
+            return Ok(None);
+        }
+        let mut chosen = Bitboard::EMPTY;
+        for remaining in (1..=n).rev() {
+            let card = choices::pick_shown(game, resolution, player, left, prompt(remaining))?;
+            left.remove(card);
+            chosen.insert(card);
+        }
+        Ok::<_, Stop>(Some(chosen))
+    })?;
+    let Some(chosen) = chosen else {
+        return Ok(false);
+    };
+    discard::discard_batch(run, chosen)?;
+    Ok(true)
+}
 
 /// How many cards `effect` has `player` discard, when it is a discard by that player.
 #[expect(
@@ -43,6 +94,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::ChooseCards { .. }
         | Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepUpToSacrificeRest { .. }
+        | Effect::KeepAndSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::KeepByTypeDestroyRest { .. }
         | Effect::SacrificeChosen { .. }

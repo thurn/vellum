@@ -29,6 +29,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::Sacrifice(_)
             | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }
+            | Effect::KeepAndSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::KeepByTypeDestroyRest { .. }
             | Effect::ReturnToHand(_)

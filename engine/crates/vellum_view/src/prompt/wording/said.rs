@@ -385,12 +385,13 @@ impl Holes<'_> {
             // Fold the yes-or-no question into a hand pick with Decline and Submit 0.
             // A discard with no filter reads "Discard a card?" (3sEoP_s4DQE 35:54.2,
             // IEXcjBn3BXk 45:46.0). A cost to enter names its filter.
-            Purpose::Discard if part == Part::Whether => Said::picks(
-                what.map_or_else(Msg::prompt_discard_whether_unnamed, |what| {
-                    Msg::prompt_discard_whether(what)
-                }),
-            )
-            .declining(),
+            Purpose::Discard if part == Part::Whether => {
+                Said::picks(what.filter(|_| most <= 1).map_or_else(
+                    || Msg::prompt_discard_whether_unnamed(most),
+                    Msg::prompt_discard_whether,
+                ))
+                .declining()
+            }
             // Connive's discard says what a nonland card gets (`_IBqPx0gcag 7:59.5`).
             Purpose::Discard if self.does == Does::Connive => {
                 Said::picks(Msg::prompt_discard_connive())
@@ -498,6 +499,7 @@ impl Holes<'_> {
             },
             Purpose::KeepByPower => Said::picks(Msg::prompt_keep_power(i64::from(count))),
             Purpose::KeepUpTo => Said::picks(Msg::prompt_keep_up_to(i64::from(count))),
+            Purpose::KeepExactly => Said::picks(Msg::prompt_keep_exactly(i64::from(count))),
             // A search for several says how many, and "up to" where it may find fewer.
             Purpose::Search | Purpose::SearchDifferentNames | Purpose::SearchDifferentPowers
                 if most > 1 =>

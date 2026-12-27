@@ -120,6 +120,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ChooseCards { .. }
         | Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepUpToSacrificeRest { .. }
+        | Effect::KeepAndSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::KeepByTypeDestroyRest { .. }
         | Effect::SacrificeChosen { .. }

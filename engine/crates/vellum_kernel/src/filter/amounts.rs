@@ -99,6 +99,16 @@ fn instructions_for_amount(ability: &Ability) -> usize {
             {
                 found.set(found.get() + direct_equals_amount(kind));
             }
+            // A started attack or block restriction keeps one amount as it begins (`RuleBy`).
+            if let Effect::ChangeRule { rule, .. } = instruction
+                && matches!(rule.what, Governed::Attack(_) | Governed::Block(_))
+                && let Some(filter) = rule.what.started_group()
+            {
+                let count = direct_equals_amount(&filter);
+                if count <= 1 {
+                    found.set(found.get() + count);
+                }
+            }
             false
         });
     };

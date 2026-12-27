@@ -226,6 +226,27 @@ impl Ctx {
                 "then put the rest on top of that library in any order".to_owned(),
             ];
         }
+        // "Look at the top two cards of target opponent's library, then exile one of them."
+        if let (
+            Taken::Choose(&Choose {
+                filter: Filter::Any,
+                count,
+                up_to: false,
+                to: PutTo::Exile,
+                different: None,
+            }),
+            Some(&owner),
+            Amount::Fixed(looked),
+        ) = (take, library, look)
+            && top == 0
+            && rest == LibraryRest::Top
+            && count.checked_add(1) == Some(looked)
+        {
+            let looks = self.clause(player, ("look", "looks"), |c| {
+                format!("at {}", c.top_cards(owner, look))
+            });
+            return vec![format!("{looks}, then exile {} of them", number(count))];
+        }
         let takes = match take {
             Taken::None => return self.dig_none(player, looks, (top, top_optional), rest),
             Taken::FaceDown(n) => return self.dig_face_down(player, None, look, n, rest),

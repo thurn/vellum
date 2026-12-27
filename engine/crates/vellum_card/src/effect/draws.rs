@@ -232,6 +232,7 @@ impl Effect {
             | Effect::RevealUntilCounted { .. }
             | Effect::Sacrifice(_)
             | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. }
+            | Effect::KeepAndSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::KeepByTypeDestroyRest { .. }
             | Effect::SacrificeChosen { .. }

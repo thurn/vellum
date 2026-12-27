@@ -585,6 +585,7 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         }
         Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepUpToSacrificeRest { .. }
+        | Effect::KeepAndSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::KeepByTypeDestroyRest { .. }
         | Effect::Choice(vellum_card::ChoiceEffect::ChooseByTypeSacrificeRest { .. }) => {
@@ -735,9 +736,7 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
     (found.borrow_mut()).extend(zone_moves::zone_move_witnesses(def));
     (found.borrow_mut()).extend(sacrificed::sacrifice_witnesses(def));
     found.borrow_mut().extend(devotion::devotion_witnesses(def));
-    found
-        .borrow_mut()
-        .extend(aggregates::aggregate_witnesses(def));
+    (found.borrow_mut()).extend(aggregates::aggregate_witnesses(def));
     found.borrow_mut().extend(modified::modified_witnesses(def));
     (found.borrow_mut()).extend(modification::modification_witnesses(def));
     let targets_abilities =
