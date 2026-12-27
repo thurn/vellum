@@ -394,6 +394,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

@@ -130,6 +130,7 @@ mod elsewhere;
 mod elves;
 mod emblem_damage_limits;
 pub mod emblems;
+mod enchanted_by_another;
 mod enchanted_players_and_origins;
 mod energy;
 mod enlists_and_turn_counts;
@@ -611,6 +612,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     kept_objects::BY_CARD,
     kicked_spells::BY_CARD,
     attached_auras::BY_CARD,
+    enchanted_by_another::BY_CARD,
     layer_amounts::BY_CARD,
     successive_types::BY_CARD,
     layer_conditions::BY_CARD,

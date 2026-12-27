@@ -286,6 +286,7 @@ impl Filter {
             | Filter::ColorWords(_)
             | Filter::Colorless
             | Filter::SharesColorWithThis
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility

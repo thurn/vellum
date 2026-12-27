@@ -136,6 +136,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
@@ -276,6 +277,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
@@ -419,6 +421,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
@@ -562,6 +565,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility

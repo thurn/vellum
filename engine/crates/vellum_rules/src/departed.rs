@@ -174,6 +174,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::SharesColorWithThis
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

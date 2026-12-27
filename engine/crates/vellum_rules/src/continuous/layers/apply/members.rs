@@ -383,6 +383,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Multicolored
             | Filter::ColorCount(_)
             | Filter::Historic
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility

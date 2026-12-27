@@ -29,6 +29,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis => false,
         // A printed number, the permanent's own power, or whether its number is odd or even: X, the source's power and an amount are
         // another object's or a resolution's.
@@ -288,6 +289,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::Multicolored
         | Filter::ColorCount(_)
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

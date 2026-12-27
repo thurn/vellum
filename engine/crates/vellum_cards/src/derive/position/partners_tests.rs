@@ -167,6 +167,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Equipped
         | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByAnother
         | Filter::EnchantedByYou
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis

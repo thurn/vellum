@@ -15,6 +15,7 @@ mod colorless_as_color;
 mod during_next_turn;
 mod for_counters;
 mod granted;
+mod gravestorm;
 mod harmonize;
 mod next_spell_flash;
 mod next_turn;
@@ -31,6 +32,7 @@ pub(crate) use colorless_as_color::BY_CARD as COLORLESS_AS_COLOR;
 pub(crate) use during_next_turn::BY_CARD as DURING_NEXT_TURN;
 pub(crate) use for_counters::BY_CARD as FOR_COUNTERS;
 pub use for_counters::{FOR_ENERGY, FOR_MANA_VALUE};
+pub use gravestorm::GRAVESTORM;
 pub use harmonize::HARMONIZE;
 pub(crate) use next_spell_flash::BY_CARD as NEXT_SPELL_FLASH;
 pub use next_turn::NEXT_TURN;
@@ -769,6 +771,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::STRIP_MINE, SACRIFICED_SOURCE),
     (props::ARTIFACT.card, TRIGGER_TARGETS),
     (names::TENDRILS_OF_AGONY, STORM),
+    (names::BITTER_ORDEAL, GRAVESTORM),
     (names::SOUL_TRANSFER, CONDITIONAL_MODES),
     (names::THUNDER_MAGIC, TIERED),
     (names::VINCENTS_LIMIT_BREAK, shared_modes::SHARED),

@@ -656,6 +656,11 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
             format!("enchanted ours {}", !ours),
             Filter::Enchanted { ours: !ours },
         )],
+        // With any Aura attached, the source among them.
+        Filter::EnchantedByAnother => vec![(
+            "enchanted by any Aura".to_owned(),
+            Filter::Enchanted { ours: false },
+        )],
         Filter::EnchantedByYou => [false, true]
             .into_iter()
             .map(|ours| (format!("enchanted ours {ours}"), Filter::Enchanted { ours }))

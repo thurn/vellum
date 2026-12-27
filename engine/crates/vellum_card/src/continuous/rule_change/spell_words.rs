@@ -116,6 +116,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Targets { .. }
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

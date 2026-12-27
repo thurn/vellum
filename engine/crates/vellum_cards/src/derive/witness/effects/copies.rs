@@ -73,7 +73,12 @@ fn copy_for_each_creature(def: &'static CardDef, out: &mut Vec<Opening>) {
     out.push(opening);
 }
 
+/// Whether the ability copies its own spell a counted number of times as it is cast: storm or
+/// gravestorm.
 fn is_storm(ability: &Ability) -> bool {
+    if ability.is_gravestorm() {
+        return true;
+    }
     ability.zones() == ZoneSet::STACK
         && ability
             .trigger()

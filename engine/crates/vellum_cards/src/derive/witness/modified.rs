@@ -109,12 +109,13 @@ const TWO_COLORS_AND_ONE: Witness = Witness {
 pub(super) fn modified_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let (mut modified, mut equipped, mut enchanted, mut multicolored) =
         (false, false, false, false);
-    let mut legendary_equipment = false;
+    let (mut legendary_equipment, mut other_aura) = (false, false);
     def.walk(&mut |node| match node {
         Node::Filter(Filter::Modified) => modified = true,
         Node::Filter(Filter::Equipped) => equipped = true,
         Node::Filter(Filter::EquippedWith(_)) => legendary_equipment = true,
         Node::Filter(Filter::Enchanted { .. } | Filter::EnchantedByYou) => enchanted = true,
+        Node::Filter(Filter::EnchantedByAnother) => other_aura = true,
         Node::Filter(Filter::Multicolored) => multicolored = true,
         _ => {}
     });
@@ -123,7 +124,7 @@ pub(super) fn modified_witnesses(def: &CardDef) -> Vec<&'static Witness> {
         found.extend([&COUNTER_ON_CREATURE, &EQUIPPED_CREATURE]);
     }
     // Only an Aura its controller controls makes a permanent modified.
-    if modified || enchanted {
+    if modified || enchanted || other_aura {
         found.push(&OPPONENTS_AURA);
     }
     if legendary_equipment {

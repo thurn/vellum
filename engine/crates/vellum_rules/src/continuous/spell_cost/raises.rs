@@ -571,6 +571,7 @@ fn verdict(
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::ColorCount(_)
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

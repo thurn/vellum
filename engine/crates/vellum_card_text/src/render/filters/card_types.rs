@@ -117,6 +117,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::ColorCount(_)
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
@@ -287,6 +288,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::ColorCount(_)
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

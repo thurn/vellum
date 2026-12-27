@@ -364,6 +364,7 @@ impl Evaluate for Filter {
             | Filter::EquippedWith(_)
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
@@ -651,6 +652,7 @@ fn matches_printed(
         | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)

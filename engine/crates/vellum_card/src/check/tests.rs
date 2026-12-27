@@ -910,6 +910,7 @@ mod dig;
 mod distinct;
 mod disturb;
 mod durations;
+mod enchanted_by_another;
 mod entrants;
 mod equip;
 mod filter_players;

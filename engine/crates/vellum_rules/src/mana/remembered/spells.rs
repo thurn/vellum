@@ -144,6 +144,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::ColorCount(_)
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
@@ -299,6 +300,7 @@ pub(super) fn spell_has_chosen(
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::ColorCount(_)
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

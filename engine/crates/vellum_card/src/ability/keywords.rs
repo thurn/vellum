@@ -4,7 +4,7 @@
 //! permanent as it enters, and count them down, are in `counters`, those that trigger as
 //! their permanent dies are in `dies`, devour and exploit are in `entry`, firebending is in
 //! `firebending`, evolve, mentor and renown are in `growth`, hideaway is in `hideaway`,
-//! champion is in `champion`, and soulbond is in `soulbond`.
+//! champion is in `champion`, gravestorm is in `gravestorm`, and soulbond is in `soulbond`.
 
 mod dies;
 mod firebending;
@@ -14,6 +14,7 @@ pub use graveyard_returns::{
     EMBALMED, ETERNALIZED, GraveyardCopy, RETURN_EXCEPT_MOST, UNEARTH_EXILE_MOST,
 };
 pub(crate) use graveyard_returns::{REBOUND_TRIGGER, UNEARTH_EXILE_TRIGGER};
+mod gravestorm;
 mod growth;
 pub use growth::RENOWN_MOST;
 mod hideaway;

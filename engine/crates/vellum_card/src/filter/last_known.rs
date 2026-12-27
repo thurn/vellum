@@ -127,6 +127,7 @@ impl Filter {
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::SharesColorWithThis
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility

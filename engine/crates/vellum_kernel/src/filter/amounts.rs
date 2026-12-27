@@ -249,6 +249,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::ColorCount(_)
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

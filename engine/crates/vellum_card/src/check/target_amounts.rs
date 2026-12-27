@@ -62,7 +62,8 @@ impl Scope<'_> {
     }
 
     /// Checks the filter of a target that is no spell. Unlike a filter an effect reads
-    /// ([`Scope::filter`]), it may ask for a value "equal to" an amount.
+    /// ([`Scope::filter`]), it may ask for a value "equal to" an amount, or for an Aura other than
+    /// its source ([`Filter::EnchantedByAnother`]).
     pub(super) const fn target_filter(self, filter: &Filter) -> Checked {
         if let Filter::Stat {
             cmp: Comparison::Equal,
@@ -72,10 +73,13 @@ impl Scope<'_> {
         {
             return self.amount(amount);
         }
+        if matches!(filter, Filter::EnchantedByAnother) {
+            return Ok(());
+        }
         let Filter::All(filters) = filter else {
             return self.sourced_filter(filter);
         };
-        if filter.reads_amount().is_none() {
+        if filter.reads_amount().is_none() && !filter.reads_other_auras() {
             return self.sourced_filter(filter);
         }
         if filter.chosen_values() > 0 {
@@ -83,6 +87,13 @@ impl Scope<'_> {
         }
         if filter.stat_values() > 1 {
             return Err(Malformed::TwoStatValues);
+        }
+        // The reader passes the source as X, so no other part may read a player or a name there.
+        if filter.reads_other_auras() && (filter.reads_carried_player() || filter.compares_names())
+        {
+            return Err(Malformed::NotYet(
+                "an Aura other than this beside a player or name that a trigger carries",
+            ));
         }
         let mut i = 0;
         while i < filters.len() {

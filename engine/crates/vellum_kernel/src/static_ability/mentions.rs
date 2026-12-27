@@ -118,6 +118,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::CouldProduceColorless
         | Filter::WithToxic
         | Filter::NoAbilities
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
@@ -238,6 +239,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::ColorCount(_)
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
@@ -374,6 +376,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::ColorCount(_)
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

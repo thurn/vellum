@@ -51,19 +51,8 @@ impl Ctx {
         {
             return Some(line);
         }
-        // Storm's whole ability (CR 702.40a).
-        if let Behavior::Data(Effect::CopySpell {
-            spells: Objects::This,
-            count: Amount::SpellsCastBefore,
-            except: None,
-            new_targets: true,
-            controller: crate::Players::You,
-        }) = ability.body()
-            && ability
-                .trigger()
-                .is_some_and(|trigger| trigger.is_this(TriggerEvent::Casts))
-        {
-            return Some("Storm".to_owned());
+        if let Some(line) = storm_line(ability) {
+            return Some(line);
         }
         if let Some(line) = self.spells_have_storm_line(ability) {
             return Some(line);
@@ -652,4 +641,25 @@ fn start_your_engines(ability: &Ability, reminder: bool) -> Option<String> {
     } else {
         "Start your engines!".to_owned()
     })
+}
+
+/// Storm's whole ability (CR 702.40a), or gravestorm's (CR 702.69a).
+fn storm_line(ability: &Ability) -> Option<String> {
+    if ability.is_gravestorm() {
+        return Some("Gravestorm".to_owned());
+    }
+    if let Behavior::Data(Effect::CopySpell {
+        spells: Objects::This,
+        count: Amount::SpellsCastBefore,
+        except: None,
+        new_targets: true,
+        controller: crate::Players::You,
+    }) = ability.body()
+        && ability
+            .trigger()
+            .is_some_and(|trigger| trigger.is_this(TriggerEvent::Casts))
+    {
+        return Some("Storm".to_owned());
+    }
+    None
 }

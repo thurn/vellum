@@ -197,6 +197,13 @@ fn enchantable<L: Layout>(
         | TargetKind::SpellOrTriggeredAbility
         | TargetKind::SpellOrAbility => false,
     };
+    // "Enchant creature with another Aura attached to it" reads this Aura as X, to leave it out
+    // ([`vellum_card::Filter::EnchantedByAnother`]).
+    let x = if t.can(Capability::ManaValueAmount) && spec.filter.reads_other_auras() {
+        crate::filter::object_as_x(s.object_ref(aura))
+    } else {
+        0
+    };
     in_zone
         && (!spec.with_this
             || s.linked(LinkKind::PutOntoBattlefieldWith, s.object_ref(aura))
@@ -207,7 +214,7 @@ fn enchantable<L: Layout>(
             host,
             s.controller(aura),
             &s.ability_words(t, aura, ability),
-            0,
+            x,
         )
 }
 

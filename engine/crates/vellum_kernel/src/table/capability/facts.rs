@@ -416,7 +416,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 value: StatValue::Amount(_),
                 ..
             }
-            | Filter::Targets { .. },
+            | Filter::Targets { .. }
+            | Filter::EnchantedByAnother,
         ) => Capability::ManaValueAmount.bit(),
         Node::Filter(Filter::AttachedTo(Objects::TriggeredOn | Objects::Carried)) => {
             Capability::SameName.bit() | Capability::ReadsFormerAttachments.bit()

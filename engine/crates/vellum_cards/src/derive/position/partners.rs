@@ -579,6 +579,7 @@ pub(in crate::derive) fn printed(
         | Filter::Equipped
         | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByAnother
         | Filter::EnchantedByYou
         // A permanent a position starts with is no spell.
         | Filter::Targets { .. }

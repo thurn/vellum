@@ -264,6 +264,10 @@ impl Scope<'_> {
             Filter::SharesCreatureTypeWithThis => Err(Malformed::NotYet(
                 "a creature type shared with this outside amplify",
             )),
+            // Only a target's reader passes the source ([`Scope::target_filter`]).
+            Filter::EnchantedByAnother => Err(Malformed::NotYet(
+                "a permanent with an Aura other than this attached to it outside a target",
+            )),
             // Only a trigger's matcher passes the source that crewed.
             Filter::CrewedByThisThisTurn => Err(Malformed::NotYet(
                 "a Vehicle crewed by this outside a trigger's subject",

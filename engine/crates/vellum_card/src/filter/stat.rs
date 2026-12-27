@@ -155,6 +155,7 @@ impl Filter {
     /// would pass X, and so does a [`Filter::SharesColorWithThis`], whose reader passes the
     /// spell's colors.
     /// [`Filter::SharesCreatureTypeWithThis`] counts as one too, since its reader passes the source's slot where it would pass X.
+    /// So does [`Filter::EnchantedByAnother`], whose reader passes the source.
     #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn stat_values(&self) -> usize {
         match self {
@@ -165,6 +166,7 @@ impl Filter {
             }
             | Filter::Targets { .. }
             | Filter::SharesColorWithThis
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis => 1,
             Filter::Not(filter) => filter.stat_values(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -597,6 +599,7 @@ impl Filter {
             | Filter::CouldProduceColorless
             | Filter::WithToxic
             | Filter::NoAbilities
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,

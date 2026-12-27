@@ -262,6 +262,10 @@ pub(super) fn combined<L: Layout>(
         Filter::EnchantedByYou => {
             attached(s, t, slot, Subtype::Aura, |aura| s.controller(aura) == you)
         }
+        // X is the source as `super::object_as_x` writes it.
+        Filter::EnchantedByAnother => attached(s, t, slot, Subtype::Aura, |aura| {
+            super::object_as_x(s.object_ref(aura)) != x
+        }),
         // X is the colors of the spell the filter is part of, which its reader passes
         // ([`Filter::reads_this_colors`]): conspire's "that each share a color with it" (see
         // CR 702.78a). A colorless spell passes 0, which shares a color with nothing.
@@ -673,6 +677,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)

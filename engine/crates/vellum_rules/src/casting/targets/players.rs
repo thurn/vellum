@@ -134,6 +134,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility

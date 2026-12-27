@@ -257,12 +257,11 @@ pub enum Filter {
     /// Is currently attacking. This includes creatures that entered the battlefield
     /// attacking and ends when the creature leaves combat.
     Attacking,
-    /// Is attacking "you" or a planeswalker "you" control, never a battle you protect (see
-    /// [CR 508.1b]): the active player "announces which player, planeswalker, or battle each of
-    /// the chosen creatures is attacking." Tomik, Wielder of Law's "if two or more of those
-    /// creatures are attacking you and/or planeswalkers you control" counts them. No static
-    /// ability of a permanent may ask it, because the layers don't watch who controls the
-    /// planeswalker.
+    /// Is attacking "you" or a planeswalker "you" control, never a battle you protect (see [CR
+    /// 508.1b]): the active player "announces which player, planeswalker, or battle each of the
+    /// chosen creatures is attacking." Tomik, Wielder of Law's "if two or more of those creatures
+    /// are attacking you and/or planeswalkers you control" counts them. No static ability of a
+    /// permanent may ask it, because the layers don't watch who controls the planeswalker.
     ///
     /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
     AttackingYouOrYourPlaneswalkers,
@@ -381,20 +380,18 @@ pub enum Filter {
     ///
     /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
     Nameless,
-    /// Is saddled ([CR 702.171b]): "Saddled is a designation that has no rules meaning other
-    /// than to act as a marker that spells and abilities can identify." Only a permanent can
-    /// be, until end of turn, as Caustic Bronco's "if this creature isn't saddled", Guardian
-    /// Sunmare's "attacks while saddled" and District Mascot's ask; a card in any other zone
-    /// never passes.
+    /// Is saddled ([CR 702.171b]): "Saddled is a designation that has no rules meaning other than
+    /// to act as a marker that spells and abilities can identify." Only a permanent can be, until
+    /// end of turn, as Caustic Bronco's "if this creature isn't saddled", Guardian Sunmare's
+    /// "attacks while saddled" and District Mascot's ask; a card in any other zone never passes.
     ///
     /// [CR 702.171b]: https://yawgatog.com/resources/magic-rules/#R702171b
     Saddled,
     /// "Crewed by [this] this turn": a Vehicle for whose crew cost the ability's own source was
-    /// tapped this turn ([CR 702.122b]): "A creature 'crews a Vehicle' when it's tapped to pay
-    /// the cost to activate a Vehicle's crew ability." Whether the crew ability resolved, or
-    /// something else made the Vehicle a creature, doesn't matter. It is read only as the
-    /// subject of a trigger, whose matcher passes the slot of the source plus one as X.
-    /// Balthier and Fran.
+    /// tapped this turn ([CR 702.122b]): "A creature 'crews a Vehicle' when it's tapped to pay the
+    /// cost to activate a Vehicle's crew ability." Whether the crew ability resolved, or something
+    /// else made the Vehicle a creature, doesn't matter. It is read only as the subject of a
+    /// trigger, whose matcher passes the slot of the source plus one as X. Balthier and Fran.
     ///
     /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
     CrewedByThisThisTurn,
@@ -517,13 +514,12 @@ pub enum Filter {
     /// A spell with several targets, one of them what `what` names, passes. It is one spell,
     /// so it passes once however many of its targets that is.
     ///
-    /// `what` is [`crate::Objects::This`] or [`crate::Objects::All`] on the battlefield, the
-    /// stack or a graveyard among
-    /// [`Recipients::Permanents`], or [`crate::Players::You`], [`crate::Players::EachOpponent`],
-    /// [`crate::Players::EachPlayer`] for "a player" or
-    /// the player the source enchants, [`crate::Players::Enchanted`], among
-    /// [`Recipients::Players`], or [`Recipients::Both`] of permanents and players, with
-    /// [`crate::Players::EachPlayer`] for "a creature or player" and never the enchanted player.
+    /// `what` is [`crate::Objects::This`] or [`crate::Objects::All`] on the battlefield, the stack
+    /// or a graveyard among [`Recipients::Permanents`], or [`crate::Players::You`],
+    /// [`crate::Players::EachOpponent`], [`crate::Players::EachPlayer`] for "a player" or the
+    /// player the source enchants, [`crate::Players::Enchanted`], among [`Recipients::Players`], or
+    /// [`Recipients::Both`] of permanents and players, with [`crate::Players::EachPlayer`] for "a
+    /// creature or player" and never the enchanted player.
     ///
     /// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
     /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
@@ -531,21 +527,19 @@ pub enum Filter {
         what: &'static Recipients,
         only: bool,
     },
-    /// A modified permanent ([CR 700.9]): "A permanent is modified if it has one or more
-    /// counters on it (see rule 122), if it is equipped (see rule 301.5), or if it is enchanted
-    /// by an Aura that is controlled by that permanent's controller (see rule 303.4)." Ambitious
-    /// Assault's "If you control a modified creature" and Kodama of the West Tree's "Modified
-    /// creatures you control". It is [`with_any_counter`], [`Filter::Equipped`] or
-    /// `Filter::Enchanted { ours: true }`. A card in any other zone than the battlefield never
-    /// passes.
+    /// A modified permanent ([CR 700.9]): "A permanent is modified if it has one or more counters
+    /// on it (see rule 122), if it is equipped (see rule 301.5), or if it is enchanted by an Aura
+    /// that is controlled by that permanent's controller (see rule 303.4)." Ambitious Assault's "If
+    /// you control a modified creature" and Kodama of the West Tree's "Modified creatures you
+    /// control". It is [`with_any_counter`], [`Filter::Equipped`] or `Filter::Enchanted { ours:
+    /// true }`. A card in any other zone than the battlefield never passes.
     ///
     /// [CR 700.9]: https://yawgatog.com/resources/magic-rules/#R7009
     Modified,
-    /// An equipped permanent: at least one Equipment is attached to it ([CR 301.5a]): "The
-    /// creature an Equipment is attached to is called the “equipped creature.”" Armory
-    /// Veteran's and Dwarfhold Champion's "as long as this creature is equipped". An Equipment
-    /// counts as long as the layers leave it the subtype, so one that stops being an Equipment
-    /// stops equipping.
+    /// An equipped permanent: at least one Equipment is attached to it ([CR 301.5a]): "The creature
+    /// an Equipment is attached to is called the “equipped creature.”" Armory Veteran's and
+    /// Dwarfhold Champion's "as long as this creature is equipped". An Equipment counts as long as
+    /// the layers leave it the subtype, so one that stops being an Equipment stops equipping.
     ///
     /// [CR 301.5a]: https://yawgatog.com/resources/magic-rules/#R3015a
     Equipped,
@@ -565,15 +559,16 @@ pub enum Filter {
     Enchanted {
         ours: bool,
     },
-    /// A permanent enchanted by an Aura that the player who reads the filter controls:
-    /// "creature that's enchanted by an Aura you control". It need not be that player's
-    /// permanent ([CR 303.4e]): "An Aura's controller is separate from the enchanted object's
-    /// controller or the enchanted player; the two need not be the same."
-    /// [`Filter::Enchanted`] with `ours` asks for an Aura of the permanent's own controller
-    /// instead. Eriette of the Charmed Apple.
+    /// A permanent enchanted by an Aura that the player who reads the filter controls: "creature
+    /// that's enchanted by an Aura you control". It need not be that player's permanent ([CR
+    /// 303.4e]): "An Aura's controller is separate from the enchanted object's controller or the
+    /// enchanted player; the two need not be the same." [`Filter::Enchanted`] with `ours` asks for
+    /// an Aura of the permanent's own controller instead. Eriette of the Charmed Apple.
     ///
     /// [CR 303.4e]: https://yawgatog.com/resources/magic-rules/#R3034e
     EnchantedByYou,
+    /// Enchanted by an Aura other than this filter's source ([`Filter::reads_other_auras`]).
+    EnchantedByAnother,
     /// A multicolored object ([CR 105.2b]): "A multicolored object is two or more of the five
     /// colors." Read of its colors as [`Filter::Colored`] is. Glass of the Guildpact's
     /// "Multicolored creatures you control", Guildpact Greenwalker and Maze Abomination.
@@ -704,11 +699,10 @@ pub enum Filter {
     ///
     /// [CR 602.1]: https://yawgatog.com/resources/magic-rules/#R6021
     HasActivatedAbility,
-    /// Has an activated ability that isn't a mana ability: "creature cards with activated
-    /// abilities that aren't mana abilities" ([CR 605.1a]). It is read as
-    /// [`Filter::HasActivatedAbility`] is, but that neither an activated mana ability nor a basic
-    /// land type's counts. An object with a mana ability and another activated ability has one.
-    /// Tazri, Stalwart Survivor.
+    /// Has an activated ability that isn't a mana ability: "creature cards with activated abilities
+    /// that aren't mana abilities" ([CR 605.1a]). It is read as [`Filter::HasActivatedAbility`] is,
+    /// but that neither an activated mana ability nor a basic land type's counts. An object with a
+    /// mana ability and another activated ability has one. Tazri, Stalwart Survivor.
     ///
     /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
     HasNonManaActivatedAbility,
@@ -730,12 +724,11 @@ pub enum Filter {
     /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
     CouldProduceColorless,
     /// "Historic" ([CR 700.6]): "The term historic refers to an object that has the legendary
-    /// supertype, the artifact card type, or the Saga subtype." It is read of a permanent, a
-    /// spell or a card in any zone, as [`Filter::Types`] and [`Filter::Supertypes`] are, and an
-    /// object with several of the three is no more historic than one with one
-    /// ([`Filter::is_historic`]). Jhoira, Weatherlight Captain's "whenever you cast a historic
-    /// spell", Samwise Gamgee's "target historic card from your graveyard" and Sanctum Spirit's
-    /// "discard a historic card".
+    /// supertype, the artifact card type, or the Saga subtype." It is read of a permanent, a spell
+    /// or a card in any zone, as [`Filter::Types`] and [`Filter::Supertypes`] are, and an object
+    /// with several of the three is no more historic than one with one ([`Filter::is_historic`]).
+    /// Jhoira, Weatherlight Captain's "whenever you cast a historic spell", Samwise Gamgee's
+    /// "target historic card from your graveyard" and Sanctum Spirit's "discard a historic card".
     ///
     /// [CR 700.6]: https://yawgatog.com/resources/magic-rules/#R7006
     Historic,
@@ -774,9 +767,9 @@ pub enum Filter {
     /// protector." Joyful Stormsculptor's "each battle they protect" is this with
     /// [`Filter::Types`] of [`Types::BATTLE`] and [`Players::EachOpponent`], and Rampaging
     /// Raptor's "battle that player protects" with [`Players::ThatPlayer`], which only a target
-    /// of a triggered ability may say ([`Filter::reads_carried_player`]). A permanent that stops being a battle
-    /// keeps its protector (see CR 310.9g), so the filter beside this one says "battle". The layers don't watch who protects a battle, so no
-    /// static ability can have it.
+    /// of a triggered ability may say ([`Filter::reads_carried_player`]). A permanent that stops
+    /// being a battle keeps its protector (see CR 310.9g), so the filter beside this one says
+    /// "battle". The layers don't watch it, so no static ability can have it.
     ///
     /// [CR 310.9e]: https://yawgatog.com/resources/magic-rules/#R3109e
     ProtectedBy(&'static Players),
@@ -800,10 +793,9 @@ pub enum Filter {
     /// abilities was activated this turn, a loyalty ability or any other, by any player
     /// ([CR 602.2]): "To activate an ability is to put it onto the stack and pay its costs, so
     /// that it will eventually resolve and have its effect." Whether the ability resolved, and
-    /// whether the permanent still has it, doesn't matter. A mana ability counts if the permanent
-    /// was a planeswalker as it was activated: noting each land tapped for mana would fill the
-    /// store, and no card asks it of anything but a planeswalker. A permanent that left and
-    /// returned is a new object (see CR 400.7).
+    /// whether the permanent still has it, doesn't matter. A mana ability counts only if it was a
+    /// planeswalker's, since noting each land tapped for mana would fill the store. A permanent
+    /// that left and returned is a new object (see CR 400.7).
     ///
     /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
     ActivatedThisTurn,
@@ -812,11 +804,10 @@ pub enum Filter {
     /// criteria for any effect that applies to any of their card types." Supertypes and subtypes
     /// don't count. Baral and Kari Zev's "a spell ... that shares a card type with it", of
     /// [`crate::Objects::TriggeredOn`], in the [`crate::CastTerms::spell`] of a cast offered as
-    /// the ability resolves. A spell that left the stack is read as it last was, and so are a target
-    /// the resolution moved, also as [`crate::Objects::Each`], and what it sacrificed
-    /// ([`crate::Objects::Sacrificed`]). An ability's conditions and instructions read it
-    /// ([`Filter::compares_names`]), which pass those types as X, and so does Cemetery Illuminator's
-    /// permission to cast from the top of a library.
+    /// the ability resolves. A spell that has left the stack is read as it last was, and so are a
+    /// target the resolution moved, also as [`crate::Objects::Each`], and what it sacrificed
+    /// ([`crate::Objects::Sacrificed`]), as Chaotic Transformation needs. Conditions, instructions
+    /// ([`Filter::compares_names`]) and permissions to cast from a library pass those types as X.
     ///
     /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
     SharesCardTypeWith(&'static crate::Objects),
@@ -841,6 +832,7 @@ pub enum Filter {
 }
 
 mod builders;
+mod carried;
 mod cast;
 mod chosen;
 mod colors;
@@ -848,6 +840,7 @@ mod combat_side;
 mod crewed;
 mod damaged;
 mod last_known;
+mod other_auras;
 mod queries;
 mod source_quality;
 pub mod stat;

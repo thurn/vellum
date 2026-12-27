@@ -57,6 +57,10 @@ pub(super) fn compared_with<L: Layout>(
         // A spell target "that targets this creature" reads the ability's source as its X
         // ([`vellum_card::Filter::Targets`]).
         Some(source.map_or(0, |r| u64::from(crate::filter::source_as_x(r.slot))))
+    } else if t.can(Capability::ManaValueAmount) && spec.filter.reads_other_auras() {
+        // "With another Aura attached to it": other than the ability's source
+        // ([`vellum_card::Filter::EnchantedByAnother`]).
+        Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
     } else if t.can(Capability::ManaValueAmount)
         && t.can(Capability::ReadsMountedBy)
         && spec.filter.reads_mounted_by()

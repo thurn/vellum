@@ -121,6 +121,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::ColorCount(_)
         | Filter::Historic
         | Filter::Targets { .. }
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

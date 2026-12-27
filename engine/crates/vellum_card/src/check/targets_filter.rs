@@ -151,6 +151,7 @@ impl Scope<'_> {
             | Filter::CouldProduceColorless
             | Filter::WithToxic
             | Filter::NoAbilities
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::InZone(_) => self.filter(filter),
         }
@@ -467,6 +468,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::CouldProduceColorless
         | Filter::WithToxic
         | Filter::NoAbilities
+        | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::InZone(_) => Ok(()),
     }

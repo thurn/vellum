@@ -191,6 +191,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
@@ -339,6 +340,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
@@ -467,6 +469,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
@@ -613,6 +616,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
@@ -720,6 +724,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::ColorCount(_)
+            | Filter::EnchantedByAnother
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
@@ -797,21 +802,6 @@ impl Filter {
         false
     }
 
-    /// Whether it asks for "defending player's" objects ([`Players::DefendingPlayer`]), as only
-    /// an attack trigger's target may: the reader passes the recorded player, plus one, as X.
-    pub fn reads_defending_player(&self) -> bool {
-        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
-            return filters.iter().any(Filter::reads_defending_player);
-        }
-        if let Filter::Not(filter) = self {
-            return filter.reads_defending_player();
-        }
-        matches!(
-            self,
-            Filter::Whose(Players::DefendingPlayer) | Filter::Owned(Players::DefendingPlayer)
-        )
-    }
-
     /// Whether it asks which players are owned by a targeted player ([`Players::Target`]).
     pub fn reads_target_player(&self) -> bool {
         if let Filter::All(filters) | Filter::AnyOf(filters) = self {
@@ -821,24 +811,6 @@ impl Filter {
             return filter.reads_target_player();
         }
         matches!(self, Filter::Owned(Players::Target(_)))
-    }
-
-    /// Whether it asks for the objects of the player a triggered ability carries, "defending
-    /// player" ([`Players::DefendingPlayer`]) or "that player" ([`Players::ThatPlayer`]), as a
-    /// target of that ability may: the reader passes the player, plus one, as X.
-    pub fn reads_carried_player(&self) -> bool {
-        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
-            return filters.iter().any(Filter::reads_carried_player);
-        }
-        if let Filter::Not(filter) = self {
-            return filter.reads_carried_player();
-        }
-        matches!(
-            self,
-            Filter::Whose(Players::ThatPlayer | Players::DefendingPlayer)
-                | Filter::Owned(Players::ThatPlayer | Players::DefendingPlayer)
-                | Filter::ProtectedBy(Players::ThatPlayer)
-        )
     }
 
     /// Whether it refuses what the ability's source is attached to, as "any other target" does

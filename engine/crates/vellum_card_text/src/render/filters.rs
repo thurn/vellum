@@ -563,6 +563,9 @@ impl Ctx {
             Filter::SharesCreatureTypeWithThis => {
                 noun.suffix("that shares a creature type with it".to_owned());
             }
+            Filter::EnchantedByAnother => {
+                noun.suffix("with another Aura attached to it".to_owned());
+            }
             Filter::NoAbilities => noun.suffix("with no abilities".to_owned()),
             // "Nonlands with activated abilities".
             Filter::HasActivatedAbility => noun.numbered_suffix(
