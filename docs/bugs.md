@@ -16,10 +16,11 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_card/src/check/tests/filter_players.rs`.
 
 - With spell mastery, Dark Dabbling could save its target from destruction
-  twice. The spell excluded the card just drawn from the second instruction
-  to regenerate creatures. It now excludes the spell's target. The scenario
-  "Spell mastery shields each creature once" deals lethal damage twice to
-  both creatures after the draw.
+  twice. The spell excluded the card just drawn from the second instruction to
+  regenerate creatures. It now excludes the spell's target. The scenario "Spell
+  mastery shields each creature once" deals lethal damage twice to both
+  creatures after the draw.
+
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a
   Forest destroyed with it made no Insect. The count of arrivals held the
@@ -45,6 +46,12 @@ was not found and fixed in the same session. Newest first.
   graveyard alone. Guard: the constructor now refuses any other zone as the card
   compiles and names `CastingOption::FromExile`, and the draft translator
   refuses the clause with the same advice.
+
+- Plow Under put two lands on top of the same library in a fixed order. Its
+  definition used the single-card placement, which never asks the owner to
+  arrange the cards. It now uses the placement that asks each owner to order
+  their own lands under CR 401.4. The card's scenario checks that the opponent
+  chooses which land goes on top.
 
 - Plow Under put two lands on top of the same library in a fixed order. Its
   definition used the single-card placement, which never asks the owner to
