@@ -2,7 +2,8 @@
 //! target or its count, several objects for a target that takes more than one, lands for its
 //! hybrid mana, permanents for a condition on casting it, a spell for it to answer, a spell that
 //! resolved this turn, two blocking creatures, a creature that was dealt damage this turn or
-//! dealt damage this turn, and a blue instant to counter. Only a card with no scenario yet gets
+//! dealt damage this turn, a blue instant to counter, and the nth spell cast in a turn to counter.
+//! Only a card with no scenario yet gets
 //! these, so no other card's scenario numbers move.
 
 use std::collections::BTreeSet;
@@ -31,6 +32,7 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     out.extend(damage_dealer_targeted(def));
     out.extend(power_at_least_life_target(def));
     out.extend(blue_instant_to_answer(def));
+    out.extend(numbered_spell_to_answer(def));
     out
 }
 
@@ -564,6 +566,45 @@ fn blue_instant_to_answer(def: &'static CardDef) -> Option<Opening> {
     let mut opening = stack::opponent_lead(def, "respond to a blue instant", lead);
     opening.permanent(P1, names::ISLAND);
     opening.admit(def, lead);
+    opening
+        .stimuli
+        .push(Stimulus::TryRespond(P0, Action::cast(P0, def.name)));
+    Some(opening)
+}
+
+/// For a spell that targets the nth spell cast this turn ([`Filter::SpellCastOrdinalThisTurn`]),
+/// which a lone spell is only when n is one: player 1 casts and resolves the spells before it,
+/// then casts Opt, and player 0 casts this spell at it. One player casts them all, so the number
+/// is the same whether it counts every player's spells or only the caster's.
+fn numbered_spell_to_answer(def: &'static CardDef) -> Option<Opening> {
+    let mut wanted = None;
+    for spec in (def.front().spell_ability().into_iter())
+        .flat_map(vellum_card::Ability::targets)
+        .filter(|spec| spec.kind == TargetKind::Spell)
+    {
+        spec.filter.walk(&mut |node| {
+            if let Node::Filter(Filter::SpellCastOrdinalThisTurn(number)) = node {
+                wanted = Some(number.number());
+            }
+        });
+    }
+    let earlier = wanted?.checked_sub(1).filter(|&n| n > 0)?;
+    let (before, answered) = (names::REACH_THROUGH_MISTS, names::OPT);
+    let mut opening = stack::opponent_lead(def, "respond to a later spell of the turn", before);
+    opening.stimuli.clear();
+    opening.admit(def, before);
+    for _ in 0..earlier {
+        opening.permanent(P1, names::ISLAND);
+        opening
+            .stimuli
+            .extend([Stimulus::Act(Action::cast(P1, before)), Stimulus::Resolve]);
+    }
+    // The lead put one of the earlier spells in the hand, and `hand` never adds a second copy.
+    let setup = &mut opening.start.setup.players[P1.index()];
+    let copies = vec![before; usize::from(earlier) - 1];
+    setup.hand = Vec::leak([setup.hand, &copies].concat());
+    opening.permanent(P1, names::ISLAND);
+    opening.cast(def, P1, answered);
     opening
         .stimuli
         .push(Stimulus::TryRespond(P0, Action::cast(P0, def.name)));
