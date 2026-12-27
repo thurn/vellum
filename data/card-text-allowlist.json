@@ -11860,5 +11860,80 @@
       "many",
       "twice"
     ]
+  },
+  "Marrow Chomper": {
+    "reason": "wording",
+    "note": "Gaining 2 life for each creature it devoured is the same as gaining twice the number of creatures it devoured.",
+    "missing": [
+      "2"
+    ],
+    "extra": [
+      "twice"
+    ]
+  },
+  "Mind Funeral": {
+    "reason": "wording",
+    "note": "The target opponent reveals until four land cards are revealed and every card revealed, the lands included, goes to that player's graveyard.",
+    "missing": [],
+    "extra": [],
+    "order": "reveal -> reveal, reveal"
+  },
+  "Morbid Bloom": {
+    "reason": "wording",
+    "note": "\"Its\" is the exiled creature card, the only card the sentence names.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
+  },
+  "Sigil Captain": {
+    "reason": "wording",
+    "note": "A 1/1 creature is one with power 1 and toughness 1.",
+    "missing": [
+      "1/1"
+    ],
+    "extra": [
+      "1",
+      "1",
+      "card",
+      "power",
+      "toughness"
+    ]
+  },
+  "Soulquake": {
+    "reason": "wording",
+    "note": "All creatures are those on the battlefield, and the creature cards come from all graveyards.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Sovereigns of Lost Alara": {
+    "reason": "wording",
+    "note": "The Aura comes from your library, so it enters under your control attached to the attacking creature, the only permanent meant, and you then shuffle.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "among",
+      "owner",
+      "permanent"
+    ]
+  },
+  "Thought Hemorrhage": {
+    "reason": "wording",
+    "note": "\"That name\" is the chosen name, and the damage still goes to the target player.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Vengeful Rebirth": {
+    "reason": "wording",
+    "note": "The condition holds only when the card returned to your hand is nonland, and \"its\" mana value is that card's.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

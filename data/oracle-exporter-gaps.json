@@ -223,6 +223,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Sovereigns of Lost Alara",
+    "scenario": "No Aura is put onto the battlefield once the attacking creature has left",
+    "gap": "XMage asks for a choice as the attack's two triggers go on the stack or resolve, and the exported script defines no answer for it in the declare attackers step."
+  },
+  {
+    "oracle": "xmage",
     "card": "Stasis",
     "scenario": "sacrificing Stasis in upkeep does not restore that turn's untap",
     "gap": "XMage asks whether to pay the triggered upkeep cost even when the player cannot pay it, which the exporter does not script."
@@ -10839,13 +10845,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Summoning Trap",
-    "scenario": "generated 22: cast from hand with one creature among the top six cards",
-    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
-    "gap": "The exporter does not queue the target answer XMage uses to choose a creature from the top seven cards."
-  },
-  {
-    "oracle": "xmage",
     "card": "Divine Reckoning",
     "scenario": "generated 7: cast with options 1 from the graveyard with several permanents of the same type",
     "gap": "casting a spell for its own flashback cost: XMage reports a missing target definition"
@@ -10928,5 +10927,12 @@
     "card": "Joraga Treespeaker",
     "scenario": "generated 7: spend one mana after ability 0 on the battlefield",
     "gap": "XMage's test player pays the generic cost with the floating colorless mana where Vellum spends a green mana. Either is legal, and the script does not say which to spend."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summoning Trap",
+    "scenario": "generated 22: cast from hand with one creature among the top six cards",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The exporter does not queue the target answer XMage uses to choose a creature from the top seven cards."
   }
 ]
