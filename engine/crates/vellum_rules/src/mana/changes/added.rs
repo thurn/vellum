@@ -104,7 +104,7 @@ pub(in crate::mana) fn additions<L: Layout>(
         return Vec::new();
     }
     let controller = s.controller(slot);
-    active(s, t)
+    super::active(s, t)
         .filter(|change| {
             (tapped || matches!(change.change, ManaChange::AddsChosenColor { .. }))
                 && change.matches_source(s, t, slot, controller)
@@ -115,16 +115,17 @@ pub(in crate::mana) fn additions<L: Layout>(
                 ManaChange::Adds {
                     added, produced, ..
                 } => (added, produced),
-                ManaChange::AddsChosenColor { .. } => {
-                    (Added::ChosenColor, Some(super::chosen_color(s, source)?))
-                }
+                ManaChange::AddsChosenColor { .. } => (
+                    Added::ChosenColor,
+                    Some(crate::mana::chosen_color(s, source)?),
+                ),
                 ManaChange::Multiplies { .. } | ManaChange::ReplaceIfAtLeast { .. } => return None,
             };
             let amount = match added {
                 Added::Of(mana) => u64::from(mana.amount),
                 Added::TypeProduced => 1,
                 Added::AnyColor(n) => u64::from(n),
-                Added::ChosenColor => u64::from(super::chosen_color(s, source).is_some()),
+                Added::ChosenColor => u64::from(crate::mana::chosen_color(s, source).is_some()),
             };
             Some(Addition {
                 source: s.object_ref(source),

@@ -26,7 +26,7 @@ use vellum_kernel::event::Replaces;
 
 mod added;
 pub(in crate::mana) use added::{
-    ANY_COLOR_KINDS, add_extra, append_extra_mana, ask_any_color, of_cost,
+    ANY_COLOR_KINDS, add_extra, additions, append_extra_mana, ask_any_color, of_cost,
 };
 
 use super::KINDS;
