@@ -2,6 +2,7 @@
 //! printed card of the pool says, each matched by the code that matches the pool's.
 
 mod combat;
+mod priority;
 
 use vellum_card::effect::build::{gain_life, if_then, you};
 use vellum_card::{CastingKind, CastingOption, Condition, FaceIx, ManaColor, ManaCost, card};

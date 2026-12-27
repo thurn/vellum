@@ -524,6 +524,9 @@ pub(super) fn finish_announcing<L: Layout>(
         }
         return begin_payment(s, t, sink, c);
     }
+    // Putting a triggered ability on the stack does not give its controller priority:
+    // "Then the player who would have received priority does so" (see CR 117.5).
+    debug_assert_eq!(s.turn().passes(), 0);
     let event = ability_event(top(s));
     s.settle_question();
     sink.push(event);
@@ -676,7 +679,7 @@ pub(super) fn after_mana<L: Layout>(
             parts::pay_removing_source(s, t, sink)?;
             finish(s, t, sink, c)
         }
-        CastKind::Trigger => finish(s, t, sink, c),
+        CastKind::Trigger => unreachable!("triggers finish in finish_announcing"),
     }
 }
 
@@ -698,6 +701,7 @@ pub(super) fn finish<L: Layout>(
     sink: &mut Sink<L>,
     c: Casting<L>,
 ) -> Result<(), Full> {
+    debug_assert!(!c.triggered(), "triggers finish in finish_announcing");
     s.settle_question();
     s.end_event();
     if !c.resolving() {
