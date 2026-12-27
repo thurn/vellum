@@ -35,11 +35,11 @@ impl Table {
                 continue;
             };
             if object.visible {
-                let unpaid = motion.is_none() && station_unpaid(held, item);
+                let dimmed = motion.is_none() && dim_ability(held, item, object.view_index);
                 self.write_ability(
                     id,
                     (&object, held.ability_printing(item), item, under_way),
-                    unpaid,
+                    dimmed,
                     faces,
                     (back, dress),
                     builder,
@@ -239,7 +239,7 @@ impl Table {
         &self,
         id: u32,
         (object, printing, item, under_way): (&SceneObject, Option<PrintingIx>, &StackItem, bool),
-        unpaid: bool,
+        dimmed: bool,
         faces: &Faces,
         (back, dress): (u16, &Dress<'_>),
         builder: &mut FrameBuilder,
@@ -287,7 +287,7 @@ impl Table {
             face,
             &mut look,
         );
-        if unpaid {
+        if dimmed {
             let dim = kit_base::tokens::ratio::WAY_DISABLED_BRIGHTNESS;
             look.tint = [(f32::from(u8::MAX) * dim).round() as u8; 3];
         }
@@ -325,12 +325,16 @@ impl Table {
     }
 }
 
-/// Whether `item`, on the stack of `view`, is a station ability whose player is picking the
-/// creature that pays for it. Arena dims its plate until then (`lD1ugQMKlDo` 1:04:15.0).
-fn station_unpaid(view: &PlayerView, item: &StackItem) -> bool {
-    matches!(item, StackItem::Ability { station: true, .. })
-        && matches!(&view.status, Status::Deciding { decision }
-            if decision.prompt.is(Purpose::Station))
+/// Arena dims a station ability while picking its payment (`lD1ugQMKlDo` 1:04:15.0)
+/// and the resolving ability while picking a discard (`K4pLirrqGmg` 28:10 and 52:22).
+fn dim_ability(view: &PlayerView, item: &StackItem, index: u32) -> bool {
+    let Status::Deciding { decision } = &view.status else {
+        return false;
+    };
+    // `stack_with_resolving` puts the ability asking the question after the regular stack.
+    (decision.prompt.is(Purpose::Discard) && index as usize == view.stack.len())
+        || (decision.prompt.is(Purpose::Station)
+            && matches!(item, StackItem::Ability { station: true, .. }))
 }
 
 /// The item of `view`'s stack that `object`, one of its abilities, stands for.

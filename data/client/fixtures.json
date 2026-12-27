@@ -1441,6 +1441,13 @@
       "clicks": ["press confirm", "Oust", "press confirm"]
     },
     {
+      "name": "raid-discard",
+      "board": "raid-discard",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["resolving Mardu Skullhunter", "prompt discard pick"],
+      "clicks": ["Forest", "press confirm"]
+    },
+    {
       "name": "raid-return",
       "board": "raid-bounce",
       "until": "first priority decision for seat 0",
