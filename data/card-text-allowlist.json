@@ -10464,5 +10464,14 @@
       "owner"
     ],
     "order": "exile, activate -> activate"
+  },
+  "Friendly Fire": {
+    "reason": "wording",
+    "note": "The renderer says the one damage instruction as \"damage equal to its mana value\" to the creature and again to its controller, where the Oracle text names both once; \"its\" is the revealed card, and the same two recipients take that much at once.",
+    "missing": [
+      "player",
+      "revealed"
+    ],
+    "extra": []
   }
 }

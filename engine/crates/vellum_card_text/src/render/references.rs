@@ -650,6 +650,10 @@ impl Ctx {
             Amount::NontokensExiledThisWay => {
                 "the number of nontoken permanents exiled this way".to_owned()
             }
+            Amount::DiscardedThisWayBy(players) => {
+                let who = self.player(players);
+                format!("the number of cards {who} discarded this way")
+            }
             Amount::ShuffledFor(players) => {
                 let who = self.player(players);
                 format!(

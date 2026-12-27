@@ -453,6 +453,7 @@ impl Scope<'_> {
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
             | Amount::ShuffledFor(players)
+            | Amount::DiscardedThisWayBy(players)
             | Amount::Speed(players)
             | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)

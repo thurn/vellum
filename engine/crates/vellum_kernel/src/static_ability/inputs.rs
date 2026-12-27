@@ -385,6 +385,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)
+            | Amount::DiscardedThisWayBy(_)
             | Amount::Count(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
@@ -500,6 +501,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::ShuffledFor(_)
+        | Amount::DiscardedThisWayBy(_)
         | Amount::Count(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
@@ -583,6 +585,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::ShuffledFor(_)
+        | Amount::DiscardedThisWayBy(_)
         | Amount::Count(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
@@ -674,6 +677,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::ShuffledFor(_)
+        | Amount::DiscardedThisWayBy(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
