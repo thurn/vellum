@@ -14,6 +14,11 @@ SLITH = (
     "Menace\nWhenever this creature deals combat damage to a player, put a +1/+1 counter on it. "
     "When you do, you may remove a counter from another target permanent or opponent."
 )
+CLAY = (
+    "As this creature enters, it becomes your choice of a 3/3 artifact creature, a 2/2 artifact "
+    "creature with flying, or a 1/6 Wall artifact creature with defender in addition to its "
+    "other types."
+)
 ORACLE: dict[str, str] = {
     "Shifter": SHIFTER,
     "Slith": SLITH,
@@ -94,3 +99,11 @@ def test_forge_is_given_the_name_of_the_kind() -> None:
     done: Json = {"purpose": "remove-one-counter", "pick": {"pick": "Done"}}
     oracle_choices.name_counter(done, position("Slith", [ENERGY]))
     assert done["pick"] == {"pick": "Done"}
+
+
+def test_xmage_is_told_a_form_without_the_subtype_it_adds() -> None:
+    assert oracle_choices.forms({"Clay": CLAY}) == [
+        "a 3/3 artifact creature",
+        "a 2/2 artifact creature with flying",
+        "a 1/6 artifact creature with defender",
+    ]

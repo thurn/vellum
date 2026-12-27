@@ -182,6 +182,18 @@ impl Ctx {
         terms: CastTerms,
         most: CastBudget,
     ) -> Vec<String> {
+        // "Copy those cards. Cast the copies if able without paying their mana costs."
+        if most.if_able && most.copy {
+            let copy = if cards == Objects::Those {
+                "copy those cards".to_owned()
+            } else {
+                format!("copy {}", self.objects(cards))
+            };
+            let cast = self.clause(player, ("cast", "casts"), |_| {
+                "the copies if able without paying their mana costs".to_owned()
+            });
+            return vec![copy, cast];
+        }
         if let Some(clauses) = self.cast_two_targets(player, cards, terms, most) {
             return clauses;
         }

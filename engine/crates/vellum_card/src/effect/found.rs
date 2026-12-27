@@ -96,6 +96,12 @@ pub enum Found {
     /// number of colorless nonland cards, exile them, then shuffle" and Surgical Extraction's
     /// search.
     Exile,
+    /// "Search [zones] for all cards [with a quality] and exile them", as Shimian Specter
+    /// does: [`Found::Exile`] with no choice about the cards in a public zone. Those in a
+    /// hidden zone need not be found
+    /// ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b)). For a search of
+    /// several zones only.
+    ExileAll,
     /// "Exile it", face up, and a later ability of the same object names "the exiled card", as
     /// Hoarding Dragon's "search your library for an artifact card, exile it, then shuffle".
     /// The card is linked to the ability's source ([CR 607.2a]): "The second ability refers

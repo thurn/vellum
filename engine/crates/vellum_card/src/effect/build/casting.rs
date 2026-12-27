@@ -346,6 +346,8 @@ pub const fn may_cast_up_to_free(player: Players, cards: Objects, max: u8) -> Ef
         max: CastBudget {
             spells: max,
             total_mana_value: None,
+            copy: false,
+            if_able: false,
         },
     }
 }
@@ -368,6 +370,8 @@ pub const fn may_cast_up_to_on(
         max: CastBudget {
             spells: max,
             total_mana_value: None,
+            copy: false,
+            if_able: false,
         },
     }
 }
@@ -389,6 +393,26 @@ pub const fn may_cast_up_to_total(
         max: CastBudget {
             spells: max,
             total_mana_value: Some(total),
+            copy: false,
+            if_able: false,
+        },
+    }
+}
+
+/// [`Effect::MayCastUpTo`] with [`CastBudget::if_able`]: "copy [cards]. [Player] casts the copies
+/// if able without paying their mana costs". Every copy that can be cast is, one after another
+/// in the order the player picks
+/// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)). Spelltwine.
+pub const fn cast_copies_free_if_able(player: Players, cards: Objects) -> Effect {
+    Effect::MayCastUpTo {
+        player,
+        cards,
+        terms: &CastTerms::FREE,
+        max: CastBudget {
+            spells: u8::MAX,
+            total_mana_value: None,
+            copy: true,
+            if_able: true,
         },
     }
 }

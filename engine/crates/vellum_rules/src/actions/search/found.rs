@@ -42,6 +42,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::OnTopAfterShuffle
         | Found::RevealOnTopAfterShuffle
         | Found::Exile
+        | Found::ExileAll
         | Found::ExileWithThis
         | Found::Split { .. }
         | Found::SplitMany { .. }

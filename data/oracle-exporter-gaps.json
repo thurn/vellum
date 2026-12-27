@@ -9902,5 +9902,23 @@
     "card": "Narset Transcendent",
     "scenario": "Narset puts a noncreature, nonland card from the top into her controller's hand",
     "gap": "XMage asks only whether to reveal the looked-at card, but the exporter also queues that card as a choice, which XMage never asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shimian Specter",
+    "scenario": "Shimian Specter must take the graveyard card only",
+    "gap": "XMage asks for the cards of each zone separately and requires the graveyard card. The script declines the whole search with one skip, which XMage refuses there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shimian Specter",
+    "scenario": "Shimian Specter takes the cards in all three zones",
+    "gap": "XMage asks the card's controller to choose the named card even where only one is nonland. The script queues no answer, since Vellum asks nothing."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spelltwine",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The script cannot answer Forge's choice of which copy to cast next."
   }
 ]

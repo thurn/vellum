@@ -6,6 +6,7 @@ use super::filters::Kind;
 use super::words::with_article;
 use super::zone_moves::put_there;
 use crate::Rewrite;
+use crate::characteristics::Types;
 use crate::continuous::Duration;
 use crate::cost::CastingOption;
 use crate::effect::{Amount, Arrival, CopyChange, CopyException, Objects, Players};
@@ -19,19 +20,35 @@ use conditional::given_supertypes;
 pub(in crate::render) use conditional::with_type_counters;
 
 /// What one of the forms a permanent may become as it enters is called where its controller
-/// chooses one ([`crate::Rewrite::EntersAsForm`]): "3/3 with flying".
+/// chooses one ([`crate::Rewrite::EntersAsForm`]): "3/3 with flying", "1/6 Wall with defender".
 pub fn render_form(form: &CopyException) -> Option<String> {
-    let (pt, with) = form_parts(form)?;
-    Some(match with {
-        Some(keywords) => format!("{pt} with {keywords}"),
-        None => pt,
+    let Form {
+        pt,
+        subtype,
+        keywords,
+    } = form_parts(form)?;
+    let what = subtype.map_or(pt.clone(), |subtype| format!("{pt} {subtype}"));
+    Some(match keywords {
+        Some(keywords) => format!("{what} with {keywords}"),
+        None => what,
     })
 }
 
-/// The power and toughness of a form and the keywords it has, if any: "3/3" and "flying".
-fn form_parts(form: &CopyException) -> Option<(String, Option<String>)> {
+/// What one form says of the permanent: "1/6", "Wall" and "defender".
+struct Form {
+    pt: String,
+    subtype: Option<&'static str>,
+    keywords: Option<String>,
+}
+
+/// The power and toughness of a form, and the subtype and keywords it adds, if any.
+fn form_parts(form: &CopyException) -> Option<Form> {
     let [CopyChange::PowerToughness(power, toughness), rest @ ..] = form.0 else {
         return None;
+    };
+    let (subtype, rest) = match rest {
+        [CopyChange::AddSubtype(subtype), rest @ ..] => (Some(subtype.name()), rest),
+        _ => (None, rest),
     };
     let keywords = match rest {
         [] => None,
@@ -41,7 +58,11 @@ fn form_parts(form: &CopyException) -> Option<(String, Option<String>)> {
         )),
         _ => return None,
     };
-    Some((format!("{power}/{toughness}"), keywords))
+    Some(Form {
+        pt: format!("{power}/{toughness}"),
+        subtype,
+        keywords,
+    })
 }
 
 impl Ctx {
@@ -626,16 +647,34 @@ impl Ctx {
     /// "As this creature enters, it becomes your choice of a 3/3 creature with flying, a 2/5
     /// creature with vigilance, or a 0/12 creature with defender" (see CR 707.2).
     pub(super) fn enters_as_form(&mut self, forms: &[ExceptIx]) -> String {
+        // "A 3/3 artifact creature", of an artifact creature.
+        let artifact = (self.face).is_some_and(|face| face.types.intersects(Types::ARTIFACT));
+        let kind = if artifact {
+            "artifact creature"
+        } else {
+            "creature"
+        };
+        let mut adds_types = false;
         let forms: Vec<String> = forms
             .iter()
             .filter_map(|&ix| {
-                let (pt, with) = form_parts(self.face?.excepts.get(ix.index())?)?;
-                let with = with.map_or_else(String::new, |keywords| format!(" with {keywords}"));
-                Some(with_article(&format!("{pt} creature{with}")))
+                let form = form_parts(self.face?.excepts.get(ix.index())?)?;
+                adds_types |= form.subtype.is_some();
+                let subtype = (form.subtype).map_or_else(String::new, |name| format!(" {name}"));
+                let with = (form.keywords)
+                    .map_or_else(String::new, |keywords| format!(" with {keywords}"));
+                let pt = form.pt;
+                Some(with_article(&format!("{pt}{subtype} {kind}{with}")))
             })
             .collect();
+        // "Or a 1/6 Wall artifact creature with defender in addition to its other types".
+        let others = if adds_types {
+            " in addition to its other types"
+        } else {
+            ""
+        };
         format!(
-            "as {} enters, it becomes your choice of {}",
+            "as {} enters, it becomes your choice of {}{others}",
             self.this,
             super::words::list(&forms, "or")
         )

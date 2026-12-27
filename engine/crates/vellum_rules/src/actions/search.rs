@@ -533,7 +533,9 @@ pub(crate) fn instruction<L: Layout>(
                 let may = eligible.then_some(Filter::Any);
                 library::battlefield_or_hand(game, resolution, player, cards, true, may)?;
             }
-            Found::ExileCounting { .. } => unreachable!("a search of several zones only"),
+            Found::ExileCounting { .. } | Found::ExileAll => {
+                unreachable!("a search of several zones only")
+            }
             Found::IntoGraveyard => {
                 zones::move_all_by(game, player, cards, Zone::Graveyard, Reason::Effect)?;
             }

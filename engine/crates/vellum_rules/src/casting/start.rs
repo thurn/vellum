@@ -753,7 +753,7 @@ pub(crate) fn may_cast_up_to<L: Layout>(
         player,
         *terms,
         None,
-        false,
+        max.copy,
         CastFace::Up,
         0,
         Some(max),

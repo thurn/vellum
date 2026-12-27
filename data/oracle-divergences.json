@@ -11838,5 +11838,34 @@
       "delayed triggered ability chooses which event causes the ability to ",
       "trigger.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Primal Clay",
+    "scenario": "Primal Clay enters as a 1/6 Wall",
+    "reason": [
+      "XMage's replacement effect sets the 1/6 and grants defender but never ",
+      "adds the Wall subtype."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PrimalClay.java",
+      "#PrimalPlasmaReplacementEffect.replaceEvent"
+    ],
+    "cr": [
+      "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When ",
+      "copying an object, the copy acquires the copiable values of the ",
+      "original object's characteristics and, when copying a spell, choices ",
+      "made when casting or activating it (modes, targets, the value of X, ",
+      "whether it was kicked, how it will affect multiple targets, and so ",
+      "on). The copiable values are the values derived from the text printed ",
+      "on the object (that text being name, mana cost, color indicator, card ",
+      "type, subtype, supertype, rules text, power, toughness, loyalty, ",
+      "and/or defense), as modified by other copy effects, by its face-down ",
+      "status, and by 'as . . . enters' and 'as . . . is turned face up' ",
+      "abilities that set power and toughness (and may also set additional ",
+      "characteristics). Other effects (including type-changing and ",
+      "text-changing effects), status, counters, and stickers are not ",
+      "copied.\""
+    ]
   }
 ]

@@ -707,7 +707,7 @@ impl Ctx {
                 Found::Split { .. } | Found::SplitMany { .. } => {
                     c.found_split(player, found, put, count)
                 }
-                Found::Exile | Found::ExileWithThis => {
+                Found::Exile | Found::ExileAll | Found::ExileWithThis => {
                     format!("{} {it}", verb("exile", "exiles"))
                 }
                 Found::ExileFaceDown => format!("{} {it} face down", verb("exile", "exiles")),
@@ -829,6 +829,7 @@ const fn exiles(found: Found) -> bool {
     matches!(
         found,
         Found::Exile
+            | Found::ExileAll
             | Found::ExileWithThis
             | Found::DifferentNamesExileWithThis
             | Found::ExileFaceDown

@@ -540,6 +540,12 @@ pub(super) fn may_cast_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, 
         terms,
         max,
     };
+    let omitted = "omit the casts".to_owned();
+    // "Cast the copies if able" states no number of spells.
+    if max.if_able {
+        add(Kind::SequenceStep, omitted, Effect::NOTHING);
+        return;
+    }
     for spells in [max.spells.saturating_add(1), max.spells.saturating_sub(1)] {
         let effect = with(CastBudget { spells, ..max });
         add(Kind::Amount, format!("up to {spells}"), effect);
@@ -553,6 +559,5 @@ pub(super) fn may_cast_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, 
             add(Kind::Amount, format!("total mana value {total}"), effect);
         }
     }
-    let omitted = "omit the casts".to_owned();
     add(Kind::SequenceStep, omitted, Effect::NOTHING);
 }
