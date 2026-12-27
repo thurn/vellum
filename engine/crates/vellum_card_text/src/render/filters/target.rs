@@ -351,6 +351,9 @@ impl Ctx {
         {
             return Some(format!("{}targets", how_many(spec)));
         }
+        if let Some(said) = self.player_or_permanents(spec) {
+            return Some(said);
+        }
         if let Some(said) = super::adventure::target_in_exile(spec) {
             return Some(said);
         }
@@ -358,6 +361,33 @@ impl Ctx {
             return Some(format!("target {listed}"));
         }
         self.abilities_or_spell(spec)
+    }
+
+    /// "Target player, planeswalker, or Sliver creature": a player, a planeswalker or a
+    /// permanent of another kind, the player first. A subtype stands before its card type.
+    fn player_or_permanents(&mut self, spec: TargetSpec) -> Option<String> {
+        let Filter::AnyOf(branches) = spec.filter else {
+            return None;
+        };
+        if spec != TargetSpec::one(TargetKind::PermanentOrPlayer, spec.filter)
+            || !branches.contains(&Filter::Types(Types::PLANESWALKER))
+        {
+            return None;
+        }
+        let kind = Kind::Permanent;
+        let mut named = vec!["player".to_owned()];
+        for &branch in branches {
+            let noun = match branch {
+                Filter::All(&[subtype @ Filter::SubtypeWord(_), types @ Filter::Types(_)]) => {
+                    let mut noun = self.noun(types, kind);
+                    self.add(&mut noun, subtype, kind);
+                    noun
+                }
+                other => self.noun(other, kind),
+            };
+            named.push(noun.singular(kind));
+        }
+        Some(format!("target {}", list(&named, "or")))
     }
 
     /// "Target activated ability, triggered ability, or noncreature spell": a filter that

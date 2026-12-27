@@ -24,6 +24,19 @@ impl Ctx {
             Stat::Toughness => "toughness",
             Stat::PowerPlusToughness => "total power and toughness",
         };
+        // "A creature card with the same total power and toughness", as the creature that the
+        // ability triggered on.
+        if stat == Stat::PowerPlusToughness
+            && cmp == Comparison::Equal
+            && value
+                == StatValue::Amount(&Amount::Sum(
+                    &Amount::Power(Objects::TriggeredOn),
+                    &Amount::Toughness(Objects::TriggeredOn),
+                ))
+        {
+            noun.suffix(format!("with the same {name}"));
+            return;
+        }
         let phrase = match value {
             // "With an odd mana value".
             StatValue::Odd => {

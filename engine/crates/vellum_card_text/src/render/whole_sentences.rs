@@ -4,12 +4,33 @@
 //! counters go on at once.
 
 use super::Ctx;
-use super::words::list;
+use super::filters::Kind;
+use super::words::{colors, keywords, list, number};
 use crate::characteristics::Keywords;
 use crate::cost::CostPart;
-use crate::effect::{Amount, CastFace, ChoiceEffect, Condition, Effect, Objects, Players};
-use crate::filter::Filter;
-use crate::trigger::TriggerEvent;
+use crate::effect::build::onto_battlefield_under;
+use crate::effect::{
+    Amount, CastFace, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, PickLimit,
+    Players, Regeneration,
+};
+use crate::filter::{Filter, StatValue};
+use crate::trigger::{Trigger, TriggerEvent};
+use crate::{Behavior, Duration, Modification, Subtype, TurnStep, Types, Zone};
+
+/// "You cast it from your hand" asked of a permanent: it was cast from its owner's hand by its
+/// owner, and you own it. The other condition says which player "you" is, so only the first is
+/// said.
+pub(super) fn as_you_cast_it(condition: Condition) -> Condition {
+    match condition {
+        Condition::All(
+            &[
+                cast @ Condition::CastFrom(Objects::TriggeredOn, Zone::Hand),
+                Condition::Is(Objects::TriggeredOn, Filter::Owned(&Players::You)),
+            ],
+        ) => cast,
+        other => other,
+    }
+}
 
 impl Ctx {
     /// The clauses of `effects` when they are one of the passages of this module.
@@ -19,6 +40,240 @@ impl Ctx {
             .or_else(|| self.pays_mana_value_of_target(effects))
             .or_else(|| self.tails_destroyed(effects))
             .or_else(|| Self::aimed_one_destroyed(effects))
+            .or_else(|| self.kicked_lands_become_creatures(effects))
+            .or_else(|| self.least_one_destroyed(effects))
+            .or_else(|| self.chosen_returned_to_hand(effects))
+            .or_else(|| self.put_from_revealed_hand(effects))
+    }
+
+    /// "Enchanted permanent's controller sacrifices it": the permanent may be another
+    /// player's, and only its controller can sacrifice it (see CR 701.21a).
+    pub(super) fn host_controller_sacrifices(&mut self) -> String {
+        format!("{}'s controller sacrifices it", self.attached_to())
+    }
+
+    /// "Search your library for ... Forest cards, put them onto the battlefield tapped, then
+    /// shuffle. If this spell was kicked, untap all Forests put onto the battlefield this way.
+    /// They become 3/3 green creatures with haste that are still lands."
+    fn kicked_lands_become_creatures(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            search @ Effect::Search {
+                filter: filter @ Filter::SubtypeWord(word),
+                found: Found::OntoBattlefieldTapped,
+                ..
+            },
+            Effect::If {
+                condition,
+                then:
+                    Effect::Sequence(
+                        [
+                            Effect::Untap(Objects::Those),
+                            Effect::Modify {
+                                objects: Objects::Those,
+                                modifications:
+                                    [
+                                        Modification::SetBasePt(
+                                            Amount::Fixed(power),
+                                            Amount::Fixed(toughness),
+                                        ),
+                                        Modification::AddTypes(Types::CREATURE),
+                                        Modification::SetColorWords(color),
+                                        Modification::AddKeywords(gained),
+                                    ],
+                                duration: Duration::Indefinite,
+                            },
+                        ],
+                    ),
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if !matches!(
+            word.read(&self.words),
+            Subtype::Plains
+                | Subtype::Island
+                | Subtype::Swamp
+                | Subtype::Mountain
+                | Subtype::Forest
+        ) {
+            return None;
+        }
+        let mut clauses = self.effect(search);
+        let condition = self.condition(*condition);
+        let kind = Kind::Permanent;
+        let lands = self.noun(*filter, kind).plural(kind);
+        clauses.push(format!(
+            "if {condition}, untap all {lands} put onto the battlefield this way"
+        ));
+        clauses.push(format!(
+            "they become {power}/{toughness} {} creatures with {} that are still lands",
+            list(&colors(color.read(&self.words)), "and"),
+            list(&keywords(*gained), "and")
+        ));
+        Some(clauses)
+    }
+
+    /// "Destroy the creature with the least power. It can't be regenerated. If two or more
+    /// creatures are tied for least power, you choose one of them": a choice of one among
+    /// those with the least, which asks nothing where there is only one.
+    fn least_one_destroyed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter:
+                            Filter::All(
+                                [
+                                    kind_of,
+                                    Filter::Stat {
+                                        stat,
+                                        cmp: Comparison::AtMost,
+                                        value:
+                                            StatValue::Amount(Amount::Least(
+                                                least,
+                                                Objects::All {
+                                                    zone: Zone::Battlefield,
+                                                    filter: among,
+                                                },
+                                            )),
+                                    },
+                                ],
+                            ),
+                    },
+                prompt,
+                optional: false,
+                hidden: false,
+            },
+            Effect::Destroy {
+                objects: Objects::Those,
+                regeneration: Regeneration::Forbidden,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if *stat != *least || *kind_of != *among || prompt.most != 1 {
+            return None;
+        }
+        let kind = Kind::Permanent;
+        let noun = self.noun(*kind_of, kind);
+        let (one, many, stat) = (noun.singular(kind), noun.plural(kind), stat.name());
+        Some(vec![
+            format!("destroy the {one} with the least {stat}"),
+            "it can't be regenerated".to_owned(),
+            format!("if two or more {many} are tied for least {stat}, you choose one of them"),
+        ])
+    }
+
+    /// "Return two creatures you control to their owner's hand": chosen as the instruction is
+    /// carried out, and said in one sentence.
+    fn chosen_returned_to_hand(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::ChooseCards {
+                player: Players::You,
+                among:
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter,
+                    },
+                count: Amount::Fixed(count @ 2..),
+                limit: PickLimit::Exactly,
+                ..
+            },
+            Effect::ReturnToHand(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        // Creatures anyone controls are returned to "their owners' hands".
+        if !matches!(filter, Filter::All(parts) if parts.contains(&Filter::Whose(&Players::You))) {
+            return None;
+        }
+        let kind = Kind::Permanent;
+        let chosen = self.noun(filter, kind).plural(kind);
+        Some(vec![format!(
+            "return {} {chosen} to their owner's hand",
+            number(count)
+        )])
+    }
+
+    /// "Target opponent reveals their hand. You may put a creature card from it onto the
+    /// battlefield under your control. That creature gains haste. Sacrifice it at the
+    /// beginning of the next end step."
+    fn put_from_revealed_hand(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            reveal @ Effect::Reveal(Objects::InZoneOf {
+                zone: Zone::Hand,
+                players: shown,
+                filter: Filter::Any,
+            }),
+            Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::InZoneOf {
+                        zone: Zone::Hand,
+                        players: from,
+                        filter,
+                    },
+                prompt,
+                optional: true,
+                hidden: false,
+            },
+            Effect::PutOntoBattlefield(put),
+            Effect::Modify {
+                objects: Objects::Those,
+                modifications: [Modification::AddKeywords(gained)],
+                duration: Duration::Indefinite,
+            },
+            Effect::Delay {
+                ability,
+                carrying: None,
+                object: Some(Objects::Those),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let delayed = self.face?.abilities.get(ability.index())?;
+        if shown != from
+            || prompt.most != 1
+            || delayed.condition().is_some()
+            || **put != onto_battlefield_under(Objects::Those, Players::You)
+            || !matches!(
+                delayed.trigger(),
+                Some(Trigger {
+                    event: TriggerEvent::Step(TurnStep::End),
+                    whose: Players::EachPlayer,
+                    delayed: true,
+                    next_turn: false,
+                    ..
+                })
+            )
+            || !matches!(
+                delayed.body(),
+                Behavior::Data(Effect::Sacrifice(Objects::CarriedYouControl))
+            )
+        {
+            return None;
+        }
+        let mut clauses = self.effect(reveal);
+        let card = Kind::Card(None);
+        let chosen = self.noun(*filter, card).indefinite(card);
+        let kind = Kind::Permanent;
+        let that = self.noun(*filter, kind).singular(kind);
+        clauses.push(format!(
+            "you may put {chosen} from it onto the battlefield under your control"
+        ));
+        clauses.push(format!(
+            "that {that} gains {}",
+            list(&keywords(*gained), "and")
+        ));
+        clauses.push("sacrifice it at the beginning of the next end step".to_owned());
+        Some(clauses)
     }
 
     /// "You may pay {X}. If you do, return another target Zombie creature card with mana value X from

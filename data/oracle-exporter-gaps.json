@@ -1,6 +1,12 @@
 [
   {
     "oracle": "xmage",
+    "card": "Cautery Sliver",
+    "scenario": "generated 66: activate granted ability 1 on the battlefield with exclusive partners",
+    "gap": "Both granted abilities begin \"{1}, Sacrifice\", and the script's activation picks XMage's damage ability instead of the prevention ability, so XMage damages Jace."
+  },
+  {
+    "oracle": "xmage",
     "card": "Chaos Orb",
     "scenario": "The source can regenerate after a complete flip",
     "gap": "XMage chooses one permanent and rolls a die. It cannot replay a release onto the arranged battlefield."
@@ -349,6 +355,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Stormfront Riders",
+    "scenario": "Stormfront Riders returning itself makes two Soldiers",
+    "gap": "XMage asks for the two creatures to return although only two can be chosen. Vellum asks nothing, so the script has no answer to give it."
+  },
+  {
+    "oracle": "xmage",
     "card": "Sultai Emissary",
     "scenario": "generated 7: target the source with removal on the battlefield",
     "gap": "The scenario casts Sink into Stupor at the face-down manifested Island by the card's name. XMage gives a face-down creature no name, so the exporter's target finds nothing."
@@ -430,6 +442,12 @@
     "card": "Time Vault",
     "scenario": "Two Vault activations grant turns without requiring skips",
     "gap": "the two activations must use distinct permanents with the same name. The harness looks up the first by name again once that copy is tapped"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Treacherous Urge",
+    "scenario": "generated 5: choose among two matching cards in opponent's hand from hand",
+    "gap": "XMage asks no yes-or-no question before the card choice, so the script's answer to Vellum's optional choice is a wrong command there."
   },
   {
     "oracle": "xmage",

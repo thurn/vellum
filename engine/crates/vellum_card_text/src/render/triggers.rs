@@ -24,6 +24,7 @@ use super::words::step_name;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::ids::TurnStep;
+use crate::render::whole_sentences::as_you_cast_it;
 use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
@@ -67,7 +68,7 @@ impl Ctx {
                 return said;
             }
             self.this_is_it = matches!(trigger.subject, Subject::This);
-            let condition = self.intervening_condition(trigger, condition);
+            let condition = self.intervening_condition(trigger, as_you_cast_it(condition));
             self.this_is_it = false;
             // A fact of the event that cannot change is said as an "if" all the same.
             let first_cast = matches!(
@@ -95,6 +96,11 @@ impl Ctx {
             }
         };
         match trigger.event {
+            TriggerEvent::ReturnedToHand
+                if let Some(text) = self.returned_to_your_hand(trigger) =>
+            {
+                text
+            }
             // Who turned it, rather than whose it is: "whenever you turn a permanent face up".
             TriggerEvent::TurnedFaceUp if trigger.whose != Players::EachPlayer => {
                 let Subject::A(filter) = trigger.subject else {

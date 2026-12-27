@@ -105,6 +105,8 @@ impl Ctx {
 
     /// "Reveal cards from the top of your library until you reveal a creature card. [Something about
     /// that card]. Put the revealed cards on the bottom of your library in a random order."
+    /// Where the player orders them and the clause between changes the first target, the
+    /// passage starts "Choose target creature" and calls it "that creature".
     pub(super) fn revealed_until_then_bottomed(
         &mut self,
         effects: &[Effect],
@@ -118,17 +120,37 @@ impl Ctx {
             about,
             Effect::PutIntoLibrary {
                 objects: Objects::RevealedBy(Players::You),
-                position: LibraryPosition::BottomRandom,
+                position:
+                    position @ (LibraryPosition::BottomRandom | LibraryPosition::BottomAnyOrder),
             },
         ] = effects
         else {
             return None;
         };
-        let mut clauses = self.effect(reveal);
+        let ordered = *position == LibraryPosition::BottomAnyOrder;
+        let mut clauses = Vec::new();
+        if ordered
+            && let &Effect::Modify {
+                objects: Objects::Target(n),
+                ..
+            } = about
+            && let Some(target) = self.target(n)
+        {
+            clauses.push(format!("choose {target}"));
+            let mut said = vec![false; self.targets.len()];
+            if let Some(it) = said.get_mut(n.index()) {
+                *it = true;
+            }
+            self.that_creature.set(said);
+        }
+        clauses.extend(self.effect(reveal));
         clauses.extend(self.effect(about));
-        clauses.push(
-            "put the revealed cards on the bottom of your library in a random order".to_owned(),
-        );
+        let put = if ordered {
+            "put all cards revealed this way on the bottom of your library in any order"
+        } else {
+            "put the revealed cards on the bottom of your library in a random order"
+        };
+        clauses.push(put.to_owned());
         Some(clauses)
     }
 

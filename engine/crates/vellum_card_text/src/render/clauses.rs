@@ -652,7 +652,7 @@ impl Ctx {
             (
                 Some(Effect::Keyword(crate::KeywordEffect::ExileFaceDownSeenBy {
                     viewer,
-                    cards: Objects::LibraryTop { .. },
+                    cards: Objects::LibraryTop { count, .. },
                 })),
                 &Effect::PermitCast {
                     player,
@@ -660,7 +660,7 @@ impl Ctx {
                     duration,
                     terms,
                 },
-            ) if *viewer == player => self.look_at_and_play(player, duration, terms),
+            ) if *viewer == player => self.look_at_and_play(player, **count, duration, terms),
             // "When you put one or more Equipment onto the battlefield this way, ..."
             (
                 Some(Effect::Dig {
