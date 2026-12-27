@@ -69,6 +69,13 @@ was not found and fixed in the same session. Newest first.
   defending player". Guard: the card's scenario with a protected Siege, and the
   text renderer, which says "you're the defending player" only for that
   condition. The card's old wording exception is gone.
+- A creature that says "If X is 5 or more, it enters with an additional X +1/+1
+  counters on it" never got the additional counters, whatever X was. The
+  condition of an entering replacement was read as if X were 0. It now reads the
+  X chosen for the spell that becomes the permanent. No implemented card had
+  such a condition. Guard:
+  `a_condition_on_x_reads_the_x_of_the_spell_that_enters` in
+  `engine/crates/vellum_rules_tests/tests/all/entry_conditions.rs`.
 
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The

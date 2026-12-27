@@ -12,6 +12,7 @@ pub(crate) mod catalog;
 pub mod choices;
 mod choose;
 mod each_color;
+pub(crate) mod entering;
 mod fight;
 mod instead;
 mod keyword;

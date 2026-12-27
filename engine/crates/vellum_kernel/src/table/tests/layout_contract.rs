@@ -141,6 +141,7 @@ fn numbers() {
         (CastingKind::Additional, 24),
         (CastingKind::Freerunning, 26),
         (CastingKind::Awaken, 27),
+        (CastingKind::FromGraveyard, 28),
     ];
     for (kind, index) in casting {
         assert_eq!(kind.index(), index, "{kind:?}");

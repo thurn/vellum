@@ -1,6 +1,6 @@
 //! "If it was foretold", "if the gift was promised": whether a spell's madness, blitz,
 //! foretell, bargain, gift, spectacle, surge, web-slinging, sneak, evidence, mayhem,
-//! freerunning or unnamed additional cost was paid, as the cards with those keywords ask it.
+//! freerunning, unnamed additional cost or unnamed cost from a graveyard was paid, as the cards with those keywords ask it.
 //!
 //! No casting option has these kinds yet, so a card that asks would not pass the checks of
 //! its definition. The abilities are rendered alone.
@@ -15,7 +15,7 @@ static DRAW: Effect = draw(you(), 1);
 
 /// For each kind, a cast trigger that draws a card if its cost was paid, and one that draws if
 /// it wasn't.
-static ASKS: [(CastingKind, Ability, Ability, &str, &str); 13] = {
+static ASKS: [(CastingKind, Ability, Ability, &str, &str); 14] = {
     const fn paid(condition: &'static Condition) -> Ability {
         Ability::triggered(&Trigger::CAST)
             .on_the_stack()
@@ -113,6 +113,15 @@ static ASKS: [(CastingKind, Ability, Ability, &str, &str); 13] = {
             paid(&Condition::Not(&Condition::Paid(CastingKind::Freerunning))),
             "its freerunning cost was paid",
             "its freerunning cost wasn't paid",
+        ),
+        (
+            CastingKind::FromGraveyard,
+            paid(&Condition::Paid(CastingKind::FromGraveyard)),
+            paid(&Condition::Not(&Condition::Paid(
+                CastingKind::FromGraveyard,
+            ))),
+            "you do",
+            "you don't",
         ),
     ]
 };

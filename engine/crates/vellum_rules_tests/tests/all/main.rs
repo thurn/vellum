@@ -203,6 +203,7 @@ mod enters_counters;
 mod entry_choices;
 mod entry_choices_amplify_tribute;
 mod entry_choices_counters;
+mod entry_conditions;
 mod escalate;
 mod escape;
 mod evasion;

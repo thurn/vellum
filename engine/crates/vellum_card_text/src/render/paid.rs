@@ -154,12 +154,8 @@ impl Ctx {
                 };
                 return format!("{it} {verb} {participle}");
             }
-            CastingKind::Gift => {
-                return if paid {
-                    "the gift was promised".to_owned()
-                } else {
-                    "the gift wasn't promised".to_owned()
-                };
+            CastingKind::Gift | CastingKind::FromGraveyard => {
+                return choice_made(kind, paid).to_owned();
             }
             CastingKind::Escape => {
                 return if paid {
@@ -200,6 +196,18 @@ impl Ctx {
     }
 }
 
+/// What is said of a choice made as the spell was cast rather than of the spell: "the gift was
+/// promised", or the "if you do" that follows "You may cast this card from your graveyard by paying
+/// [cost] rather than paying its mana cost."
+const fn choice_made(kind: CastingKind, made: bool) -> &'static str {
+    match (kind, made) {
+        (CastingKind::FromGraveyard, true) => "you do",
+        (CastingKind::FromGraveyard, false) => "you don't",
+        (_, true) => "the gift was promised",
+        (_, false) => "the gift wasn't promised",
+    }
+}
+
 /// The name of the cost of `kind`: "its [name] cost".
 pub(super) const fn cost_name(kind: CastingKind) -> &'static str {
     match kind {
@@ -226,6 +234,7 @@ pub(super) const fn cost_name(kind: CastingKind) -> &'static str {
         CastingKind::WebSlinging => "web-slinging",
         CastingKind::Foretell => "foretell",
         CastingKind::Escape => "escape",
+        CastingKind::FromGraveyard => "graveyard",
         CastingKind::Bargain => "bargain",
         CastingKind::Gift => "gift",
         CastingKind::Evidence | CastingKind::Additional => "additional",

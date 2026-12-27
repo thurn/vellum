@@ -792,6 +792,10 @@ impl Ctx {
             {
                 Some(format!("if {}, {first}", self.condition(condition)))
             }
+            (
+                Rewrite::EntersWithCounters(kind, _),
+                crate::Condition::Compare(crate::Amount::X, ..),
+            ) => Some(self.counters_by_x(kind, condition, first)),
             (Rewrite::EntersWithCounters(..), _) => {
                 Some(format!("{first} if {}", self.condition(condition)))
             }

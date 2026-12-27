@@ -33,7 +33,7 @@ pub(super) fn holds<L: Layout>(
 }
 
 /// Evaluates `condition` for an entering replacement of `slot` under `controller`, reading
-/// paid casting options from `entry.paid` and cast-time snapshots only from a spell still on
+/// paid casting options from `entry.paid`, X from `entry.x` (see CR 107.3m) and cast-time snapshots only from a spell still on
 /// the stack that its controller cast (see CR 614.1c, see CR 707.10).
 fn entry_condition_holds<L: Layout>(
     s: &State<L>,
@@ -64,5 +64,5 @@ fn entry_condition_holds<L: Layout>(
             && s.spell_taken_from(slot).is_none()
             && crate::interpret::holds_for(s, t, slot, controller, condition);
     }
-    crate::interpret::holds_for(s, t, slot, controller, condition)
+    crate::interpret::entering::holds(s, t, slot, controller, condition, entry.x)
 }

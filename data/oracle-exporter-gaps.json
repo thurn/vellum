@@ -11387,5 +11387,11 @@
     "scenario": "generated 10: cast from hand with filter partners",
     "failure": "loyalty counters on Jace, the Mind Sculptor expected:<3> but was:<1>",
     "gap": "Cragganwick Cremator discards a card at random. Vellum and XMage use independent random number generators, so XMage can discard a creature card where Vellum discards another card, and then only XMage damages Jace."
+  },
+  {
+    "oracle": "forge",
+    "card": "Worldheart Phoenix",
+    "scenario": "generated 2: cast with options 1 from the graveyard",
+    "gap": "Forge gives this alternative cost no name, and the harness picks an unnamed one only for a cast it knows as Alternative or Cleave, while Vellum calls this one FromGraveyard. XMage plays the scenario."
   }
 ]

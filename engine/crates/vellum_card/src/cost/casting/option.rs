@@ -377,8 +377,8 @@ pub enum CastingOption {
     /// "You may cast this card from your graveyard by paying [cost] and [parts] rather than paying
     /// its mana cost.": an alternative cost ([CR 118.9]) that no keyword names, paid only to cast
     /// the card from its caster's graveyard. The card is cast at its normal timing, and nothing
-    /// exiles it afterwards. Unlike escape ([`CastingOption::Escape`]), nothing can ask whether
-    /// the spell was cast this way. Squee, Dubious Monarch.
+    /// exiles it afterwards. "If you do" asks whether it was paid
+    /// ([`CastingKind::FromGraveyard`]). Squee, Dubious Monarch and Worldheart Phoenix.
     ///
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     FromGraveyardAlt {
@@ -685,6 +685,8 @@ impl CastingOption {
             CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
                 return keyword.kind();
             }
+            CastingOption::FromGraveyardAlt { .. }
+            | CastingOption::FromGraveyardAltExiled { .. } => CastingKind::FromGraveyard,
             CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
             | CastingOption::Disguise(_)
@@ -697,8 +699,6 @@ impl CastingOption {
             | CastingOption::FromExile
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
-            | CastingOption::FromGraveyardAlt { .. }
-            | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::Casualty(_)
             | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire

@@ -6,6 +6,7 @@ use super::filters::{Kind, zone_name};
 use super::replacements::replacement_destination;
 use super::words::with_article;
 use crate::Types;
+use crate::continuous::Rewrite;
 use crate::counter::CounterKind;
 use crate::effect::{Condition, Players};
 use crate::filter::Filter;
@@ -57,5 +58,31 @@ impl Ctx {
         let name = kind.name();
         let (one, _) = self.players_who(players, condition);
         format!("each other {what} enters with an additional {name} counter on it for each {one}")
+    }
+
+    /// "If X is 5 or more, it enters with an additional X +1/+1 counters on it": `first`, "[this]
+    /// enters with X +1/+1 counters on it", under a condition on the X of its spell. It is
+    /// "additional" only where another ability of the face gives counters of this kind whatever
+    /// X is.
+    pub(super) fn counters_by_x(
+        &mut self,
+        kind: CounterKind,
+        condition: Condition,
+        first: &str,
+    ) -> String {
+        let always = self.face.is_some_and(|face| {
+            face.abilities.iter().any(|ability| {
+                ability.condition().is_none()
+                    && ability.replacement().is_some_and(
+                        |r| matches!(r.rewrite, Rewrite::EntersWithCounters(k, _) if k == kind),
+                    )
+            })
+        });
+        let condition = self.condition(condition);
+        let mut first = first.replacen(&self.this, "it", 1);
+        if always {
+            first = first.replacen(" enters with ", " enters with an additional ", 1);
+        }
+        format!("if {condition}, {first}")
     }
 }

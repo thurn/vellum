@@ -491,7 +491,12 @@ fn append_closing_paragraphs(
         if both && matches!(option, CastingOption::FromExile) {
             continue;
         }
-        if let Some(line) = casting_line(ctx, face.types, option, false) {
+        if let Some(mut line) = casting_line(ctx, face.types, option, false) {
+            if option.kind() == Some(CastingKind::FromGraveyard) {
+                for ability in face.abilities.iter().filter(|a| enters_if_you_do(a)) {
+                    line = format!("{line} {}", ctx.paragraph(ability));
+                }
+            }
             lines.push(line);
         }
         // The line of an option that opens the text, as bestow's, has its permission here too.
@@ -617,7 +622,18 @@ fn one_mana_line(run: ManaSet, before: &Ability, ability: &Ability) -> Option<Ma
 /// reads '[This permanent] escapes with [one or more of a kind of counter]' means 'If this
 /// permanent escaped, it enters with [those counters]'" It is printed after the escape line.
 fn escapes_with(ability: &Ability) -> bool {
-    ability.condition() == Some(&crate::Condition::Paid(CastingKind::Escape))
+    enters_with_counters_if_paid(ability, CastingKind::Escape)
+}
+
+/// "If you do, it enters with two +1/+1 counters on it", printed after the line that lets its
+/// owner cast the card from their graveyard for another cost.
+fn enters_if_you_do(ability: &Ability) -> bool {
+    enters_with_counters_if_paid(ability, CastingKind::FromGraveyard)
+}
+
+/// Whether `ability` has the permanent enter with counters only if the cost of `kind` was paid.
+fn enters_with_counters_if_paid(ability: &Ability, kind: CastingKind) -> bool {
+    ability.condition() == Some(&crate::Condition::Paid(kind))
         && matches!(
             ability.replacement(),
             Some(crate::Replacement {
@@ -646,6 +662,7 @@ pub(super) fn printed(ability: &Ability) -> bool {
     // A Siege's intrinsic ability prints only its reminder text (see CR 310.12b).
     !(ability.is_escape()
         || escapes_with(ability)
+        || enters_if_you_do(ability)
         || ability.is_siege()
         || ability.is_miracle()
         || ability.is_foretell()
