@@ -661,7 +661,8 @@ impl Scope<'_> {
             Condition::HasChosenName(o)
             | Condition::WasControlledBy(o, _)
             | Condition::AnyWasControlledBy(o, _)
-            | Condition::ShareCardType(o) => self.objects(o),
+            | Condition::ShareCardType(o)
+            | Condition::ShareColor(o) => self.objects(o),
             Condition::ShareNameAtLeast { among, .. } => self.objects(among),
             Condition::MeldPair(partner) => self.filter(partner),
             Condition::ExiledMatching(filter) => super::costs::paid_kind(filter),

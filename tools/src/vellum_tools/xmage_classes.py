@@ -55,6 +55,22 @@ def uses(card: str, name: str) -> bool:
     return path is not None and name in path.read_text(errors="replace")
 
 
+def reveal_pick_optional(card: str) -> bool:
+    """Whether XMage's class for `card` calls `RevealLibraryPickControllerEffect` with
+    `optional = true` (the 5-arg default, or an explicit `true` 6th argument), so XMage
+    asks `chooseUse` before `chooseTarget`."""
+    path = card_source(card, checkout())
+    if path is None:
+        return False
+    text = path.read_text(errors="replace")
+    return any(
+        not re.search(r",\s*false\s*$", call.group(1))
+        for call in re.finditer(
+            r"new\s+RevealLibraryPickControllerEffect\(([^;]*?)\)", text
+        )
+    )
+
+
 def yes_no_colors(card: str) -> tuple[str, str] | None:
     """The two colors that XMage's class for `card` offers as the yes and the no of one
     question (`chooseUse(..., "Red", "Green", source, game)`), as Domri, Anarch of Bolas

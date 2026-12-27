@@ -286,6 +286,18 @@ impl Ctx {
         }
     }
 
+    /// "Two cards that share a color were milled this way"
+    /// ([`crate::Condition::ShareColor`]).
+    pub(super) fn share_color(&mut self, objects: Objects, positive: bool) -> String {
+        let two = if positive { "two" } else { "no two" };
+        match self.done_this_way {
+            Some(done) if objects == Objects::Those => {
+                format!("{two} cards that share a color were {done} this way")
+            }
+            _ => format!("{two} of {} share a color", self.objects(objects)),
+        }
+    }
+
     /// "It's the first instant spell, the first sorcery spell, or the first Otter spell other
     /// than [this] you've cast this turn" ([`crate::Condition::FirstCastThisTurn`]).
     pub(super) fn first_cast(

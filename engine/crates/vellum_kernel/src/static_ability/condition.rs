@@ -121,6 +121,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
+        | Condition::ShareColor(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => false,
@@ -229,6 +230,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
+        | Condition::ShareColor(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => false,
@@ -327,6 +329,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
+        | Condition::ShareColor(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_) => false,
     }
@@ -561,6 +564,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
+        | Condition::ShareColor(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => false,
@@ -845,6 +849,7 @@ pub fn holds<L: Layout>(
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
+        | Condition::ShareColor(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => {

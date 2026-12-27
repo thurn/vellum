@@ -10193,5 +10193,29 @@
       "other"
     ],
     "order": "reveal, shuffle -> reveal, shuffle, reveal, shuffle"
+  },
+  "Sphinx's Tutelage": {
+    "reason": "wording",
+    "note": "The renderer expands the conjunction of two nonland cards milled and sharing a color instead of folding both into one phrase; both check the same two nonland cards from the mill.",
+    "missing": [
+      "milled",
+      "were"
+    ],
+    "extra": [
+      "2",
+      "among",
+      "exactly"
+    ]
+  },
+  "Talent of the Telepath": {
+    "reason": "wording",
+    "note": "The renderer uses \"reveal the top seven cards of target opponent's library\" and \"the rest\" for the revealed cards; both reveal the same seven cards to all players, offer one or two free casts, and put the remaining cards into that opponent's graveyard.",
+    "missing": [
+      "player",
+      "revealed"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }

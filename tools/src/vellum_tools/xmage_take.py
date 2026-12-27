@@ -251,6 +251,14 @@ def flush_look_take(exporter: Exporter, stopped: bool = False) -> None:
         return
     who, cards, command = exporter.look_take
     exporter.look_take = None
+    last_source = exporter.last_answer[0]
+    if command == "addTarget" and last_source is not None:
+        if xmage_classes.reveal_pick_optional(last_source):
+            if cards:
+                exporter.emit(f"setChoice({who}, true);")
+            else:
+                exporter.emit(f"setChoice({who}, false);")
+                return
     if cards:
         queue_take(exporter, who, cards, command)
     if not cards or (stopped and command == "setChoice"):
@@ -286,7 +294,12 @@ def look_take(
             isinstance(taken, dict)
             and bool(taken.get("revealed") or taken.get("looked"))
         )
-        chosen = shuffled or shown or exporter.cards.looks_twice(source or "")
+        picks_target = source is not None and xmage_classes.uses(
+            source, "RevealLibraryPickControllerEffect"
+        )
+        chosen = not picks_target and (
+            shuffled or shown or exporter.cards.looks_twice(source or "")
+        )
         exporter.look_take = (who, [], "setChoice" if chosen else "addTarget")
     if card is not None:
         exporter.look_take[1].append(p.object_name(card))

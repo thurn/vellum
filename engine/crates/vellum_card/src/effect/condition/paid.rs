@@ -79,6 +79,7 @@ impl Condition {
                 objects.names_paid() || filter_names_paid(Some(filter))
             }
             Condition::ShareCardType(objects)
+            | Condition::ShareColor(objects)
             | Condition::EnteredThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
             | Condition::FirstCountersOfKindThisTurn(objects, _)

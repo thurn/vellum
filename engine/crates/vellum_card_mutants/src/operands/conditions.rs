@@ -218,6 +218,9 @@ fn parts_with(
         Condition::ShareCardType(which) => {
             object_condition(which, Condition::ShareCardType, rebuild, valid)
         }
+        Condition::ShareColor(which) => {
+            object_condition(which, Condition::ShareColor, rebuild, valid)
+        }
         Condition::HasChosenName(which) => {
             object_condition(which, Condition::HasChosenName, rebuild, valid)
         }

@@ -93,6 +93,7 @@ impl Condition {
                 | Condition::CrewedThisTurnBy(_)
                 | Condition::ShareNameAtLeast { .. }
                 | Condition::ShareCardType(_)
+                | Condition::ShareColor(_)
                 | Condition::FirstCastThisTurn { .. }
                 | Condition::RolledAtLeast(_) => false,
             }

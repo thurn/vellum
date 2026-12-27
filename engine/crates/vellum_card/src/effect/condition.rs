@@ -623,6 +623,8 @@ pub enum Condition {
     ///
     /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
     ShareCardType(Objects),
+    /// These cards have a color in common.
+    ShareColor(Objects),
     /// At least `count` objects among these have one name in common. Each counts once
     /// per name, and an object without a name contributes nothing.
     ShareNameAtLeast {
@@ -759,6 +761,7 @@ impl Condition {
             | Condition::Paired(objects)
             | Condition::PairedWithSoulbond(objects)
             | Condition::ShareCardType(objects)
+            | Condition::ShareColor(objects)
             | Condition::WasControlledBy(objects, _)
             | Condition::AnyWasControlledBy(objects, _) => objects.needs_a_resolution(),
             Condition::Not(condition) => condition.needs_a_resolution(),

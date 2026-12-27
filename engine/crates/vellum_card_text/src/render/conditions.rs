@@ -325,6 +325,7 @@ impl Ctx {
                 format!("{group} with the same name as one another")
             }
             Condition::ShareCardType(objects) => self.share_card_type(objects, true),
+            Condition::ShareColor(objects) => self.share_color(objects, true),
             Condition::FirstCastThisTurn {
                 filters,
                 besides_this,
@@ -638,6 +639,7 @@ impl Ctx {
                 number(n)
             ),
             Condition::ShareCardType(objects) => self.share_card_type(objects, false),
+            Condition::ShareColor(objects) => self.share_color(objects, false),
             Condition::FirstCastThisTurn {
                 filters,
                 besides_this,

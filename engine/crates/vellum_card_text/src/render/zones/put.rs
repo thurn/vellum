@@ -148,18 +148,24 @@ impl Ctx {
         self.clause(player, verb, |c| {
             let cards = if choose.filter == Filter::Any {
                 match (choose.count, choose.up_to) {
-                    (u8::MAX, _) => "any number of them".to_owned(),
-                    (1, _) => "one of them".to_owned(),
-                    (n, true) => {
-                        let most = most.map_or_else(|| number(n), str::to_owned);
-                        format!("up to {most} of them")
+                    (u8::MAX, up) => if up {
+                        "any number of them"
+                    } else {
+                        "all of them"
                     }
+                    .to_owned(),
+                    (1, _) => "one of them".to_owned(),
+                    (n, true) => format!(
+                        "up to {} of them",
+                        most.map_or_else(|| number(n), str::to_owned)
+                    ),
                     (n, false) => format!("{} of them", number(n)),
                 }
             } else {
                 let noun = c.noun(choose.filter, kind);
                 let cards = match (choose.count, choose.up_to) {
-                    (u8::MAX, _) => format!("any number of {}", noun.any_of_them(kind)),
+                    (u8::MAX, true) => format!("any number of {}", noun.any_of_them(kind)),
+                    (u8::MAX, false) => format!("all {}", noun.plural(kind)),
                     (1, _) => noun.indefinite(kind),
                     (n, true) => {
                         let most = most.map_or_else(|| number(n), str::to_owned);
@@ -836,24 +842,5 @@ impl Ctx {
     }
 }
 
-/// Where the one card left over from a dig goes: as [`dig_rest_place`], without an order for
-/// the bottom of the library.
-pub(super) fn other_place(rest: LibraryRest, library: &str) -> String {
-    match rest {
-        LibraryRest::Bottom(_) => format!("on the bottom of {library} library"),
-        LibraryRest::Top => format!("on top of {library} library"),
-        LibraryRest::Graveyard | LibraryRest::Exile | LibraryRest::Hand | LibraryRest::Shuffled => {
-            dig_rest_place(rest, library)
-        }
-    }
-}
-
-/// The cards left over from a dig and where they go, after "and": "the rest on the bottom
-/// of your library in a random order", or "exile the rest".
-pub(super) fn dig_rest(c: &Ctx, rest: LibraryRest, library: &str) -> String {
-    if rest == LibraryRest::Exile {
-        format!("{} the rest", c.verb("exile", "exiles"))
-    } else {
-        format!("the rest {}", dig_rest_place(rest, library))
-    }
-}
+mod rest;
+pub(super) use rest::{dig_rest, other_place};

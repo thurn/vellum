@@ -267,6 +267,15 @@ pub(super) fn choose_from_look<L: Layout>(
         if choose.to.face_down().is_some() {
             return Ok(taken & !game.state.in_zone(Zone::Library));
         }
+        if matches!(
+            choose.to,
+            PutTo::Battlefield { .. }
+                | PutTo::BattlefieldLandsTapped
+                | PutTo::BattlefieldUnderYours { .. }
+                | PutTo::BattlefieldWithCounter(_)
+        ) {
+            return Ok(taken & game.state.in_zone(Zone::Battlefield));
+        }
     }
     Ok(taken)
 }

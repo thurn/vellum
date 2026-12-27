@@ -126,6 +126,13 @@ fn starts_with_nothing<L: Layout>(run: &Run<'_, '_, L>, effect: &'static Effect)
     if let Effect::Sequence([first, ..]) = effect {
         return starts_with_nothing(run, first);
     }
+    if let Effect::Mill { player, .. } = *effect {
+        return run
+            .scene()
+            .players(player)
+            .in_seat_order()
+            .all(|player| run.state().library(player).is_empty());
+    }
     effect
         .operands()
         .objects

@@ -109,6 +109,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
+        | Condition::ShareColor(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::AttackedWithThisCombat(..)

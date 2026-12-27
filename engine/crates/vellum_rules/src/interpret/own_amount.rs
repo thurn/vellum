@@ -276,6 +276,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
+        | Condition::ShareColor(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::MeldPair(_)

@@ -109,6 +109,44 @@ impl Ctx {
             ));
             return Some(clauses);
         }
+        if let (
+            Effect::Dig {
+                player,
+                library,
+                look,
+                take: crate::Taken::ChooseRevealed(base),
+                top,
+                top_optional,
+                rest,
+            },
+            Effect::Dig {
+                player: same_player,
+                library: same_library,
+                look: same_look,
+                take: crate::Taken::ChooseRevealed(alt),
+                top: same_top,
+                top_optional: same_opt,
+                rest: same_rest,
+            },
+        ) = (otherwise, then)
+            && player == same_player
+            && library == same_library
+            && look == same_look
+            && top == same_top
+            && top_optional == same_opt
+            && rest == same_rest
+            && base.filter == alt.filter
+            && base.to == alt.to
+            && base.different == alt.different
+            && base.count == 1
+            && !condition_last
+        {
+            let takes = self
+                .dig_choose(*same_player, **alt)
+                .replace("from among them", "from among the revealed cards");
+            clauses.push(format!("if {condition}, {takes} instead of one"));
+            return Some(clauses);
+        }
         let mut alternative = self.effect(then);
         self.name_target_again(then, &mut alternative);
         if condition_last && self.this.starts_with("this ") {

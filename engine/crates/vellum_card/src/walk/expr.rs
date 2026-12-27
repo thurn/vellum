@@ -497,6 +497,7 @@ impl Condition {
             | Condition::Paired(objects)
             | Condition::PairedWithSoulbond(objects)
             | Condition::ShareCardType(objects)
+            | Condition::ShareColor(objects)
             | Condition::HasChosenName(objects) => {
                 objects.walk(visit);
             }
