@@ -507,6 +507,32 @@ fn repeated_command_ignores_wait_and_disk_records() {
 }
 
 #[test]
+fn repeated_command_ignores_shell_wrappers() {
+    let mut conn = hub::open_in_memory().unwrap();
+    tickets_with_runs(&conn, 2, 2);
+    for n in 0..6 {
+        let id = format!("tsonnet{n}");
+        for shell in ["bash", "sh", "zsh", "dash", "cmd", "pwsh", "powershell"] {
+            for _ in 0..8 {
+                record(
+                    &conn,
+                    &Run {
+                        verb: "run",
+                        family: Some(shell),
+                        ticket: Some(&id),
+                        wall_s: 600.0,
+                        ..Run::default()
+                    },
+                );
+            }
+        }
+    }
+    let evaluation = evaluate(&mut conn, now());
+    assert!(evaluation.filed.is_empty());
+    assert!(evaluation.reported.is_empty());
+}
+
+#[test]
 fn slow_verb_names_a_verb_over_a_second_at_the_median() {
     let mut conn = hub::open_in_memory().unwrap();
     for n in 0..3000 {

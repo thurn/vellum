@@ -3,6 +3,8 @@
 //!
 //! - A command is a record's verb with its check family, such as `test rust`. Waits,
 //!   disk usage samples and disk refusals are recorded alongside the commands that produced them.
+//!   Shell wrappers recorded by `ignite run` (`bash`, `sh`, `zsh`, `dash`, `cmd`, `pwsh`,
+//!   `powershell`) group unrelated commands under one label, so they are skipped too.
 //! - A ticket's kind is its `tier:` label, the setting Ignite chooses work by, or `none`.
 //! - Over the last week, the runs per ticket of each kind are compared with the runs per ticket
 //!   of every other ticket (the cohort). Both groups need at least five tickets, and the kind
@@ -136,6 +138,7 @@ fn week(conn: &Connection, now: Timestamp) -> rusqlite::Result<Week> {
         "SELECT r.ticket, r.verb, r.family, r.wall_s, t.labels FROM records r
          LEFT JOIN tickets t ON t.id = r.ticket
          WHERE r.class = 'agent' AND r.verb NOT IN ('wait', 'disk-sample', 'disk-refusal')
+           AND NOT (r.verb = 'run' AND r.family IN ('bash', 'sh', 'zsh', 'dash', 'cmd', 'pwsh', 'powershell'))
            AND r.ticket IS NOT NULL
            AND r.at >= ?1 AND r.at <= ?2",
     )?;
