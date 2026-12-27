@@ -91,12 +91,12 @@ pub(super) fn applies<L: Layout>(
             })
         }
         ShieldFilter::Sources(at) => {
-            let (Some(you), Some(from)) = (
-                shield.player,
-                filter_at::<L>(t, shield.source, at, source_filter),
-            ) else {
+            let Some(from) = filter_at::<L>(t, shield.source, at, source_filter) else {
                 return false;
             };
+            // A shield on a permanent follows that object whoever controls it. The card check
+            // lets its filter read no "you".
+            let you = shield.player.unwrap_or_else(|| affected(s, p.to));
             covers_source(
                 s,
                 t,

@@ -173,6 +173,7 @@ impl Ctx {
         from: Objects,
         parts: &[(Recipients, Amount)],
     ) -> Vec<String> {
+        self.dealt_damage_this_way = true;
         let source = if from == Objects::This {
             self.this_word()
         } else {
@@ -311,6 +312,7 @@ impl Ctx {
         damage: &str,
     ) -> String {
         let to_everything = to.are_everything();
+        let recipients = to;
         let to = if let Recipients::Permanents(Objects::All { filter, .. }) = to {
             self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
         } else {
@@ -322,6 +324,16 @@ impl Ctx {
         );
         if to_everything {
             return format!("prevent all {damage} that would be dealt this turn by {sources}");
+        }
+        // "Dealt to that creature this turn by colorless sources" of one target.
+        if let Recipients::Permanents(Objects::Target(n)) = recipients {
+            let to = match self.targets.get(n.index()) {
+                Some(spec) if to == "it" => self.noun(spec.filter, Kind::Permanent).that_one_of(),
+                _ => to,
+            };
+            return format!(
+                "prevent all {damage} that would be dealt to {to} this turn by {sources}"
+            );
         }
         format!("prevent all {damage} that {sources} would deal to {to} this turn")
     }
