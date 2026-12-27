@@ -349,6 +349,13 @@
         "line_height": 1,
         "note": "How much of a kind of mana a pool holds, after its symbol: `.mana-pool-entry b`."
       },
+      "ENERGY_SYMBOL": {
+        "font": "Symbols",
+        "weight": 400,
+        "size": 26,
+        "line_height": 1,
+        "note": "The lightning before a player's energy count, which Arena draws over twice as tall as the count (`2VW6ZzmS8U4` 28:49.0)."
+      },
       "FLOATING_MANA": {
         "font": "OpenSans",
         "weight": 400,

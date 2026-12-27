@@ -2,7 +2,7 @@
 
 use app_client::{Client, Config, Input};
 use kit_base::tokens::{
-    badge::PLAQUE_INK,
+    badge::{PLAQUE_IDLE_INK, PLAQUE_INK},
     color::{STAT_DOWN_INK, STAT_UP_INK},
 };
 use kit_frame::frame::Material;
@@ -22,6 +22,11 @@ fn plaque(copy_pt: Option<[i8; 2]>, power: i64, toughness: i64, damage: i64) -> 
     token.copy_pt = copy_pt;
     token.pt = Some(PowerToughness { power, toughness });
     token.damage = damage;
+    inks(name, view)
+}
+
+/// The inks of the glyphs on the plaques of `view`, whose only card is `name`.
+fn inks(name: &str, mut view: ViewBuilder) -> Vec<[u8; 4]> {
     view.script(ScriptBuilder::reset().build());
 
     let mut client = Client::new(crate::test_data::data(), Config::LARGEST);
@@ -45,7 +50,7 @@ fn plaque(copy_pt: Option<[i8; 2]>, power: i64, toughness: i64, damage: i64) -> 
         .iter()
         .filter(|d| {
             d.material == Material::Glyph as u8
-                && [PLAQUE_INK, STAT_DOWN_INK, STAT_UP_INK].contains(&d.tint)
+                && [PLAQUE_INK, PLAQUE_IDLE_INK, STAT_DOWN_INK, STAT_UP_INK].contains(&d.tint)
         })
         .map(|d| d.tint)
         .collect()
@@ -71,4 +76,26 @@ fn offspring_plaque_compares_each_digit_to_the_copy() {
             [PLAQUE_INK, PLAQUE_INK, STAT_DOWN_INK]
         );
     }
+}
+
+/// A player reads from the ink whether a Vehicle is crewed.
+#[test]
+fn a_vehicle_shows_grey_stats_until_it_is_a_creature() {
+    let vehicle = |types: &[CardType], pt| {
+        let name = "Irontread Crusher";
+        let mut view = ViewBuilder::new();
+        let card = view.card(ZoneName::Battlefield, Side::YOU, name);
+        card.types = types.to_vec();
+        card.pt = pt;
+        inks(name, view)
+    };
+    assert_eq!(vehicle(&[CardType::Artifact], None), [PLAQUE_IDLE_INK; 3]);
+    let crewed = Some(PowerToughness {
+        power: 6,
+        toughness: 6,
+    });
+    assert_eq!(
+        vehicle(&[CardType::Artifact, CardType::Creature], crewed),
+        [PLAQUE_INK; 3]
+    );
 }

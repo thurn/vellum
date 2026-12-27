@@ -601,13 +601,14 @@ restore the old behavior.
   life orb names the counters, and for poison gives Arena's words: "Poison
   Counter", "A player with ten or more poison counters loses the game." Both
   seats show the same dark lightning badge to the right of the life orb, with
-  the count at the lower right. The count changes as an energy streak reaches
-  its destination. Poison is a black droplet with a green rim and the count
-  beside it, about 210 pixels right of the orb's center in a 1920-wide frame and
-  level with the life total. It appears with a green burst from the right as
-  combat damage with toxic or infect is dealt, and the hover panel names it
-  "Poison Counter" (2VW6ZzmS8U4 28:51.0, bJQDi6NIrZA 20:47.0, g_Oit-lEcs4
-  12:29.5, GMOLhMTuijg 15:58.5, GMOLhMTuijg 16:04.0, GMOLhMTuijg 21:17.5).
+  the count at the lower right. The symbol is over twice as tall as the count.
+  The count changes as an energy streak reaches its destination. Poison is a
+  black droplet with a green rim and the count beside it, about 210 pixels right
+  of the orb's center in a 1920-wide frame and level with the life total. It
+  appears with a green burst from the right as combat damage with toxic or
+  infect is dealt, and the hover panel names it "Poison Counter" (2VW6ZzmS8U4
+  28:51.0, bJQDi6NIrZA 20:47.0, g_Oit-lEcs4 12:29.5, GMOLhMTuijg 15:58.5,
+  GMOLhMTuijg 16:04.0, GMOLhMTuijg 21:17.5).
 - **A private look that may reveal a card.** A look at the top cards of your own
   library that may reveal one card a filter describes and put it into your hand,
   as Narset, Parter of Veils' −2 does, opens "Choose One" over "Reveal {what}?",
@@ -747,13 +748,14 @@ restore the old behavior.
   controls."; the second time, Yes puts the spell on the stack and the ward
   trigger follows (kQSea5k5YQs 9:41.5, kQSea5k5YQs 9:52.0).
 - **A Vehicle.** A Vehicle on the battlefield uses the noncreature row while it
-  is not a creature. The battlefield power and toughness plaque appears as it
-  joins the creature row and disappears as it returns. An attack chevron
+  is not a creature. Its power and toughness are grey there. They turn dark as
+  it joins the creature row and grey again as it returns. An attack chevron
   indicates a declared attack. When crew resolves a brief flash and ring travel
-  with the Vehicle. The Copter starts with no plaque, then moves beside the
-  creature that paid for crew and shows 3/3. The red chevron first appears when
-  the Vehicle attacks (UrGalw_f35w 57:13.5, UrGalw_f35w 57:14.5, 5UHzpVvUkfI
-  17:53.0).
+  with the Vehicle. Rangers' Aetherhive shows 3/5 and Reckoner Bankbuster 4/4 in
+  grey before they are crewed. The Copter moves beside the creature that paid
+  for crew and shows 3/3 in black. The red chevron first appears when the
+  Vehicle attacks (4KQXE9AfCUs 27:44.0, E5Hzcz9AWLk 50:36.0, UrGalw_f35w
+  57:13.5, UrGalw_f35w 57:14.5, 5UHzpVvUkfI 17:53.0).
 - **A ward trigger and its payment.** The ward trigger goes on the stack over
   the spell it threatens as the source's ability card, its text the ward line
   ("Ward—Pay 2 life.", "Ward {4}"), with no arrow or link between the trigger
@@ -1742,10 +1744,13 @@ restore the old behavior.
   Glorybringer ends at "an opponent controls." (3sEoP_s4DQE 16:51.0, Qy_lGXCxs2w
   29:15.0, ESfG6j5tDn8 27:07.17, 3sEoP_s4DQE 26:22.5).
 - **Revolt.** Revolt uses the usual spell and target presentation. The ability
-  word appears on the card and the table has no separate Revolt badge. Fatal
-  Push shows the ability word in its rules text and points to the targeted
-  creature from the stack. The HUD has no separate Revolt badge (9-iWvWANENU
-  9:24.5, 5UHzpVvUkfI 48:41.5, 4NAmeM3Eoj4 17:24.0).
+  word appears on the card, and the spell on the stack has a gold arch over a
+  disc at its top-left corner for both players, whether or not a permanent has
+  left. The players' areas have no Revolt badge. Fatal Push shows the ability
+  word in its rules text and points to the targeted creature from the stack,
+  with a gold arch over a disc on a dark tile at its top-left corner. Nothing by
+  the life totals says that revolt is on (9-iWvWANENU 9:24.5, 5UHzpVvUkfI
+  48:42.0, 4NAmeM3Eoj4 17:24.0).
 - **Role tokens.** A Role token is created already attached: it appears behind
   the left edge of its creature, as an Aura settles ("Equipment"), from either
   seat, and the creature's power, toughness and keyword badges (including ward)
@@ -3235,32 +3240,35 @@ recordings do not show them.
   title is "Pay {3}." with what is left to pay, so it counts down as permanents
   are picked. Cancel sits above Auto Pay and takes back the activation. A
   convoke or improvise payment has the same Cancel, which returns the spell to
-  the hand and untaps what was picked. Waterbend, convoke and crew share the
-  rest of the payment controls. Start with no payment highlights. Hover over
-  Auto Pay on desktop or long-press it on mobile to see which permanents Vellum
-  would use. Click or tap the button to accept. To pay manually, click or tap
-  each permanent you want to contribute. For a three-creature Convoke, pick A, B
-  and D directly even if Auto Pay would use A, B and C. After each manual pick,
-  recalculate the proposal for the remaining cost and keep the player's picks.
-  Let the player finish manually or accept Auto Pay for the remainder, and stop
-  taking picks once the cost is covered. A question whose yes pays a cost at
-  once (pay {1}, or the spell is countered) shows what that button would tap the
-  same way, on hover or a long press, and nothing before. Arena documents the
-  preview and acceptance gestures in its
+  the hand and untaps what was picked. A spell with improvise has a gold wrench
+  in a gear at its top-left corner on the stack, for both players. Waterbend,
+  convoke and crew share the rest of the payment controls. Start with no payment
+  highlights. Hover over Auto Pay on desktop or long-press it on mobile to see
+  which permanents Vellum would use. Click or tap the button to accept. To pay
+  manually, click or tap each permanent you want to contribute. For a
+  three-creature Convoke, pick A, B and D directly even if Auto Pay would use A,
+  B and C. After each manual pick, recalculate the proposal for the remaining
+  cost and keep the player's picks. Let the player finish manually or accept
+  Auto Pay for the remainder, and stop taking picks once the cost is covered. A
+  question whose yes pays a cost at once (pay {1}, or the spell is countered)
+  shows what that button would tap the same way, on hover or a long press, and
+  nothing before. Arena documents the preview and acceptance gestures in its
   [May 23, 2019 patch notes](https://devtrackers.gg/magic-arena/p/3e5941f1-may-23-0-15-00-00-patch-notes).
   A selected permanent turns and carries a tap mark, and an outline means one
   thing at a time: at rest every permanent that can pay wears the outline of
   what may be picked, and while Auto Pay shows its proposal those it would tap
   alone show, in their ring. Once a pick has paid part of any other cost, the
   prompt says after what it asks how much is still to pay (by-1y4, by-uld,
-  by-4hjm, by-z973, by-szrn, by-uq8, by-x45, by-hmfq, by-tyf). Crew shows Cancel
-  and Submit. Selecting one 2/2 changes Submit 0 to Submit 2. Selecting a second
-  changes it to Submit 4. The heading stays fixed. The chosen creature gains an
-  outline and taps when submitted. A waterbend cost of {3} is asked as "Pay
-  {3}." with Cancel above Auto Pay. Each permanent picked taps at once and the
-  title counts down, to "Pay {2}." and "Pay {1}." (bJQDi6NIrZA 54:40.0,
-  RwKoGGUmw2k 23:09.0, RwKoGGUmw2k 23:09.5, Z7v8MeRXmR0 5:40.5, Z7v8MeRXmR0
-  6:40.0, Z7v8MeRXmR0 6:40.5, Z7v8MeRXmR0 7:25.5).
+  by-4hjm, by-z973, by-szrn, by-uq8, by-x45, by-hmfq, by-tyf). Metallic Rebuke
+  has a gold wrench in a gear on a dark tile at its top-left corner on the
+  stack. Crew shows Cancel and Submit. Selecting one 2/2 changes Submit 0 to
+  Submit 2. Selecting a second changes it to Submit 4. The heading stays fixed.
+  The chosen creature gains an outline and taps when submitted. A waterbend cost
+  of {3} is asked as "Pay {3}." with Cancel above Auto Pay. Each permanent
+  picked taps at once and the title counts down, to "Pay {2}." and "Pay {1}."
+  (Q-Hlet3WXig 33:50.0, bJQDi6NIrZA 54:40.0, RwKoGGUmw2k 23:09.0, RwKoGGUmw2k
+  23:09.5, Z7v8MeRXmR0 5:40.5, Z7v8MeRXmR0 6:40.0, Z7v8MeRXmR0 6:40.5,
+  Z7v8MeRXmR0 7:25.5).
 - **Permanents entering together.** When permanents a player controls enter the
   battlefield at the same time and the order of their timestamps could change
   what their abilities do, the player picks them one at a time, earliest first,

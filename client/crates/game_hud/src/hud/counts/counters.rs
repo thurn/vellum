@@ -57,10 +57,7 @@ fn view(side: Side, counters: &[NamedCounter<i64>]) -> Element {
         .passes(true)
         .children(ordered.map(|counter| {
             let label = if counter.name == "energy" {
-                text("\u{e907}").style(TypeStyle {
-                    font: Font::Symbols,
-                    ..type_style::POOL_COUNT
-                })
+                text("\u{e907}").style(type_style::ENERGY_SYMBOL)
             } else if counter.name == "poison" {
                 // The droplet glyph is Vellum's own, drawn in the green of the rim Arena puts
                 // round its black droplet.

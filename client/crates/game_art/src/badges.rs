@@ -1,7 +1,7 @@
 //! What a permanent's badges say: the plaque's power and toughness, loyalty or defense, inked against
 //! the printed numbers, and the count of each kind of counter, as pieces of shaped text.
 
-use vellum_protocol::protocol::{Counter, EvidenceView, MarkedAbility, ObjectView};
+use vellum_protocol::protocol::{Counter, EvidenceView, MarkedAbility, ObjectView, ZoneName};
 
 use crate::faces::ListedFace;
 use kit_base::tokens::{badge, color};
@@ -331,7 +331,9 @@ fn stat(now: i64, printed: Option<i32>, text: Option<&str>) -> ([u8; 4], Tone) {
 }
 
 /// The plaque's label and fill: power and toughness for a creature, loyalty for a
-/// planeswalker, defense for a battle, or none.
+/// planeswalker, defense for a battle, or none. A Vehicle that is not a creature shows the power
+/// and toughness its card prints in grey, so that a player can see whether it is crewed. A
+/// Spacecraft below its station threshold shows none in Arena (`lD1ugQMKlDo` 1:04:15.2).
 #[must_use]
 pub fn plaque(object: &ObjectView, face: Option<&ListedFace>) -> Option<(Label, [u8; 4])> {
     let fill = match face.map_or(&[][..], |face| face.colors.as_slice()) {
@@ -377,7 +379,9 @@ pub fn plaque(object: &ObjectView, face: Option<&ListedFace>) -> Option<(Label, 
         );
         return Some((label, fill));
     }
-    let kind = plaque_counter(object)?;
+    let Some(kind) = plaque_counter(object) else {
+        return idle_vehicle(object, face?).map(|label| (label, fill));
+    };
     let count = object
         .counters
         .iter()
@@ -385,6 +389,23 @@ pub fn plaque(object: &ObjectView, face: Option<&ListedFace>) -> Option<(Label, 
         .map_or(0, |counter| counter.count);
     label.number(count, badge::PLAQUE_INK);
     Some((label, fill))
+}
+
+/// The power and toughness printed on the Vehicle `object`, in grey, while it is a permanent
+/// that is not a creature. The view sends power and toughness only for a creature.
+fn idle_vehicle(object: &ObjectView, face: &ListedFace) -> Option<Label> {
+    let [power, toughness] = face.printed?;
+    let vehicle = (face.text.type_line)
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|word| word == "Vehicle");
+    if !vehicle || object.zone != ZoneName::Battlefield {
+        return None;
+    }
+    let mut label = Label::default();
+    label.number(power.into(), badge::PLAQUE_IDLE_INK);
+    label.push(SLASH, badge::PLAQUE_IDLE_INK);
+    label.number(toughness.into(), badge::PLAQUE_IDLE_INK);
+    Some(label)
 }
 
 /// The counter a plaque without power and toughness counts: a planeswalker's loyalty, or a

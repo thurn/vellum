@@ -4,7 +4,7 @@ use kit_base::atlas::artwork::Artwork;
 
 use super::icons::{filled, mark, pierced, stroked};
 use crate::widgets::icons::{
-    AIRBEND, ESCAPE, GIFT, LAMP, MAYHEM, OMEN, PLOT, SPECTACLE, SUSPECTED, WEB,
+    AIRBEND, ESCAPE, GIFT, IMPROVISE, LAMP, MAYHEM, OMEN, PLOT, REVOLT, SPECTACLE, SUSPECTED, WEB,
 };
 
 /// The badges, in ID order, but for [`PLOTTED`], [`LAMP_LIT`], [`SUSPECT`], [`ESCAPED`] and
@@ -141,4 +141,36 @@ pub(super) const HALVED_MASK: Artwork = mark(
     &[pierced(
         "M7.3 4.9 L5.7 4.3 L4.7 0.7 L3.4 3.5 L1.3 1.5 L2 5.2 L0.6 6.1 L2.4 9.6 L4.7 12.4 L5.3 15.2 L7.3 13.7 Z M3.1 7 L6.4 8.4 L4.5 9.4 Z M8.7 4.9 L10.3 4.3 L11.3 0.7 L12.6 3.5 L14.7 1.5 L14 5.2 L15.4 6.1 L13.6 9.6 L11.3 12.4 L10.7 15.2 L8.7 13.7 Z M12.9 7 L9.6 8.4 L11.5 9.4 Z",
     )],
+);
+
+/// A wrench in a gear, the corner badge of a spell with improvise (`table::badges`), as MTG
+/// Arena puts there (`Q-Hlet3WXig` 33:50.0, `AhTcvQ-lQQQ` 20:07.0).
+///
+/// Its ID follows the split mask's, so its artwork does too (`TABLE_MARKS` in [`super::icons`]).
+pub(super) const GEARED_WRENCH: Artwork = mark(
+    IMPROVISE,
+    &[
+        stroked("M8 2.4 A5.6 5.6 0 0 1 8 13.6 A5.6 5.6 0 0 1 8 2.4 Z", 1.3),
+        stroked(
+            "M12.99 10.07 L14.56 10.72 M10.07 12.99 L10.72 14.56 M5.93 12.99 L5.28 14.56 M3.01 10.07 L1.44 10.72 M3.01 5.93 L1.44 5.28 M5.93 3.01 L5.28 1.44 M10.07 3.01 L10.72 1.44 M12.99 5.93 L14.56 5.28",
+            1.9,
+        ),
+        stroked("M5.6 10.4 L8.4 7.6", 1.9),
+        stroked("M8.9 5.2 A2 2 0 1 0 10.8 7.1", 1.5),
+    ],
+);
+
+/// A disc under a pointed arch, the corner badge of a spell with a revolt ability
+/// (`table::badges`), as MTG Arena puts there whether or not a permanent has left
+/// (`5UHzpVvUkfI` 48:42.0, 53:26.5).
+///
+/// Its ID follows the wrench's, so its artwork does too (`TABLE_MARKS` in [`super::icons`]).
+pub(super) const ARCH: Artwork = mark(
+    REVOLT,
+    &[
+        pierced(
+            "M8 0.6 C12 0.6 14 4.5 14 8 C14 12.6 11.2 15.4 8 15.4 C4.8 15.4 2 12.6 2 8 C2 4.5 4 0.6 8 0.6 Z M8 2.2 C8.6 6 10.4 9 12.9 11.2 C12 13.4 10.2 14.5 8 14.5 C5.8 14.5 4 13.4 3.1 11.2 C5.6 9 7.4 6 8 2.2 Z",
+        ),
+        filled("M8 9.2 A2.4 2.4 0 0 1 8 14 A2.4 2.4 0 0 1 8 9.2 Z"),
+    ],
 );
