@@ -547,6 +547,230 @@
       ]
     }
   ],
+  "https://www.cranialinsertion.com/article/4419": [
+    {
+      "hash": "10a03eabf425",
+      "cards": [
+        "Loporrit Scout",
+        "Prishe's Wanderings",
+        "Overkill"
+      ],
+      "cr": "603.12",
+      "scenario": [
+        "Prishe's Wanderings finds a land after Overkill kills the only creature"
+      ]
+    },
+    {
+      "hash": "993d9a773e76",
+      "cards": [
+        "Demon Wall"
+      ],
+      "cr": "609.4",
+      "scenario": [
+        "A shield counter lets Demon Wall attack at its printed power"
+      ]
+    },
+    {
+      "hash": "2cc213cf33f9",
+      "cards": [
+        "Summon: Fenrir"
+      ],
+      "cr": "715.4",
+      "scenario": [
+        "Chapter III draws for a tie for the greatest power"
+      ]
+    },
+    {
+      "hash": "81533a8e410b",
+      "cards": [
+        "Cyan, Vengeful Samurai",
+        "Buster Sword"
+      ],
+      "cr": "510.4",
+      "scenario": [
+        "Cyan draws with Buster Sword in both combat damage steps"
+      ]
+    },
+    {
+      "hash": "b5d874f149f9",
+      "cards": [
+        "Sin, Spira's Punishment",
+        "Agadeem's Awakening // Agadeem, the Undercrypt"
+      ],
+      "cr": "712.6a",
+      "scenario": [
+        "Sin leaves Agadeem's Awakening in the graveyard despite its land back face"
+      ]
+    },
+    {
+      "hash": "a941e23fa13f",
+      "cards": [
+        "Terror of the Peaks",
+        "Ugin, Eye of the Storms"
+      ],
+      "cr": "115.1d",
+      "scenario": [
+        "Ugin's cast trigger exiles Terror of the Peaks at no life cost"
+      ]
+    },
+    {
+      "hash": "c7f49abd46a1",
+      "cards": [
+        "Phyrexian Soulgorger",
+        "Jon Irenicus, Shattered One",
+        "Incubation Druid",
+        "Flare of Malice"
+      ],
+      "cr": "101.2",
+      "waiting": [
+        "Phyrexian Soulgorger",
+        "Jon Irenicus, Shattered One"
+      ]
+    },
+    {
+      "hash": "cb2daafec85d",
+      "cards": [
+        "Cori-Steel Cutter",
+        "Illness in the Ranks"
+      ],
+      "cr": "704.4",
+      "scenario": [
+        "Cori-Steel Cutter saves its Monk from Illness in the Ranks during resolution"
+      ]
+    },
+    {
+      "hash": "dc99cf7a7d56",
+      "cards": [
+        "Goryo's Vengeance",
+        "Atraxa, Grand Unifier",
+        "Commandeer"
+      ],
+      "cr": "608.2b",
+      "waiting": [
+        "Commandeer"
+      ]
+    },
+    {
+      "hash": "76d4c5766c0a",
+      "cards": [
+        "Dual Shot"
+      ],
+      "cr": "115.6",
+      "scenario": [
+        "Dual Shot can leave both creatures untargeted and still trigger Guttersnipe"
+      ]
+    },
+    {
+      "hash": "f967154df76e",
+      "cards": [
+        "Ultima, Origin of Oblivion"
+      ],
+      "cr": "611.2a",
+      "scenario": [
+        "The Island stays blighted after Ultima leaves the battlefield"
+      ]
+    },
+    {
+      "hash": "4dcd68c90366",
+      "cards": [
+        "Ancient Adamantoise",
+        "Gift of Immortality"
+      ],
+      "cr": "603.3b",
+      "scenario": [
+        "Gift returns Ancient Adamantoise before it can exile itself but it still makes Treasure",
+        "Ancient Adamantoise exiles itself before Gift can return it"
+      ]
+    },
+    {
+      "hash": "8015082779e2",
+      "cards": [
+        "Yuffie, Materia Hunter"
+      ],
+      "cr": "115.1d",
+      "scenario": [
+        "Yuffie takes an unblocked attacker's place and equips her controller's only artifact"
+      ]
+    },
+    {
+      "hash": "7816e12c4a7f",
+      "cards": [
+        "Trickbind",
+        "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki"
+      ],
+      "cr": "704.5s",
+      "waiting": [
+        "Trickbind"
+      ]
+    },
+    {
+      "hash": "a4a6e17b41fe",
+      "cards": [
+        "Haldan, Avid Arcanist",
+        "Pako, Arcane Retriever",
+        "Passionate Archaeologist"
+      ],
+      "cr": "702.124d",
+      "waiting": [
+        "Haldan, Avid Arcanist",
+        "Pako, Arcane Retriever",
+        "Passionate Archaeologist"
+      ]
+    },
+    {
+      "hash": "8a421a2b015c",
+      "cards": [
+        "Eligeth, Crossroads Augur",
+        "Chance-Met Elves",
+        "Opt"
+      ],
+      "cr": "614.6",
+      "waiting": [
+        "Eligeth, Crossroads Augur"
+      ]
+    },
+    {
+      "hash": "539e957caa5f",
+      "cards": [
+        "General Leo Cristophe",
+        "Scavenging Ooze"
+      ],
+      "cr": "608.2b",
+      "scenario": [
+        "Scavenging Ooze removes General Leo's target and prevents all his counters"
+      ]
+    },
+    {
+      "hash": "0e5b87b444a8",
+      "cards": [
+        "Y'shtola, Night's Blessed"
+      ],
+      "cr": "603.4",
+      "scenario": [
+        "Y'shtola draws once when all three opponents lost four life"
+      ]
+    },
+    {
+      "hash": "cbbd712b22e4",
+      "cards": [
+        "Tidus, Yuna's Guardian"
+      ],
+      "cr": "603.2h",
+      "waiting": [
+        "Tidus, Yuna's Guardian"
+      ]
+    },
+    {
+      "hash": "fce205c48351",
+      "cards": [
+        "Blitzball"
+      ],
+      "cr": "608.2i",
+      "scenario": [
+        "Blitzball draws two when one opponent's commander hits another opponent"
+      ]
+    }
+  ],
   "https://www.cranialinsertion.com/article/4422": [
     {
       "hash": "31cd73a36827",

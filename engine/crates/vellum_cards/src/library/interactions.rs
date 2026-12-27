@@ -2,7 +2,7 @@
 
 use vellum_card::{Colors, CounterKind, ManaColor, Subtype, Zone};
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, GameFormat, P0, P1, P2, P3, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::names::{
@@ -29,6 +29,18 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SKYGUARD, &[TWICE, COPY, RETARGET]),
     (AMMIT, &[WALKER, BATTLE]),
     (names::ANIMATE_DEAD, &[SHROUD]),
+    (WANDERINGS, &[SEARCH]),
+    (WALL, &[SHIELD]),
+    (SWORD, &[TWO_HITS]),
+    (SIN, &[FRONT_FACE]),
+    (UGIN, &[NO_SURCHARGE]),
+    (CUTTER, &[EQUIP_IN_TIME]),
+    (SHOT, &[NO_TARGETS]),
+    (ULTIMA, &[BLIGHT]),
+    (TURTLE, &[RETURN_FIRST, EXILE_FIRST]),
+    (LEO, &[ILLEGAL_TARGET]),
+    (YSHTOLA, &[ONE_DRAW]),
+    (BALL, &[OTHER_OPPONENT]),
 ];
 
 pub(crate) const HALL: Scenario =
@@ -421,3 +433,276 @@ const SHROUD: Scenario =
             ME.controls(names::ANIMATE_DEAD, 1),
             ME.pt(names::CITANUL_CENTAURS, 5, 3),
         ]);
+
+// Only the reflexive trigger needs a creature. The search still puts a land onto the battlefield.
+const WANDERINGS: &str = names::PRISHES_WANDERINGS;
+const SCOUT: &str = names::LOPORRIT_SCOUT;
+const SEARCH: Scenario =
+    Scenario::new("Prishe's Wanderings finds a land after Overkill kills the only creature")
+        .interaction(&[SCOUT, names::OVERKILL])
+        .battlefield(P0, &[SCOUT, FOREST, FOREST, FOREST])
+        .hand(P0, &[WANDERINGS])
+        .library(P0, &[ISLAND, PLAINS])
+        .battlefield(P1, &[names::SWAMP; 3])
+        .hand(P1, &[names::OVERKILL])
+        .actions(&[
+            ME.casts(WANDERINGS),
+            THEM.casts(names::OVERKILL),
+            ME.picks_up_to(ISLAND),
+            ME.has(Zone::Graveyard, SCOUT, 1),
+            ME.tapped(ISLAND, 1),
+            stack(0),
+        ]);
+
+const WALL: &str = names::DEMON_WALL;
+const SHIELD: Scenario =
+    Scenario::new("A shield counter lets Demon Wall attack at its printed power")
+        .permanents(P0, &[Permanent::new(WALL).counters(CounterKind::Shield, 1)])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(WALL),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(17),
+        ]);
+
+const SWORD: &str = names::BUSTER_SWORD;
+const CYAN: &str = names::CYAN_VENGEFUL_SAMURAI;
+const TWO_HITS: Scenario =
+    Scenario::new("Cyan draws with Buster Sword in both combat damage steps")
+        .interaction(&[CYAN])
+        .battlefield(P0, &[SWORD, CYAN, PLAINS, PLAINS])
+        .library(P0, &[ISLAND; 3])
+        .actions(&[
+            ME.activates(SWORD, 2),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(CYAN),
+            advance_to(1, TurnStep::FirstStrikeDamage),
+            THEM.life(14),
+            Resolve,
+            ME.has(Zone::Hand, ISLAND, 1),
+            advance_to(1, TurnStep::CombatDamage),
+            THEM.life(8),
+            Resolve,
+            ME.has(Zone::Hand, ISLAND, 2),
+        ]);
+
+const SIN: &str = names::SIN_SPIRAS_PUNISHMENT;
+const AWAKENING: &str = names::AGADEEMS_AWAKENING;
+const FRONT_FACE: Scenario =
+    Scenario::new("Sin leaves Agadeem's Awakening in the graveyard despite its land back face")
+        .interaction(&[AWAKENING])
+        .battlefield(P0, &[SIN])
+        .graveyard(P0, &[AWAKENING])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SIN),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(13),
+            ME.has(Zone::Graveyard, AWAKENING, 1),
+            ME.has_cards(Zone::Exile, 0),
+        ]);
+
+const UGIN: &str = names::UGIN_EYE_OF_THE_STORMS;
+const TERROR: &str = names::TERROR_OF_THE_PEAKS;
+const NO_SURCHARGE: Scenario =
+    Scenario::new("Ugin's cast trigger exiles Terror of the Peaks at no life cost")
+        .interaction(&[TERROR])
+        .battlefield(P0, &[PLAINS; 7])
+        .hand(P0, &[UGIN])
+        .battlefield(P1, &[TERROR])
+        .actions(&[
+            ME.casts(UGIN),
+            ME.target_count(1),
+            Resolve,
+            THEM.has(Zone::Exile, TERROR, 1),
+            ME.life(20),
+            Resolve,
+            ME.controls(UGIN, 1),
+        ]);
+
+const CUTTER: &str = names::CORI_STEEL_CUTTER;
+const ILLNESS: &str = names::ILLNESS_IN_THE_RANKS;
+const EQUIP_IN_TIME: Scenario =
+    Scenario::new("Cori-Steel Cutter saves its Monk from Illness in the Ranks during resolution")
+        .interaction(&[ILLNESS])
+        .battlefield(P0, &[CUTTER, PLAINS, PLAINS])
+        .battlefield(P1, &[ILLNESS])
+        .hand(P0, &[props::EQUIPMENT.card; 2])
+        .actions(&[
+            ME.casts(props::EQUIPMENT.card),
+            Resolve,
+            ME.casts(props::EQUIPMENT.card),
+            Resolve,
+            ME.yes(),
+            Resolve,
+            ME.token_pt("Monk Token", 1, 1),
+        ]);
+
+const SHOT: &str = names::DUAL_SHOT;
+const NO_TARGETS: Scenario =
+    Scenario::new("Dual Shot can leave both creatures untargeted and still trigger Guttersnipe")
+        .interaction(&[names::GUTTERSNIPE])
+        .battlefield(P0, &[names::GUTTERSNIPE, MOUNTAIN])
+        .battlefield(P1, &[props::VANILLA.card])
+        .hand(P0, &[SHOT])
+        .actions(&[
+            ME.casts(SHOT),
+            ME.target_count(0),
+            stack(2),
+            Resolve,
+            THEM.life(18),
+            Resolve,
+            THEM.controls(props::VANILLA.card, 1),
+            ME.has(Zone::Graveyard, SHOT, 1),
+        ]);
+
+const ULTIMA: &str = names::ULTIMA_ORIGIN_OF_OBLIVION;
+const BLIGHT: Scenario =
+    Scenario::new("The Island stays blighted after Ultima leaves the battlefield")
+        .interaction(&[names::SWORDS_TO_PLOWSHARES])
+        .battlefield(P0, &[ULTIMA])
+        .battlefield(P1, &[ISLAND, PLAINS])
+        .hand(P1, &[names::SWORDS_TO_PLOWSHARES])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            THEM.passes(),
+            ME.attacks_with(ULTIMA),
+            ME.targets(ISLAND),
+            Resolve,
+            ME.passes(),
+            THEM.casts(names::SWORDS_TO_PLOWSHARES),
+            ME.has(Zone::Exile, ULTIMA, 1),
+            THEM.counters(ISLAND, CounterKind::Blight, 1),
+            THEM.has_subtype(ISLAND, Subtype::Island, false),
+        ]);
+
+const TURTLE: &str = names::ANCIENT_ADAMANTOISE;
+const GIFT: &str = names::GIFT_OF_IMMORTALITY;
+const DOWNFALL: &str = names::HEROS_DOWNFALL;
+const DIES: Scenario = Scenario::new("Ancient Adamantoise dies with Gift of Immortality")
+    .interaction(&[GIFT, DOWNFALL])
+    .hand(P0, &[GIFT, DOWNFALL])
+    .battlefield(
+        P0,
+        &[
+            TURTLE,
+            PLAINS,
+            PLAINS,
+            PLAINS,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+        ],
+    );
+const RETURN_FIRST: Scenario = DIES
+    .titled(
+        "Gift returns Ancient Adamantoise before it can exile itself but it still makes Treasure",
+    )
+    .actions(&[
+        ME.casts(GIFT),
+        Resolve,
+        ME.casts(DOWNFALL),
+        Resolve,
+        ME.chooses(DecisionKind::TriggerOrder, TURTLE),
+        Resolve,
+        Resolve,
+        ME.controls(TURTLE, 1),
+        ME.tapped("Treasure Token", 10),
+        advance_to(1, TurnStep::End),
+        Resolve,
+        ME.controls(GIFT, 1),
+    ]);
+const EXILE_FIRST: Scenario = DIES
+    .titled("Ancient Adamantoise exiles itself before Gift can return it")
+    .actions(&[
+        ME.casts(GIFT),
+        Resolve,
+        ME.casts(DOWNFALL),
+        Resolve,
+        ME.chooses(DecisionKind::TriggerOrder, GIFT),
+        Resolve,
+        Resolve,
+        ME.has(Zone::Exile, TURTLE, 1),
+        ME.tapped("Treasure Token", 10),
+        advance_to(2, TurnStep::Upkeep),
+        ME.has(Zone::Graveyard, GIFT, 1),
+    ]);
+
+const LEO: &str = names::GENERAL_LEO_CRISTOPHE;
+const OOZE: &str = names::SCAVENGING_OOZE;
+const ILLEGAL_TARGET: Scenario =
+    Scenario::new("Scavenging Ooze removes General Leo's target and prevents all his counters")
+        .interaction(&[OOZE])
+        .hand(P0, &[LEO])
+        .battlefield(P0, &[PLAINS; 5])
+        .graveyard(P0, &[props::VANILLA.card])
+        .battlefield(P1, &[OOZE, FOREST])
+        .actions(&[
+            ME.casts(LEO),
+            Resolve,
+            ME.target_count(1),
+            THEM.activates(OOZE, 0),
+            Resolve,
+            ME.has(Zone::Exile, props::VANILLA.card, 1),
+            ME.counters(LEO, CounterKind::PlusOne, 0),
+        ]);
+
+const YSHTOLA: &str = names::YSHTOLA_NIGHTS_BLESSED;
+const ONE_DRAW: Scenario =
+    Scenario::new("Y'shtola draws once when all three opponents lost four life")
+        .seats(4)
+        .at(1, P0, TurnStep::PostcombatMain)
+        .interaction(&[DIVINATION])
+        .battlefield(
+            P0,
+            &[YSHTOLA, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND],
+        )
+        .hand(P0, &[DIVINATION; 2])
+        .library(P0, &[PLAINS; 8])
+        .actions(&[
+            ME.casts(DIVINATION),
+            Resolve,
+            Resolve,
+            ME.casts(DIVINATION),
+            Resolve,
+            Resolve,
+            THEM.life(16),
+            Player(P2).life(16),
+            Player(P3).life(16),
+            advance_to(1, TurnStep::End),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Hand, PLAINS, 5),
+        ]);
+
+const BALL: &str = names::BLITZBALL;
+const HOUND: &str = names::ISAMARU_HOUND_OF_KONDA;
+const OTHER_OPPONENT: Scenario = super::multiplayer::POD
+    .titled("Blitzball draws two when one opponent's commander hits another opponent")
+    .interaction(&[HOUND, super::multiplayer::URZA, super::multiplayer::REKI])
+    .command_zone(P0, &[HOUND])
+    .battlefield(P0, &[PLAINS])
+    .library(P0, &[PLAINS; 3])
+    .library(P2, &[ISLAND; 3])
+    .battlefield(P1, &[BALL])
+    .library(P1, &[ISLAND; 4])
+    .actions(&[
+        ME.casts(HOUND),
+        Resolve,
+        advance_to(4, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.attacks_with(HOUND),
+        super::multiplayer::attacks(ME, Player(P2)),
+        advance_to(4, TurnStep::PostcombatMain),
+        Player(P2).life(38),
+        THEM.has(Zone::Hand, ISLAND, 1),
+        ME.passes(),
+        THEM.activates(BALL, 1),
+        THEM.has(Zone::Graveyard, BALL, 1),
+        THEM.has(Zone::Hand, ISLAND, 3),
+    ]);

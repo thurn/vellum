@@ -846,34 +846,10 @@
     "gap": "After the scripted resolution of Devourer's cast trigger, XMage's opponent has no Wetland Sambar in exile. The same checkpoint passes in Forge and Vellum."
   },
   {
-    "oracle": "xmage",
-    "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's \u221211 exiles colorless nonland cards and leaves the rest",
-    "gap": "XMage fails with a missing target definition after the scripted picks of an any-number library search: Vellum ends the choice once every candidate is picked, and the exporter scripts no skip for the further card XMage asks for."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's \u221211 lets its controller cast an exiled card without paying",
-    "gap": "XMage fails with a missing target definition after the scripted picks of an any-number library search: Vellum ends the choice once every candidate is picked, and the exporter scripts no skip for the further card XMage asks for."
-  },
-  {
     "oracle": "forge",
     "card": "Ugin, Eye of the Storms",
     "scenario": "Ugin's \u221211 lets its controller cast an exiled card without paying",
     "gap": "Forge offers no castable spell for a card its search exiled, so the harness cannot cast it without paying its mana cost."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's free casts keep sorcery timing",
-    "gap": "XMage fails with a missing target definition after the scripted picks of an any-number library search: Vellum ends the choice once every candidate is picked, and the exporter scripts no skip for the further card XMage asks for."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's free cast of a spell with X in its cost has X as 0",
-    "gap": "XMage fails with a missing target definition after the scripted picks of an any-number library search: Vellum ends the choice once every candidate is picked, and the exporter scripts no skip for the further card XMage asks for."
   },
   {
     "oracle": "forge",
@@ -2144,12 +2120,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Buster Sword",
-    "scenario": "generated 10: equip a creature and attack on the battlefield",
-    "gap": "Declining the free cast when several cards in hand could be cast: the exporter answers with a pass where the oracle wants one of the cards."
-  },
-  {
-    "oracle": "forge",
     "card": "Buster Sword",
     "scenario": "generated 10: equip a creature and attack on the battlefield",
     "gap": "Declining the free cast when several cards in hand could be cast: the exporter answers with a pass where the oracle wants one of the cards."

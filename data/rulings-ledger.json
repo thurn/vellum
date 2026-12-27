@@ -7406,6 +7406,20 @@
       ]
     }
   ],
+  "General Leo Cristophe": [
+    {
+      "published_at": "2025-06-06",
+      "hash": "998b99968cc1",
+      "scenario": [
+        "Scavenging Ooze removes General Leo's target and prevents all his counters"
+      ]
+    },
+    {
+      "published_at": "2025-06-06",
+      "hash": "601cc7febc60",
+      "covered": "A creature card with {X} in its mana cost has mana value 0 in a graveyard"
+    }
+  ],
   "Generous Ent": [
     {
       "published_at": "2023-06-16",
@@ -19023,6 +19037,68 @@
       "published_at": "2021-03-19",
       "hash": "23502378c077",
       "covered": "Trigger::casts"
+    }
+  ],
+  "Yuffie, Materia Hunter": [
+    {
+      "published_at": "2025-06-06",
+      "hash": "ad978f33dba8",
+      "scenario": [
+        "Losing Yuffie's target prevents attaching a different Equipment"
+      ]
+    },
+    {
+      "published_at": "2025-06-06",
+      "hash": "988f8bf9cfa3",
+      "scenario": [
+        "Yuffie takes an unblocked attacker's place and equips her controller's only artifact"
+      ]
+    },
+    {
+      "published_at": "2025-06-06",
+      "hash": "231e1c4fadfc",
+      "scenario": [
+        "Yuffie takes an unblocked attacker's place and equips her controller's only artifact",
+        "Yuffie can enter after normal combat damage without dealing it again"
+      ]
+    },
+    {
+      "published_at": "2025-06-06",
+      "hash": "8caa8a2ddcb0",
+      "scenario": [
+        "Yuffie takes an unblocked attacker's place and equips her controller's only artifact"
+      ]
+    },
+    {
+      "published_at": "2025-06-06",
+      "hash": "1a983429f04c",
+      "covered": "With X of 0 an Equipment returns as a 1/1 that can't be attached"
+    },
+    {
+      "published_at": "2025-06-06",
+      "hash": "6ffc7db0fe26",
+      "scenario": [
+        "Returning Yuffie in response leaves her target under its owner's control"
+      ]
+    },
+    {
+      "published_at": "2025-06-06",
+      "hash": "014558bcad81",
+      "scenario": [
+        "Yuffie takes an unblocked attacker's place and equips her controller's only artifact"
+      ]
+    },
+    {
+      "published_at": "2025-06-06",
+      "hash": "dea73cec5180",
+      "scenario": [
+        "Yuffie takes over after first strike and deals normal combat damage"
+      ]
+    },
+    {
+      "published_at": "2025-06-06",
+      "hash": "5117ba582ece",
+      "covered": "a creature put onto the battlefield attacking has not attacked"
     }
   ],
   "Zhao Zilong, Tiger General": [
