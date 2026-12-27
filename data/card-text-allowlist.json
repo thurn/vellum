@@ -10261,5 +10261,22 @@
       "owner"
     ],
     "order": "reveal, shuffle -> reveal, reveal, reveal, shuffle"
+  },
+  "Nissa, Vastwood Seer // Nissa, Sage Animist": {
+    "reason": "wording",
+    "note": "Both put a revealed land card onto the battlefield under your control and turn up to six target lands into 6/6 Elemental creatures that are still lands.",
+    "missing": [
+      "battlefield",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "control",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }
