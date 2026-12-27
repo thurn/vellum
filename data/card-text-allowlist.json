@@ -11692,14 +11692,8 @@
   "Hex Parasite": {
     "reason": "wording",
     "note": "+X/+0 where X is the number of counters just removed is +1/+0 for each counter removed this way.",
-    "missing": [
-      "+1/+0",
-      "removed",
-      "x"
-    ],
-    "extra": [
-      "+x/+0",
-      "many"
+    "diff": [
+      "Hex Parasite: {X} {P/B} : remove up to X counters from target permanent . [-for each counter removed this way ,-] ~ gets [-+1/+0-] {++X/+0+} until end of turn {+, where X is that many+} ."
     ]
   },
   "Chancellor of the Tangle": {

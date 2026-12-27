@@ -6,6 +6,7 @@
 //! upkeep, each opponent loses 3 life, then you gain life equal to the life lost this way.
 //! Flying, lifelink
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

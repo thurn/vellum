@@ -6,6 +6,7 @@
 //! the form of poison counters.)
 //! Whenever a source deals damage to this creature, that source's controller gets a poison counter.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

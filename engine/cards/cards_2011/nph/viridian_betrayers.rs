@@ -5,6 +5,7 @@
 //! This creature has infect as long as an opponent is poisoned. (It deals damage to creatures in
 //! the form of -1/-1 counters and to players in the form of poison counters.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
