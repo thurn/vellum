@@ -96,7 +96,7 @@ pub(in crate::casting) fn offer_further<L: Layout>(
 }
 
 /// Whether `player`, whom something lets play the card in `slot` as a land, may play it with its
-/// face `face`. In a hand or in exile every land face may be played. A rule change may let them play
+/// face `face`. In a hand, the player's own or an opponent's, or in exile every land face may be played. A rule change may let them play
 /// only some lands from a graveyard or a library ([`super::rule_lands`]), and the permission a card
 /// gives for itself is printed on one face ([`own_permission`]), while a permanent's permission and
 /// one for the top of an opponent's library are for the card.

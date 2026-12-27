@@ -11115,5 +11115,17 @@
     "card": "Scythe Tiger",
     "scenario": "generated 2: cast from hand",
     "gap": "The script's choice to skip sacrificing a land is left unused: XMage does not ask it in this position."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sen Triplets",
+    "scenario": "a creature cast from the opponent's hand enters under its caster's control",
+    "gap": "Forge lets the player play this card from the opponent's hand, which the harness does not search when it looks for a card to play, so it finds none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sen Triplets",
+    "scenario": "play a land and cast a spell from the opponent's hand, which goes to its owner's graveyard",
+    "gap": "Forge lets the player play this card from the opponent's hand, which the harness does not search when it looks for a card to play, so it finds none."
   }
 ]

@@ -375,6 +375,7 @@ impl Card {
             card.really.clone_from(&self.really);
             card.pt = self.power_toughness;
             card.token = self.token;
+            card.playable_from_their_hand = self.playable;
             card.attached_to = self.attached.map(ObjectId);
             card.printing = self.printing;
             card.counters.clone_from(&self.counters);

@@ -3319,6 +3319,12 @@ recordings do not show them.
 - **Playing a Plains Mountain.** Plateau enters through the ordinary land play
   animation. Its white and red mana abilities use the normal mana controls and
   payment animation.
+- **Playing cards from an opponent's hand.** The cards of an opponent's hand
+  that you may play (Sen Triplets) glide together to the end of your hand row as
+  the ability resolves, face up and with the wisps of a card you may cast from
+  exile, lands and spells alike, and glide back when the permission ends. A card
+  drawn meanwhile joins them once it is in that hand. The opponent's hand count
+  still counts them, and on the opponent's screen their hand stays where it is.
 - **Populate.** Populate picks a creature token to copy with the existing target
   prompt, and the copy arrives as any token does. No recording shows populate.
 - **Processing cards from exile.** A cost that puts cards opponents own from

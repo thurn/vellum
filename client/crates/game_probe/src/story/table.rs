@@ -63,6 +63,9 @@ struct Card {
     power_toughness: Option<PowerToughness>,
     #[cfg(feature = "stories")]
     token: bool,
+    /// A card of an opponent's hand that you may play, from `playable`.
+    #[cfg(feature = "stories")]
+    playable: bool,
     /// The card it is attached to, from `on(#N)`.
     #[cfg(feature = "stories")]
     attached: Option<u16>,
@@ -128,6 +131,10 @@ impl Card {
             ("token", rest) => (true, rest),
             _ => (false, tail),
         };
+        let (playable, tail) = match word(tail) {
+            ("playable", rest) => (true, rest),
+            _ => (false, tail),
+        };
         let (attached, tail) = read_attached(tail)?;
         let (printing, tail) = read_printing(tail)?;
         #[cfg(not(feature = "stories"))]
@@ -137,6 +144,7 @@ impl Card {
             damage,
             counters,
             token,
+            playable,
             attached,
             printing,
         );
@@ -156,6 +164,8 @@ impl Card {
             power_toughness,
             #[cfg(feature = "stories")]
             token,
+            #[cfg(feature = "stories")]
+            playable,
             #[cfg(feature = "stories")]
             attached,
             #[cfg(feature = "stories")]

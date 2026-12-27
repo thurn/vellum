@@ -39,6 +39,21 @@ impl<L: Layout> State<L> {
         self.memos.find(Kinds::CAST, slot, zone)
     }
 
+    /// [`State::cast_from`] as "if you cast it from your hand" reads it: none for a spell whose
+    /// controller cast it from another player's hand, or took it from the player who cast it from
+    /// theirs. The permanent a spell becomes is given what this says of the spell.
+    pub fn cast_from_own(&self, slot: L::Slot) -> Option<Zone> {
+        let object = self.object(slot);
+        self.cast_from(slot).filter(|&zone| {
+            zone != Zone::Hand
+                || self.spell_taken_from(slot).is_none()
+                    && (object.zone() != Zone::Stack
+                        || object
+                            .owner()
+                            .is_none_or(|owner| owner == self.controller(slot)))
+        })
+    }
+
     /// The player who cast the spell in `slot`, or put the copy there, if another player controls
     /// it now ([`Memo::SpellTakenFrom`]). None for a spell its first controller controls. With
     /// none taken in the game, one AND.

@@ -188,21 +188,13 @@ impl<L: Layout> LastKnown<L> {
 }
 
 impl<L: Layout> State<L> {
-    /// The zone the row of the permanent in `slot` says it was cast from. None for one cast from
-    /// the hand of a player who then lost control of the spell: "if you cast it from your hand" is
-    /// false of it, and the row has no other place to say so.
-    fn known_cast_from(&self, slot: L::Slot) -> Option<Zone> {
-        (self.cast_from(slot))
-            .filter(|&zone| zone != Zone::Hand || self.spell_taken_from(slot).is_none())
-    }
-
     /// What the row of the permanent in `slot` keeps of its standing as it leaves: whether it is
     /// attacking, attacked this combat, is suspected and is tapped, and the zone it was cast from.
     /// Of an object in another zone, that zone alone.
     #[inline]
     pub(super) fn standing(&self, slot: L::Slot) -> Standing {
         if self.object(slot).zone() != Zone::Battlefield {
-            return Standing::elsewhere(self.known_cast_from(slot));
+            return Standing::elsewhere(self.cast_from_own(slot));
         }
         let marks = self.marks(slot);
         let attacked = marks.contains(ObjectMarks::ATTACKED_THIS_COMBAT);
@@ -215,7 +207,7 @@ impl<L: Layout> State<L> {
         if self.object(slot).is_token() && !self.was_cast(slot) {
             standing.token_owned_by(self.object(slot).owner())
         } else {
-            standing.cast_from(self.known_cast_from(slot))
+            standing.cast_from(self.cast_from_own(slot))
         }
     }
 

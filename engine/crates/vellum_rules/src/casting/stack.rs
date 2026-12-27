@@ -156,10 +156,7 @@ fn resolved_elsewhere<L: Layout>(
             || rebounds_by_rule(s, t, sink, spell, entry.controller())?)
         .then_some(TriggeredAbility::given_rebound())
     };
-    let rebound = rebound.filter(|_| {
-        // A spell taken from the player who cast it was not cast from its controller's hand.
-        s.cast_from(spell.slot) == Some(Zone::Hand) && s.spell_taken_from(spell.slot).is_none()
-    });
+    let rebound = rebound.filter(|_| s.cast_from_own(spell.slot) == Some(Zone::Hand));
     let another = buyback || rebound.is_some() || s.to_hand_as_resolves(spell).is_some();
     if let Some(spell) = s.spell(spell)
         && exile_return::applies(s, t, sink, entry, spell, another)?

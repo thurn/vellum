@@ -5,8 +5,8 @@
 mod counter;
 
 use vellum_card::{
-    AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Governed, Group, Named, Objects,
-    Players, RuleChange, SpellCost, TriggerSources, TurnStep, When, Zone,
+    AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Governed, Group, Objects, Players,
+    RuleChange, SpellCost, TriggerSources, TurnStep, When, Zone,
 };
 
 use super::{
@@ -450,49 +450,11 @@ impl RuleKind {
             }
             (
                 Governed::ActivateAbilities {
-                    sources: AbilitySources::Named(Named::Chosen),
+                    sources,
                     mana_abilities,
                 },
                 When::Never,
-            ) => for_players(if mana_abilities {
-                RuleKind::CantActivateNamedMana
-            } else {
-                RuleKind::CantActivateNamed
-            }),
-            // The permanents a filter accepts: with their mana abilities, which finding mana
-            // sources asks of its own kind, or without.
-            (
-                Governed::ActivateAbilities {
-                    sources: AbilitySources::Matching(filter),
-                    mana_abilities,
-                },
-                When::Never,
-            ) => {
-                if !of_a_permanent(filter) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(if mana_abilities {
-                    RuleKind::CantActivateMana
-                } else {
-                    RuleKind::CantActivateFiltered
-                })
-            }
-            // "Its activated abilities can't be activated", of the permanent an Aura is attached
-            // to: read, as a filter is, of the permanent that makes the change.
-            (
-                Governed::ActivateAbilities {
-                    sources:
-                        AbilitySources::AttachedTo
-                        | AbilitySources::ChosenPermanent
-                        | AbilitySources::InZone(_),
-                    mana_abilities,
-                },
-                When::Never,
-            ) => for_players(if mana_abilities {
-                RuleKind::CantActivateMana
-            } else {
-                RuleKind::CantActivateFiltered
-            }),
+            ) => super::activation::of_ban(rule.players, supported_players, sources, mana_abilities),
             // "Enchanted player can't activate abilities that aren't mana or loyalty abilities."
             (Governed::ActivateAbilitiesExceptManaAndLoyalty(AbilitySources::Any), When::Never)
                 if supported_players || rule.players == Players::Enchanted =>
@@ -715,6 +677,9 @@ impl RuleKind {
             (Governed::PlayOpponentLibraryTop { .. }, When::AsUsual) => {
                 for_players(RuleKind::PlayOpponentLibraryTop)
             }
+            (Governed::PlayFromHandOf { .. }, When::AsUsual) => {
+                for_controller(RuleKind::PlayFromHandOf)
+            }
             // Life is paid as the spell becomes cast, and forage with the spell's other parts.
             (Governed::CastFromGraveyard { spells, parts, .. }, When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
@@ -820,6 +785,7 @@ impl RuleKind {
                 | Governed::CastFromLibraryTopWithParts { .. }
                 | Governed::PlotFromLibraryTop
                 | Governed::PlayOpponentLibraryTop { .. }
+                | Governed::PlayFromHandOf { .. }
                 | Governed::CastFromGraveyard { .. }
                 | Governed::CastOnceFromGraveyard { .. }
                 | Governed::CastFromOwnGraveyardExiling(_)

@@ -151,8 +151,9 @@ pub(super) fn check_payments<L: Layout>(
             for face in def.face_ixs() {
                 let cost = def.face(face).cost;
                 if (cost.snow() > 0 || any_color) && !cost.has_other_ways() {
-                    let paying =
-                        Paying::casting(s, t, slot, face).spending_snow_as_any_color(t, any_color);
+                    let paying = Paying::casting(s, t, slot, face)
+                        .cast_by(s, player)
+                        .spending_snow_as_any_color(t, any_color);
                     check_cost(s, t, player, funds, &units, cost, paying, any_color)?;
                 }
             }

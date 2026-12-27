@@ -110,15 +110,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
                 | Governed::CastExiledWithThis { pay_life: true, .. }
         ),
         Capability::AlternativeCostRule,
-    ) | Capabilities::when(
-        matches!(
-            crate::rule_changes::RuleKind::of(rule),
-            Ok(crate::rule_changes::RuleKind::CantActivateMana
-                | crate::rule_changes::RuleKind::CantActivateNamedMana
-                | crate::rule_changes::RuleKind::CantActivateOn)
-        ),
-        Capability::ManaLocks,
-    );
+    ) | lock_and_hand_facts(rule);
     found |= Capabilities::when(
         matches!(
             rule.what,
@@ -179,6 +171,25 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         Capability::Hexproof,
     );
     found | super::given_costs::facts(rule) | player_rule_facts(rule)
+}
+
+/// What a ban on some sources' mana abilities and a permission to play the cards of an opponent's
+/// hand need.
+fn lock_and_hand_facts(rule: &RuleChange) -> Capabilities {
+    use crate::rule_changes::RuleKind;
+    Capabilities::when(
+        matches!(
+            RuleKind::of(rule),
+            Ok(RuleKind::CantActivateMana
+                | RuleKind::CantActivateNamedMana
+                | RuleKind::CantActivateAny
+                | RuleKind::CantActivateOn)
+        ),
+        Capability::ManaLocks,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::PlayFromHandOf { .. }),
+        Capability::PlaysFromTheirHand,
+    )
 }
 
 /// The facts a rule that changes a player or gives them protection reads.

@@ -207,8 +207,9 @@ fn reference_units<L: Layout>(
 /// with the chosen name can't be activated." those of a card in a hand or a graveyard too. Read from each permanent's
 /// abilities and filter, sharing no code with the rules' `rule_change::mana_locked`, which reads
 /// the rule changes in force from the layers. Or a resolved effect does, on that permanent alone, as
-/// "Its activated abilities can't be activated for as long as it remains tapped." says: read from
-/// the list of effects.
+/// "Its activated abilities can't be activated for as long as it remains tapped." says, or for the
+/// player and every source, as "that player can't ... activate abilities" says: read from the list
+/// of effects.
 pub(super) fn mana_locked<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -216,13 +217,22 @@ pub(super) fn mana_locked<L: Layout>(
     slot: L::Slot,
 ) -> bool {
     use crate::filter::{self, Evaluate};
-    use crate::state::Payload;
+    use crate::state::{Affects, Payload};
     use vellum_card::{AbilitySources, Governed, Named, RuleChange, When};
     let here = s.object_ref(slot);
     if s.effects().iter().any(|e| {
-        e.affected.as_object() == Some(here)
-            && matches!(e.payload, Payload::Rule(rule)
-                if matches!(t.rule(rule).what, Governed::ActivateAbilitiesOf(_)))
+        let Payload::Rule(rule) = e.payload else {
+            return false;
+        };
+        let what = t.rule(rule).what;
+        matches!(what, Governed::ActivateAbilitiesOf(_)) && e.affected.as_object() == Some(here)
+            || matches!(
+                what,
+                Governed::ActivateAbilities {
+                    sources: AbilitySources::Any,
+                    mana_abilities: true,
+                }
+            ) && e.affected == Affects::Player(player)
     }) {
         return true;
     }
@@ -264,8 +274,8 @@ pub(super) fn mana_locked<L: Layout>(
                                 .is_some_and(|name| s.has_name(t, slot, name)),
                             AbilitySources::Named(_)
                             | AbilitySources::Others(_)
-                            | AbilitySources::GraveyardMatching(_)
-                            | AbilitySources::Any => false,
+                            | AbilitySources::GraveyardMatching(_) => false,
+                            AbilitySources::Any => true,
                         }
                 )
                 && applies()

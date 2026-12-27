@@ -1,5 +1,5 @@
 //! What a view marks on its objects once all of them are drawn: the cards a player may play
-//! from a graveyard or exile, and the library cards that are revealed.
+//! from a graveyard, exile or an opponent's hand, and the library cards that are revealed.
 
 use vellum_engine::card::Types;
 use vellum_engine::sorting;
@@ -10,7 +10,7 @@ use super::super::{CastDuration, ExileCastKind, ExileStatus, ObjectView, ZoneNam
 use super::players::side;
 
 /// Puts `objects` in slot order and marks cards their owner has permission to play from their
-/// graveyard, and cards the viewer has permission to play from exile. An exiled card's mark
+/// graveyard, and cards the viewer has permission to play from exile or an opponent's hand. An exiled card's mark
 /// requires the viewer to know its face.
 ///
 /// MTG Arena shows an opponent's graveyard cards that they may play (lands under Icetill
@@ -36,6 +36,9 @@ pub(super) fn finish_objects<L: Layout>(
     sorting::by_key(objects, |o| o.slot);
     if t.looks_at_library_top() {
         mark_revealed_tops(t, obs, objects);
+    }
+    if !t.rules_of(RuleKind::PlayFromHandOf).is_empty() {
+        mark_in_hands(t, obs, objects);
     }
     let state = obs.shown();
     let [graveyard, aftermath] = playable_graveyards(t, obs);
@@ -133,6 +136,18 @@ pub(super) fn finish_objects<L: Layout>(
                     object.exile_cast_kind = Some(ExileCastKind::Plot);
                 }
             }
+        }
+    }
+}
+
+/// Marks the cards of opponents' hands that the viewer may play from there.
+fn mark_in_hands<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &mut [ObjectView]) {
+    let theirs = vellum_engine::playable_from_their_hand(obs.shown(), t, obs.viewer());
+    for object in objects {
+        let playable = object.name.is_some()
+            && L::Slot::from_num(object.slot.0).is_some_and(|slot| theirs.contains(slot));
+        if object.playable_from_their_hand != playable {
+            object.playable_from_their_hand = playable;
         }
     }
 }

@@ -277,6 +277,10 @@ impl Ctx {
             what @ (Governed::PlayExiledWithThis | Governed::PlayOpponentLibraryTop { .. }) => {
                 return self.plays_for_any_color(&who, what);
             }
+            Governed::PlayFromHandOf { opponent } => {
+                let whose = self.possessive(opponent);
+                return format!("{who} may play lands and cast spells from {whose} hand");
+            }
             Governed::LookAtExiledWithThis => {
                 return format!("{who} may look at cards exiled with {}", self.this);
             }
@@ -331,6 +335,10 @@ impl Ctx {
                 let zone = crate::render::ability_costs::cards_in(zone);
                 return format!("{who} can't activate abilities of {zone}");
             }
+            Governed::ActivateAbilities {
+                sources: AbilitySources::Any,
+                mana_abilities: true,
+            } if rule.when == When::Never => return format!("{who} can't activate abilities"),
             Governed::ActivateAbilities {
                 sources:
                     sources @ (AbilitySources::Others(_)

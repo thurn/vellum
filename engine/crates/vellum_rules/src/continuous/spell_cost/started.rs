@@ -55,7 +55,8 @@ pub(super) fn add<L: Layout>(
 /// lost this turn"), or the mana value of the spells it stops ("spells with the same mana value
 /// as that spell"), or the number of the card name just chosen, whose spells it stops
 /// ([`Named::SpellChosen`]), or the spells that its controller may have cast this turn in all
-/// ([`Governed::MoreSpellsThisTurn`]), or the colors that a player gains protection from
+/// ([`Governed::MoreSpellsThisTurn`]), or the seat of the opponent whose cards a player may play
+/// ([`Governed::PlayFromHandOf`]), or the colors that a player gains protection from
 /// ([`Governed::PlayerProtection`]), or the number that the creatures it stops from blocking are
 /// compared with ("with power less than or equal to that number"). A mana value is read of a spell that has left the stack as it last was. Whatever happens
 /// later, the effect keeps this amount (see [CR 608.2h]): "If an
@@ -80,8 +81,11 @@ pub(in super::super) fn amount<L: Layout>(
         let you = run.resolution().entry.controller();
         let table = run.game().table;
         return Ok(Some(total_after(run.state(), table, you, more)));
-    } else if let Governed::PlayOpponentLibraryTop { opponent, .. } = rule.what {
-        // The seat of the player whose library it is, which `casting::legal::their_library` reads.
+    } else if let Governed::PlayOpponentLibraryTop { opponent, .. }
+    | Governed::PlayFromHandOf { opponent } = rule.what
+    {
+        // The seat of the player whose library or hand it is, which `casting::legal::their_library`
+        // and `casting::legal::their_hand` read.
         return Ok(run.one(opponent).map(|player| u32::from(player.get()) + 1));
     } else if let Governed::ChooseBlocks(chooser) = rule.what {
         // The seat of the player who chooses, which `combat::chooser` reads.

@@ -227,15 +227,9 @@ impl Builder<'_> {
             return;
         }
         // A card in the graveyard or exile that a player may now cast from there, or no longer
-        // may, flies between its pile and that player's hand fan in a step of its own.
-        let castable_zone = (now.castable_from_graveyard != next.castable_from_graveyard)
-            .then_some(ZoneName::Graveyard)
-            .or_else(|| {
-                (now.castable_from_exile != next.castable_from_exile
-                    || now.opponent_adventure != next.opponent_adventure)
-                    .then_some(ZoneName::Exile)
-            });
-        if let Some(from) = castable_zone {
+        // may, flies between its pile and that player's hand fan in a step of its own. So does a
+        // card of an opponent's hand that the viewer may play, between that hand and the viewer's.
+        if let Some(from) = fan_changes(&now, next) {
             self.emit(
                 Act::Fly {
                     from,
@@ -537,4 +531,18 @@ fn unknown_in_library(holder: Side, object: &ObjectView) -> ObjectView {
         counters: Vec::new(),
         ..object.clone().into_record()
     })
+}
+
+/// The zone of a card that a hand's fan starts or stops showing from there between `now` and `next`,
+/// as a permission to play it begins or ends.
+fn fan_changes(now: &ObjectView, next: &ObjectView) -> Option<ZoneName> {
+    if now.castable_from_graveyard != next.castable_from_graveyard {
+        Some(ZoneName::Graveyard)
+    } else if now.castable_from_exile != next.castable_from_exile
+        || now.opponent_adventure != next.opponent_adventure
+    {
+        Some(ZoneName::Exile)
+    } else {
+        (now.playable_from_their_hand != next.playable_from_their_hand).then_some(ZoneName::Hand)
+    }
 }

@@ -1,6 +1,18 @@
 //! Documentation for opponent-controlled rule restrictions, bans on targeting and hexproof bypasses
 //! ([`super::Governed`]).
 //!
+//! # `PlayFromHandOf`
+//!
+//! "You may play lands and cast spells from that player's hand this turn." ([CR 601.3]): "A player
+//! can begin to cast a spell only if a rule or effect allows that player to cast it and no rule or
+//! effect prohibits that player from casting it." Made with [`crate::When::AsUsual`] for "you", by a
+//! resolved effect alone, which keeps the opponent it chose. Every card in that hand counts, one
+//! drawn later too, at the time and for the costs it could be played from the player's own hand. A
+//! land takes one of the player's land plays. No ability of a card there can be activated, since
+//! only the card's owner could. Sen Triplets.
+//!
+//! [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+//!
 //! # `IgnoreHexproof`
 //!
 //! Hexproof ([CR 702.11b]) on the permanents the expression names, as it stops the spells and

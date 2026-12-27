@@ -50,9 +50,9 @@ card "Forest {n}" battlefield.theirs.lands x40
 ```
 
 A `safe <top> <right> <bottom> <left>` line after the header insets every test
-window, as a camera notch does. Paste card lines from `tree` with optional IDs
-and coordinates (see `src/story/table.rs`). `x40` repeats a card, `{n}` counts
-copies, `{id:03}` pads the slot, `on(#7)` attaches to #7. Zones keep line order.
+window, as a notch does. Paste `tree` card lines (see `src/story/table.rs`).
+`x40` repeats a card, `{n}` counts copies, `{id:03}` pads the slot, `on(#7)`
+attaches to #7. Zones keep line order. `playable` is for `hand.theirs`.
 
 `just client story from <recording> --at <moment>` writes a portable example
 with the selected window, seat, time and protocol messages. Use

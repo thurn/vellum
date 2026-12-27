@@ -65,6 +65,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     let cost = by_symbol.by_mana();
     let contains_x = mana::contains_x(t, face_ref, costs, free);
     let paying = mana::Paying::casting(s, t, slot, face)
+        .cast_by(s, player)
         .for_costs(t, face_ref, costs, free)
         .or_colorless(t, &cost);
     let paying = by_symbol.paying(t, paying);

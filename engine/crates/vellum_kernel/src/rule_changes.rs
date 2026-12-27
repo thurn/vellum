@@ -16,6 +16,7 @@ use vellum_card::{
     RuleChange,
 };
 
+mod activation;
 mod classify;
 mod devotion;
 mod grants;
@@ -115,6 +116,7 @@ fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
             | RuleKind::PlayLandsFrom
             | RuleKind::PlayFromExile
             | RuleKind::PlayOpponentLibraryTop
+            | RuleKind::PlayFromHandOf
     ) || matches!(
         rule.what,
         Governed::CastExiledWithThis { lands: true, .. }
@@ -264,15 +266,7 @@ impl RuleChanges {
             self.for_players = self.for_players.union(changes);
         }
         self.changes_land_plays |= plays_lands(rule, kind);
-        if matches!(
-            kind,
-            RuleKind::CantActivateNamed
-                | RuleKind::CantActivateFiltered
-                | RuleKind::CantActivateMana
-                | RuleKind::CantActivateNamedMana
-                | RuleKind::CantActivateExceptLoyalty
-                | RuleKind::CantActivateOn
-        ) {
+        if kind.prohibits_activation() {
             self.prohibiting_activation = self.prohibiting_activation.with(id);
         }
         let types = if let Governed::ActivateAbilities {

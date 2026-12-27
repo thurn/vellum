@@ -848,6 +848,7 @@ impl crate::RuleChange {
             | Governed::PlayLandsFrom(_)
             | Governed::PlayFromZone { .. }
             | Governed::PlotFromLibraryTop
+            | Governed::PlayFromHandOf { .. }
             | Governed::PlayOpponentLibraryTop { .. }
             // The check accepts only fixed amounts, which hold nothing to visit.
             | Governed::UnlockCosts(_) => {}

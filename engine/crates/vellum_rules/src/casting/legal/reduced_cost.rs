@@ -133,7 +133,9 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     reduces: Reduction,
 ) -> Option<Refusal<L>> {
     let player = now.player;
-    let paying = mana::Paying::casting(s, t, slot, face_index).for_costs(t, face, costs, free);
+    let paying = mana::Paying::casting(s, t, slot, face_index)
+        .cast_by(s, player)
+        .for_costs(t, face, costs, free);
     let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
     let pays_left = |(x, base): (u64, ManaCost<u64>),
                      by: u64,

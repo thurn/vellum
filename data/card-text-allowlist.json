@@ -12252,5 +12252,14 @@
     "extra": [
       "owner"
     ]
+  },
+  "Sen Triplets": {
+    "reason": "wording",
+    "note": "The renderer says each of the three effects on the target opponent and the permission to play from their hand as a sentence of its own, each until end of turn, which is what \"this turn\" says of all four.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
   }
 }

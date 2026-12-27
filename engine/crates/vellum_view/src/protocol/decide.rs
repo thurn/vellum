@@ -215,10 +215,11 @@ fn cast_choice_rules<L: Layout>(
     super::keyword_line::omit_from_choices(t, obs, options, candidates);
 }
 
-/// The cards in the viewer's hand they may neither cast nor play as a land at their priority
+/// The cards in the viewer's hand, or in an opponent's that they may play cards from, which they may neither cast nor play as a land at their priority
 /// ([`DecisionView::refused`]).
 pub(super) fn refused<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Vec<Refused> {
-    crate::protocol::slots_by_id(obs.zone(ZoneKey::Of(obs.viewer(), Zone::Hand)))
+    let theirs = vellum_engine::playable_from_their_hand(obs.shown(), t, obs.viewer());
+    crate::protocol::slots_by_id(obs.zone(ZoneKey::Of(obs.viewer(), Zone::Hand)) | theirs)
         .filter_map(|slot| {
             let reason = match refusal(obs, t, slot)? {
                 Refusal::Timing { by } => RefusalView::Timing {

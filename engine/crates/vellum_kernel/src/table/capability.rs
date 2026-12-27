@@ -682,4 +682,7 @@ with_first_capabilities! {
     /// A mana ability chooses objects to pay its cost ([`crate::table::outlet_part`]).
     /// Other priced mana abilities need no scan for these choices.
     ManaOutlet = 294,
+    /// An effect lets a player play the cards of an opponent's hand
+    /// ([`vellum_card::Governed::PlayFromHandOf`]), so priority offers those too.
+    PlaysFromTheirHand = 295,
 }

@@ -56,7 +56,8 @@ pub(super) fn matches<L: Layout>(
 
 /// Whether `player` played `object` from one of `zones`, having taken it from the zone `from`.
 /// "Anywhere other than your hand" ([`ZoneSet::OUTSIDE_HAND`]) names the player's own hand, so
-/// it accepts a card another player owns that was played from its owner's hand (see
+/// it accepts a card another player owns that was played from its owner's hand, and "from your
+/// hand" or "from their hand" alone does not (see
 /// [CR 400.1]): "Each player has their own library, hand, and graveyard."
 ///
 /// [CR 400.1]: https://yawgatog.com/resources/magic-rules/#R4001
@@ -71,5 +72,7 @@ pub(super) fn played_from<L: Layout>(
         crate::casting::from_elsewhere(s, player, object.slot, from)
     } else {
         zones.contains(from)
+            && !(zones == ZoneSet::HAND
+                && crate::casting::from_elsewhere(s, player, object.slot, from))
     }
 }

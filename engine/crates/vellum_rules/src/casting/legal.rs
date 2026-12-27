@@ -52,6 +52,7 @@ pub(super) mod special;
 mod spell_costs;
 mod spent;
 pub(crate) mod split_second;
+pub(crate) mod their_hand;
 pub(crate) mod their_library;
 mod ways;
 pub(super) mod why;
@@ -341,6 +342,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                         cost,
                         slot,
                         mana::Paying::casting(s, t, slot, face_index)
+                            .cast_by(s, player)
                             .for_costs(t, face, costs, free),
                     ))
             {

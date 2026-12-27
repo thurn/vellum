@@ -481,6 +481,7 @@ mod target_costs;
 mod target_life;
 mod targets_filter;
 mod that_player;
+mod their_hand;
 mod throw;
 mod times_kicked_of;
 mod together;

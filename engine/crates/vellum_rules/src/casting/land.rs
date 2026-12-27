@@ -40,7 +40,8 @@ use face::{accepts, land_face, land_faces, own_permission};
 /// a player to pay an amount of life greater than 0, the player may do so only if their life
 /// total is greater than or equal to the amount of the payment."
 ///
-/// The land is in its owner's hand, in exile under a permission to play it
+/// The land is in its owner's hand, which an effect may let another player play it from
+/// ([`super::opponents_lands`]), in exile under a permission to play it
 /// ([`permitted_lands`], [`super::exiled::lands`]), which one for a single card each turn uses up
 /// ([`super::exiled::use_for_land`]), in a graveyard or on top of a library under a
 /// rule change ([`rule_lands`]), or in a graveyard under its own permission
