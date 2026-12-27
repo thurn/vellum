@@ -181,7 +181,7 @@ impl HubClient {
 
 /// Whether a status says that nothing listens behind the hub's proxy, as `tailscale serve`
 /// answers while the hub restarts.
-fn restarting_status(status: u16) -> bool {
+pub(crate) fn restarting_status(status: u16) -> bool {
     matches!(status, 502..=504)
 }
 

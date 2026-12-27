@@ -76,6 +76,7 @@ impl Container {
             hub: FakeHub::default(),
             pending_stack: Mutex::default(),
             clock: clock.clone(),
+            gate_reader: Mutex::default(),
             regression_db: Mutex::new(Some(ignite_store::hub::open_in_memory().unwrap())),
             comparison_db: Mutex::default(),
             protection_db: Mutex::default(),

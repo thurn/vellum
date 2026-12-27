@@ -35,6 +35,8 @@ pub struct LeaseHub {
     pub hub: FakeHub,
     pub pending_stack: Mutex<Option<ignite_core::protocol::hub::StackReply>>,
     pub clock: Arc<FakeClock>,
+    /// A real cloud client for the gate's regression read in proxy failure tests.
+    pub gate_reader: Mutex<Option<crate::cloud_hub::CloudHub>>,
     /// Tests of the baseline attribution workflow can use the hub's real regression routes.
     pub regression_db: Mutex<Option<rusqlite::Connection>>,
     /// Where the hub keeps open regressions and comparisons for `comparisons`, which an older hub
@@ -470,6 +472,13 @@ impl Hub for LeaseHub {
             self.regression_route("POST", "/regressions/attribution", attribution)?;
         Ok(())
     }
+    fn gate_regressions(&self, ticket: &TicketId) -> Result<Vec<OpenRegression>> {
+        match self.gate_reader.lock().unwrap().as_ref() {
+            Some(cloud) => cloud.gate_regressions(ticket),
+            None => self.open_regressions(),
+        }
+    }
+
     fn open_regressions(&self) -> Result<Vec<OpenRegression>> {
         match self.regression_route::<OpenRegressions>("GET", "/regressions/open", &()) {
             Err(Error::NotFound(_)) => self.hub.open_regressions(),

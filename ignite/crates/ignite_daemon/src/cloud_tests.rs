@@ -248,11 +248,19 @@ fn the_system_trust_store_decides_which_listeners_are_trusted() {
 
 /// A cloud session's hub on the fake listener at `port`, retrying without pauses.
 pub(crate) fn cloud_hub(port: u16) -> crate::cloud_hub::CloudHub {
-    let session = CloudSessionFile {
+    cloud_hub_for(port, "T1.2".parse().unwrap())
+}
+
+pub(crate) fn cloud_hub_for(
+    port: u16,
+    ticket: ignite_core::ids::TicketId,
+) -> crate::cloud_hub::CloudHub {
+    let mut session = CloudSessionFile {
         listener: format!("http://127.0.0.1:{port}"),
         tokens: serde_json::from_str(REPLY).unwrap(),
         transcript: None,
     };
+    session.tokens.ticket = ticket;
     let mut hub = crate::cloud_hub::CloudHub::new(session);
     hub.retry_pause = std::time::Duration::ZERO;
     hub
@@ -490,6 +498,28 @@ fn a_cloud_gate_reads_its_held_checks_with_the_work_token() {
     assert_eq!(seen.len(), 1);
     assert_eq!(seen[0].url, "/cloud/v1/regressions/open");
     assert_eq!(seen[0].authorization.as_deref(), Some("Bearer igcw_00ff"));
+}
+
+#[test]
+fn a_persistent_proxy_failure_refuses_the_cloud_gate_read_after_bounded_retries() {
+    use ignite_core::traits::Hub as _;
+    let hub = FakeHttpHub::start(|_, _, _| (502, "Bad Gateway".to_owned()));
+    let error = cloud_hub(hub.port)
+        .gate_regressions(&"T1.2".parse().unwrap())
+        .unwrap_err();
+    assert!(matches!(error, ignite_core::traits::Error::Unreachable(_)));
+    let error = error.to_string();
+    assert!(
+        error.contains("GET /cloud/v1/regressions/open after "),
+        "{error}"
+    );
+    assert!(error.contains(" s answered 502: Bad Gateway"), "{error}");
+    let seen = hub.seen.lock().unwrap();
+    assert_eq!(seen.len(), 9);
+    assert!(
+        seen.iter()
+            .all(|r| r.method == "GET" && r.url == "/cloud/v1/regressions/open")
+    );
 }
 
 /// A cloud session's landing waits while the hub says another landing has the `staging` lease.
