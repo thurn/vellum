@@ -438,6 +438,15 @@ object in a slot:
   declared before the opening hands, where its condition holds for the deck
   (`game/companion.rs`, `Pending::Companion`), and put into the hand by a {3}
   special action.
+- **The ante zone** (`Zone::Ante`, `vellum_kernel/src/ante.rs`). All players
+  share one ante zone, and each card in it keeps its own owner. Its store lives
+  in `Layout::Ante`, which is `()` in `Small` and `Lazy<L>`
+  (`Option<Box<AnteZone<L>>>`) in `Large`, allocated on first write and hashed
+  only while it holds something. `AnteZone` tracks the cards in the zone
+  (`cards`), the first owner of each card whose owner has changed (`original`),
+  the deck slots whose owner `State::set_card_owner` has ever set (`given`),
+  pool-slot cards that left the game with a new owner (`gone`), and the cards of
+  a permanent that left with an ability waiting to give them away (`followed`).
 
 ### 4.4 Players and turn
 
@@ -1961,6 +1970,25 @@ and six run but get no AI or layout tuning.
 - **The cost.** A game that does not use Commander or leaving pays only the
   layout types of §4.1; the count gate measures it.
 
+**Ante** (CR 407) is a table option rather than a `Format` value, turned on by
+`GameTable::play_for_ante` (`vellum_kernel/src/table/ante.rs`). A deck or
+sideboard containing an ante card cannot be dealt unless the option is set
+(`Misfit::NeedsAnte`, CR 407.3). Only `Large` deals a game for ante
+(`Misfit::Ante`), and the shared-deck format refuses it (`Misfit::AnteShared`).
+Before the opening hands are dealt, `ante` in `vellum_rules/src/game/start.rs`
+moves the top card of each player's already shuffled library into `Zone::Ante`
+in turn order (CR 407.2). `State::set_card_owner` changes a card's owner for
+good without changing a permanent's or spell's controller, and marks the slot in
+`AnteZone::given` so invariants know a deck slot may belong to another player
+once a card has changed owner. A shuffle moves each card's first owner
+(`State::first_owner`) with its identity; restarts keep first owners
+(`State::keep_first_owners`, CR 728.2) and ending subgames transfer changed
+owners back to the outer game (`State::keep_subgame_owners`). When a game ends,
+`State::settlement` returns `Vec<CardTransfer<L::Card>>` listing every card
+whose owner changed, including ante cards transferred to the winner (none on a
+draw), and excluding tokens and copies. The game only reports that change;
+nothing in the engine keeps it.
+
 What each other mode would still need ("value" means a value an existing getter
 of `Format` would return):
 
@@ -3127,14 +3155,6 @@ Loops that no entry describes are played by hand.
 
 ### Designed, not built
 
-- **Ante.** `GameTable::play_for_ante` deals a game for ante, only in `Large`.
-  All players share one ante zone (`Zone::Ante`, `vellum_kernel::ante`), in
-  which each card keeps its own owner, and each player's first card goes there
-  before the opening hands. `State::set_card_owner` changes a card's owner for
-  good, through restarts and out of subgames, and `State::settlement` reports
-  the cards that a finished game gave another owner. A card's first owner is
-  kept with its identity, so it moves to another slot when a shuffle moves the
-  card. Cards that mention ante are not written.
 - **A third seat.** §12.4 says what breaks.
 - **A card from outside the game in a subgame.** The subgame's table holds no
   sideboard.
@@ -3316,7 +3336,7 @@ with its numbers; and each rules question ("does this object have this ability",
 | P13 | New keystones have no UI bar. The session's views and animation scripts cover a new object state with existing prompt shapes and verbs, so the script checks keep passing.                                                                                                                                                                                                                                                                                  | The UI was moving to Vellum 3D.                                                                                                                                                                         |
 | P14 | The performance bars carry over: the count gate is raised for a mechanism only by under 1% after three attempts, each deck's instructions per step are tracked against the pool's median, and `State<Small>` stays within 20,648 bytes. Subgames live only in `Large`.                                                                                                                                                                                      | A mechanic the WU mirror does not use must cost it nothing.                                                                                                                                             |
 | P15 | Design, keystone and review work ran at the high tier; partner cards, sweeps and measurements at the middle tier; drafted cards at the light tier. None ran on Fable.                                                                                                                                                                                                                                                                                       | The designs came from the one session that planned them.                                                                                                                                                |
-| P16 | Out of scope: un-cards, Alchemy cards and cards that only matter during a draft. Ante is designed and not built. Omen and Station cards are left to set work (§20).                                                                                                                                                                                                                                                                                         | The target is every other known card.                                                                                                                                                                   |
+| P16 | Out of scope: un-cards, Alchemy cards and cards that only matter during a draft. Omen and Station cards are left to set work (§20).                                                                                                                                                                                                                                                                                                                         | The target is every other known card.                                                                                                                                                                   |
 
 ### The keystone cards
 
