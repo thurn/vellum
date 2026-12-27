@@ -2399,6 +2399,86 @@ def test_optional_hand_move_queues_the_yes_or_no_before_the_card(accept: str) ->
         assert export.body == ["setChoice(playerA, false);"]
 
 
+@pytest.mark.parametrize(
+    ("one_prompt", "answer", "forced", "expected"),
+    [
+        (True, "Yes", True, ['setChoice(playerA, "Eldrazi Devastator");']),
+        (True, "No", False, ["setChoice(playerA, TestPlayer.CHOICE_SKIP);"]),
+        (True, "Yes", False, ['setChoice(playerA, "Karn Liberated");']),
+        (
+            False,
+            "Yes",
+            True,
+            [
+                "setChoice(playerA, true);",
+                'setChoice(playerA, "Eldrazi Devastator");',
+            ],
+        ),
+        (False, "No", False, ["setChoice(playerA, false);"]),
+    ],
+)
+def test_optional_imprint_from_hand(
+    monkeypatch: pytest.MonkeyPatch,
+    one_prompt: bool,
+    answer: str,
+    forced: bool,
+    expected: list[str],
+) -> None:
+    # XMage may ask which card to exile directly. Vellum asks whether to exile,
+    # then picks silently if only one card is eligible.
+    name = "Made-Up Land"
+    instructions: list[card_facts.Json] = [
+        {"kind": "Choose", "objects": "InZoneOf Hand", "optional": True},
+        {"kind": "ExileLinked", "objects": "Those"},
+    ]
+    ability = {"index": "Own 0", "kind": "Triggered", "instructions": instructions}
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+        "cards": {name: {"faces": [{"name": name, "abilities": [ability]}]}},
+    }
+    faces = xmage_java.Faces.load(card_store.STORE, [])
+    export = xmage_java.Export(card=name, scenario="imprint", method="imprint")
+    writer = xmage.Exporter(entry, faces, export)
+
+    def uses(_card: str, construct: str) -> bool:
+        return construct == "new TargetCardInHand(0, 1," or (
+            not one_prompt and construct == "chooseUse"
+        )
+
+    monkeypatch.setattr(xmage_classes, "uses", uses)
+    position = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "YesNo",
+            "purpose": "look",
+            "stack": [{"name": name, "spell": False}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    writer.answer({"player": 0, "kind": "YesNo", "pick": {"pick": answer}}, position)
+    if answer == "Yes":
+        pick: card_facts.Json = {
+            "player": 0,
+            "kind": "ChooseObject",
+            "purpose": "look",
+            "pick": {
+                "pick": "Card",
+                "card": "Eldrazi Devastator" if forced else "Karn Liberated",
+            },
+        }
+        if forced:
+            writer.forced(pick, replace(position, kind="Priority", stack=[]))
+        else:
+            writer.answer(pick, replace(position, kind="ChooseObject"))
+    assert export.body == expected
+    assert writer.may_choose is None
+
+
 @pytest.mark.parametrize("aim", ["default", "scripted", "forced"])
 def test_a_forced_attacker_is_exported(aim: str) -> None:
     attacker, walker = "Wetland Sambar", "Jace, the Mind Sculptor"

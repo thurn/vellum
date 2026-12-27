@@ -440,7 +440,6 @@ def queue_answer(
     ):
         pick_down_to_the_last(exporter, who, resolving, card)
         return
-    may_choose = optional_pick(exporter, resolving)
     if (
         kind == "ChooseObject"
         and card is not None
@@ -506,11 +505,11 @@ def queue_answer(
         look_take(exporter, who, p, card, source)
         return
     elif (
-        may_choose is not None
-        and kind == "YesNo"
+        kind == "YesNo"
         # A card with an optional choice may also have a "you may" on another ability, whose
         # yes or no XMage always asks.
-        and action.get("purpose", p.purpose) != "may"
+        and purpose != "may"
+        and (may_choose := optional_pick(exporter, resolving)) is not None
     ):
         asks, command = may_choose
         if asks:

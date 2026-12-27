@@ -153,12 +153,14 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 # "Sacrifice it unless you discard a card" (Argentum Masticore) asks
                 # "Discard a card?" (`chooseUse`) before picking the card to discard.
                 return (True, "setChoice")
-    if any(
-        i.get("optional") for i in exporter.cards.hand_exile_choices(card)
-    ) and xmage_classes.takes_up_to_one(card):
-        # "You may choose a nonland card from it" (Severance Priest) is one choice of up to
-        # one card, with no yes or no first.
-        return (False, "setChoice")
+    if any(i.get("optional") for i in exporter.cards.hand_exile_choices(card)):
+        if xmage_classes.takes_up_to_one(card) or (
+            xmage_classes.uses(card, "new TargetCardInHand(0, 1,")
+            and not xmage_classes.uses(card, "chooseUse")
+        ):
+            # XMage can ask for up to one hand card in a single choice. The same
+            # queue takes the card if Vellum picked it silently after a yes.
+            return (False, "setChoice")
     return exporter.cards.may_choose(card)
 
 
