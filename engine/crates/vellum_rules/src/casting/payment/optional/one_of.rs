@@ -58,10 +58,16 @@ fn able<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat, cost: &Cost) -> Bitbo
     // (see CR 118.3).
     let t = run.scene().t;
     let you = run.you();
-    if rule_change::cant_cause_discard_or_sacrifice(run.state(), t, player, you) {
+    let sacrifice = *action == CostAction::Sacrifice;
+    let kept = if sacrifice {
+        rule_change::cant_cause_sacrifice(run.state(), t, player, you)
+    } else {
+        rule_change::cant_cause_discard(run.state(), t, player, you)
+    };
+    if kept {
         return Bitboard::EMPTY;
     }
-    if *action == CostAction::Sacrifice {
+    if sacrifice {
         return super::sacrificing::sacrificed_by(run, player, chosen);
     }
     let (game, resolution) = run.resolving();
