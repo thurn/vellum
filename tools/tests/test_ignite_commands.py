@@ -112,3 +112,18 @@ def test_client_completion_stays_out_of_landing_gate() -> None:
     assert not any(
         str(pattern).startswith("engine/cards/") for pattern in family["inputs"]
     )
+
+
+def test_a_card_landing_selects_no_package_with_a_test_target() -> None:
+    # A card package holds card definitions and no tests. If it had a test target, each
+    # landing of its cards would link an empty test binary.
+    packages = sorted((REPO / "engine/cards").glob("*/Cargo.toml"))
+    assert packages
+    tested = []
+    for manifest in packages:
+        package = tomllib.loads(manifest.read_text())
+        others = package.keys() & {"test", "bin", "example"}
+        files = [manifest.parent / d for d in ("tests", "src/bin", "src/main.rs")]
+        if package["lib"].get("test", True) or others or any(f.exists() for f in files):
+            tested.append(manifest.parent.name)
+    assert tested == []
