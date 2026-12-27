@@ -8793,14 +8793,15 @@
   },
   "Liliana, Untouched by Death": {
     "reason": "wording",
-    "note": "Both drain only if a Zombie is among the three milled cards, and both allow casting Zombie spells from your graveyard for the rest of the turn.",
+    "note": "Both wordings give the same life changes if the mill finds one or more Zombie cards and allow casting Zombie spells from your graveyard for the rest of the turn.",
     "missing": [
-      "milled"
+      "1",
+      "least"
     ],
     "extra": [
-      "among",
       "end",
-      "until"
+      "until",
+      "was"
     ]
   },
   "Nicol Bolas, the Ravager // Nicol Bolas, the Arisen": {
