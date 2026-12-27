@@ -5,6 +5,18 @@
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Evolving Door",
+        "ability 0, step 0, otherwise, otherwise, otherwise, otherwise, otherwise",
+        "filter part 0 filter types Types(1)",
+        "no card has six colors, so searching for a six-color artifact finds nothing, just as searching for a six-color creature does",
+    ),
+    (
+        "Evolving Door",
+        "ability 0, step 0, otherwise, otherwise, otherwise, otherwise, otherwise",
+        "Amount::Fixed(2)",
+        "no card has six colors, so searching for up to two six-color creature cards finds nothing, just as searching for up to one does",
+    ),
+    (
         "Stolen Uniform",
         "ability 1, trigger player",
         "Players::EachOpponent",

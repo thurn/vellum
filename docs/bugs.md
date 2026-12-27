@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
+  graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred
+  `record_paid` until after the card moved to exile, so `entry.paid()` pointed
+  at the new object in exile and `record_paid_card` never kept the graveyard
+  row's last-known information (CR 608.2h). `record_paid` now runs before
+  `pay_with_all` for `CostAction::Exile` as well; copying the exiled card
+  already falls back to the last-known copiable values in `zones/tokens.rs`.
+  Guard: the Tarmogoyf scenario in `library/costs_that_read_payment.rs`.
+
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could
   see, but the effect never ended: the departure cleanup ended only effects

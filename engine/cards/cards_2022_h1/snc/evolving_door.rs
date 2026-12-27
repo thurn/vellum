@@ -139,9 +139,18 @@ pub mod scenarios {
             "Evolving Door finds nothing for a creature of five colors",
             &[DOOR, Card::Forest, Card::FusionElemental],
         )
+        .interaction(&[
+            Card::AtraxaPraetorsVoice,
+            Card::LightningHelix,
+            Card::AbzanCharm,
+            Card::LeylineOfTheGuildpact,
+            Card::CosisTrickster,
+        ])
+        .battlefield(P1, &[Card::CosisTrickster])
         .actions(&[
             ME.activates(DOOR, 0),
             Resolve,
+            stack(1),
             ME.has_cards(Zone::Exile, 0),
             ME.has_cards(Zone::Library, 9),
         ]),
@@ -156,7 +165,10 @@ pub mod scenarios {
                 Prop::GreenCreature,
             ],
         )
-        .library(P0, &[Card::Watchwolf, Card::TidehollowStrix])
+        .library(
+            P0,
+            &[Card::Watchwolf, Card::TidehollowStrix, Card::MantisRider],
+        )
         .interaction(&[])
         .actions(&[
             ME.activates(DOOR, 0),

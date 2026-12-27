@@ -23,3 +23,40 @@ pub static CARD: CardDef = Printed::MirriTheCursed
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const MIRRI: &str = Card::MirriTheCursed;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Mirri gets a +1/+1 counter when she deals combat damage to a creature")
+            .battlefield(P0, &[MIRRI])
+            .battlefield(P1, &[Prop::Flier])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(MIRRI),
+                THEM.chooses(DecisionKind::Blocker, Prop::Flier),
+                advance_to(1, TurnStep::FirstStrikeDamage),
+                stack(1),
+                Resolve,
+                ME.counters(MIRRI, CounterKind::PlusOne, 1),
+            ]),
+        Scenario::new(
+            "Mirri does not trigger when another creature deals combat damage to a creature",
+        )
+        .battlefield(P0, &[MIRRI, Prop::Vanilla])
+        .battlefield(P1, &[Card::CrawWurm])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(Prop::Vanilla),
+            ME.answers(DecisionKind::Attacker, Pick::Done),
+            THEM.chooses(DecisionKind::Blocker, Card::CrawWurm),
+            advance_to(1, TurnStep::EndOfCombat),
+            ME.counters(MIRRI, CounterKind::PlusOne, 0),
+        ]),
+    ];
+}

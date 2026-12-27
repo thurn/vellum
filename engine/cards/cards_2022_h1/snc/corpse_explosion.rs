@@ -25,5 +25,18 @@ pub static CARD: CardDef = Printed::CorpseExplosion
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Corpse Explosion deals damage to planeswalkers equal to the exiled card's power",
+    )
+    .interaction(&[Card::JaceBeleren, Card::HillGiant])
+    .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Mountain])
+    .battlefield(P1, &[Card::JaceBeleren])
+    .hand(P0, &[Card::CorpseExplosion])
+    .graveyard(P0, &[Card::HillGiant])
+    .actions(&[
+        ME.casts(Card::CorpseExplosion),
+        ME.has(Zone::Exile, Card::HillGiant, 1),
+        Resolve,
+        THEM.controls(Card::JaceBeleren, 0),
+    ])];
 }
