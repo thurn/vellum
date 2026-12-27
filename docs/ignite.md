@@ -3769,19 +3769,19 @@ The steps, in order:
    `source:file-length` because separate edits to one file can each pass that
    check and exceed its limit when combined. (Source files should be written
    under 800 lines; a landing is refused above 860, and a file someone else is
-   editing should not be split in passing.) This repository leaves `[land] recheck_builds`
-   off. A busy staging branch can advance several times during a replay build.
-   A clean replay keeps the ticket's gate verdict and the release train checks
-   the combined builds before promotion. Conflicts, explicit replay checks and
-   repairs still need resolution. With the setting on, a replay onto any
-   commit but the gated base also runs,
-   in the landing tree that built the most of their products, the checks of
-   every family declared `builds = true` that the gate judged whose inputs both
-   the change and the commits landed since its gated base touch. The gate
-   compiled the change only on its base, and two changes can each compile alone
-   and not together: on 2026-12-10 a landing that added an argument to a kernel
-   function was replayed over a commit that added a call with the old arguments
-   in another crate, and the tip did not compile until a tip round reverted the
+   editing should not be split in passing.) This repository leaves
+   `[land] recheck_builds` off. A busy staging branch can advance several times
+   during a replay build. A clean replay keeps the ticket's gate verdict and the
+   release train checks the combined builds before promotion. Conflicts,
+   explicit replay checks and repairs still need resolution. With the setting
+   on, a replay onto any commit but the gated base also runs, in the landing
+   tree that built the most of their products, the checks of every family
+   declared `builds = true` that the gate judged whose inputs both the change
+   and the commits landed since its gated base touch. The gate compiled the
+   change only on its base, and two changes can each compile alone and not
+   together: on 2026-12-10 a landing that added an argument to a kernel function
+   was replayed over a commit that added a call with the old arguments in
+   another crate, and the tip did not compile until a tip round reverted the
    landing. A check whose inputs on the replayed commit only the commits since
    touch has the result it had on the gated commit, which passed, and one whose
    inputs only the change touches has the tip's result, so neither runs. For a
@@ -5941,11 +5941,11 @@ oracle scenario sources and data are product paths.
 A release train replaces the continuous and candidate promotion of `staging` to
 `master` with scheduled releases. It is off unless `[train] enabled = true`. The
 live `ignite.toml` enables it, with `repository.train = "refs/ignite/train"`, a
-four-hour interval, a 30-minute repair window, full validation before
-promotion and `freeze_after_hours = 24`. The `[candidate]` table stays, because
-the train reuses its obligations and canonical hosts. Where a later section
-describes candidate rounds, continuous verification or the six-hour freeze, a
-train replaces it only while the policy is enabled.
+four-hour interval, a 30-minute repair window, full validation before promotion
+and `freeze_after_hours = 24`. The `[candidate]` table stays, because the train
+reuses its obligations and canonical hosts. Where a later section describes
+candidate rounds, continuous verification or the six-hour freeze, a train
+replaces it only while the policy is enabled.
 
 A train carries the product. It is separate from an Ignite self-update, which
 `repository.release` (`refs/ignite/release`) carries: a change to Ignite's own
@@ -5960,7 +5960,7 @@ share a writer.
 | `[train] enabled`                 | `false`                    | `true` makes the hub the only promotion authority                  |
 | `[train] interval_hours`          | `6` default, `4` live      | The interval must divide a 24-hour day evenly.                     |
 | `[train] defer_after_minutes`     | `120`; `30` live           | the repair window, counted from the first confirmed failure        |
-| `[train] switch_off_unattributed` | `false`                     | settle a failure no landing was attributed to when the window ends |
+| `[train] switch_off_unattributed` | `false`                    | settle a failure no landing was attributed to when the window ends |
 | `[train] repair_after_verdicts`   | `false`; `true` live       | repair a generation only once it has every verdict                 |
 | `[train] repair_silent_minutes`   | `30`; `15` live            | silence after which a machine loses the train's repair it holds    |
 | `[train] verify_minutes`          | `0`                        | wall time for the checks a generation selects by value; 0 is all   |
@@ -6019,13 +6019,13 @@ Release train 7 began generation 2 on an unchanged head at 2:56 PM on December
 
 ### The deadline
 
-This repository sets no deadline. A positive `[train] deadline_minutes`
-sets a target measured from the cut and enables the reductions below. Earlier
-trains illustrate the cost of waiting for every check. Release train 4
-took more than eight hours, and train 5 was cut at 11:54 PM Pacific on December
-16 and was still verifying its fifth generation at 8:51 AM on December 17. The
-only other time bound is the six-hour escalation, which changes nothing about
-how a train verifies.
+This repository sets no deadline. A positive `[train] deadline_minutes` sets a
+target measured from the cut and enables the reductions below. Earlier trains
+illustrate the cost of waiting for every check. Release train 4 took more than
+eight hours, and train 5 was cut at 11:54 PM Pacific on December 16 and was
+still verifying its fifth generation at 8:51 AM on December 17. The only other
+time bound is the six-hour escalation, which changes nothing about how a train
+verifies.
 
 Before the deadline, each round's selection spends no more than the minutes left
 before it (see [What can ship](#what-can-ship)). Past it, the train ships what
@@ -6071,13 +6071,13 @@ deadline and the train's elapsed time against it.
 
 ### What can ship
 
-With both `verify_minutes` and `deadline_minutes` at zero, the train lists
-every enabled deterministic gate and candidate obligation on its pinned
-snapshot, including the candidate's sampled cases and displaced witnesses.
-Even expensive families include unedited files. A matching input hash can
-still supply a passing result. The hub invalidates earlier sampled evidence
-when this policy takes effect and rejects reports that defer checks.
-An unattributed failure holds the train for repair or escalation.
+With both `verify_minutes` and `deadline_minutes` at zero, the train lists every
+enabled deterministic gate and candidate obligation on its pinned snapshot,
+including the candidate's sampled cases and displaced witnesses. Even expensive
+families include unedited files. A matching input hash can still supply a
+passing result. The hub invalidates earlier sampled evidence when this policy
+takes effect and rejects reports that defer checks. An unattributed failure
+holds the train for repair or escalation.
 
 With a positive verification budget, a generation's obligations are its forced
 checks, the checks kept from its earlier rounds and generations, and the
