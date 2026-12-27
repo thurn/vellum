@@ -1535,6 +1535,8 @@ braingeyser/generated-9-cast-from-hand
 brainstorm/in-a-shared-game-puts-two-cards-on-top-that-the-opponent-draws
 brainstorm/in-a-shared-game-puts-two-cards-on-top-that-the-opponent-draws-0
 brainstorm/in-a-shared-game-puts-two-cards-on-top-that-the-opponent-draws-ask-2
+bramble-elemental/generated-1-cast-from-hand
+bramble-elemental/mark-of-the-oni-takes-bramble-elemental-before-its-saprolings-are-made
 branded-brawlers/generated-1-cast-from-hand
 branded-brawlers/generated-10-attack-with-your-creatures-on-the-battlefield-with-0-counted-permanents
 branded-brawlers/generated-11-attack-with-your-creatures-on-the-battlefield-with-0-counted-permanents
@@ -5154,6 +5156,13 @@ hydroblast/counters-a-red-spell
 hydroblast/counters-a-red-spell-2
 hydroblast/destroys-a-red-permanent
 hydroblast/destroys-a-red-permanent-0
+hypergenesis/arcane-laboratory-stops-a-suspend-after-the-turns-one-spell
+hypergenesis/cast-on-an-opponents-turn-asks-its-controller-first
+hypergenesis/cast-on-an-opponents-turn-asks-its-controller-first-ask-2
+hypergenesis/repeats-while-either-player-still-puts-a-card
+hypergenesis/repeats-while-either-player-still-puts-a-card-0
+hypergenesis/repeats-while-either-player-still-puts-a-card-ask-5
+hypergenesis/repeats-while-either-player-still-puts-a-card-ways-0
 hypnotic-specter/ignores-damage-to-you-and-other-creatures-damage
 hypnotic-specter/s-combat-damage-makes-the-opponent-discard-at-random
 hypnotic-specter/s-damage-outside-combat-makes-the-opponent-discard

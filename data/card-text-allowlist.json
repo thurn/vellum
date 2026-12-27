@@ -12879,5 +12879,17 @@
       "chosen"
     ],
     "extra": []
+  },
+  "Hypergenesis": {
+    "reason": "wording",
+    "note": "The process repeats if any player put a card onto the battlefield during the last pass, so it ends after the first pass in which no one does.",
+    "missing": [
+      "1",
+      "no",
+      "until"
+    ],
+    "extra": [
+      "if-done"
+    ]
   }
 }

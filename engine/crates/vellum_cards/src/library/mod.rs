@@ -276,6 +276,7 @@ mod proliferating;
 pub mod punisher;
 mod random_and_saved_counts;
 mod random_returns;
+mod read_as_it_applies;
 pub mod redirected_tokens_and_capped_damage;
 pub mod references;
 mod refused_and_exiled_spells;
@@ -434,6 +435,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     barred_hands::BY_CARD,
     hand_limits_and_untap_emblem::BY_CARD,
     base_power::BY_CARD,
+    read_as_it_applies::BY_CARD,
     revealed_copies::BY_CARD,
     reveal_all_matching::BY_CARD,
     battlefield_or_hand::BY_CARD,

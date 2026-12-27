@@ -11591,5 +11591,19 @@
     "card": "Stomping Slabs",
     "scenario": "Stomping Slabs deals no damage when it reveals no other Stomping Slabs",
     "gap": "XMage asks the player to order the cards going to the bottom of the library, and the exporter scripts no answer in the form XMage asks (\"Missing CHOICE def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hypergenesis",
+    "scenario": "Hypergenesis cast on an opponent's turn asks its controller first",
+    "failure": "(Choices of PlayerA) Count are not equal (found [No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+    "gap": "XMage's Hypergenesis asks a player nothing once their hand holds no card they could put onto the battlefield. Vellum still asks, so that nobody learns what the hand lacks, and the exporter queues a No that XMage leaves unused. Both put the same cards onto the battlefield."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hypergenesis",
+    "scenario": "Hypergenesis repeats while either player still puts a card",
+    "failure": "(Choices of PlayerA) Count are not equal (found [No]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+    "gap": "XMage's Hypergenesis asks a player nothing once their hand holds no card they could put onto the battlefield. Vellum still asks, so that nobody learns what the hand lacks, and the exporter queues a No that XMage leaves unused. Both put the same cards onto the battlefield."
   }
 ]

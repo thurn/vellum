@@ -32,6 +32,60 @@
       ]
     }
   ],
+  "https://rulesguru.org/?12RGBwnIII2qePjg8o3fpGG": [
+    {
+      "hash": "cd79f339db01",
+      "cards": [
+        "Chittering Host",
+        "Flickerform",
+        "Graf Rats",
+        "Midnight Scavengers"
+      ],
+      "cr": "713.8c",
+      "waiting": [
+        "Flickerform"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?17RGBwnIII1Cp6ltGG": [
+    {
+      "hash": "fd214783d29a",
+      "cards": [
+        "Council of the Absolute",
+        "Homura, Human Ascendant // Homura's Essence"
+      ],
+      "cr": "201.4c",
+      "waiting": [
+        "Homura, Human Ascendant // Homura's Essence"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?19RGBwnIII24wji8GG": [
+    {
+      "hash": "34682c1dd91d",
+      "cards": [
+        "Lumithread Field",
+        "Possibility Storm"
+      ],
+      "cr": "702.37a",
+      "scenario": [
+        "Possibility Storm looks for a creature after a face-down Lumithread Field"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?21RGBwnIII1Wo4cnGG": [
+    {
+      "hash": "b9d5ba402838",
+      "cards": [
+        "Grave Upheaval",
+        "Leonin Arbiter"
+      ],
+      "cr": "116.2d",
+      "scenario": [
+        "Landcycling finds nothing if Leonin Arbiter was not paid in time"
+      ]
+    }
+  ],
   "https://rulesguru.org/?2226RGBwnIII1EaWacGG": [
     {
       "hash": "92097795b2c5",
@@ -73,6 +127,32 @@
       ]
     }
   ],
+  "https://rulesguru.org/?25RGBwnIIIcXmGG": [
+    {
+      "hash": "d879a4db9ca3",
+      "cards": [
+        "Phyrexian Portal"
+      ],
+      "cr": "701.24d",
+      "waiting": [
+        "Phyrexian Portal"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?26RGBwnIIIepiZPfz8GG": [
+    {
+      "hash": "384ecf14b7fe",
+      "cards": [
+        "Arcane Laboratory",
+        "Brindle Shoat",
+        "Hypergenesis"
+      ],
+      "cr": "702.62a",
+      "scenario": [
+        "Arcane Laboratory stops a suspend after the turn's one spell"
+      ]
+    }
+  ],
   "https://rulesguru.org/?2735RGBwnIIIbTKGG": [
     {
       "hash": "194e170191ff",
@@ -81,6 +161,32 @@
       ],
       "cr": "810.8a",
       "untestable": "Vellum does not support the Two-Headed Giant team format."
+    }
+  ],
+  "https://rulesguru.org/?29RGBwnIII2h6xLEGG": [
+    {
+      "hash": "3406cdf8301a",
+      "cards": [
+        "Flicker",
+        "The Gitrog Monster"
+      ],
+      "cr": "305.2b",
+      "scenario": [
+        "Flickering The Gitrog Monster gives no third land play"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?2RGBwnIII1VNN64GG": [
+    {
+      "hash": "81b51e8baa5d",
+      "cards": [
+        "Drain Power",
+        "Kruphix, God of Horizons"
+      ],
+      "cr": "106.13",
+      "waiting": [
+        "Drain Power"
+      ]
     }
   ],
   "https://rulesguru.org/?300RGBwnIII2bebJ2GG": [
@@ -93,6 +199,59 @@
       "cr": "400.6",
       "scenario": [
         "Hall of Triumph chooses a color after both Show and Tell selections"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?30RGBwnIII1ZafUkGG": [
+    {
+      "hash": "0c505e037a61",
+      "cards": [
+        "Cloudshift",
+        "Mina and Denn, Wildborn"
+      ],
+      "cr": "305.2b",
+      "scenario": [
+        "Cloudshift on Mina and Denn gives no third land play"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?31RGBwnIII1UYaKHGG": [
+    {
+      "hash": "3a64d206bc90",
+      "cards": [
+        "Essence Flux",
+        "Kess, Dissident Mage"
+      ],
+      "cr": "400.7",
+      "scenario": [
+        "A spell is exiled after Kess leaves, and a new Kess allows another"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?38RGBwnIIIj67haY9PGG": [
+    {
+      "hash": "eaaeae087fc2",
+      "cards": [
+        "Centaur Courser",
+        "Norn's Annex",
+        "Village Survivors"
+      ],
+      "cr": "508.1f",
+      "waiting": [
+        "Norn's Annex"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?39RGBwnIII1yYQlUGG": [
+    {
+      "hash": "e49049b1105b",
+      "cards": [
+        "Bramble Elemental",
+        "Mark of the Oni"
+      ],
+      "cr": "603.10",
+      "scenario": [
+        "Mark of the Oni takes Bramble Elemental before its Saprolings are made"
       ]
     }
   ],
@@ -206,6 +365,20 @@
       "untestable": "Scenario pregame setup answers PlayOrDraw with Play before scenario actions run, though DecisionKind::PlayOrDraw offers Draw in vellum_rules."
     }
   ],
+  "https://rulesguru.org/?4RGBwnIIImosSkC24GG": [
+    {
+      "hash": "4ac89642bb0d",
+      "cards": [
+        "Chemister's Trick",
+        "Imperial Outrider",
+        "Wild Beastmaster"
+      ],
+      "cr": "107.1b",
+      "scenario": [
+        "Wild Beastmaster at -1 power leaves the other attacker unchanged"
+      ]
+    }
+  ],
   "https://rulesguru.org/?564RGBwnIIIitsfxrtpGG": [
     {
       "hash": "8257513c55c8",
@@ -228,6 +401,21 @@
       ],
       "cr": "728.1",
       "covered": "Karn Liberated restart after one player loses skips the first draw step"
+    }
+  ],
+  "https://rulesguru.org/?5RGBwnIIIg6M0WEPzGG": [
+    {
+      "hash": "838058b7c8d5",
+      "cards": [
+        "Dragonlord's Prerogative",
+        "Dream Halls",
+        "Dromar, the Banisher"
+      ],
+      "cr": "601.2h",
+      "waiting": [
+        "Dream Halls",
+        "Dromar, the Banisher"
+      ]
     }
   ],
   "https://rulesguru.org/?6258RGBwnIII2CLaj4GG": [
@@ -516,6 +704,20 @@
       "cr": "702.37c",
       "scenario": [
         "Disdainful Stroke cannot target a face-down Exalted Angel"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?7RGBwnIIIgQjMAut3GG": [
+    {
+      "hash": "46d0bf29d5e1",
+      "cards": [
+        "Confiscate",
+        "Enslave",
+        "Fugitive Wizard"
+      ],
+      "cr": "613.8a",
+      "scenario": [
+        "Confiscating Enslave gives its new controller the enslaved creature too"
       ]
     }
   ],

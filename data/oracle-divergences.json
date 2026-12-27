@@ -12761,5 +12761,30 @@
       "determine the controller of a delayed triggered ability, see rules ",
       "603.7d-g.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bramble Elemental",
+    "scenario": [
+      "Mark of the Oni takes Bramble Elemental before its Saprolings are made"
+    ],
+    "reason": [
+      "XMage's addAttachment fires the attached event as soon as the Aura is ",
+      "attached, before the Aura's control-changing effect has been applied. ",
+      "Bramble Elemental's trigger is therefore put on the stack under its ",
+      "old controller, who gets the Saprolings."
+    ],
+    "code": "Mage/src/main/java/mage/cards/CardImpl.java#addAttachment",
+    "cr": [
+      "CR 603.10 (https://yawgatog.com/resources/magic-rules/#R60310): ",
+      "\"Normally, objects that exist immediately after an event are checked ",
+      "to see if the event matched any trigger conditions, and continuous ",
+      "effects that exist at that time are used to determine what the trigger ",
+      "conditions are and what the objects involved in the event look like. ",
+      "However, some triggered abilities are exceptions to this rule; the ",
+      "game 'looks back in time' to determine if those abilities trigger, ",
+      "using the existence of those abilities and the appearance of objects ",
+      "immediately prior to the event. The list of exceptions is as follows:\""
+    ]
   }
 ]
