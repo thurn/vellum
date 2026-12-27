@@ -774,10 +774,9 @@ impl FakeWork {
                     .filter(|_| outcome == Outcome::Fail)
                     .map(|c| c.key.clone()),
                 outcome,
-                output: (outcome == Outcome::Fail).then(|| {
-                    let scripted = self.outputs.lock().unwrap().get(check).cloned();
-                    scripted.unwrap_or_else(|| format!("{check} failed"))
-                }),
+                output: (self.outputs.lock().unwrap().get(check).cloned())
+                    .filter(|_| outcome != Outcome::Pass)
+                    .or_else(|| (outcome == Outcome::Fail).then(|| format!("{check} failed"))),
                 reason: (outcome == Outcome::Incomplete
                     && !self.unreasoned.lock().unwrap().contains(check)
                     && !self.unbuilt.lock().unwrap().contains_key(check))

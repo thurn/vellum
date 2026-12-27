@@ -62,6 +62,7 @@ pub use before::CompileStep;
 mod cargo;
 mod coverage;
 mod execute;
+pub(crate) mod fault;
 mod fixed;
 mod flight;
 mod growth;

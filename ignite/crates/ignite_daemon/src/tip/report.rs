@@ -8,6 +8,7 @@
 //! all of them. One refused build once filed a P1 ticket for each of its 1,446 checks.
 
 use std::collections::HashMap;
+use std::path::Path;
 
 use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit};
@@ -18,7 +19,8 @@ use ignite_core::protocol::hub::{
 use ignite_core::verdict;
 
 use super::{TipCheck, TipRun, TipVerifier, Unlisted, tail};
-use crate::checks::{LISTING_BUILD_FAILED, UNRESOLVED};
+use crate::build::fault::failed_by_machine;
+use crate::checks::{LISTING_BUILD_FAILED, LISTING_BUILD_NOT_RUN, UNRESOLVED};
 use crate::server::Context;
 
 /// How long this machine leaves a check alone after its first run ended incomplete: an hour.
@@ -117,6 +119,13 @@ impl TipVerifier {
     /// naming the first family's `<family>:build` and quoting the build's output, with the
     /// number of checks that wait on it. The checks are not held off, since the build is not
     /// run again until an input changes.
+    ///
+    /// A build the machine failed (see [`failed_by_machine`]) is only logged. The next round
+    /// builds it again, and no change to the repository can fix it. On December 26, 2026 one
+    /// machine gave up on three builds before they started, each was filed as "Build fails", and
+    /// three workers in a row built the product without trouble and closed the ticket. A machine
+    /// that goes on failing its builds is still seen: the tip keeps waiting for its checks, and
+    /// the hub files a ticket for a tip or a train that waits too long.
     fn report_failed_builds(
         &mut self,
         ctx: &Context,
@@ -127,6 +136,8 @@ impl TipVerifier {
     ) {
         // Each failed product, with the name of its report: the first family's `<family>:build`.
         let mut builds: Vec<(CheckName, Cause<()>)> = Vec::new();
+        // Whether the machine failed each build, by its output, so each file is read once.
+        let mut by_machine: HashMap<&str, bool> = HashMap::new();
         for check in checks.iter().filter(|c| c.runnable) {
             let Some(run) = verdicts.get(&check.key) else {
                 continue;
@@ -134,6 +145,25 @@ impl TipVerifier {
             let (Outcome::Incomplete, Some(product)) = (run.outcome, &run.build) else {
                 continue;
             };
+            if let Some(output) = run
+                .output
+                .as_deref()
+                .filter(|o| self.own_outputs.contains(*o))
+            {
+                let machine = *by_machine.entry(output).or_insert_with(|| {
+                    let machine = failed_by_machine(Path::new(output));
+                    if machine {
+                        eprintln!(
+                            "ignite: this machine failed the build of {product} at {tip}, which \
+                             the next round tries again; see {output}"
+                        );
+                    }
+                    machine
+                });
+                if machine {
+                    continue;
+                }
+            }
             let group = (product.clone(), IncompleteReason::BuildFailed, None);
             let at = if let Some(at) = builds.iter().position(|(_, c)| c.group == group) {
                 at
@@ -164,7 +194,8 @@ impl TipVerifier {
 
     /// Tells the hub once per tip of each family or check in `unlisted` that this machine runs
     /// itself: checks whose inputs cannot be resolved in one report per family and message,
-    /// a listing whose build failed in one report per product, and any other family that
+    /// a listing whose build failed in one report per product (none when the machine failed the
+    /// build, as for [`Self::report_failed_builds`]), and any other family that
     /// cannot be listed as an incomplete-check report with the reason `Unreported`. The output
     /// says what was wrong.
     pub(super) fn report_unlisted(&mut self, ctx: &Context, tip: &Commit, unlisted: &[Unlisted]) {
@@ -183,6 +214,8 @@ impl TipVerifier {
                     entries.len() - 1
                 };
                 entries[at].add(missing.name.clone(), &missing.name);
+            } else if missing.message.contains(LISTING_BUILD_NOT_RUN) {
+                eprintln!("ignite: at {tip}, {}", missing.message);
             } else if let Some((_, product)) = missing.message.split_once(LISTING_BUILD_FAILED) {
                 let mut report = incomplete_report(
                     ctx,

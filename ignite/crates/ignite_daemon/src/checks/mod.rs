@@ -436,6 +436,9 @@ pub(crate) const UNRESOLVED: &str = " cannot be resolved: ";
 /// to build: <product>`) before the failed product's name.
 pub(crate) const LISTING_BUILD_FAILED: &str = " needs failed to build: ";
 
+/// The same words when the machine failed the build (see `build::fault`).
+pub(crate) const LISTING_BUILD_NOT_RUN: &str = " needs could not be built on this machine: ";
+
 /// One family's checks, keyed.
 #[derive(Clone)]
 pub(crate) struct Prepared {

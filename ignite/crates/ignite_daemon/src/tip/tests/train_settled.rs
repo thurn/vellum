@@ -349,3 +349,33 @@ fn a_round_with_a_failed_build_can_replace_an_obligation_whose_input_hash_moved(
     assert_eq!(evidence[0].passed, [rehashed[2].key.clone()]);
     assert_eq!(evidence[0].failed.len(), 2);
 }
+
+/// Reports of a train round named only the path of a failed build's log, which no worker on
+/// another machine can open.
+#[test]
+fn a_train_round_quotes_the_log_of_a_failed_build() {
+    let fleet = Fleet::new();
+    fleet.receipts();
+    let tip = commit(CUT);
+    let waiting = family_check("unit", "waits");
+    fleet.world.work.set_checks(&tip, vec![waiting.clone()]);
+    let work = &fleet.world.work;
+    work.set_outcome(&tip, &waiting.check, Outcome::Incomplete);
+    (work.unbuilt.lock().unwrap()).insert(waiting.check.clone(), "rust-tests".to_owned());
+    let log = ignite_core::test_files::temp_dir()
+        .join(format!("ignite-train-build-log-{}.txt", std::process::id()));
+    std::fs::write(&log, "error[E0308]: mismatched types\n").unwrap();
+    work.set_output(&waiting.check, log.to_str().unwrap());
+
+    fleet.recover();
+
+    let _ = std::fs::remove_file(&log);
+    let reports = fleet.world.hub.incomplete_reports();
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    assert_eq!(reports[0].product.as_deref(), Some("rust-tests"));
+    assert!(
+        reports[0].output.contains("error[E0308]"),
+        "{}",
+        reports[0].output
+    );
+}

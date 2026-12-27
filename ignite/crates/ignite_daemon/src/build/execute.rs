@@ -109,7 +109,7 @@ impl BuildManager {
         self.run_before_compiling(tree, product);
         let path = self.trees.path(tree);
         if let Err(stopped) = path.map_or(Ok(()), |p| crate::trees::wait_until_seeded(&p)) {
-            return self.failure(product, &stopped);
+            return self.failure(product, &format!("{}{stopped}", super::NOT_STARTED));
         }
         let plan = match self.plan(tree, product, packages) {
             Ok(plan) => Plan {
@@ -364,7 +364,10 @@ impl BuildManager {
                     let alone = group.borrow().is_none();
                     if needs_slot && prepared.is_none() {
                         return (
-                            self.failure(&plan.request.product, "the repair lost its build slot"),
+                            self.failure(
+                                &plan.request.product,
+                                &format!("{}the repair lost its build slot", super::NOT_STARTED),
+                            ),
                             false,
                         );
                     }

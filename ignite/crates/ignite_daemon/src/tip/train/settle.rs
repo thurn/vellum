@@ -88,6 +88,10 @@ impl TipVerifier {
         verdicts: &mut HashMap<ResultKey, TipRun>,
         tally: &mut meter::Tally,
     ) -> Result<(usize, Rekeyed)> {
+        // This machine wrote these files, so a report may quote them. Without this, every report
+        // of a train round gave only the path of a log that no other machine can read.
+        self.own_outputs
+            .extend(runs.iter().filter_map(|run| run.output.clone()));
         let admitted: Vec<&TipCheck> = admitted.into_iter().collect();
         let mut rekeyed = Rekeyed::new();
         let strays = accept(runs, admitted.iter().copied(), &rekeyed, verdicts);
@@ -131,6 +135,8 @@ impl TipVerifier {
             let names: Vec<CheckName> = rerun.iter().map(|check| check.check.clone()).collect();
             let runs = self.work.run(ctx, tip, &names, true, true);
             ran = runs.len();
+            self.own_outputs
+                .extend(runs.iter().filter_map(|run| run.output.clone()));
             let strays = accept(runs, rerun.iter().copied(), &rekeyed, verdicts);
             // The first run of a check whose helper left it can change its hash too.
             if !strays.is_empty() {

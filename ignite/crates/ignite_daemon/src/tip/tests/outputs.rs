@@ -203,3 +203,38 @@ fn a_cached_portable_failure_is_rerun_at_later_tips_and_another_machine_with_a_d
     );
     assert_eq!(world.master(), tip2);
 }
+
+/// Verifies a tip whose only check waits on the product `rust-tests`, whose build left `text`,
+/// and returns the output of each report the hub got.
+fn reports_of_failed_build(text: &str) -> Vec<String> {
+    let world = World::new();
+    let ctx = world.ctx("m-1");
+    let tip = commit("cccc000");
+    world.land(&tip);
+    world.work.set_checks(&tip, vec![check("a", 'a')]);
+    let waiting = name("unit:a");
+    world.work.set_outcome(&tip, &waiting, Outcome::Incomplete);
+    let product = "rust-tests".to_owned();
+    (world.work.unbuilt.lock().unwrap()).insert(waiting.clone(), product);
+    let file = scratch_file(text);
+    world.work.set_output(&waiting, file.to_str().unwrap());
+
+    let outcome = world.verifier().verify(&ctx, &tip).unwrap();
+
+    assert!(matches!(outcome, TipOutcome::Waiting { .. }), "{outcome:?}");
+    let _ = std::fs::remove_file(file);
+    let reports = world.hub.incomplete_reports();
+    reports.into_iter().map(|report| report.output).collect()
+}
+
+/// Three workers in a row were given a "Build fails" ticket for a build one machine never
+/// started, and each found that the product builds.
+#[test]
+fn a_build_the_machine_did_not_start_is_not_reported_as_failing() {
+    let stopped = format!("{}stopped waiting to build", crate::build::NOT_STARTED);
+    assert_eq!(reports_of_failed_build(&stopped), Vec::<String>::new());
+
+    let reports = reports_of_failed_build("error[E0308]: mismatched types\n");
+    assert_eq!(reports.len(), 1);
+    assert!(reports[0].contains("error[E0308]"), "{}", reports[0]);
+}

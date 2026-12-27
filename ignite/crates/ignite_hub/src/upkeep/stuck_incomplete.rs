@@ -34,6 +34,13 @@
 //! reopened ticket from clearing, and automated comments or routing edits from worker or vizier
 //! sessions do not block upkeep from closing an unclaimed ticket once the build recovers.
 //!
+//! A build report is about the source only when the source can be at fault. Daemons once also
+//! reported builds that their machine never started or had ended, with only the path of a log on
+//! that machine, and workers closed three such tickets in a row because the product built. The
+//! alert was wrong, not the workers. The daemon now keeps those to its own log (see
+//! `report_failed_builds` in `ignite_daemon`), and the tickets for a tip or a train that waits
+//! too long cover a machine that never recovers.
+//!
 //! A hung command waits [`SETTLE_SECONDS`] too. Workers claimed three `Command hangs: oracle`
 //! tickets in a row and closed each with nothing to do: all three reported a hang at one commit,
 //! from tip verification that was still running on it, and were filed 40 to 100 minutes after a

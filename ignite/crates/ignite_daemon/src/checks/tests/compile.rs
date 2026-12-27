@@ -210,3 +210,46 @@ fn a_run_after_one_ended_partway_clears_its_unfinished_compiles() {
     assert!(incremental.join("core-1imqhd34qdwcf").exists());
     assert!(!target.join(SUSPECT_FILE).exists());
 }
+
+/// A listing whose build the machine never started says so in words that tip verification does
+/// not report as a failing build.
+#[test]
+fn a_listing_whose_build_never_started_does_not_say_the_build_failed() {
+    let manifest = r#"
+[family.unit]
+kind = "regression"
+adapter = "jsonl"
+inputs = ["src"]
+list = "lister"
+run = "runner {checks}"
+platforms = "any"
+needs = ["unit-build"]
+
+[product.unit-build]
+build = "builder"
+inputs = ["src"]
+outputs = ["unit-out"]
+"#;
+    let world = world(manifest, &[], FakeHistory::default());
+    let tree = TreeId::new("t-1").unwrap();
+    let output = world.dir.join("unit-build.log");
+    let stopped = format!("{}stopped waiting", crate::build::NOT_STARTED);
+    std::fs::write(&output, stopped).unwrap();
+    // A tip round asks once more for a build that never started.
+    for _ in 0..2 {
+        let result = ignite_core::traits::BuildResult::Failed {
+            output: output.clone(),
+            usage: Usage::default(),
+        };
+        world.builds.script(&tree, "unit-build", result);
+    }
+
+    let set = world.checks.regression_checks(&world.ctx, &tree).unwrap();
+
+    assert_eq!(set.unlisted.len(), 1);
+    let message = &set.unlisted[0].message;
+    assert!(
+        message.ends_with(&format!("{LISTING_BUILD_NOT_RUN}unit-build")),
+        "{message}"
+    );
+}

@@ -3020,8 +3020,11 @@ Some runs produce no verdict, and Ignite never guesses one:
 - An `incomplete` check is run again, at most twice more. The hub files P1
   tickets for incomplete checks one per cause, never one per check. Each ticket
   opens with the cause and says how many checks wait on it, naming the first 20.
-  A build that failed or was refused is one ticket per product, "Build fails:
-  <product>", with the build's output. New and reopened build tickets wait an
+  A build that failed is one ticket per product, "Build fails: <product>", with
+  the build's output. A build that the machine failed (one that never started,
+  was ended from outside, or ran out of disk or memory) files none, because no
+  change to the repository can fix it: the daemon logs it and the next round
+  builds again. New and reopened build tickets wait an
   hour before a worker may claim them. The hub closes them if upkeep sees the
   build recover during that hour. An invalid manifest entry is one ticket per
   family and message. A command that ended without reporting some of its checks

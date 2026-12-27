@@ -18,7 +18,11 @@ use ignite_core::traits::{Reserve, Result};
 
 use super::listings::{Kept, Listing, Origin};
 use super::prepare::on_threads;
-use super::{CheckRun, Checks, LISTING_BUILD_FAILED, OpenTree, Prepared, RunOptions, UNRESOLVED};
+use super::{
+    CheckRun, Checks, LISTING_BUILD_FAILED, LISTING_BUILD_NOT_RUN, OpenTree, Prepared, RunOptions,
+    UNRESOLVED,
+};
+use crate::build::fault::failed_by_machine;
 use crate::server::Context;
 use crate::tip::{
     CachedTipSet, FamilyFilter, ListingPhase, TipCheck, TipCheckKind, TipSet, Unlisted,
@@ -678,7 +682,16 @@ fn missing_listing(name: &str, os: Os, run: Option<&CheckRun>) -> String {
         .iter()
         .find(|(family, _)| family == name)
     {
-        return format!("a product the listing of {name}{LISTING_BUILD_FAILED}{product}");
+        let machine = run
+            .build_failures
+            .iter()
+            .any(|(failed, output)| failed == product && failed_by_machine(output));
+        let words = if machine {
+            LISTING_BUILD_NOT_RUN
+        } else {
+            LISTING_BUILD_FAILED
+        };
+        return format!("a product the listing of {name}{words}{product}");
     }
     format!("the family {name} could not be listed")
 }
