@@ -92,7 +92,7 @@ fn starts_a_group(rule: &RuleChange) -> bool {
 }
 
 /// Whether a change to what spells cost says all of it by itself, so that a resolved effect may
-/// start it: a target or a value chosen is read for the permanent that makes the rule. A
+/// start it: a target, a value chosen or a linked card is read for the permanent that makes the rule. A
 /// reduction by an amount is started with the amount as it is then
 /// ([`crate::effects::Continuous::RuleBy`]).
 fn prices_without_its_maker(rule: &RuleChange) -> bool {
@@ -108,7 +108,9 @@ fn prices_without_its_maker(rule: &RuleChange) -> bool {
                 | SpellCost::LessMana(_)
                 | SpellCost::LessColoredMana(_),
             ..
-        } if !spells.reads_spell_targets() && !spells.reads_chosen()
+        } if !spells.reads_spell_targets()
+            && !spells.reads_chosen()
+            && spells.shares_card_type_with().is_none()
     )
 }
 

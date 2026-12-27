@@ -12,7 +12,7 @@
 //! [`CostPart::GenericMana`]: vellum_card::CostPart::GenericMana
 //! [`CostPart::PaidCardManaCost`]: vellum_card::CostPart::PaidCardManaCost
 
-use crate::card::{Ability, ManaCost};
+use crate::card::{Ability, Amount, ManaCost, Objects};
 use crate::ids::Seat;
 use crate::interpret::amount_of_source;
 use crate::layout::Layout;
@@ -106,8 +106,10 @@ pub(super) fn has_none<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
     !s.definition(slot).face(t).has_mana_cost
 }
 
-/// Whether the cost is the mana cost of the object with the ability, and it has none
-/// ([`has_none`]).
+/// Whether the cost can't be paid whatever mana there is: it is the mana cost of the object with the
+/// ability, and it has none ([`has_none`]), or its generic mana is the mana value of the card exiled
+/// with that object, and none is. That X is undefined, not 0. A card in exile
+/// whose mana value is 0 makes a cost of {0}, which can be paid.
 #[inline]
 pub(super) fn unpayable<L: Layout>(
     s: &State<L>,
@@ -116,6 +118,22 @@ pub(super) fn unpayable<L: Layout>(
     ability: &Ability,
 ) -> bool {
     t.can(Capability::GivesCardAbilities)
-        && ability.cost().is_its_mana_cost()
-        && has_none(s, t, slot)
+        && (ability.cost().is_its_mana_cost() && has_none(s, t, slot)
+            || costs_missing_card(s, t, slot, ability))
+}
+
+/// Whether `ability` costs the mana value of the card exiled with its source, in `slot`, while no
+/// card is (see [CR 607.2a]): "The second ability refers only to cards in the exile zone that were
+/// put there as a result of an instruction to exile them in the first ability."
+///
+/// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+fn costs_missing_card<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: &Ability,
+) -> bool {
+    (ability.cost().generic_amounts())
+        .any(|amount| matches!(amount, Amount::ManaValue(Objects::ExiledWithThis)))
+        && s.exiled_with_count(t, s.object_ref(slot)) == 0
 }

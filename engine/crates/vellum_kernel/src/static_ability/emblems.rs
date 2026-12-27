@@ -156,7 +156,9 @@ fn check_rules(emblem: &CardDef) -> Result<(), Unapplied> {
                         | vellum_card::SpellCost::LessColoredMana(_)
                         | vellum_card::SpellCost::AtLeast(_),
                     ..
-                } if !spells.reads_spell_targets() && !spells.reads_chosen()
+                } if !spells.reads_spell_targets()
+                    && !spells.reads_chosen()
+                    && spells.shares_card_type_with().is_none()
             );
         if !about_creatures
             && !spell_cost

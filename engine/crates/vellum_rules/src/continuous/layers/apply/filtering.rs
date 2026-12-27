@@ -13,7 +13,7 @@ use crate::filter::{self, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Characteristics, Tracker, Zone};
+use crate::state::{Characteristics, ObjectRef, Tracker, Zone};
 use crate::table::GameTable;
 
 /// The player the permanent with the ability chose, if it has chosen one.
@@ -594,7 +594,7 @@ pub(super) fn count_namesakes<L: Layout>(
         static_ability::SHARES_ITS_NAME,
         &same_name as &dyn Fn(usize) -> bool,
     );
-    count_others_like(s, t, (parts, that), compared, by)
+    count_alike(s, t, (parts, Some(that)), compared, by)
 }
 
 /// "Other [permanents] that share a creature type with [that permanent]": the permanents that every
@@ -620,18 +620,42 @@ pub(super) fn count_kin<L: Layout>(
         static_ability::SHARES_ITS_CREATURE_TYPE,
         &shares as &dyn Fn(usize) -> bool,
     );
-    count_others_like(s, t, (parts, that), compared, by)
+    count_alike(s, t, (parts, Some(that)), compared, by)
 }
 
-/// The permanents other than `that` which `alike` accepts, by their place on the battlefield, and
+/// "[Permanents] with the same name as the exiled card": the permanents that every other of `parts`
+/// accepts and that have a name in common with a card exiled with `source`, each token of a stack
+/// counted once however many cards it shares a name with. None while no card is exiled with it.
+#[cold]
+#[inline(never)]
+pub(super) fn count_named_as_exiled<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    parts: &[Filter],
+    source: ObjectRef<L>,
+    by: Reader,
+) -> usize {
+    let cards = (s.exiled_with(t, source)).filter(|card| !s.object(card).is_token());
+    let same_name = |i: usize| {
+        let names = s.names_of(t, s.battlefield()[i]);
+        cards.any(|card| vellum_kernel::filter::same_name(names, s.names_of(t, card)))
+    };
+    let compared = (
+        static_ability::SHARES_EXILED_NAME,
+        &same_name as &dyn Fn(usize) -> bool,
+    );
+    count_alike(s, t, (parts, None), compared, by)
+}
+
+/// The permanents other than `that`, if it names one, which `alike` accepts, by their place on the battlefield, and
 /// so does each of `parts` but `compared`, the part that `alike` reads. Each token of a stack
 /// counts, and `that` leaves out one token of its own.
 #[cold]
 #[inline(never)]
-fn count_others_like<L: Layout>(
+fn count_alike<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
-    (parts, that): (&[Filter], L::Slot),
+    (parts, that): (&[Filter], Option<L::Slot>),
     (compared, alike): (Filter, &dyn Fn(usize) -> bool),
     by: Reader,
 ) -> usize {
@@ -645,7 +669,7 @@ fn count_others_like<L: Layout>(
         .map(|i| {
             let slot = s.battlefield()[i];
             let each = usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX);
-            each - usize::from(slot == that)
+            each - usize::from(Some(slot) == that)
         })
         .fold(0, usize::saturating_add)
 }

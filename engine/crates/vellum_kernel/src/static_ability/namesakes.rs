@@ -27,6 +27,33 @@ pub fn namesakes(objects: &Objects) -> Option<&'static [Filter]> {
     }
 }
 
+/// The part of a [`named_as_exiled`] filter that compares names: the permanents that share a name
+/// with a card exiled with the permanent that has the ability (see CR 201.2a and see CR 607.2a).
+pub const SHARES_EXILED_NAME: Filter = Filter::SameNameAs(&Objects::ExiledWithThis);
+
+/// The parts of the filter of "[permanents] with the same name as the exiled card", if `objects`
+/// says that: [`SHARES_EXILED_NAME`] and what else the filter asks. The count is one for all the
+/// permanents that the ability affects. A change of the linked cards marks the layers' results
+/// stale ([`super::Inputs::LINKED`]), and no layer after the third changes a name.
+pub fn named_as_exiled(objects: &Objects) -> Option<&'static [Filter]> {
+    if let Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(parts),
+    } = objects
+        && parts.contains(&SHARES_EXILED_NAME)
+    {
+        Some(parts)
+    } else {
+        None
+    }
+}
+
+/// Whether `objects` is a [`named_as_exiled`] of which `read` accepts every other part.
+pub(super) fn counts_named_as_exiled(objects: &Objects, read: &dyn Fn(Filter) -> bool) -> bool {
+    named_as_exiled(objects)
+        .is_some_and(|parts| (parts.iter()).all(|&part| part == SHARES_EXILED_NAME || read(part)))
+}
+
 /// The filter of "other [permanents]", if `objects` says that of each permanent the static ability
 /// affects: "+X/+0, where X is the number of other Skeletons you control"
 /// leaves out the Skeleton that gets the bonus. [`Objects::Other`] leaves out the permanent with

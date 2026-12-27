@@ -53,6 +53,14 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     if matches!(what, Governed::SpellCosts { .. }) && of_power_and_characteristics(spells) {
         return Ok(RuleKind::SpellCost);
     }
+    // "Spells you cast that share a card type with the exiled card cost {2} less": the permanent
+    // that makes the change has the card, so the reader asks each of them (`vellum_rules`'
+    // `spell_cost::chosen`).
+    if matches!(what, Governed::SpellCosts { nth: None, .. })
+        && of_linked_exile_and_characteristics(spells)
+    {
+        return Ok(RuleKind::SpellCost);
+    }
     // "Creature spells you cast with mana value 6 or greater cost {2} less": the reader of a
     // change to what a spell costs tries each X at which the change could start to apply
     // (`vellum_rules`' `SpellCosts::last_x_cost_drop`).
@@ -215,6 +223,27 @@ fn of_chosen_type_and_characteristics(filter: Filter) -> bool {
     } else {
         of_the_type(filter)
     }
+}
+
+/// Whether a filter asks if a spell shares a card type with a card exiled with the permanent that
+/// says it, itself or in a conjunction, and otherwise only for what the spell is by its own
+/// characteristics. None of them is its mana value, whose X the reader of a change to what a spell
+/// costs tries with no permanent at hand.
+fn of_linked_exile_and_characteristics(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filters.iter().any(is_of_linked_exile)
+            && (filters.iter()).all(|f| is_of_linked_exile(f) || of_a_spell_whatever_x(*f))
+    } else {
+        is_of_linked_exile(&filter)
+    }
+}
+
+/// Whether a filter is "that shares a card type with the exiled card".
+const fn is_of_linked_exile(filter: &Filter) -> bool {
+    matches!(
+        filter,
+        &Filter::SharesCardTypeWith(&Objects::ExiledWithThis)
+    )
 }
 
 /// Whether a filter asks if a spell is kicked ([`Filter::WasKicked`]), itself or in a conjunction,
@@ -424,16 +453,14 @@ pub(super) fn of_library_casts_or_the_chosen_type(filter: Filter) -> bool {
 /// with a card exiled with the permanent that permits the cast, itself or as a part of a
 /// conjunction: the reader asks each permanent that does.
 pub(super) fn of_library_casts(filter: Filter) -> bool {
-    let of_linked_exile =
-        |part: &Filter| matches!(part, &Filter::SharesCardTypeWith(&Objects::ExiledWithThis));
     if let Filter::All(parts) = filter {
         (parts.iter()).all(|part| {
             is_of_power(part)
-                || of_linked_exile(part)
+                || is_of_linked_exile(part)
                 || of_spell_characteristics(*part, ManaValues::Any)
         })
     } else {
-        of_linked_exile(&filter) || of_spell_characteristics(filter, ManaValues::Any)
+        is_of_linked_exile(&filter) || of_spell_characteristics(filter, ManaValues::Any)
     }
 }
 

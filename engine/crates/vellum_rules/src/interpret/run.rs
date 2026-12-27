@@ -698,6 +698,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         {
             game.state.record_last_known(permanent)?;
         }
+        // Nor for what it triggered on.
+        if game.table.can(Capability::ReadsTriggeringController) {
+            let entry = &self.resolving.entry;
+            crate::stack::trigger::keep_resolving_object(game.state, game.table, entry, leaving)?;
+        }
         // Nor for what its source is attached to.
         if game.table.can(Capability::ReadsDepartedHost) {
             let entry = &self.resolving.entry;

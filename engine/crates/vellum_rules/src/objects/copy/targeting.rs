@@ -47,6 +47,10 @@ impl CopiedBy {
 /// a copy isn't created for that player or object." The controller chooses the order in which
 /// several copies go on the stack ([`super::order::next_target`]). The outcome is the copies.
 ///
+/// Where the caster copies it "for each other Golem that spell could target", "other" leaves out
+/// what the original targets. Where `to` is [`Objects::Other`], "each other creature they control"
+/// is other than the ability's source, so a creature that the spell was redirected to gets a copy.
+///
 /// [`Objects::This`] and [`Objects::Those`] name one permanent, which in a stack of like tokens is
 /// one of them. Any other expression names every permanent, and each token of a stack.
 ///
@@ -105,6 +109,14 @@ pub(crate) fn instruction<L: Layout>(
         paid: original.paid(),
     };
     let qualities = rule_change::asks_what_targets(t).then(|| (what.colors(t), what.types(t)));
+    // What the original targets, if it is still there. A target in a stack of like tokens is the
+    // token that keeps the stack's slot as the others are split off.
+    let leaves_out_targeted = by == CopiedBy::Caster && !matches!(to, Objects::Other(_));
+    let targeted = |s: &State<L>, slot: L::Slot| {
+        let this = s.object_ref(slot);
+        leaves_out_targeted
+            && (probe.targets.as_slice().iter()).any(|target| target.as_object() == Some(this))
+    };
     let itself = casting::Itself::copy(true, qualities)
         .naming_triggered_on(&probe)
         .choosing(casting::chosen_type::of_spell(
@@ -121,7 +133,9 @@ pub(crate) fn instruction<L: Layout>(
             loop {
                 let (game, _) = run.resolving();
                 let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-                left.insert(one);
+                if one != slot || !targeted(run.state(), slot) {
+                    left.insert(one);
+                }
                 if !every || one == slot {
                     break;
                 }

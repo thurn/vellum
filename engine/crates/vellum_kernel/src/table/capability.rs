@@ -654,4 +654,8 @@ with_first_capabilities! {
     /// ([`crate::elsewhere::enters_with_counters`]), so each permanent that enters looks for one
     /// there.
     GraveyardEntersCounters = 288,
+    /// A change to what spells cost asks whether a spell shares a card type with the cards exiled
+    /// with the permanent that makes it ([`vellum_card::Filter::shares_card_type_with`]), so the
+    /// cost calculation asks each such permanent.
+    PricesByLinkedExile = 289,
 }

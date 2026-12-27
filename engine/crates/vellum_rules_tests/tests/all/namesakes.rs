@@ -6,9 +6,10 @@
 //! [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
 
 use vellum_card::prelude::*;
+use vellum_kernel::memos::{LinkKind, Memo};
 
 use super::LAND;
-use super::cast::{BEAR, Game};
+use super::cast::{BEAR, Game, ISLAND};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::{CardTable, Decklist, Profile};
@@ -137,6 +138,25 @@ static CHANGELING: CardDef = card(
     )],
 );
 
+/// "Equipped creature gets +1/+1 for each land on the battlefield with the same name as the exiled
+/// card."
+static NAMED_LANDS: Amount = Amount::Count(&permanents(Filter::All(&[
+    Filter::Types(Types::LAND),
+    Filter::SameNameAs(&Objects::ExiledWithThis),
+])));
+
+static SCYTHE: CardDef = card(
+    "Test Scythe",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .subtypes(Subtypes::of(&[Subtype::Equipment]))
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[Modification::plus_pt_by(&NAMED_LANDS, &NAMED_LANDS)],
+        })])],
+);
+
 static OX: CardDef = card(
     "Test Ox",
     &[Face::EMPTY.types(Types::CREATURE).power_toughness(3, 3)],
@@ -155,6 +175,8 @@ static CARDS: CardTable = CardTable::new(&[
     &HUMAN_WARRIOR,
     &GOBLIN_SHAMAN,
     &CHANGELING,
+    &SCYTHE,
+    &ISLAND,
 ]);
 
 const TRIBES: &Decklist = &[
@@ -176,6 +198,19 @@ const DECK: &Decklist = &[
     (1, "Test Banner"),
     (1, "Test Shrine"),
 ];
+
+const SCYTHES: &Decklist = &[
+    (20, "Test Land"),
+    (10, "Test Island"),
+    (4, "Test Ox"),
+    (4, "Test Scythe"),
+];
+
+/// Links `card` to the Equipment in `scythe` as the card exiled with it.
+fn exiled_with(g: &mut Game, scythe: Slot, card: Slot) {
+    let link = Memo::linked(LinkKind::ExiledWith, g.s.object_ref(scythe));
+    g.s.remember(card, link).unwrap();
+}
 
 /// What the mirrors add to the power of the creature in `slot`, printed with power `printed`.
 fn bonus(g: &mut Game, slot: Slot, printed: i32) -> i32 {
@@ -319,4 +354,58 @@ fn a_creature_type_that_an_effect_adds_is_shared() {
     assert_eq!(bonus(&mut g, guard, 1), 2);
     assert_eq!(bonus(&mut g, hexer, 1), 2);
     assert_eq!(bonus(&mut g, ox, 3), 2);
+}
+
+/// Every player's lands count, the bonus follows a land that enters or leaves, and with no card
+/// exiled there is none.
+#[test]
+fn an_equipment_counts_the_lands_with_the_name_of_its_exiled_card() {
+    let mut g = Game::with(&CARDS, SCYTHES, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let ox = g.give(me, "Test Ox", Zone::Battlefield);
+    let scythe = g.give(me, "Test Scythe", Zone::Battlefield);
+    g.s.board().attach(scythe, ox);
+    g.give(me, "Test Land", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, ox, 3), 0, "no card was found");
+    let card = g.give(me, "Test Land", Zone::Exile);
+    exiled_with(&mut g, scythe, card);
+    assert_eq!(bonus(&mut g, ox, 3), 1);
+    let theirs = g.give(them, "Test Land", Zone::Battlefield);
+    g.give(me, "Test Island", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, ox, 3), 2);
+    let gone = |g: &mut Game, slot| {
+        g.s.move_object(
+            &mut Sink::off(),
+            slot,
+            Zone::Graveyard,
+            crate::facade::zone::Place::Top,
+        )
+        .unwrap();
+    };
+    gone(&mut g, theirs);
+    assert_eq!(bonus(&mut g, ox, 3), 1);
+    gone(&mut g, card);
+    assert_eq!(bonus(&mut g, ox, 3), 0, "the card has left exile");
+}
+
+/// The bonus goes with the Equipment, and each of two reads its own exiled card.
+#[test]
+fn each_equipment_reads_the_card_exiled_with_itself() {
+    let mut g = Game::with(&CARDS, SCYTHES, Profile::EXACT);
+    let me = g.me;
+    let oxen = [(); 2].map(|()| g.give(me, "Test Ox", Zone::Battlefield));
+    let scythes = [(); 2].map(|()| g.give(me, "Test Scythe", Zone::Battlefield));
+    for (scythe, name) in scythes.into_iter().zip(["Test Land", "Test Island"]) {
+        let card = g.give(me, name, Zone::Exile);
+        exiled_with(&mut g, scythe, card);
+        g.s.board().attach(scythe, oxen[0]);
+    }
+    for name in ["Test Land", "Test Land", "Test Land", "Test Island"] {
+        g.give(me, name, Zone::Battlefield);
+    }
+    assert_eq!(bonus(&mut g, oxen[0], 3), 4);
+    assert_eq!(bonus(&mut g, oxen[1], 3), 0);
+    g.s.board().attach(scythes[0], oxen[1]);
+    assert_eq!(bonus(&mut g, oxen[0], 3), 1);
+    assert_eq!(bonus(&mut g, oxen[1], 3), 3);
 }

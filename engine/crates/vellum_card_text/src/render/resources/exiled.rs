@@ -1,8 +1,9 @@
 //! The cards exiled with a permanent, and mana of each color among them
 //! ([`crate::Term::EACH_EXILED_COLOR`]).
 
+use crate::Designation;
 use crate::continuous::{EntryAction, Rewrite};
-use crate::effect::{Objects, Players};
+use crate::effect::{Effect, Objects, Players};
 use crate::render::Ctx;
 use crate::render::filters::Kind;
 
@@ -21,7 +22,22 @@ impl Ctx {
     /// Whether one card at most is exiled with the object, which its abilities call "the exiled
     /// card": one a search or a cost of it exiles, or one it exiles as it enters.
     pub(in crate::render) fn exiles_one_card(&self) -> bool {
-        self.searches_into_exile() || self.costs_exiled_card() || self.exiles_one_as_it_enters()
+        self.searches_into_exile()
+            || self.costs_exiled_card()
+            || self.exiles_one_as_it_enters()
+            || self.imprints_one_chosen_card()
+    }
+
+    /// Whether an imprint ability of the face exiles one card that its player chooses: "Imprint —
+    /// When this artifact enters, you may exile a nonland card from your hand."
+    fn imprints_one_chosen_card(&self) -> bool {
+        let mut abilities = self.face.into_iter().flat_map(|face| face.abilities);
+        abilities.any(|ability| {
+            ability.designation() == Designation::Imprint
+                && matches!(ability.body(), crate::Behavior::Data(Effect::Sequence(
+                    [Effect::Choose { prompt, .. }, Effect::ExileLinked(Objects::Those)],
+                )) if prompt.most == 1)
+        })
     }
 
     /// Whether the face says "As this enters, exile a card from a graveyard" or "your graveyard".

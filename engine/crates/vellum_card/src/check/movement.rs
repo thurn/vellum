@@ -433,7 +433,8 @@ impl super::Scope<'_> {
 
     /// Whether its controller, its owner and its numbers can be read: of a target they are
     /// kept through a move (`vellum_rules`' `Known`), and of anything else only while no
-    /// instruction before has moved it.
+    /// instruction before has moved it. [`super::departed`] has the power and toughness of what
+    /// the ability triggered on.
     pub(super) const fn kept(self, objects: &Objects) -> Checked {
         match objects {
             Objects::Target(_) => Ok(()),

@@ -26,7 +26,8 @@ impl Ctx {
         }
         let Objects::Target(n) = objects else {
             // One name in common is enough: "the same name as a card exiled with this enchantment".
-            if objects == Objects::ExiledWithThis {
+            // Where one card at most is exiled with it, that one is "the exiled card".
+            if objects == Objects::ExiledWithThis && !self.exiles_one_card() {
                 return format!("a card exiled with {}", self.this);
             }
             // "Their" is the player who casts the spell, the graveyard's owner.

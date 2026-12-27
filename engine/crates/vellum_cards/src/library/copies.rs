@@ -514,6 +514,38 @@ pub const COPIES_FOR_THE_CASTER: &[Scenario] = &[
             Resolve,
             ME.counters(MIRRORWING, CounterKind::PlusOne, 1),
         ]),
+    // "Each other creature" is other than Mirrorwing, so the creature that the spell targets by
+    // then gets a copy as well.
+    Scenario::new("Mirrorwing copies a spell for the creature it was redirected to as well")
+        .interaction(&[GROWTH, names::REDIRECT])
+        .battlefield(
+            P0,
+            &[
+                MIRRORWING,
+                BEARS,
+                WOLF,
+                names::FOREST,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .hand(P0, &[GROWTH, names::REDIRECT])
+        .actions(&[
+            ME.casts(GROWTH),
+            ME.targets(MIRRORWING),
+            ME.casts(names::REDIRECT),
+            ME.targets(GROWTH),
+            Resolve,
+            ME.targets(BEARS),
+            Resolve,
+            ME.picks(BEARS),
+            Resolve,
+            Resolve,
+            Resolve,
+            ME.counters(BEARS, CounterKind::PlusOne, 2),
+            ME.counters(WOLF, CounterKind::PlusOne, 1),
+            ME.counters(MIRRORWING, CounterKind::PlusOne, 0),
+        ]),
     Scenario::new("Mirrorwing gives no copy to a creature with protection from the spell")
         .interaction(&[names::LIGHTNING_BOLT, names::SILVER_KNIGHT])
         .battlefield(P0, &[MIRRORWING, BEARS])

@@ -3,6 +3,7 @@
 //! decides what happens to the spell.
 
 use super::super::Ctx;
+use super::super::filters::{Kind, Noun};
 use super::super::words::mana_text;
 use crate::continuous::Modification;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
@@ -113,7 +114,7 @@ impl Ctx {
             ..
         }) = among
         else {
-            return format!("that player copies {}", self.copy_targeting(of, among));
+            return self.copy_for_each_of_all(of, among);
         };
         let spell = self.taken_spell(of);
         let (one, those) = if parts.contains(&Filter::Types(crate::Types::CREATURE)) {
@@ -124,6 +125,33 @@ impl Ctx {
         format!(
             "that player copies {spell} for each other {one} they control that the spell could \
              target. Each copy targets a different one of those {those}"
+        )
+    }
+
+    /// "That player copies that spell for each other Golem that spell could target. Each copy targets
+    /// a different one of those Golems": Precursor Golem's, whoever controls the permanents. "Other"
+    /// is than the one the spell targets.
+    fn copy_for_each_of_all(&mut self, of: Objects, among: Objects) -> String {
+        let could = |part: &Filter| matches!(part, Filter::CouldBeTargetedBy(_));
+        let kind = Kind::Permanent;
+        let described = if let Objects::All {
+            filter: Filter::All(parts),
+            ..
+        } = among
+        {
+            let mut noun = Noun::default();
+            for &part in parts.iter().filter(|part| !could(part)) {
+                self.add(&mut noun, part, kind);
+            }
+            noun
+        } else {
+            Noun::default()
+        };
+        let (one, those) = (described.singular(kind), described.plural(kind));
+        let spell = self.taken_spell(of);
+        format!(
+            "that player copies {spell} for each other {one} that spell could target. Each copy \
+             targets a different one of those {those}"
         )
     }
 

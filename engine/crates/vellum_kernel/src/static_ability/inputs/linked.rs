@@ -4,7 +4,7 @@
 
 use vellum_card::{Amount, Objects};
 
-use super::super::greatest_graveyard_power;
+use super::super::{greatest_graveyard_power, named_as_exiled};
 use super::Inputs;
 
 /// The linked exile or graveyard cards `amount` reads, plus inputs that determine the power of
@@ -25,6 +25,10 @@ pub(super) fn linked_inputs(amount: &Amount) -> Inputs {
             | Amount::Count(Objects::ExiledWithThis)
             | Amount::ManaValue(Objects::ExiledWithThis),
         ) = node
+        {
+            inputs = inputs.union(Inputs::LINKED);
+        } else if let vellum_card::Node::Amount(Amount::Count(objects)) = node
+            && named_as_exiled(objects).is_some()
         {
             inputs = inputs.union(Inputs::LINKED);
         }

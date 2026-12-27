@@ -44,7 +44,7 @@ mod exploits;
 mod fires;
 mod graveyard;
 mod kept;
-pub(crate) use kept::keep_resolving_host;
+pub(crate) use kept::{keep_resolving_host, keep_resolving_object};
 mod limits;
 mod look_back;
 mod mana;
