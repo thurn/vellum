@@ -127,9 +127,10 @@ impl Due {
         } else {
             left(before, first)
         };
-        // A permanent tapped in place of mana pays generic mana alone.
+        // Convoke also pays colored symbols (CR 702.51a). The engine checks which
+        // creatures can pay them as we play each proposed selection ahead.
         let colored = u16::try_from(cost.symbol_count()).unwrap_or(u16::MAX);
-        let need = if taps && of_mana(cost) && !manual_convoke {
+        let need = if taps && of_mana(cost) && first.prompt.purpose != Purpose::Convoke {
             units.saturating_sub(colored)
         } else {
             units
@@ -175,12 +176,8 @@ impl Due {
                 sources.insert(ObjectId(slot.num()), roles);
             }
         }
-        // Mana pays what the picks leave of a mana cost, unless the spell may not be cast with
-        // mana. Each permanent tapped stands in for one mana (CR 702.51a: "you may tap an
-        // untapped creature you control rather than pay that mana"), and the rest is paid as
-        // any mana is. The first pick need not
-        // offer to stop: where mana alone cannot pay the whole cost, the engine asks for
-        // permanents until it can.
+        // The first pick need not offer to stop. Once enough permanents have tapped,
+        // mana can pay the rest unless the spell forbids spending it.
         let mana_pays = (of_mana(cost) && !manual_convoke)
             || (offered.iter()).any(|o| matches!(o, Opt::Done | Opt::Mana { .. } | Opt::Pool(_)));
         Due {
@@ -458,7 +455,9 @@ pub(super) fn outlook<L: Layout>(
         taps.extend(more);
         line(before, t, first, &taps, &activations, Some(0))
     };
-    let left = unpaid(before, first, &roles, remaining);
+    let left = selected
+        .convoke_left
+        .map_or_else(|| unpaid(before, first, &roles, remaining), mana_text);
     let Some(line) = line else {
         return Some(Outlook {
             eligible,
@@ -580,7 +579,8 @@ struct Line {
     stood: Vec<ObjectId>,
     /// Everything the payment taps or sacrifices for mana.
     tapped: Vec<ObjectId>,
-    /// The next decision's cost if the line stopped partway through convoke.
+    /// What the engine still asks for after the selected creatures convoke, including
+    /// a balance only mana can pay.
     convoke_left: Option<ManaCost>,
 }
 
@@ -707,6 +707,14 @@ fn line<L: Layout>(
 ) -> Option<Line> {
     let purpose = first.prompt.purpose;
     let mut copy = forced(before);
+    // The last creature may leave only one mana plan. Ask for that plan on the
+    // preview copy so its prompt reports the exact symbols left before lands tap.
+    let preview_convoke = purpose == Purpose::Convoke && spare.is_none();
+    if preview_convoke && !taps.is_empty() {
+        let mut profile = copy.profile();
+        profile.asks_payment.insert(copy.decider(first.player));
+        copy.set_profile(profile);
+    }
     let mut scratch = Scratch::new();
     let mut decision = first.clone();
     let mut line = Line {
@@ -727,6 +735,10 @@ fn line<L: Layout>(
         let (index, picked) = if !paying {
             // The plan that follows a cost paid by tapping is the default's.
             if decision.prompt.purpose != Purpose::Mana || decision.prompt.part != Part::Plan {
+                break;
+            }
+            if preview_convoke {
+                line.convoke_left = Some(decision.prompt.cost);
                 break;
             }
             (0, None)

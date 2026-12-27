@@ -980,6 +980,19 @@
       "until": "first priority decision for seat 0 from turn 5"
     },
     {
+      "name": "pay-convoke",
+      "board": "pay-convoke",
+      "until": "first manaPayment decision for seat 0",
+      "where": ["prompt convoke"],
+      "clicks": [
+        "Spirit Token",
+        "Watchwolf",
+        "Insectile Aberration",
+        "Grizzly Bears",
+        "Forest"
+      ]
+    },
+    {
       "name": "pay-default",
       "stops": { "fullControl": true },
       "board": "pay-default",
