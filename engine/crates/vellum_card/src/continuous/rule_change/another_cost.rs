@@ -367,6 +367,16 @@ impl RuleChange {
         }
     }
 
+    /// "Each [spell] you cast has conspire" ([`Governed::GrantConspire`]), as "Each red or green
+    /// instant or sorcery spell you cast has conspire."
+    pub const fn spells_have_conspire(spells: Filter) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantConspire(spells),
+            when: When::AsUsual,
+        }
+    }
+
     /// "[Cards] in your hand have warp [cost]" ([`Governed::GrantWarp`]), as "Artifact cards and
     /// red creature cards in your hand have warp {2}{R}."
     pub const fn hand_has_warp(cards: Filter, cost: ManaCost) -> RuleChange {

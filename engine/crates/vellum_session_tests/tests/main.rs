@@ -73,6 +73,7 @@ mod game_over;
 mod game_structure;
 mod games_ledger;
 mod gifts;
+mod given_conspire;
 mod graveyard_tabs;
 mod hidden_picks;
 mod human_seat_settings;

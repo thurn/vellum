@@ -17,14 +17,14 @@ use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret;
-use crate::layout::{Layout, Queue};
+use crate::layout::Layout;
 use crate::state::{RuleId, RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
 use super::refusal::{checked, keep_furthest};
 use super::ways::{Ways, free_by_rule};
-use super::{Situation, copies, refused, special};
+use super::{Situation, copies, given_conspire, refused, special};
 
 /// The top card of `player`'s library, if a rule change in force for them lets them cast a
 /// face of it from there, as "You may cast creature spells from the top of your library."
@@ -506,7 +506,17 @@ pub(super) fn life_options<L: Layout, const TARGETS: bool>(
         )
         .is_none()
         {
-            out.push(Opt::Cast { slot, face, costs })?;
+            given_conspire::push(
+                s,
+                t,
+                now,
+                slot,
+                face,
+                costs,
+                From::PriorityFree,
+                ways.increase,
+                out,
+            )?;
         }
     }
     Ok(())

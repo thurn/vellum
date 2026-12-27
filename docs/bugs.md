@@ -53,6 +53,7 @@ was not found and fixed in the same session. Newest first.
   `an_aura_on_your_permanent_is_granted_umbra_armor` in
   `engine/crates/vellum_rules_tests/tests/all/shields.rs`, which runs the
   reference.
+
 - `Monstrous Step` stopped forcing a block when its first target became illegal
   before it resolved, though the second target still has to block that creature.
   The rule change read the attacker as a target that the effect acts on, and an
@@ -69,6 +70,7 @@ was not found and fixed in the same session. Newest first.
   defending player". Guard: the card's scenario with a protected Siege, and the
   text renderer, which says "you're the defending player" only for that
   condition. The card's old wording exception is gone.
+
 - A creature that says "If X is 5 or more, it enters with an additional X +1/+1
   counters on it" never got the additional counters, whatever X was. The
   condition of an entering replacement was read as if X were 0. It now reads the
@@ -76,6 +78,7 @@ was not found and fixed in the same session. Newest first.
   such a condition. Guard:
   `a_condition_on_x_reads_the_x_of_the_spell_that_enters` in
   `engine/crates/vellum_rules_tests/tests/all/entry_conditions.rs`.
+
 - A stack of identical tokens with "Activate no more than three times each turn"
   was planned for three mana from each token, but the payment took a new token
   off the stack for every activation and used each once. Two tokens could then
@@ -84,6 +87,23 @@ was not found and fixed in the same session. Newest first.
   Guard: `each_token_of_a_stack_makes_mana_three_times` in
   `engine/crates/vellum_rules_tests/tests/all/mana_stacks.rs`, and
   `State::mark_limited_use` asserts that a use is left.
+
+- In a game with many objects, several alike creature tokens could convoke for
+  one mana only, so a spell that they could pay for was not offered. Alike
+  tokens share one slot there, and the count of what objects can pay read each
+  slot as one object. It now reads how many tokens the slot holds. Guard:
+  `stacked_tokens_pay_for_conspire_and_convoke_the_spell` in
+  `engine/crates/vellum_rules_tests/tests/all/given_conspire.rs`.
+
+- A spell with convoke or delve was not offered with conspire unless mana alone
+  could pay for it, although four red creatures can convoke a red spell that
+  costs {2} and conspire it. Where mana could pay, convoke could tap a creature
+  that conspire still needed. The check of the whole cost counted no payment by
+  objects, and convoke did not know of the parts of a cost that are paid after
+  it. `casting::parts::kept` now names the creatures that such a part taps, and
+  convoke, improvise, waterbend and delve leave them alone. Guard: the convoke,
+  delve and token stack tests in
+  `engine/crates/vellum_rules_tests/tests/all/given_conspire.rs`.
 
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The

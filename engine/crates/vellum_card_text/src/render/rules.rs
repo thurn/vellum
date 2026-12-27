@@ -569,6 +569,7 @@ impl Ctx {
             Governed::GrantEmerge { spells } => return self.granted_emerge(spells, &who),
             Governed::GrantMadness(cards) => return self.granted_madness(cards),
             Governed::GrantRebound(spells) => return self.granted_rebound(spells),
+            Governed::GrantConspire(spells) => return self.granted_conspire(spells),
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {
                 let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);

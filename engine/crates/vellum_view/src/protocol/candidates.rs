@@ -701,8 +701,12 @@ fn cast_candidate<L: Layout>(
         });
         let counters = offered.map(|kind| (kind, face.cost.mana_value()));
         if flashback {
-            options.for_each(drop);
-            Some(Msg::prompt_candidate_with_flashback())
+            let flashback = Msg::prompt_candidate_with_flashback();
+            // With conspire that a rule change gives the spell, as " with flashback with conspire".
+            Some(match casting_options(options) {
+                Some(others) => Msg::prompt_candidate_joined(flashback, others),
+                None => flashback,
+            })
         } else if let Some((kind, count)) = counters {
             let (cost, words) = for_counters(kind, count, casting_options(options));
             casting_costs.push(cost);

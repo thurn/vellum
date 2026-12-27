@@ -54,7 +54,16 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
                     || face.waterbends())
                 && ((delve::delves(s, t, now.player, slot, face)
                     && delve::delve_pays(
-                        s, t, funds, now.player, slot, face_index, costs, cost, paying,
+                        s,
+                        t,
+                        funds,
+                        now.player,
+                        slot,
+                        face_index,
+                        costs,
+                        cost,
+                        paying,
+                        Bitboard::EMPTY,
                     ))
                     || convoke::part_of(s, t, now.player, slot, face).is_some_and(|index| {
                         convoke::convoke_pays(s, t, funds, now.player, index, cost, paying, tapped)

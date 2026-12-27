@@ -7,7 +7,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Face, FaceIx};
 use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
-use crate::layout::{Layout, Queue};
+use crate::layout::Layout;
 use crate::state::{State, TurnStep};
 use crate::table::{Capability, GameTable};
 
@@ -15,7 +15,7 @@ use super::super::costs::{From, window_sets};
 use super::super::keyed::window_open;
 use super::copies::castable_def;
 use super::refusal::refused_apart;
-use super::{Situation, Ways};
+use super::{Situation, Ways, given_conspire};
 
 /// Whether a priority decision of `player` may offer a sneak cast: a game with a sneak card,
 /// in the player's own declare blockers step. Inline, as every priority decision asks it.
@@ -105,11 +105,8 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
             )
             .is_none()
         {
-            out.push(Opt::Cast {
-                slot,
-                face: f,
-                costs,
-            })?;
+            let (from, increase) = (From::Priority, ways.increase);
+            given_conspire::push(s, t, now, slot, f, costs, from, increase, out)?;
         }
     }
     Ok(())

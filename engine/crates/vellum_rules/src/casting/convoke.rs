@@ -168,7 +168,9 @@ fn tappers<L: Layout>(
     index: u8,
 ) -> (Bitboard<L::Slot>, Bitboard<L::Slot>) {
     if index == CONVOKE_PART {
-        let kept = super::reduced::tapped(s, t) | super::parts::escalate::reserved(s, t);
+        let kept = super::reduced::tapped(s, t)
+            | super::parts::escalate::reserved(s, t)
+            | super::parts::kept::reserved_by(s, t, entry);
         return (objects(s, c.player, index) & !kept, kept);
     }
     let (action, chosen) = super::parts::part_being_paid(t, entry, c);
@@ -213,13 +215,30 @@ pub(super) fn convoke_pays<L: Layout>(
     let kept = kept | super::reduced::tapped(s, t);
     let objects = objects(s, player, index) & !kept;
     let kinds = |o| kinds(s, index, o);
-    if kept.is_empty()
+    if make_no_mana(s, t, funds, kept, paying)
         && !cost.differs()
-        && let Some(supply) = funds.with_free_substitutes(t, &paying, objects, kinds)
+        && let Some(supply) = funds.with_free_substitutes(s, t, &paying, objects, kinds)
     {
         return supply.pays(cost.cost);
     }
     cost.pays_with_objects(s, t, funds, kept, paying, objects, &kinds)
+}
+
+/// Whether none of `kept` makes mana for `paying`, so that leaving them out of the objects that pay
+/// leaves them out of the payment, and the mana can be counted with the objects
+/// ([`Funds::with_free_substitutes`]), a stack of like tokens as every one of them.
+#[inline]
+fn make_no_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    funds: &Funds<L>,
+    kept: Bitboard<L::Slot>,
+    paying: mana::Paying<L>,
+) -> bool {
+    kept.is_empty()
+        || funds
+            .sources_for(s, t, paying)
+            .is_ok_and(|sources| (sources & kept).is_empty())
 }
 
 /// Whether these creatures or artifacts can pay the rest without mana.
@@ -268,7 +287,9 @@ pub(super) fn entry_pays<L: Layout>(
     };
     let funds = Funds::of(s, t, c.player)?;
     let paying = mana::Paying::of_cast(s, t, entry, c);
-    let kept = kept | super::parts::escalate::reserved(s, t);
+    let kept = kept
+        | super::parts::escalate::reserved(s, t)
+        | super::parts::kept::reserved_by(s, t, entry);
     Ok(convoke_pays(
         s, t, &funds, c.player, index, cost, paying, kept,
     ))
@@ -389,8 +410,8 @@ pub(super) fn options<L: Layout>(
     let supply = match &funds {
         // Mana that pays more symbols than creatures do can't be counted with them.
         // Nor can mana of a permanent that another part of the cost taps.
-        Some(_) if left_to_pay.differs() || !spent.is_empty() => None,
-        Some(funds) => funds.with_free_substitutes(t, &paying, able, kinds),
+        Some(funds) if left_to_pay.differs() || !make_no_mana(s, t, funds, spent, paying) => None,
+        Some(funds) => funds.with_free_substitutes(s, t, &paying, able, kinds),
         None => Some(FreeSubstitutes::objects_only(s, able, kinds)),
     };
     let left = colors_left(&cost);

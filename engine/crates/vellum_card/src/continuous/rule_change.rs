@@ -364,9 +364,10 @@ pub enum Governed {
     /// after this has ended. Made with [`When::AsUsual`] for "you". Falkenrath Gorger.
     GrantMadness(Filter),
     /// Each spell that you control and a filter accepts has rebound (see CR 702.88a), beside any it
-    /// prints. Made with [`When::AsUsual`] for "you", and asked as the spell finishes resolving.
-    /// Cast Through Time.
+    /// prints. For "you", asked as the spell finishes resolving. Cast Through Time.
     GrantRebound(Filter),
+    /// "Each [spell] you cast has conspire": an instance for each such rule (see CR 702.78b).
+    GrantConspire(Filter),
     /// The players themselves: what [`PlayerRules`] names, as "your life total can't change and
     /// you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
     /// the players, not to when they do something.

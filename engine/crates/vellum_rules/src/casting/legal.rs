@@ -38,6 +38,7 @@ mod castable;
 mod copies;
 mod costed;
 pub(super) mod free;
+pub(super) mod given_conspire;
 pub(super) mod granted;
 mod kicked;
 mod library_top;
@@ -642,11 +643,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                         )
                         .is_none()
                     {
-                        out.push(Opt::Cast {
-                            slot,
-                            face: f,
-                            costs,
-                        })?;
+                        given_conspire::push(s, t, now, slot, f, costs, from, ways.increase, out)?;
                     }
                 }
             } else if ways.foretold() {
@@ -702,7 +699,7 @@ fn graveyard_options<L: Layout, const TARGETS: bool>(
     };
     for costs in ways.graveyard_sets(def_face, t.keyed_grants(), &meets_condition) {
         if refused(s, t, now, slot, face, costs, From::Priority, 0).is_none() {
-            out.push(Opt::Cast { slot, face, costs })?;
+            given_conspire::push(s, t, now, slot, face, costs, From::Priority, 0, out)?;
         }
     }
     Ok(())
@@ -731,7 +728,7 @@ fn only_options<L: Layout, const TARGETS: bool>(
     let def_face = s.copiable(slot).turned(t, face).face(t);
     for costs in only_sets(t, def_face, only) {
         if refused(s, t, now, slot, face, costs, from, 0).is_none() {
-            out.push(Opt::Cast { slot, face, costs })?;
+            given_conspire::push(s, t, now, slot, face, costs, from, 0, out)?;
         }
     }
     Ok(())
@@ -766,7 +763,7 @@ fn foretold_options<L: Layout, const TARGETS: bool>(
     });
     for costs in sets {
         if refused(s, t, now, slot, face, costs, from, ways.increase).is_none() {
-            out.push(Opt::Cast { slot, face, costs })?;
+            given_conspire::push(s, t, now, slot, face, costs, from, ways.increase, out)?;
         }
     }
     Ok(())

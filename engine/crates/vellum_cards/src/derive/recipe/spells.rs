@@ -593,7 +593,9 @@ fn add_mana_costs(a: ManaCost, b: ManaCost) -> ManaCost {
     }
 }
 
-fn conspire_creatures(colors: Colors) -> Option<(&'static str, &'static str)> {
+/// Two creatures of the first of `colors` that has a pair, to tap for conspire (see CR 702.78a). They
+/// have different names, so that a script can pick either.
+pub(super) fn conspire_creatures(colors: Colors) -> Option<(&'static str, &'static str)> {
     let pairs = [
         (Colors::WHITE, props::FLIER.card, names::SAVANNAH_LIONS),
         (

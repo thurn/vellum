@@ -9,15 +9,24 @@
 use crate::card::{CastingOption, OptionTrigger};
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _};
+use crate::replacement::event::Sink;
 use crate::stack::trigger;
 use crate::state::{AbilityRef, PendingTrigger, StackItem, State, TriggerInfo, TriggeredAbility};
 use crate::table::GameTable;
+
+use super::legal::given_conspire;
 
 /// Puts the ability of each option paid for the spell being cast that triggers on the cast
 /// ([`OptionTrigger::Cast`]) among the waiting triggered abilities (see [CR 601.2i]): "Any
 /// abilities that trigger when a spell is cast or put onto the stack trigger at this time."
 /// The spell is the ability's source, so its effect's "it" is the spell. Casualty X's carries X. Read only in a game
 /// with an option that supplies an ability (`Capability::CastResolutionTriggers`).
+///
+/// An option that a rule change gave the spell ([`crate::card::Castings::granted`]) supplies its
+/// ability only while the spell still has it: a permanent that gave it may have been sacrificed for
+/// the spell, and then the spell doesn't have conspire as it becomes cast, although its cost was
+/// paid. The instances a rule change gives are equal, so as many trigger as were paid and are still
+/// given.
 ///
 /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
 #[cold]
@@ -26,7 +35,11 @@ use crate::table::GameTable;
     clippy::disallowed_methods,
     reason = "the options printed on the face being cast"
 )]
-pub(super) fn trigger_on_cast<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+pub(super) fn trigger_on_cast<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
     let StackItem::Spell {
         object,
         controller,
@@ -41,15 +54,25 @@ pub(super) fn trigger_on_cast<L: Layout>(s: &mut State<L>, t: &GameTable) -> Res
     if costs.is_empty() {
         return Ok(());
     }
-    let options = t.def(card).face(face).casting;
+    let cast_face = t.def(card).face(face);
+    let mut given = if costs.granted_count(cast_face) == 0 {
+        0
+    } else {
+        crate::continuous::layers::refresh(s, t, sink)?;
+        given_conspire::instances(s, t, controller, object.slot)
+    };
     for index in costs.indices() {
-        if !matches!(
-            options[index.index()].trigger(),
-            Some((OptionTrigger::Cast, _))
-        ) {
+        let option = cast_face.casting_option(index);
+        if !matches!(option.trigger(), Some((OptionTrigger::Cast, _))) {
             continue;
         }
-        let amount = if matches!(options[index.index()], CastingOption::CasualtyX { .. }) {
+        if index.index() >= cast_face.casting.len() {
+            if given == 0 {
+                break;
+            }
+            given -= 1;
+        }
+        let amount = if matches!(option, CastingOption::CasualtyX { .. }) {
             super::parts::casualty_x(s, super::steps::top(s))?
         } else {
             L::Count::ZERO

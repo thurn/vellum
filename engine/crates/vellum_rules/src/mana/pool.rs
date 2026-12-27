@@ -638,6 +638,7 @@ impl<L: Layout> Funds<L> {
     /// plain. With a source that can pay either way, use [`Funds::pays_with_objects`].
     pub(crate) fn with_free_substitutes(
         &self,
+        s: &State<L>,
         t: &GameTable,
         paying: &Paying<L>,
         objects: Bitboard<L::Slot>,
@@ -652,7 +653,7 @@ impl<L: Layout> Funds<L> {
             return None;
         }
         Some(FreeSubstitutes(objects.fold(self.units, |mut u, slot| {
-            u.add(kinds(slot), 1_u8.into());
+            u.add(kinds(slot), slot_units(s, slot, 1));
             u
         })))
     }
@@ -764,14 +765,15 @@ impl<L: Layout> Funds<L> {
                 }
             }
             let u = free.fold(u, |mut u, slot| {
-                u.add(kinds(slot), 1_u8.into());
+                u.add(kinds(slot), slot_units(s, slot, 1));
                 u
             });
             let u = merged.fold(u, |mut u, slot| {
                 let (made, _, _, _) =
                     source(s, t, self.player, slot, s.derived(slot)).expect("a source");
-                u.take(made, 1_u8.into());
-                u.add(made | kinds(slot), 1_u8.into());
+                let units = slot_units(s, slot, 1);
+                u.take(made, units);
+                u.add(made | kinds(slot), units);
                 u
             });
             u.pays(cost)

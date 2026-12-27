@@ -71,7 +71,8 @@ pub(super) fn delves<L: Layout>(
 /// generic mana (CR 702.66a). The rest may be paid with restricted mana the spell accepts,
 /// such as mana that may be spent only on creature spells of a chosen type
 /// ([`mana::Paying`]). Delve may take only the cards the spell's other parts leave
-/// ([`delve_most`]).
+/// ([`delve_most`]). The permanents in `kept`, which another part of the cost taps, pay for none of
+/// it.
 #[allow(clippy::too_many_arguments)]
 #[allow(
     clippy::disallowed_methods,
@@ -87,6 +88,7 @@ pub(super) fn delve_pays<L: Layout>(
     costs: Castings,
     cost: ForObjects<L>,
     paying: mana::Paying<L>,
+    kept: Bitboard<L::Slot>,
 ) -> bool {
     let cards = delve_candidates(s, t, player, slot);
     let face_ref = s.copiable(slot).turned(t, face).face(t);
@@ -100,10 +102,10 @@ pub(super) fn delve_pays<L: Layout>(
             part,
             cost.left(after_delving::<L>(cost.cost, most)),
             paying,
-            Bitboard::EMPTY,
+            kept,
         );
     }
-    cost.pays_with_substitutes(s, t, funds, most, cards, Bitboard::EMPTY, paying)
+    cost.pays_with_substitutes(s, t, funds, most, cards, kept, paying)
 }
 
 /// The rest of a locked-in cost after exiling up to `cards` for delve (CR 702.66a).
@@ -181,6 +183,7 @@ pub(super) fn entry_pays<L: Layout>(
         costs,
         cost,
         mana::Paying::of_cast(s, t, entry, c),
+        super::parts::kept::reserved_by(s, t, entry),
     ))
 }
 
@@ -207,9 +210,10 @@ pub(super) fn after_delve_pays<L: Layout>(
     };
     let player = entry.controller();
     let paying = mana::Paying::entry(s, t, entry, free);
+    let kept = super::parts::kept::reserved_by(s, t, entry);
     let bends = waterbend::most(s, t, entry);
     if bends > 0 {
-        let (face, used) = (t.def(card).face(face), Bitboard::EMPTY);
+        let (face, used) = (t.def(card).face(face), kept);
         return waterbend::pays(
             s,
             t,
@@ -225,13 +229,11 @@ pub(super) fn after_delve_pays<L: Layout>(
     }
     if let Some(part) = convoke::part_of(s, t, player, object.slot, t.def(card).face(face)) {
         return match funds {
-            Some(funds) => {
-                convoke::convoke_pays(s, t, funds, player, part, cost, paying, Bitboard::EMPTY)
-            }
+            Some(funds) => convoke::convoke_pays(s, t, funds, player, part, cost, paying, kept),
             None => convoke::objects_pay(s, player, part, cost.cost),
         };
     }
-    funds.is_some_and(|funds| funds.pays_for(s, t, cost.by_mana(), Bitboard::EMPTY, paying))
+    funds.is_some_and(|funds| funds.pays_for(s, t, cost.by_mana(), kept, paying))
 }
 
 /// The cards in `player`'s graveyard that delve could exile for the spell whose card is in

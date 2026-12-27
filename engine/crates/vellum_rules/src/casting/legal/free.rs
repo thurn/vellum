@@ -8,14 +8,14 @@ use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue};
+use crate::layout::Layout;
 use crate::state::{Free, State};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
 use super::super::{exiled, start};
 use super::ways::{self, Ways};
-use super::{Situation, costs_life, library_top, refused};
+use super::{Situation, costs_life, given_conspire, library_top, refused};
 
 /// Appends the casts of `face` without paying its mana cost that a rule change in force or its
 /// permission allows ([`Castings::FREE`]), with any of the face's additional costs and none of its
@@ -61,7 +61,7 @@ pub(super) fn free_options<L: Layout, const TARGETS: bool>(
         if ways.permitted(s, t, now.player, slot, def_face, costs)
             && refused(s, t, now, slot, face, costs, from, ways.increase).is_none()
         {
-            out.push(Opt::Cast { slot, face, costs })?;
+            given_conspire::push(s, t, now, slot, face, costs, from, ways.increase, out)?;
         }
     }
     Ok(())
@@ -90,7 +90,7 @@ pub(super) fn discard_options<L: Layout, const TARGETS: bool>(
     for costs in option_sets::<false>(def_face, true, || false, |_| false) {
         let costs = costs.with_discard_instead();
         if refused(s, t, now, slot, face, costs, from, 0).is_none() {
-            out.push(Opt::Cast { slot, face, costs })?;
+            given_conspire::push(s, t, now, slot, face, costs, from, 0, out)?;
         }
     }
     Ok(())

@@ -12,6 +12,7 @@ mod granted;
 mod keyed;
 mod kinds;
 mod option;
+mod past_list;
 
 pub use granted::{
     AddedBy, AddedGrant, GrantedKeyword, KeyedGrant, KeyedGrants, foretell_cost_for_less,
@@ -27,8 +28,9 @@ pub use option::{
 const GRANTED_EMERGE_PARTS: &[CostPart] = &[CostPart::sacrifice(Filter::Types(Types::CREATURE))];
 
 /// A set of a face's casting options ([`Face::casting`]): those chosen for one cast, as its
-/// decision option and stack entry record them. A bit for each option the face lists, at
-/// most [`Castings::MOST`], and above them a code of four bits for a way of casting that no
+/// decision option and stack entry record them. A bit for each option the face lists, then one for
+/// each option that a rule change gives the spell ([`Castings::with_granted`]), at
+/// most [`Castings::MOST`] together, and above them a code of four bits for a way of casting that no
 /// face lists: [`Castings::FREE`] for a cast without paying its mana cost that a rule change
 /// gives, [`Castings::with_keyed`] for a cast for a keyword cost that a rule change gives, and
 /// [`Castings::ESCAPE`], [`Castings::GRANTED_RETRACE`], [`Castings::GRANTED_MAYHEM`] and
@@ -58,6 +60,9 @@ impl Castings {
     /// The bits of the code of a way of casting that no face lists. A cast has at most one
     /// such way, except that a granted keyword cost may be paid with a granted retrace.
     const UNLISTED: u8 = 0b1111_0000;
+
+    /// The places of what the code of a way that no face lists pays ([`Castings::given`]).
+    const WAYS: u8 = 2;
 
     /// Cast without paying its mana cost, the alternative cost a rule change in force gives
     /// ([`crate::Governed::AlternativeCost`]), as Omniscience's "You may cast spells from your
@@ -258,7 +263,8 @@ impl Castings {
         self.0
     }
 
-    /// The indices in [`Face::casting`] of its options, in order: not a way of casting
+    /// The indices in [`Face::casting`] of its options, in order, and past the end of that list those
+    /// of the options a rule change gave the spell ([`Castings::granted`]): not a way of casting
     /// ([`Castings::FREE`] and those effects grant), which the face doesn't list.
     pub fn indices(self) -> impl Iterator<Item = CastingIx> {
         (0..u8::try_from(Castings::MOST).expect("the option count fits in a byte"))
@@ -280,14 +286,16 @@ impl Castings {
     /// too ([`CostKeyword::Mayhem`], [`ReducingKeyword::Harmonize`]), the granted retrace, an
     /// additional cost ([`CastingOption::Retrace`]), or the granted keyword cost
     /// ([`KeyedGrant::option`]),
-    /// one of `grants`, the game's.
+    /// one of `grants`, the game's. Last are the options that a rule change gave the spell beside
+    /// those the face lists ([`Castings::granted`]).
     #[inline]
     pub fn paid<'a>(self, face: &'a Face, grants: &'a KeyedGrants) -> Paid<'a> {
+        let way = if self.pays_given() { 0 } else { Castings::WAYS };
         Paid {
             listed: self.listed(face),
             // Nearly every cast pays no given option, so its iterator only finds this range
             // empty.
-            given: 0..if self.pays_given() { 2 } else { 0 },
+            given: way..Castings::WAYS + self.granted_count(face),
             face,
             grants,
         }
@@ -295,11 +303,14 @@ impl Castings {
 
     /// The options an effect gives the cast, by place: the granted escape, mayhem, harmonize,
     /// retrace, discard or way from a graveyard ([`AddedGrant::option`]), and then the granted
-    /// keyword cost or emerge cost.
+    /// keyword cost or emerge cost. The places from [`Castings::WAYS`] on are the options that a rule
+    /// change gives beside those the face lists.
     #[cold]
     #[inline(never)]
     fn given(self, place: u8, face: &Face, grants: &KeyedGrants) -> Option<CastingOption> {
-        if place == 1 {
+        if place >= Castings::WAYS {
+            Some(Castings::GRANTED_OPTION)
+        } else if place == 1 {
             if self.has_granted_emerge() {
                 Some(CastingOption::emerge(face.cost, GRANTED_EMERGE_PARTS))
             } else {
@@ -467,12 +478,12 @@ mod tests {
 
     #[test]
     fn a_granted_emerge_is_told_from_the_other_granted_casts() {
-        static CREATURE: Face = Face::EMPTY.cost(mana("{3}{G}"));
+        static CREATURE: Face = Face::EMPTY
+            .cost(mana("{3}{G}"))
+            .casting(&[CastingOption::Gift, CastingOption::Bargain]);
         let emerge = CastingOption::emerge(mana("{3}{G}"), GRANTED_EMERGE_PARTS);
-        for costs in [
-            Castings::NONE.with_emerge(),
-            Castings::only(1).with_emerge(),
-        ] {
+        for listed in [Castings::NONE, Castings::only(1)] {
+            let costs = listed.with_emerge();
             assert!(costs.has_granted_emerge());
             assert!(!costs.is_free() && !costs.escapes() && !costs.discards_instead());
             assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
@@ -483,11 +494,11 @@ mod tests {
                 costs
                     .paid(&CREATURE, &KeyedGrants::NONE)
                     .collect::<Vec<_>>(),
-                [emerge]
+                listed.listed(&CREATURE).chain([emerge]).collect::<Vec<_>>()
             );
             assert_eq!(
                 costs.kinds(&CREATURE, &KeyedGrants::NONE),
-                CastingKinds::NONE
+                listed.kinds(&CREATURE, &KeyedGrants::NONE)
             );
         }
         for costs in [

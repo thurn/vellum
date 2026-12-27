@@ -1,12 +1,12 @@
 //! Late rule openings for player rules (`CANT_WIN_GAME`, `CANT_LOSE_GAME`, `SHROUD`, `HEXPROOF`),
 //! bans on targeting a permanent with abilities, extra land plays, cast restrictions, counterspell immunity, activated ability cost reductions,
-//! unlock cost changes, creatures that can boast twice,
+//! unlock cost changes, creatures that can boast twice, conspire given to spells,
 //! and untargeted/non-self unblockable grants. Appended at the end of [`super::rule_openings`] so
 //! earlier scenario numbers stay unchanged.
 
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, CostAction, CostedAbilities, Effect, Filter, Governed,
-    Objects, PermanentRule, PlayerRules, Seat, TriggerEvent, Types, When,
+    Ability, AbilityKind, Behavior, CardDef, Castings, Colors, CostAction, CostedAbilities, Effect,
+    FaceIx, Filter, Governed, Objects, PermanentRule, PlayerRules, Seat, TriggerEvent, Types, When,
 };
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1};
@@ -14,6 +14,7 @@ use vellum_scenario_types::{ME, THEM};
 
 use super::super::acts::boast;
 use super::super::opening::ninjutsu_opening;
+use super::super::spells::conspire_creatures;
 use super::super::{Opening, Recipe, open_recipe, source_name};
 use super::{
     add_lands_for, cost_partner, grants_unblockable, unblockable_attack, unblockable_attacker,
@@ -75,6 +76,9 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                     Governed::UnlockCosts(_) => unlock_cost_openings(def, place, out),
                     Governed::GrantMadness(cards) => {
                         out.extend(super::super::opening::madness::given(def, place, cards));
+                    }
+                    Governed::GrantConspire(spells) => {
+                        given_conspire_openings(def, place, spells, out);
                     }
                     _ => {}
                 }
@@ -177,6 +181,68 @@ fn player_rule_openings(
             opening.stimuli.push(Stimulus::Keep);
             out.push(opening);
         }
+    }
+}
+
+/// Exercise `Governed::GrantConspire(spells)`: player 0 casts an instant of each color for a given
+/// conspire beside two creatures of that color, and then a sorcery and a creature spell of the first
+/// color whose instant `spells` accepts. A cast that is not offered is skipped, so a change to the
+/// colors or the types shows.
+fn given_conspire_openings(
+    def: &'static CardDef,
+    place: Place,
+    spells: Filter,
+    out: &mut Vec<Opening>,
+) {
+    let of = |color: Colors, types: Types| -> Filter {
+        let parts = vec![Filter::Colors(color), Filter::Types(types)];
+        Filter::All(Vec::leak(parts))
+    };
+    let accepted = |color| {
+        cost_partner(def, P0, of(color, Types::INSTANT), 0)
+            .and_then(|card| crate::CARDS.get(card))
+            .is_some_and(|card| super::matches(spells, card, P0, Zone::Hand))
+    };
+    let colors = [
+        Colors::WHITE,
+        Colors::BLUE,
+        Colors::BLACK,
+        Colors::RED,
+        Colors::GREEN,
+    ];
+    let first = colors.into_iter().find(|&color| accepted(color));
+    let instants = colors.map(|color| (color, Types::INSTANT));
+    let others = first.map(|color| [(color, Types::SORCERY), (color, Types::CREATURE)]);
+    for (color, types) in instants.into_iter().chain(others.into_iter().flatten()) {
+        let Some(card) = cost_partner(def, P0, of(color, types), 0) else {
+            continue;
+        };
+        let Some((one, other)) = conspire_creatures(color) else {
+            continue;
+        };
+        let Some(face) = crate::CARDS.get(card).map(CardDef::front) else {
+            continue;
+        };
+        if card == one || card == other || Castings::room(face) == 0 {
+            continue;
+        }
+        let label = format!("cast {card} for a given conspire");
+        let mut opening = Opening::new(def, place, label);
+        add_lands_for(&mut opening, P0, card, 1);
+        for creature in [one, other] {
+            opening.permanent(P0, creature);
+            opening.admit(def, creature);
+        }
+        opening.hand(P0, card);
+        opening.admit(def, card);
+        opening.stimuli.push(Stimulus::Try(Action::Cast {
+            player: P0,
+            card,
+            face: FaceIx::FRONT,
+            costs: Castings::NONE.with_granted(face, 1),
+        }));
+        opening.stimuli.push(Stimulus::Keep);
+        out.push(opening);
     }
 }
 

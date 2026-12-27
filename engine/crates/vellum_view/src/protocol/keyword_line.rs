@@ -9,7 +9,7 @@
 //! collect evidence (`vYdcbVfqAvQ 29:46`). The keywords that no recording shows follow them.
 
 use vellum_card_text::{render_casting_option, render_gift};
-use vellum_engine::card::{CardDef, CastingIx, CastingOption, FaceIx, OptionTrigger};
+use vellum_engine::card::{CardDef, CastingOption, Castings, Face, FaceIx, OptionTrigger};
 use vellum_engine::state::TriggeredAbility;
 use vellum_engine::{GameTable, Layout, Observation, Opt, Zone};
 
@@ -120,10 +120,10 @@ pub(super) fn declined<L: Layout>(
         return None;
     }
     let def = t.def(entry.card());
-    let used: Vec<CastingName> = (0..)
-        .zip(def.face(entry.face()).casting)
-        .filter(|&(ix, _)| entry.costs().contains(CastingIx::new(ix)))
-        .map(|(_, &option)| option.into())
+    let cast_face = def.face(entry.face());
+    let used: Vec<CastingName> = (entry.costs().listed(cast_face))
+        .chain((entry.costs().granted(cast_face)).map(|index| cast_face.casting_option(index)))
+        .map(CastingName::from)
         .collect();
     // An escape that an effect grants pays another cost than the printed line's, but the spell
     // has escaped all the same.
@@ -181,9 +181,12 @@ pub(super) fn cast_trigger(
     face: FaceIx,
     ability: TriggeredAbility,
 ) -> Option<String> {
-    let (_, &option) = (0..)
-        .zip(def.face(face).casting)
-        .find(|&(ix, _)| TriggeredAbility::from_casting(CastingIx::new(ix)) == ability)?;
+    // Past the face's own options are those that a rule change gave the spell.
+    let index = (Castings::NONE
+        .with_granted(&Face::EMPTY, Castings::MOST)
+        .indices())
+    .find(|&index| TriggeredAbility::from_casting(index) == ability)?;
+    let option = def.face(face).casting_option(index);
     let (OptionTrigger::Cast, _) = option.trigger()? else {
         return None;
     };

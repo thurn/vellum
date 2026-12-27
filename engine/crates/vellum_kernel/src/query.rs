@@ -27,6 +27,7 @@ mod exiled_cards;
 mod graveyard_colors;
 mod names;
 mod party;
+mod proposed;
 mod totals;
 pub use party::{party_among, party_roles};
 pub mod zone_characteristics;
