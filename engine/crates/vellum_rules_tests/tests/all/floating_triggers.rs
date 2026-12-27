@@ -6,8 +6,8 @@
 //!
 //! [`Effect::GrantTrigger`]: vellum_card::Effect::GrantTrigger
 
-use vellum_card::effect::build::{gain_life, grant_trigger, modify, that_card, you};
-use vellum_card::{Duration, Modification};
+use vellum_card::effect::build::{destroy, gain_life, grant_trigger, modify, that_card, you};
+use vellum_card::{Duration, Modification, ObjectAbility};
 
 use super::LAND;
 use super::cast::{BEAR, Game, cast};
@@ -73,13 +73,32 @@ static WALKER: CardDef = vellum_card::definition::card(
         .loyalty(4)],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WATCH, &WALKER, &GAS]);
+/// "0: Until your next turn, whenever a creature deals combat damage to this planeswalker, destroy
+/// that creature."
+static GORGON: CardDef = vellum_card::definition::card(
+    "Test Gorgon",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::PLANESWALKER)
+        .loyalty(9)
+        .abilities(&[
+            Ability::loyalty(0).effect(&grant_trigger(1)),
+            Ability::triggered(
+                &Trigger::is_dealt_damage_by_each_source(Subject::This, true)
+                    .until(Duration::UntilYourNextTurn),
+            )
+            .effect(&destroy(that_card())),
+        ])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WATCH, &WALKER, &GAS, &GORGON]);
 const DECK: &Decklist = &[
     (30, LAND.name),
     (6, BEAR.name),
     (2, WATCH.name),
     (2, WALKER.name),
     (1, GAS.name),
+    (2, GORGON.name),
 ];
 
 /// A game in the starting player's precombat main phase after they cast `watches` Test
@@ -218,6 +237,125 @@ fn two_such_abilities_both_trigger() {
     resolve_all(&mut g);
     assert_eq!(g.s.power(&g.t, bear), 0);
     assert_eq!(g.s.delayed().len(), 2);
+}
+
+/// A game after the starting player has used the ability of a Test Gorgon, which is returned.
+fn guarded() -> (Game, Slot) {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let gorgon = g.give(g.me, GORGON.name, Zone::Battlefield);
+    g.pick(Opt::Activate {
+        slot: gorgon,
+        ability: ObjectAbility::own(0),
+    });
+    while !g.s.stack().is_empty() {
+        g.choose(Choice(0));
+    }
+    assert_eq!(g.s.delayed().len(), 1);
+    (g, gorgon)
+}
+
+/// Answers every question with its first answer until the turn's postcombat main phase, with
+/// nothing left to resolve.
+fn finish_combat(g: &mut Game) {
+    while g.s.turn().step() != TurnStep::PostcombatMain
+        || !g.s.stack().is_empty()
+        || !g.s.triggers().is_empty()
+    {
+        g.decide();
+        g.choose(Choice(0));
+    }
+}
+
+/// Two attackers damage the planeswalker at once, and each is a source of its own.
+#[test]
+fn each_creature_that_damages_the_planeswalker_is_destroyed() {
+    let (mut g, gorgon) = guarded();
+    let bears: Vec<Slot> = (0..2)
+        .map(|_| g.give(g.them, BEAR.name, Zone::Battlefield))
+        .collect();
+    to_next_turn(&mut g);
+    attack(&mut g, &bears, Some(gorgon));
+    finish_combat(&mut g);
+    for &bear in &bears {
+        assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+    }
+    assert_eq!(g.s.object(gorgon).zone(), Zone::Battlefield);
+    assert_eq!(g.s.delayed().len(), 1, "it has a duration");
+}
+
+/// Damage to its controller, to another planeswalker of the same name, or outside combat is no
+/// combat damage dealt to it.
+#[test]
+fn a_creature_that_damages_anything_else_lives() {
+    for other_walker in [false, true] {
+        let (mut g, _) = guarded();
+        let other = g.give(g.me, GORGON.name, Zone::Battlefield);
+        let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+        to_next_turn(&mut g);
+        attack(&mut g, &[bear], other_walker.then_some(other));
+        finish_combat(&mut g);
+        assert_eq!(g.s.object(bear).zone(), Zone::Battlefield);
+    }
+    let (mut g, gorgon) = guarded();
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    let (source, to) = (g.s.object_ref(bear), g.s.object_ref(gorgon));
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    crate::facade::combat::damage::deal(&mut game, source, Recipient::Permanent(to), 1, false)
+        .unwrap();
+    assert!(g.s.triggers().is_empty());
+}
+
+/// A planeswalker that left the battlefield and returned is a new object (CR 400.7), which the
+/// ability is not about.
+#[test]
+fn a_planeswalker_that_left_and_returned_is_not_guarded() {
+    let (mut g, gorgon) = guarded();
+    for zone in [Zone::Exile, Zone::Battlefield] {
+        g.s.move_object(&mut Sink::off(), gorgon, zone, Place::Top)
+            .unwrap();
+    }
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    to_next_turn(&mut g);
+    attack(&mut g, &[bear], Some(gorgon));
+    finish_combat(&mut g);
+    assert_eq!(g.s.object(bear).zone(), Zone::Battlefield);
+}
+
+/// In the large layout three alike tokens are one stack. In combat each of them is a source of its
+/// own share of the damage, so each triggers the ability once.
+#[test]
+fn each_token_of_a_stack_that_damages_the_planeswalker_triggers_it() {
+    let (g, _) = guarded();
+    let mut large = g.s.widen();
+    let card = g.t.index_of::<LargeCardIx>(&BEAR).unwrap();
+    let slot = LargeSlot::pool()
+        .find(|&slot| large.object(slot).zone() == Zone::Nowhere)
+        .expect("a free slot");
+    large
+        .make_token_stack(&g.t, slot, g.them, Copiable::of_card(card), 3)
+        .unwrap();
+    large
+        .move_object(&mut Sink::off(), slot, Zone::Battlefield, Place::Top)
+        .unwrap();
+    let mut x = Scratch::<Large>::new();
+    crate::facade::continuous::layers::refresh(&mut large, &g.t, &mut x.events).unwrap();
+    let walker = (large.battlefield().iter().copied())
+        .find(|&slot| large.definition_name(&g.t, slot) == GORGON.name)
+        .expect("the planeswalker");
+    let (tokens, walker) = (large.object_ref(slot), large.object_ref(walker));
+    let mut game = crate::facade::game::Game::new(&mut large, &g.t, &mut x.events);
+    crate::facade::combat::damage::deal(&mut game, tokens, Recipient::Permanent(walker), 6, true)
+        .unwrap();
+    let waiting: Vec<(u64, i64)> = (large.triggers().iter())
+        .map(|trigger| {
+            (
+                vellum_kernel::stacks::TriggerBatch::count(trigger.batch),
+                vellum_kernel::Number::to_i64(trigger.info.amount),
+            )
+        })
+        .collect();
+    assert_eq!(waiting, vec![(3, 2)]);
 }
 
 /// In the large layout five alike tokens are one stack. Each is a creature of its own, so damage

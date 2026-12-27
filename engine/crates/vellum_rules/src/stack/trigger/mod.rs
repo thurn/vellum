@@ -333,7 +333,7 @@ fn match_delayed_event<L: Layout>(
     if let &MatchedEvent::Step { step, active } = e {
         super::delayed_triggers::fire_step(s, t, step, active)
     } else {
-        delayed::match_delayed(s, t, e)
+        delayed::match_delayed(s, t, e, &|_| true)
     }
 }
 

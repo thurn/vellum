@@ -587,6 +587,10 @@ impl Ctx {
             | TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Permanent,
                 ..
+            }
+            | TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PermanentBySource,
+                dealing: crate::Dealing::Combat,
             } => "that creature",
             TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)

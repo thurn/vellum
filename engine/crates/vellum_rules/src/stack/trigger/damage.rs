@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Matches damage triggers under the rules its parent module declares.
 
-use vellum_card::{DamageTaker, Dealing, DealtTo, Filter};
+use vellum_card::{DamageTaker, Dealing, DealtTo, Filter, Trigger};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::{ClassifiedTrigger, DamageTrigger, Toward};
@@ -316,25 +316,33 @@ pub(super) fn dealt_damage<L: Layout>(
         },
     )?;
     if combat || s.deals_at_once() {
-        return Ok(());
+        offer_delayed(s, t, &matched, &counts_each_source)
+    } else {
+        offer_delayed(s, t, &matched, &|_| true)
     }
-    offer_delayed(s, t, &matched)
 }
 
-/// Offers damage as its recipient sees it to the delayed triggers waiting: "until end of turn,
-/// whenever a creature an opponent controls is dealt damage". The card table lets none of them count
-/// each source ([`DamageTaker::by_source`]), so each recipient is offered once for all the damage
-/// dealt to it at one time.
+/// Offers damage as its recipient sees it to the delayed triggers waiting that `takes` accepts:
+/// "until end of turn, whenever a creature an opponent controls is dealt damage". One that counts
+/// each source ([`counts_each_source`]) is offered each source's damage, and any other each
+/// recipient once for all the damage dealt to it at one time.
 fn offer_delayed<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     dealt: &MatchedEvent<L>,
+    takes: &dyn Fn(&Trigger) -> bool,
 ) -> Result<(), Full> {
     if s.delayed().is_empty() {
         Ok(())
     } else {
-        super::delayed::match_delayed(s, t, dealt)
+        super::delayed::match_delayed(s, t, dealt, takes)
     }
+}
+
+/// Whether each source of the damage dealt at one time is an occurrence of its own for `trigger`
+/// ([`DamageTaker::by_source`]).
+pub(super) fn counts_each_source(trigger: &Trigger) -> bool {
+    taker(trigger.event).is_some_and(DamageTaker::by_source)
 }
 
 /// One recipient of a step's combat damage, with the damage dealt to it after prevention and
@@ -671,7 +679,7 @@ fn match_totals<L: Layout>(
                 Some(_) | None => Ok(()),
             },
         )?;
-        offer_delayed(s, t, &matched)?;
+        offer_delayed(s, t, &matched, &|trigger| !counts_each_source(trigger))?;
     }
     Ok(())
 }

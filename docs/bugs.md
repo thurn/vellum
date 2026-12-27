@@ -30,6 +30,15 @@ was not found and fixed in the same session. Newest first.
   emblem's. Guard:
   `an_effect_that_depends_on_an_emblem_waits_for_both_of_its_parts` in
   `engine/crates/vellum_rules_tests/tests/all/emblem_parts.rs`.
+- An effect that reads the mana value of a card its cost discarded or exiled
+  counted only the first half of a Room, so discarding Painter's Studio //
+  Defaced Gallery to Mercurial Chemister dealt 3 damage instead of 5. The card
+  has moved by then, and `known_mana_value` in `interpret/scene/amounts.rs` read
+  the mana cost of one face from the row kept of it, although a split card off
+  the stack has the mana costs of both halves (CR 709.4b). It now reads
+  `Copiable::mana_cost`, which combines them. Guard:
+  `a_discarded_split_cards_mana_value_is_that_of_both_halves` in
+  `vellum_rules_tests/tests/all/paid.rs`.
 
 - Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
   graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred

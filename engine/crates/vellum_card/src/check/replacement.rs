@@ -111,6 +111,13 @@ impl Scope<'_> {
                         | crate::Tally::CreaturesDied,
                         crate::Span::ThisTurn,
                     )
+                    // "X +1/+1 counters, where X is the total life lost by your opponents this
+                    // turn".
+                    | Amount::Tally(
+                        crate::Players::EachOpponent,
+                        crate::Tally::LifeLost,
+                        crate::Span::ThisTurn,
+                    )
                     // "For each creature that died this turn", whoever controlled it.
                     | Amount::Tally(
                         crate::Players::EachPlayer,

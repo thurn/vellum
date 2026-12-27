@@ -262,7 +262,9 @@ fn a_filtered_creature_dealing_combat_damage_is_matched() {
 }
 
 /// "Until end of turn, whenever a creature is dealt damage" waits in the delayed-trigger store, which
-/// is offered each creature once. One that counts each source of the damage is refused.
+/// is offered each creature once. One that counts each source of the damage is refused, unless it is
+/// about the permanent that made it: "until your next turn, whenever a creature deals combat damage
+/// to [this]".
 #[test]
 fn a_delayed_ability_may_wait_for_a_creature_to_be_dealt_damage() {
     let creature = Subject::A(Filter::Types(Types::CREATURE));
@@ -277,6 +279,11 @@ fn a_delayed_ability_may_wait_for_a_creature_to_be_dealt_damage() {
         ..dealt
     };
     assert_eq!(listens_to(&by_source, B), Err(Unmatched::Delayed));
+    let to_this = Trigger::is_dealt_damage_by_each_source(Subject::This, true);
+    assert_eq!(listens_to(&to_this.until(until), B), Ok(None));
+    assert_eq!(listens_to(&to_this.next(), B), Err(Unmatched::Delayed));
+    let once_for_all = Trigger::is_dealt_damage(Subject::This, true).until(until);
+    assert_eq!(listens_to(&once_for_all, B), Err(Unmatched::Delayed));
 }
 
 /// "Whenever a creature attacks you" is about the player attacked. A delayed ability can't ask.

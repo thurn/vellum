@@ -27,7 +27,7 @@ use crate::table::{
 };
 use modes::check_modes;
 use outlets::is_outlet_mana;
-use paid_power::{asks_only_what_kind, counts_paid};
+use paid_power::{asks_only_what_it_was, counts_paid};
 
 /// Why the engine cannot play a card for one of its costs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -506,8 +506,8 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// control", "Sacrifice a creature", "Exile a creature card from your graveyard") by tapping or
 /// sacrificing it or exiling it from a graveyard, and every reference to what the cost took names that
 /// part's action. The casting steps record that object on the ability's stack entry. It keeps a
-/// card discarded from a hand too, where the effect only asks what kind of card it was: "If the
-/// discarded card was a Zombie card".
+/// card discarded from a hand too, where the effect only asks what kind of card it was, "If the
+/// discarded card was a Zombie card", or its mana value.
 ///
 /// Of a part that sacrifices any number of permanents, or exiles any number of cards from a
 /// graveyard ([`Measure::AtLeast`]), it keeps only how many, with the source where the cost
@@ -559,7 +559,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
     // A discarded card is a new object the effect could not find (see CR 400.7), but what it was
     // in the hand is kept as it leaves (`State::record_paid_card`).
     if action == CostAction::Discard {
-        return names_only(a, action) && asks_only_what_kind(a);
+        return names_only(a, action) && asks_only_what_it_was(a);
     }
     // Only a sacrificed permanent keeps its last-known information for the effect, a tapped one
     // stays where it was, and a card exiled from a graveyard is recorded once it is in exile.

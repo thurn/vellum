@@ -240,6 +240,7 @@ mod harmonize;
 mod hexproof_planeswalkers;
 mod hexproof_stun;
 mod hideaway;
+mod host_colors;
 mod identical_triggers;
 mod invariants;
 mod keep_by_type;
