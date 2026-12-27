@@ -134,6 +134,10 @@ was not found and fixed in the same session. Newest first.
   copies only within a run of interchangeable cards. The session test
   `cancelling_a_graveyard_activation_restores_the_selected_copy_in_order` checks
   both sources, cancellation and payment.
+- A condition that compares two numbers raised each negative one to 0 first, so
+  a creature with 0 power counted as no more powerful than a card with -1 power.
+  CR 107.1b has a comparison use the negative value. Guard: the scenario of
+  Titan's Presence revealing Spinal Parasite.
 
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.

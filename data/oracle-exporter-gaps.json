@@ -9528,5 +9528,11 @@
     "card": "Kozilek, the Great Distortion",
     "scenario": "Kozilek's ability is not offered without a card of the spell's mana value",
     "gap": "Forge offers the ability before it knows the target that sets X, so it can't say that no card matches."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Titan's Presence",
+    "scenario": "Titan's Presence uses the power of a revealed card that was then discarded",
+    "gap": "The script finds no ability to cast Lightning Axe, with its discard-or-pay cost, while Titan's Presence is on the stack."
   }
 ]

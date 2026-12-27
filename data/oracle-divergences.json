@@ -11437,5 +11437,25 @@
       "trigger event, that ability automatically triggers. The ability ",
       "doesn't do anything at this point.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brutal Expulsion",
+    "scenario": "Brutal Expulsion exiles a creature it dealt no damage to",
+    "reason": [
+      "It replaces a death only if the creature was dealt damage by the ",
+      "spell, but the exile applies to the targeted creature even when that ",
+      "damage is prevented (the card's ruling)."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/replacement/",
+      "DealtDamageToCreatureBySourceDies.java#applies"
+    ],
+    "cr": [
+      "CR 614.1a (https://yawgatog.com/resources/magic-rules/#R6141a): ",
+      "\"Effects that use the word 'instead' are replacement effects. Most ",
+      "replacement effects use the word 'instead' to indicate what events ",
+      "will be replaced with other events.\""
+    ]
   }
 ]

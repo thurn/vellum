@@ -18,6 +18,7 @@ mod activation;
 mod alternatives;
 mod modes;
 pub(crate) mod outlets;
+mod paid_object;
 mod paid_power;
 
 use crate::table::{
@@ -44,7 +45,8 @@ pub enum Unpayable {
     /// the one object of an activated ability's cost whose only chosen part takes exactly
     /// one object, with the action the effect names, or how many a part that takes any number
     /// took ([`keeps_paid_object`]). It keeps the one object a spell's additional cost chose,
-    /// sacrificed, discarded or exiled from a graveyard, and nothing a mana ability's or a triggered
+    /// sacrificed, discarded, revealed from hand or exiled from a graveyard, and nothing a mana
+    /// ability's or a triggered
     /// ability's cost took. Or an ability reads the mana spent to activate it where its stack entry
     /// has no room for that ([`activation::keeps_mana`]).
     Named,
@@ -269,6 +271,16 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 zone: Zone::Graveyard,
                 // Or evidence of the total mana value of the permanents the spell targets.
                 measure: Measure::CardTypes(_) | Measure::TargetsManaValue,
+                ..
+            },
+        )
+        // "As an additional cost to cast this spell, reveal a colorless creature card from your
+        // hand" (see CR 701.20a).
+        | CostPart::Chosen(
+            CostAction::Reveal,
+            Chosen {
+                zone: Zone::Hand,
+                measure: Measure::Count(1),
                 ..
             },
         ) => context == CostContext::Spell,
@@ -603,48 +615,6 @@ fn names_only_how_many(a: &Ability, action: CostAction) -> bool {
     names_only(a, action) && references == counts_paid(a)
 }
 
-/// A spell keeps one object chosen, tapped, sacrificed, discarded or exiled for its cost
-/// (see CR 608.2k). For an object that moved, the effect can read its last-known information.
-fn keeps_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
-    // What an optional additional cost chose is kept too: "you may reveal a Dragon card from your
-    // hand or choose a Dragon you control".
-    let optional = (face.casting.iter())
-        .flat_map(|option| option.parts())
-        .filter(|part| matches!(part, CostPart::Choose(_)));
-    let mut with_objects = (face.additional_cost.iter())
-        .filter(|part| matches!(part, CostPart::Chosen(..) | CostPart::Choose(_)))
-        .chain(optional);
-    let action = match (with_objects.next(), with_objects.next()) {
-        (Some(CostPart::Choose(_)), None) => CostAction::Choose,
-        (
-            Some(CostPart::Chosen(
-                action @ (CostAction::Sacrifice | CostAction::Discard | CostAction::Tap),
-                Chosen {
-                    measure: Measure::Count(1),
-                    ..
-                },
-            )),
-            None,
-        ) => *action,
-        (
-            Some(CostPart::Chosen(
-                CostAction::Exile,
-                Chosen {
-                    zone: Zone::Graveyard,
-                    measure: Measure::Count(1),
-                    ..
-                },
-            )),
-            None,
-        ) => CostAction::Exile,
-        _ => return false,
-    };
-    a.kind() == AbilityKind::Spell
-        && names_only(a, action)
-        && counts_paid(a) == 0
-        && !paid_power::reads(a)
-}
-
 /// Whether the casting steps can pay for `face` with objects as its keywords say. Delve
 /// can be followed by convoke, but improvise still needs a separate payment plan, and so does
 /// a waterbend cost beside any of them or beside another waterbend cost.
@@ -709,7 +679,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
         for a in face.abilities.iter().chain(face.grants) {
             match ability(a) {
                 Err(Unpayable::Named)
-                    if keeps_what_it_names(face, a)
+                    if paid_object::keeps(face, a)
                         || paid_power::keeps(face, a)
                         || paid_power::keeps_discarded(face, a) => {}
                 paid => paid?,

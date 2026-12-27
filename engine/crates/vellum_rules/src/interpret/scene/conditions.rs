@@ -150,7 +150,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::SpentSnowManaOfSpellsColor => {
                 self.mana_spent_from(Objects::TriggeredOn, ManaMark::SnowOfSpellsColor) > 0
             }
-            // Each side is never less than zero (CR 107.1b).
+            // CR 107.1b: "If a calculation or comparison needs to use a negative value, it does so."
             // A tally kept as yes or no is read from its flag (`scene::amounts::tally`).
             Condition::Compare(left, comparison, right)
                 if let Some(holds) = self.tally_flag_test(left, comparison, right) =>
@@ -158,7 +158,7 @@ impl<L: Layout> Scene<'_, L> {
                 holds
             }
             Condition::Compare(left, comparison, right) => {
-                comparison.holds_wide(self.value(left)?.max(0), self.value(right)?.max(0))
+                comparison.holds_wide(self.value(left)?, self.value(right)?)
             }
             Condition::Token(names) => self.is_a_token(names),
             Condition::WasControlledBy(names, players) => self.was_controlled_by(names, players),
