@@ -50,7 +50,7 @@ def finish_recovery_smoke(label: str, log: str | None, png: Path) -> int:
 
 
 # Selecting the hack crate, whose dependencies carry the whole client's features, gives both
-# builds the units of the client's shared build (`SHARED_BUILD` in ignite/client_build.py), so
+# builds the units of the client's shared build (`shared_build` in ignite/client_build.py), so
 # they compile only what `test-hooks` changes and link. The game library comes from
 # `vellum_client_cdylib`, whose manifest says why it is a package of its own.
 UNIFY: list[str] = ["-p", "client_workspace_hack"]

@@ -507,11 +507,11 @@ def test_shared_build_enables_dev_only_workspace_features() -> None:
     that `[dev-dependencies]` activate in `[product.client-tests]`, so both products share
     identical library units in `client/target/debug`.
     """
-    idx = adapter.SHARED_BUILD.index("--features")
-    features = set(adapter.SHARED_BUILD[idx + 1].split(","))
+    idx = client_build.shared_build().index("--features")
+    features = set(client_build.shared_build()[idx + 1].split(","))
     assert features == {"game_play/driver", "vellum_host/drive", "tools"}
-    assert "--lib" in adapter.SHARED_BUILD
-    assert "--workspace" in adapter.SHARED_BUILD
+    assert "--lib" in client_build.shared_build()
+    assert "--workspace" in client_build.shared_build()
     assert not hasattr(adapter, "VELLUM_BUILD")
 
 
@@ -522,7 +522,7 @@ def test_checks_run_the_copies_of_the_clients_programs(tmp_path: Path) -> None:
     products = manifest()["product"]
     for product, command, run in (
         ("client-headless", client_build.HEADLESS_BUILD, "client.DEBUG / 'client'"),
-        ("client", client_build.SHARED_BUILD, "autoplay.BINARY"),
+        ("client", client_build.shared_build(), "autoplay.BINARY"),
     ):
         linked = {command[i + 1] for i, word in enumerate(command) if word == "--bin"}
         copied = cast(list[str], products[product]["programs"])
@@ -555,7 +555,7 @@ def test_client_product_links_only_the_binaries_its_consumers_run() -> None:
     The inspector's `client` and `gate` come from `[product.client-headless]`."""
     from vellum_tools.ignite import autoplay
 
-    command = adapter.SHARED_BUILD
+    command = client_build.shared_build()
     linked = {command[i + 1] for i, word in enumerate(command) if word == "--bin"}
     assert linked == {"record", "vellum"}
     assert autoplay.BINARY.name.removesuffix(".exe") in linked
@@ -627,13 +627,13 @@ def test_client_clippy_uses_dedicated_product_and_unoptimized_profile(
     assert "engine/crates/**" not in family_inputs
     assert "engine/cards/**" not in family_inputs
 
-    assert "--all-targets" in adapter.CLIPPY
-    assert adapter.CLIPPY[adapter.CLIPPY.index("--target-dir") + 1] == str(
+    assert "--all-targets" in rust.client_clippy()
+    assert rust.client_clippy()[rust.client_clippy().index("--target-dir") + 1] == str(
         Path("target/clippy")
     )
-    assert 'build.build-dir="target/clippy"' in adapter.CLIPPY
-    assert "profile.dev.debug=0" in adapter.CLIPPY
-    assert 'profile.dev.package."*".opt-level=0' in adapter.CLIPPY
+    assert 'build.build-dir="target/clippy"' in rust.client_clippy()
+    assert "profile.dev.debug=0" in rust.client_clippy()
+    assert 'profile.dev.package."*".opt-level=0' in rust.client_clippy()
 
     monkeypatch.setattr(adapter, "packages", lambda: ["kit_scene", "app_client"])
     assert adapter.LISTS["client-clippy"]() == [
@@ -651,7 +651,7 @@ def test_client_clippy_uses_dedicated_product_and_unoptimized_profile(
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     assert adapter.main(["client-clippy", "build"]) == 0
-    assert seen == [(adapter.CLIPPY, paths.ENGINE)]
+    assert seen == [(rust.client_clippy(), paths.ENGINE)]
 
 
 @pytest.mark.parametrize(
@@ -779,7 +779,9 @@ def test_binary_build_and_tuning_leave_the_recorder_idle(
         client_validation.run(adapter.DEBUG, ["client-validation:tuning"])[0].outcome
         == "pass"
     )
-    build = adapter.SHARED_BUILD if verb == "build" else client_build.HEADLESS_BUILD
+    build = (
+        client_build.shared_build() if verb == "build" else client_build.HEADLESS_BUILD
+    )
     assert commands == [build, [str(adapter.exe(adapter.DEBUG / "client")), "data"]]
     output = capsys.readouterr()
     assert output.out == ""

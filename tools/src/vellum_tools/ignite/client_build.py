@@ -15,17 +15,6 @@ from .. import workspace
 from ..client import pack, paths
 from ..system import exe
 
-# Keep the workspace libraries and dev features in sync with client-tests.
-# Autoplay runs `vellum`. Completion listings also run `record` to find or
-# create the pack. Only the headless families need the inspector binaries
-# `client` and `gate`, so let HEADLESS_BUILD link them.
-SHARED_BUILD: list[str] = [
-    *["cargo", "build", "--locked", "-q", *workspace.client_scope()],
-    *["--profile", "test"],
-    *["--lib", "--bin", "record", "--bin", "vellum"],
-    *["--features", "game_play/driver,vellum_host/drive,tools"],
-]
-
 # The workspace feature unifier matches the features enabled by the native client. All three binaries then reuse its test-profile libraries.
 HEADLESS_BUILD: list[str] = [
     *["cargo", "build", "--locked", "-q", "--profile", "test", "--no-default-features"],
@@ -42,6 +31,21 @@ PACK_READERS = {
     "vellum_inspect_tests",
     "vellum_pictures",
 }
+
+
+# Keep the workspace libraries and dev features in sync with client-tests.
+# Autoplay runs `vellum`. Completion listings also run `record` to find or
+# create the pack. Only the headless families need the inspector binaries
+# `client` and `gate`, so let HEADLESS_BUILD link them.
+def shared_build() -> list[str]:
+    """The `client` product's build. A function, since the scope lists the workspace's members
+    (see `vellum_tools.workspace`)."""
+    return [
+        *["cargo", "build", "--locked", "-q", *workspace.client_scope()],
+        *["--profile", "test"],
+        *["--lib", "--bin", "record", "--bin", "vellum"],
+        *["--features", "game_play/driver,vellum_host/drive,tools"],
+    ]
 
 
 @contextmanager
@@ -70,7 +74,7 @@ def build(to_stderr: bool = False, *, headless: bool = False) -> int:
     """Build only the binaries. The consumers that play recordings request the pack."""
     with timed("headless build" if headless else "native build"):
         return subprocess.run(
-            HEADLESS_BUILD if headless else SHARED_BUILD,
+            HEADLESS_BUILD if headless else shared_build(),
             cwd=paths.WORKSPACE,
             stdout=sys.stderr if to_stderr else None,
             check=False,

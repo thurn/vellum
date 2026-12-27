@@ -14,6 +14,8 @@ rust/engine/Cargo.toml as its manifest.
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -138,16 +140,41 @@ def test_client_completion_stays_out_of_landing_gate() -> None:
     )
 
 
-def test_a_card_landing_selects_no_package_with_a_test_target() -> None:
-    # A card package holds card definitions and no tests. If it had a test target, each
-    # landing of its cards would link an empty test binary.
-    packages = sorted((REPO / "engine/cards").glob("*/Cargo.toml"))
-    assert packages
-    tested = []
-    for manifest in packages:
-        package = tomllib.loads(manifest.read_text())
-        others = package.keys() & {"test", "bin", "example"}
-        files = [manifest.parent / d for d in ("tests", "src/bin", "src/main.rs")]
-        if package["lib"].get("test", True) or others or any(f.exists() for f in files):
-            tested.append(manifest.parent.name)
-    assert tested == []
+# Reports each file of the workspace that importing the adapters, then building the scopes, opens
+# or lists, apart from the Python the interpreter loads.
+AUDIT = """\
+import sys
+from pathlib import Path
+
+repo = Path(sys.argv[1])
+seen = []
+
+
+def hook(event, args):
+    if event in ("open", "os.scandir", "os.listdir") and isinstance(args[0], str):
+        path = Path(args[0]).resolve()
+        if path.is_relative_to(repo):
+            seen.append(path.relative_to(repo).as_posix())
+
+
+sys.addaudithook(hook)
+from vellum_tools import paths, workspace
+from vellum_tools.ignite import client, client_build, rust
+
+imported = [p for p in seen if p.startswith(("Cargo", "engine", "client"))]
+rust.clippy()
+rust.client_clippy()
+client_build.shared_build()
+listed = [p for p in seen if p.startswith("engine/cards")]
+print(imported, listed)
+"""
+
+
+def test_cargo_commands_do_not_read_card_files() -> None:
+    done = subprocess.run(
+        [sys.executable, "-c", AUDIT, str(REPO)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert done.stdout.strip() == "[] []"

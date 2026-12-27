@@ -205,6 +205,41 @@ def test_code_does_not_cite_a_planning_document(tmp_path: Path) -> None:
     fails_at("plan-references", root, "tools/src/b.py:1")
 
 
+def test_per_file_checks_scan_what_a_landing_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root: Path = repository(tmp_path)
+
+    def commit() -> str:
+        subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+        subprocess.run(
+            ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t"]
+            + ["commit", "--quiet", "--allow-empty", "-m", "c"],
+            check=True,
+        )
+        return subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    write(root, f"{RULES}/old.rs", "<<<<<<< ours\n")
+    monkeypatch.setenv("IGNITE_BASE", commit())
+    # A tree with no change of its own, as tip verification's, is scanned whole.
+    fails_at("conflict-markers", root, f"{RULES}/old.rs:1")
+    write(root, "engine/cards/a/card.rs", "// a card\n")
+    assert passes("conflict-markers", root)
+    commit()
+    assert passes("conflict-markers", root)
+    write(root, "engine/cards/a/card.rs", ">>>>>>> theirs\n")
+    fails_at("conflict-markers", root, "engine/cards/a/card.rs:1")
+    # A change to the module that judges the files scans them all.
+    write(root, "engine/cards/a/card.rs", "// a card\n")
+    write(root, rules.SELF, "")
+    fails_at("conflict-markers", root, f"{RULES}/old.rs:1")
+
+
 def test_citations_are_held_to_the_cached_release_in_code_and_in_docs(
     tmp_path: Path,
 ) -> None:

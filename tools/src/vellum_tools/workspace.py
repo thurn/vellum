@@ -6,10 +6,13 @@ side selects that side's packages: the whole workspace less the other side's, as
 a product's `dir` (`dir_packages` in Ignite). Feature resolution then sees one side's packages,
 as it did when each side was a workspace of its own.
 
-The scopes are functions, not constants, because each reads the root manifest and lists the
-members' directories. A file that a module reads while it is imported is an input of every test
-that reaches the module (data/pytest-reads.json), so a constant here made every engine change
-rerun the tests of the card tools.
+The scopes are functions, not constants, because each reads the root manifest and lock file. A
+file that a module reads while it is imported is an input of every test that reaches the module
+(data/pytest-reads.json), so no test should pay for a scope it does not use.
+
+They read those two files and never list the members' directories: a listing of `engine/cards`
+is recorded as a read of the whole folder, which made every card edit rerun each test that built
+a Cargo command.
 """
 
 from __future__ import annotations
@@ -23,20 +26,19 @@ from . import paths
 
 @cache
 def side_packages(side: Path) -> tuple[str, ...]:
-    """The names of the workspace's packages under `side` (`paths.ENGINE` or `paths.CLIENT`),
-    from the root manifest's members. A member's package is named as its directory is
-    (tools/tests/test_shared_units.py holds each manifest to that), so no member's manifest is
-    read."""
+    """The names of the workspace's packages under `side` (`paths.ENGINE` or `paths.CLIENT`).
+    The root manifest lists each client member by its path, and `Cargo.lock` lists every member
+    by name (the packages with no `source`), so the engine's are the rest. A member's package is
+    named as its directory is (tools/tests/test_shared_units.py holds each manifest to that,
+    and tools/tests/test_ignite_commands.py holds these names to the directories)."""
     root = side.parent
-    found: list[str] = []
-    for pattern in tomllib.loads((root / "Cargo.toml").read_text())["workspace"][
-        "members"
-    ]:
-        for directory in sorted(root.glob(pattern)):
-            # `engine/cards/*` also matches that directory's `AGENTS.md`. Cargo skips files.
-            if directory.is_dir() and directory.is_relative_to(side):
-                found.append(directory.name)
-    return tuple(sorted(found))
+    members = tomllib.loads((root / "Cargo.toml").read_text())["workspace"]["members"]
+    client = {Path(m).name for m in members if m.startswith(f"{paths.CLIENT.name}/")}
+    if side == paths.CLIENT:
+        return tuple(sorted(client))
+    lock = tomllib.loads((root / "Cargo.lock").read_text())
+    local = {p["name"] for p in lock["package"] if "source" not in p}
+    return tuple(sorted(local - client))
 
 
 def side_scope(side: Path, *, exclude: tuple[str, ...] = ()) -> list[str]:

@@ -95,7 +95,7 @@ grows = true
 inputs = [
   ".cargo/config.toml",
   "client/.cargo/config.toml",
-  # Every workspace library and binary built by `SHARED_BUILD`, without `tests/`, `benches/`,
+  # Every workspace library and binary built by `shared_build`, without `tests/`, `benches/`,
   # `examples/`, mobile hosts, dev-dependencies, or engine crates the client does not link.
   "crate-lib:vellum_client",
   "crate-lib:vellum_inspect",

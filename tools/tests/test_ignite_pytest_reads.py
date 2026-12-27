@@ -366,3 +366,17 @@ def test_only_opening_a_file_for_reading_counts_as_a_read() -> None:
     assert pytest_reads.reads(("f", None, os.O_RDONLY))
     assert pytest_reads.reads(("f", None, os.O_RDWR | os.O_CREAT))
     assert not pytest_reads.reads(("f", None, os.O_WRONLY | os.O_CREAT))
+
+
+def test_the_record_gives_no_adapter_the_cards() -> None:
+    """An adapter module's entry is an input of every test that reaches the module, so card
+    files listed there would rerun those tests on every card landing."""
+    record = adapter.load_record(Path(__file__).resolve().parents[2])
+    cards = {
+        key: path
+        for key, paths in record.items()
+        if key.startswith("tools/src/")
+        for path in paths
+        if path == "engine" or path.startswith("engine/cards")
+    }
+    assert cards == {}
