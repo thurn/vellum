@@ -1,5 +1,10 @@
 [
   {
+    "label": "Interface checks reuse the recording pack path and optimize the game replay, table layout and probe crates in the test profile, cutting CPU time from 126 to 109 seconds on 2,056 checks.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Instruction counts check the selected compiler and its installed target in one probe before building each side of a comparison.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

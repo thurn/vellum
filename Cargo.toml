@@ -836,12 +836,10 @@ debug = "line-tables-only"
 opt-level = 2
 debug = "line-tables-only"
 codegen-units = 16
-# Protocol-dependent client crates rebuilt on engine/protocol edits. The hot frame layout and
-# hit-test loops live in `kit_frame`, `kit_scene`, `app_client`, and `vellum_inspect`, so the
-# JSON reader, story/probe builders, screens, HUD, and art crates compile at opt-level 0, while
-# `game_table` and `game_play` compile at opt-level 1 with 16 codegen units. Every crate in
-# `app_client`'s build-script closure keeps `debug = "line-tables-only"` so host and test units
-# stay shared.
+# Interface checks replay the game, lay out the table and run the probes for each window.
+# Raising `game_play` and `game_table` from 1 to 2 and `game_probe` from 0 to 1 cut the CPU
+# time of 2,056 checks from 126 to 109 seconds. Keep 16 codegen units for rebuilds after
+# protocol edits and the same line tables in `app_client`'s build script and the tests.
 [profile.test.package.game_json]
 opt-level = 0
 debug = "line-tables-only"
@@ -849,11 +847,11 @@ debug = "line-tables-only"
 opt-level = 0
 debug = "line-tables-only"
 [profile.test.package.game_table]
-opt-level = 1
+opt-level = 2
 debug = "line-tables-only"
 codegen-units = 16
 [profile.test.package.game_play]
-opt-level = 1
+opt-level = 2
 debug = "line-tables-only"
 codegen-units = 16
 [profile.test.package.game_hud]
@@ -861,8 +859,9 @@ opt-level = 1
 debug = "line-tables-only"
 codegen-units = 16
 [profile.test.package.game_probe]
-opt-level = 0
+opt-level = 1
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.app_screens]
 opt-level = 0
 debug = "line-tables-only"

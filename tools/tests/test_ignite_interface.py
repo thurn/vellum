@@ -710,7 +710,7 @@ def test_a_command_that_names_checks_records_and_lists_only_their_groups(
 
     def record(_: Path, *selection: str) -> Path:
         recorded.append(selection)
-        return Path("part-pack")
+        return Path("part-pack" if selection else "full-pack")
 
     def names(*groups: str) -> list[str]:
         asked.append((groups, os.environ.get(pack.PACK_ENV)))
@@ -752,7 +752,14 @@ def test_a_command_that_names_checks_records_and_lists_only_their_groups(
     assert adapter.main([*run, *standalone]) == 0
     assert adapter.main([*run, *many]) == 0
     assert recorded[2:] == [("--recordings", "a", "b/moment"), ()]
-    assert played == ["part-pack", None, None]
+    assert played == ["part-pack", None, "full-pack"]
+    assert pack.PACK_ENV not in os.environ
+
+    # An ungrouped listing also knows the full pack's path before it calls the inspector.
+    assert adapter.main(["client-interface", "list", "--stage", "author"]) == 0
+    assert recorded[4:] == [()]
+    assert asked[4:] == [((), "full-pack")] * 2
+    assert pack.PACK_ENV not in os.environ
 
 
 def test_the_interface_groups_cover_every_list_of_the_full_pack(tmp_path: Path) -> None:
