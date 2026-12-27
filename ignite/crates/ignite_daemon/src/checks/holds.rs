@@ -408,7 +408,9 @@ fn cargo_access_holds_published_program_snapshots() {
     std::fs::write(&live, "old").unwrap();
     let hash: ignite_core::ids::InputHash = "ab".repeat(32).parse().unwrap();
     programs::publish(&root, "tool", &hash, &["target/tool".to_owned()], true).unwrap();
-    // Simulate a newer build leaving different bytes in the live directory.
+    // Simulate a newer build leaving different bytes in the live directory. A linker writes a new
+    // file, and on Linux the snapshot can be a hard link to the old one.
+    std::fs::remove_file(&live).unwrap();
     std::fs::write(&live, "new").unwrap();
 
     let access = Access::Cargo {
