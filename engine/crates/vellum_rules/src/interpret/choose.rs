@@ -157,6 +157,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::TriggeringSpellTarget
         | Objects::ThisIn(_)
         | Objects::Granter
+        | Objects::Creator
         | Objects::ExiledWithThis
         | Objects::ChosenPermanent
         | Objects::Pair

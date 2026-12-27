@@ -31,6 +31,14 @@ impl Scope<'_> {
                     Err(Malformed::Granter)
                 }
             }
+            // A token's own characteristic-defining ability names what created it (see CR 201.5a).
+            Objects::Creator => {
+                if matches!(self.ability.kind(), crate::AbilityKind::Static) && !self.casting() {
+                    Ok(())
+                } else {
+                    Err(Malformed::Creator)
+                }
+            }
             Objects::LookedAt if !self.moved.has_looked() => Err(Malformed::LookedAt),
             Objects::This
             | Objects::ThisIn(_)

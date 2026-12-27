@@ -13,7 +13,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{self, Entry, EventKind, Reason};
+use crate::replacement::event::{self, Entry, EntryLink, EventKind, Reason};
 use crate::state::{CounterKind, ObjectRef, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones;
@@ -311,7 +311,7 @@ fn turned_entry<L: Layout>(
     Some(Entry {
         controller: Some(controller),
         face: FaceIx::BACK,
-        crafted: game.state.crafted_from(card.slot),
+        link: (game.state.crafted_from(card.slot)).map_or(EntryLink::None, EntryLink::Exiled),
         ..how
     })
 }

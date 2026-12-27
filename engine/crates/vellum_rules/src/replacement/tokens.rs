@@ -6,6 +6,7 @@
 
 use vellum_card::prompt::{Place, Purpose};
 use vellum_card::{AddedToken, CardDef, Players, Prompt, Span, Subtype, Types};
+use vellum_kernel::memos::Inherited;
 use vellum_kernel::subtypes::GameSubtypes;
 use vellum_kernel::{CardId as _, Number, UnsignedNumber};
 
@@ -202,7 +203,7 @@ fn copied_kind<L: Layout>(game: &Game<'_, L>, copied: Option<L::Slot>) -> TokenK
 pub(crate) fn tokens_of_kinds<L: Layout>(
     game: &mut Game<'_, L>,
     controller: Seat,
-    kinds: &[(Copiable<L>, L::Count, L::Count)],
+    kinds: &[(Copiable<L>, L::Count, Inherited<L>)],
     copied: Option<L::Slot>,
     counts: &mut [(L::Count, Option<&'static CardDef>)],
     added: &mut AddedTokens<L>,

@@ -192,6 +192,10 @@ pub struct Permanent {
     /// The permanent it is attached to, by its place in [`Checkpoint::battlefield`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attached_to: Option<u16>,
+    /// The permanent whose ability created this token, by its place likewise, where the token's
+    /// own ability names it ([CR 201.5a](https://yawgatog.com/resources/magic-rules/#R2015a)).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<u16>,
     /// The seat it enchants.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enchanted_player: Option<u8>,
@@ -476,6 +480,10 @@ impl Checkpoint {
                 (None, None) => {}
                 (Some(_), Some(_)) => return Err("an attachment has more than one host".to_owned()),
             }
+            if let Some(i) = b.created_by {
+                let creator = Memo::CreatedBy(Link::to(s.object_ref(permanent(i)?)));
+                s.board().remember(slot, creator).map_err(full)?;
+            }
         }
         // In the shared-deck format both sides list the one shared library and graveyard, so
         // they are arranged once, from the first side.
@@ -753,6 +761,7 @@ fn permanent<L: Layout>(
         counters: Counter::on(s, slot),
         damage: vellum_engine::UnsignedNumber::to_u8_saturating(o.damage()),
         attached_to: o.attached_to().and_then(place),
+        created_by: s.created_by(slot).and_then(place),
         enchanted_player: o.enchanted_player().map(Seat::get),
         impending: s.paid(slot, CastingKind::Impending),
         morphed: s.morphed(slot),

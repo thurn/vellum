@@ -75,7 +75,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             // The counters on the permanent that the one with the ability is attached to.
             | Amount::AllCounters(Objects::AttachedTo)
             | Amount::AttacksThisTurn(Objects::Those)
-            | Amount::Counters(Objects::This | Objects::Those, _) => Characteristics::NONE,
+            | Amount::Counters(Objects::This | Objects::Those | Objects::Creator, _) => Characteristics::NONE,
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

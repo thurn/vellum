@@ -374,6 +374,48 @@ fn class_levels_solved_cases_and_monstrous_creatures_survive_checkpoint_recovery
     assert!(captured.battlefield[2].monstrous);
 }
 
+/// An Ooze that one of two Gutter Grimes created counts the slime counters on that one after a
+/// recovery too (see CR 201.5a).
+#[test]
+fn a_token_names_its_creator_after_checkpoint_recovery() {
+    use vellum_cards::names::{GUTTER_GRIME, ISLAND};
+    use vellum_engine::card::FaceIx;
+    use vellum_engine::memos::Link;
+    use vellum_engine::profile::Profile;
+    use vellum_engine::state::{Memo, Zone};
+    use vellum_engine::{Format, GameTable, Small, State};
+
+    let decks: [&Decklist; 2] = [&[(2, GUTTER_GRIME), (8, ISLAND)], &[(10, ISLAND)]];
+    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, decks).unwrap();
+    let ooze = (CARDS.get(GUTTER_GRIME).unwrap().tokens.first())
+        .and_then(|token| table.index_of(token))
+        .unwrap();
+    let mut initial = State::<Small>::deal(&table, 5, Profile::EXACT).unwrap();
+    initial.board().begin_before_turn(3, Seat::P0);
+    let grimes: Vec<_> = (initial.library(Seat::P0).iter().copied())
+        .filter(|&slot| initial.definition_name(&table, slot) == GUTTER_GRIME)
+        .collect();
+    for &grime in &grimes {
+        initial.board().place(grime, Zone::Battlefield).unwrap();
+    }
+    let token = (initial.board())
+        .place_token(Seat::P0, ooze, FaceIx::FRONT, &[])
+        .unwrap();
+    let creator = Memo::CreatedBy(Link::to(initial.object_ref(grimes[1])));
+    initial.remember(token, creator).unwrap();
+
+    let saved = Checkpoint::of(&table, &initial);
+    assert_eq!(saved.battlefield[2].created_by, Some(1));
+    let serialized = serde_json::to_string(&saved).unwrap();
+    let loaded: Checkpoint = serde_json::from_str(&serialized).unwrap();
+    let mut recovered = State::<Small>::deal(&table, 5, Profile::EXACT).unwrap();
+    loaded.arrange(&table, &mut recovered, 5).unwrap();
+    let [_, second, token] = recovered.battlefield()[..] else {
+        panic!("two enchantments and a token");
+    };
+    assert_eq!(recovered.created_by(token), Some(second));
+}
+
 /// A copy of a face-down permanent has no name, and what it is depends on how the original was put
 /// face down: a 2/2, a 2/2 with ward or a 5/5 artifact. A game that holds all three definitions
 /// restores each copy as itself.

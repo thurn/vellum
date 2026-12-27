@@ -26,11 +26,11 @@ use crate::ids::{Seat, SlotId};
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
-use crate::replacement::event::{self, Entry, Event, Reason};
+use crate::replacement::event::{self, Entry, EntryLink, Event, Reason};
 use crate::resolution::Resolution;
 use crate::state::{AttackTarget, State, Zone};
 use crate::table::{Capability, GameTable};
-use vellum_kernel::memos::Link;
+use vellum_kernel::memos::{Inherited, Link};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// How a token is created.
@@ -164,10 +164,11 @@ fn create_batch<L: Layout>(
     let mut entry = entry;
     let mut may_stack = may_stack;
     if let Some(host) = copied {
-        // The tokens are copies instead (see CR 707.2): with the X of an X/X token copied, not
-        // that of the tokens replaced, and not attached to what those would have been.
+        // The tokens are copies instead (see CR 707.2): with the X or the creator of a token
+        // copied, not that of the tokens replaced, and not attached to what those would have been.
         what = s.copiable(host);
-        entry.x = sized_x(t, what, s.x_of(host));
+        entry.link = EntryLink::None;
+        entry = entry.inheriting(inherited(t, what, s.inherited(host)));
         entry.attach = None;
         may_stack &= entry.x.is_zero();
     }
@@ -175,6 +176,7 @@ fn create_batch<L: Layout>(
         // Its characteristics replace all of theirs, the X of an X/X token's too.
         what = predefined(t, token);
         entry.x = L::Count::ZERO;
+        entry.link = EntryLink::None;
         entry.attach = None;
     }
     let what = what.as_entering(t);
@@ -310,22 +312,30 @@ pub(crate) fn create_instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     // A token that takes abilities from "the exiled cards" is exiled with those its ability's
     // cost exiled, as it enters, so that its enters abilities among them trigger (see
-    // CR 607.2a).
-    let exiled_by = (run.game().table.can(Capability::LendsTriggers) && token.lends_exiled_with())
-        .then(|| run.resolution().entry.source().map(Link::to))
-        .flatten();
-    create_predefined(run, players, token, count, arrival, exiled_by)
+    // CR 607.2a). One whose own ability names what created it remembers the source of the ability
+    // creating it, even one that has left (see CR 201.5a).
+    let table = run.game().table;
+    let kind: fn(Link<L>) -> EntryLink<L> =
+        if table.can(Capability::LendsTriggers) && token.lends_exiled_with() {
+            EntryLink::Exiled
+        } else if table.can(Capability::NamesCreator) && token.names_creator() {
+            EntryLink::Creator
+        } else {
+            |_| EntryLink::None
+        };
+    let source = run.resolution().entry.source();
+    let link = source.map_or(EntryLink::None, |source| kind(Link::to(source)));
+    create_predefined(run, players, token, count, arrival, link)
 }
 
-/// [`create_instruction`] with the object whose exiled cards the tokens share, if they take
-/// abilities from them.
+/// [`create_instruction`] with the object an ability of the tokens is linked to, if any.
 fn create_predefined<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     token: &'static CardDef,
     count: Amount,
     arrival: Arrival,
-    exiled_by: Option<Link<L>>,
+    link: EntryLink<L>,
 ) -> Result<Outcome<L>, Stop> {
     let count = run.scene().amount(count)?;
     if count.is_zero() {
@@ -335,7 +345,16 @@ fn create_predefined<L: Layout>(
     let who = run.scene().players(players);
     if who.sole().is_none() && arrival.attacking.is_none() {
         let what = predefined(run.game().table, token);
-        let tokens = create_for(run, who, &[(what, count, L::Count::ZERO)], arrival)?;
+        let creator = if let EntryLink::Creator(creator) = link {
+            Some(creator)
+        } else {
+            None
+        };
+        let kept = Inherited {
+            creator,
+            ..Inherited::NOTHING
+        };
+        let tokens = create_for(run, who, &[(what, count, kept)], arrival)?;
         return Ok(Outcome::acted_on(run.state(), tokens));
     }
     let arrival = (arrival, arrival::counters(run, arrival)?);
@@ -350,10 +369,7 @@ fn create_predefined<L: Layout>(
             arrival,
             defending,
             |game, creator, entry, may_stack| {
-                let entry = Entry {
-                    crafted: exiled_by,
-                    ..entry
-                };
+                let entry = Entry { link, ..entry };
                 create_batch(game, creator, what, count, entry, may_stack)
             },
         )?;
@@ -396,7 +412,7 @@ pub(crate) fn create_sized_instruction<L: Layout>(
     let who = run.scene().players(sized.player);
     if who.sole().is_none() && arrival.attacking.is_none() {
         let what = predefined(run.game().table, sized.token);
-        let tokens = create_for(run, who, &[(what, count, size)], arrival)?;
+        let tokens = create_for(run, who, &[(what, count, Inherited::x(size))], arrival)?;
         return Ok(Outcome::acted_on(run.state(), tokens));
     }
     let arrival = (arrival, arrival::counters(run, arrival)?);
@@ -505,6 +521,20 @@ pub(crate) fn create_sized<L: Layout>(
     create_batch(game, creator, what, count, entry, x.is_zero())
 }
 
+/// Creates one token under `controller`'s control that is a copy of the token in `slot`, as
+/// populate does, with the X or the creator the token remembers ([`inherited`]).
+pub(crate) fn create_copy_of<L: Layout>(
+    game: &mut Game<'_, L>,
+    controller: Seat,
+    slot: L::Slot,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let (s, t) = (&*game.state, game.table);
+    let what = s.copiable(slot).with_flipped_status(t, false);
+    let entry = Entry::default().inheriting(inherited(t, what, s.inherited(slot)));
+    let creator = crate::replacement::creator(game, controller)?;
+    create_batch(game, creator, what, L::Count::ONE, entry, true)
+}
+
 /// The card a resolving ability copies as "this card" where its source was no permanent, as embalm
 /// copies the card its cost exiled (see [CR 702.128a]): the card with the ability, which is another
 /// than the one that lists the ability where an effect granted it.
@@ -560,12 +590,13 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     // to, so it isn't created (see CR 303.4i). An Equipment enters unattached.
     let without_host = host_left(run, arrival);
     let aura = table.subtypes().has(vellum_card::Subtype::Aura);
-    let mut copy = |what: Copiable<L>, copies: L::Count, x: L::Count| -> Result<(), Full> {
+    let mut copy = |what: Copiable<L>, copies: L::Count, kept: Inherited<L>| -> Result<(), Full> {
+        let kept = inherited(table, what, kept);
         let what = excepted(as_copied(table, what))?;
         if without_host && aura.of(what.subtypes(table)) {
             return Ok(());
         }
-        add_kind(&mut kinds, what, copies, x)
+        add_kind(&mut kinds, what, copies, kept)
     };
     let mut originals = run.permanents(of);
     if originals.is_empty() && matches!(of, Objects::This) {
@@ -573,7 +604,7 @@ pub(crate) fn create_copies_instruction<L: Layout>(
             .scene()
             .departed_source_copiable()
             .unwrap_or_else(|| this_card(run));
-        copy(what, count, L::Count::ZERO)?;
+        copy(what, count, Inherited::NOTHING)?;
     }
     // What the ability triggered on, "that creature" that died or has left since, as it last
     // existed on the battlefield.
@@ -582,7 +613,7 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         && let Some(row) = run.scene().departed_triggered_on_row()
     {
         let what = row.copiable;
-        copy(what, count, L::Count::ZERO)?;
+        copy(what, count, Inherited::NOTHING)?;
     }
     // See CR 608.2h: "the effect uses the object's last known information."
     // If an Aura and its host left together, the Aura was still attached as it left.
@@ -593,7 +624,7 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         && !run.state().is_current(source)
         && let Some(host) = run.state().departed_host(source)
     {
-        copy(host.copiable, count, L::Count::ZERO)?;
+        copy(host.copiable, count, Inherited::NOTHING)?;
     }
     let scale_by_stack = !matches!(of, Objects::This | Objects::AttachedTo);
     while let Some(object) = run.state().next_permanent(&mut originals) {
@@ -603,8 +634,7 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         } else {
             count
         };
-        let x = sized_x(table, what, run.state().x_of(object.slot()));
-        copy(what, copies, x)?;
+        copy(what, copies, run.state().inherited(object.slot()))?;
     }
     // "The exiled card", which the ability's cost took and which has left exile since, as it last
     // was there (see CR 608.2h).
@@ -613,7 +643,7 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         && !run.state().is_current(paid)
         && let Some(what) = run.state().last_known(paid).map(|row| row.copiable)
     {
-        copy(what, count, L::Count::ZERO)?;
+        copy(what, count, Inherited::NOTHING)?;
     }
     // The cards an instruction before moved, as "for each creature card exiled this way" names
     // them, are copied where they are now (see CR 400.7j), and so is a card exiled with this
@@ -634,19 +664,19 @@ pub(crate) fn create_copies_instruction<L: Layout>(
             (run.scene().objects(of)).filter(|slot| !run.state().object(slot).on_battlefield());
         for card in cards.sorted(|card| card) {
             let what = run.state().copiable(card);
-            copy(what, count, sized_x(table, what, L::Count::ZERO))?;
+            copy(what, count, Inherited::NOTHING)?;
         }
     }
     // The targets this effect has moved, in the order they were chosen.
     for known in run.scene().moved(of) {
         if let Some(what) = known.copiable {
-            copy(what, count, sized_x(table, what, known.x))?;
+            copy(what, count, known.inherited)?;
         }
     }
     // The permanents that entered together and have left since, as they last existed.
     if matches!(of, Objects::Carried) {
         for (what, x, n) in run.scene().departed_entrants() {
-            copy(what, of_each(count, n)?, sized_x(table, what, x))?;
+            copy(what, of_each(count, n)?, Inherited::x(x))?;
         }
     }
     let created = create_for(run, who, kinds.as_slice(), arrival)?;
@@ -682,23 +712,33 @@ pub(crate) fn as_copied<L: Layout>(t: &GameTable, what: Copiable<L>) -> Copiable
     }
 }
 
-/// The X a copy of a permanent whose copiable values are `what` and which remembers `x`
-/// keeps: that of an X/X token (`Ability::sized_by_x`), whose size its creator defined as a
-/// copiable value (see [CR 707.2]): "When copying an object, the copy acquires the copiable
-/// values of the original object's characteristics", or that of a planeswalker whose starting
-/// loyalty a copy effect set ([`Copiable::starts_with_loyalty_x`]). Any other permanent's X is its spell's,
-/// which a copy does not have.
+/// What a copy of a permanent takes of `remembered`, what the permanent remembers, where the
+/// permanent's copiable values are `what`. It takes the X of an X/X token
+/// (`Ability::sized_by_x`), whose size its creator defined as a copiable value (see [CR 707.2]):
+/// "When copying an object, the copy acquires the copiable values of the original object's
+/// characteristics", or that of a planeswalker whose starting loyalty a copy effect set
+/// ([`Copiable::starts_with_loyalty_x`]). Any other permanent's X is its spell's, which a copy does
+/// not have. It takes the creator of a token whose ability names it (see [CR 201.5a]): "This is
+/// also true if the second ability is copied onto a new object."
 ///
+/// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 #[allow(
     clippy::disallowed_methods,
-    reason = "whether the copiable values define their size by X is printed on their face"
+    reason = "whether the copiable values read what the permanent remembers is printed on their face"
 )]
-pub(crate) fn sized_x<L: Layout>(t: &GameTable, what: Copiable<L>, x: L::Count) -> L::Count {
-    let sized = (what.face(t).abilities.iter()).any(vellum_card::Ability::is_sized_by_x);
-    if sized || what.starts_with_loyalty_x(t) {
-        x
+pub(crate) fn inherited<L: Layout>(
+    t: &GameTable,
+    what: Copiable<L>,
+    remembered: Inherited<L>,
+) -> Inherited<L> {
+    let face = what.face(t);
+    let sized = (face.abilities.iter()).any(vellum_card::Ability::is_sized_by_x);
+    let x = if sized || what.starts_with_loyalty_x(t) {
+        remembered.x
     } else {
         L::Count::ZERO
-    }
+    };
+    let creator = (remembered.creator).filter(|_| face.names_creator());
+    Inherited { x, creator }
 }

@@ -90,6 +90,8 @@ impl<L: Layout> Memo<L> {
             // reader tests.
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
+            // The creator may have left, which the reader tests.
+            | Memo::CreatedBy(_)
             | Memo::RingBearer(_)
             | Memo::Protector(_)
             | Memo::Manifested
@@ -304,6 +306,7 @@ impl<L: Layout> Memo<L> {
             Memo::CostAttackedPlayer(player) => Memo::CostAttackedPlayer(player),
             Memo::CostAttackedPlaneswalker(link) => Memo::CostAttackedPlaneswalker(link.relayout()),
             Memo::PairedWith(link) => Memo::PairedWith(link.relayout()),
+            Memo::CreatedBy(link) => Memo::CreatedBy(link.relayout()),
             Memo::RingBearer(player) => Memo::RingBearer(player),
             Memo::Protector(player) => Memo::Protector(player),
             Memo::PairedUnder(player) => Memo::PairedUnder(player),

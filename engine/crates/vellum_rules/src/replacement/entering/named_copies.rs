@@ -11,6 +11,7 @@ use vellum_card::{
     Ability, AbilityKind, Filter, ObjectAbility, Objects, Prompt, Replaced, Replacement, Rewrite,
     Words,
 };
+use vellum_kernel::memos::Inherited;
 use vellum_kernel::query::Copiable;
 
 use super::super::{Move, answer, damage, lasting, replacements};
@@ -115,9 +116,9 @@ impl<L: Layout> Applied<L> {
     }
 }
 
-/// The copiable values of the permanent such an effect names, and its X if they are an X/X token's
-/// ([`sized_x`](crate::zones::tokens::sized_x)).
-pub(super) type Original<L> = (Copiable<L>, <L as Layout>::Count);
+/// The copiable values of the permanent such an effect names, and what a copy of it
+/// remembers ([`inherited`](crate::zones::tokens::inherited)).
+pub(super) type Original<L> = (Copiable<L>, Inherited<L>);
 
 /// An effect that applies to the entering object.
 struct Found<L: Layout> {
@@ -205,7 +206,7 @@ pub(super) fn next<L: Layout>(
                 which,
                 about: Some(s.object_ref(host)),
                 by: Shown::Permanent(p),
-                values: entering_values_of(t, s.copiable(host), s.x_of(host)),
+                values: entering_values_of(t, s.copiable(host), s.inherited(host)),
                 ability: Some(ability),
             });
         }
@@ -283,19 +284,26 @@ fn original<L: Layout>(
     at: &LastingReplacementAt<L>,
 ) -> Option<Original<L>> {
     let of = at.about?;
-    let (values, x) = if s.is_current(of) {
-        (s.copiable(of.slot), s.x_of(of.slot))
+    let (values, remembered) = if s.is_current(of) {
+        (s.copiable(of.slot), s.inherited(of.slot))
     } else {
-        (s.last_known(of)?.copiable, at.x)
+        (s.last_known(of)?.copiable, Inherited::x(at.x))
     };
-    Some(entering_values_of(t, values, x))
+    Some(entering_values_of(t, values, remembered))
 }
 
-/// What a permanent that enters as a copy of one with `values` and this X takes from it.
-fn entering_values_of<L: Layout>(t: &GameTable, values: Copiable<L>, x: L::Count) -> Original<L> {
+/// What a permanent that enters as a copy of one with `values` that remembers `remembered` takes from it.
+fn entering_values_of<L: Layout>(
+    t: &GameTable,
+    values: Copiable<L>,
+    remembered: Inherited<L>,
+) -> Original<L> {
     let values = values
         .recorded(t)
         .with_flipped_status(t, false)
         .as_entering(t);
-    (values, crate::zones::tokens::sized_x(t, values, x))
+    (
+        values,
+        crate::zones::tokens::inherited(t, values, remembered),
+    )
 }

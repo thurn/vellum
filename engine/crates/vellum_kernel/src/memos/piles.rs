@@ -160,6 +160,7 @@ impl<L: Layout> State<L> {
                 | Memo::CostAttackedPlaneswalker(_)
                 | Memo::PairedWith(_)
                 | Memo::PairedUnder(_)
+                | Memo::CreatedBy(_)
                 | Memo::RingBearer(_)
                 | Memo::Protector(_)
                 | Memo::Manifested

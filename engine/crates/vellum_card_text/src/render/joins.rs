@@ -454,6 +454,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::TriggeredOnIn(_)
                         | Objects::ThisIn(_)
                         | Objects::Granter
+                        | Objects::Creator
                         | Objects::ExiledWithThis
                         | Objects::ChosenPermanent
                         | Objects::Pair

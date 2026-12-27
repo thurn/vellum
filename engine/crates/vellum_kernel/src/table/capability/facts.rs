@@ -485,6 +485,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         )
         | Node::Players(Players::DidntDiscard(_)) => Capability::ReadsKeptObjects.bit(),
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
+        Node::Objects(Objects::Creator) => Capability::NamesCreator.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
         Node::Filter(Filter::Suspected) => Capability::ReadsSuspected.bit(),
         Node::Filter(Filter::Modified) => Capability::ReadsModified.bit(),

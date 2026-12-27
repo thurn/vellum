@@ -35,7 +35,7 @@ use crate::replacement::event::{Event, EventKind, Reason, Recipient, Replacement
 use crate::resolution::Resolution;
 use crate::stack::resolve::{condition_fails, finish_spell, legal_targets, mutating};
 use crate::state::{StackEntry, StackItem, State, TargetPlaces, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use crate::zones::tokens::{self, TokenEntry};
 use crate::zones::{counters, drawing};
 
@@ -468,6 +468,8 @@ fn resolve_linear<L: Layout>(
             if !amount_is_invariant(&amt)
                 || !multiplied_alone(s, t, replaces)
                 || t.listens_anywhere().hears(EventKind::Tokens)
+                // Each token remembers what created it (see CR 201.5a).
+                || (t.can(Capability::NamesCreator) && token.names_creator())
             {
                 return Ok(BatchOutcome::PeelOne);
             }

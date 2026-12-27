@@ -65,6 +65,15 @@ was not found and fixed in the same session. Newest first.
   scenarios in `engine/cards/cards_2023_h2/woe/twining_twins.rs`. No lint can
   tell a reader that asks about the permanent from one that asks about the
   component in its slot, as a zone change does.
+- Populating an X/X token created a 0/0 that died at once, because
+  `keyword/populate.rs` created the copy without the X that the original
+  remembers. An X/X token's size is a copiable value (CR 707.2). Populate now
+  creates its copy with `tokens::create_copy_of`, which takes all that a copy
+  remembers of the original (`memos::Inherited`). Guard: "populate copies the
+  size of a sized token" in
+  `engine/crates/vellum_rules_tests/tests/all/token_creator.rs`. The copy paths
+  now carry one `Inherited` value in place of a bare X, so a new thing that a
+  copy must remember is a field there and reaches all of them.
 
 - While Vampire Nocturnus was being written, a debug build stopped as a player's
   top card was revealed. The reveal marks the layer results stale, because the

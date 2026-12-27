@@ -26,6 +26,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ChosenAsEntered(_)
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)
+            | Memo::CreatedBy(_)
             | Memo::RingBearer(_) => true,
             Memo::Marks(marks) => marks.intersects(ObjectMarks::LAYER_INPUTS),
             Memo::X(_)

@@ -69,6 +69,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::TriggeringSpellTarget
         | Objects::ThisIn(_)
         | Objects::Granter
+        | Objects::Creator
         | Objects::ExiledWithThis
         | Objects::ChosenPermanent
         | Objects::Pair

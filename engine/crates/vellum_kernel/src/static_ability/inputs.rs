@@ -349,11 +349,11 @@ fn amount_mentions(amount: &Amount, mentions: fn(vellum_card::Filter) -> bool) -
 fn counts_others_counters(amount: &Amount) -> bool {
     let mut found = false;
     amount.walk(&mut |node| {
-        use Objects::{All, AttachedTo, ExceptThose, Those};
+        use Objects::{All, AttachedTo, Creator, ExceptThose, Those};
         if let vellum_card::Node::Amount(amount) = node {
             found |= matches!(
                 amount,
-                Amount::Counters(All { .. } | Those | ExceptThose(_), _)
+                Amount::Counters(All { .. } | Those | Creator | ExceptThose(_), _)
             ) || matches!(amount, Amount::AllCounters(AttachedTo));
         }
     });

@@ -309,6 +309,11 @@ pub(super) fn defined<L: Layout>(
             };
             usize::try_from(s.counters_of(s.battlefield()[at], kind).to_i64()).unwrap_or(0)
         }
+        // "The number of slime counters on Gutter Grime": the counters on the permanent that
+        // created the token, none once it has left (see CR 201.5a and see CR 400.7).
+        Amount::Counters(Objects::Creator, kind) => (by.at)
+            .and_then(|at| s.created_by(s.battlefield()[at]))
+            .map_or(0, |creator| s.counters_on_each(creator, kind)),
         // An X/X token's characteristic-defining ability reads the X it remembers from the
         // effect that created it (`Ability::sized_by_x`), which the card table admits only for
         // the permanent itself.

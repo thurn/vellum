@@ -7,9 +7,10 @@
 
 use vellum_card::{Arrival, CardDef, Subtype};
 use vellum_kernel::event::OwnEntry;
+use vellum_kernel::memos::Inherited;
 use vellum_kernel::{Attachment, Number as _, UnsignedNumber as _};
 
-use super::{attacked_players, create_batch, make_added, reclaim_token_slots, sized_x, stack};
+use super::{attacked_players, create_batch, inherited, make_added, reclaim_token_slots, stack};
 use crate::PlayerSet;
 use crate::actions::attach::may_equip_in;
 use crate::bitboard::Bitboard;
@@ -30,24 +31,24 @@ use crate::zones::arrival;
 /// that creates more goes on in the layout that grows.
 const KINDS: usize = 16;
 
-/// Kinds of token to create: the copiable values, how many, and the X each remembers.
+/// Kinds of token to create: the copiable values, how many, and what each remembers.
 pub(super) type Kinds<L> =
-    <L as Layout>::Queue<(Copiable<L>, <L as Layout>::Count, <L as Layout>::Count), KINDS>;
+    <L as Layout>::Queue<(Copiable<L>, <L as Layout>::Count, Inherited<L>), KINDS>;
 
-/// Adds `count` tokens with the values `what` that remember `x` to `kinds`, with those of the same
+/// Adds `count` tokens with the values `what` that remember `kept` to `kinds`, with those of the same
 /// kind if it has any.
 pub(super) fn add_kind<L: Layout>(
     kinds: &mut Kinds<L>,
     what: Copiable<L>,
     count: L::Count,
-    x: L::Count,
+    kept: Inherited<L>,
 ) -> Result<(), Full> {
-    let same = (kinds.as_mut_slice().iter_mut()).find(|kind| kind.0 == what && kind.2 == x);
+    let same = (kinds.as_mut_slice().iter_mut()).find(|kind| kind.0 == what && kind.2 == kept);
     if let Some((_, had, _)) = same {
         *had = had.checked_add(count).ok_or(Full::here())?;
         return Ok(());
     }
-    kinds.push((what, count, x))
+    kinds.push((what, count, kept))
 }
 
 /// The permanent that copies arriving as `arrival` says enter attached to
@@ -84,7 +85,7 @@ pub(crate) fn create_on_each<L: Layout>(
     what: Copiable<L>,
     hosts: &[L::Slot],
 ) -> Result<Bitboard<L::Slot>, Full> {
-    let kinds = vec![(what, L::Count::ONE, L::Count::ZERO); hosts.len()];
+    let kinds = vec![(what, L::Count::ONE, Inherited::NOTHING); hosts.len()];
     let hosts = Hosts::Each(hosts);
     let by = creators(game, players)?;
     create_together(game, &by, &kinds, Entry::default(), false, hosts)
@@ -97,7 +98,7 @@ pub(crate) fn create_on_each<L: Layout>(
 pub(super) fn create_for<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: PlayerSet,
-    kinds: &[(Copiable<L>, L::Count, L::Count)],
+    kinds: &[(Copiable<L>, L::Count, Inherited<L>)],
     arrival: Arrival,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut created = Bitboard::EMPTY;
@@ -125,10 +126,10 @@ pub(super) fn create_for<L: Layout>(
     for player in run.state().players_in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let make = |game: &mut Game<'_, L>, creator, entry: Entry<L>, may_stack| match *kinds {
-            [(what, count, x)] => {
-                let entry = Entry { x, ..entry };
+            [(what, count, kept)] => {
+                let entry = entry.inheriting(kept);
                 // An X/X token's copies remember its X, and so are not one stack.
-                let may_stack = may_stack && x.is_zero();
+                let may_stack = may_stack && kept.x.is_zero();
                 create_batch(game, creator, what, count, entry, may_stack)
             }
             _ => create_together(game, &[(creator, 1)], kinds, entry, may_stack, Hosts::None),
@@ -145,11 +146,11 @@ pub(super) fn create_for<L: Layout>(
     Ok(created)
 }
 
-/// The tokens one player creates in an event: the values, number and X of each kind, after
+/// The tokens one player creates in an event: the values, number and memory of each kind, after
 /// replacement effects, and the tokens those add beside them.
 struct Created<L: Layout> {
     controller: Seat,
-    kinds: Vec<(Copiable<L>, L::Count, L::Count)>,
+    kinds: Vec<(Copiable<L>, L::Count, Inherited<L>)>,
     added: crate::replacement::AddedTokens<L>,
     /// For each of `kinds`, whether an effect made them other tokens instead, attached to
     /// nothing.
@@ -183,7 +184,7 @@ fn creators<L: Layout>(
 fn create_together<L: Layout>(
     game: &mut Game<'_, L>,
     creators: &[(Seat, usize)],
-    kinds: &[(Copiable<L>, L::Count, L::Count)],
+    kinds: &[(Copiable<L>, L::Count, Inherited<L>)],
     entry: Entry<L>,
     may_stack: bool,
     hosts: Hosts<'_, L>,
@@ -216,20 +217,21 @@ fn create_together<L: Layout>(
     };
     for player in &each {
         let before = tokens;
-        for (place, &(what, count, x)) in player.kinds.iter().enumerate() {
+        for (place, &(what, count, memory)) in player.kinds.iter().enumerate() {
             let what = what.as_entering(t);
             let hosts = if player.instead[place] {
                 Hosts::None
             } else {
                 hosts
             };
-            let stacks = may_stack && x.is_zero() && matches!(hosts, Hosts::None);
+            let stacks = may_stack && memory.x.is_zero() && matches!(hosts, Hosts::None);
             let used = tokens | kept;
             let by = player.controller;
             let (made, face) = make_kind(s, t, game.sink, by, what, count.to_u64(), stacks, used)?;
             let attach = match (hosts, made.min(|slot| slot)) {
                 (Hosts::IfMayBe(host), Some(token)) => {
-                    attached(s, t, token, Entry { face, x, ..entry }, host)?
+                    let entry = Entry { face, ..entry }.inheriting(memory);
+                    attached(s, t, token, entry, host)?
                 }
                 (Hosts::Each(hosts), _) => Some(Attachment::Object(hosts[place % hosts.len()])),
                 _ => None,
@@ -237,7 +239,7 @@ fn create_together<L: Layout>(
             own.extend(made.sorted(|slot| slot).into_iter().map(|token| OwnEntry {
                 token,
                 face,
-                x,
+                inherited: memory,
                 attach,
             }));
             tokens |= made;
@@ -276,7 +278,7 @@ fn create_together<L: Layout>(
 fn replaced<L: Layout>(
     game: &mut Game<'_, L>,
     controller: Seat,
-    kinds: &[(Copiable<L>, L::Count, L::Count)],
+    kinds: &[(Copiable<L>, L::Count, Inherited<L>)],
 ) -> Result<Created<L>, Full> {
     let mut added = crate::replacement::AddedTokens::<L>::new();
     let mut counts: Vec<_> = (kinds.iter())
@@ -295,19 +297,23 @@ fn replaced<L: Layout>(
         .map(|(_, token)| copied.is_some() || token.is_some())
         .collect();
     let kinds = (kinds.iter().zip(counts))
-        .map(|(&(what, _, x), (count, token))| match (token, copied) {
+        .map(|(&(what, _, kept), (count, token))| match (token, copied) {
             // Each of them is this token instead.
-            (Some(token), _) => (super::predefined(game.table, token), count, L::Count::ZERO),
+            (Some(token), _) => (
+                super::predefined(game.table, token),
+                count,
+                Inherited::NOTHING,
+            ),
             // Every one of them is a copy of this instead (see CR 707.2).
             (None, Some(host)) => {
                 let what = game.state.copiable(host);
                 (
                     what,
                     count,
-                    sized_x(game.table, what, game.state.x_of(host)),
+                    inherited(game.table, what, game.state.inherited(host)),
                 )
             }
-            (None, None) => (what, count, x),
+            (None, None) => (what, count, kept),
         })
         .collect();
     Ok(Created {
@@ -366,14 +372,14 @@ pub(super) fn make_kind<L: Layout>(
     Ok((made, face))
 }
 
-/// Has the object in `slot`, one of several that enter together each in its own way, enter with the face up, the X
-/// and the host of its own kind ([`Sink::kinds`]).
+/// Has the object in `slot`, one of several that enter together each in its own way, enter with the face up, what it
+/// remembers and the host of its own kind ([`Sink::kinds`]).
 #[cold]
 #[inline(never)]
 pub(crate) fn enter_as_its_kind<L: Layout>(sink: &Sink<L>, slot: L::Slot, entry: &mut Entry<L>) {
     if let Some(own) = sink.kinds.iter().find(|own| own.token == slot) {
         entry.face = own.face;
-        entry.x = own.x;
+        *entry = entry.inheriting(own.inherited);
         entry.attach = own.attach;
     }
 }

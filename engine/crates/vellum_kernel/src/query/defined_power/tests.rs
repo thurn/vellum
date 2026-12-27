@@ -131,6 +131,11 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         // A card off the battlefield has exiled none.
         (Amount::Count(&Objects::ExiledWithThis), Some(0)),
         (Amount::ManaValue(Objects::ExiledWithThis), Some(0)),
+        // Nor does it remember what created it.
+        (
+            Amount::Counters(Objects::Creator, CounterKind::Slime),
+            Some(0),
+        ),
         (Amount::Party(Players::You), Some(0)),
         (Amount::Party(Players::EachOpponent), None),
         (Amount::Count(&THEIR_HAND), None),
