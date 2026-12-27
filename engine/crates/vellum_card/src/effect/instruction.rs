@@ -644,9 +644,8 @@ pub enum Effect {
         carrying: Option<Amount>,
         object: Option<Objects>,
     },
-    /// "Until [duration], whenever [event], [effect]": a delayed triggered ability with a
-    /// stated duration. Its rules, and what `player` says, are on the docs of
-    /// `build::grant_trigger` and `build::grant_trigger_about`.
+    /// "Until [duration], whenever [event], [effect]": a delayed triggered ability with a stated
+    /// duration. `build::grant_trigger` and `build::grant_trigger_about` say its rules.
     GrantTrigger {
         ability: AbilityIx,
         player: Option<Players>,

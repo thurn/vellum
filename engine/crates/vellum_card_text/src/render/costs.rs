@@ -5,6 +5,7 @@ mod blight;
 mod counted_mana;
 mod counters;
 mod exiles;
+mod nouns;
 mod prompts;
 mod total_power;
 
@@ -20,7 +21,7 @@ pub use prompts::{
 };
 
 use super::Ctx;
-use super::filters::{Kind, Noun, zone_name};
+use super::filters::{Kind, zone_name};
 use super::words::{capitalized, counted, list, mana_text, number, with_article};
 use crate::Filter;
 use crate::ability::{Ability, Limit, Timing};
@@ -716,72 +717,6 @@ impl Ctx {
     fn chosen_things(&mut self, chosen: Chosen, kind: Kind) -> Option<String> {
         let noun = self.noun(chosen.filter, kind);
         (self.one_for_each_kind(chosen, kind)).or_else(|| Self::chosen_nouns(chosen, &noun, kind))
-    }
-
-    /// As many of `noun` as `chosen` measures: "a creature", "another creature", "two other
-    /// creatures".
-    fn chosen_nouns(chosen: Chosen, noun: &Noun, kind: Kind) -> Option<String> {
-        Some(match chosen.measure {
-            Measure::Count(1) if chosen.other => format!("another {}", noun.singular(kind)),
-            // The last left to choose of several with different names is one like any other.
-            Measure::Count(1) | Measure::DifferentNames(1) | Measure::SameName(1) => {
-                noun.indefinite(kind)
-            }
-            Measure::Count(n) if chosen.other => {
-                format!("{} other {}", number(n), noun.plural(kind))
-            }
-            // That they share a color is said after the hand they come from.
-            Measure::Count(n) | Measure::SharedColor(n) => {
-                counted(n, &noun.singular(kind), &noun.plural(kind))
-            }
-            Measure::TotalPower(n) => format!(
-                "any number of {}untapped {} with total power {n} or more",
-                if chosen.other { "other " } else { "" },
-                noun.plural(kind)
-            ),
-            Measure::CardTypes(_) | Measure::TotalManaValue(_) | Measure::TargetsManaValue => {
-                format!(
-                    "any number of {}{}",
-                    if chosen.other { "other " } else { "" },
-                    noun.plural(kind)
-                )
-            }
-            Measure::All => format!(
-                "all {}{} you control",
-                if chosen.other { "other " } else { "" },
-                noun.plural(kind)
-            ),
-            Measure::AtLeast(0) => format!(
-                "any number of {}{}",
-                if chosen.other { "other " } else { "" },
-                noun.plural(kind)
-            ),
-            Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
-            Measure::DifferentNames(n) => {
-                format!("{} {} with different names", number(n), noun.plural(kind))
-            }
-            Measure::SameName(n) => {
-                format!("{} {} with the same name", number(n), noun.plural(kind))
-            }
-            Measure::TotalManaValueX => format!(
-                "one or more {}{}",
-                if chosen.other { "other " } else { "" },
-                noun.plural(kind)
-            ),
-            // Harmonize's "up to one untapped creature".
-            Measure::UpTo(1) => format!("up to one untapped {}", noun.singular(kind)),
-            Measure::UpTo(n) => format!("up to {} untapped {}", number(n), noun.plural(kind)),
-            Measure::ExactlyX => format!(
-                "X {}{}",
-                if chosen.other { "other " } else { "" },
-                noun.plural(kind)
-            ),
-            // Each kind has a noun of its own ([`Ctx::one_for_each_kind`]).
-            Measure::EachOf(_)
-            | Measure::ForGeneric(_)
-            | Measure::ForGenericX
-            | Measure::ForMana => return None,
-        })
     }
 
     /// Craft's materials as its reminder text says them: "exile a creature you
