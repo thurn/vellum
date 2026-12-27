@@ -12,7 +12,7 @@
 //! - The first failure starts the repair window, whatever `repair_after_verdicts` says (see
 //!   `settled::repairable`).
 //! - A repair that changes the inputs of more than a quarter of the generation's verdicts is
-//!   refused, unless the failure it fixes is of a check that has caught a product defect before
+//!   refused unless it fixes a protected check, a build or a check with a past product defect
 //!   ([`refuse_wide_repair`]). The hub records each refusal for the train and its generation
 //!   ([`keep_refused`]), and upkeep switches the refused checks off for the train instead, whether
 //!   or not a landing is attributed to their failure. A refusal rolls back the request, so the
@@ -113,9 +113,19 @@ pub fn refuse_wide_repair(
     }
 }
 
+/// Upkeep cannot switch these checks off. Refusing their repair on cost alone
+/// would leave the train waiting for a repair it cannot accept.
+pub fn must_keep(policy: &ignite_core::tipround::shared::Policy, check: &str) -> bool {
+    let family = check.split(':').next().unwrap_or_default();
+    policy.builds.contains(family)
+        || policy.protected.as_ref().is_some_and(|names| {
+            names.contains(family) || names.contains(check)
+        })
+}
+
 /// Why the hub refuses `request` as too wide: `record`'s train is past its deadline, the repair
 /// changes the inputs of more than a quarter of the generation's verdicts, and none of `fixes`
-/// has caught a product defect before. A repair from a daemon that does not report the families
+/// must stay on or has caught a product defect before. A repair from a daemon that does not report the families
 /// it touches is never refused.
 pub fn wide_refusal(
     conn: &Connection,
@@ -138,8 +148,9 @@ pub fn wide_refusal(
     if total == 0 || (touched as f64) <= WIDE_REPAIR_SHARE * total as f64 {
         return Ok(None);
     }
+    let policy = candidate_round::policy(conn)?;
     for check in fixes {
-        if !product_catches(conn, check.as_str())?.is_empty() {
+        if policy.as_ref().is_some_and(|p| must_keep(p, check.as_str())) || !product_catches(conn, check.as_str())?.is_empty() {
             return Ok(None);
         }
     }

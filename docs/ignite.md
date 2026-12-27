@@ -6115,8 +6115,9 @@ it has proved:
   catch still holds the train, and upkeep comments on the open repair ticket
   that owns it, naming the check, its catch record and the elapsed time.
 - The hub refuses a repair whose changed files touch the families of more than a
-  quarter of the generation's verdicts, unless a check it fixes has caught a
-  product defect before. A repair of client code, for one, would rerun every
+  quarter of the generation's verdicts unless it fixes a protected check, a
+  build check or one that has caught a product defect before. Upkeep cannot
+  switch these checks off, so the train must be able to accept their repair. A repair of client code, for one, would rerun every
   interface check. The refusal says that upkeep switches the check off instead
   and names the restore ticket. The hub records the refusal for the train's
   generation, and upkeep's next pass switches the check off whether or not a
