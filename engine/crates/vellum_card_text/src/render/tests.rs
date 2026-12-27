@@ -18,6 +18,7 @@ mod changed_creatures;
 mod combined;
 mod commander;
 mod countdowns;
+mod counted_words;
 mod counters;
 mod creature_types;
 mod defending;

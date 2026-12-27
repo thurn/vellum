@@ -324,7 +324,9 @@ impl Ctx {
         };
         // A filter that says whose they are ends with it.
         let said = (said.strip_suffix(" defending player controls")).unwrap_or(&said);
-        Some(format!("defending player controls {said}"))
+        let said = format!("defending player controls {said}");
+        self.defender_named = self.trigger.is_some();
+        Some(said)
     }
 }
 
