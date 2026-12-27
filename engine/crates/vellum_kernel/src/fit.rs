@@ -538,6 +538,7 @@ impl<L: Layout> State<L> {
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }
             | Pending::Enlist { .. }
+            | Pending::PayingPartsToAttack { .. }
             | Pending::KeepTapped { .. }
             | Pending::LimitUntap { .. }
             | Pending::ReplaceDestruction { .. }

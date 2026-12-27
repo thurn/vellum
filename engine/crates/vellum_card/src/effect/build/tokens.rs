@@ -1,7 +1,7 @@
 //! Builders for tokens, copies and emblems.
 
 use crate::definition::CardDef;
-use crate::effect::{Amount, Arrival, Effect, Objects, Players};
+use crate::effect::{Amount, Arrival, BlockingTokens, Effect, Objects, Players};
 use crate::index::ExceptIx;
 
 /// [`Effect::CreateTokens`]: "[player] creates [count] [token] tokens"
@@ -59,6 +59,25 @@ pub const fn create_attacking_tokens(
 ) -> Effect {
     let arrival = Arrival::attacking(attacking);
     create_tokens_arriving(player, token, Amount::Fixed(count), arrival)
+}
+
+/// [`Effect::CreateTokensBlocking`]: "[player] creates [count] [token] tokens that are blocking
+/// [blocking]" ([CR 509.4]): "A creature put onto the battlefield this way is “blocking” but, for
+/// the purposes of trigger events and effects, it never “blocked.”" Brimaz, King of Oreskos.
+///
+/// [CR 509.4]: https://yawgatog.com/resources/magic-rules/#R5094
+pub const fn create_tokens_blocking(
+    player: Players,
+    token: &'static CardDef,
+    count: Amount,
+    blocking: Objects,
+) -> Effect {
+    Effect::CreateTokensBlocking(BlockingTokens {
+        player,
+        token,
+        count,
+        blocking,
+    })
 }
 
 /// [`Effect::CreateCopies`] of one exact copy: "[player] creates a token that's a copy of

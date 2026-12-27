@@ -428,6 +428,7 @@ impl Effect {
             | Effect::SearchZones { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
+            | Effect::CreateTokensBlocking(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::MayPayAnyLife { .. }
@@ -806,6 +807,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CombatLimit { .. }
         | Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
+        | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
         | Governed::ChooseBlocks(_)
         | Governed::ExtraLandPlays(_)

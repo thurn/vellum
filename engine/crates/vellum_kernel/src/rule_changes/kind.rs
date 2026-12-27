@@ -594,6 +594,10 @@ pub enum RuleKind {
     ///
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     AttacksPermanent,
+    /// The creature with this ability can't attack unless its controller pays a cost that is not
+    /// mana (see CR 508.1h). Only a static ability makes it. Asked of each creature as attackers
+    /// are declared, and of the attackers once they are chosen.
+    AttackCostPart,
 }
 
 impl RuleKind {
@@ -601,5 +605,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::AttacksPermanent as usize + 1;
+    pub(super) const COUNT: usize = Self::AttackCostPart as usize + 1;
 }

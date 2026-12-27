@@ -211,6 +211,8 @@ pub(crate) fn settle_payment<L: Layout>(
 ) -> Result<(), Full> {
     if attacking(s).is_empty() {
         s.settle_question();
+    } else if matches!(s.pending(), Pending::PayingPartsToAttack { .. }) {
+        super::attack_parts::settle(s, t, sink)?;
     } else if crate::engine::decision(s, t, sink)?.is_empty() {
         withdraw(s, attacking(s));
         s.settle_question();

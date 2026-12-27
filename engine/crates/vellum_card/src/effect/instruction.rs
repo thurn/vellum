@@ -407,9 +407,7 @@ pub enum Effect {
     NoteLifeTotal(Players),
     /// "[Player] loses [amount] life" (CR 119.3).
     LoseLife { player: Players, amount: Amount },
-    /// "For each [times], each [player] loses [life] life unless that player [pays `cost`]",
-    /// all at once ([CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)); `cost` is
-    /// a sacrifice, a discard or [`crate::CostPart::OneOf`] of those (`lose_life_unless_each`).
+    /// "For each [times], each [player] loses [life] life unless that player [pays `cost`]".
     LoseLifeUnlessEach {
         players: Players,
         times: &'static Amount,
@@ -834,6 +832,8 @@ pub enum Effect {
     Bring(super::Bring),
     /// "Create a [token], then put [n] [kind] counters on it" ([`super::CounteredTokens`]).
     CreateTokensWithCounters(&'static super::CounteredTokens),
+    /// "Create a [token] that's blocking [an attacker]" ([`super::BlockingTokens`]).
+    CreateTokensBlocking(super::BlockingTokens),
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
     Manifest(super::face_down::Manifest),
     /// "Add [mana]. Until [turn or combat ends], you keep this mana" (see CR 106.4, CR 514.2).

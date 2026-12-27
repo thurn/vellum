@@ -91,6 +91,12 @@ pub(super) fn replaced(
                 ..*created
             })),
         ),
+        Effect::CreateTokensBlocking(created) if std::ptr::eq(created.token, old) => {
+            Some(Effect::CreateTokensBlocking(vellum_card::BlockingTokens {
+                token: made,
+                ..created
+            }))
+        }
         Effect::Amass {
             player,
             army,

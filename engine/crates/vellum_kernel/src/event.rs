@@ -410,6 +410,9 @@ pub enum Event<L: Layout = Small> {
         blocker: ObjectRef<L>,
         first_for_attacker: bool,
         first_for_blocker: bool,
+        /// Whether the block was declared. A creature put onto the battlefield blocking never
+        /// "blocked", though the attacker becomes blocked by it (see CR 509.3d, see CR 509.4).
+        declared: bool,
     },
     /// `player` paid the cost of a cycling ability of `card`, typecycling and landcycling
     /// included (see [CR 702.29a]): "Cycling is an activated ability that functions only while

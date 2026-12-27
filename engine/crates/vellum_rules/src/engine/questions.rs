@@ -249,6 +249,7 @@ fn decision_of<L: Layout>(
         Pending::PayingToAttack { remaining } => {
             combat::attack_cost::decision(s, t, sink, remaining)
         }
+        Pending::PayingPartsToAttack { picked } => Ok(combat::attack_parts::decision(s, t, picked)),
         Pending::PayingToBlock { remaining, .. } => {
             combat::block_cost::decision(s, t, sink, remaining)
         }
@@ -336,8 +337,7 @@ pub(crate) fn priority_decision<L: Layout>(
     companion::options(s, t, player, list)?;
     room::options(s, t, player, list)?;
     plot_top::options(s, t, player, list)?;
-    // Last, as the options a full list leaves out: tapping ahead is never needed, the payment
-    // taps for itself.
+    // Last, as the options a full list leaves out: the payment taps for itself.
     if s.profile().floats_for(player) {
         mana::standalone_options(s, t, player, list);
     }
@@ -604,6 +604,12 @@ pub(super) fn perform_machine<L: Layout>(
             let option = d.candidates.option(c).expect("a payment");
             act(s, &mut x.events, d.player, None);
             let done = combat::attack_cost::pay(s, t, &mut x.events, remaining, option);
+            x.events.leave();
+            done
+        }
+        Pending::PayingPartsToAttack { picked } => {
+            act(s, &mut x.events, d.player, None);
+            let done = combat::attack_parts::answer(s, t, &mut x.events, picked, object());
             x.events.leave();
             done
         }

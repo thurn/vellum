@@ -271,6 +271,7 @@ impl Effect {
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
+            | Effect::CreateTokensBlocking(_)
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }

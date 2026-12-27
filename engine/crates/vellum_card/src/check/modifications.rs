@@ -76,7 +76,8 @@ impl Scope<'_> {
             BlockedBy::AtLeast(_)
             | BlockedBy::AtMost(_)
             | BlockedBy::GreaterPower
-            | BlockedBy::LesserPower => Ok(()),
+            | BlockedBy::LesserPower
+            | BlockedBy::AllDefendingCreatures => Ok(()),
         }
     }
 
@@ -186,6 +187,9 @@ impl Scope<'_> {
         }
         if let Governed::BlockedBy { by, .. } = rule.what {
             return self.blocked_by(by);
+        }
+        if let Governed::AttackCostPart { cost, .. } = rule.what {
+            return self.cost_to_attack(cost);
         }
         if let Governed::Counter(Objects::All {
             zone: Zone::Stack,

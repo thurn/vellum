@@ -196,6 +196,12 @@ was not found and fixed in the same session. Newest first.
   `one_token_of_a_stack_is_exchanged_for_a_spell` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/exchanges.rs`. No
   lint finds the class, because other effects do act on every token of a stack.
+- A stack of identical tokens could not block an attacker with menace, or one
+  that "can't be blocked except by three or more creatures", although it held
+  enough tokens: the count of creatures that could still block took the stack
+  for one creature. It now counts tokens where a single attacker limits its
+  blockers. Guard: `every_token_of_a_stack_blocks_together`. The search for
+  several such attackers still counts stacks.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
@@ -10199,6 +10205,7 @@ was not found and fixed in the same session. Newest first.
   chosen. checks the draw. color is chosen.
   draw.
   draw. draw.
+  chosen. draw. color is chosen. checks the draw. checks the draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

@@ -19,6 +19,7 @@ mod ante;
 mod attach_and_instruct;
 pub mod attached_bans;
 mod attack_history;
+mod attack_parts_and_all_blockers;
 mod attacked_players;
 pub mod attackers_count;
 pub mod attacking;
@@ -388,6 +389,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     ante::BY_CARD,
     amount_into_hand::BY_CARD,
     attached_bans::BY_CARD,
+    attack_parts_and_all_blockers::BY_CARD,
     attack_history::BY_CARD,
     attacked_players::BY_CARD,
     attackers_count::BY_CARD,

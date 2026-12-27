@@ -97,6 +97,9 @@ impl Ctx {
             BlockedBy::AtMost(n) => format!("by more than {} creatures", number(n)),
             BlockedBy::GreaterPower => "by creatures with greater power".to_owned(),
             BlockedBy::LesserPower => "by creatures with less power".to_owned(),
+            BlockedBy::AllDefendingCreatures => {
+                "unless all creatures defending player controls block it".to_owned()
+            }
             BlockedBy::DefendingPlayerControls(_) => unreachable!("said above"),
         };
         // "... can't be blocked by creatures with power 2 or less this turn.", but "...

@@ -159,6 +159,7 @@ impl Effect {
                 | Effect::CreateTokens { .. }
                 | Effect::CreateSizedTokens(_)
                 | Effect::CreateTokensWithCounters(_)
+                | Effect::CreateTokensBlocking(_)
                 | Effect::CreateCopies { .. }
                 | Effect::BecomeCopy { .. }
                 | Effect::Mutate(_)
@@ -464,6 +465,7 @@ impl Effect {
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
             | Effect::CreateTokens { .. }
+            | Effect::CreateTokensBlocking(_)
             | Effect::CreateCopies { .. }
             | Effect::GrantTrigger { .. }
             | Effect::Reflexive { .. }

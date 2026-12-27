@@ -427,7 +427,7 @@ pub(crate) fn create_sized_instruction<L: Layout>(
 /// outcome is the tokens.
 #[cold]
 #[inline(never)]
-pub(crate) fn create_countered_instruction<L: Layout>(
+pub(crate) fn create_countered<L: Layout>(
     run: &mut Run<'_, '_, L>,
     made: &vellum_card::CounteredTokens,
 ) -> Result<Outcome<L>, Stop> {

@@ -202,6 +202,20 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         Governed::AttackCost(_) | Governed::AttackCostWithPlaneswalkers(_) => {
             for_controller(rule, RuleKind::AttackCost)
         }
+        // Of the creature with the ability, whose controller pays with permanents a filter accepts
+        // as attackers are declared.
+        Governed::AttackCostPart {
+            creatures: Objects::This,
+            cost,
+        } => match cost.paid_to_attack() {
+            Some((_, chosen))
+                if !chosen.filter.needs_a_resolution() && !chosen.filter.reads_source_power() =>
+            {
+                for_controller(rule, RuleKind::AttackCostPart)
+            }
+            Some(_) => Err(Unchecked::Filter),
+            None => Err(Unchecked::Rule),
+        },
         Governed::BlockCost(cost)
             if matches!(rule.players, Players::EachPlayer)
                 && cost.x == 0
@@ -229,6 +243,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
         | Governed::BlockCost(_)
+        | Governed::AttackCostPart { .. }
         | Governed::ChooseBlocks(_)
         | Governed::CastSpells(_)
         | Governed::CastFromZone { .. }

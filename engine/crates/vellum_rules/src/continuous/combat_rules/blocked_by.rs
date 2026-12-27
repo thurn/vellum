@@ -12,6 +12,7 @@
 use vellum_card::{BlockedBy, Governed, Words};
 
 use super::any_rule_in_force;
+use crate::card::Types;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -58,7 +59,7 @@ fn refused_in_force<L: Layout>(
         BlockedBy::OnlyMatching(filter) => !filter.matches(s, t, blocker, you, words),
         BlockedBy::GreaterPower => greater_power_cant_block(s, t, attacker, blocker),
         BlockedBy::LesserPower => s.power(t, blocker) < s.power(t, attacker),
-        BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) => false,
+        BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) | BlockedBy::AllDefendingCreatures => false,
         BlockedBy::DefendingPlayerControls(filter) => {
             defender_controls(s, t, attacker, filter, (you, words))
         }
@@ -94,8 +95,24 @@ fn defender_controls<L: Layout>(
     })
 }
 
+/// How many creatures the player `attacker` attacks controls, or whose planeswalker or battle it
+/// attacks: as many as must block it where all of them must
+/// ([`BlockedBy::AllDefendingCreatures`]). A tapped one counts, though it can't block, so that
+/// nothing can then block the attacker.
+fn defending_creatures<L: Layout>(s: &State<L>, attacker: L::Slot) -> u16 {
+    let Some(defender) = s.defending_player(attacker) else {
+        return 0;
+    };
+    let theirs = (s.permanents_with_derived())
+        .filter(|(_, d)| d.controller == defender && d.types.contains(Types::CREATURE))
+        .map(|(slot, _)| slot)
+        .collect();
+    u16::try_from(s.count_objects(theirs)).unwrap_or(u16::MAX)
+}
+
 /// The fewest and the most creatures that may block `attacker` under its restrictions, menace
-/// aside: the largest "except by N or more creatures" and the smallest "by more than N
+/// aside: the largest "except by N or more creatures", all the defending player's creatures
+/// counting as one such number, and the smallest "by more than N
 /// creatures" (see [CR 509.1b]). `(1, u16::MAX)` while no restriction says either. With a
 /// minimum above the maximum, no creature can block it.
 ///
@@ -122,6 +139,7 @@ fn bounds_in_force<L: Layout>(
         match by {
             BlockedBy::AtLeast(n) => least = least.max(u16::from(n)),
             BlockedBy::AtMost(n) => most = most.min(u16::from(n)),
+            BlockedBy::AllDefendingCreatures => least = least.max(defending_creatures(s, attacker)),
             BlockedBy::Matching(_)
             | BlockedBy::OnlyMatching(_)
             | BlockedBy::GreaterPower

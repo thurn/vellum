@@ -93,6 +93,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }
             | Pending::Enlist { .. }
+            | Pending::PayingPartsToAttack { .. }
             | Pending::KeepTapped { .. }
             | Pending::LimitUntap { .. }
             | Pending::ReplaceDestruction { .. }

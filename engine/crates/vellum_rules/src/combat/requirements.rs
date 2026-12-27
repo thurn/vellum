@@ -16,7 +16,9 @@
 
 use super::attack_cost::{self, AttackCosts, AttackSource};
 use super::unattackable::limits_possible;
-use super::{attackable, attacks_others, attacks_permanent, attacks_player, block_cost};
+use super::{
+    attack_parts, attackable, attacks_others, attacks_permanent, attacks_player, block_cost,
+};
 use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
@@ -219,6 +221,7 @@ pub(super) fn attack_options<L: Layout>(
             let mult = s.multiplicity(slot);
             // A stack may be too many for the one planeswalker that is free to attack.
             if mult > 1
+                && !attack_parts::owes(s, t, slot)
                 && !(costs.is_some() && limits_possible(t))
                 && count.saturating_add(usize::try_from(mult).unwrap_or(usize::MAX)) <= limit
             {
@@ -405,7 +408,7 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
 /// best of the defending players obeys
 /// ([`goad::obeyed_by_attacking`]), or if they are more those that attacking the best permanent
 /// obeys ([`attacks_permanent`]). None for a creature that owes a cost wherever it may attack
-/// ([`attackable::always_pays`]).
+/// ([`attackable::always_pays`], [`attack_parts::owes`]).
 #[cold]
 #[inline(never)]
 fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<u32, Full> {
@@ -434,7 +437,7 @@ fn must_attack_count_at<L: Layout>(
     slot: L::Slot,
     aim: Aim<L::Slot>,
 ) -> Result<u32, Full> {
-    if attackable::always_pays(s, t, slot)? {
+    if attack_parts::owes(s, t, slot) || attackable::always_pays(s, t, slot)? {
         return Ok(0);
     }
     let on = combat_rules_on(s, t, slot);

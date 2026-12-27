@@ -71,6 +71,8 @@ impl Effect {
         } = *self
         {
             Some((player, token, count))
+        } else if let Effect::CreateTokensBlocking(made) = *self {
+            Some((made.player, made.token, made.count))
         } else if let Effect::Keyword(&KeywordEffect::Investigate {
             player,
             count,

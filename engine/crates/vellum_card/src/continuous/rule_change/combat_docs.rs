@@ -161,6 +161,18 @@
 //! player determines the total cost to attack." Attacking a battle costs nothing. Made with
 //! [`When::AsUsual`] for "you", as Archangel of Tithes says it while it is untapped.
 //!
+//! # `AttackCostPart`
+//!
+//! "This creature can't attack unless you return an enchantment you control to its owner's
+//! hand.": a cost to attack that is not mana, which the creature's controller pays once for
+//! each such creature they attack with, whatever it attacks ([CR 508.1h]): "Costs may include
+//! paying mana, tapping permanents, sacrificing permanents, discarding cards, and so on." The
+//! cost is one that [`crate::CostPart::paid_to_attack`] accepts: a number of permanents the
+//! player controls, returned or sacrificed. A creature whose cost can't be paid beside those of
+//! the attackers already chosen can't be chosen, and a requirement to attack doesn't make a
+//! player pay ([CR 508.1d]). Made with [`When::AsUsual`] for "you" by a static ability about
+//! [`Objects::This`]. Floodtide Serpent.
+//!
 //! # `BlockCost`
 //!
 //! "Creatures can't block unless their controller pays [cost] for each of those creatures": a

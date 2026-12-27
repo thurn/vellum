@@ -492,6 +492,9 @@ impl Effect {
                 size: Some(&made.counters),
                 ..Operands::of_players(&made.player).amount(&made.count)
             },
+            Effect::CreateTokensBlocking(made) => Operands::of_players(&made.player)
+                .objects(&made.blocking)
+                .amount(&made.count),
             Effect::CreateTokens {
                 player,
                 count,

@@ -146,6 +146,7 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 remaining,
             } => (36_isize, player, slot, remaining).hash(state),
             Self::AgreeToBlock { done } => (39_isize, done).hash(state),
+            Self::PayingPartsToAttack { picked } => (40_isize, picked).hash(state),
         }
     }
 }

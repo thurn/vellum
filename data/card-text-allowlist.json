@@ -9581,5 +9581,16 @@
     "extra": [
       "control"
     ]
+  },
+  "Tromokratis": {
+    "reason": "wording",
+    "note": "Hexproof \"unless it's attacking or blocking\" is hexproof as long as it is neither.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "long",
+      "not"
+    ]
   }
 }

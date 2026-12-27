@@ -207,6 +207,9 @@ impl CardDef {
                         && let Effect::CreateTokensWithCounters(made) = *instruction
                     {
                         (visit.borrow_mut())(made.token);
+                    } else if !emblems_only && let Effect::CreateTokensBlocking(made) = *instruction
+                    {
+                        (visit.borrow_mut())(made.token);
                     } else if !emblems_only
                         && let Effect::Keyword(keyword) = *instruction
                         && let Some(made) = keyword.token()

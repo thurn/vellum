@@ -421,9 +421,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 tokens::create_sized_instruction(self, sized, Arrival::NONE)?
             }
             Effect::Bring(bring) => bring::instruction(self, bring)?,
-            Effect::CreateTokensWithCounters(made) => {
-                tokens::create_countered_instruction(self, made)?
-            }
+            Effect::CreateTokensWithCounters(made) => tokens::create_countered(self, made)?,
+            Effect::CreateTokensBlocking(made) => zones::blocking::create(self, &made)?,
             Effect::CreateCopies {
                 player,
                 of,
@@ -810,6 +809,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
+            | Effect::CreateTokensBlocking(_)
             | Effect::CreateCopies { .. }
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }

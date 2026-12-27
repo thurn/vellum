@@ -38,6 +38,9 @@ fn blocked_by_words(by: BlockedBy) -> String {
         BlockedBy::OnlyMatching(_) => {
             "with creatures that only some creatures can block".to_owned()
         }
+        BlockedBy::AllDefendingCreatures => {
+            "with creatures that only all of a player's creatures together can block".to_owned()
+        }
         BlockedBy::DefendingPlayerControls(_) => {
             "with creatures that can't be blocked while defending players control something"
                 .to_owned()
@@ -115,6 +118,9 @@ pub(super) fn combat_words(what: Governed) -> String {
             "attacked, with their planeswalkers, only by creatures whose controller pays {cost:?} \
              for each"
         ),
+        Governed::AttackCostPart { .. } => {
+            "with creatures that attack only if their controller pays a cost".to_owned()
+        }
         Governed::BlockCost(cost) => {
             format!("with creatures that block only if their controller pays {cost:?} for each")
         }
@@ -693,6 +699,7 @@ impl RuleChange {
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
+                | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
                 | Governed::ChooseBlocks(_)),
                 _,

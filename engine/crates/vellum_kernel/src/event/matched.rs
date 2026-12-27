@@ -146,6 +146,9 @@ pub enum MatchedEvent<L: Layout> {
         blocker: ObjectRef<L>,
         first_for_attacker: bool,
         first_for_blocker: bool,
+        /// Whether the block was declared. A creature put onto the battlefield blocking never
+        /// "blocked", though the attacker becomes blocked by it (see CR 509.3d, see CR 509.4).
+        declared: bool,
     },
     Unblocked {
         attacker: ObjectRef<L>,
@@ -571,11 +574,13 @@ impl<L: Layout> Event<L> {
                 blocker,
                 first_for_attacker,
                 first_for_blocker,
+                declared,
             } => MatchedEvent::Blocked {
                 attacker,
                 blocker,
                 first_for_attacker,
                 first_for_blocker,
+                declared,
             },
             &Event::Unblocked { attacker } => MatchedEvent::Unblocked { attacker },
             &Event::CountersRemoved {

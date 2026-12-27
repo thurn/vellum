@@ -105,6 +105,13 @@ impl Ctx {
                  controller pays {} for each of those creatures",
                 mana_text(cost)
             ),
+            // "This creature can't attack unless you return an enchantment you control to its
+            // owner's hand."
+            Governed::AttackCostPart { creatures, cost } => {
+                let creatures = self.objects(creatures);
+                let paid = self.cost_part(*cost).unwrap_or_default();
+                format!("{creatures} can't attack unless you {paid}")
+            }
             // Of every player's creatures, so it names no player.
             Governed::BlockCost(cost) => format!(
                 "creatures can't block unless their controller pays {} for each of those creatures",

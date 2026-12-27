@@ -138,6 +138,9 @@ impl Governed {
             | Governed::BlocksIfAble {
                 blockers: objects, ..
             }
+            | Governed::AttackCostPart {
+                creatures: objects, ..
+            }
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)

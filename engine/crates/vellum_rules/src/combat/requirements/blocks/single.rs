@@ -91,7 +91,8 @@ impl<S: SlotId> SingleAttacker<S> {
             last,
             limit: u32::from(board.limit),
             declared_count: declared.count(),
-            available_count: available.count(),
+            // Each token of a stack blocks as a creature of its own.
+            available_count: u32::try_from(s.count_objects(available)).unwrap_or(u32::MAX),
             free_count: (declared & multiple).count(),
         })
     }

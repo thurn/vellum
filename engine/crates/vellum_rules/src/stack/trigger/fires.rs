@@ -525,6 +525,7 @@ pub(super) fn fires<L: Layout>(
             blocker,
             first_for_attacker,
             first_for_blocker,
+            declared,
         } => {
             let ClassifiedTrigger::Blocked(kind) = classified else {
                 return Ok(None);
@@ -534,6 +535,7 @@ pub(super) fn fires<L: Layout>(
                 blocker,
                 first_for_attacker,
                 first_for_blocker,
+                declared,
             };
             blocked::blocked(&subject, kind, pair, words)
         }

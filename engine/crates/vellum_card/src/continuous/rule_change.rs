@@ -449,6 +449,11 @@ pub enum Governed {
     /// "Creatures can't attack you or planeswalkers you control unless their controller pays
     /// [cost] for each of those creatures". [Rules](combat_docs#attackcostwithplaneswalkers).
     AttackCostWithPlaneswalkers(ManaCost),
+    /// "[Creatures] can't attack unless you [pay `cost`]". [Rules](combat_docs#attackcostpart).
+    AttackCostPart {
+        creatures: Objects,
+        cost: &'static CostPart,
+    },
     /// "Creatures can't block unless their controller pays [cost]". [Rules](combat_docs#blockcost).
     BlockCost(ManaCost),
     /// "You choose how those creatures block". [Rules](combat_docs#chooseblocks).
@@ -602,8 +607,7 @@ pub enum Governed {
         spells: Filter,
         exiled_instead: bool,
     },
-    /// Blocking these attacking creatures, as "This creature can't be blocked." and Kappa
-    /// Cannoneer's "It can't be blocked this turn." say. [Rules](combat_docs#beblocked).
+    /// Blocking these creatures, which "can't be blocked". [Rules](combat_docs#beblocked).
     BeBlocked(Objects),
     /// "[Blockers] block [attackers] this combat if able": for each pair of a blocker and an
     /// attacker these name, a requirement that the blocker block that attacker.
