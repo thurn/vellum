@@ -15,12 +15,13 @@ was not found and fixed in the same session. Newest first.
   No test reads that they still know the rest of the hand, and no type stops
   another effect that moves a chosen card out of a hand from forgetting it.
 
-- The Elves of `Gilt-Leaf Ambush` did not gain deathtouch when its controller won
-  the clash. "Those creatures" names what the instruction before acted on, and
-  the clash, which acts on no object, replaced the two tokens with nothing. A
-  clash now leaves "those" as they were. Guard: the scenario "Gilt-Leaf Ambush's
-  Elves have deathtouch after a won clash". No type says which instructions leave
-  "those" alone.
+- The Elves of `Gilt-Leaf Ambush` did not gain deathtouch when its controller
+  won the clash. "Those creatures" names what the instruction before acted on,
+  and the clash, which acts on no object, replaced the two tokens with nothing.
+  A clash now leaves "those" as they were. Guard: the scenario "Gilt-Leaf
+  Ambush's Elves have deathtouch after a won clash". No type says which
+  instructions leave "those" alone.
+
 - The Elves of `Gilt-Leaf Ambush` did not gain deathtouch when its controller
   won the clash. "Those creatures" names what the instruction before acted on,
   and the clash, which acts on no object, replaced the two tokens with nothing.
