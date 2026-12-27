@@ -83,6 +83,7 @@ was not found and fixed in the same session. Newest first.
   choice did not split the chosen token from its stack. It splits it now. Guard:
   none; only the large game layout stacks tokens, and no card here makes stacked
   planeswalker tokens.
+
 - Metallic Mimic missed a counter when Master Biomancer made Grizzly Bears a
   Mutant as it entered. Other replacements now see the types already granted.
   The Master Biomancer scenario checks both types and all three counters with
@@ -11198,3 +11199,11 @@ was not found and fixed in the same session. Newest first.
   named by a filter counted every token. Creatures tapped this way now count
   them too. Guard: `Master of the Wild Hunt`'s scenario with two Wolf tokens.
   The fault was found before it landed.
+
+- A token made by embalm or eternalize counted toward devotion with the mana
+  symbols printed on the card it copied, though the copy has no mana cost. A
+  reader of a mana cost had to ask separately whether the copy's exceptions took
+  it away, and devotion did not. `Copiable::mana_cost` in `vellum_kernel` now
+  answers that a copy has no mana cost itself, so no reader can forget to ask.
+  Guard: `an_embalmed_token_has_no_symbols` in `mana_symbols.rs` in
+  `vellum_rules_tests`.

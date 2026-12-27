@@ -108,7 +108,7 @@ pub(super) fn counted_for_each(objects: &Objects, read: &dyn Fn(Filter) -> bool)
 
 /// The filter of `objects` where they are the permanents it accepts, or those of them other than
 /// the permanent with the ability: "for each color among other legendary permanents you control".
-pub(super) const fn permanents_or_others(objects: &Objects) -> Option<Filter> {
+pub const fn permanents_or_others(objects: &Objects) -> Option<Filter> {
     if let Objects::All {
         zone: Zone::Battlefield,
         filter,

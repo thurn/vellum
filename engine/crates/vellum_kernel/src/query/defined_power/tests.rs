@@ -1,7 +1,7 @@
 use vellum_card::definition::Shape;
 use vellum_card::{
-    Ability, Amount, CardDef, CounterKind, Face, Filter, LayerSpec, Modification, Objects, Players,
-    Quality, Types, Words, Zone,
+    Ability, Amount, CardDef, Colors, CounterKind, Face, Filter, LayerSpec, Modification, Objects,
+    Players, Quality, Types, Words, Zone,
 };
 
 use crate::format::Format;
@@ -64,6 +64,10 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
             zone,
             filter: Filter::Any,
         }
+    }
+    const fn symbols_of(objects: Objects) -> Amount {
+        let colors = Colors::GREEN;
+        Amount::ManaSymbols { objects, colors }
     }
     static ALL_HANDS: Objects = all(Zone::Hand);
     static YOUR_HAND: Objects = hand(&Players::You);
@@ -138,6 +142,12 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         ),
         (Amount::Party(Players::You), Some(0)),
         (Amount::Party(Players::EachOpponent), None),
+        (symbols_of(PERMANENTS), Some(0)),
+        (symbols_of(OTHERS), Some(0)),
+        (symbols_of(EVERY_GRAVEYARD), Some(0)),
+        (symbols_of(Objects::Those), None),
+        (symbols_of(Objects::This), None),
+        (symbols_of(YOUR_HAND), None),
         (Amount::Count(&THEIR_HAND), None),
         (Amount::Count(&CREATURES_IN_HAND), None),
         (Amount::Count(&LIBRARIES), None),

@@ -127,6 +127,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
+            | Amount::ManaSymbols { .. }
             | Amount::If { .. } => return None,
         }
     }

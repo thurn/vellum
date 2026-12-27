@@ -218,6 +218,7 @@ impl Ctx {
             | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
+            | Amount::ManaSymbols { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
             | Amount::CompletedDungeonsDistinct(_)
@@ -315,6 +316,7 @@ impl Ctx {
             | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
+            | Amount::ManaSymbols { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
             | Amount::CompletedDungeonsDistinct(_)
@@ -495,7 +497,8 @@ impl Ctx {
                         | Amount::PlayerCounters(..)
                         | Amount::PlayersWithMore(..)
                         | Amount::PlayersWho(..)
-                        | Amount::Devotion { .. }) => other,
+                        | Amount::Devotion { .. }
+                        | Amount::ManaSymbols { .. }) => other,
                     };
                     (amount != Amount::Fixed(0)).then_some(Term { amount, ..*term })
                 })
@@ -542,12 +545,6 @@ impl Ctx {
             return vec!["choose a color".to_owned(), add];
         }
         vec![add]
-    }
-
-    /// "Your devotion to black", "your devotion to white and black" (CR 700.5).
-    pub(super) fn devotion(&mut self, players: Players, colors: crate::Colors) -> String {
-        let colors = super::words::list(&super::words::colors_in_pair_order(colors), "and");
-        format!("{} devotion to {colors}", self.possessive(players))
     }
 
     /// An amount divided by a printed divisor, rounded down.
@@ -791,6 +788,7 @@ impl Ctx {
                 | Amount::PlayersWithMore(..)
                 | Amount::PlayersWho(..)
                 | Amount::Devotion { .. }
+                | Amount::ManaSymbols { .. }
                 | Amount::If { .. }
                 | Amount::Speed(_)
                 | Amount::CompletedDungeonsDistinct(_)

@@ -853,6 +853,7 @@ impl Ctx {
                 format!("the number of {plural}")
             }
             Amount::Devotion { players, colors } => self.devotion(players, colors),
+            Amount::ManaSymbols { objects, colors } => self.mana_symbols(objects, colors),
             Amount::If { .. } => self.amount_if(amount),
         }
     }

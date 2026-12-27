@@ -84,6 +84,7 @@ mod joins;
 mod keyword_effects;
 mod lent;
 mod mana_changes;
+mod mana_symbols;
 mod mandatory;
 mod mobilize;
 mod modify;

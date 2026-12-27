@@ -127,6 +127,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::PlayersWithMore(..)
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
+        | Amount::ManaSymbols { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
         | Amount::CompletedDungeonsDistinct(_)

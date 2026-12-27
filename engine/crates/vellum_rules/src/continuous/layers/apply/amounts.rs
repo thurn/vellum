@@ -15,6 +15,7 @@ use super::filtering::{
     count_others, count_others_counters, count_permanents, devotion, greatest_mana_value, party,
     passes,
 };
+use super::symbols::mana_symbols;
 use crate::card::{Colors, Objects};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -310,6 +311,9 @@ pub(super) fn defined<L: Layout>(
             players: crate::card::Players::You,
             colors,
         } => devotion(s, t, colors, by.you),
+        Amount::ManaSymbols { objects, colors } => {
+            mana_symbols(s, t, (&objects, colors), by, member)
+        }
         Amount::Party(crate::card::Players::You) => party(s, t, by.you),
         // "Your life total", of the controller as layer 2 left the permanent. A life change
         // marks the results stale ([`static_ability::Inputs::LIFE`]). A negative total reads
@@ -448,7 +452,7 @@ fn hosts_controller<L: Layout>(s: &Rederive<'_, L>, by: Reader) -> Option<Seat> 
 
 /// Resolves [`GraveyardScope::AttachedController`] to that player's own graveyard
 /// ([`hosts_controller`]).
-fn graveyard_scope<L: Layout>(
+pub(super) fn graveyard_scope<L: Layout>(
     s: &Rederive<'_, L>,
     scope: GraveyardScope,
     by: Reader,
@@ -534,6 +538,6 @@ fn exiling<L: Layout>(s: &Rederive<'_, L>, by: Reader, member: Option<L::Slot>) 
 
 /// The permanent an amount that reads each permanent its part changes is read of
 /// ([`static_ability::reads_each`]).
-fn read_member<Slot>(member: Option<Slot>) -> Slot {
+pub(super) fn read_member<Slot>(member: Option<Slot>) -> Slot {
     member.expect("a part that reads each permanent is read for each")
 }

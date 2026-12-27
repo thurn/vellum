@@ -1,11 +1,17 @@
-//! Wording for a static ability whose condition compares a devotion (CR 700.5).
+//! Wording for a devotion (CR 700.5), and for a static ability whose condition compares one.
 
-use crate::{Amount, Comparison, Condition, LayerSpec, Modification, Objects, Types};
+use crate::{Amount, Comparison, Condition, LayerSpec, Modification, Objects, Players, Types};
 
 use super::Ctx;
-use super::words::number;
+use super::words::{colors_in_pair_order, list, number};
 
 impl Ctx {
+    /// "Your devotion to black", "your devotion to white and black" (CR 700.5).
+    pub(super) fn devotion(&mut self, players: Players, colors: crate::Colors) -> String {
+        let colors = list(&colors_in_pair_order(colors), "and");
+        format!("{} devotion to {colors}", self.possessive(players))
+    }
+
     /// A Theros God's "As long as your devotion to red is less than five, Purphoros isn't a
     /// creature." ([`crate::not_creature_below_devotion`]), or `None` for another static
     /// ability.

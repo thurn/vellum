@@ -73,6 +73,13 @@ impl Ctx {
                     self.objects_possessive(*objects)
                 )
             }
+            // "You gain 2 life for each green mana symbol in those cards' mana costs."
+            Amount::Times(n, &Amount::ManaSymbols { objects, colors }) => {
+                format!(
+                    "{n} {unit} for each {}",
+                    self.one_mana_symbol(objects, colors)
+                )
+            }
             Amount::Half {
                 of: Amount::Life(_),
                 ..
@@ -126,6 +133,7 @@ impl Ctx {
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::Devotion { .. }
+            | Amount::ManaSymbols { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
             | Amount::CompletedDungeonsDistinct(_)

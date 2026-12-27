@@ -87,6 +87,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::AllCounters(Objects::AttachedTo)
             | Amount::AttacksThisTurn(Objects::Those)
             | Amount::Devoured(Objects::This)
+            | Amount::ManaSymbols { objects: Objects::Those, .. }
             | Amount::Counters(Objects::This | Objects::Those | Objects::Creator, _) => Characteristics::NONE,
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
@@ -107,7 +108,11 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Greatest(
                 Stat::ManaValue,
                 &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),
-            ) => filter_reads(filter),
+            )
+            | Amount::ManaSymbols {
+                objects: Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. }),
+                ..
+            } => filter_reads(filter),
             Amount::Distinct(
                 vellum_card::Quality::Color,
                 &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),
@@ -141,6 +146,11 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                         _,
                     ))
                 ) =>
+            {
+                Characteristics::CONTROLLER
+            }
+            Amount::ManaSymbols { ref objects, .. }
+                if static_ability::graveyard_cards(objects).is_some() =>
             {
                 Characteristics::CONTROLLER
             }
@@ -189,6 +199,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
+            | Amount::ManaSymbols { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
             | Amount::CompletedDungeonsDistinct(_)

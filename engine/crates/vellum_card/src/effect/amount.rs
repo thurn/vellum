@@ -246,18 +246,17 @@ pub enum Amount {
     PlayersWho(Players, &'static crate::Condition),
     /// "Your devotion to [color]" ([CR 700.5]): "A player's devotion to [color] is equal to the
     /// number of mana symbols of that color among the mana costs of permanents that player
-    /// controls. A player's devotion to [color 1] and [color 2] is equal to the number of mana
-    /// symbols among the mana costs of permanents that player controls that are [color 1],
-    /// [color 2], or both colors." Each symbol counts once if any of its colors is one of
-    /// `colors`, so a hybrid symbol counts toward each of its colors. The mana costs are the
-    /// permanents' copiable ones ([CR 700.5a]): "calculated after considering any copy,
-    /// control, or text-changing effects but before any other effects". Of several players,
-    /// their total. Gray Merchant of Asphodel, Nykthos, Shrine to Nyx and the Theros gods read
-    /// it.
+    /// controls." Each symbol counts once if any of its colors is one of `colors`. The costs are
+    /// the copiable ones (see CR 700.5a). Of several players, their total. Gray Merchant.
     ///
     /// [CR 700.5]: https://yawgatog.com/resources/magic-rules/#R7005
-    /// [CR 700.5a]: https://yawgatog.com/resources/magic-rules/#R7005a
     Devotion { players: Players, colors: Colors },
+    /// "The number of [color] mana symbols in the mana costs of [objects]" (chroma, an ability
+    /// word: see CR 207.2c). A symbol counts once if it is any of `colors`, so a hybrid or a
+    /// Phyrexian symbol of the color counts (see CR 107.4e and CR 107.4f). An object with no mana
+    /// cost, such as a land or most tokens, has none (see CR 202.1b). An effect that raises
+    /// devotion does not change it. Primalcrux.
+    ManaSymbols { objects: Objects, colors: Colors },
     /// One of two amounts: `then` while the condition holds, else `otherwise`, as "Add {C}. If a
     /// card is exiled with Ugin's Labyrinth, add {C}{C} instead." makes two colorless mana or
     /// one. Gemstone Caverns, Incubation Druid and Ilysian Caryatid make mana this way.
@@ -762,6 +761,7 @@ impl Amount {
             | Amount::DamageBySourceThisTurn(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
+            | Amount::ManaSymbols { objects, .. }
             | Amount::ChosenColorsOf(objects)
             | Amount::AttacksThisTurn(objects)
             | Amount::CreatureTypesOf(objects) => objects.needs_a_resolution(),

@@ -340,6 +340,13 @@ impl Ctx {
             }
             // "Draw cards equal to the difference".
             Amount::Difference(..) => format!("{plural} equal to {}", self.amount(amount)),
+            // "Create a Goat token for each white mana symbol in the mana costs of permanents you
+            // control".
+            Amount::ManaSymbols { objects, colors } => format!(
+                "{} for each {}",
+                super::super::words::with_article(singular),
+                self.one_mana_symbol(objects, colors)
+            ),
             // "+1/+1 for each of its colors".
             Amount::Times(n, Amount::ColorsOf(objects)) => format!(
                 "{} for each of {} colors",

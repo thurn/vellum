@@ -405,6 +405,9 @@ impl<L: Layout> State<L> {
                 players: Players::You,
                 colors,
             } => you.map_or(0, |you| self.devotion_of(t, you, colors)),
+            Amount::ManaSymbols { objects, colors } => {
+                self.mana_symbols_elsewhere(t, (&objects, colors), you, words)
+            }
             // Archpriest of Iona in a hand counts its owner's party (see CR 700.8).
             Amount::Party(Players::You) => {
                 you.map_or(0, |you| usize::from(self.party_size(t, you)))
@@ -827,6 +830,7 @@ pub use exiled::{ExiledCards, PtStat};
 mod filter;
 mod signed;
 mod spell;
+mod symbols;
 
 use filter::depends_on_you;
 pub(crate) use signed::reads as reads_signed;

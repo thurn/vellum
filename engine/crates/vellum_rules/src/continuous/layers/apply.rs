@@ -12,6 +12,7 @@ mod members;
 mod nonmana;
 mod positions;
 mod reads;
+mod symbols;
 
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::protection::{Protections, is_on_the_face};

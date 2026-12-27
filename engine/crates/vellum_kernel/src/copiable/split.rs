@@ -123,8 +123,13 @@ impl<L: Layout> Copiable<L> {
             .map_or(types, |half| types.union(half.supertypes))
     }
 
-    /// The mana cost of the copiable characteristics before any value of X is applied.
+    /// The mana cost of the copiable characteristics before any value of X is applied: none for a
+    /// copy that is an exception without one ([`Copiable::lacks_mana_cost`]), such as an embalmed
+    /// token.
     pub fn mana_cost(self, t: &GameTable) -> ManaCost {
+        if self.lacks_mana_cost(t) {
+            return ManaCost::NONE;
+        }
         let cost = self.face(t).cost;
         self.other_half(t).map_or(cost, |half| cost.plus(half.cost))
     }

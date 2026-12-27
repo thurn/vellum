@@ -783,8 +783,9 @@ fn part_of_becoming(modification: Modification) -> bool {
     )
 }
 
-/// Whether `modification` raises each permanent by the number of its own creature types or colors, of its own
-/// attacks this turn, or of what is attached to it, which a card says of "each" permanent.
+/// Whether `modification` raises each permanent by the number of its own creature types or colors,
+/// of its own attacks this turn, of the mana symbols in its own mana cost, or of what is attached
+/// to it, which a card says of "each" permanent.
 pub(super) fn counts_its_own(modification: &Modification) -> bool {
     let Some((power, toughness)) = modification.pt_amounts() else {
         return false;
@@ -798,6 +799,10 @@ pub(super) fn counts_its_own(modification: &Modification) -> bool {
                     Amount::CreatureTypesOf(Objects::Those)
                         | Amount::ColorsOf(Objects::Those)
                         | Amount::AttacksThisTurn(Objects::Those)
+                        | Amount::ManaSymbols {
+                            objects: Objects::Those,
+                            ..
+                        }
                 ) | crate::Node::Filter(Filter::AttachedTo(Objects::Those))
             );
         });
