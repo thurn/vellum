@@ -10695,5 +10695,11 @@
     "card": "Rite of Ruin",
     "scenario": "generated 10: cast from hand with names apart",
     "gap": "Forge asks for the whole order of the three types at once, and our script answers one type."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sphere of the Suns",
+    "scenario": "generated 4: spend White mana on the battlefield",
+    "gap": "The exporter does not read \"enters tapped and with three charge counters\" as counters the card starts with, so XMage's enters-with effect adds three to the scripted ones."
   }
 ]

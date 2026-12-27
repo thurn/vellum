@@ -11077,3 +11077,10 @@ was not found and fixed in the same session. Newest first.
   ability's controller controls. `Soul Tithe` now names it through `matching`,
   under a condition that "that player" still controls it. Guard: its scenario on
   an opponent's creature. The fault was found before it landed.
+
+- `Phyrexian Rebirth` made a 2/2 Horror after destroying one mutated creature,
+  because its definition sized the token with `Amount::ThatMany`, the destroy
+  instruction's outcome, which counts each card of a merged or melded permanent.
+  It now reads `Amount::DestroyedThisWay`, which counts permanents. Guard: its
+  scenario that destroys a mutated creature. No lint stops another card from
+  reading `ThatMany` after a destroy. The fault was found before it landed.
