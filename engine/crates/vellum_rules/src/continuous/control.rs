@@ -183,7 +183,7 @@ pub(crate) fn at_random<L: Layout>(
 /// The faces of each of the two dice that make [`at_random`]'s seed: the most one die has.
 const SEED_SIDES: u32 = u8::MAX as u32;
 
-/// `n` scrambled so that neighboring numbers give unrelated results (the SplitMix64 finalizer).
+/// `n` scrambled so that neighboring numbers give unrelated results (the `SplitMix64` finalizer).
 const fn mixed(n: u64) -> u64 {
     let mut z = n.wrapping_add(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
