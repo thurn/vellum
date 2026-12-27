@@ -287,6 +287,9 @@ pub(super) fn counter_rewrites(
         }
         Rewrite::PreventAndAddCounters(kind) => change_kind(kind, &Rewrite::PreventAndAddCounters),
         Rewrite::PreventAndPutCounter(kind) => change_kind(kind, &Rewrite::PreventAndPutCounter),
+        Rewrite::PreventAndAddCountersToDamaged(kind) => {
+            change_kind(kind, &Rewrite::PreventAndAddCountersToDamaged);
+        }
         Rewrite::AsCounters(kind) => change_kind(kind, &Rewrite::AsCounters),
         Rewrite::PreventAndRemoveOneCounter(kind) => {
             change_kind(kind, &Rewrite::PreventAndRemoveOneCounter);
@@ -546,6 +549,8 @@ pub(super) fn other_rewrites(
         Rewrite::PreventAndExileTop | Rewrite::PreventAndExileFromGraveyard => {
             ("exiling nothing", Rewrite::PreventAll)
         }
+        Rewrite::PreventAndGainLife => ("gaining nothing", Rewrite::PreventAll),
+        Rewrite::PreventAndCreateTokens(_) => ("creating nothing", Rewrite::PreventAll),
         Rewrite::ExileAndTakeTurn => ("no extra turn", Rewrite::ToZone(Zone::Exile)),
         Rewrite::HalveRoundedDown => ("twice as many", Rewrite::Multiply(2)),
         Rewrite::PreventAllBut(n) => (

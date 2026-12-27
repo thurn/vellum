@@ -100,6 +100,10 @@ impl Count {
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
             | Rewrite::PreventAndExileFromGraveyard
+            | Rewrite::PreventAndGainLife
+            | Rewrite::PreventAndAddCountersToDamaged(_)
+            | Rewrite::PreventAndCreateTokens(_)
+            | Rewrite::ExileAndMayPlayFree
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
             | Rewrite::PreventAllBut(_)
@@ -150,6 +154,7 @@ impl Ctx {
             | Replaced::TokensOfSubtype { .. }
             | Replaced::TokensOfSubtypes(_)
             | Replaced::ModularCounters(_)
+            | Replaced::CounteredByYou
             | Replaced::ThisEnters
             | Replaced::ThisTransforms
             | Replaced::ThisTurnedFaceUp

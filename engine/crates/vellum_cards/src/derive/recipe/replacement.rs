@@ -118,6 +118,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             vec![Recipe::DamagePlayer, Recipe::Attack(P0), Recipe::Attack(P1)]
         }
         // A creature of the player's explores as it enters.
+        Replaced::CounteredByYou => vec![Recipe::Act(P0, Act::CountersSpell)],
         Replaced::Explore(_) => [Act::ExploresLand, Act::ExploresNonland]
             .map(|act| Recipe::Act(P0, act))
             .to_vec(),

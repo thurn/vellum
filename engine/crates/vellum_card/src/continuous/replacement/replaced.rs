@@ -203,6 +203,10 @@ pub enum Replaced {
     /// One or more +1/+1 counters that a modular triggered ability would put on a permanent the
     /// filter accepts ([`Replacement::plus_modular_counters`]).
     ModularCounters(&'static Filter),
+    /// A spell being countered by a spell or ability that the permanent's controller controls
+    /// ([`Replacement::COUNTERED_TO_EXILE`]). A spell that can't be countered would not be, so
+    /// nothing replaces it.
+    CounteredByYou,
     /// One of these players searching a library ([`Replacement::searches_top`]).
     SearchLibrary(Players),
 }

@@ -2,9 +2,10 @@
 //!
 //! Implements: CR 701.6
 
-use vellum_card::{Act, Filter, Objects, Span, Types, Words};
+use vellum_card::{Ability, Act, Filter, Objects, Replacement, Span, Types, Words};
 
 use crate::bitboard::Bitboard;
+use crate::card::Stop;
 use crate::casting;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
@@ -12,7 +13,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::{EventKind, Reason};
+use crate::replacement::event::{EventKind, Reason, ReplacementKind};
 use crate::state::{Count, ObjectRef, StackEntry, State, Zone};
 use crate::table::GameTable;
 use vellum_kernel::filter::Evaluate as _;
@@ -37,21 +38,25 @@ pub fn counter<L: Layout>(
     {
         return Ok(false);
     }
-    let spell = if L::Batch::SUPPORTED {
-        let slot =
-            crate::objects::copy::peel_spell_copy(game.state, game.table, game.sink, spell.slot())?;
-        game.state
-            .spell(game.state.object_ref(slot))
-            .expect("a spell on the stack")
-    } else {
-        spell
-    };
+    let spell = one_copy(game, spell)?;
     let Some(entry) = game.state.take_off_stack(game.table, game.sink, spell)? else {
         return Ok(false);
     };
     let reason = Reason::Counter;
     casting::leave_stack(game.state, game.table, game.sink, &entry, to, reason)?;
     Ok(true)
+}
+
+/// `spell`, or one copy split from it where it stands for several copies of a spell.
+#[inline]
+fn one_copy<L: Layout>(game: &mut Game<'_, L>, spell: Spell<L>) -> Result<Spell<L>, Full> {
+    if !L::Batch::SUPPORTED {
+        return Ok(spell);
+    }
+    let slot =
+        crate::objects::copy::peel_spell_copy(game.state, game.table, game.sink, spell.slot())?;
+    let spell = game.state.spell(game.state.object_ref(slot));
+    Ok(spell.expect("a spell on the stack"))
 }
 
 /// [`counter`] by the spell or ability that `run` carries out. If the spell was countered, that
@@ -67,13 +72,18 @@ pub(crate) fn counter_by<L: Layout>(
     run: &mut Run<'_, '_, L>,
     spell: Spell<L>,
     to: Zone,
-) -> Result<bool, Full> {
+) -> Result<bool, Stop> {
     let you = run.you();
     let by = run
         .resolution()
         .entry
         .spell()
         .and_then(|own| run.state().spell(own));
+    if (run.game().table.replaces_any()).replaces(ReplacementKind::Countering)
+        && exiled_instead(run, spell, by)?
+    {
+        return Ok(false);
+    }
     let game = run.game();
     let asked = (game.table).tally_place(Count::CreatureSpellsCounteredByOpponents, Span::ThisTurn);
     // Read before the spell leaves the stack, which ends what it was.
@@ -91,6 +101,53 @@ pub(crate) fn counter_by<L: Layout>(
         crate::stack::trigger::player_acted(game.state, game.table, you, Act::CountersSpell)?;
     }
     Ok(countered)
+}
+
+/// Whether `spell`, which the spell or ability that `run` carries out would counter, is exiled
+/// instead, because its controller has a permanent that says so
+/// ([`vellum_card::Rewrite::ExileAndMayPlayFree`]; see [CR 614.1a]): "Effects that use the word
+/// 'instead' are replacement effects." A spell that can't be countered would not be, so it stays
+/// where it is. The player may then play the card without paying its mana cost, before the rest of
+/// what countered the spell is carried out ([`crate::casting::start::offer_play_free`]). Several
+/// such permanents of the player's do the same, so one is applied. A copy of a spell leaves no card
+/// to play (see CR 707.10a).
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+#[cold]
+#[inline(never)]
+fn exiled_instead<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    spell: Spell<L>,
+    by: Option<Spell<L>>,
+) -> Result<bool, Stop> {
+    let you = run.you();
+    let game = run.game();
+    // An instruction carried out before may have changed who controls the permanent.
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let s = game.state();
+    if s.current(spell).is_none() || rule_change::cant_be_countered(s, game.table, spell, by) {
+        return Ok(false);
+    }
+    let pick = |slot, _: &Ability, r: &Replacement| {
+        (*r == Replacement::COUNTERED_TO_EXILE && s.controller(slot) == you).then_some(())
+    };
+    let found =
+        crate::replacement::replacements(s, game.table, ReplacementKind::Countering, pick).next();
+    let Some((_, _, ability, ())) = found else {
+        return Ok(false);
+    };
+    crate::coverage::hit(ability);
+    let spell = one_copy(game, spell)?;
+    let slot = Bitboard::single(spell.slot());
+    super::exile::exile(game, you, slot)?;
+    let exiled = run.now_exiled(slot)?.objects;
+    if let Some(card) = exiled.sole()
+        && run.state().card_behind(card).is_some()
+    {
+        let (game, resolution) = run.resolving();
+        casting::start::offer_play_free(game, resolution, card, you)?;
+    }
+    Ok(true)
 }
 
 /// The player who cast `spell`, if it is a creature spell and `by`, who controls what is about to
@@ -155,7 +212,7 @@ fn topmost<L: Layout>(
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
-) -> Result<Outcome<L>, Full> {
+) -> Result<Outcome<L>, Stop> {
     into_instruction(run, objects, Zone::Graveyard)
 }
 
@@ -168,7 +225,7 @@ pub(crate) fn into_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
     zone: Zone,
-) -> Result<Outcome<L>, Full> {
+) -> Result<Outcome<L>, Stop> {
     let mut spells = run.scene().objects(objects);
     let mut abilities = run.scene().abilities(objects);
     run.remember(spells)?;

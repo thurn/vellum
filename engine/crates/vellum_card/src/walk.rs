@@ -3,6 +3,7 @@
 //! [`Subtype`](crate::Subtype) it names.
 
 mod ability;
+mod cost_part;
 mod effect;
 mod expr;
 mod mana;
@@ -166,6 +167,7 @@ impl CardDef {
                             crate::Rewrite::PlusToken(token)
                             | crate::Rewrite::PlusTokenTo(_, token)
                             | crate::Rewrite::PlusTokenEach(token)
+                            | crate::Rewrite::PreventAndCreateTokens(token)
                             | crate::Rewrite::CreateInstead(token),
                         ..
                     }) = ability.replacement()

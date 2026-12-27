@@ -556,14 +556,7 @@ fn mark_stacked_blocker_damage<L: Layout>(
     let slot = to.slot();
     let mult = game.state.multiplicity(slot);
     let deathtouch = keywords.contains(Keywords::DEATHTOUCH);
-    let lethal_per_token = if deathtouch {
-        1_u64
-    } else {
-        let s = game.state();
-        let total = rule_change::lethal_total(s, game.table, slot, s.derived(slot).toughness);
-        let left = total - s.object(slot).damage().to_i64();
-        u64::try_from(left.max(1)).expect("at least 1")
-    };
+    let lethal_per_token = stacks::lethal_per_token(game.state(), game.table, slot, deathtouch);
     let total = amount.to_u64();
     let killed = mult.min(total / lethal_per_token);
     let (target, marked) = if killed == mult {

@@ -24,6 +24,7 @@ use vellum_card::{
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 mod another;
+mod followed;
 mod milled;
 
 /// The active player has every prohibition because each applies to everyone (see CR 615.12).
@@ -96,18 +97,22 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
-                | Rewrite::PreventAndExileFromGraveyard),
+                | Rewrite::PreventAndExileFromGraveyard
+                | Rewrite::PreventAndGainLife
+                | Rewrite::PreventAndAddCountersToDamaged(_)
+                | Rewrite::PreventAndCreateTokens(_)),
         } if a.kind() == AbilityKind::Replacement
             && (preventable
-                || !matches!(
-                    change,
-                    Rewrite::PreventAll
-                        | Rewrite::Prevent(_)
-                        | Rewrite::PreventCounted(_)
-                        | Rewrite::PreventAllBut(_)
-                        | Rewrite::PreventHalfRoundedUp
-                        | Rewrite::PreventAndExileFromGraveyard
-                )) =>
+                || !(followed::change(change).is_some()
+                    || matches!(
+                        change,
+                        Rewrite::PreventAll
+                            | Rewrite::Prevent(_)
+                            | Rewrite::PreventCounted(_)
+                            | Rewrite::PreventAllBut(_)
+                            | Rewrite::PreventHalfRoundedUp
+                            | Rewrite::PreventAndExileFromGraveyard
+                    ))) =>
         {
             Some((matching, change))
         }
@@ -155,6 +160,8 @@ pub(super) fn changed<L: Layout>(
                 }
                 Change::PreventAllBut(n)
             } else if let Some(change) = milled::change(s, slot, p, preventable, rewrite) {
+                change
+            } else if let Some(change) = followed::change(rewrite) {
                 change
             } else if rewrite == Rewrite::PreventAndBothDrawHalf {
                 Change::PreventForDraw {
@@ -551,9 +558,11 @@ fn shown_by_its_card<L: Layout>(
 ///
 /// An ability of the permanent that prevents the damage and puts that many counters on it
 /// ([`Change::PreventForCounters`]), or triggers for that amount
-/// ([`Change::PreventForTrigger`]), is chosen over every effect that only prevents, which would
+/// ([`Change::PreventForTrigger`]), or one of another permanent that gives the affected player life
+/// or counters ([`followed::wanted`]), is chosen over every effect that only prevents, which would
 /// leave it less or nothing to count. Against a multiplier or an addition the order changes how
 /// many counters it puts, or how much the trigger carries, so the player chooses, offered the ability last.
+/// Two that do different things are both offered.
 ///
 /// An ability that puts counters instead of the damage ([`Change::AsCounters`]) leaves no damage
 /// for another to change. An effect that prevents all of the damage and is not used up by it is
@@ -569,7 +578,8 @@ fn shown_by_its_card<L: Layout>(
 /// order changes how many cards are milled or what is left of the shield, so the player chooses.
 /// So does one that only has the damaged player mill instead, which is no prevention. Two such
 /// abilities that have other players mill, or another number of cards, are both offered: the one
-/// applied first leaves the other no damage.
+/// applied first leaves the other no damage. One that gives an opponent tokens for the damage
+/// ([`Follows::Tokens`]) is offered as these are.
 ///
 /// An ability that prevents the damage and puts one counter on its permanent
 /// ([`Change::PreventForCounter`]) also comes after an effect that prevents all of it, which spares
@@ -612,12 +622,7 @@ pub(super) fn choose<L: Layout>(
     }
     let found = || found.iter().flatten().copied();
     let counter = Change::ShieldCounter { prevents: true };
-    let for_counters = found().find(|c| {
-        matches!(
-            c.change,
-            Change::PreventForCounters { .. } | Change::PreventForTrigger { .. }
-        )
-    });
+    let [for_counters, other_counters] = followed::wanted(&found());
     let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
     let [redirect, other_redirect] = super::redirect_next::redirections(found());
     let all_of_it =
@@ -685,6 +690,7 @@ pub(super) fn choose<L: Layout>(
         plus,
         least,
         for_counters,
+        other_counters,
         for_removal,
         redirect,
         other_redirect,

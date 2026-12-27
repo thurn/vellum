@@ -1,7 +1,7 @@
 //! Replacements of the damage that would be dealt to a player or to the permanent with the
 //! ability.
 
-use super::{DamageMatch, Replaced, Replacement, Rewrite};
+use super::{AddedToken, DamageMatch, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
@@ -214,6 +214,43 @@ impl Replacement {
         Replacement {
             replaces: Replaced::Damage(matching),
             rewrite: Rewrite::PreventAndMill(players),
+        }
+    }
+
+    /// "If damage would be dealt to [a recipient], prevent that damage. You gain life equal to the
+    /// damage prevented this way" ([`Rewrite::PreventAndGainLife`]), of the damage `matching`
+    /// accepts. (Purity)
+    pub const fn prevents_damage_to_gain_life(matching: &'static DamageMatch) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAndGainLife,
+        }
+    }
+
+    /// "If damage would be dealt to [a creature], prevent that damage. Put a [kind] counter on that
+    /// creature for each 1 damage prevented this way"
+    /// ([`Rewrite::PreventAndAddCountersToDamaged`]), of the damage `matching` accepts, whose
+    /// recipients are permanents. (Vigor)
+    pub const fn prevents_damage_for_counters_on_damaged(
+        matching: &'static DamageMatch,
+        kind: CounterKind,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAndAddCountersToDamaged(kind),
+        }
+    }
+
+    /// "If [a source] would deal damage to [a recipient], prevent that damage. Create a [token] for
+    /// each 1 damage prevented this way" ([`Rewrite::PreventAndCreateTokens`]), of the damage
+    /// `matching` accepts. The card must list the token among those it creates. (Hostility)
+    pub const fn prevents_damage_for_tokens(
+        matching: &'static DamageMatch,
+        token: &'static crate::CardDef,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAndCreateTokens(AddedToken(token)),
         }
     }
 

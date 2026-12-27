@@ -45,7 +45,12 @@ impl<L: Layout> Policy<'_, L> {
             Some(match self.damage_change(slot) {
                 // A permanent that counts what it prevents gets the most counters, or the
                 // largest trigger, last.
-                Some(Rewrite::PreventAndAddCounters(_) | Rewrite::PreventAndTrigger(_)) => -2,
+                Some(
+                    Rewrite::PreventAndAddCounters(_)
+                    | Rewrite::PreventAndTrigger(_)
+                    | Rewrite::PreventAndGainLife
+                    | Rewrite::PreventAndAddCountersToDamaged(_),
+                ) => -2,
                 Some(Rewrite::AtLeast(_)) => -1,
                 Some(Rewrite::PreventAllBut(_)) => -3,
                 None if leaves_some => -4,
@@ -71,7 +76,9 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndExileFromGraveyard
                     // Or it has the source's controller, most often an opponent, draw what a shield
                     // did not prevent, before a multiplier would make it more.
-                    | Rewrite::PreventAndSourceControllerDraws,
+                    | Rewrite::PreventAndSourceControllerDraws
+                    // Or it gives the opponent tokens for what a shield left.
+                    | Rewrite::PreventAndCreateTokens(_),
                 ) => 2,
                 // It deals nothing, and the player draws.
                 Some(Rewrite::PreventAndBothDrawHalf) => 4,
@@ -125,6 +132,9 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventHalfRoundedUp
                     | Rewrite::PreventAndExileTop
                     | Rewrite::PreventAndExileFromGraveyard
+                    | Rewrite::PreventAndGainLife
+                    | Rewrite::PreventAndAddCountersToDamaged(_)
+                    | Rewrite::PreventAndCreateTokens(_)
                     | Rewrite::PreventAndPutCounter(_)),
                 )
                 | (

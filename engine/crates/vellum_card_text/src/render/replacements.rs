@@ -72,6 +72,7 @@ impl Ctx {
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped)
             | (Replaced::Explore(_), Rewrite::ScryFirst(_))
             | (Replaced::SearchLibrary(_), Rewrite::SearchTop(_))
+            | (Replaced::CounteredByYou, Rewrite::ExileAndMayPlayFree)
             | (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop) => {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
@@ -409,14 +410,10 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::PreventAndExileFromGraveyard) => {
                 self.prevented_to_exile_from_graveyard(*matching)
             }
-            (Replaced::Damage(matching), Rewrite::PreventAndExileTop) => {
-                vec![self.prevented_to_exile(*matching)]
-            }
-            (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
-                vec![self.prevented_to_mill(*matching, players, 1)]
-            }
-            (Replaced::Damage(matching), Rewrite::PreventAndMillTimes { players, times }) => {
-                vec![self.prevented_to_mill(*matching, players, times)]
+            (Replaced::Damage(matching), _)
+                if let Some(clauses) = self.prevented_and_then(*matching, rewrite) =>
+            {
+                clauses
             }
             (Replaced::Damage(matching), Rewrite::InsteadDamagedPlayerMills) => {
                 vec![self.damaged_player_mills(*matching)]
@@ -583,6 +580,7 @@ impl Ctx {
                 | Replaced::Proliferate(_)
                 | Replaced::Surveil(_)
                 | Replaced::SearchLibrary(_)
+                | Replaced::CounteredByYou
                 | Replaced::RollDie(_)
                 | Replaced::Counters { .. },
                 Rewrite::None
@@ -641,6 +639,10 @@ impl Ctx {
                 | Rewrite::PreventAndExileTop
                 | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::EntersUnder(_)
+                | Rewrite::PreventAndGainLife
+                | Rewrite::PreventAndAddCountersToDamaged(_)
+                | Rewrite::PreventAndCreateTokens(_)
+                | Rewrite::ExileAndMayPlayFree
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)

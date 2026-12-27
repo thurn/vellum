@@ -1,0 +1,42 @@
+//! What a permanent chooses as it enters, for the check of its replacement effects.
+//!
+//! Implements: none. Checks whether the engine supports a replacement effect definition.
+
+use vellum_card::{Ability, ChosenKind, Filter, Rewrite};
+
+/// How many permanents already on the battlefield the face chooses as it enters.
+pub(super) fn permanents_chosen(face: &vellum_card::Face) -> usize {
+    (face.abilities.iter())
+        .filter_map(Ability::replacement)
+        .filter(|r| {
+            matches!(
+                r.rewrite,
+                Rewrite::ChoosePermanent { .. } | Rewrite::PutCounterOnControlled { .. }
+            )
+        })
+        .count()
+}
+
+/// Whether a permanent can choose a value of `kind` as it enters among those `among` accepts:
+/// a card name, or a card type by a filter of card types alone.
+pub(super) fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
+    match kind {
+        ChosenKind::CardName => true,
+        ChosenKind::CardType => {
+            matches!(*among, Filter::Types(_) | Filter::Not(&Filter::Types(_)))
+        }
+        ChosenKind::Color
+        | ChosenKind::TwoColors
+        | ChosenKind::CreatureType
+        | ChosenKind::PlaneswalkerType
+        | ChosenKind::Word
+        | ChosenKind::Parity
+        | ChosenKind::ColorOrColorless
+        | ChosenKind::ArtifactOrColor
+        | ChosenKind::Anchor
+        | ChosenKind::Player
+        | ChosenKind::Opponent
+        | ChosenKind::BasicLandType
+        | ChosenKind::Number { .. } => false,
+    }
+}

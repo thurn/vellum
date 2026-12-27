@@ -20,9 +20,11 @@ use vellum_card::{
 use crate::event::{ReplacementKind, Replaces};
 use crate::filter::reads;
 
+mod chosen;
 mod damage;
 mod draw;
 
+use chosen::{chooses_among, permanents_chosen};
 use damage::damage_match;
 pub use draw::{Instead, instead_of_drawing, replaces_draws};
 
@@ -44,43 +46,6 @@ fn reads_players(players: Players) -> Result<(), Unreplaced> {
         Ok(())
     } else {
         Err(Unreplaced::Players)
-    }
-}
-
-/// How many permanents already on the battlefield the face chooses as it enters.
-fn permanents_chosen(face: &vellum_card::Face) -> usize {
-    (face.abilities.iter())
-        .filter_map(Ability::replacement)
-        .filter(|r| {
-            matches!(
-                r.rewrite,
-                Rewrite::ChoosePermanent { .. } | Rewrite::PutCounterOnControlled { .. }
-            )
-        })
-        .count()
-}
-
-/// Whether a permanent can choose a value of `kind` as it enters among those `among` accepts:
-/// a card name, or a card type by a filter of card types alone.
-fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
-    match kind {
-        ChosenKind::CardName => true,
-        ChosenKind::CardType => {
-            matches!(*among, Filter::Types(_) | Filter::Not(&Filter::Types(_)))
-        }
-        ChosenKind::Color
-        | ChosenKind::TwoColors
-        | ChosenKind::CreatureType
-        | ChosenKind::PlaneswalkerType
-        | ChosenKind::Word
-        | ChosenKind::Parity
-        | ChosenKind::ColorOrColorless
-        | ChosenKind::ArtifactOrColor
-        | ChosenKind::Anchor
-        | ChosenKind::Player
-        | ChosenKind::Opponent
-        | ChosenKind::BasicLandType
-        | ChosenKind::Number { .. } => false,
     }
 }
 
@@ -499,6 +464,11 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::RollDie;
             }
+            // The player who controls what would counter the spell is offered the card at once, so
+            // the runs of a game with one must be able to wait for the answer.
+            (Replaced::CounteredByYou, Rewrite::ExileAndMayPlayFree) => {
+                mask = mask | ReplacementKind::Countering;
+            }
             (Replaced::SearchLibrary(players), Rewrite::SearchTop(1..)) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::SearchLibrary;
@@ -536,6 +506,8 @@ fn kinds(
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
                 | Rewrite::PreventAndExileFromGraveyard
+                | Rewrite::PreventAndGainLife
+                | Rewrite::PreventAndCreateTokens(_)
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
@@ -555,8 +527,12 @@ fn kinds(
                 mask = mask | ReplacementKind::Damage;
             }
             // Counters go on a permanent the damage would be dealt to, and only a player mills.
-            (Replaced::Damage(matching), Rewrite::AsCounters(_) | Rewrite::InsteadDamagedPlayerMills)
-                if damage::given_to_recipient(matching, rewrite) =>
+            (
+                Replaced::Damage(matching),
+                Rewrite::AsCounters(_)
+                | Rewrite::PreventAndAddCountersToDamaged(_)
+                | Rewrite::InsteadDamagedPlayerMills,
+            ) if damage::given_to_recipient(matching, rewrite) =>
             {
                 damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
@@ -743,6 +719,7 @@ fn kinds(
                 | Replaced::Proliferate(_)
                 | Replaced::Surveil(_)
                 | Replaced::SearchLibrary(_)
+                | Replaced::CounteredByYou
                 | Replaced::Counters { .. },
                 Rewrite::None
                 | Rewrite::ToZone(_)
@@ -825,6 +802,10 @@ fn kinds(
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
                 | Rewrite::PreventAndExileFromGraveyard
+                | Rewrite::PreventAndGainLife
+                | Rewrite::PreventAndAddCountersToDamaged(_)
+                | Rewrite::PreventAndCreateTokens(_)
+                | Rewrite::ExileAndMayPlayFree
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)

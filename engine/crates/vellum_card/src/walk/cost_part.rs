@@ -1,0 +1,47 @@
+//! Walking a part of a cost.
+
+use super::{Node, Visit};
+use crate::cost::{Cost, CostAction, CostPart};
+use crate::effect::Objects;
+
+impl CostPart {
+    pub fn walk(&self, visit: Visit) {
+        match self {
+            CostPart::This(CostAction::PutCounters(kind, _)) => visit(Node::PlacedCounter(*kind)),
+            CostPart::This(_)
+            | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
+            | CostPart::Life(_)
+            | CostPart::LifeX
+            | CostPart::PayCounters(..)
+            | CostPart::PayCountersX(_)
+            | CostPart::Mill(_)
+            | CostPart::DiscardHand
+            | CostPart::SpendOnlyOnX(_)
+            | CostPart::ItsManaCost
+            | CostPart::PaidCardManaCost
+            | CostPart::DiscardAtRandom(_) => {}
+            CostPart::Granter(_) => visit(Node::Objects(&Objects::Granter)),
+            CostPart::LifeFor(amount)
+            | CostPart::GenericFor(amount)
+            | CostPart::GenericMana(amount)
+            | CostPart::PayCountersFor(_, amount) => amount.walk(visit),
+            CostPart::Chosen(action, chosen) => {
+                if let CostAction::PutCounters(kind, _) = action {
+                    visit(Node::PlacedCounter(*kind));
+                }
+                chosen.filter.walk(visit);
+            }
+            CostPart::Materials(chosen) => chosen.filter.walk(visit),
+            CostPart::Choose(objects) => objects.walk(visit),
+            CostPart::Behold(quality) | CostPart::ManaForOthersInGraveyard(quality) => {
+                quality.walk(visit);
+            }
+            CostPart::OneOf(costs) => {
+                for part in costs.iter().flat_map(Cost::parts) {
+                    part.walk(visit);
+                }
+            }
+        }
+    }
+}
