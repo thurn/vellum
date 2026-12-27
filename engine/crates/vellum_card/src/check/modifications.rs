@@ -441,8 +441,8 @@ impl Scope<'_> {
                 | Modification::GrantToCards(_)
                 | Modification::SetBasePower(_)
                 | Modification::SetBaseToughness(_)
-                | Modification::AddEveryCreatureType
-                | Modification::Lend(_) => self.modification(&modifications[i]),
+                | Modification::AddEveryCreatureType => self.modification(&modifications[i]),
+                Modification::Lend(lent) => self.resolved_loan(objects, lent),
             };
             checked = both(checked, part);
             i += 1;
@@ -557,6 +557,7 @@ impl Scope<'_> {
                 crate::LentFrom::DelvePayment => Err(Malformed::NotYet(
                     "abilities lent by the cards delve exiled",
                 )),
+                crate::LentFrom::Carried => Err(Malformed::Carried),
                 crate::LentFrom::ExiledWithThis(filter)
                 | crate::LentFrom::Graveyards(filter)
                 | crate::LentFrom::Battlefield(filter)
@@ -635,28 +636,6 @@ impl Scope<'_> {
     }
 }
 
-impl Scope<'_> {
-    /// Checks the cards that keywords or protections are borrowed from.
-    const fn borrowed_from(&self, from: &crate::LentFrom) -> Result<(), Malformed> {
-        match from {
-            crate::LentFrom::ExiledWithThis(filter) | crate::LentFrom::Graveyards(filter) => {
-                self.filter(filter)
-            }
-            crate::LentFrom::ChosenPermanent | crate::LentFrom::Battlefield(_) => Err(
-                Malformed::NotYet("keywords borrowed from permanents on the battlefield"),
-            ),
-            // The layers keep what they borrow, and no change of a library makes them apply again.
-            crate::LentFrom::LibraryTop(_) => Err(Malformed::NotYet(
-                "keywords borrowed from the top card of a library",
-            )),
-            crate::LentFrom::DelvePayment => Err(Malformed::NotYet(
-                "protection borrowed from the cards delve exiled",
-            )),
-            crate::LentFrom::LastChosen => Ok(()),
-        }
-    }
-}
-
 /// Whether a static ability may set the name `name`. The state reads a name through the
 /// permanents themselves ([`Modification::SetName`]), so one ability says it of its own
 /// permanent or of what it is attached to, always.
@@ -695,6 +674,7 @@ impl Scope<'_> {
 }
 
 mod damage;
+mod loans;
 
 /// Whether `filter` is of permanents, "a creature an opponent controls would die": every part of it
 /// must hold, one is that the object is on the battlefield, where it has a controller, and the

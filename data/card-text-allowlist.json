@@ -10469,5 +10469,12 @@
       "graveyard"
     ],
     "extra": []
+  },
+  "Havengul Lich": {
+    "reason": "wording",
+    "note": "Oracle says the target is a card \"in a graveyard\" and the renderer says it is cast \"from a graveyard\", as Oracle does on other cards. Both let you cast one creature card from any player's graveyard.",
+    "diff": [
+      "Havengul Lich: {1} : you may cast target creature card [-in-] {+from+} a graveyard this turn . when you cast it this turn , ~ gains all activated abilities of that card until end of turn ."
+    ]
   }
 }

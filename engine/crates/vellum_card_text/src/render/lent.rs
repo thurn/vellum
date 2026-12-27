@@ -23,6 +23,7 @@ impl Ctx {
                 | crate::LentFrom::ChosenPermanent
                 | crate::LentFrom::LibraryTop(_)
                 | crate::LentFrom::DelvePayment
+                | crate::LentFrom::Carried
                 | crate::LentFrom::LastChosen => self.lent(&crate::Lent {
                     which: crate::Lends::Activated,
                     ..*lent
@@ -63,6 +64,7 @@ impl Ctx {
             }
             crate::LentFrom::ChosenPermanent => format!("{which} of {}", self.chosen_permanent()),
             crate::LentFrom::LastChosen => format!("{which} of the last chosen card"),
+            crate::LentFrom::Carried => format!("{which} of that card"),
             crate::LentFrom::DelvePayment => format!(
                 "{which} of all creature cards exiled with {}'s delve ability",
                 self.this
@@ -243,6 +245,7 @@ impl Ctx {
             }
             crate::LentFrom::ChosenPermanent => self.chosen_permanent(),
             crate::LentFrom::LastChosen => "the last chosen card".to_owned(),
+            crate::LentFrom::Carried => "that card".to_owned(),
             crate::LentFrom::DelvePayment => {
                 format!("a creature card exiled with {this}'s delve ability")
             }

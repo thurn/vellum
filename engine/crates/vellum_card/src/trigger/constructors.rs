@@ -267,6 +267,21 @@ impl Trigger {
         ..Trigger::PLAYS_THIS_WAY.next_this_turn()
     };
 
+    /// "When you cast it this turn", of the one card in a graveyard that this delayed ability
+    /// carries. The object it triggers on is the spell the card became ([CR 400.7h]). A creature
+    /// card that is a land and is played as one is not cast, so it triggers nothing. Havengul Lich.
+    ///
+    /// [CR 400.7h]: https://yawgatog.com/resources/magic-rules/#R4007h
+    pub const CASTS_IT_THIS_TURN: Trigger = Trigger::of(
+        TriggerEvent::PlaysFrom {
+            from: ZoneSet::of(Zone::Graveyard),
+            lands: true,
+        },
+        Subject::Carried(Filter::Not(&Filter::Types(crate::Types::LAND))),
+    )
+    .whose(Players::You)
+    .next_this_turn();
+
     /// "Whenever [whose] cast a spell" that `spell` accepts, "from anywhere other than your
     /// hand" ([`TriggerEvent::PlaysFrom`]): Spider-Verse.
     pub const fn casts_outside_hand(whose: Players, spell: Filter) -> Trigger {

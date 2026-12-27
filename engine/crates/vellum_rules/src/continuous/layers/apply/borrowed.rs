@@ -38,6 +38,9 @@ fn lenders<L: Layout>(
         LentFrom::LibraryTop(_) => {
             unreachable!("the definition check refuses keywords borrowed from a library")
         }
+        LentFrom::Carried => {
+            unreachable!("the definition check refuses keywords borrowed from a carried card")
+        }
         LentFrom::DelvePayment => {
             unreachable!("the permanent remembers the keywords, not the cards")
         }

@@ -271,6 +271,7 @@ mod layer_sets;
 mod leave_stack;
 mod lent;
 mod lent_by_permanents;
+mod lent_carried;
 mod lent_library_top;
 mod lent_once;
 mod lethal_by_power;

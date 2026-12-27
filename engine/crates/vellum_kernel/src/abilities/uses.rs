@@ -116,17 +116,21 @@ impl<L: Layout> State<L> {
                     vellum_card::FaceAbility::Grant(i) => ObjectAbility::Granted(i.get()),
                 }
             });
-            let Some(mut step) = loan.through else {
+            if loan.through.is_none() && loan.nth == 0 {
                 name.push_bounded(AbilityKey::lent_by(loan.donor, has));
                 return name;
-            };
-            // Each step reads an earlier row than the one before it, so there are fewer steps
-            // than rows.
-            name.push_bounded(AbilityKey::step(loan.donor));
-            loop {
+            }
+            // Each step reads an earlier row than the one before it, and each effect counted in
+            // `nth` wrote a row too, so the name has room. A resolved effect that lends a card
+            // names it once more than a static ability would, and each later one once more again,
+            // which no way through permanents does.
+            for _ in 0..=loan.nth {
+                name.push_bounded(AbilityKey::step(loan.donor));
+            }
+            let mut through = loan.through;
+            while let Some(step) = through {
                 name.push_bounded(AbilityKey::step(step.slot));
-                let Some(next) = step.next else { break };
-                step = next;
+                through = step.next;
             }
             name.push_bounded(AbilityKey::end(has));
             name

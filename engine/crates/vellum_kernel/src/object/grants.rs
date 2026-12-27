@@ -310,6 +310,18 @@ impl<L: Layout> GrantRow<L> {
         }
     }
 
+    /// A row for a resolved effect that lends abilities of `card`
+    /// ([`crate::effects::LayerChange::LendCard`]), which says itself which ones.
+    #[inline]
+    pub fn lent_by_effect(card: L::Card, source: GrantSource<L>) -> Self {
+        debug_assert!(matches!(source, GrantSource::Effect(_)));
+        GrantRow {
+            card,
+            grant: GrantIx::new(LENT_BIT),
+            source,
+        }
+    }
+
     /// Whether this row lends abilities from other cards ([`vellum_card::Modification::Lend`])
     /// rather than granting one from [`vellum_card::Face::grants`]. A row that gives protection
     /// ([`GrantRow::protection`]) is one that lends nothing.
@@ -326,21 +338,24 @@ impl<L: Layout> GrantRow<L> {
             .then(|| usize::from(self.grant.get() & !(LENT_BIT | MANA_BIT)))
     }
 
-    /// Whether this row lends only mana abilities ([`GrantRow::without_other_loans`]).
+    /// Whether this row lends only mana abilities ([`GrantRow::only_mana`]).
     #[inline]
     pub(crate) fn lends_only_mana(self) -> bool {
         self.grant.get() & (LENT_BIT | PROTECTION_BIT | MANA_BIT) == LENT_BIT | MANA_BIT
     }
 
-    /// For a lent row whose effect lends mana abilities, the row that lends only those.
-    pub fn without_other_loans(self, t: &crate::table::GameTable) -> Option<Self> {
-        (crate::abilities::lent_spec(t, self)?.which.mana()).then(|| GrantRow {
+    /// The row that lends only the mana abilities of those this lent row does
+    /// ([`crate::State::mana_loans`]).
+    #[inline]
+    pub(crate) fn only_mana(self) -> Self {
+        GrantRow {
             grant: GrantIx::new(self.grant.get() | MANA_BIT),
             ..self
-        })
+        }
     }
 
-    /// For a lent row, the permanent whose static ability lends the abilities.
+    /// For a lent row, the permanent whose static ability lends the abilities, or none where a
+    /// resolved effect does ([`GrantRow::lent_by_effect`]).
     #[inline]
     pub fn lender(self) -> Option<L::Slot> {
         match self.source {

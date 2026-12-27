@@ -25,6 +25,24 @@ pub(super) fn resolving_grant<L: Layout>(
     LayerChange::Grant(grant.grant, words)
 }
 
+/// "This creature gains all activated abilities of that card", of the card whose casting the
+/// ability resolving triggered on ([`vellum_card::LentFrom::Carried`]). The effect keeps the card
+/// and not the spell, so it lasts though the spell or its permanent leaves. `None` if nothing says
+/// which card it was.
+#[cold]
+#[inline(never)]
+pub(super) fn card_loan<L: Layout>(
+    run: &Run<'_, '_, L>,
+    lent: &vellum_card::Lent,
+) -> Option<LayerChange<L>> {
+    let spell = run.resolution().entry.info()?.object?;
+    Some(LayerChange::LendCard {
+        card: run.state().card_cast(spell)?,
+        of: spell.slot,
+        which: lent.which,
+    })
+}
+
 /// [`vellum_card::Effect::GrantCardAbility`]: "[cards] gain [ability] until end of turn", an entry
 /// on each card in a graveyard, which ends as the card moves (see CR 400.7). The outcome is the
 /// cards.

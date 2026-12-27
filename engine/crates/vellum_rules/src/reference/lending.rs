@@ -14,7 +14,7 @@ use crate::filter::Evaluate;
 use crate::ids::{CardId, SlotId};
 use crate::invariants::{At, Violation};
 use crate::layout::{Layout, Queue};
-use crate::state::{LinkKind, State};
+use crate::state::{LayerChange, LinkKind, Permanents, State};
 use crate::table::GameTable;
 
 use super::check;
@@ -70,8 +70,32 @@ pub(super) fn check_loans<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), 
 /// dependency loop are applied in timestamp order." `None` where the reference cannot say.
 ///
 /// [CR 613.8b]: https://yawgatog.com/resources/magic-rules/#R6138b
+#[allow(
+    clippy::disallowed_methods,
+    reason = "an effect that lends one card lends what its printed front face says"
+)]
 fn reference_loans<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Loans> {
     let mut loans: Loans = s.battlefield().iter().map(|_| Vec::new()).collect();
+    // An effect that lends one card reads nothing another lends, so each applies first.
+    for (_, on, change) in s.layer_effects() {
+        let LayerChange::LendCard { card, which, .. } = change else {
+            continue;
+        };
+        for (loans, &slot) in loans.iter_mut().zip(s.battlefield()) {
+            let affects = match on {
+                Permanents::One(object) => object.slot == slot && s.is_current(object),
+                Permanents::Set(set) => s.locked_in(set).contains(slot),
+            };
+            if affects {
+                let printed = (0u8..).zip(t.def(card).front().abilities);
+                loans.extend(
+                    printed
+                        .filter(|(_, a)| is_lent(which, a))
+                        .map(|(i, a)| ((card.index(), 0, i), a)),
+                );
+            }
+        }
+    }
     let mut waiting = lenders(s, t)?;
     while !waiting.is_empty() {
         let mut depends = Vec::new();
@@ -207,6 +231,9 @@ fn lent_by_cards<L: Layout>(
         LentFrom::DelvePayment => {
             unreachable!("the definition check refuses abilities lent by a delve payment")
         }
+        LentFrom::Carried => {
+            unreachable!("the definition check refuses a carried card in a static ability")
+        }
     };
     let matching = pool.filter(|c| filter.matches(s, t, c, you, words));
     let ordered = s.in_game_order(t, matching).ok()?;
@@ -265,6 +292,7 @@ fn lent_by_permanents<L: Layout>(
         | LentFrom::Battlefield(_)
         | LentFrom::LibraryTop(_)
         | LentFrom::DelvePayment
+        | LentFrom::Carried
         | LentFrom::LastChosen => return None,
     };
     for (&donor, lent) in s.battlefield().iter().zip(loans) {

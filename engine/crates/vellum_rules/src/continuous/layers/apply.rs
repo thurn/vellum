@@ -249,6 +249,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::GrantToCards
         | LayerChange::AddEveryCreatureType
         | LayerChange::SetName(_)
+        | LayerChange::LendCard { .. }
         | LayerChange::Lend { .. }) => Ok(change),
     }
 }
@@ -454,6 +455,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::GrantToCards
         | LayerChange::AddEveryCreatureType
         | LayerChange::SetName(_)
+        | LayerChange::LendCard { .. }
         | LayerChange::Lend { .. } => {}
     }
     modify(t, s.results(), i, change)
@@ -661,7 +663,10 @@ fn modify<L: Layout>(
         | LayerChange::GrantToCards
         // A name is read of the effect as it is asked for (see CR 612.8).
         | LayerChange::SetName(_) => {}
-        LayerChange::Grant(..) | LayerChange::Lend { .. } | LayerChange::Protect { .. } => {
+        LayerChange::Grant(..)
+        | LayerChange::Lend { .. }
+        | LayerChange::LendCard { .. }
+        | LayerChange::Protect { .. } => {
             unreachable!("applied by `apply_to_members`")
         }
         // CR 613.1e: "Layer 5: Color-changing effects are applied."

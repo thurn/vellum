@@ -44,6 +44,12 @@ was not found and fixed in the same session. Newest first.
   `a_shield_against_a_chosen_color_is_on_a_target` in
   `engine/crates/vellum_card/src/check/tests/counters.rs`.
 
+- While Havengul Lich was being written, two effects that lent one card's
+  abilities to the same permanent could share one record of "activate only once
+  each turn", so using one ability used up the other. The record was named after
+  the lent card alone. Its name now also says which of the effects lent it.
+  Guard: `two_effects_lend_one_card_twice` in
+  `engine/crates/vellum_rules_tests/tests/all/lent_carried.rs`.
 - A card that said "destroy each creature that player controls" as a filter of
   the targeted player's permanents passed the card check, and the engine
   panicked as it resolved with a creature on the battlefield. The check accepted

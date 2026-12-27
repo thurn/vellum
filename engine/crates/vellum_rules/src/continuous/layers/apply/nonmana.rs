@@ -47,7 +47,7 @@ pub(super) fn lose<L: Layout>(
         }
         granted = granted.without_row(k);
         // A row that lends many abilities gives way to one that lends the mana abilities of them.
-        if let Some(mana) = row.without_other_loans(t) {
+        if let Some(mana) = s.mana_loans(t, row) {
             let place = s.grant_rows().iter().position(|had| *had == mana);
             let place = place.map_or_else(|| s.add_grant(mana), Ok)?;
             granted = granted.with_row(place).ok_or(Full::here())?;

@@ -19,7 +19,11 @@ impl Ctx {
     ) -> String {
         // "Until end of turn, whenever you play a land or cast a spell this way": a card that the
         // effect before let the player play.
-        if matches!(trigger.subject, crate::Subject::Carried(_)) {
+        if let crate::Subject::Carried(filter) = trigger.subject {
+            // Of a card that can only be cast: "When you cast it this turn".
+            if trigger.until.is_none() && filter != crate::Filter::Any {
+                return format!("when {cast} it this turn");
+            }
             // Of one card, once: "When you play a card this way".
             if trigger.until.is_none() {
                 return format!("when {play} a card this way");

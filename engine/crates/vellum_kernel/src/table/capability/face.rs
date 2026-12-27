@@ -7,7 +7,7 @@
 use vellum_card::definition::Shape;
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, CostAction, CostPart, Designation, FACE_DOWN, Face,
-    LentFrom, Modification, Replacement, Subtype, Words, Zone,
+    Modification, Replacement, Subtype, Words, Zone,
 };
 
 mod copies;
@@ -336,31 +336,12 @@ impl Capability {
                 }) {
                     found |= Capability::DefinesPt.bit();
                 }
-                if (spec.modifications.iter()).any(|m| matches!(m, Modification::Lend(_))) {
-                    found |= Capability::Grants.bit() | Capability::GrantsMana.bit();
-                }
                 for modification in spec.modifications {
                     if modification.sets_name().is_some() {
                         found |= Capability::SetsNames.bit();
                     }
                     if matches!(modification, Modification::CopyEntryChoice) {
                         found |= Capability::CopiesEntryChoice.bit();
-                    }
-                    if let Modification::Lend(lent) = modification {
-                        found |=
-                            Capabilities::when(lent.which.triggered(), Capability::LendsTriggers);
-                        found |=
-                            Capabilities::when(lent.which.any_color(), Capability::LentAnyColor);
-                        found |= Capabilities::when(
-                            matches!(lent.from, LentFrom::LibraryTop(_)),
-                            Capability::LendsLibraryTop,
-                        );
-                        // A mana ability with such a limit is planned in sequence, as one that
-                        // prints its limit is ([`crate::table::is_planned`]).
-                        if lent.which.once_each_turn() {
-                            found |= Capability::AbilityUsedThisTurn.bit()
-                                | Capability::PricedMana.bit();
-                        }
                     }
                 }
                 found |= keyword_grants(spec.modifications);

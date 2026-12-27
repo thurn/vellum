@@ -275,6 +275,10 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::ControlBy(_)
             | Modification::MultiplyPt { .. } => continue,
             Modification::Grant(index) => grants::resolving_grant(run, index, words),
+            Modification::Lend(lent) => match grants::card_loan(run, lent) {
+                Some(change) => change,
+                None => continue,
+            },
             Modification::GrantOthers => {
                 for change in grants::others_of_the_card(run, words) {
                     changes[parts] = change;
@@ -349,7 +353,6 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::SetName(_)
             | Modification::CopyEntryChoice
             | Modification::AddEveryCreatureType
-            | Modification::Lend(_)
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)) => {
                 let chosen = || unreachable!("each chosen value is settled above");

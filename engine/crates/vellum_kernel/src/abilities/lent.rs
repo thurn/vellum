@@ -11,12 +11,15 @@ use vellum_card::{
 };
 
 use crate::bitboard::Bitboard;
+use crate::effects::LayerChange;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::memos::LinkKind;
-use crate::object::{AbilityMask, CACHED_LENT, CachedLent, GrantRow, LentAbility, LentSpan};
+use crate::object::{
+    AbilityMask, CACHED_LENT, CachedLent, GrantRow, GrantSource, LentAbility, LentSpan, ObjectRef,
+};
 use crate::pending::{Casting, ManaActionStart, Pending};
 use crate::state::{GRANTS, State};
 use crate::table::{Capability, GameTable};
@@ -24,6 +27,8 @@ use crate::table::{Capability, GameTable};
 /// The [`Lent`] that a lent row of the table of grants names, by its zero-based place among
 /// the lending card's [`Modification::Lend`] parts across all faces.
 pub(crate) fn lent_spec<L: Layout>(t: &GameTable, row: GrantRow<L>) -> Option<&'static Lent> {
+    // A resolved effect says itself what it lends ([`State::card_loan`]).
+    row.lender()?;
     let target = row.lent_index()?;
     let mut seen = 0usize;
     for face in t.def(row.card).faces {
@@ -122,12 +127,78 @@ pub(super) struct Loan<'a, L: Layout> {
     pub(super) through: Option<&'a Through<'a, L>>,
     /// The card, face and place that print the ability.
     pub(super) lent: LentIdentity<L>,
+    /// Which of the resolved effects that lend this card to these permanents it is, from 1
+    /// ([`CardLoan::nth`]), or 0 for a loan of a static ability.
+    pub(super) nth: usize,
+}
+
+/// What a resolved effect lends ([`LayerChange::LendCard`]).
+#[derive(Clone, Copy)]
+pub(crate) struct CardLoan<L: Layout> {
+    card: L::Card,
+    of: L::Slot,
+    which: Lends,
+    /// Which of the effects that lend the same card to the same permanent it is, from 1 in the
+    /// order they began. Each gives abilities of its own, with their own activation limits.
+    nth: usize,
 }
 
 /// What is asked of each ability a row lends, in order, until it answers `Break`.
 type Visit<'a, L> = &'a mut dyn FnMut(Loan<'_, L>) -> ControlFlow<()>;
 
 impl<L: Layout> State<L> {
+    /// What the resolved effect that wrote `row` lends, or `None` for any other row.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn card_loan(&self, row: GrantRow<L>) -> Option<CardLoan<L>> {
+        let GrantSource::Effect(index) = row.source else {
+            return None;
+        };
+        let (_, on, change) = self.layer_effects().nth(index.into())?;
+        let LayerChange::LendCard { card, of, which } = change else {
+            return None;
+        };
+        let earlier = (self.layer_effects().take(index.into()))
+            .filter(|&(_, earlier, change)| {
+                earlier == on
+                    && matches!(change, LayerChange::LendCard { card: c, of: o, .. } if (c, o) == (card, of))
+            })
+            .count();
+        Some(CardLoan {
+            card,
+            of,
+            which,
+            nth: earlier + 1,
+        })
+    }
+
+    /// Which abilities the lent row `row` gives.
+    fn lends_in(&self, t: &GameTable, row: GrantRow<L>) -> Option<Lends> {
+        if row.lender().is_some() {
+            lent_spec(t, row).map(|spec| spec.which)
+        } else {
+            self.card_loan(row).map(|loan| loan.which)
+        }
+    }
+
+    /// For a lent row whose effect lends mana abilities, the row that lends only those.
+    pub fn mana_loans(&self, t: &GameTable, row: GrantRow<L>) -> Option<GrantRow<L>> {
+        (row.is_lent() && self.lends_in(t, row)?.mana()).then(|| row.only_mana())
+    }
+
+    /// The card that `spell`, a spell a trigger names, is or was, even if it left the stack before
+    /// the trigger resolved, when its slot may hold another card (see [CR 608.2h]): "if it's no
+    /// longer in that zone ... the effect uses the object's last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    pub fn card_cast(&self, spell: ObjectRef<L>) -> Option<L::Card> {
+        if self.is_current(spell) {
+            Some(self.object(spell.slot).card)
+        } else {
+            self.departed_spell(spell).map(|row| row.copiable.card())
+        }
+    }
+
     /// The abilities lent by one row, indexed in `State::in_game_order` of the donors and
     /// then by each donor's face order. A live read covers rows that cannot be cached.
     #[inline]
@@ -205,8 +276,8 @@ impl<L: Layout> State<L> {
     fn lent_limit(&self, t: &GameTable, row: u8) -> Limit {
         let once = t.can(Capability::AbilityUsedThisTurn)
             && (self.grant_rows().get(usize::from(row)))
-                .and_then(|&row| lent_spec(t, row))
-                .is_some_and(|spec| spec.which.once_each_turn());
+                .and_then(|&row| self.lends_in(t, row))
+                .is_some_and(Lends::once_each_turn);
         if once {
             Limit::OnceEachTurn
         } else {
@@ -223,8 +294,8 @@ impl<L: Layout> State<L> {
         {
             self.grant_rows()
                 .get(usize::from(row))
-                .and_then(|&row| lent_spec(t, row))
-                .is_some_and(|spec| spec.which.any_color())
+                .and_then(|&row| self.lends_in(t, row))
+                .is_some_and(Lends::any_color)
         } else {
             false
         }
@@ -286,10 +357,27 @@ impl<L: Layout> State<L> {
         barren: &Cell<L::AbilityMask>,
         visit: Visit<'_, L>,
     ) -> Result<ControlFlow<()>, Full> {
-        let Some((lender, &Lent { from, which })) = row.lender().zip(lent_spec(t, row)) else {
-            return Ok(ControlFlow::Continue(()));
-        };
         let only_mana = row.lends_only_mana();
+        let Some((lender, &Lent { from, which })) = row.lender().zip(lent_spec(t, row)) else {
+            let Some(loan) = self.card_loan(row) else {
+                return Ok(ControlFlow::Continue(()));
+            };
+            let stopped = walk_face::<L, _>(
+                t,
+                (loan.card, FaceIx::FRONT),
+                (loan.which, only_mana),
+                &mut |lent| {
+                    visit(Loan {
+                        donor: loan.of,
+                        has: None,
+                        through,
+                        lent,
+                        nth: loan.nth,
+                    })
+                },
+            );
+            return Ok(stopped.map_or(ControlFlow::Continue(()), ControlFlow::Break));
+        };
         let donors = self.donors(t, lender, from);
         if !from.takes_from_permanents() {
             let stopped = self.walk_lent(t, donors, (which, only_mana), |donor, lent| {
@@ -298,6 +386,7 @@ impl<L: Layout> State<L> {
                     has: None,
                     through,
                     lent,
+                    nth: 0,
                 })
             })?;
             return Ok(stopped.map_or(ControlFlow::Continue(()), ControlFlow::Break));
@@ -315,6 +404,7 @@ impl<L: Layout> State<L> {
                         has: Some(ability),
                         through,
                         lent,
+                        nth: 0,
                     })
                     .is_break()
                 {
@@ -406,6 +496,7 @@ impl<L: Layout> State<L> {
         let _ = self.walk_row(t, row, end, None, &Cell::default(), &mut |loan| {
             let (card, face, printed, _) = loan.lent;
             (loan.donor, card, face, printed.number()).hash(&mut h);
+            loan.nth.hash(&mut h);
             let mut through = loan.through;
             while let Some(step) = through {
                 step.slot.hash(&mut h);
@@ -441,6 +532,9 @@ impl<L: Layout> State<L> {
                 if row.protection().is_some() {
                     return Some(LentSpan::new(start, start, false));
                 }
+                // A resolved effect is read as it is asked: its row names the card it lends, which
+                // may itself be a card that lends from graveyards.
+                let lender = row.lender()?;
                 // A cached graveyard effect reads only the donors. Another copy of that
                 // printed effect can use the same span without walking the card definition.
                 if let Some((card, part, span)) = graveyards
@@ -449,7 +543,6 @@ impl<L: Layout> State<L> {
                 {
                     return Some(span);
                 }
-                let lender = row.lender()?;
                 let spec = lent_spec(t, row)?;
                 // What a permanent has changes with the layers, so it is read as it is asked. So is
                 // the top card of a library, whose changes don't mark the layers stale.
@@ -612,6 +705,9 @@ impl<L: Layout> State<L> {
             LentFrom::DelvePayment => {
                 unreachable!("the definition check refuses abilities lent by a delve payment")
             }
+            LentFrom::Carried => {
+                unreachable!("the definition check refuses a carried card in a static ability")
+            }
         }
     }
 
@@ -668,17 +764,34 @@ impl<L: Layout> State<L> {
         }
         let ordered = self.in_game_order(t, matching)?;
         for &slot in ordered.as_slice() {
-            let (card, face) = self.definition(slot).record(t);
-            for (i, ability) in t.def(card).face(face).abilities.iter().enumerate() {
-                if !gives(which, only_mana, ability) {
-                    continue;
-                }
-                let index = FaceAbility::own(u8::try_from(i).expect("abilities under 256"));
-                if let ControlFlow::Break(value) = visit(slot, (card, face, index, ability)) {
-                    return Ok(Some(value));
-                }
+            let printed = self.definition(slot).record(t);
+            let stopped = walk_face::<L, _>(t, printed, (which, only_mana), &mut |lent| {
+                visit(slot, lent)
+            });
+            if stopped.is_some() {
+                return Ok(stopped);
             }
         }
         Ok(None)
     }
+}
+
+/// Shows `visit` each ability printed on a face of a card that an effect which lends `which`
+/// gives, in the order printed, until it answers `Break`.
+fn walk_face<L: Layout, B>(
+    t: &GameTable,
+    (card, face): (L::Card, FaceIx),
+    (which, only_mana): (Lends, bool),
+    visit: &mut dyn FnMut(LentIdentity<L>) -> ControlFlow<B>,
+) -> Option<B> {
+    for (i, ability) in t.def(card).face(face).abilities.iter().enumerate() {
+        if !gives(which, only_mana, ability) {
+            continue;
+        }
+        let index = FaceAbility::own(u8::try_from(i).expect("abilities under 256"));
+        if let ControlFlow::Break(value) = visit((card, face, index, ability)) {
+            return Some(value);
+        }
+    }
+    None
 }

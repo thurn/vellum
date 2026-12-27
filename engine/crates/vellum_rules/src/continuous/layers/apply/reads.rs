@@ -274,6 +274,8 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::GrantFlashback
         | LayerChange::GrantToCards
         | LayerChange::AddEveryCreatureType
+        // It lends what a card prints, and which card it is was settled as it began.
+        | LayerChange::LendCard { .. }
         | LayerChange::SetName(_) => return Characteristics::NONE,
     };
     if let vellum_card::Modification::BorrowKeywords { from, .. }
@@ -286,6 +288,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | vellum_card::LentFrom::Battlefield(filter) => filter_reads(filter),
             vellum_card::LentFrom::ChosenPermanent
             | vellum_card::LentFrom::LastChosen
+            | vellum_card::LentFrom::Carried
             | vellum_card::LentFrom::DelvePayment => Characteristics::NONE,
         };
     }

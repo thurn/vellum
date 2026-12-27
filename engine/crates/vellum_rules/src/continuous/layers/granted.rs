@@ -274,6 +274,10 @@ pub(super) fn lent_row<L: Layout>(
     change: crate::state::LayerChange<L>,
     granter: Option<GrantSource<L>>,
 ) -> Option<GrantRow<L>> {
+    if let crate::state::LayerChange::LendCard { card, .. } = change {
+        let effect = granter.expect("a resolved effect that lends a card");
+        return Some(GrantRow::lent_by_effect(card, effect));
+    }
     let crate::state::LayerChange::Lend {
         face,
         ability,

@@ -356,8 +356,13 @@ fn watching<L: Layout>(
     } else {
         return Some(*trigger);
     };
+    // "When you cast it" is no land played, which the filter of a card played this way says.
+    let subject = match (trigger.subject, e) {
+        (Subject::Carried(filter), MatchedEvent::Played { .. }) => Subject::A(filter),
+        _ => Subject::A(Filter::Any),
+    };
     watched.then_some(Trigger {
-        subject: Subject::A(Filter::Any),
+        subject,
         ..*trigger
     })
 }

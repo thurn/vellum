@@ -744,7 +744,8 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::GrantFlashback
         | LayerChange::GrantToCards
         | LayerChange::SetName(_)
-        | LayerChange::Lend { .. } => {
+        | LayerChange::Lend { .. }
+        | LayerChange::LendCard { .. } => {
             unreachable!("the card table admits only changes of types, colors and keywords here")
         }
     }

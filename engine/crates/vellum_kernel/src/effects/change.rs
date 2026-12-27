@@ -15,7 +15,7 @@ use vellum_card::{
 use crate::chosen::ChosenValue;
 use crate::fit::{Misfit, fits_number};
 use crate::fixed::Full;
-use crate::ids::Seat;
+use crate::ids::{Seat, SlotId as _};
 use crate::layout::{Layout, Number, Small};
 use crate::protection::Protections;
 use crate::relayout::number;
@@ -197,6 +197,16 @@ pub enum LayerChange<L: Layout = Small> {
     /// Layer 4: "isn't an Equipment" ([`Modification::RemoveSubtype`]). Last, for the same
     /// reason as [`LayerChange::SetSubtype`].
     RemoveSubtype(Subtype),
+    /// Layer 6: "gains all activated abilities of that card"
+    /// ([`vellum_card::LentFrom::Carried`]), of a resolved effect: `which` of the abilities that
+    /// the front face of `card` prints. `of` is where the object the card was is kept, which names
+    /// the uses of an ability with an activation limit and is never read. Last, for the same reason
+    /// as [`LayerChange::SetSubtype`].
+    LendCard {
+        card: L::Card,
+        of: L::Slot,
+        which: vellum_card::Lends,
+    },
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -427,6 +437,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantFlashback
             | LayerChange::GrantToCards
             | LayerChange::Lend { .. }
+            | LayerChange::LendCard { .. }
             | LayerChange::LoseAllAbilities
             | LayerChange::LoseNonManaAbilities
             | LayerChange::LoseAbility(_)
@@ -463,6 +474,14 @@ impl<L: Layout> LayerChange<L> {
                 fits_number::<M::Pt>("effect power", p.to_i64())?;
                 fits_number::<M::Pt>("effect toughness", t.to_i64())
             }
+            // The object may have left the game since, so the check of the game's objects does
+            // not cover its slot.
+            LayerChange::LendCard { of, .. } => match of.to::<M::Slot>() {
+                Some(_) => Ok(()),
+                None => Err(Misfit::PoolTooSmall {
+                    slots: M::Slot::COUNT - M::Slot::POOL,
+                }),
+            },
             LayerChange::Control(_)
             | LayerChange::AddTypes(_)
             | LayerChange::AddSupertypes(_)
@@ -572,6 +591,11 @@ impl<L: Layout> LayerChange<L> {
                 ability,
                 part,
             },
+            LayerChange::LendCard { card, of, which } => LayerChange::LendCard {
+                card: crate::relayout::card(card),
+                of: crate::relayout::slot(of),
+                which,
+            },
         }
     }
 
@@ -620,6 +644,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::GrantToCards
                     | LayerChange::AddEveryCreatureType
                     | LayerChange::Lend { .. }
+                    | LayerChange::LendCard { .. }
                     | LayerChange::Read {
                         layer: Layer::Ability,
                         ..
@@ -684,7 +709,7 @@ impl<L: Layout> LayerChange<L> {
                 layer: Layer::Ability,
                 ..
             } => Characteristics::ADDS_ABILITIES,
-            LayerChange::Lend { .. } => {
+            LayerChange::Lend { .. } | LayerChange::LendCard { .. } => {
                 Characteristics::ADDS_ABILITIES.union(Characteristics::LENDS_ABILITIES)
             }
             LayerChange::LoseAllAbilities

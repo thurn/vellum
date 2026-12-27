@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Finds the mechanics a game's keywords can use.
 
-use vellum_card::{CounterKind, Keywords, Modification, Protection};
+use vellum_card::{CounterKind, Keywords, Lent, LentFrom, Modification, Protection};
 
 use super::{Capabilities, Capability};
 
@@ -98,7 +98,8 @@ fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     found
 }
 
-/// The capabilities for keyword grants, prohibitions and protection in a continuous effect.
+/// The capabilities for keyword grants, prohibitions, protection and lent abilities in a continuous
+/// effect.
 pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
     modifications
         .iter()
@@ -117,6 +118,8 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                 found | Capability::ForbidKeywords.bit()
             } else if let Modification::AddProtection(from) = modification {
                 found | protection_capabilities(*from)
+            } else if let Modification::Lend(lent) = modification {
+                found | loan_capabilities(lent)
             } else if let Modification::GrantMayhem = modification {
                 found | Capability::Mayhem.bit()
             } else if let Modification::GrantDredge(_) = modification {
@@ -159,4 +162,25 @@ fn protection_capabilities(protection: Protection) -> Capabilities {
             Capability::ClassProtection.bit() | protection_capabilities(*from)
         }
     }
+}
+
+/// The capabilities for an effect that lends the abilities of other cards ([`Modification::Lend`]).
+fn loan_capabilities(lent: &Lent) -> Capabilities {
+    Capability::Grants.bit()
+        | Capability::GrantsMana.bit()
+        | Capabilities::when(lent.which.triggered(), Capability::LendsTriggers)
+        | Capabilities::when(lent.which.any_color(), Capability::LentAnyColor)
+        | Capabilities::when(
+            matches!(lent.from, LentFrom::LibraryTop(_)),
+            Capability::LendsLibraryTop,
+        )
+        // The spell may leave the stack before the ability that lends its card resolves.
+        | Capabilities::when(
+            matches!(lent.from, LentFrom::Carried),
+            Capability::ReadsDepartedTriggeringSpell,
+        )
+        // A mana ability with such a limit is planned in sequence, as one that prints its limit
+        // is ([`crate::table::is_planned`]).
+        | Capabilities::when(lent.which.once_each_turn(), Capability::AbilityUsedThisTurn)
+        | Capabilities::when(lent.which.once_each_turn(), Capability::PricedMana)
 }

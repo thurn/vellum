@@ -571,7 +571,7 @@ impl Ctx {
                     self.base_toughness(*toughness)
                 )
             }
-            Modification::Lend(lent) => format!("{} {}", verb("has", "have"), self.lent(lent)),
+            Modification::Lend(lent) => format!("{} {}", verb("gains", "gain"), self.lent(lent)),
             Modification::ModifyPt(p, t) => format!("{} {}", verb("gets", "get"), pt_change(p, t)),
             Modification::ModifyPtLarge(p, t) => {
                 format!("{} {}", verb("gets", "get"), pt_change(p, t))

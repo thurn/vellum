@@ -1671,15 +1671,17 @@ public final class VellumForgeHarness {
             return find(player, name, false, zones);
         }
 
-        Card find(Player player, String name, boolean mayUseExilePermission, ZoneType... zones) {
+        Card find(Player player, String name, boolean mayUsePermission, ZoneType... zones) {
             for (ZoneType zone : zones) {
                 for (Card card : game.getCardsIn(zone)) {
                     if (!named(card, name)) {
                         continue;
                     }
                     Player holder = zone == ZoneType.Battlefield ? card.getController() : card.getOwner();
-                    // A permission can let this player play another player's card from exile.
-                    if (holder == player || mayUseExilePermission && zone == ZoneType.Exile
+                    // A permission can let this player play another player's card from exile or from
+                    // a graveyard, as Havengul Lich's does.
+                    if (holder == player || mayUsePermission
+                            && (zone == ZoneType.Exile || zone == ZoneType.Graveyard)
                             && card.getAllPossibleAbilities(player, true).stream()
                                     .anyMatch(sa -> (sa.isSpell() || sa.isLandAbility()) && sa.canPlay())) {
                         return card;
@@ -1765,7 +1767,7 @@ public final class VellumForgeHarness {
             boolean escape = "Escape".equals(cost);
             // Escape, retrace and disturb each cast the card from its owner's graveyard.
             boolean graveyardCost = escape || "Retrace".equals(cost) || "Disturb".equals(cost);
-            Card card = graveyardCost || step.has("from_graveyard") ? find(player, name, ZoneType.Graveyard)
+            Card card = graveyardCost || step.has("from_graveyard") ? find(player, name, true, ZoneType.Graveyard)
                     : find(player, name, true, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile, ZoneType.Library,
                             ZoneType.Command);
             boolean withoutManaCost = "WithoutManaCost".equals(cost);
