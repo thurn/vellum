@@ -468,6 +468,105 @@ fn an_answer_no_candidate_does_stops_the_replay_naming_the_step() {
     assert!(reason.contains("No Such Card"), "{reason}");
 }
 
+/// These files were written by `ReplayFile::dealt` and `ReplayFile::to_bytes`
+/// before replays used mode IDs. Keep the bytes so migrations can decode the old schema.
+#[test]
+fn pre_migration_mode_saves_capture_the_original_setup() {
+    use vellum_card::{StepSet, TurnStep};
+    use vellum_session::Format;
+
+    let smart_stops = StopsSetting {
+        full_control: false,
+        yours: StepSet::of(&[
+            TurnStep::PrecombatMain,
+            TurnStep::DeclareAttackers,
+            TurnStep::DeclareBlockers,
+            TurnStep::PostcombatMain,
+        ]),
+        theirs: StepSet::of(&[
+            TurnStep::DeclareAttackers,
+            TurnStep::DeclareBlockers,
+            TurnStep::End,
+        ]),
+        auto_tap: true,
+        auto_order: true,
+        auto_replacement: true,
+    };
+    let samples: [(&[u8], StartGame); 3] = [
+        (
+            include_bytes!("replays/shared_deck_before_mode_ids.json"),
+            StartGame {
+                seed: 5,
+                format: Format::SHARED_DECK,
+                decks: vec![
+                    owned(&[(10, "Dandân"), (10, "Memory Lapse"), (60, "Island")]),
+                    vec![],
+                ],
+                humans: vec![Seat::P1],
+                agents: vec![(Seat::P0, "random".to_owned())],
+                stops: smart_stops,
+                sideboards: vec![],
+                ante: false,
+            },
+        ),
+        (
+            include_bytes!("replays/commander_two_seats_before_mode_ids.json"),
+            StartGame {
+                seed: 17,
+                format: Format::COMMANDER,
+                decks: vec![owned(&[(99, "Island")]), owned(&[(99, "Mountain")])],
+                humans: vec![Seat::P0],
+                agents: vec![(Seat::P1, "greedy".to_owned())],
+                stops: StopsSetting {
+                    full_control: true,
+                    ..smart_stops
+                },
+                sideboards: vec![
+                    owned(&[(1, "Talrand, Sky Summoner")]),
+                    owned(&[(1, "Krenko, Mob Boss")]),
+                ],
+                ante: false,
+            },
+        ),
+        (
+            include_bytes!("replays/commander_four_seats_before_mode_ids.json"),
+            StartGame {
+                seed: 41,
+                format: Format::COMMANDER,
+                decks: vec![
+                    owned(&[(99, "Swamp")]),
+                    owned(&[(99, "Island")]),
+                    owned(&[(99, "Forest")]),
+                    owned(&[(99, "Mountain")]),
+                ],
+                humans: vec![Seat::P2, Seat::P0],
+                agents: vec![
+                    (Seat::P1, "greedy".to_owned()),
+                    (Seat::P3, "random".to_owned()),
+                ],
+                stops: StopsSetting {
+                    auto_tap: false,
+                    ..smart_stops
+                },
+                sideboards: vec![
+                    owned(&[(1, "Syr Konrad, the Grim")]),
+                    owned(&[(1, "Talrand, Sky Summoner")]),
+                    owned(&[(1, "Ghalta, Primal Hunger")]),
+                    owned(&[(1, "Krenko, Mob Boss")]),
+                ],
+                ante: false,
+            },
+        ),
+    ];
+
+    for (bytes, expected) in samples {
+        let file: ReplayFile = serde_json::from_slice(bytes).unwrap();
+        assert_eq!(file.format_version, 22);
+        assert!(file.log.is_empty());
+        assert_eq!(file.start().unwrap(), expected);
+    }
+}
+
 #[test]
 fn a_shared_deck_save_replays_a_free_mulligan() {
     let start = StartGame {

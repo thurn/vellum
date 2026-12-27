@@ -1,0 +1,1 @@
+{"formatVersion":22,"seed":5,"format":"sharedDeck","decks":[[[10,"Dandân"],[10,"Memory Lapse"],[60,"Island"]],[]],"humans":[1],"agents":[[0,"random"]],"stops":{"fullControl":false,"yours":["precombatMain","declareAttackers","declareBlockers","postcombatMain"],"theirs":["declareAttackers","declareBlockers","end"],"autoTap":true,"autoOrder":true,"autoReplacement":true},"log":[]}
