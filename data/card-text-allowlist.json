@@ -10151,5 +10151,24 @@
       "top"
     ],
     "extra": []
+  },
+  "Conjured Currency": {
+    "reason": "wording",
+    "note": "\"You neither own nor control\" means a permanent you don't own and don't control.",
+    "missing": [
+      "neither",
+      "nor"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Detention Sphere": {
+    "reason": "wording",
+    "note": "The target and every permanent with its name are exiled once each, so naming the others as \"other\" changes nothing.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
   }
 }

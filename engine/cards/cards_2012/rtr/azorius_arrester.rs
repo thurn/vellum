@@ -1,0 +1,21 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Azorius Arrester {1}{W}
+//! Creature — Human Soldier, 2/1
+//!
+//! When this creature enters, detain target creature an opponent controls. (Until your next turn,
+//! that creature can't attack or block and its activated abilities can't be activated.)
+// End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+const THEIRS: Filter = Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Whose(&Players::EachOpponent),
+]);
+
+pub static CARD: CardDef = Printed::AzoriusArrester
+    .abilities(&[Ability::triggered(&Trigger::ENTERS)
+        .target(&TargetSpec::permanent(THEIRS))
+        .effect(&Effect::Keyword(&KeywordEffect::Detain(target())))])
+    .card();
