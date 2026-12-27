@@ -93,6 +93,10 @@ impl Ctx {
                 clauses.join(" and ")
             )];
         }
+        // "For each five counters removed this way, take an extra turn after this one."
+        if let Some(said) = self.repeat_per_counters_removed(stop, &clauses) {
+            return said;
+        }
         if let Stop::Times(times) = stop {
             let times = format!("{} times", self.amount(*times));
             // What every pass acted on is what "those" means next.
@@ -148,5 +152,27 @@ impl Ctx {
             }
         });
         clauses
+    }
+
+    fn repeat_per_counters_removed(&self, stop: Stop, clauses: &[String]) -> Option<Vec<String>> {
+        let Stop::Times(&Amount::DividedBy {
+            of: &Amount::CountersPaid,
+            by,
+        }) = stop
+        else {
+            return None;
+        };
+        if by == 0 || self.counters_removed().is_none() {
+            return None;
+        }
+        let counters = if by == 1 {
+            "counter".to_owned()
+        } else {
+            format!("{} counters", super::super::words::number(by))
+        };
+        Some(vec![format!(
+            "for each {counters} removed this way, {}",
+            clauses.join(" and ")
+        )])
     }
 }

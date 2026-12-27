@@ -9245,17 +9245,6 @@
       "permanent"
     ]
   },
-  "Sea Legs": {
-    "reason": "wording",
-    "note": "The renderer writes \"otherwise\" as a second static ability with the negated condition, which applies exactly when the first does not.",
-    "missing": [
-      "otherwise"
-    ],
-    "extra": [
-      "card",
-      "not"
-    ]
-  },
   "Tilonalli's Summoner": {
     "reason": "wording",
     "note": "The renderer says \"if you don't have the city's blessing, exile them\" for \"exile those tokens unless you have the city's blessing\"; both check once as the delayed ability resolves.",
@@ -10469,6 +10458,14 @@
     "note": "The renderer says \"return it to the battlefield under your control\" for \"put it onto the battlefield\". The card is the one revealed from your own library, so it enters under your control either way.",
     "missing": [
       "battlefield"
+    ],
+    "extra": []
+  },
+  "Kruphix's Insight": {
+    "reason": "wording",
+    "note": "The renderer writes \"the rest\" instead of \"the rest of the revealed cards\"; immediately after revealing the top six cards and choosing from among them, both refer to the same unchosen cards.",
+    "missing": [
+      "revealed"
     ],
     "extra": []
   }

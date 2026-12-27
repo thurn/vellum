@@ -146,7 +146,12 @@ impl Ctx {
         };
         let put_there = put_there(filter, plural_objects)
             .map_or_else(String::new, |put_there| format!(" {put_there}"));
-        format!("{}{place}{put_there}", noun.every(kind, plural_objects))
+        let noun_text = if plural_objects {
+            noun.every(kind, true)
+        } else {
+            noun.each_one(kind)
+        };
+        format!("{noun_text}{place}{put_there}")
     }
 
     /// An instruction that ends the turn or restarts the game with carried cards in exile.

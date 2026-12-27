@@ -89,7 +89,42 @@ impl Ctx {
         self.umbra_armor_otherwise(abilities)
             .or_else(|| self.attached_or_otherwise(abilities))
             .or_else(|| self.attached_or_prevent(abilities))
+            .or_else(|| self.attached_layered_otherwise(abilities))
             .or_else(|| self.attached_by_turn(abilities))
+    }
+
+    /// "Enchanted creature gets +2/+2 as long as it's an enchantment. Otherwise, it gets
+    /// -2/-2.": two static abilities modifying the attached object under opposite conditions on
+    /// what it is.
+    fn attached_layered_otherwise(
+        &mut self,
+        abilities: &[crate::Ability],
+    ) -> Option<(String, usize)> {
+        let [while_it_is, otherwise, ..] = abilities else {
+            return None;
+        };
+        let (first, second) = (while_it_is.layer()?, otherwise.layer()?);
+        let condition = first.condition?;
+        if !matches!(condition, Condition::Is(Objects::AttachedTo, _))
+            || first.affected != Objects::AttachedTo
+            || second.affected != Objects::AttachedTo
+            || !matches!(second.condition, Some(Condition::Not(c)) if *c == condition)
+        {
+            return None;
+        }
+        let who = self.objects(Objects::AttachedTo);
+        let is = self.condition(condition);
+        let is = is.strip_prefix(&who)?.strip_prefix(" is ")?;
+        let gets = self.layered(first);
+        let other = self.layered(second);
+        let other = other.strip_prefix(&who)?;
+        Some((
+            super::abilities::sentences(&[
+                format!("{gets} as long as it's {is}"),
+                format!("otherwise, it{other}"),
+            ]),
+            2,
+        ))
     }
 
     /// "Equipped creature has deathtouch during your turn. Otherwise, it has reach.": two

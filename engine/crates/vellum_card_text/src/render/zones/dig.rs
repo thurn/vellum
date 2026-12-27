@@ -347,9 +347,21 @@ impl Ctx {
                 return vec![looks, format!("{takes} and the rest {rest}")];
             }
             Taken::ChooseRevealed(&choose) => {
-                // A pick that must be made has no "may".
-                self.may = choose.up_to;
+                // A pick that must be made has no "may", and bounded "up to N" already permits
+                // zero; "up to one" sets `self.may` in `dig_choose_up_to`, and "any number of"
+                // keeps "you may".
+                self.may = choose.up_to && choose.count == u8::MAX;
                 let takes = self.dig_choose(player, choose);
+                if choose.up_to
+                    && choose.count > 1
+                    && choose.count != u8::MAX
+                    && top == 0
+                    && rest == LibraryRest::Graveyard
+                {
+                    let library = self.possessive(player);
+                    let rest = dig_rest_place(rest, &library);
+                    return vec![looks, format!("{takes} and the rest {rest}")];
+                }
                 if let PutTo::Battlefield { .. } = choose.to
                     && rest == LibraryRest::Graveyard
                 {

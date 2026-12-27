@@ -278,6 +278,18 @@ impl Ctx {
             .any(|part| matches!(part, crate::CostPart::Chosen(crate::CostAction::Exile, _)))
     }
 
+    /// Whether `objects` is a battlefield set whose wording uses "each" because its filter compares
+    /// a stat against a computed amount.
+    fn each_by_amount(objects: Objects) -> bool {
+        matches!(
+            objects,
+            Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter,
+            } if filter.reads_amount().is_some()
+        )
+    }
+
     /// "Return target creature to its owner's hand".
     pub(super) fn return_to_hand(&mut self, objects: Objects) -> Vec<String> {
         self.note_returned(objects);
@@ -391,7 +403,10 @@ impl Ctx {
                 zone: crate::Zone::Battlefield,
                 filter,
             }));
-            owners(others || self.is_plural(objects), "hand")
+            owners(
+                others || (self.is_plural(objects) && !Self::each_by_amount(objects)),
+                "hand",
+            )
         };
         vec![self.acts(("return", "returns"), objects, &format!(" to {to}"))]
     }

@@ -1126,3 +1126,198 @@ fn both_outcomes_name_the_drawer_after_another_player_mills() {
          milled this way, you draw two cards. Otherwise, you draw a card."
     );
 }
+
+#[test]
+fn choose_revealed_omits_may_for_multi_up_to_only() {
+    use crate::effect::{Choose, LibraryRest, PutTo, Taken};
+
+    static THREE_UP_TO: Effect = Effect::Dig {
+        player: you(),
+        library: None,
+        look: Amount::Fixed(6),
+        take: Taken::ChooseRevealed(&Choose {
+            count: 3,
+            up_to: true,
+            filter: Filter::Types(Types::ENCHANTMENT),
+            to: PutTo::Hand { reveal: false },
+            different: None,
+        }),
+        top: 0,
+        top_optional: false,
+        rest: LibraryRest::Graveyard,
+    };
+    static ONE_UP_TO: Effect = Effect::Dig {
+        player: you(),
+        library: None,
+        look: Amount::Fixed(5),
+        take: Taken::ChooseRevealed(&Choose {
+            count: 1,
+            up_to: true,
+            filter: Filter::Types(Types::CREATURE),
+            to: PutTo::Hand { reveal: false },
+            different: None,
+        }),
+        top: 0,
+        top_optional: false,
+        rest: LibraryRest::Graveyard,
+    };
+    static TWO_REQUIRED: Effect = Effect::Dig {
+        player: you(),
+        library: None,
+        look: Amount::Fixed(5),
+        take: Taken::ChooseRevealed(&Choose {
+            count: 2,
+            up_to: false,
+            filter: Filter::Types(Types::ENCHANTMENT),
+            to: PutTo::Hand { reveal: false },
+            different: None,
+        }),
+        top: 0,
+        top_optional: false,
+        rest: LibraryRest::Graveyard,
+    };
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&THREE_UP_TO)),
+        "Reveal the top six cards of your library. Put up to three enchantment cards from among \
+         them into your hand and the rest into your graveyard."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&ONE_UP_TO)),
+        "Reveal the top five cards of your library. You may put a creature card from among them \
+         into your hand. Put the rest into your graveyard."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&TWO_REQUIRED)),
+        "Reveal the top five cards of your library. Put two enchantment cards from among them \
+         into your hand. Put the rest into your graveyard."
+    );
+}
+
+#[test]
+fn attached_opposite_layers_render_otherwise_only_when_negated() {
+    use crate::{Subtype, Subtypes};
+    static IS_ENCHANTMENT: Condition =
+        Condition::Is(Objects::AttachedTo, Filter::Types(Types::ENCHANTMENT));
+    static NOT_ENCHANTMENT: Condition = Condition::Not(&IS_ENCHANTMENT);
+    static IS_ARTIFACT: Condition =
+        Condition::Is(Objects::AttachedTo, Filter::Types(Types::ARTIFACT));
+    static AURA: CardDef = one_face(
+        "Nyx Infusion",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .subtypes(Subtypes::of(&[Subtype::Aura]))
+            .abilities(&[
+                Ability::spell().target(&TargetSpec::creature()),
+                Ability::static_ability(&LayerSpec {
+                    affected: Objects::AttachedTo,
+                    condition: Some(IS_ENCHANTMENT),
+                    modifications: &[Modification::ModifyPt(2, 2)],
+                }),
+                Ability::static_ability(&LayerSpec {
+                    affected: Objects::AttachedTo,
+                    condition: Some(NOT_ENCHANTMENT),
+                    modifications: &[Modification::ModifyPt(-2, -2)],
+                }),
+            ])],
+    );
+    static UNRELATED: CardDef = one_face(
+        "Unrelated Aura",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .subtypes(Subtypes::of(&[Subtype::Aura]))
+            .abilities(&[
+                Ability::spell().target(&TargetSpec::creature()),
+                Ability::static_ability(&LayerSpec {
+                    affected: Objects::AttachedTo,
+                    condition: Some(IS_ENCHANTMENT),
+                    modifications: &[Modification::ModifyPt(2, 2)],
+                }),
+                Ability::static_ability(&LayerSpec {
+                    affected: Objects::AttachedTo,
+                    condition: Some(IS_ARTIFACT),
+                    modifications: &[Modification::ModifyPt(-2, -2)],
+                }),
+            ])],
+    );
+    assert_eq!(
+        render(&AURA),
+        "Enchant creature\nEnchanted creature gets +2/+2 as long as it's an enchantment. \
+         Otherwise, it gets -2/-2."
+    );
+    assert!(!render(&UNRELATED).contains("Otherwise,"));
+}
+
+#[test]
+fn repeat_divided_counters_paid_renders_for_each_n_counters() {
+    use crate::effect::build::{do_times, extra_turn};
+
+    static FIVE: Effect = do_times(
+        &Amount::DividedBy {
+            of: &Amount::CountersPaid,
+            by: 5,
+        },
+        &extra_turn(you()),
+    );
+    static ONE: Effect = do_times(
+        &Amount::DividedBy {
+            of: &Amount::CountersPaid,
+            by: 1,
+        },
+        &extra_turn(you()),
+    );
+    static REMOVE_ALL_PART: CostPart = CostPart::remove_all(CounterKind::PlusOne);
+    static PAY_ENERGY_PART: CostPart = CostPart::PayCounters(CounterKind::Energy, 2);
+    let remove_all = Cost::part(&REMOVE_ALL_PART);
+    let pay_energy = Cost::part(&PAY_ENERGY_PART);
+    assert_eq!(
+        render_ability(&Ability::activated(remove_all).effect(&FIVE)),
+        "Remove all +1/+1 counters from this permanent: For each five counters removed this way, \
+         take an extra turn after this one."
+    );
+    assert_eq!(
+        render_ability(&Ability::activated(remove_all).effect(&ONE)),
+        "Remove all +1/+1 counters from this permanent: For each counter removed this way, \
+         take an extra turn after this one."
+    );
+    assert!(
+        !render_ability(&Ability::activated(pay_energy).effect(&FIVE)).contains("removed this way")
+    );
+}
+
+#[test]
+fn each_opponent_controlled_with_amount_is_plural_only_for_each() {
+    use crate::SpecIx;
+    use crate::Subtype;
+    use crate::effect::build::return_to_hand;
+    use crate::prelude::{Comparison, Stat, StatValue};
+
+    static BOUNCE: Effect = return_to_hand(permanents(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::EachOpponent),
+        Filter::stat(
+            Stat::Toughness,
+            Comparison::AtMost,
+            StatValue::Amount(&Amount::Count(&permanents(Filter::All(&[
+                Filter::Subtype(Subtype::Island),
+                Filter::Whose(&Players::You),
+            ])))),
+        ),
+    ])));
+    static BOUNCE_ONE: Effect = return_to_hand(Objects::Target(SpecIx::new(0)));
+    static SINGLE_TARGET: TargetSpec = TargetSpec {
+        filter: Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+        ]),
+        ..TargetSpec::creature()
+    };
+    assert_eq!(
+        render_ability(&Ability::triggered(&Trigger::ENTERS).effect(&BOUNCE)),
+        "When this permanent enters, return each creature your opponents control with toughness \
+         less than or equal to the number of Islands you control to its owner's hand."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().target(&SINGLE_TARGET).effect(&BOUNCE_ONE)),
+        "Return target creature an opponent controls to its owner's hand."
+    );
+}
