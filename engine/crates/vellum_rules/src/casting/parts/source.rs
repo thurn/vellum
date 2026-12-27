@@ -13,6 +13,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
+use crate::objects::linked;
 use crate::replacement::event::{self, Event, Reason, Sink};
 use crate::state::{ObjectRef, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
@@ -258,12 +259,8 @@ pub(super) fn pay_with_source<L: Layout>(
             {
                 // The link names the permanent as it was, so the ability's effect finds the card
                 // in exile (see CR 400.7j).
-                crate::objects::linked::link(
-                    &mut Game::new(s, t, sink),
-                    Bitboard::single(source.slot),
-                    source,
-                    LinkKind::ExiledWith,
-                )?;
+                let (game, card) = (&mut Game::new(s, t, sink), Bitboard::single(source.slot));
+                linked::link(game, card, source, LinkKind::ExiledWith)?;
             }
             Ok(())
         }
