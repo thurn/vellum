@@ -11580,5 +11580,41 @@
       "owner"
     ],
     "order": "sacrifice, exile -> sacrifice, exile, exile"
+  },
+  "Mire's Toll": {
+    "reason": "wording",
+    "note": "The target player picks the cards from their hand and reveals them, you choose one, and that player, who owns it, discards it.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Roiling Terrain": {
+    "reason": "wording",
+    "note": "The damage goes to the destroyed land's controller, the same player the text calls that land's controller.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Treasure Hunt": {
+    "reason": "wording",
+    "note": "Both put the nonland card and every card revealed before it into your hand.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [
+      "rest"
+    ]
+  },
+  "Urge to Feed": {
+    "reason": "wording",
+    "note": "Choosing no Vampire is the same as not doing it, and every Vampire tapped gets its counter.",
+    "missing": [
+      "if-done",
+      "may"
+    ],
+    "extra": []
   }
 }

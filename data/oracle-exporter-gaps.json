@@ -10788,5 +10788,11 @@
     "card": "Warp World",
     "scenario": "generated 1: cast from hand",
     "gap": "The generated board leaves instants among the shuffled cards, so which cards Warp World reveals depends on the shuffle, and the exporter cannot give Forge Vellum's library order."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mire's Toll",
+    "scenario": "generated 10: cast from hand",
+    "gap": "The generator does not answer XMage's question to the targeted player of which cards to reveal."
   }
 ]

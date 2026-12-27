@@ -12409,5 +12409,203 @@
       "108.1.) A player may not choose the name of a token unless it's also ",
       "the name of a card.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Celestial Colonnade",
+    "scenario": [
+      "generated 30: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Celestial Colonnade says it is still a land, so a creature type it ",
+      "already had stays beside Elemental. XMage replaces it with Elemental."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Creeping Tar Pit",
+    "scenario": [
+      "generated 51: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Creeping Tar Pit says it is still a land, so a creature type it ",
+      "already had stays beside Elemental. XMage replaces it with Elemental."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lavaclaw Reaches",
+    "scenario": [
+      "generated 29: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Lavaclaw Reaches says it is still a land, so a creature type it ",
+      "already had stays beside Elemental. XMage replaces it with Elemental."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Raging Ravine",
+    "scenario": [
+      "generated 29: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Raging Ravine says it is still a land, so a creature type it already ",
+      "had stays beside Elemental. XMage replaces it with Elemental."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stirring Wildwood",
+    "scenario": [
+      "generated 29: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Stirring Wildwood says it is still a land, so a creature type it ",
+      "already had stays beside Elemental. XMage replaces it with Elemental."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Roiling Terrain",
+    "scenario": "generated 2: cast from hand with regeneration shields",
+    "reason": [
+      "Roiling Terrain does not say \"it can't be regenerated\", so the land ",
+      "may regenerate, and the damage is still dealt. XMage destroys the land ",
+      "with regeneration forbidden."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/r/RoilingTerrain.java#RoilingTerrainEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 701.19 (https://yawgatog.com/resources/magic-rules/#R70119): ",
+      "\"Regenerate\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Dead Reckoning",
+    "scenario": "the damage is the power Tarmogoyf had in the graveyard",
+    "reason": [
+      "A ruling says the damage is the power the card had while it was in the ",
+      "graveyard. Forge reads the card's power after it has moved to the ",
+      "library, where Tarmogoyf no longer counts itself."
+    ],
+    "code": "forge-gui/res/cardsfolder/d/dead_reckoning.txt#SVar:X",
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]
