@@ -133,6 +133,7 @@ pub mod entering_ways;
 pub mod entry_choices;
 mod entry_counters;
 pub mod equip_costs;
+pub mod equipment_combat;
 pub mod escalate;
 mod excepted_copies;
 pub mod excess_and_next_copies;
@@ -426,6 +427,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     bottomed_and_prey::BY_CARD,
     blighted_lands::BY_CARD,
     block_triggers::BY_CARD,
+    equipment_combat::BY_CARD,
     blocking_permissions::BY_CARD,
     cases_and_combats::BY_CARD,
     causes_and_batches::BY_CARD,

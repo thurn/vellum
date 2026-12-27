@@ -70,29 +70,29 @@ from .xmage_java import (
     return_cost_choice,
 )
 from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom
-from .xmage_gives_up import queue_exiles_own, queue_gives_up
+from .xmage_gives_up import emit_choice, queue_exiles_own, queue_gives_up
 from .xmage_stack import ward_triggers
 from .xmage_payment import offered_cast_choices
 from .xmage_take import (
-    puts_one_looked_at,
     automatic_take,
     bottoms_second_pick,
     choice_command,
-    decline,
     conditionally_takes,
+    decline,
     discards_together,
     exiles_one_looked_at,
-    queue_discard,
-    zone_pick,
-    look_take,
-    pick_down_to_the_last,
-    keep_by_power,
-    take,
     hidden_picks_as_one_choice,
-    queue_hidden_pick,
+    keep_by_power,
+    look_take,
     looks_else,
+    pick_down_to_the_last,
     picks_hand_targets,
+    puts_one_looked_at,
+    queue_discard,
+    queue_hidden_pick,
+    take,
     taking_card,
+    zone_pick,
 )
 from .xmage_trace import TAPPED_FOR_A_SPELL, Position
 
@@ -714,7 +714,7 @@ def queue_answer(
                 name = java_string(f"{p.object_name(card)}[no copy]")
         else:
             command = choice_command(exporter, source, kind, purpose)
-        exporter.emit(f"{command}({who}, {name});")
+        emit_choice(exporter, who, command, name, purpose, resolving)
         if bending and not xmage_waterbend.more_picks(exporter, action, p):
             xmage_waterbend.stop(exporter, who, p)
     elif action.get("purpose", p.purpose) == "proliferate" and what == "Player":

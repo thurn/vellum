@@ -82,6 +82,12 @@ impl Ctx {
                 };
                 (("sacrifice", "sacrifices"), format!("{things}{choice}"))
             }
+            // "You may return a land you control to its owner's hand."
+            [part @ CostPart::Chosen(CostAction::ReturnToHand, _)] => {
+                let returned = self.cost_part(*part).unwrap_or_default();
+                let things = returned.trim_start_matches("return ").to_owned();
+                (("return", "returns"), things)
+            }
             [
                 CostPart::Chosen(
                     CostAction::Process,

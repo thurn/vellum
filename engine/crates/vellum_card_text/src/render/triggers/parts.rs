@@ -383,6 +383,13 @@ impl Ctx {
         }
     }
 
+    /// "Becomes blocked by one or more colorless creatures"
+    /// ([`Trigger::becomes_blocked_by_one_or_more`]).
+    pub(super) fn blocked_by_one_or_more(&mut self, by: crate::Filter) -> String {
+        let creatures = (self.noun(by, Kind::Permanent)).phrase_joined(Kind::Permanent, true, "or");
+        format!("becomes blocked by one or more {creatures}")
+    }
+
     /// "At the beginning of your upkeep", "at the beginning of combat on your turn", "at the end
     /// of combat on your turn": a trigger on a step.
     pub(super) fn step_text(&mut self, trigger: &Trigger, step: TurnStep) -> String {

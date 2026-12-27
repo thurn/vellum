@@ -51,6 +51,7 @@ pub(super) struct Pair<L: Layout> {
 pub(super) fn blocked<L: Layout>(
     subject: &MatchSubject<'_, L>,
     kind: BlockedTrigger,
+    one_or_more: bool,
     pair: Pair<L>,
     words: impl Fn() -> Words,
 ) -> Option<TriggerInfo<L>> {
@@ -63,6 +64,10 @@ pub(super) fn blocked<L: Layout>(
             if by.is_none() {
                 return pair
                     .first_for_attacker
+                    .then(|| of_attacker(s, pair.attacker));
+            }
+            if let Some(filter) = by.filter(|_| one_or_more) {
+                return first_of_the_blockers(subject, filter, pair, &words)
                     .then(|| of_attacker(s, pair.attacker));
             }
             (by, pair.blocker, false)
@@ -97,6 +102,34 @@ pub(super) fn blocked<L: Layout>(
         Some(filter) => opposing_passes(subject, filter, other, &words),
     };
     passes.then(|| TriggerInfo::new(Some(other), s.controller(other.slot), L::Count::ZERO))
+}
+
+/// Whether `pair` is the one on which "becomes blocked by one or more [filter] creatures"
+/// triggers, once for all of them ([CR 603.2c]): "An ability triggers only once each time its
+/// trigger event occurs." The whole declaration is made before the first pair is matched, so a
+/// declared pair is that one if it is the attacker's first and any of its blockers passes. A
+/// creature put onto the battlefield blocking triggers it only if no other blocker passes.
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+fn first_of_the_blockers<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    filter: &Filter,
+    pair: Pair<L>,
+    words: &dyn Fn() -> Words,
+) -> bool {
+    let s = subject.state;
+    let passes = |slot| {
+        s.object(slot).blocks(pair.attacker.slot)
+            && filter.matches(s, subject.table, slot, subject.controller, &words())
+    };
+    let mut blockers = s.battlefield().iter().copied();
+    if pair.declared {
+        pair.first_for_attacker && blockers.any(passes)
+    } else {
+        passes(pair.blocker.slot) && !blockers.any(|slot| slot != pair.blocker.slot && passes(slot))
+    }
 }
 
 /// Has `pending`, a "whenever [subject] blocks or becomes blocked by one or more creatures" ability

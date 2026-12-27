@@ -9534,5 +9534,11 @@
     "card": "Titan's Presence",
     "scenario": "Titan's Presence uses the power of a revealed card that was then discarded",
     "gap": "The script finds no ability to cast Lightning Axe, with its discard-or-pay cost, while Titan's Presence is on the stack."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bane of Bala Ged",
+    "scenario": "A defending player with one permanent exiles it",
+    "gap": "Vellum takes the only permanent unasked. XMage still asks the defending player for a target, which the script does not queue."
   }
 ]

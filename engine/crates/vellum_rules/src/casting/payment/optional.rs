@@ -105,8 +105,13 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [part] if part.is_forage() => return forage::may_forage(run, player),
         [CostPart::OneOf(costs)] => return one_of::may_pay_either(run, player, costs),
         [CostPart::Chosen(CostAction::Tap, ref chosen)] => return may_tap(run, player, chosen),
-        [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] if cost.mana.is_zero() => {
-            return may_sacrifice(run, player, chosen);
+        [
+            CostPart::Chosen(
+                action @ (CostAction::Sacrifice | CostAction::ReturnToHand),
+                ref chosen,
+            ),
+        ] if cost.mana.is_zero() => {
+            return may_give_up(run, player, action, chosen);
         }
         [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
             return sacrificing::may_pay_and_sacrifice(run, player, cost.mana, chosen);
@@ -231,10 +236,9 @@ pub(super) fn may_tap<L: Layout>(
     })
 }
 
-/// The permanents `player` may sacrifice for `chosen`: those its filter accepts, without what
-/// "can't be sacrificed" and, where it asks for others, without the ability's source while that
-/// is still the permanent the ability is from.
-fn sacrificed_by<L: Layout>(
+/// The permanents `player` controls that `chosen` accepts: without the ability's source where it
+/// asks for others and that is still the permanent the ability is from.
+fn controlled_by<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
     chosen: &Chosen,
@@ -244,36 +248,52 @@ fn sacrificed_by<L: Layout>(
         .map(|object| object.slot);
     let (game, resolution) = run.resolving();
     let words = resolution.words(game);
-    let able: Bitboard<L::Slot> = (game.state.battlefield().iter().copied())
+    (game.state.battlefield().iter().copied())
         .filter(|&slot| {
             let s = &*game.state;
             s.controller(slot) == player
                 && !(chosen.other && source == Some(slot))
                 && chosen.filter.matches(s, game.table, slot, player, &words)
         })
-        .collect();
+        .collect()
+}
+
+/// The permanents `player` may sacrifice for `chosen`: [`controlled_by`], without what "can't be
+/// sacrificed".
+fn sacrificed_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    chosen: &Chosen,
+) -> Bitboard<L::Slot> {
+    let able = controlled_by(run, player, chosen);
+    let (game, _) = run.resolving();
     rule_change::sacrificable(game.state, game.table, able)
 }
 
-/// "You may sacrifice three other nonland permanents" as the effect resolves (see CR 118.12):
-/// the player picks the permanents one at a time, or declines at the first pick, and they are
-/// sacrificed together. A player with too few is not asked ([CR 118.3]): "A player can't pay a
+/// "You may sacrifice three other nonland permanents" or "you may return a land you control to its
+/// owner's hand" as the effect resolves (see CR 118.12): the player picks the permanents one at a
+/// time, or declines at the first pick, and they are sacrificed or returned together. A player with too few is not asked ([CR 118.3]): "A player can't pay a
 /// cost without having the necessary resources to pay it fully." With `other`, the ability's
 /// source is not among them while it is still the permanent the ability is from. The outcome
-/// records whether they were sacrificed, for a following "if you do", and what was.
+/// records whether they paid, for a following "if you do", and what with.
 ///
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 #[cold]
 #[inline(never)]
-fn may_sacrifice<L: Layout>(
+fn may_give_up<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: crate::ids::Seat,
+    action: CostAction,
     chosen: &Chosen,
 ) -> Result<Outcome<L>, Stop> {
     let Measure::Count(n) = chosen.measure else {
         unreachable!("the load check accepts only a number of permanents");
     };
-    let able = sacrificed_by(run, player, chosen);
+    let able = if action == CostAction::Sacrifice {
+        sacrificed_by(run, player, chosen)
+    } else {
+        controlled_by(run, player, chosen)
+    };
     let (game, resolution) = run.resolving();
     if game.state.count_objects(able) < u64::from(n) {
         return Ok(Outcome::NOTHING);
@@ -281,8 +301,12 @@ fn may_sacrifice<L: Layout>(
     let mut picked = Bitboard::EMPTY;
     while picked.count() < u32::from(n) {
         let left = u32::from(n) - picked.count();
-        let prompt = (Prompt::new(Purpose::MaySacrifice).count(u16::from(n)))
-            .most(u16::try_from(left).unwrap_or(u16::MAX));
+        let prompt = if action == CostAction::Sacrifice {
+            Prompt::new(Purpose::MaySacrifice).count(u16::from(n))
+        } else {
+            Prompt::new(Purpose::ReturnToHandCost)
+        };
+        let prompt = prompt.most(u16::try_from(left).unwrap_or(u16::MAX));
         let mut list = choices::pick_options(game, able & !picked)?;
         if picked.is_empty() {
             list.push(Opt::Done)?;
@@ -299,13 +323,7 @@ fn may_sacrifice<L: Layout>(
         )?);
     }
     crate::casting::parts::pay_with_all(
-        game.state,
-        game.table,
-        game.sink,
-        CostAction::Sacrifice,
-        chosen,
-        player,
-        picked,
+        game.state, game.table, game.sink, action, chosen, player, picked,
     )?;
     Ok(Outcome {
         did: true,

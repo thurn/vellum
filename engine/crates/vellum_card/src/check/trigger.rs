@@ -191,6 +191,10 @@ const fn returned_by_this(trigger: &crate::Trigger) -> Checked {
 /// objects a filter describes. Untapping in the untap step and the total power of what died are
 /// only said of "one or more" of them.
 const fn batches(trigger: &crate::Trigger) -> bool {
+    // "Becomes blocked by one or more" is about one attacker, however many block it.
+    if trigger.batched && matches!(trigger.event, TriggerEvent::BecomesBlocked { by: Some(_) }) {
+        return !trigger.delayed && matches!(trigger.subject, Subject::This | Subject::AttachedTo);
+    }
     if !trigger.batched {
         return !matches!(
             trigger.event,

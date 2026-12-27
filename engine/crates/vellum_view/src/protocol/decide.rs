@@ -582,7 +582,12 @@ fn decision_what<L: Layout>(
         let paying = vellum_engine::chosen_cost_being_paid(obs.shown(), t);
         // A sacrifice asked as an ability resolves ("you may sacrifice a creature") pays no
         // cost: the filter the decision carries names its permanents, below.
-        if paying.is_none() && d.prompt.purpose == Purpose::Sacrifice {
+        if paying.is_none()
+            && matches!(
+                d.prompt.purpose,
+                Purpose::Sacrifice | Purpose::ReturnToHandCost
+            )
+        {
             return resolved_filter_what(t, obs, d, resolving);
         }
         // A discard that no cost asks falls through to the questions below.

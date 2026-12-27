@@ -3,10 +3,12 @@ Vellum asks as one pick of a permanent or a card, or none."""
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json
 from .xmage_java import java_string
+from .xmage_take import chooses_to_exile
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -144,3 +146,27 @@ def picks_another(exporter: Exporter) -> bool:
         if answer["action"] != "Assert":
             return answer.get("purpose", exporter.trace[at].purpose) == "discard"
     return False
+
+
+def emit_choice(
+    exporter: Exporter,
+    who: str,
+    command: str,
+    name: str,
+    purpose: object,
+    resolving: str,
+) -> None:
+    """Queues the pick `name`, a Java literal, in `command`'s queue. Where XMage takes several
+    permanents to exile as one target (`chooses_to_exile`), its test player reads them joined by
+    "^", so a later pick joins the line of the earlier ones."""
+    queued = f"addTarget({who}, "
+    last = exporter.lines[-1] if exporter.lines else ""
+    if (
+        purpose == "choose"
+        and last.startswith(f'{queued}"')
+        and chooses_to_exile(exporter.cards, resolving)
+    ):
+        exporter.lines.pop()
+        earlier = json.loads(last.removeprefix(queued).removesuffix(");"))
+        name = json.dumps(f"{earlier}^{json.loads(name)}", ensure_ascii=False)
+    exporter.emit(f"{command}({who}, {name});")

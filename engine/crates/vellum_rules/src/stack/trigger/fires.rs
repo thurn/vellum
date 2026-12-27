@@ -544,7 +544,7 @@ pub(super) fn fires<L: Layout>(
                 first_for_blocker,
                 declared,
             };
-            blocked::blocked(&subject, kind, pair, words)
+            blocked::blocked(&subject, kind, trigger.batched, pair, words)
         }
         MatchedEvent::Unblocked { attacker } => {
             let ClassifiedTrigger::Blocked(kind) = classified else {

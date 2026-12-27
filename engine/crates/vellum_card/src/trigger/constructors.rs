@@ -468,6 +468,17 @@ impl Trigger {
         Trigger::of(TriggerEvent::BecomesBlocked { by: Some(by) }, Subject::This)
     }
 
+    /// "Whenever [subject] becomes blocked by one or more [filter] creatures", once however many
+    /// of its blockers the filter accepts ([CR 603.2c]): "An ability triggers only once each time
+    /// its trigger event occurs." The creature that became blocked is the trigger's object, which
+    /// effects name as [`crate::Objects::TriggeredOn`]. The subject is this creature or the one
+    /// this is attached to. Hedron Blade.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    pub const fn becomes_blocked_by_one_or_more(subject: Subject, by: &'static Filter) -> Trigger {
+        Trigger::of(TriggerEvent::BecomesBlocked { by: Some(by) }, subject).batched()
+    }
+
     /// "Whenever this creature blocks or becomes blocked by a [filter] creature", once for each
     /// such opposing creature ([`TriggerEvent::BlocksOrBecomesBlocked`]), as on Abomination
     /// and Ashmouth Hound.

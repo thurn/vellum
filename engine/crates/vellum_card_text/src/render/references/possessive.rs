@@ -48,24 +48,25 @@ impl Ctx {
             // "another creature" that entered.
             Objects::TriggeredOn
                 if self.trigger.is_some_and(|trigger| {
-                    matches!(
-                        trigger.event,
-                        TriggerEvent::BecomesBlocked { by: Some(_) }
-                            | TriggerEvent::BlocksOrBecomesBlocked { .. }
-                    ) || matches!(
-                        (trigger.event, trigger.subject),
-                        (TriggerEvent::Dies, Subject::A(filter)) if mentions_owner(filter)
-                    ) || matches!(
-                        (trigger.event, trigger.subject),
-                        (
-                            TriggerEvent::Enters | TriggerEvent::Dies,
-                            Subject::Another(_) | Subject::ThisOr(_)
+                    matches!(trigger.event, TriggerEvent::BlocksOrBecomesBlocked { .. })
+                        || matches!(trigger.event, TriggerEvent::BecomesBlocked { by: Some(_) })
+                            && !trigger.batched
+                        || matches!(
+                            (trigger.event, trigger.subject),
+                            (TriggerEvent::Dies, Subject::A(filter)) if mentions_owner(filter)
                         )
-                    ) || matches!(
-                        (trigger.event, trigger.subject),
-                        (TriggerEvent::Enters, Subject::Another(Filter::Types(types)))
-                            if types == Types::CREATURE
-                    )
+                        || matches!(
+                            (trigger.event, trigger.subject),
+                            (
+                                TriggerEvent::Enters | TriggerEvent::Dies,
+                                Subject::Another(_) | Subject::ThisOr(_)
+                            )
+                        )
+                        || matches!(
+                            (trigger.event, trigger.subject),
+                            (TriggerEvent::Enters, Subject::Another(Filter::Types(types)))
+                                if types == Types::CREATURE
+                        )
                 }) =>
             {
                 "that creature's".to_owned()
