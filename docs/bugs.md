@@ -13,6 +13,18 @@ was not found and fixed in the same session. Newest first.
   the engine applies the layers and checks the state-based actions before it
   goes on. Guard: the debug assertion in `State::rules_for`, which the tests in
   `library_top_condition.rs` reach.
+- "You may sacrifice it" sacrificed the triggering permanent even when another
+  player had gained control of it in response, so Gorbag of Minas Morgul's
+  controller got a card for a creature an opponent then controlled. The
+  instruction in `actions/sacrifice.rs` had each permanent sacrificed by whoever
+  controlled it, and checked that this was "you" for only three references. It
+  now checks it for `Objects::TriggeredOn` too, and "you may sacrifice" asks
+  nothing when nothing could be sacrificed (CR 608.2d). "Its controller
+  sacrifices it" is `Objects::Matching(&Objects::TriggeredOn, Filter::Any)`.
+  Guard: "an Orc that an opponent took in response is not sacrificed" in
+  `engine/crates/vellum_cards/src/library/control_changes.rs`. No lint covers
+  `Objects::This`, because Soul Ransom uses it for "this Aura's controller
+  sacrifices it".
 
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.
