@@ -50,11 +50,12 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 if not TYPE_CHECKING and not __package__:
     import oracle_pack  # pyre-ignore[21]
     from cloud_builds import PACKED, PackedProduct, declared_builds  # pyre-ignore[21]
-    from cloud_builds import unpacked_outputs
+    from cloud_builds import PARTS, unpacked_outputs
     from cloud_builds import ignite_name, pack_name, pack_started, recent_target_pack
 else:
     from . import oracle_pack
-    from .cloud_builds import PACKED, PackedProduct, declared_builds, unpacked_outputs
+    from .cloud_builds import PACKED, PackedProduct, declared_builds
+    from .cloud_builds import PARTS, unpacked_outputs
     from .cloud_builds import ignite_name, pack_name, pack_started, recent_target_pack
 
 REPO: Path = Path(__file__).resolve().parents[3]
@@ -90,6 +91,8 @@ GROWTH_LIMIT: float = 1.5
 # less; level 15 took 28 s for 3% more.
 ZSTD: str = "zstd -9 -T0"
 CLEAN_SIZE: Path = CLONE.parent / "clean-bytes"
+# The `rustc` and `cargo` that the packed folders were last emptied for (`toolchain`).
+TOOLCHAIN: Path = CLONE.parent / "toolchain"
 # When the build of the last uploaded pack started, by pack name (`recent_target_pack`).
 STARTED: Path = CLONE.parent / "pack-started.json"
 # The ticket a failed run files, or comments on while open, so a stale pack does not go unseen.
@@ -430,6 +433,12 @@ def needs_clean(size: int, clean: int | None) -> bool:
     return clean is not None and size > clean * GROWTH_LIMIT
 
 
+def toolchain(root: Path) -> str:
+    """The versions of `rustc` and `cargo` that build the checkout at `root`."""
+    out = subprocess.check_output
+    return "".join(out([t, "-V"], cwd=root, text=True) for t in ("rustc", "cargo"))
+
+
 def packed_bytes(root: Path) -> int:
     """The bytes of the packed folders, as [`tree_bytes`] counts them."""
     folders = [root / p for p in PACKED] + [GATE_TARGET]
@@ -528,8 +537,15 @@ def run_builds(root: Path, cargo_home: Path) -> Built:
         clean = None
     # Before the workspace merge, both sides kept intermediate units beside their binaries.
     # A producer with only those directories would ship two stale copies plus the shared one.
+    # Another toolchain reuses none of the old one's units and deletes none of them. On 2026-12-27
+    # the first pack after the move from Rust 1.98.1 to 1.101 held both sets: 16.5 GB of its 50 GB
+    # was output that no build could use, and it fitted no Codex container. The growth limit
+    # had not caught it, because it compares sizes only.
+    tools = toolchain(root)
+    changed = not TOOLCHAIN.is_file() or TOOLCHAIN.read_text() != tools
     cold = (
-        not (root / BUILD_DIR).is_dir()
+        changed
+        or not (root / BUILD_DIR).is_dir()
         or not (root / "engine/target").is_dir()
         or needs_clean(packed_bytes(root), clean)
     )
@@ -539,6 +555,9 @@ def run_builds(root: Path, cargo_home: Path) -> Built:
             shutil.rmtree(root / folder, ignore_errors=True)
         if GATE_TARGET.exists():
             shutil.rmtree(GATE_TARGET)
+        # Written before the builds, so that a round which fails does not start the next one from
+        # cold again.
+        TOOLCHAIN.write_text(tools)
     products: list[PackedProduct] = []
     for build in declared_builds(root):
         started = time.monotonic()
@@ -639,6 +658,11 @@ def write_manifest(
         "times": times(root),
         "outside": [outside()],
         "sizes": [[f, tree_bytes(p)] for f, p in paths.items()],
+        "parts": [
+            [part, tree_bytes(root / part)]
+            for part in PARTS
+            if (root / part).is_dir() and any(part.startswith(f + "/") for f in folders)
+        ],
         "products": contents,
     }
     for entry in contents:

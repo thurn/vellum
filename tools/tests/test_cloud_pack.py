@@ -616,6 +616,97 @@ def test_the_windows_cross_build_stays_out_of_the_pack(
 
 
 @pytest.fixture(autouse=True)
+def same_toolchain(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    """The packed folders were built by the toolchain in use, unless a test says otherwise."""
+    record = tmp_path_factory.mktemp("producer") / "toolchain"
+    record.write_text("rustc 1.99.0")
+    monkeypatch.setattr(cloud_pack, "TOOLCHAIN", record)
+    monkeypatch.setattr(cloud_pack, "toolchain", lambda _root: "rustc 1.99.0")
+    return record
+
+
+@pytest.mark.parametrize("recorded", ["rustc 1.98.0", None])
+def test_a_new_toolchain_empties_the_packed_folders_once(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    same_toolchain: Path,
+    recorded: str | None,
+) -> None:
+    if recorded is None:
+        same_toolchain.unlink()
+    else:
+        same_toolchain.write_text(recorded)
+    root = tmp_path / "vellum"
+    gate = tmp_path / cloud_pack.GATE_PACKED
+    units: list[Path] = [
+        root / "target/debug/deps",
+        root / "engine/target/clippy",
+        gate / "release",
+    ]
+
+    def make_units(name: str) -> None:
+        for folder in units:
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_bytes(b"unit")
+
+    make_units("old.rlib")
+    (tmp_path / "clean-bytes").write_text("1000000")
+    monkeypatch.setattr(cloud_pack, "CLEAN_SIZE", tmp_path / "clean-bytes")
+    monkeypatch.setattr(cloud_pack, "GATE_TARGET", gate)
+    monkeypatch.setattr(cloud_pack, "declared_builds", lambda _root: [])
+    monkeypatch.setattr(cloud_pack, "unpacked_outputs", lambda _root: [])
+    monkeypatch.setattr(cloud_pack, "build_gate", lambda *args: make_units("new.rlib"))
+
+    cloud_pack.run_builds(root, tmp_path / "cargo-home")
+    assert not any((folder / "old.rlib").exists() for folder in units)
+    # The same toolchain's next round keeps what the last one built.
+    monkeypatch.setattr(cloud_pack, "build_gate", lambda *args: None)
+    cloud_pack.run_builds(root, tmp_path / "cargo-home")
+    assert all((folder / "new.rlib").exists() for folder in units)
+
+
+def test_a_container_with_15_gb_free_can_take_the_pack_without_its_parts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A pack that needs 41.8 GB lists sizes that let a container leave out all but 11 GB."""
+    root = tmp_path / "vellum"
+    # In tenths of a gigabyte.
+    built = {
+        "target/debug": 102,
+        "target/release": 214,
+        "engine/target/debug": 4,
+        "engine/target/release": 2,
+        "engine/target/clippy": 56,
+    }
+    for folder in built:
+        (root / folder).mkdir(parents=True)
+    git(root, "init", "-q")
+    monkeypatch.setattr(cloud_pack, "GATE_TARGET", tmp_path / cloud_pack.GATE_PACKED)
+    monkeypatch.setattr(
+        cloud_pack,
+        "tree_bytes",
+        lambda path: sum(
+            size
+            for folder, size in built.items()
+            if (root / folder).is_relative_to(path)
+        ),
+    )
+    (root / "engine").mkdir(exist_ok=True)
+    cloud_pack.write_manifest(root, "a" * 40, tmp_path, "target", "engine/target")
+    manifest = json.loads((root / cloud_pack.MANIFEST).read_text())
+    margin = 40
+    needed = sum(size for _, size in manifest["sizes"]) + margin
+    assert needed == 418
+    assert needed - sum(size for _, size in manifest["parts"]) <= 150
+    # A pack without `engine/target` lists no part of it.
+    cloud_pack.write_manifest(root, "a" * 40, tmp_path, "target")
+    manifest = json.loads((root / cloud_pack.MANIFEST).read_text())
+    assert manifest["parts"] == [["target/release", 214]]
+
+
+@pytest.fixture(autouse=True)
 def no_upload_retries(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests that count uploads see one run per call unless they ask for retries."""
     monkeypatch.setattr(cloud_pack, "UPLOAD_ATTEMPTS", 1)

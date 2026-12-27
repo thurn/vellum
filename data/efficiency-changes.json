@@ -4755,5 +4755,10 @@
     "label": "The rules integration tests depend on no set crate. Eight of them played printed cards, so each edit to `vellum_card` compiled 11 set crates again before any rules test ran. Those eight are now in `vellum_cards`' integration tests, which link every set anyway. After a one-line edit to `vellum_card` in a tree with a warm incremental cache, the `rust-tests` build of `vellum_rules_tests` took 21 user CPU-seconds and 21 s on the clock instead of 69 and 29 (means of three builds each, 4-core cloud container).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Cygnus empties the cloud pack's folders when `rustc` or `cargo` changes, and the pack's manifest sizes the release profile and Clippy's folder apart so that a small disk can leave them out. The first packs after the move from Rust 1.98.1 to 1.101 held both toolchains' outputs: 16.5 GB of 50 GB was of no use to any build.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

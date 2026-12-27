@@ -32,6 +32,15 @@ NIGHTLY_FAMILIES: tuple[str, ...] = ("fuzz", "exhaust")
 # with `tools/cloud/setup.sh windows`. On a 32 GB disk a pack holding it would leave no room for the
 # rest of `client/target`, which every client landing uses.
 NOT_PACKED: tuple[str, ...] = ("client-windows-build",)
+# Folders inside `PACKED` that a container short of disk leaves out while it keeps the rest: the
+# release profile, which only the nightly families build, and Clippy's own target directory. The
+# manifest gives their sizes apart (`parts`). `target/release` was 8.8 GB of the 30 GB of `target`
+# on 2026-12-27.
+PARTS: tuple[str, ...] = (
+    "target/release",
+    "engine/target/release",
+    "engine/target/clippy",
+)
 TARGET_PACK: re.Pattern[str] = re.compile(r"cloud-target-[0-9a-f]{40}\.tar\.zst")
 TARGET_PACK_INTERVAL: int = 60 * 60
 
