@@ -343,7 +343,7 @@
   },
   {
     "oracle": "xmage",
-    "card": "Dand\u00e2n",
+    "card": "Dandân",
     "scenario": "generated 5: wait for the state condition on the battlefield",
     "gap": "a setup trigger pending at the first main phase"
   },
@@ -651,13 +651,13 @@
     "oracle": "forge",
     "card": "Chrome Mox",
     "scenario": "Chrome Mox imprints Fire and Ice and adds blue or red",
-    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players\u2019 draws."
+    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players’ draws."
   },
   {
     "oracle": "forge",
     "card": "Chrome Mox",
     "scenario": "Chrome Mox sees the color Painter adds to its exiled card",
-    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players\u2019 draws."
+    "gap": "The Forge harness advances to turn 3 when the scenario activates the mana ability at priority, so its hand and library snapshots include both players’ draws."
   },
   {
     "oracle": "forge",
@@ -848,19 +848,19 @@
   {
     "oracle": "xmage",
     "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's \u221211 exiles colorless nonland cards and leaves the rest",
+    "scenario": "Ugin's −11 exiles colorless nonland cards and leaves the rest",
     "gap": "XMage fails with a missing target definition after the scripted picks of an any-number library search: Vellum ends the choice once every candidate is picked, and the exporter scripts no skip for the further card XMage asks for."
   },
   {
     "oracle": "xmage",
     "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's \u221211 lets its controller cast an exiled card without paying",
+    "scenario": "Ugin's −11 lets its controller cast an exiled card without paying",
     "gap": "XMage fails with a missing target definition after the scripted picks of an any-number library search: Vellum ends the choice once every candidate is picked, and the exporter scripts no skip for the further card XMage asks for."
   },
   {
     "oracle": "forge",
     "card": "Ugin, Eye of the Storms",
-    "scenario": "Ugin's \u221211 lets its controller cast an exiled card without paying",
+    "scenario": "Ugin's −11 lets its controller cast an exiled card without paying",
     "gap": "Forge offers no castable spell for a card its search exiled, so the harness cannot cast it without paying its mana cost."
   },
   {
@@ -3771,19 +3771,19 @@
     "oracle": "xmage",
     "card": "Bloodthorn Flail",
     "scenario": "generated 12: pay exact targeted cost for ability 1 on the battlefield",
-    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip—OneOf`, and the exporter's activate command does not find it."
   },
   {
     "oracle": "xmage",
     "card": "Bloodthorn Flail",
     "scenario": "generated 3: activate ability 1 on the battlefield with filter partners",
-    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip—OneOf`, and the exporter's activate command does not find it."
   },
   {
     "oracle": "xmage",
     "card": "Bloodthorn Flail",
     "scenario": "Bloodthorn Flail equips by discarding a card",
-    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip\u2014OneOf`, and the exporter's activate command does not find it."
+    "gap": "XMage names the equip ability whose cost is \"{3} or discard a card\" `Equip—OneOf`, and the exporter's activate command does not find it."
   },
   {
     "oracle": "xmage",
@@ -4038,25 +4038,25 @@
   },
   {
     "oracle": "xmage",
-    "card": "\u00c9owyn, Lady of Rohan",
+    "card": "Éowyn, Lady of Rohan",
     "scenario": "generated 59: to BeginningOfCombat of turn 3 on the battlefield with a +1/+1 counter on a creature",
     "gap": "XMage asks first strike or vigilance as a yes or no question and the exporter answers with the keyword's name, which XMage does not read."
   },
   {
     "oracle": "xmage",
-    "card": "\u00c9owyn, Lady of Rohan",
+    "card": "Éowyn, Lady of Rohan",
     "scenario": "generated 104: to BeginningOfCombat of turn 3 and on to the next upkeep on the battlefield with an equipped creature",
     "gap": "XMage asks first strike or vigilance as a yes or no question and the exporter answers with the keyword's name, which XMage does not read."
   },
   {
     "oracle": "forge",
-    "card": "\u00c9owyn, Lady of Rohan",
+    "card": "Éowyn, Lady of Rohan",
     "scenario": "generated 59: to BeginningOfCombat of turn 3 on the battlefield with a +1/+1 counter on a creature",
     "gap": "The Forge script has nothing on the stack where the scenario resolves the beginning of combat trigger."
   },
   {
     "oracle": "forge",
-    "card": "\u00c9owyn, Lady of Rohan",
+    "card": "Éowyn, Lady of Rohan",
     "scenario": "generated 104: to BeginningOfCombat of turn 3 and on to the next upkeep on the battlefield with an equipped creature",
     "gap": "The Forge script has nothing on the stack where the scenario resolves the beginning of combat trigger."
   },
@@ -4080,7 +4080,7 @@
   },
   {
     "oracle": "xmage",
-    "card": "Grishn\u00e1kh, Brash Instigator",
+    "card": "Grishnákh, Brash Instigator",
     "scenario": "the amassed Army's last power still counts once it has died",
     "gap": "The exported test queues the Orc Army token as the target of the opponent's Lightning Bolt and XMage never takes it, so XMage cannot be made to kill the amassed Army in response. Vellum and Forge play the scenario."
   },
@@ -4882,13 +4882,13 @@
     "oracle": "forge",
     "card": "Karn, Living Legacy",
     "scenario": "Karn's emblem taps an artifact to deal 1 damage",
-    "gap": "Forge names the emblem \"Emblem \u2014 Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
+    "gap": "Forge names the emblem \"Emblem — Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
   },
   {
     "oracle": "forge",
     "card": "Karn, Living Legacy",
     "scenario": "Karn's emblem is activated in the opponent's turn, and only by its owner",
-    "gap": "Forge names the emblem \"Emblem \u2014 Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
+    "gap": "Forge names the emblem \"Emblem — Karn, Living Legacy\" and keeps it in the command zone as an effect. The harness looks for the source of an activation by the name Vellum gives it, so it finds none."
   },
   {
     "oracle": "forge",
@@ -5169,7 +5169,7 @@
   {
     "oracle": "xmage",
     "card": "Kaya, Geist Hunter",
-    "scenario": "Kaya's \u22122 and Anointed Procession each double the tokens once",
+    "scenario": "Kaya's −2 and Anointed Procession each double the tokens once",
     "gap": "XMage asks which of the two equivalent token replacement effects to apply first (\"Missing CHOICE def\"); Vellum omits that choice because either order gives the same result."
   },
   {
@@ -9315,25 +9315,25 @@
     "oracle": "xmage",
     "card": "Bow of Nylea",
     "scenario": "generated 11: activate ability 1 on the battlefield with a creature of one's own",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one —\" modal ability. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
     "card": "Bow of Nylea",
     "scenario": "generated 46: activate ability 1 on the battlefield with no targets",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one —\" modal ability. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
     "card": "Bow of Nylea",
     "scenario": "generated 47: activate ability 1 on the battlefield with no targets",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one —\" modal ability. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
     "card": "Bow of Nylea",
     "scenario": "generated 61: observable 2 damage on Ornithopter",
-    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one —\" modal ability. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -9699,14 +9699,14 @@
     "card": "Chandra, the Firebrand",
     "scenario": "generated 114: pay exactly for ability 2 on the battlefield",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
-    "gap": "The exporter does not queue the target answer XMage asks for when the \u22126 ability, which takes a variable number of targets, is activated."
+    "gap": "The exporter does not queue the target answer XMage asks for when the −6 ability, which takes a variable number of targets, is activated."
   },
   {
     "oracle": "xmage",
     "card": "Jace, Memory Adept",
     "scenario": "generated 15: pay exactly for ability 2 on the battlefield",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
-    "gap": "The exporter does not queue the target answer XMage asks for when the \u22127 ability, which takes a variable number of targets, is activated."
+    "gap": "The exporter does not queue the target answer XMage asks for when the −7 ability, which takes a variable number of targets, is activated."
   },
   {
     "oracle": "xmage",
@@ -10509,5 +10509,26 @@
     "card": "Inferno Titan",
     "scenario": "generated 440: attack a player with less life beside a smaller creature on the battlefield",
     "gap": "XMage asks for divided damage as target amounts, and the exporter answers with a plain target player, which XMage does not find."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kazuul, Tyrant of the Cliffs",
+    "scenario": "generated 9: face an opponent attack on the battlefield",
+    "failure": "PlayerA has no Ogre Token in BATTLEFIELD at index 0",
+    "gap": "XMage's effect calls cost.pay for the attacking creature's controller without asking whether to pay, so it pays {3} whenever it can and makes no token. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thada Adel, Acquisitor",
+    "scenario": "generated 24: stay back while another creature hits on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
+    "gap": "XMage asks for the artifact card to take in the library search, and the exporter writes no answer for that choice. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thada Adel, Acquisitor",
+    "scenario": "generated 25: stay back while another creature hits on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
+    "gap": "XMage asks for the artifact card to take in the library search, and the exporter writes no answer for that choice. Forge plays the scenario successfully."
   }
 ]
