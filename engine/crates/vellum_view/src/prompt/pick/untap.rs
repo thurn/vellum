@@ -104,7 +104,7 @@ fn castable<L: Layout>(table: &Table<'_, L>, viewer: Seat, picks: &[ObjectId]) -
     };
     let t = table.t;
     let mut copy = forced(table.s);
-    let mut scratch = Scratch::new();
+    let mut scratch = Scratch::for_trial();
     let mut run = Run::new(
         Purpose::Untap,
         [

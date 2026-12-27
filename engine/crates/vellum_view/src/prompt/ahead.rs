@@ -38,7 +38,7 @@ pub fn answer<L: Layout>(
     copy: &mut State<L>,
     choice: Choice,
 ) -> Option<Decision<L>> {
-    let mut scratch = Scratch::new();
+    let mut scratch = Scratch::for_trial();
     apply(copy, table.t, &mut scratch, &mut Replay, choice);
     match next(copy, table.t, &mut scratch, &mut Replay) {
         Step::Decide(d) => Some(d),
@@ -54,7 +54,7 @@ pub fn castable<L: Layout>(table: &Table<'_, L>, viewer: Seat, then: &State<L>) 
     let (shown, t) = (table.shown, table.t);
     let held = shown.zone(ZoneKey::Of(viewer, Zone::Hand));
     let after = then.zone(ZoneKey::Of(viewer, Zone::Hand));
-    let mut scratch = Scratch::new();
+    let mut scratch = Scratch::for_trial();
     let obs = observe(then, t, &mut scratch, viewer);
     (crate::protocol::slots_by_id(held))
         .filter(|&slot| {

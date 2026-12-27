@@ -30,6 +30,46 @@ static CATALOG: Catalog = Catalog {
     ..TEST
 };
 
+/// Two scenarios with one position and the same actions are one play under two names, so each
+/// candidate of the second takes the result of the first's. A scenario with another action is
+/// played itself.
+#[test]
+fn a_repeated_play_is_played_once() {
+    const TWICE: &[Scenario] = &[
+        Scenario::new("First")
+            .hand(P0, &[MANA_CRYPT, ISLAND])
+            .actions(&[Action::cast(P0, MANA_CRYPT)]),
+        Scenario::new("Second")
+            .hand(P0, &[MANA_CRYPT, ISLAND])
+            .actions(&[Action::cast(P0, MANA_CRYPT)]),
+        Scenario::new("Third")
+            .hand(P0, &[MANA_CRYPT, ISLAND])
+            .actions(&[Action::PlayLand {
+                player: P0,
+                card: ISLAND,
+            }]),
+    ];
+    static REPEATS: Catalog = Catalog {
+        scenarios: || &[(MANA_CRYPT, TWICE)],
+        ..TEST
+    };
+    let fresh = specs::fresh(&REPEATS, &[MANA_CRYPT]);
+    let played = fresh[0].played();
+    for view in View::ALL {
+        let of = |name: &str| {
+            played
+                .iter()
+                .find(|p| p.name == name && p.view == view)
+                .unwrap()
+        };
+        let [first, second, third] = ["first", "second", "third"].map(of);
+        assert!(first.seconds > 0.0 && third.seconds > 0.0);
+        assert!(second.seconds == 0.0, "the second scenario was played");
+        assert_eq!(first.digest, second.digest);
+        assert_ne!(first.digest, third.digest);
+    }
+}
+
 /// A moment whose session panics fails its own checks, from each seat, with the panic; the
 /// card's other moments and another card's pass.
 #[test]

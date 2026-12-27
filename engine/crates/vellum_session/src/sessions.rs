@@ -134,6 +134,9 @@ pub struct Sessions {
     inline: bool,
     /// The shortcuts games may offer ([`Sessions::with_shortcuts`]).
     shortcuts: &'static [&'static vellum_card::ShortcutDef],
+    /// Whether debug builds check the engine at each step of the games
+    /// ([`Sessions::without_engine_checks`]).
+    checks_engine: bool,
 }
 
 /// The replay file path of the game most recently launched, read without waiting by a panic hook.
@@ -220,7 +223,17 @@ impl Sessions {
             budget: Budget::DEFAULT,
             inline: false,
             shortcuts: &[],
+            checks_engine: true,
         }
+    }
+
+    /// Starts games without the checks of itself that the engine makes at each step in a debug
+    /// build. They change nothing a game shows. This is for a caller that plays one game from
+    /// each seat in turn: the engine goes through the same positions both times.
+    #[must_use]
+    pub fn without_engine_checks(mut self) -> Sessions {
+        self.checks_engine = false;
+        self
     }
 
     /// The cards these sessions' games are played with.
@@ -504,6 +517,9 @@ impl Sessions {
         about["session"] = json!(session.0);
         let started = game(session).and_then(|(mut game, first)| {
             game.keep_shortcuts(self.shortcuts);
+            if !self.checks_engine {
+                game.leave_engine_unchecked();
+            }
             about["shortcuts"] = json!(game.shortcuts().len());
             self.watch_seats(&mut game, session);
             if let Some(name) = stand_in {

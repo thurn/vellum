@@ -422,7 +422,7 @@ fn offered_ways<L: Layout>(table: &Table<'_, L>, decision: &DecisionView) -> Vec
     let Some(d) = table.d else {
         return offered.map(Offered::from).collect();
     };
-    let mut scratch = Scratch::new();
+    let mut scratch = Scratch::for_trial();
     let obs = observe(table.shown, table.t, &mut scratch, d.decider);
     offered
         .map(|way| Offered::from(way).collecting(evidence::of_way(table.t, obs, &way.option)))
@@ -446,7 +446,7 @@ fn inset_first<L: Layout>(
     if ways.len() < 2 {
         return false;
     }
-    let mut scratch = Scratch::new();
+    let mut scratch = Scratch::for_trial();
     let obs = observe(table.shown, table.t, &mut scratch, d.decider);
     let shape = obs.card(object).map(|card| table.t.def(card).shape);
     if !matches!(shape, Some(Shape::Adventure | Shape::Omen)) {
@@ -539,7 +539,7 @@ fn with_other_side<L: Layout>(
     if up == down {
         return ways;
     }
-    let mut scratch = Scratch::new();
+    let mut scratch = Scratch::for_trial();
     let obs = observe(table.shown, table.t, &mut scratch, d.decider);
     if down {
         if let Some(front) = hand_face(table.t, obs, object) {
@@ -657,7 +657,7 @@ fn in_face_order<L: Layout>(
     let (Some(d), Some(object)) = (table.d, L::Slot::from_num(slot.0)) else {
         return offered;
     };
-    let mut scratch = Scratch::new();
+    let mut scratch = Scratch::for_trial();
     let obs = observe(table.shown, table.t, &mut scratch, d.decider);
     if obs.object(object).zone() == Zone::Library {
         return plotting_from_library(decision, offered);

@@ -4830,5 +4830,10 @@
     "label": "When all remaining checks can pass on any replay, a landing keeps its replay if staging moves while it waits for a tree or resets one. With three changes to staging in the daemon test, replay checkouts fell from four to one and landing passes from four to two.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "`specs-check --digests`, which lists the `script` family, and `script-check` play a position and a list of actions once for each card, although several of its generated scenarios repeat them (39% of the plays of 40 cards). The engine checks itself in one of the two seats' games, looking ahead for a view no longer allocates a spare game state, and the journal writes a record as text only when a file is open. On a 4-core cloud container, 200 cards chosen at random took 171 CPU-seconds and 56 s on the clock before and, in the build with all but the one-seat checks, 109 and 31 after. In three alternating runs of 40 cards with every change, the averages fell from 38.0 to 24.1 CPU-seconds and from 11.5 to 8.1 s, with the same digests. By that ratio the listing of all 24,198 cards falls from about 20,600 to 13,100 CPU-seconds, which was not measured.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

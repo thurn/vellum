@@ -5,7 +5,7 @@ use vellum_card::Seat;
 use crate::{Counters, FILLER_LIBRARY, Permanent};
 
 /// One player's part of the setup.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PlayerSetup {
     pub life: i16,
     /// The player's speed, 0 for none (CR 702.179b). A game with a speed must have a card

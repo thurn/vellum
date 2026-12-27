@@ -2,7 +2,7 @@
 //! [`prepare`] sets up), or as one shared game publishing both seats for a review
 //! ([`start_review`]).
 
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 
 use vellum_engine::{DecisionKind, GameTable, Large, State};
 use vellum_scenario::{Action, Pick, Scenario};
@@ -34,6 +34,12 @@ pub enum Phase {
 /// The scenarios whose moments' games panic on their session's thread once their first view
 /// is out: a test's stand-in for a script that breaks its checks.
 pub static FAULTS: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+
+/// Whether a test has a panic injected into the games of `board` ([`FAULTS`]).
+pub(super) fn is_faulted(board: &Scenario) -> bool {
+    let faults = FAULTS.lock().unwrap_or_else(PoisonError::into_inner);
+    faults.contains(&board.name)
+}
 
 /// A board's starting position in the layout that holds it: Small, or Large where Small refuses
 /// the deal, as it does a game for ante.
@@ -106,7 +112,9 @@ pub fn start_guarded(
 }
 
 /// [`start_guarded`], reusing a prebuilt starting position when the caller plays the
-/// same board from both seats.
+/// same board from both seats. Such a caller's game from the opponent's seat takes the same
+/// actions as the one from the human's, so only the human's has a debug build's engine check
+/// itself, which was about a sixth of the cost of a play.
 pub(super) fn start_guarded_from(
     catalog: &'static Catalog,
     moment: &'static Moment,
@@ -115,6 +123,7 @@ pub(super) fn start_guarded_from(
     position: Option<Position>,
     emit: impl Fn(GameUpdate, Phase) + Send + Sync + 'static,
 ) -> Result<(Sessions, Shared), String> {
+    let checked = position.is_none() || view == View::Yours;
     let (prepared, shown) = prepare_from(catalog, moment, view, guard, position)?;
     let progress = Arc::clone(&shown.progress);
     let sessions = Sessions::new(catalog.cards, None, move |update| {
@@ -122,6 +131,11 @@ pub(super) fn start_guarded_from(
         emit(update, phase);
     })
     .with_shortcuts(catalog.shortcuts);
+    let sessions = if checked {
+        sessions
+    } else {
+        sessions.without_engine_checks()
+    };
     prepared.start(&sessions).map_err(|e| e.to_string())?;
     Ok((sessions, progress))
 }

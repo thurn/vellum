@@ -194,6 +194,12 @@ impl Game {
         on_board!(&mut self.board, b => b.drawings.checked = true);
     }
 
+    /// Plays on without the engine's checks of itself, which a debug build makes at each step
+    /// ([`Scratch::leave_unchecked`]).
+    pub(crate) fn leave_engine_unchecked(&mut self) {
+        on_board!(&mut self.board, b => b.scratch.leave_unchecked());
+    }
+
     pub(super) fn draw_for(&mut self, viewer: Seat) -> PlayerView {
         // A paused resolution's entry is still on top of the committed stack; the position
         // replayed to its question has taken it off.
@@ -276,7 +282,7 @@ impl Game {
             heard.revealed.extend(self.revealed.iter().cloned());
             heard.throws.clone_from(&self.throws.told);
             if let Some(d) = asked {
-                preview::add_previews(&mut view, &b.state, &self.table, &mut Scratch::new(), d);
+                preview::add_previews(&mut view, &b.state, &self.table, &mut Scratch::for_trial(), d);
             }
             if let Status::Deciding { decision } = &mut view.status {
                 decision.cancellable = cancellable;
