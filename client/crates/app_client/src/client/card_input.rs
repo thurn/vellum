@@ -438,9 +438,8 @@ impl Client {
             !matches!(
                 held.kind,
                 game_table::table::TrayKind::Fan { .. } | game_table::table::TrayKind::Owned
-            )
-                && (held.piles.len() > 1
-                    || matches!(held.kind, game_table::table::TrayKind::SingleBox))
+            ) && (held.piles.len() > 1
+                || matches!(held.kind, game_table::table::TrayKind::SingleBox))
         }) && self.show.table().in_tray(slot);
         (in_hand || piled) && (prompt.marks.iter()).any(|marked| Ok(marked.on) == on)
     }
