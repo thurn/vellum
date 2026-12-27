@@ -31,11 +31,13 @@ static ENCHANTED_GROWS: LayerSpec = LayerSpec {
     modifications: &[Modification::pt_by(&DEAD, &DEAD, PtSigns::Plus)],
 };
 
+const GROWS: &[Ability] = &[
+    Ability::static_ability(&THIS_GROWS).where_x(),
+    Ability::static_ability(&ENCHANTED_GROWS).where_x(),
+];
+
 const FACE: Face = Printed::Nighthowler
     .casting(&[CastingOption::bestow(mana("{2}{B}{B}"))])
-    .abilities(&[
-        Ability::static_ability(&THIS_GROWS).where_x(),
-        Ability::static_ability(&ENCHANTED_GROWS).where_x(),
-    ]);
+    .abilities(GROWS);
 
 pub static CARD: CardDef = card(Card::Nighthowler, &[FACE, FACE.bestowed()]);
