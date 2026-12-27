@@ -2,6 +2,7 @@ use super::*;
 use ignite_core::protocol::cloud::CloudProvider;
 
 use crate::routes::dispatch::{CloudWorker, cloud_status, release_for_cloud};
+use crate::upkeep::stuck::release_held;
 
 /// Puts `ticket` in progress for the cloud session `session`, as its claim does, and gives the
 /// session a work token, marked as having pushed a bundle when `pushed`.
@@ -305,6 +306,67 @@ fn launched(conn: &mut Connection, session: &str, now: Timestamp) -> (TicketId, 
 }
 
 const LAUNCHED: &str = "cse_01AbCdEfGhIjKlMnOpQrStUv";
+
+fn codex_launch(conn: &mut Connection) -> (TicketId, String, Timestamp) {
+    add_codex(conn, ignite_core::config::CODEX_CLIENT_VERSION);
+    set_cloud_policy(conn, false, 0, 1);
+    let id = ticket(conn, "engine work", &[], "engine/src/rules.rs");
+    let reservation = ask_offering(conn, &["codex"], at(1.0));
+    let launch = json!({"ticket": id, "reservation": reservation["code"],
+                        "provider": "codex", "session": THREAD});
+    let (status, minted) = private_call(conn, "/cloud/launches", &launch, at(2.0));
+    assert_eq!(status, 200, "{minted}");
+    let register = json!({"ticket": id, "session": THREAD, "tier": "default",
+                          "routine": "asenvcfg_saved", "started_at": at(8.0)});
+    let (status, reply) = private_call(conn, "/cloud/sessions", &register, at(8.0));
+    assert_eq!(status, 200, "{reply}");
+    assert_eq!(reply["accepted"], true);
+
+    let expires = serde_json::from_value(minted["code_expires_at"].clone()).unwrap();
+    (id, minted["code"].as_str().unwrap().to_owned(), expires)
+}
+
+/// The launcher never reports back after registering the thread. The hub must end the
+/// claim when the code expires, even though the reservation is already gone.
+#[test]
+fn upkeep_releases_a_codex_thread_that_never_trades_its_code() {
+    let mut conn = hub_with_cloud();
+    let (id, _, expires) = codex_launch(&mut conn);
+    let before = expires.plus_seconds(-1.0);
+    let counts = |conn: &Connection, now| {
+        cloud_status(conn, now)
+            .unwrap()
+            .unwrap()
+            .counts(CloudProvider::Codex)
+    };
+    assert!(release_held(&mut conn, before).unwrap().is_empty());
+    assert_eq!(counts(&conn, before), (0, 1));
+    assert_eq!(release_held(&mut conn, expires).unwrap(), [id.as_str()]);
+    assert_eq!(counts(&conn, expires), (0, 0));
+    assert!(release_held(&mut conn, expires).unwrap().is_empty());
+    assert!(saved_and_note(&conn, &id).1.contains("expired"));
+    let local = ask(&mut conn, "m-1", false, expires.plus_seconds(1.0));
+    assert_eq!(local["ticket"], id.as_str(), "{local}");
+}
+
+#[test]
+fn upkeep_keeps_a_codex_thread_that_connected_just_before_expiry() {
+    let mut conn = hub_with_cloud();
+    let (_, code, expires) = codex_launch(&mut conn);
+    let tokens = hub::cloud_tokens::exchange(&mut conn, &code, expires.plus_seconds(-1.0))
+        .unwrap()
+        .unwrap();
+    // A build can keep the worker from reporting its checkout for several minutes.
+    let later = expires.plus_seconds(600.0);
+    assert!(release_held(&mut conn, later).unwrap().is_empty());
+    let status = cloud_status(&conn, later).unwrap().unwrap();
+    assert_eq!(status.counts(CloudProvider::Codex), (1, 0));
+    assert!(
+        hub::cloud_tokens::verify(&conn, &tokens.work_token, later)
+            .unwrap()
+            .is_some()
+    );
+}
 
 /// A ticket whose cloud session never started goes to a local worker next, and the cloud is
 /// offered it again only if no local worker takes it for two hours.

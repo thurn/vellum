@@ -1,6 +1,9 @@
 //! Tickets held in progress too long: stale claims are given back, and a long claim by an
 //! active session is shown on the dashboard.
 //!
+//! A cloud launch whose code expired unused is given back on the next pass, even when
+//! the launcher no longer watches it.
+//!
 //! A claim is stale when its session has stopped (its title starts with ⛔) or been idle for
 //! more than 30 minutes, or when it has been in progress for more than six hours while its
 //! session is not active. Upkeep asks the daemon holding the claim to stop the session, the way
@@ -47,7 +50,7 @@ use ignite_store::hub::{fleet, session_titles, ticket_operations, tickets};
 use ignite_store::{Result, StoreError};
 
 use crate::routes::dispatch::CLOUD_MACHINE_PREFIX;
-use crate::routes::dispatch::cloud_launch::{CloudStop, release_stopped};
+use crate::routes::dispatch::cloud_launch::{CloudStop, release_expired_launch, release_stopped};
 use crate::staging_landings::{StagingCheck, close_if_landed};
 use crate::upkeep::offline::{self, Claim};
 use crate::upkeep::parse_time;
@@ -240,10 +243,21 @@ pub(in crate::upkeep) fn release_held_checking(
     mut staging: Option<&mut StagingCheck<'_>>,
     landed: &mut Vec<String>,
 ) -> Result<Vec<String>> {
-    let held = find_held(conn, in_progress(conn, now)?, now)?;
+    let mut tickets = in_progress(conn, now)?;
     let mut asked = BTreeSet::new();
     let mut released = Vec::new();
     let mut first_err = None;
+    tickets.retain(|ticket| {
+        match release_expired_launch(conn, ticket, now) {
+            Ok(false) => return true,
+            Ok(true) => released.push(ticket.id.to_string()),
+            Err(error) => {
+                first_err.get_or_insert(error);
+            }
+        }
+        false
+    });
+    let held = find_held(conn, tickets, now)?;
     for held in held.iter().filter(|held| held.stale()) {
         let ticket = &held.ticket;
         let id = ticket.id.to_string();

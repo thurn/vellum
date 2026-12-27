@@ -35,7 +35,7 @@ use ignite_core::protocol::cloud::{
     OpenCloudSession, RELEASE_ROUTE, ROUTINES_ROUTE, STARTED_ROUTE,
 };
 use ignite_core::protocol::hub::{Release, ReleaseCause};
-use ignite_core::protocol::tickets::{BatchRequest, Operation};
+use ignite_core::protocol::tickets::{BatchRequest, Operation, Ticket};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{batch, cloud_launches, cloud_tokens, fleet, pins};
 
@@ -488,19 +488,12 @@ fn release_unstarted(
         return Ok(false);
     };
     let invalid = |e: &dyn std::fmt::Display| failure(500, &e.to_string());
-    let release = Release {
-        ticket: ticket.clone(),
-        machine: MachineId::new(&machine).map_err(|e| invalid(&e))?,
-        session: SessionId::new(&assignee).map_err(|e| invalid(&e))?,
+    let release = not_started(
+        ticket,
+        MachineId::new(&machine).map_err(|e| invalid(&e))?,
+        SessionId::new(&assignee).map_err(|e| invalid(&e))?,
         reason,
-        needs: None,
-        branch: None,
-        files: Vec::new(),
-        saved_commits: None,
-        cause: ReleaseCause::NotStarted,
-        recovery: None,
-        hold: None,
-    };
+    );
     super::releasing::release(conn, &release, now)?;
     conn.execute(
         "UPDATE cloud_tokens SET revoked_at = ?3
@@ -509,6 +502,79 @@ fn release_unstarted(
     )
     .map_err(sql_failure)?;
     Ok(true)
+}
+
+fn not_started(
+    ticket: &TicketId,
+    machine: MachineId,
+    session: SessionId,
+    reason: String,
+) -> Release {
+    Release {
+        ticket: ticket.clone(),
+        machine,
+        session,
+        reason,
+        needs: None,
+        branch: None,
+        files: Vec::new(),
+        saved_commits: None,
+        cause: ReleaseCause::NotStarted,
+        recovery: None,
+        hold: None,
+    }
+}
+
+/// Registration consumes the reservation. If the launcher stops following the session,
+/// upkeep must still give back the claim once its unused code can no longer be traded.
+pub(crate) fn release_expired_launch(
+    conn: &mut Connection,
+    ticket: &Ticket,
+    now: Timestamp,
+) -> ignite_store::Result<bool> {
+    let (Some(machine), Some(session), None) = (&ticket.machine, &ticket.session, &ticket.tree)
+    else {
+        return Ok(false);
+    };
+    if machine.as_str().strip_prefix(CLOUD_MACHINE_PREFIX) != Some(session.as_str()) {
+        return Ok(false);
+    }
+    // Use the code's own deadline. The launcher can register well after it was minted.
+    // Recheck under the release lock in case a worker traded the code or the ticket moved.
+    let expired = |conn: &Connection| {
+        conn.query_row(
+            "SELECT EXISTS (
+                 SELECT 1 FROM tickets t JOIN cloud_tokens c ON c.ticket = t.id
+                 WHERE t.id = ?1 AND t.status = 'in_progress' AND t.machine = ?2
+                   AND t.assignee = ?3 AND t.session = ?3 AND t.tree IS NULL
+                   AND c.session = ?3 AND c.scope = 'code' AND c.revoked_at IS NULL
+                   AND c.used_at IS NULL AND c.expires_at <= ?4)",
+            params![
+                ticket.id.as_str(),
+                machine.as_str(),
+                session.as_str(),
+                now.to_string()
+            ],
+            |row| row.get::<_, bool>(0),
+        )
+    };
+    if !expired(conn)? {
+        return Ok(false);
+    }
+    let release = not_started(
+        &ticket.id,
+        machine.clone(),
+        session.clone(),
+        format!("The cloud session {session} did not trade its one-time code before it expired."),
+    );
+    super::releasing::release_when(conn, &release, now, |tx| expired(tx).map_err(sql_failure))
+        .map(|reply| reply.is_some())
+        .map_err(|response| {
+            ignite_store::StoreError::Invalid(format!(
+                "releasing the expired cloud launch of {} failed with status {}",
+                ticket.id, response.status
+            ))
+        })
 }
 
 /// `POST /cloud/sessions/started`: adds the provider's start of a session's turn to the history
