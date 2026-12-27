@@ -93,6 +93,7 @@ was not found and fixed in the same session. Newest first.
   craft had the same fault. A human is now asked whenever several such objects
   are left (`any_number_alike`). Guard: the session test
   `cards_just_alike_are_each_a_pick_of_their_own`.
+
 - A card discarded to pay a cost that an opponent's resolving spell or ability
   offers beside mana ("may pay {1} and discard a card") did not count as
   discarded because of an opponent, so Wilt-Leaf Liege would have gone to the
@@ -246,6 +247,7 @@ was not found and fixed in the same session. Newest first.
   for one creature. It now counts tokens where a single attacker limits its
   blockers. Guard: `every_token_of_a_stack_blocks_together`. The search for
   several such attackers still counts stacks.
+
 - While Soulfire Grand Master was being written, a spell its ability would have
   put into a hand was exiled under Rest in Peace, and the spell's controller was
   never asked which replacement to apply (CR 616.1). A resolution pauses for a
@@ -265,13 +267,16 @@ was not found and fixed in the same session. Newest first.
   does. Guard:
   `drone_pays_a_colorless_permanents_colored_cost_with_mana_of_any_color` in
   `engine/crates/vellum_rules_tests/tests/all/colorless_restricted_mana.rs`.
+
 - A permanent with a life-paying restricted mana ability such as Corrupted
-  Crossroads (`{T}, Pay 1 life: Add one mana of any color. Spend this mana only to cast a spell with devoid.`)
+  Crossroads
+  (`{T}, Pay 1 life: Add one mana of any color. Spend this mana only to cast a spell with devoid.`)
   was not offered as a standalone mana activation at priority, because
   `is_toll_mana_now` in `engine/crates/vellum_rules/src/mana/raised.rs` required
   `a.spend().is_none()` even though `mana::production` already preserves the
   restriction. Guard: `crossroads_pool_with_restricted_and_unrestricted_mana` in
   `engine/crates/vellum_rules_tests/tests/all/colorless_restricted_mana.rs`.
+
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
   with no Gideon left. The card table accepts a condition on such a rule, but
@@ -10273,16 +10278,11 @@ was not found and fixed in the same session. Newest first.
   chosen. checks the draw. color is chosen. draw. color is chosen. checks the
   draw. checks the draw. draw. color is chosen. checks the draw. color is
   chosen. draw. color is chosen. checks the draw. checks the draw. color is
-  chosen. checks the draw. color is chosen.
-  draw.
-  draw. draw.
-  chosen. draw. color is chosen. checks the draw. checks the draw.
-  chosen. checks the draw. color is chosen. chosen. draw. color is chosen.
-  checks the draw. checks the draw.
-  draw. draw.
-  chosen. checks the draw. color is chosen. draw. draw.
-  chosen. checks the draw. color is chosen. draw. draw. draw.
-  draw. draw.
+  chosen. checks the draw. color is chosen. draw. draw. draw. chosen. draw.
+  color is chosen. checks the draw. checks the draw. chosen. checks the draw.
+  color is chosen. chosen. draw. color is chosen. checks the draw. checks the
+  draw. draw. draw. chosen. checks the draw. color is chosen. draw. draw.
+  chosen. checks the draw. color is chosen. draw. draw. draw. draw. draw.
   chosen. draw. color is chosen. checks the draw. checks the draw. color is
   chosen. checks the draw. color is chosen. draw.
 
