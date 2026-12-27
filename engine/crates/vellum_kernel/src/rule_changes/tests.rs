@@ -177,6 +177,10 @@ fn an_additional_block_is_checked_of_the_creatures_a_reader_can_find() {
 /// another way.
 #[test]
 fn a_ban_on_casting_reads_whether_a_mana_value_is_even() {
+    static CHOSEN_COLOR_CREATURES: [Filter; 2] = [
+        Filter::Types(vellum_card::Types::CREATURE),
+        Filter::Chosen(vellum_card::ChosenKind::Color),
+    ];
     const EVEN: Filter = vellum_card::prelude::mana_value_even();
     const MORE_THAN_THREE: Filter = Filter::stat(
         vellum_card::Stat::ManaValue,
@@ -214,10 +218,6 @@ fn a_ban_on_casting_reads_whether_a_mana_value_is_even() {
     assert_eq!(cast(EVEN, When::AsInstant), Err(Unchecked::Filter));
     assert_eq!(cast(EVEN, When::OnlyAsSorcery), Err(Unchecked::Filter));
     let chosen_color = Filter::Chosen(vellum_card::ChosenKind::Color);
-    static CHOSEN_COLOR_CREATURES: [Filter; 2] = [
-        Filter::Types(vellum_card::Types::CREATURE),
-        Filter::Chosen(vellum_card::ChosenKind::Color),
-    ];
     assert_eq!(cast(chosen_color, When::Never), Ok(RuleKind::CantCast));
     assert_eq!(
         cast(Filter::All(&CHOSEN_COLOR_CREATURES), When::Never),

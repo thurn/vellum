@@ -6854,6 +6854,7 @@ oboro-palace-in-the-clouds/stops-main
 oboro-palace-in-the-clouds/stops-their-end
 ocelot-pride/lifelink-combat-damage-makes-a-cat-at-the-end-step
 ocelot-pride/the-cat-that-is-the-tenth-permanent-gets-the-blessing-and-is-copied
+ocelot-pride/the-second-ocelot-pride-copies-the-first-prides-new-tokens
 ocelot-pride/without-life-gained-the-end-step-makes-no-cat
 oko-thief-of-crowns/1-allows-abilities-granted-later
 oko-thief-of-crowns/1-keeps-an-elk-after-oko-leaves
@@ -9616,6 +9617,8 @@ ugins-labyrinth/declined-imprint-adds-one-yes-1
 ugins-labyrinth/declined-imprint-adds-one-yes-1-pass
 ugins-labyrinth/exiles-a-colorless-seven-and-adds-two-0
 ugins-labyrinth/exiles-a-colorless-seven-and-adds-two-no-1
+ugins-labyrinth/removing-blood-moon-lets-the-labyrinth-retrieve-kozilek
+ugins-labyrinth/removing-blood-moon-lets-the-labyrinth-retrieve-kozilek-pass
 ugins-labyrinth/returns-the-exiled-card-to-its-owners-hand
 ugins-labyrinth/returns-the-exiled-card-to-its-owners-hand-pass
 ugins-labyrinth/stops-main
