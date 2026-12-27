@@ -93,14 +93,18 @@ impl State {
 
 impl Tally {
     /// Charges the time since the last change to the innermost non-building wait in `waits`,
-    /// which are about to change, or with no wait at all to the uncovered `step`.
+    /// which are about to change, or with no wait at all to the uncovered `step`. A gate lists its
+    /// families while it builds what they need, and that build has a record of its own, so its
+    /// time is not charged to the listing around it.
     pub(super) fn charge(&mut self, waits: &[Wait], step: Option<&str>, now: Timestamp) {
+        let builds = |wait: &Wait| wait.mirrored && wait.what.starts_with(BUILDING_PREFIX);
+        let building = waits.iter().any(builds);
         if let (Some(since), Some(innermost)) = (
             self.since,
             waits
                 .iter()
                 .rev()
-                .find(|wait| !(wait.mirrored && wait.what.starts_with(BUILDING_PREFIX))),
+                .find(|wait| !(builds(wait) || building && wait.cause == "listing")),
         ) {
             let seconds = now.seconds_since(since).max(0.0);
             *self.by.entry(innermost.cause.clone()).or_default() += seconds;

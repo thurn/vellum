@@ -668,3 +668,44 @@ fn a_workspace_home_selects_its_whole_workspace_as_before() {
         DirPackages::default()
     );
 }
+
+#[test]
+fn outermost_drops_only_what_a_kept_directory_holds() {
+    let outermost_of = |paths: &[&str]| outermost(paths.iter().map(|p| (*p).to_owned()).collect());
+    // `a-b` and `a.rs` sort between `a` and `a/b`.
+    assert_eq!(
+        outermost_of(&[
+            "a", "a-b", "a-b/c", "a.rs", "a/b", "a/b/c", "ab", "b/c", "b/c/d/e"
+        ]),
+        ["a", "a-b", "a.rs", "ab", "b/c"]
+    );
+    assert_eq!(outermost_of(&["", "a", "b/c"]), [""]);
+}
+
+thread_local! {
+    /// How many directories [`outermost`] has looked for among the paths it kept.
+    pub(super) static COMPARED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Every pass of a landing keys its always-run families, whose checks name patterns such as
+/// `**/*.rs`. Each matched file was compared with every other one, so a pattern that matched
+/// 25,000 files took seconds each time it was resolved, and more with every file added.
+#[test]
+fn a_pattern_that_names_many_files_costs_a_few_comparisons_a_file() {
+    let files = 3_000;
+    let tracked: Vec<String> = (0..files)
+        .map(|n| format!("cards/set{}/card{n}.rs", n % 50))
+        .collect();
+    for pattern in ["**/*.rs", "cards/*/*.rs"] {
+        let before = COMPARED.get();
+        let found = resolve(
+            &[InputPattern::from(pattern.to_owned())],
+            None,
+            &CrateGraph::default(),
+            &tracked,
+        );
+        assert_eq!(found.unwrap().len(), files);
+        let compared = COMPARED.get() - before;
+        assert!(compared <= 4 * files, "{pattern}: {compared} comparisons");
+    }
+}

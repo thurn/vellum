@@ -4495,5 +4495,10 @@
     "label": "`engine/AGENTS.md` tells workers to iterate with narrow package-scoped `ignite test rust:<package>::<test>` calls (batching related tests into one call) and not to run `just test-rust` or a broad `ignite test rust:` sweep before `ignite land`, which runs the affected `rust` checks itself. In the week to December 26, 2026 (Pacific), `tier:high` tickets ran `test rust` 4.2 times each against 1.5 for other tickets (6.88 runs per ticket that ran it, 55.5 agent-hours a week), and 86% of Dec 25-27 wall time came from runs taking 1 minute or longer.",
     "metric": "repeated-command agent-hours a week for test rust in tier:high",
     "expect": "down"
+  },
+  {
+    "label": "A landing pass resolves an input pattern in time proportional to the files it names, not to their number squared. Resolving the inputs of the `source` family's 22 checks on a tree of 33,000 files fell from 4.1 s to 0.24 s of CPU, and each pass does so several times. The `land:listing` record also stops counting the time of the builds that a listing needs, which the build records already hold, so it falls by more than this change saves.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

@@ -26,7 +26,7 @@
 //! The crate graph comes from `cargo metadata --format-version 1 --no-deps`, passed in as text,
 //! and the tracked files from the caller: this module does no I/O.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
 use std::path::Path;
 
@@ -828,16 +828,30 @@ pub fn uncovered(paths: &[String], covered: &[InputPattern], tracked: &[String])
 }
 
 /// The paths with every path inside another of them removed.
+///
+/// Each path looks up its own parent directories among the kept ones. It used to be compared with
+/// every kept path, so a pattern such as `**/*.rs` that names tens of thousands of files took
+/// their number squared: 10 s in an unoptimized build for a repository with 33,000 files.
 pub fn outermost(paths: BTreeSet<String>) -> Vec<String> {
-    let mut kept: Vec<String> = Vec::new();
-    // Sorting puts `a` before `a/b`, but `a-b` sorts between them, so test against every kept
-    // path rather than only the last.
-    for path in paths {
-        if !kept.iter().any(|dir| is_within(&path, dir)) {
-            kept.push(path);
+    // Sorting puts a directory before everything below it, so a path's outermost parent is
+    // already kept when the path is reached.
+    let mut kept: HashSet<&str> = HashSet::new();
+    for path in &paths {
+        let inside = |dir: &str| {
+            #[cfg(test)]
+            tests::COMPARED.with(|compared| compared.set(compared.get() + 1));
+            kept.contains(dir)
+        };
+        if !(inside("") || path.match_indices('/').any(|(at, _)| inside(&path[..at]))) {
+            kept.insert(path);
         }
     }
-    kept
+    let kept: Vec<bool> = paths.iter().map(|p| kept.contains(p.as_str())).collect();
+    paths
+        .into_iter()
+        .zip(kept)
+        .filter_map(|(path, kept)| kept.then_some(path))
+        .collect()
 }
 
 #[cfg(test)]

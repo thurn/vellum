@@ -2136,13 +2136,16 @@ Rules for cores:
   such as `resource:bench-vm`), `cores`, `tree-copy`, `tree-cleanup`,
   `lease-build`, `build-slot`, `disk-space`, `disk-reclaim`, `shared-build`,
   `build-outputs`, `landing-tree`, `landing-turn`, `protected-landing`,
-  `verification`, `build-pack`, `outputs-in-use`, `lock` and `other`
+  `verification`, `build-pack`, `listing`, `outputs-in-use`, `lock` and `other`
   (`steps::waited::cause`). A record of `other` keeps the texts of its longest
   waits in `waiting_for`. `disk-space` is a wait for another build or check to
   end on a short disk, and `disk-reclaim` is the time spent deleting outputs
   there. A wait for the commands that keep those outputs from being deleted is
   `tree-cleanup`. `build-pack` is a cloud build's wait for its own verb's
   commands to leave the tree, so that it can unpack a nearer build pack.
+  `listing` is a gate's time listing its families, recorded from one minute up.
+  It leaves out the time in which a build that a listing needs is running, which
+  that build's own record holds. Until December 26, 2026 it was counted twice.
   `outputs-in-use` is a build's or a Cargo command's wait for commands that read
   the outputs it replaces. Commands that run copied `programs` hold up only a
   raw Cargo command. When a command of the same session holds them, the wait's

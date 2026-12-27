@@ -320,6 +320,37 @@ mod tests {
         );
     }
 
+    /// A landing whose every pass compiles for minutes while it lists its families. The compile
+    /// was recorded as minutes of `land:listing` in each pass, though listing took seconds.
+    #[test]
+    fn a_build_that_a_listing_needs_is_not_recorded_as_listing_in_any_pass() {
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let land = Steps::new(clock.clone()).begin(Kind::Verb("land".into()), Work::default());
+        let listing = "listing check families".to_owned();
+        let report = |waits: &[String], seconds: f64| {
+            land.report(None, waits, None, None);
+            clock.advance(seconds);
+        };
+        for _pass in 0..3 {
+            report(std::slice::from_ref(&listing), 4.0);
+            let building = "building tests in tree-01".to_owned();
+            report(&[listing.clone(), building.clone()], 100.0);
+            {
+                let _entered = land.enter();
+                let _cores = crate::steps::waiting_for_cores("4 cores");
+                clock.advance(5.0);
+            }
+            // Another family's list command starts while the build runs.
+            report(&[building, listing.clone()], 68.0);
+            report(std::slice::from_ref(&listing), 2.0);
+            report(&[], 30.0);
+        }
+        assert_eq!(land.waited_for("listing"), Some(18.0));
+        assert_eq!(land.waited_for("cores"), Some(15.0));
+        // Under a minute of listing in the whole landing, so it has no `land:listing` record.
+        assert_eq!(land.test_snapshot().by, [("cores".into(), 15.0)]);
+    }
+
     #[test]
     fn an_interrupted_request_keeps_only_the_intervals_seen_by_each_daemon() {
         use ignite_core::fakes::FakeHub;
