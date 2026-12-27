@@ -376,28 +376,6 @@ fn beside_counters_among<'a>(
         .nth(1)
 }
 
-/// Whether nothing else in `cost` takes objects beside its part paid with exactly X of them
-/// ([`Measure::ExactlyX`]) or with total mana value X ([`Measure::TotalManaValueX`]). X is
-/// bounded by the objects that could pay that part, so no other part may take some of them, or
-/// as many of others.
-fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
-    let Some((_, exactly)) = cost.exactly_x() else {
-        return Ok(());
-    };
-    let takes = |part: &&CostPart| {
-        if let CostPart::Chosen(_, chosen) = part {
-            matches!(chosen.measure, Measure::ExactlyX | Measure::TotalManaValueX)
-                || chosen.zone == exactly.zone
-        } else {
-            matches!(part, CostPart::Materials(_))
-        }
-    };
-    match cost.parts().iter().filter(takes).nth(1) {
-        Some(part) => Err(Unpayable::Part(*part)),
-        None => Ok(()),
-    }
-}
-
 /// Whether `a` is a mana ability that a module of its own pays: one activated only as an instant,
 /// of a card in a hand or a graveyard, that reveals cards, or that removes as many counters as its controller
 /// says.
@@ -525,7 +503,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     if let Some(conflict) = beside_counters_among(cost.parts().iter()) {
         return Err(Unpayable::Part(*conflict));
     }
-    one_exactly_x(cost)?;
+    restricted_x::one_exactly_x(cost)?;
     // At most one part is paid rather than mana: the casting steps keep one count.
     let substitutes = |part: &&CostPart| matches!(part, CostPart::Chosen(_, chosen) if matches!(chosen.measure, Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana));
     if let Some(part) = a.cost().parts().iter().filter(substitutes).nth(1) {

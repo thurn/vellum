@@ -64,6 +64,7 @@ was not found and fixed in the same session. Newest first.
   was dropped. Each is now shown as the card its own player owns. Guard:
   `a_player_whom_two_others_hijack_chooses_who_draws` in
   `engine/crates/vellum_rules_tests/tests/all/each_draw_replaced.rs`.
+
 - `Soulblast`, as first written, would have dealt 1 damage for a whole stack of
   identical tokens: the total power of the creatures a spell's cost sacrificed
   counted each slot once, and a `Large` game keeps identical tokens in one slot.

@@ -1,8 +1,10 @@
-//! Which spells may say what mana pays for their {X}.
+//! Which spells may say what mana pays for their {X}, and what a cost with an X may hold.
 //!
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
-use vellum_card::{AbilityKind, CostPart, Face};
+use vellum_card::{AbilityKind, CostPart, Face, Measure};
+
+use super::Unpayable;
 
 /// Whether `part` is the "Spend only [color] mana on X." of a spell of `face` that the casting steps
 /// obey. One restriction governs every {X} of the mana cost (see CR 107.3a). The steps read no {X} of
@@ -18,4 +20,26 @@ pub(super) fn pays(face: &Face, part: &CostPart) -> bool {
         && !(face.casting.iter())
             .any(|option| option.cost().x > 0 || option.parts().iter().any(|p| is_restriction(&p)))
         && !face.abilities.iter().any(modal)
+}
+
+/// Whether nothing else in `cost` takes objects beside its part paid with exactly X of them
+/// ([`Measure::ExactlyX`]) or with total mana value X ([`Measure::TotalManaValueX`]). X is
+/// bounded by the objects that could pay that part, so no other part may take some of them, or
+/// as many of others.
+pub(super) fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
+    let Some((_, exactly)) = cost.exactly_x() else {
+        return Ok(());
+    };
+    let takes = |part: &&CostPart| {
+        if let CostPart::Chosen(_, chosen) = part {
+            matches!(chosen.measure, Measure::ExactlyX | Measure::TotalManaValueX)
+                || chosen.zone == exactly.zone
+        } else {
+            matches!(part, CostPart::Materials(_))
+        }
+    };
+    match cost.parts().iter().filter(takes).nth(1) {
+        Some(part) => Err(Unpayable::Part(*part)),
+        None => Ok(()),
+    }
 }
