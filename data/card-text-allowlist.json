@@ -10826,5 +10826,63 @@
       "no",
       "not"
     ]
+  },
+  "Crypt Incursion": {
+    "reason": "wording",
+    "note": "The renderer says the life as 3 times \"that many\", which after the exile is the number of cards exiled this way.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": [
+      "many",
+      "time"
+    ]
+  },
+  "Deadbridge Chant": {
+    "reason": "wording",
+    "note": "The chosen card is in your graveyard, so returning it to the battlefield or to hand under its owner is putting it there for you.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Debt to the Deathless": {
+    "reason": "wording",
+    "note": "\"Twice X\" and \"two times X\" are the same number.",
+    "missing": [
+      "2",
+      "time"
+    ],
+    "extra": [
+      "twice"
+    ],
+    "order": "lose 2 -> lose"
+  },
+  "Hired Torturer": {
+    "reason": "wording",
+    "note": "The renderer names the target opponent again as the player who reveals; it is the same player who loses the life.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Mirko Vosk, Mind Drinker": {
+    "reason": "wording",
+    "note": "The renderer says the lands and all other revealed cards go to the player's graveyard, which are the cards the Oracle text calls those cards.",
+    "missing": [],
+    "extra": [
+      "other",
+      "revealed"
+    ]
+  },
+  "Trostani's Summoner": {
+    "reason": "wording",
+    "note": "The renderer repeats \"create\" before each of the three tokens; the same three tokens are created in the same order.",
+    "missing": [],
+    "extra": [],
+    "order": "create -> create, create, create"
   }
 }

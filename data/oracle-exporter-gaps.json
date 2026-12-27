@@ -10333,5 +10333,11 @@
     "card": "Sigarda, Host of Herons",
     "scenario": "Tamiyo stops each opponent's optional sacrifice",
     "gap": "XMage still asks the protected player which creature to sacrifice and then refuses the sacrifice. Our script has no answer for that question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Turn // Burn",
+    "scenario": "generated 18: cast fused and on to the next upkeep from hand",
+    "gap": "XMage's fused split spell reports no targets to the harness, which fails the cast with 'Ability has no targets'."
   }
 ]
