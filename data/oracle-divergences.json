@@ -12107,5 +12107,55 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Garruk, Apex Predator",
+    "scenario": [
+      "Garruk's emblem ignores an attack on a battle its player protects"
+    ],
+    "reason": [
+      "XMage's emblem also triggers when the creature attacks a planeswalker ",
+      "its owner controls or a battle they protect, because it compares the ",
+      "defending player."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/common/",
+      "AttackedByCreatureTriggeredAbility.java#checkTrigger"
+    ],
+    "cr": [
+      "CR 508.3a (https://yawgatog.com/resources/magic-rules/#R5083a): \"An ",
+      "ability that reads 'Whenever [a creature] attacks, . . .' triggers if ",
+      "that creature is declared as an attacker. Similarly, 'Whenever [a ",
+      "creature] attacks [a player, planeswalker, or battle], . . .' triggers ",
+      "if that creature is declared as an attacker attacking that player or ",
+      "permanent. Such abilities won't trigger if a creature is put onto the ",
+      "battlefield attacking.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Garruk, Apex Predator",
+    "scenario": [
+      "Garruk's emblem ignores an attack on its player's planeswalker"
+    ],
+    "reason": [
+      "XMage's emblem also triggers when the creature attacks a planeswalker ",
+      "its owner controls or a battle they protect, because it compares the ",
+      "defending player."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/common/",
+      "AttackedByCreatureTriggeredAbility.java#checkTrigger"
+    ],
+    "cr": [
+      "CR 508.3a (https://yawgatog.com/resources/magic-rules/#R5083a): \"An ",
+      "ability that reads 'Whenever [a creature] attacks, . . .' triggers if ",
+      "that creature is declared as an attacker. Similarly, 'Whenever [a ",
+      "creature] attacks [a player, planeswalker, or battle], . . .' triggers ",
+      "if that creature is declared as an attacker attacking that player or ",
+      "permanent. Such abilities won't trigger if a creature is put onto the ",
+      "battlefield attacking.\""
+    ]
   }
 ]

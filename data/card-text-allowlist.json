@@ -10813,5 +10813,18 @@
       "werewolf",
       "wolf"
     ]
+  },
+  "Might Makes Right": {
+    "reason": "wording",
+    "note": "You control each creature with the greatest power exactly when you control a creature and either there is no creature you don't control or your greatest power is greater than that of every one you don't control, which is how the renderer says it.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "among",
+      "greater",
+      "no",
+      "not"
+    ]
   }
 }

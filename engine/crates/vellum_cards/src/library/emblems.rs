@@ -3,7 +3,7 @@
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, P2, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -476,6 +476,88 @@ const EMBLEM_IN_TWO_PARTS: &[Scenario] = &[
         ]),
 ];
 
+const GARRUK: &str = names::GARRUK_APEX_PREDATOR;
+const HILL: &str = names::HILL_GIANT;
+
+/// Garruk with the loyalty for his emblem.
+const APEX: Permanent = Permanent::new(GARRUK).counters(CounterKind::Loyalty, 8);
+
+/// The emblem is the targeted opponent's ([CR 114.2]): "The emblem is both owned and controlled
+/// by that player." "Attacks you" is an attack on that player alone, by anyone's creature, and not
+/// an attack on a planeswalker or a battle of theirs
+/// ([CR 508.3b](https://yawgatog.com/resources/magic-rules/#R5083b)).
+///
+/// [CR 114.2]: https://yawgatog.com/resources/magic-rules/#R1142
+const EMBLEM_ON_AN_OPPONENT: &[Scenario] = &[
+    Scenario::new("Garruk's emblem pumps each creature that attacks the opponent who has it")
+        .seats(3)
+        .permanents(P0, &[APEX, Permanent::new(BEARS), Permanent::new(HILL)])
+        .battlefield(P2, &[WURM])
+        .library(P1, &[ISLAND, ISLAND])
+        .library(P2, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.activates(GARRUK, 3),
+            ME.targets_player(THEM),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P1 }),
+            ME.attacks_with(HILL),
+            ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P2 }),
+            Resolve,
+            ME.passes(),
+            THIRD.answers(DecisionKind::Blocker, Pick::Done),
+            ME.pt(BEARS, 7, 7),
+            ME.pt(HILL, 3, 3),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(13),
+            THIRD.life(17),
+            ME.pt(BEARS, 7, 7),
+            advance_to(2, TurnStep::PrecombatMain),
+            ME.pt(BEARS, 2, 2),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            THIRD.passes(),
+            THIRD.attacks_with(WURM),
+            THIRD.answers(DecisionKind::AttackTarget, Pick::Player { player: P1 }),
+            Resolve,
+            THIRD.pt(WURM, 11, 9),
+            advance_to(3, TurnStep::PostcombatMain),
+            THEM.life(2),
+        ]),
+    Scenario::new("Garruk's emblem ignores an attack on its player's planeswalker")
+        .permanents(P0, &[APEX, Permanent::new(WURM)])
+        .battlefield(P1, &[props::PLANESWALKER.card])
+        .actions(&[
+            ME.activates(GARRUK, 3),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(WURM),
+            ME.chooses(DecisionKind::AttackTarget, props::PLANESWALKER.card),
+            stack(0),
+            ME.pt(WURM, 6, 4),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(20),
+        ]),
+    Scenario::new("Garruk's emblem ignores an attack on a battle its player protects")
+        .interaction(&[names::INVASION_OF_ZENDIKAR])
+        .permanents(P0, &[APEX, Permanent::new(BEARS)])
+        .battlefield(P0, &[names::INVASION_OF_ZENDIKAR])
+        .actions(&[
+            ME.activates(GARRUK, 3),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            ME.chooses(DecisionKind::AttackTarget, names::INVASION_OF_ZENDIKAR),
+            advance_to(1, TurnStep::PostcombatMain),
+            // The emblem would have made the Bears 7/7 until the end of the turn.
+            ME.pt(BEARS, 2, 2),
+            THEM.life(20),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -486,4 +568,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CHANDRA, EITHER_COST),
     (KARN, EMBLEM_ACTIVATED),
     (names::ARLINN_KORD, EMBLEM_IN_TWO_PARTS),
+    (GARRUK, EMBLEM_ON_AN_OPPONENT),
 ];
