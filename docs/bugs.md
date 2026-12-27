@@ -7,14 +7,15 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - "Cards exiled with this permanent" were wrong in three cases. An ability that
-  resolved after its source had left linked nothing, so Currency Converter's last
-  ability found no card to put into the graveyard when the artifact was destroyed
-  first. A token counted as a card for the rest of the resolution that exiled it.
-  Of a melded or mutated permanent only one card was linked, so Parallax Wave
-  returned Gisela and left Bruna in exile, and so did a permanent that exiled
-  Brisela until it left the battlefield. `linked::link` is now the one place that
-  links cards to what exiled them. Guard: the scenarios in `library/linked.rs`
-  and `a_token_is_not_among_the_cards_exiled_with_a_permanent_in_the_same_resolution`.
+  resolved after its source had left linked nothing, so Currency Converter's
+  last ability found no card to put into the graveyard when the artifact was
+  destroyed first. A token counted as a card for the rest of the resolution that
+  exiled it. Of a melded or mutated permanent only one card was linked, so
+  Parallax Wave returned Gisela and left Bruna in exile, and so did a permanent
+  that exiled Brisela until it left the battlefield. `linked::link` is now the
+  one place that links cards to what exiled them. Guard: the scenarios in
+  `library/linked.rs` and
+  `a_token_is_not_among_the_cards_exiled_with_a_permanent_in_the_same_resolution`.
 
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could
@@ -34,18 +35,22 @@ was not found and fixed in the same session. Newest first.
   `forget_unnamed_rows` looked for the paid object only among the entries still
   on the stack, and dropped what it was. Guard: the scenario in
   `library/costs_that_read_payment.rs` that counters the ability first.
+
 - Five identical red tokens attacking under Torbran, Thane of Red Fell dealt 7
   damage instead of 15 while any prevention shield waited in the game. A shield
   makes combat replace the damage of a whole token stack as one amount, and the
   addition was made once for it and not for each token. Guard: the rules test
   `each_token_of_a_stack_deals_the_added_damage_while_a_shield_waits`.
-- Harvest Season skipped its search and shuffle when no creatures were tapped.
-  A search for up to X now resolves both instructions at zero (CR 608.2c).
-  The card's scenarios check that Archivist of Oghma sees the search, Cosi's
+
+- Harvest Season skipped its search and shuffle when no creatures were tapped. A
+  search for up to X now resolves both instructions at zero (CR 608.2c). The
+  card's scenarios check that Archivist of Oghma sees the search, Cosi's
+
 - Harvest Season skipped its search and shuffle when no creatures were tapped. A
   search for up to X now resolves both instructions at zero (CR 608.2c). The
   card's scenarios check that Archivist of Oghma sees the search, Cosi's
   Trickster sees the shuffle, and both lands stay in the library.
+
 - Equipment survived the end of combat when its wearer died, and a creature
   killed in response to its trigger counted no Auras or Equipment. The delayed
   ability looked for a living wearer, and a count of surviving attachments would
