@@ -1,5 +1,10 @@
 [
   {
+    "label": "The dashboard retries a failed iPhone or iPad install or launch without rebuilding the signed app.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Train listings recognize the same Rust panic across changes in thread IDs, avoiding a third run and repeated listings on the same train head.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4662,12 +4667,12 @@
     "expect": "down"
   },
   {
-    "label": "Oracle listings can keep their scenario inventory across engine test, benchmark and CLI-only edits. Their digest inputs follow the scenario product's compile inputs and still cover the card paths and runtime data the listings use. This avoids asking for the scenario binary again when an unrelated edit on staging would previously have expired the listing.",
+    "label": "A cloud admission repeats a cleanup that found nothing to delete only after a target directory changes, so free space that falls and rises no longer measures the same outputs again.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   },
   {
-    "label": "A cloud admission repeats a cleanup that found nothing to delete only after a target directory changes, so free space that falls and rises no longer measures the same outputs again.",
+    "label": "Oracle listings can keep their scenario inventory across engine test, benchmark and CLI-only edits. Their digest inputs follow the scenario product's compile inputs and still cover the card paths and runtime data the listings use. This avoids asking for the scenario binary again when an unrelated edit on staging would previously have expired the listing.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   }

@@ -113,6 +113,11 @@ def finish(label: str, log: str | None, png: Path) -> int:
 
 
 def ios_device_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--retry",
+        action="store_true",
+        help="resume a failed dashboard install or launch on the same device",
+    )
     parser.add_argument("--no-install", action="store_true", help="build and sign only")
     parser.add_argument(
         "--no-sign", action="store_true", help="build unsigned and skip installation"
@@ -181,6 +186,11 @@ def device_stamp() -> str | None:
 
 
 def run_ios_device(args: argparse.Namespace) -> int:
+    if args.retry and (
+        not args.live or not args.family or args.no_install or args.no_sign or args.ota
+    ):
+        print("ios-device: --retry requires a live install with --iphone or --ipad")
+        return 2
     if args.ota:
         bundle = ios_app("iphoneos", release=True, sign=True, commit=device_stamp())
         return phone_ota.serve(bundle, out_dir("ota"))
@@ -199,21 +209,60 @@ def run_ios_device(args: argparse.Namespace) -> int:
         )
         print(f"ios-device: no {named} is paired with this Mac, so none is reachable")
         return 1
-    try:
-        bundle = ios_app(
-            "iphoneos", release=True, sign=not args.no_sign, commit=device_stamp()
-        )
-    except subprocess.TimeoutExpired:
-        print(f"ios-device: the build waited {phone_build.XCODE_LIMIT_S} s")
-        return 1
+    if (
+        paired
+        and args.live
+        and args.family
+        and (args.retry or os.environ.get("IGNITE_ACTION") == args.family)
+    ):
+        # Each dashboard action has its own checkout. Share the path to the signed
+        # app across actions and prevent a fresh build from replacing it mid-install.
+        pending = out_dir("ios-retry") / f"{args.family}.json"
+        with system.file_lock(pending.with_suffix(".lock")):
+            return install_ios(args, paired, pending)
+    return install_ios(args, paired)
+
+
+def install_ios(
+    args: argparse.Namespace, paired: str | None, pending: Path | None = None
+) -> int:
+    installed = False
+    if args.retry:
+        assert pending is not None
+        if not pending.exists():
+            print("ios-device: no failed install or launch to retry")
+            return 1
+        device, path, installed = json.loads(pending.read_text())
+        if device != paired:
+            print("ios-device: pair the original device to retry")
+            return 1
+        bundle = Path(path)
+        if not installed and not bundle.is_dir():
+            print("ios-device: the signed app is gone. Start a new build.")
+            return 1
+    else:
+        if pending:
+            pending.unlink(missing_ok=True)
+        try:
+            bundle = ios_app(
+                "iphoneos", release=True, sign=not args.no_sign, commit=device_stamp()
+            )
+        except subprocess.TimeoutExpired:
+            print(f"ios-device: the build waited {phone_build.XCODE_LIMIT_S} s")
+            return 1
     print(f"ios-device: {bundle}")
     if paired is None:
         return 0
-    system.ignite_step("Installing")
-    installed = devicectl("device", "install", "app", "--device", paired, str(bundle))
-    if installed.returncode != 0:
-        print(f"ios-device: install failed: {installed.stderr.strip()}")
-        return 1
+    if not installed:
+        system.ignite_step("Installing")
+        if pending:
+            system.write_atomic_text(pending, json.dumps([paired, str(bundle), False]))
+        result = devicectl("device", "install", "app", "--device", paired, str(bundle))
+        if result.returncode != 0:
+            print(f"ios-device: install failed: {result.stderr.strip()}")
+            return 1
+        if pending:
+            system.write_atomic_text(pending, json.dumps([paired, str(bundle), True]))
     if args.live:
         system.ignite_step("Launching")
         launched = devicectl(
@@ -227,6 +276,8 @@ def run_ios_device(args: argparse.Namespace) -> int:
         )
         if launched.returncode != 0:
             print(f"ios-device: launch failed: {launched.stderr.strip()}")
+        elif pending:
+            pending.unlink()
         return launched.returncode
     return replay_on_device(paired)
 

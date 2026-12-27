@@ -339,6 +339,22 @@ command = ["just", "ios-device", "--user-asked", "--live", "--ipad"]
 steps = ["Building", "Installing", "Launching"]
 
 [[actions.run]]
+id = "retry-iphone"
+label = "iPhone"
+group = "Retry last failed install or launch"
+machine = "jarvis"
+command = ["just", "ios-device", "--user-asked", "--live", "--iphone", "--retry"]
+steps = ["Installing", "Launching"]
+
+[[actions.run]]
+id = "retry-ipad"
+label = "iPad"
+group = "Retry last failed install or launch"
+machine = "jarvis"
+command = ["just", "ios-device", "--user-asked", "--live", "--ipad", "--retry"]
+steps = ["Installing", "Launching"]
+
+[[actions.run]]
 id = "publish-push"
 label = "Push update"
 group = "Publish"
