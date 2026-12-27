@@ -26,7 +26,10 @@ impl Ctx {
     /// The clauses of `effect`, after "choose any target, then choose another target for each
     /// time this spell was kicked" where its one target is such
     /// ([`TargetSpec::counts_kicks`]). The effect then says "them".
-    pub(in crate::render) fn effect_after_choosing(&mut self, effect: &crate::Effect) -> Vec<String> {
+    pub(in crate::render) fn effect_after_choosing(
+        &mut self,
+        effect: &crate::Effect,
+    ) -> Vec<String> {
         let spec = match self.targets[..] {
             [spec] if spec.counts_kicks() => spec,
             _ => return self.effect(effect),

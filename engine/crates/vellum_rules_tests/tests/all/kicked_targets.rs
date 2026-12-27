@@ -7,7 +7,8 @@ use vellum_card::effect::build::{nth_target, target, this};
 use vellum_card::phrases::targets_this;
 use vellum_card::{
     Ability, Amount, CardDef, CastingOption, CounterKind, Effect, Face, Keywords, LayerSpec,
-    Modification, Objects, Players, Recipients, RuleChange, SpecIx, SpellCost, TargetKind, TargetSpec, Types, mana,
+    Modification, Objects, Players, Recipients, RuleChange, SpecIx, SpellCost, TargetKind,
+    TargetSpec, Types, mana,
 };
 
 use super::cast::{Game, cast, index_of, object_index};
@@ -47,11 +48,9 @@ static TWIN: CardDef = CardDef {
     faces: &[Face {
         cost: mana("{R}"),
         types: Types::INSTANT,
-        abilities: &[Ability::spell()
-            .targeting(&[TargetSpec::spell()])
-            .effect(&vellum_card::effect::build::copy_spell_keeping_targets(
-                target(),
-            ))],
+        abilities: &[Ability::spell().targeting(&[TargetSpec::spell()]).effect(
+            &vellum_card::effect::build::copy_spell_keeping_targets(target()),
+        )],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
