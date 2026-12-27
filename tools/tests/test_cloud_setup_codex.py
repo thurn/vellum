@@ -1047,7 +1047,11 @@ def test_pinned_download_retries_only_transient_failures(
             False,
         ),
     ],
-    ids=["transient_then_succeed", "permanent_fails_immediately", "transient_exhausted"],
+    ids=[
+        "transient_then_succeed",
+        "permanent_fails_immediately",
+        "transient_exhausted",
+    ],
 )
 def test_rustup_init_retries_only_transient_failures(
     fixture: Fixture,
