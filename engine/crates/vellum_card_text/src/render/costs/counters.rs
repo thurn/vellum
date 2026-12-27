@@ -7,6 +7,9 @@ use crate::effect::Amount;
 use crate::render::Ctx;
 use crate::render::words::{counted, list, mana_text, number};
 
+/// The least energy that Oracle text says as a number before one symbol.
+const WORDED_ENERGY: u8 = 6;
+
 /// Counter symbols for a payment, or the amount and kind for an unnamed symbol. A payment of no
 /// energy is "0 {E}", since no symbol would say what is paid.
 pub fn counter_payment(kind: CounterKind, count: u8) -> String {
@@ -20,6 +23,9 @@ pub fn counter_payment(kind: CounterKind, count: u8) -> String {
     }
     if count == 0 {
         "0 {E}".to_owned()
+    } else if count >= WORDED_ENERGY {
+        // "Pay eight {E}": no card writes a longer run of symbols than five.
+        format!("{} {{E}}", number(count))
     } else {
         "{E}".repeat(usize::from(count))
     }

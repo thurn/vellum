@@ -6,6 +6,7 @@ use super::Ctx;
 use super::words::{counted, list};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
+use crate::characteristics::Supertypes;
 use crate::effect::{Amount, Arrival, Attacking, Defenders, Players};
 
 /// The objects an optional creation prompt names, such as "a Treasure token".
@@ -121,6 +122,9 @@ impl Ctx {
             );
         }
         let tokens = self.tokens_with_adjectives(token, count, adjective);
+        if let Some(name) = entering_by_name(token, count, arrival) {
+            return format!("{tokens}. {name} enters tapped and attacking");
+        }
         match self.arrival_words(arrival, count) {
             Some(words) => format!("{tokens} {words}"),
             None => tokens,
@@ -157,4 +161,17 @@ impl Ctx {
         }
         (!words.is_empty()).then(|| words.join(" "))
     }
+}
+
+/// The name of the one legendary token that enters tapped and attacking whoever its controller
+/// chooses, which Oracle text names in a sentence of its own: "Ragavan enters tapped and
+/// attacking."
+fn entering_by_name(token: &CardDef, count: Amount, arrival: Arrival) -> Option<&'static str> {
+    let face = token.front();
+    (count == Amount::Fixed(1)
+        && arrival.tapped
+        && arrival.counters.is_empty()
+        && arrival.attacking == Some(Attacking::Players(Defenders::EachOpponent))
+        && face.supertypes.contains(Supertypes::LEGENDARY))
+    .then_some(token.name)
 }

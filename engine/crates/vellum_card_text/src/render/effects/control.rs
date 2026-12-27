@@ -9,7 +9,26 @@ use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::{StackEffect, TargetChange};
 
+/// How any one spell or ability is targeted, and how a counter of it lists them.
+pub(super) const ANY_ONE: &str = "target spell or ability";
+pub(super) const ANY_ONE_LISTED: &str = "target spell, activated ability, or triggered ability";
+
 impl Ctx {
+    /// "Counter target spell, activated ability, or triggered ability": a counter of any one
+    /// spell or ability lists them, where a change of targets says "spell or ability".
+    pub(super) fn counters_target(&mut self, spells: Objects) -> String {
+        let said = self.acts(("counter", "counters"), spells, "");
+        let any_one = matches!(spells, Objects::Target(target) if self
+            .targets
+            .get(target.index())
+            .is_some_and(|&spec| spec == crate::TargetSpec::spell_or_ability()));
+        if any_one {
+            said.replace(ANY_ONE, ANY_ONE_LISTED)
+        } else {
+            said
+        }
+    }
+
     /// The clauses of an instruction about a spell or ability on the stack.
     pub(super) fn on_stack(&mut self, instruction: StackEffect) -> Vec<String> {
         vec![match instruction {

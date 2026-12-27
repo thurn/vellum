@@ -6,6 +6,7 @@ use super::super::filters::Kind;
 use super::super::words::{number, with_article};
 use super::Count;
 use crate::continuous::DamageMatch;
+use crate::definition::{Reference, ReferenceNoun};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
@@ -195,8 +196,7 @@ impl Ctx {
             Count::Half => "half that many".to_owned(),
             Count::Minus(n) => format!("that many minus {}", number(n)),
         };
-        if let (None, Some(who), Some(kind), Filter::Not(Filter::Any)) =
-            (by, players, kind, objects)
+        if let (None, Some(who), Filter::Not(Filter::Any)) = (by, players, objects)
         {
             return self.counters_got(who, kind, &many);
         }
@@ -227,25 +227,42 @@ impl Ctx {
                 Some(_) => counters.clone(),
                 None => "of each of those kinds of counters".to_owned(),
             };
+            // "Are put on that permanent", where the card's wording says so.
+            let there = if kind.is_none() && self.says_that_permanent() {
+                noun.that_permanent()
+            } else {
+                "it".to_owned()
+            };
             format!(
-                "if one or more {counters} would be put on {on}, {many} {rest} are put on it \
+                "if one or more {counters} would be put on {on}, {many} {rest} are put on {there} \
                  instead"
             )
         }
     }
+    /// Whether the card calls the object of this ability "that permanent".
+    fn says_that_permanent(&self) -> bool {
+        self.wording.is_some_and(|wording| {
+            (wording.references().iter())
+                .any(|&(_, word)| word == Reference::That(ReferenceNoun::Permanent))
+        })
+    }
+
     /// "If you would get one or more {E}, you get that many plus one {E} instead": counters a
     /// player gets, whoever gives them.
-    fn counters_got(&mut self, who: Players, kind: CounterKind, many: &str) -> String {
+    fn counters_got(&mut self, who: Players, kind: Option<CounterKind>, many: &str) -> String {
         let player = self.player(who);
         let they = if who == Players::You { "you" } else { "they" };
-        let counters = if kind == CounterKind::Energy {
-            "{E}".to_owned()
-        } else {
-            format!("{} counters", kind.name())
+        let counters = match kind {
+            Some(CounterKind::Energy) => "{E}".to_owned(),
+            Some(kind) => format!("{} counters", kind.name()),
+            None => "counters".to_owned(),
         };
-        format!(
-            "if {player} would get one or more {counters}, {they} get {many} {counters} instead"
-        )
+        // "That many plus one of each of those kinds of counters".
+        let got = match kind {
+            Some(_) => counters.clone(),
+            None => "of each of those kinds of counters".to_owned(),
+        };
+        format!("if {player} would get one or more {counters}, {they} get {many} {got} instead")
     }
 
     /// "If a source you control would deal noncombat damage to a creature an opponent controls, put

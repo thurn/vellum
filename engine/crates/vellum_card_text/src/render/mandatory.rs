@@ -1,0 +1,96 @@
+//! Instructions that Oracle text states as an order with a way out: "pay {E}{E}. If you can't,
+//! ...", and "If it's a permanent card, you may ... Otherwise, you may ...".
+
+use super::Ctx;
+use crate::cost::CostPart;
+use crate::counter::CounterKind;
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+
+impl Ctx {
+    /// "Pay {E}{E}. If you can't, return this creature to its owner's hand and you get {E}":
+    /// the counters are removed when there are enough to pay all of them, and the player may
+    /// not decline (see CR 107.14 and CR 118.3).
+    pub(super) fn pay_or_else(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let Condition::Compare(
+            Amount::PlayerCounters(Players::You, CounterKind::Energy),
+            Comparison::AtLeast,
+            Amount::Fixed(needed),
+        ) = condition
+        else {
+            return None;
+        };
+        let Effect::RemovePlayerCounters {
+            player: Players::You,
+            kind: Some(CounterKind::Energy),
+            count: Amount::Fixed(paid),
+            up_to: false,
+        } = *then
+        else {
+            return None;
+        };
+        if paid != needed {
+            return None;
+        }
+        let mut clauses = vec![format!(
+            "pay {}",
+            super::costs::own_counters_paid(&CostPart::PayCounters(CounterKind::Energy, paid))?
+        )];
+        // One sentence of what failing does: "return ... and you get {E}".
+        let failed = self.effect(otherwise?).join(" and ");
+        clauses.push(format!("if you can't, {failed}"));
+        Some(clauses)
+    }
+
+    /// "Otherwise, you may put it on the bottom of your library": the offer after "if it's a
+    /// permanent card, you may put it onto the battlefield", which also stands when that offer
+    /// was declined.
+    pub(super) fn otherwise_may(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+        previous: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        if condition != Condition::Not(&Condition::Did)
+            || otherwise.is_some()
+            || !matches!(
+                *then,
+                Effect::May {
+                    effect: &Effect::PutIntoLibrary {
+                        objects: Objects::LibraryTop {
+                            players: &Players::You,
+                            count: &Amount::Fixed(1),
+                        },
+                        ..
+                    },
+                    ..
+                }
+            )
+            || !matches!(
+                previous,
+                Some(Effect::If {
+                    condition: Condition::Is(Objects::Those, _),
+                    ..
+                })
+            )
+            || self.put_of_revealed_top().is_none()
+        {
+            return None;
+        }
+        let mut clauses = self.effect(then);
+        // The card just revealed is still "it".
+        if let Some(first) = clauses.first_mut() {
+            *first = first.replace(
+                "the top card of your library on the bottom of its owner's library",
+                "it on the bottom of your library",
+            );
+        }
+        super::clauses::prefix(&mut clauses, "otherwise, ");
+        Some(clauses)
+    }
+}

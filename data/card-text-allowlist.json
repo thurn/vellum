@@ -3719,15 +3719,6 @@
       "owner"
     ]
   },
-  "Ertai Resurrected": {
-    "reason": "wording",
-    "note": "The renderer says \"spell or ability\" for the target; activated and triggered abilities are the only abilities that can be on the stack as targets.",
-    "missing": [
-      "activated",
-      "triggered"
-    ],
-    "extra": []
-  },
   "Nael, Avizoa Aeronaut": {
     "reason": "wording",
     "note": "The renderer states the count in place of X and says \"at least five\" for \"five\"; there are only five basic land types, so the two mean the same.",
@@ -4868,15 +4859,6 @@
       "1",
       "least"
     ]
-  },
-  "Overcharged Amalgam": {
-    "reason": "wording",
-    "note": "The renderer says \"spell or ability\" for the target; activated and triggered abilities are the only abilities that can be on the stack as targets.",
-    "missing": [
-      "activated",
-      "triggered"
-    ],
-    "extra": []
   },
   "Screaming Swarm": {
     "reason": "wording",

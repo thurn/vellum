@@ -465,6 +465,41 @@ impl Ctx {
             }
     }
 
+    /// The card a "reveal the top card of your library. If it's ..., you may put it onto the
+    /// battlefield" ability puts there: what its first two instructions say and nothing else,
+    /// so that "it" is the one card revealed.
+    pub(in crate::render) fn put_of_revealed_top(&self) -> Option<&'static PutOnto> {
+        let crate::Behavior::Data(&crate::Effect::Sequence(effects)) = self.ability?.body() else {
+            return None;
+        };
+        let [
+            crate::Effect::Reveal(Objects::LibraryTop {
+                players: &Players::You,
+                count: &crate::Amount::Fixed(1),
+            }),
+            crate::Effect::If {
+                condition: crate::Condition::Is(Objects::Those, _),
+                then:
+                    &crate::Effect::May {
+                        effect: &crate::Effect::PutOntoBattlefield(put),
+                        ..
+                    },
+                otherwise: None,
+            },
+            ..,
+        ] = *effects
+        else {
+            return None;
+        };
+        (put.objects == Objects::Those
+            && put.under.is_none()
+            && !put.linked
+            && put.changed.is_empty()
+            && put.attacking_if.is_none()
+            && put.counters_if.is_none())
+        .then_some(put)
+    }
+
     /// "Return this card from your graveyard to the battlefield tapped with a finality counter on
     /// it", "put this card from your hand onto the battlefield": an ability that works in the
     /// zone its card is in, and puts the card itself onto the battlefield.
@@ -607,6 +642,14 @@ impl Ctx {
         {
             return self.clause(Players::You, ("put", "puts"), |_| {
                 format!("the exiled card onto the battlefield{tapped}")
+            });
+        }
+        // "You may put it onto the battlefield": a card revealed from the top of a library was
+        // never on the battlefield.
+        if self.put_of_revealed_top() == Some(onto) {
+            let counters = self.with_counters(onto, false);
+            return self.clause(Players::You, ("put", "puts"), |_| {
+                format!("it onto the battlefield{tapped}{counters}")
             });
         }
         // "Choose a card at random exiled with this enchantment and put it onto the

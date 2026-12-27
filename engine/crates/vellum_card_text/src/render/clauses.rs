@@ -55,6 +55,12 @@ impl Ctx {
             return clauses;
         }
         if let Some(clauses) = self
+            .pay_or_else(condition, then, otherwise)
+            .or_else(|| self.otherwise_may(condition, then, otherwise, previous))
+        {
+            return clauses;
+        }
+        if let Some(clauses) = self
             .two_conditions(condition, then, otherwise, previous)
             .or_else(|| self.unless_forms(condition, then, otherwise, previous))
         {

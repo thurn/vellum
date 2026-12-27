@@ -10438,5 +10438,23 @@
       "whose control an object would enter the battlefield, one of them must ",
       "be chosen. If not, proceed to rule 616.1c.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Greenbelt Rampager",
+    "scenario": [
+      "A bounced Greenbelt Rampager still gives its controller one energy"
+    ],
+    "reason": [
+      "GreenbeltRampagerEffect adds the energy counter only when the creature ",
+      "is still on the battlefield, but an effect that cannot return it still ",
+      "does the rest of what it says."
+    ],
+    "code": "Mage.Sets/src/mage/cards/g/GreenbeltRampager.java#apply",
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]
