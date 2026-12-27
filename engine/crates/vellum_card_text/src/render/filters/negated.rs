@@ -17,6 +17,10 @@ impl Ctx {
                 Filter::Owned(Players::You),
                 Filter::Not(Filter::Whose(Players::You)),
             ] => noun.suffix("you own but don't control".to_owned()),
+            // "Monocolored": one or more colors, and not two or more.
+            [Filter::Colored, Filter::Not(Filter::Multicolored)] => {
+                noun.adjectives.push("monocolored".to_owned());
+            }
             // "Nonland permanents that aren't legendary", written in that order.
             [
                 Filter::Not(land @ Filter::Types(Types::LAND)),

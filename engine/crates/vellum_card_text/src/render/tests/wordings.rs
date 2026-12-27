@@ -1,11 +1,14 @@
 //! Amounts an ability calls X, and small clauses, in Oracle wording.
 
 use crate::SpecIx;
+use crate::definition::Face;
 use crate::prelude::{
-    Ability, Amount, Effect, Filter, LayerSpec, Modification, Objects, Players, Recipients,
-    RuleChange, SpellCost, Subtype, TargetSpec, Trigger, Types, Zone, sacrifice, this,
+    Ability, Amount, CounterKind, Effect, Filter, LayerSpec, Modification, Objects, Players,
+    Recipients, RuleChange, SpellCost, Subtype, TargetSpec, Trigger, Types, Wording, Zone,
+    move_counter, sacrifice, sacrifice_chosen, this,
 };
-use crate::render::render_ability;
+use crate::render::tests::one_face;
+use crate::render::{render, render_ability};
 
 static CREATURES: Amount = Amount::Count(&Objects::All {
     zone: Zone::Battlefield,
@@ -530,5 +533,51 @@ fn a_condition_on_the_cards_milled_says_one_was_milled() {
     assert!(
         text.contains("a creature card was milled this way"),
         "{text}"
+    );
+}
+
+/// Daghatar the Adamant calls the target that must differ "a second target"; Combine Guildmage,
+/// with the same targets, calls it "another target".
+#[test]
+fn a_distinct_target_is_a_second_one_where_the_card_says_so() {
+    static TARGETS: [TargetSpec; 2] = [TargetSpec::creature(), TargetSpec::creature().distinct()];
+    static MOVE: Effect = move_counter(
+        CounterKind::PlusOne,
+        Objects::Target(SpecIx::new(0)),
+        Objects::Target(SpecIx::new(1)),
+    );
+    static ABILITY: Ability = Ability::spell().targeting(&TARGETS).effect(&MOVE);
+    static ABILITIES: [Ability; 1] = [ABILITY];
+    static WORDINGS: [Wording; 1] = [Wording::of(0).says_second_target()];
+    let said = |wordings: &'static [Wording]| {
+        let face = Face::EMPTY
+            .types(Types::INSTANT)
+            .abilities(&ABILITIES)
+            .wordings(wordings);
+        render(Box::leak(Box::new(one_face(
+            "Probe",
+            Box::leak(Box::new([face])),
+        ))))
+    };
+    assert!(said(&[]).ends_with("onto another target creature."));
+    assert!(said(&WORDINGS).ends_with("onto a second target creature."));
+}
+
+/// Reach of Shadows leaves colorless creatures alone and Vanishing Verse also multicolored ones.
+#[test]
+fn colored_and_monocolored_permanents_are_worded_as_printed() {
+    static COLORED: Effect = sacrifice_chosen(Players::You, Filter::Colored, 1);
+    static MONOCOLORED: Effect = sacrifice_chosen(
+        Players::You,
+        Filter::All(&[Filter::Colored, Filter::Not(&Filter::Multicolored)]),
+        1,
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&COLORED)),
+        "Sacrifice a permanent that's one or more colors."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&MONOCOLORED)),
+        "Sacrifice a monocolored permanent."
     );
 }

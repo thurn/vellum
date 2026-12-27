@@ -383,15 +383,12 @@ impl Ctx {
                     }
                 )
             );
-        // "Prevent all combat damage that would be dealt this turn by target attacking
-        // creature" and "by creatures target opponent controls": how long comes before what deals it.
         if side == PreventSide::By
             && source.is_none()
             && prevention == Prevention::All
-            && (subject.starts_with("target ") && subject.contains(" with ")
-                || matches!(to, Recipients::Permanents(Objects::InZoneOf { .. })))
+            && let Some(clause) = duration_before_dealer(to, &subject, damage)
         {
-            return format!("prevent all {damage} that would be dealt this turn by {subject}");
+            return clause;
         }
         // "Prevent all damage that would be dealt to you this turn by a source of your choice",
         // and "prevent the next 3 damage that would be dealt to any target this turn by ...".
@@ -814,4 +811,22 @@ impl Ctx {
              that player each draw half that many cards, rounded down"
         )
     }
+}
+
+/// "Prevent all combat damage that would be dealt this turn by target attacking creature" and
+/// "by creatures target opponent controls": how long comes before what deals it. "By creatures
+/// your opponents control" has no "all" before them.
+fn duration_before_dealer(to: Recipients, subject: &str, damage: &str) -> Option<String> {
+    let opponents = matches!(
+        to,
+        Recipients::Permanents(Objects::All {
+            filter: Filter::All(parts),
+            ..
+        }) if parts.contains(&Filter::Whose(&Players::EachOpponent))
+    );
+    let after = subject.starts_with("target ") && subject.contains(" with ")
+        || matches!(to, Recipients::Permanents(Objects::InZoneOf { .. }))
+        || opponents;
+    let subject = subject.strip_prefix("all ").unwrap_or(subject);
+    after.then(|| format!("prevent all {damage} that would be dealt this turn by {subject}"))
 }
