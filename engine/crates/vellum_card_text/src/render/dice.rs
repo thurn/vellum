@@ -1,7 +1,7 @@
 //! Die rolls and their results tables, and coins flipped together.
 
 use super::Ctx;
-use crate::effect::{Amount, CoinFlips, Effect, Roll};
+use crate::effect::{Amount, CoinFlips, Effect, Roll, Stop};
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
 /// `rolls` is who rolls and the verb: "you roll".
@@ -33,6 +33,17 @@ impl Ctx {
             Some(n) => format!("flip {} coins", super::words::number(n)),
             None => format!("choose a number between {min} and {max}. Flip that many coins"),
         };
+        if flips.faces_only {
+            let once = match *flips.per_win {
+                Effect::Repeat {
+                    body,
+                    stop: Stop::Times(Amount::ThatMany),
+                    ..
+                } => self.effect(body).join(". "),
+                _ => won,
+            };
+            return format!("{text}. {once} for each coin that comes up heads");
+        }
         text.push_str(". For each flip you win, ");
         text.push_str(&won);
         if !matches!(flips.per_lose, Effect::Sequence([])) {

@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::RalZarek
         Ability::activated(Cost::loyalty(-2))
             .target(&TargetSpec::any_target())
             .effect(&deal_damage_to_any_target(3)),
-        Ability::activated(Cost::loyalty(-7)).effect(&Effect::flip_coins(&CoinFlips::exactly(
+        Ability::activated(Cost::loyalty(-7)).effect(&Effect::flip_coins(&CoinFlips::count_heads(
             5,
             &do_times(&Amount::ThatMany, &extra_turn(you())),
         ))),

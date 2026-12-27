@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Ral Zarek's last ability could trigger abilities that care about winning a
+  coin flip. Oracle text counts heads without anyone winning a flip. The coin
+  instruction now distinguishes counting faces from winning flips. The
+  `counting_heads_does_not_win_flips` test checks both outcomes.
+
 - Destroying Curse of Misfortunes in response to its trigger let its controller
   find a duplicate Curse and left the card in the library. The engine remembered
   only attached objects. It now keeps the enchanted player when an Aura leaves

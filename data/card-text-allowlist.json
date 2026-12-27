@@ -4631,16 +4631,6 @@
       "rest"
     ]
   },
-  "Celestus Sanctifier": {
-    "reason": "wording",
-    "note": "With two cards looked at and one put into the graveyard, \"put the rest on top of your library\" leaves the other card where it was.",
-    "missing": [],
-    "extra": [
-      "any",
-      "order",
-      "rest"
-    ]
-  },
   "Siphon Insight": {
     "reason": "wording",
     "note": "With two cards looked at and one exiled, the rest is the other card, and a random order of one card is no choice.",
@@ -10449,10 +10439,9 @@
   },
   "Destroy the Evidence": {
     "reason": "wording",
-    "note": "The renderer says the land that ends the reveal goes to its controller's graveyard along with all the other revealed cards, which are the same cards the Oracle text calls those cards.",
+    "note": "The destroyed land's controller puts every card revealed from their library, including the land that ended the reveal, into their own graveyard.",
     "missing": [],
     "extra": [
-      "other",
       "revealed"
     ]
   },
@@ -10591,22 +10580,6 @@
     ],
     "extra": [
       "own"
-    ]
-  },
-  "Ral Zarek": {
-    "reason": "wording",
-    "note": "\"For each flip you win, take an extra turn that many times\" takes one extra turn for each of the five coins that comes up heads, and \"Ral\" is the card's short name.",
-    "missing": [
-      "come",
-      "head",
-      "up"
-    ],
-    "extra": [
-      "many",
-      "ral",
-      "time",
-      "win",
-      "you"
     ]
   },
   "Uncovered Clues": {
@@ -10799,10 +10772,9 @@
   },
   "Mirko Vosk, Mind Drinker": {
     "reason": "wording",
-    "note": "The renderer says the lands and all other revealed cards go to the player's graveyard, which are the cards the Oracle text calls those cards.",
+    "note": "The player dealt combat damage puts every card revealed from their library, including the fourth land if found, into their own graveyard.",
     "missing": [],
     "extra": [
-      "other",
       "revealed"
     ]
   },
