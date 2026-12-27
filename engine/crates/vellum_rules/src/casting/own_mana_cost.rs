@@ -1,6 +1,7 @@
 //! An activated ability whose mana the game works out: its card's own mana cost
 //! ([`CostPart::ItsManaCost`]), "The embalm cost is equal to its mana cost", or generic mana for an
-//! amount ([`CostPart::GenericMana`]), "X is the mana value of the exiled card".
+//! amount ([`CostPart::GenericMana`]), "X is the mana value of the exiled card", or the mana cost of
+//! a card that the cost exiles ([`CostPart::PaidCardManaCost`]).
 //!
 //! A card's mana cost is read of the card wherever a printed cost's would be, so its colored, hybrid and
 //! Phyrexian symbols and its {X} are chosen and paid as those of any other activation.
@@ -9,12 +10,13 @@
 //!
 //! [`CostPart::ItsManaCost`]: vellum_card::CostPart::ItsManaCost
 //! [`CostPart::GenericMana`]: vellum_card::CostPart::GenericMana
+//! [`CostPart::PaidCardManaCost`]: vellum_card::CostPart::PaidCardManaCost
 
 use crate::card::{Ability, ManaCost};
 use crate::ids::Seat;
 use crate::interpret::amount_of_source;
 use crate::layout::Layout;
-use crate::state::{ObjectRef, State};
+use crate::state::{ObjectRef, StackEntry, State};
 use crate::table::{Capability, GameTable};
 
 /// The mana of `ability`'s cost before anything raises or reduces it, where `source` is the object
@@ -35,6 +37,33 @@ pub(crate) fn of<L: Layout>(
     } else {
         ability.cost().mana
     }
+}
+
+/// [`of`] for the ability `entry` on the stack, of which `ability` is the definition: with the mana
+/// cost of the card its cost exiles once that card is chosen.
+#[inline]
+pub(crate) fn of_entry<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    ability: &Ability,
+) -> ManaCost {
+    if t.can(Capability::GivesCardAbilities)
+        && ability.cost().is_paid_card_mana_cost()
+        && let Some(card) = entry.paid()
+    {
+        return of_card(s, t, card.slot);
+    }
+    of(s, t, entry.controller(), entry.source(), ability)
+}
+
+/// The mana cost of the card in `slot`, in a graveyard or exiled from there for a cost, that a
+/// player pays without casting it. See [CR 107.3g]: "If a card in any zone other than the stack
+/// has an {X} in its mana cost, the value of {X} is treated as 0".
+///
+/// [CR 107.3g]: https://yawgatog.com/resources/magic-rules/#R1073g
+pub(crate) fn of_card<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> ManaCost {
+    s.copiable(slot).mana_cost(t).with_x(0)
 }
 
 /// [`of`] in a game that has such an ability. The amounts are read for `source` as it was when the
@@ -64,7 +93,7 @@ fn found<L: Layout>(
     cost.mana.map_generic(|n| n.saturating_add(more))
 }
 
-/// Whether the cost is the mana cost of an object with none (see [CR 118.6]): "Some objects have
+/// Whether the object in `slot` has no mana cost (see [CR 118.6]): "Some objects have
 /// no mana cost. This represents an unpayable cost."
 ///
 /// [CR 118.6]: https://yawgatog.com/resources/magic-rules/#R1186
@@ -73,6 +102,13 @@ fn found<L: Layout>(
     clippy::disallowed_methods,
     reason = "whether the card has a mana cost at all is its face up's"
 )]
+pub(super) fn has_none<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    !s.definition(slot).face(t).has_mana_cost
+}
+
+/// Whether the cost is the mana cost of the object with the ability, and it has none
+/// ([`has_none`]).
+#[inline]
 pub(super) fn unpayable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -81,5 +117,5 @@ pub(super) fn unpayable<L: Layout>(
 ) -> bool {
     t.can(Capability::GivesCardAbilities)
         && ability.cost().is_its_mana_cost()
-        && !s.definition(slot).face(t).has_mana_cost
+        && has_none(s, t, slot)
 }

@@ -145,6 +145,7 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::DiscardAtRandom(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_) => unreachable!("a part its player pays with no object"),
     };

@@ -108,7 +108,9 @@ pub(crate) fn begin_activate<L: Layout>(
         CastStep::TargetCount
     } else if a.cost().announces_x() || mana.x > 0 {
         CastStep::X
-    } else if t.can(Capability::XTargets) && a.takes_x_from_cost() {
+    } else if (t.can(Capability::XTargets) && a.takes_x_from_cost())
+        || (t.can(Capability::GivesCardAbilities) && a.cost().is_paid_card_mana_cost())
+    {
         CastStep::Reduced
     } else if t.can(Capability::Phyrexian) && phyrexian::symbols(s, t, top(s), false) > 0 {
         CastStep::Phyrexian

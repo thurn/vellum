@@ -405,6 +405,8 @@ impl Ability {
                 | Rewrite::CreateUnder(_)
                 | Rewrite::HalveRoundedDown
                 | Rewrite::PreventAndRemoveOneCounter(_)
+                | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
+                | Rewrite::InsteadDamagedPlayerMills
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::Minus(_)
                 | Rewrite::SearchTop(_)
@@ -465,6 +467,7 @@ impl CostPart {
             | CostPart::DiscardHand
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::PaidCardManaCost
             | CostPart::DiscardAtRandom(_) => {}
             CostPart::Granter(_) => visit(Node::Objects(&Objects::Granter)),
             CostPart::LifeFor(amount)

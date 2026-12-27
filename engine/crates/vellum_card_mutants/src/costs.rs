@@ -226,6 +226,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::This(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::PaidCardManaCost
         | CostPart::DiscardHand
         | CostPart::Granter(_) => Vec::new(),
         CostPart::DiscardAtRandom(n) => unsigned(n)

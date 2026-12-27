@@ -11,6 +11,13 @@ impl Cost {
         self.kinds & kinds::OTHER != 0 && self.parts.contains(&CostPart::ItsManaCost)
     }
 
+    /// Whether its mana is the mana cost of the card that it exiles
+    /// ([`CostPart::PaidCardManaCost`]).
+    #[inline]
+    pub fn is_paid_card_mana_cost(&self) -> bool {
+        self.kinds & kinds::OTHER != 0 && self.parts.contains(&CostPart::PaidCardManaCost)
+    }
+
     /// The amounts of generic mana that it asks for beside [`Cost::mana`]
     /// ([`CostPart::GenericMana`]).
     #[inline]

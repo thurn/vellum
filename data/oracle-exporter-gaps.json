@@ -9800,5 +9800,41 @@
     "card": "Simic Manipulator",
     "scenario": "generated 3: activate ability 1 in response to Wetland Sambar on the battlefield after a 5/5 creature entered",
     "gap": "XMage doesn't ask how many counters to remove when the creature has only one and the cost removes one or more, so the script's answer of 1 is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Back from the Brink",
+    "scenario": "Back from the Brink needs the colors of the card's mana cost",
+    "gap": "XMage lets a player start to activate Back from the Brink with any creature card in the graveyard and fails only as the mana cost is paid, so the check that the activation is not available fails."
+  },
+  {
+    "oracle": "forge",
+    "card": "Back from the Brink",
+    "scenario": "Back from the Brink needs the colors of the card's mana cost",
+    "gap": "Forge lets a player start to activate Back from the Brink with any creature card in the graveyard and fails only as the mana cost is paid, so the check that the activation is not available fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Back from the Brink",
+    "scenario": "Back from the Brink pays with no mana that needs the card it exiles",
+    "gap": "XMage lets a player start to activate Back from the Brink with any creature card in the graveyard and fails only as the mana cost is paid, so the check that the activation is not available fails."
+  },
+  {
+    "oracle": "forge",
+    "card": "Back from the Brink",
+    "scenario": "Back from the Brink pays with no mana that needs the card it exiles",
+    "gap": "Forge lets a player start to activate Back from the Brink with any creature card in the graveyard and fails only as the mana cost is paid, so the check that the activation is not available fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Back from the Brink",
+    "scenario": "Back from the Brink pays Phyrexian mana with life",
+    "gap": "XMage pays the exiled card's mana cost inside the exile cost, where the script's test player is never asked to pay Phyrexian mana with life, so with five Swamps the activation fails."
+  },
+  {
+    "oracle": "forge",
+    "card": "Back from the Brink",
+    "scenario": "Back from the Brink pays with mana that exiles another card",
+    "gap": "Forge asks which color Molt Tender adds with only white offered, so the script's answer of black is not among the choices."
   }
 ]

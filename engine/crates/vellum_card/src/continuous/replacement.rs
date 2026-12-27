@@ -642,6 +642,9 @@ pub enum Rewrite {
     /// one such counter per simultaneous damage event (see CR 615.5). Damage that can't be
     /// prevented is dealt and still removes one counter (see CR 615.12).
     PreventAndRemoveOneCounter(CounterKind),
+    /// [`Rewrite::PreventAndRemoveOneCounter`] of a permanent that need not have such a counter: it
+    /// prevents the damage with none left to remove. (Unbreathing Horde)
+    PreventAlwaysAndRemoveOneCounter(CounterKind),
     /// Prevents all of the damage ([`Replaced::DamageToThis`]), and the ability of the face at this
     /// place, one written with [`crate::Trigger::REFLEXIVE`], triggers and carries the amount
     /// prevented ([`Amount::Carried`]): "When damage is prevented this way, this creature deals
@@ -667,6 +670,9 @@ pub enum Rewrite {
     /// [`Rewrite::PreventAndMill`], the cards are drawn immediately after the damage would have
     /// been dealt (see CR 615.5), and also for damage that can't be prevented (see CR 615.12).
     PreventAndBothDrawHalf,
+    /// The player who would be dealt the damage ([`Replaced::Damage`]) mills that many cards
+    /// instead. It prevents nothing, so it applies to damage that can't be prevented too.
+    InsteadDamagedPlayerMills,
     /// Leaves one of the loyalty counters ([`Replaced::AllLoyaltyFromDamage`]). All the damage is
     /// still dealt.
     LeaveOneLoyalty,

@@ -19,7 +19,7 @@ use crate::stack::delayed_triggers::fire_on_prevention;
 use crate::state::{CounterKind, ObjectRef, RuleKind, State, Subject};
 use crate::table::{Capability, GameTable};
 
-use vellum_card::{AbilityIx, Filter, Players};
+use vellum_card::{AbilityIx, Filter};
 use vellum_kernel::UnsignedNumber as _;
 
 pub(crate) mod lasting;
@@ -272,12 +272,12 @@ enum Change {
     /// Prevents all of it, and the reflexive ability at this place of the same face triggers for
     /// that amount ([`prevented`]). It applies only to damage that can be prevented.
     PreventForTrigger { then: AbilityIx },
-    /// Prevents all of it, and these players, read for the controller of the permanent with the
-    /// ability, each mill that many cards ([`prevented`]). With `prevents` unset the damage can't
-    /// be prevented, and the cards are milled all the same (see CR 615.12).
+    /// Prevents or replaces all of it, and these players each mill that many cards
+    /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and the cards are
+    /// milled all the same (see CR 615.12).
     PreventForMill {
         /// Who mills, and how many cards for each damage.
-        mills: (Players, u8),
+        mills: (crate::PlayerSet, u8),
         prevents: bool,
     },
     /// Prevents all of it, and the controller of the permanent with the ability and the player it

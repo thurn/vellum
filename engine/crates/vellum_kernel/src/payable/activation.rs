@@ -3,7 +3,9 @@
 //!
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
-use vellum_card::{Ability, AbilityKind, CostAction, CostPart, Measure, ZoneSet};
+use vellum_card::{
+    Ability, AbilityKind, Chosen, CostAction, CostPart, ManaCost, Measure, Zone, ZoneSet,
+};
 
 use super::Unpayable;
 
@@ -12,6 +14,9 @@ use super::Unpayable;
 pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
     if a.reads_activation_mana() && !keeps_mana(a) {
         return Err(Unpayable::Named);
+    }
+    if a.cost().is_paid_card_mana_cost() && !pays_for_paid_card(a) {
+        return Err(Unpayable::Part(CostPart::PaidCardManaCost));
     }
     // One restriction governs all the {X} symbols of an activation (see CR 107.3a).
     let mut restricted = false;
@@ -24,6 +29,32 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
         }
     }
     one_untap(a)
+}
+
+/// Whether the cost of `a`, which asks for the mana cost of a card it exiles
+/// ([`CostPart::PaidCardManaCost`]), exiles one card of the payer's graveyard and asks for no other
+/// mana. The card is chosen before anything else about the ability, and its stack entry keeps it
+/// where it would keep the permanent that granted the ability or an object that settles X.
+fn pays_for_paid_card(a: &Ability) -> bool {
+    let cost = a.cost();
+    let beside = [CostPart::PaidCardManaCost, CostPart::TAP];
+    let mut others = (cost.parts().iter()).filter(|part| !beside.contains(part));
+    let one_card = matches!(
+        others.next(),
+        Some(CostPart::Chosen(
+            CostAction::Exile,
+            Chosen {
+                zone: Zone::Graveyard,
+                measure: Measure::Count(1),
+                ..
+            }
+        ))
+    ) && others.next().is_none();
+    one_card
+        && a.kind() == AbilityKind::Activated
+        && cost.mana == ManaCost::NONE
+        && !a.takes_x_from_cost()
+        && !a.names_granter()
 }
 
 /// Whether the engine keeps the mana spent to activate `a` for its effect to read

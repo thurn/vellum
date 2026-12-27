@@ -5,6 +5,7 @@
 //! Implements: none. The parent module owns the replacements of entering (see CR 614.12).
 
 use vellum_card::{Amount, Filter, Objects};
+use vellum_kernel::elsewhere::enters_with_counters;
 use vellum_kernel::filter::enchanted_as_x;
 use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::query::Copiable;
@@ -20,7 +21,7 @@ use crate::layout::{Layout, Number, Queue as _};
 use crate::replacement::Move;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::replacement::lasting;
-use crate::state::{AbilityMask, Continuous, CounterKind, Duration, State};
+use crate::state::{AbilityMask, Continuous, CounterKind, Duration, State, Zone};
 use crate::table::{Capability, GameTable};
 
 /// `entry` with the tapped status and counters that permanents on the battlefield give
@@ -42,6 +43,9 @@ fn others_entering<L: Layout>(
     copied: Option<Copiable<L>>,
     controller: Seat,
 ) -> Result<Entry<L>, Full> {
+    // One that says its card is in a graveyard does nothing here (see CR 113.6b).
+    let permanent_has =
+        |a: &Ability| a.kind() == AbilityKind::Replacement && a.zones().contains(Zone::Battlefield);
     let enters = |_, a: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces:
@@ -62,7 +66,7 @@ fn others_entering<L: Layout>(
                     }
                     | Amount::Count(_)),
                 ),
-        } if a.kind() == AbilityKind::Replacement => Some((objects, Some((kind, amount)))),
+        } if permanent_has(a) => Some((objects, Some((kind, amount)))),
         Replacement {
             replaces:
                 Replaced::Enters {
@@ -70,7 +74,7 @@ fn others_entering<L: Layout>(
                     not_cast: false,
                 },
             rewrite: Rewrite::EntersTapped,
-        } if a.kind() == AbilityKind::Replacement => Some((objects, None)),
+        } if permanent_has(a) => Some((objects, None)),
         _ => None,
     };
     let as_it_enters = Entry {
@@ -113,6 +117,58 @@ fn others_entering<L: Layout>(
             // See CR 614.1d: "Continuous effects that read ‘[This permanent] enters . . .’
             // or ‘[Objects] enter [the battlefield] . . .’ are replacement effects."
             entry.tapped = true;
+        }
+    }
+    Ok(entry)
+}
+
+/// `entry` with the counters that cards in graveyards give the object in `slot` as it enters, as
+/// "As long as this card is in your graveyard, each Human creature you control enters with an
+/// additional +1/+1 counter on it" does. See [CR 113.6b]: "An ability that states which zones it
+/// functions in functions only from those zones." It is asked of the object as it would exist on
+/// the battlefield, as [`others_entering`] asks, with "you" the player in whose graveyard the card
+/// is: a shared graveyard is each player's. Each such card gives its own counters. A card that
+/// enters from the graveyard is still there, so its own ability counts for it. Only a game with
+/// such a card ([`Capability::GraveyardEntersCounters`]) comes here.
+///
+/// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a card in a graveyard has the abilities of its face there"
+)]
+pub(super) fn given_from_graveyards<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    mut entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+    controller: Seat,
+) -> Result<Entry<L>, Full> {
+    let as_it_enters = Entry {
+        controller: Some(controller),
+        ..entry
+    };
+    for you in s.players().in_seat_order() {
+        for &card in s.graveyard(you) {
+            for ability in s.definition(card).face(t).abilities {
+                let Some((objects, kind, n)) = enters_with_counters(ability) else {
+                    continue;
+                };
+                if !(ability.condition())
+                    .is_none_or(|c| crate::interpret::holds_for(s, t, card, you, c))
+                {
+                    continue;
+                }
+                let words = s.words_of(card);
+                if layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
+                    objects.matches(as_it_would_exist, t, slot, you, &words)
+                })? {
+                    crate::coverage::hit(ability);
+                    entry.enters_with(kind, L::Count::from(n))?;
+                }
+            }
         }
     }
     Ok(entry)

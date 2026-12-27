@@ -68,6 +68,15 @@ was not found and fixed in the same session. Newest first.
   Guard: "encoding on a creature that already lost its abilities still grants
   the trigger" in `engine/crates/vellum_cards/src/library/cipher.rs`, and the
   reference calculation of grants, which now includes encoded cards.
+- While Back from the Brink was being written, it could be activated with mana
+  that needed the card it exiles. Molt Tender makes mana by exiling a card from
+  the graveyard, and the check of what a creature card costs counted the card
+  itself as one the Tender could take. The cost then exiled the card first, and
+  the engine stopped with "a spell offered is payable". `exiled_first` in
+  `engine/crates/vellum_rules/src/casting/parts/paid_card.rs` now asks about the
+  mana with the card already in exile. Guard: "Back from the Brink pays with no
+  mana that needs the card it exiles" and "Back from the Brink offers no card
+  that its own mana would take" in the card file.
 
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a

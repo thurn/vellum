@@ -23,6 +23,8 @@ use vellum_card::{
 };
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
+mod milled;
+
 /// The active player has every prohibition because each applies to everyone (see CR 615.12).
 /// For a source filter, "you" is the current controller of each permanent making
 /// the rule (see CR 109.5), even if two players have the same ability.
@@ -60,7 +62,7 @@ pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L
 /// [`Rewrite::PreventAll`], or N of it, [`Rewrite::Prevent`], or all but N of what each of its
 /// `sources` deals, [`Rewrite::PreventAllBut`], where that is less) if it is `preventable`, or prevent it and put one
 /// counter on its permanent ([`Rewrite::PreventAndPutCounter`]), have players mill cards
-/// ([`Rewrite::PreventAndMill`]) or two players draw them ([`Rewrite::PreventAndBothDrawHalf`]),
+/// ([`Rewrite::PreventAndMill`], [`Rewrite::InsteadDamagedPlayerMills`]) or two players draw them ([`Rewrite::PreventAndBothDrawHalf`]),
 /// each where its [`DamageMatch`] accepts the
 /// source, the recipient and whether it is combat damage (see CR 614.1a). Out of line: only a
 /// game with such a card or one that prevents damage to players comes here.
@@ -88,6 +90,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAllBut(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndMillTimes { .. }
+                | Rewrite::InsteadDamagedPlayerMills
                 | Rewrite::PreventAndBothDrawHalf),
         } if a.kind() == AbilityKind::Replacement
             && (preventable
@@ -139,16 +142,8 @@ pub(super) fn changed<L: Layout>(
                     continue;
                 }
                 Change::PreventAllBut(n)
-            } else if let Rewrite::PreventAndMill(players) = rewrite {
-                Change::PreventForMill {
-                    mills: (players, 1),
-                    prevents: preventable,
-                }
-            } else if let Rewrite::PreventAndMillTimes { players, times } = rewrite {
-                Change::PreventForMill {
-                    mills: (players, times),
-                    prevents: preventable,
-                }
+            } else if let Some(change) = milled::change(s, slot, p, preventable, rewrite) {
+                change
             } else if rewrite == Rewrite::PreventAndBothDrawHalf {
                 Change::PreventForDraw {
                     prevents: preventable,
@@ -561,8 +556,9 @@ fn shown_by_its_card<L: Layout>(
 /// ([`Change::PreventForMill`]) comes after an effect that prevents all of it, which spares the
 /// affected player the cards. Against a shield of an amount, a multiplier or an addition the
 /// order changes how many cards are milled or what is left of the shield, so the player chooses.
-/// Two such abilities that have other players mill, or another number of cards, are both offered:
-/// the one applied first leaves the other no damage to prevent.
+/// So does one that only has the damaged player mill instead, which is no prevention. Two such
+/// abilities that have other players mill, or another number of cards, are both offered: the one
+/// applied first leaves the other no damage.
 ///
 /// An ability that prevents the damage and puts one counter on its permanent
 /// ([`Change::PreventForCounter`]) also comes after an effect that prevents all of it, which spares
@@ -644,10 +640,12 @@ pub(super) fn choose<L: Layout>(
     let [all_but, shield] =
         super::shields::partial(&found()).map(|c| c.filter(|_| for_counters.is_none()));
     let for_mill = found().find(|c| matches!(c.change, Change::PreventForMill { .. }));
-    // Damage that can't be prevented meets both, in either order alike.
+    // Two that leave the damage meet it in either order alike.
+    let spares = |change| matches!(change, Change::PreventForMill { prevents: true, .. });
     let other_mill = found().find(|c| {
-        matches!(c.change, Change::PreventForMill { prevents: true, .. })
-            && for_mill.is_some_and(|first| first.change != c.change)
+        matches!(c.change, Change::PreventForMill { .. })
+            && for_mill
+                .is_some_and(|m| m.change != c.change && (spares(m.change) || spares(c.change)))
     });
     let one_counter = |c: &Candidate<L::Slot>| matches!(c.change, Change::PreventForCounter { .. });
     let for_counter = found().find(one_counter);

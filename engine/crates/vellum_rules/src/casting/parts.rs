@@ -66,6 +66,7 @@ mod mill;
 mod moving;
 mod object_picks;
 mod paid;
+pub(in crate::casting) mod paid_card;
 mod substitutes;
 
 pub(super) use substitutes::substitute;
@@ -396,6 +397,7 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_) => {
                 unreachable!("the card table refuses a spell's cost the engine cannot pay")
@@ -504,6 +506,10 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
             .is_some_and(|ability| ability.cost().discards_hand())
     {
         return true;
+    }
+    // A card chosen for its mana cost is exiled before a mana ability could take it.
+    if paid_card::of_entry(t, top(s)) {
+        return false;
     }
     activation_payment::needs_planner(t)
         && top(s).ability_in(t).is_some_and(|ability| {
@@ -619,6 +625,10 @@ pub(super) fn pay<L: Layout>(
                     return Ok(());
                 }
             }
+            // The card was chosen first of all, since the total cost holds its mana cost.
+            CostPart::Chosen(action, ref chosen) if paid_card::of_entry(t, top(s)) => {
+                paid_card::pay(s, t, sink, action, chosen)?;
+            }
             // The object was chosen as X was announced ([`super::x_from_cost`]).
             CostPart::Chosen(action, ref chosen)
                 if t.can(Capability::XTargets)
@@ -704,6 +714,7 @@ pub(super) fn pay<L: Layout>(
             // mana of the total cost ([`super::own_mana_cost`]).
             CostPart::Mill(_)
             | CostPart::ItsManaCost
+            | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::SpendOnlyOnX(_) => {}

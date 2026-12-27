@@ -42,6 +42,7 @@ pub(super) fn removes<L: Layout>(t: &GameTable, entry: &StackEntry<L>, index: u8
         | CostPart::Behold(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_) => None,
     }

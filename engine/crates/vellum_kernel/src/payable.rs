@@ -239,6 +239,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         // restriction on X.
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction Hammer" and
         // "Unattach Toralf's Hammer", of an ability that permanent grants.
@@ -558,6 +559,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::DiscardAtRandom(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
         | CostPart::Behold(_) => None,

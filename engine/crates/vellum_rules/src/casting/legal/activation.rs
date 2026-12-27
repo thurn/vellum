@@ -35,6 +35,7 @@ use super::{spare_moved, spent_by_cost};
 use crate::card::{ManaCost, Measure};
 
 mod exact_total;
+mod paid_card;
 mod phyrexian;
 pub(super) use phyrexian::activation_life as phyrexian_activation_life;
 mod some_x;
@@ -423,6 +424,23 @@ fn limit_allows<L: Layout>(
 /// where they may.
 #[inline]
 fn activation_payable<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+    x: u64,
+) -> bool {
+    if t.can(Capability::GivesCardAbilities) && a.cost().is_paid_card_mana_cost() {
+        return paid_card::payable(s, t, now, slot, ability, a);
+    }
+    mana_or_life_payable(s, t, now, slot, ability, a, x)
+}
+
+/// [`activation_payable`] of a cost whose mana is known.
+#[inline]
+fn mana_or_life_payable<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
     now: &Situation<L, TARGETS>,

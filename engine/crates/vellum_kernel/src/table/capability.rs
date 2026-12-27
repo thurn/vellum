@@ -393,7 +393,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Effect::GrantCardAbility`],
     /// [`vellum_card::Modification::GrantToCards`]), which priority looks for and which may cost
     /// the card's mana cost ([`vellum_card::CostPart::ItsManaCost`]). Or an ability costs mana for
-    /// an amount ([`vellum_card::CostPart::GenericMana`]), which the same reader works out.
+    /// an amount ([`vellum_card::CostPart::GenericMana`]) or the mana cost of a card it exiles
+    /// ([`vellum_card::CostPart::PaidCardManaCost`]), which the same reader works out.
     GivesCardAbilities = 199,
     /// A card asks whether a permanent is or was modified ([`vellum_card::Filter::Modified`]),
     /// so what a cost sacrifices keeps whether it was ([`crate::state::LastKnown::was_modified`]).
@@ -648,4 +649,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::SpellCastOrdinalThisTurn`]), so each spell remembers it as it is cast
     /// ([`crate::Memo::CastOrdinal`]).
     RemembersCastOrdinal = 287,
+    /// A card in a graveyard has permanents enter with counters
+    /// ([`crate::elsewhere::enters_with_counters`]), so each permanent that enters looks for one
+    /// there.
+    GraveyardEntersCounters = 288,
 }

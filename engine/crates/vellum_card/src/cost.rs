@@ -211,6 +211,15 @@ pub enum CostPart {
     /// "The embalm cost is equal to its mana cost" ([`crate::Effect::GrantCardAbility`]). With no
     /// mana cost it can't be paid (see CR 118.6). [`Cost::mana`] is empty beside it.
     ItsManaCost,
+    /// The mana cost of the card that the other part of this cost exiles from the payer's
+    /// graveyard, as "Exile a creature card from your graveyard and pay its mana cost" says. The
+    /// card is chosen as the activation begins, since the total cost needs its mana cost
+    /// ([CR 601.2f]), and exiled as the cost is paid. An {X} of it is 0 (see CR 107.3g), and a card
+    /// with no mana cost can't be chosen (see CR 118.6). [`Cost::mana`] is empty beside it. The
+    /// effect names the card as [`Objects::Paid`]. Back from the Brink.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    PaidCardManaCost,
     /// Generic mana equal to an amount that the text works out, as "{X}" is where "X is the mana
     /// value of the exiled card" ([CR 107.3c]): "The controller of that spell or ability doesn’t
     /// get to choose the value." So the player who activates it announces no X, and the amount is
@@ -336,6 +345,7 @@ impl Cost {
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
+                | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
                 | CostPart::Behold(_) => kinds::OTHER,
@@ -615,6 +625,7 @@ impl Cost {
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
+                | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
                 | CostPart::Choose(_)
@@ -697,6 +708,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
@@ -736,6 +748,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
@@ -769,6 +782,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,

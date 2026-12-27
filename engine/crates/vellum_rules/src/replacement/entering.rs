@@ -276,6 +276,7 @@ pub(super) fn entering<L: Layout>(
                 // comparing players' counts. A product can also count pairs of mana spent.
                 | Amount::Most(..)
                 | Amount::Times(..)
+                | Amount::Sum(..)
                 | Amount::DividedBy { .. }
                 | Amount::Distinct(..)
                 | Amount::Counters(Objects::All { .. }, _)
@@ -406,6 +407,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PreventAndPutCounter(_)
             | Rewrite::PreventAndRemoveOneCounter(_)
+            | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
+            | Rewrite::InsteadDamagedPlayerMills
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
@@ -458,6 +461,9 @@ pub(super) fn entering<L: Layout>(
     // is no spell has none.
     for (kind, n) in s.entry_counters(s.object_ref(slot)) {
         entry.enters_with(kind, n)?;
+    }
+    if t.can(Capability::GraveyardEntersCounters) {
+        entry = others::given_from_graveyards(s, t, slot, entry, copied, controller)?;
     }
     if super::may_modify_entering_counters(s, t) {
         entry = others::given_entering(s, t, sink, slot, entry, copied, controller)?;

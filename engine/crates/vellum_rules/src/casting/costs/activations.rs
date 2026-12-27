@@ -28,7 +28,7 @@ pub(super) fn before_reductions<L: Layout>(
     c: &Casting<L>,
     a: &Ability,
 ) -> ManaCost<u64> {
-    let mut printed = own_mana_cost::of(s, t, entry.controller(), entry.source(), a);
+    let mut printed = own_mana_cost::of_entry(s, t, entry, a);
     if c.pays_nothing() {
         printed = ManaCost::NONE;
     } else if c.cost_choice().is_some() {

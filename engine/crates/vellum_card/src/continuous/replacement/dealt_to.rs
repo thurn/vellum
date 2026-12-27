@@ -94,6 +94,17 @@ impl Replacement {
         }
     }
 
+    /// "If this creature would be dealt damage, prevent that damage and remove a [kind] counter
+    /// from it": the damage is prevented even with no such counter left to remove
+    /// ([`Rewrite::PreventAlwaysAndRemoveOneCounter`]). One counter is removed for all the damage
+    /// dealt at one time, however much that is (see CR 615.5). (Unbreathing Horde)
+    pub const fn prevents_damage_always_remove_one_counter(kind: CounterKind) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventAlwaysAndRemoveOneCounter(kind),
+        }
+    }
+
     /// "If damage would be dealt to this creature while it has a counter on it, prevent
     /// that damage and remove that many counters from it." The ability at `then` triggers
     /// when one or more are removed this way ([`Rewrite::PreventAndRemoveCounters`]).
@@ -196,6 +207,20 @@ impl Replacement {
         Replacement {
             replaces: Replaced::Damage(matching),
             rewrite: Rewrite::PreventAndMillTimes { players, times },
+        }
+    }
+
+    /// "If [a source] would deal [damage] to [a player], instead that player mills that many cards"
+    /// ([`Rewrite::InsteadDamagedPlayerMills`]), of the damage `matching` accepts, whose recipients
+    /// are players. See [CR 614.1a]: "Effects that use the word 'instead' are replacement effects."
+    /// It prevents nothing, so it applies to damage that can't be prevented too, and as no damage is
+    /// dealt, lifelink gains no life. (Undead Alchemist)
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn damage_to_player_mills(matching: &'static DamageMatch) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::InsteadDamagedPlayerMills,
         }
     }
 
