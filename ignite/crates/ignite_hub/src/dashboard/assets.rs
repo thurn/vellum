@@ -25,8 +25,8 @@ const STYLES: [&str; 10] = [
     include_str!("../../static/css/10-cards.css"),
 ];
 /// The scripts, served as one file: Cirrus, data cards, ticket and fleet editing, session
-/// transcripts, the theme choice, the action buttons and the bug reporter.
-const SCRIPTS: [&str; 9] = [
+/// transcripts, the theme choice, the action buttons, the bug reporter and ticket ID copying.
+const SCRIPTS: [&str; 10] = [
     include_str!("../../static/cirrus.js"),
     include_str!("../../static/datacard.js"),
     include_str!("../../static/edit.js"),
@@ -36,6 +36,7 @@ const SCRIPTS: [&str; 9] = [
     include_str!("../../static/actions.js"),
     include_str!("../../static/bugreport-capture.js"),
     include_str!("../../static/bugreport.js"),
+    include_str!("../../static/ticket-copy.js"),
 ];
 const WORKER: &str = include_str!("../../static/sw.js");
 const FAVICON_SVG: &[u8] = include_bytes!("../../static/favicon.svg");

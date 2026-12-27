@@ -171,6 +171,7 @@ fn a_tailscale_user_edits_tickets_on_the_private_listener_only() {
     let (status, private_page) = send(private.address(), "GET", &page, &BROWSER[..1], "");
     assert_eq!(status, 200);
     assert!(private_page.contains("id=\"c-edit\""), "{private_page}");
+    assert!(private_page.contains("data-edit=\"title\""));
     assert!(private_page.contains("data-edit=\"body\""));
     assert!(private_page.contains("data-action=\"close\""));
     check_tell_option(private.address(), &id, &private_page);
@@ -179,6 +180,10 @@ fn a_tailscale_user_edits_tickets_on_the_private_listener_only() {
     let (status, public_page) = send(public.address(), "GET", &page, &BROWSER[..1], "");
     assert_eq!(status, 200);
     assert!(!public_page.contains("c-edit"), "{public_page}");
+    for html in [&private_page, &public_page] {
+        assert!(html.contains(&format!("aria-label=\"Copy ticket ID {id}\">{id}</button>")));
+        assert!(html.contains("data-copy-ticket-status role=\"status\""));
+    }
 
     // The pages' script follows the change feed at the root on both listeners.
     for listener in [private.address(), public.address()] {

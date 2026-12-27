@@ -221,7 +221,7 @@ fn a_ticket_page_shows_its_sections_links_and_changelog() {
         "href=\"/TPATH\"",
         "renamed it",
         "created this",
-        "class=\"c-mono\">TQ44S.7.24</",
+        "aria-label=\"Copy ticket ID TQ44S.7.24\">TQ44S.7.24</button>",
         "href=\"/TQ44S.7\">TQ44S.7</",
         "class=\"c-row-id c-mono c-hide-narrow\">TQ44S.7.24.1</",
         "<code>TPATH</code>",

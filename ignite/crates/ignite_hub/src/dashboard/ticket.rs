@@ -121,13 +121,16 @@ pub fn page(
     let mut entries: Vec<c::TocEntry> = Vec::new();
     let mut main: Vec<String> = Vec::new();
 
-    let eyebrow = c::mono(&display)
-        + &if card.ticket_type == "epic" {
-            c::chip("Epic", Tone::Violet, None)
-        } else {
-            String::new()
-        }
-        + &ticket_dot(card, true);
+    let id_text = esc(&display);
+    let mut eyebrow = format!(
+        "<button type=\"button\" class=\"c-mono c-ticket-copy\" data-copy-ticket \
+         aria-label=\"Copy ticket ID {id_text}\">{id_text}</button>"
+    );
+    if card.ticket_type == "epic" {
+        eyebrow.push_str(&c::chip("Epic", Tone::Violet, None));
+    }
+    eyebrow.push_str(&ticket_dot(card, true));
+    eyebrow.push_str("<span data-copy-ticket-status role=\"status\"></span>");
     let close_reason = if card.status == Status::Closed {
         ticket.close_reason.as_deref().unwrap_or("")
     } else {

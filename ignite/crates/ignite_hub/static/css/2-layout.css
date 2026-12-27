@@ -384,6 +384,25 @@ a.c-crumb:hover,
   color: var(--ink-3);
 }
 
+.c-ticket-copy,
+[data-copy-ticket-status] {
+  color: var(--ink-2);
+}
+
+.c-ticket-copy {
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+
+.c-ticket-copy:hover {
+  color: var(--ink);
+}
+
 .c-title {
   margin: 0;
   font: 650 var(--text-2xl) / 1.15 var(--font-display);
