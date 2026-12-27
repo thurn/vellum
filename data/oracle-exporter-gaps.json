@@ -11393,5 +11393,95 @@
     "card": "Worldheart Phoenix",
     "scenario": "generated 2: cast with options 1 from the graveyard",
     "gap": "Forge gives this alternative cost no name, and the harness picks an unnamed one only for a cast it knows as Alternative or Cleave, while Vellum calls this one FromGraveyard. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hurly-Burly",
+    "scenario": "generated 10: observable 1 damage on Ornithopter",
+    "gap": "XMage lists Hurly-Burly's modes in the reverse of printed order (flying first), and the script chooses a mode by its position, so XMage damages the other set of creatures."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hurly-Burly",
+    "scenario": "generated 5: cast from hand with a creature of toughness 10",
+    "gap": "XMage lists Hurly-Burly's modes in the reverse of printed order (flying first), and the script chooses a mode by its position, so XMage damages the other set of creatures."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Merrow Reejerey",
+    "scenario": "generated 11: cast two matching spells on the battlefield",
+    "gap": "XMage asks whether to tap or untap as its own choice after the optional trigger, and the script has no answer to it. Vellum folds that choice into the optional trigger, because tapping a tapped permanent or untapping an untapped one does nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Merrow Reejerey",
+    "scenario": "generated 3: cast a matching spell on the battlefield",
+    "gap": "XMage asks whether to tap or untap as its own choice after the optional trigger, and the script has no answer to it. Vellum folds that choice into the optional trigger, because tapping a tapped permanent or untapping an untapped one does nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivid Crag",
+    "scenario": "generated 2: tap ability 2 for mana on the battlefield",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivid Crag",
+    "scenario": "generated 5: spend White mana on the battlefield",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivid Creek",
+    "scenario": "generated 2: tap ability 2 for mana on the battlefield",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivid Creek",
+    "scenario": "generated 5: spend White mana on the battlefield",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivid Marsh",
+    "scenario": "generated 2: tap ability 2 for mana on the battlefield",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivid Marsh",
+    "scenario": "generated 5: spend White mana on the battlefield",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivid Meadow",
+    "scenario": "generated 2: tap ability 2 for mana on the battlefield",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivid Meadow",
+    "scenario": "generated 6: spend Blue mana on the battlefield",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivid Grove",
+    "scenario": "generated 3: cast Wetland Sambar paying beside Island",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivid Grove",
+    "scenario": "generated 4: cast Wetland Sambar paying beside Plains",
+    "gap": "The exporter places the permanent with its counters, and XMage still applies the printed \"enters with\" counters on top of them, so the permanent starts with more counters than the scenario gives it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vivid Grove",
+    "scenario": "generated 3: cast Wetland Sambar paying beside Island",
+    "gap": "Forge's script lets Forge choose which of Vivid Grove's mana abilities pays, and it uses the one that removes a charge counter where the scenario taps for {G}."
   }
 ]

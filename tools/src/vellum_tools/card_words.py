@@ -620,6 +620,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # card" keeps its words.
     (r"\b(?:elves|elf creatures)\b", "elf"),
     (r"\b(cleric|soldier) creatures\b", r"\1"),
+    # Treefolk and Kithkin are their own plurals, which the renderer writes with an "s".
+    (r"\b(treefolk|kithkin)s\b", r"\1"),
     # A permanent only dies, or is exiled by this trigger, from the battlefield (CR 700.4), which
     # the God-Eternals say and the renderer does not.
     (
