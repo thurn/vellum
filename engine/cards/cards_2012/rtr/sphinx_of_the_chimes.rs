@@ -25,26 +25,27 @@ pub static CARD: CardDef = Printed::SphinxOfTheChimes
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Sphinx of the Chimes draws four for two bolts, never two lands")
-            .interaction(&[Card::LightningBolt])
-            .battlefield(P0, &[Card::SphinxOfTheChimes])
-            .hand(
-                P0,
-                &[
-                    Card::LightningBolt,
-                    Card::LightningBolt,
-                    Card::Mountain,
-                    Card::Mountain,
-                ],
-            )
-            .library(P0, &[Card::Plains; 4])
-            .actions(&[
-                ME.activates(Card::SphinxOfTheChimes, 0),
-                Resolve,
-                ME.has(Zone::Graveyard, Card::LightningBolt, 2),
-                ME.has(Zone::Hand, Card::Mountain, 2),
-                ME.has(Zone::Hand, Card::Plains, 4),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sphinx of the Chimes draws four for two bolts, never two lands")
+                .interaction(&[Card::LightningBolt])
+                .battlefield(P0, &[Card::SphinxOfTheChimes])
+                .hand(
+                    P0,
+                    &[
+                        Card::LightningBolt,
+                        Card::LightningBolt,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .library(P0, &[Card::Plains; 4])
+                .actions(&[
+                    ME.activates(Card::SphinxOfTheChimes, 0),
+                    Resolve,
+                    ME.has(Zone::Graveyard, Card::LightningBolt, 2),
+                    ME.has(Zone::Hand, Card::Mountain, 2),
+                    ME.has(Zone::Hand, Card::Plains, 4),
+                ]),
+        ];
 }
