@@ -225,7 +225,8 @@ impl Ctx {
     }
 
     /// "Creatures your opponents control enter tapped", or "nontoken creatures you control enter as a
-    /// copy of enchanted creature" ([`crate::Replacement::enter_as_copies_of_host`]).
+    /// copy of enchanted creature" ([`crate::Replacement::enter_as_copies_of_host`]) or "of this
+    /// creature" ([`crate::Replacement::enter_as_copies_of_this`]).
     pub(super) fn all_enter(&mut self, objects: Filter, rewrite: Rewrite) -> String {
         let kind = Kind::Permanent;
         let what = self.noun(objects, kind).every(kind, true);

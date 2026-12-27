@@ -78,6 +78,24 @@ impl Replacement {
         }
     }
 
+    /// "[Objects] enter as a copy of this creature" ([CR 614.1c]), a static ability: each object
+    /// that enters while the permanent with the ability is on the battlefield has that permanent's
+    /// copiable values as it enters ([CR 707.2]), and so has this ability too. The rest is as for
+    /// [`Replacement::enter_as_copies_of_host`]. It never applies to its own permanent, nor to what
+    /// enters at the same time (see CR 614.12). Essence of the Wild.
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    pub const fn enter_as_copies_of_this(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects,
+                not_cast: false,
+            },
+            rewrite: Rewrite::EnterAsCopyOf(Objects::This),
+        }
+    }
+
     /// The permanent that a replacement started by [`crate::Effect::ReplaceUntil`] has objects
     /// enter as copies of ([`Rewrite::EnterAsCopyOf`]).
     pub(crate) const fn lasting_original(&self) -> Option<&Objects> {
