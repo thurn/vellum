@@ -21,7 +21,9 @@ impl Ctx {
         if let Some((quality, cost)) = ability.splice() {
             return Some(self.splice(quality, cost, reminder));
         }
-        if let Some(line) = plot(ability, reminder).or_else(|| self.exert_line(ability, reminder)) {
+        if let Some(line) = (plot(ability, reminder).or_else(|| pay_to_ignore(ability)))
+            .or_else(|| self.exert_line(ability, reminder))
+        {
             return Some(line);
         }
         if let Some(line) = self.suspend(ability, reminder) {
@@ -379,6 +381,16 @@ fn counter_keyword_line(ability: &Ability, reminder: bool) -> Option<String> {
         });
     }
     None
+}
+
+/// "Any player may pay {2} for that player to ignore this effect until end of turn." (CR 116.2d).
+fn pay_to_ignore(ability: &Ability) -> Option<String> {
+    ability.is_special_action_of_a_permanent().then(|| {
+        format!(
+            "Any player may pay {} for that player to ignore this effect until end of turn.",
+            mana_text(ability.cost().mana)
+        )
+    })
 }
 
 /// Plot's whole ability (CR 702.170a), with Oracle's reminder text.

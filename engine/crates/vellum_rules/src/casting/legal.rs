@@ -57,6 +57,7 @@ pub(crate) mod their_library;
 mod ways;
 mod why;
 mod window;
+pub(crate) use why::special_action_failure;
 pub use why::{Action, Failure, why};
 
 use activation::activation_options;

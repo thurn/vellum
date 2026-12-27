@@ -89,6 +89,14 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.35a]: https://yawgatog.com/resources/magic-rules/#R70135a
     Detain(Objects),
+    /// "[That player] ignores this effect until end of turn" ([CR 116.2d]): "Some effects from
+    /// static abilities allow a player to take an action to ignore the effect from that ability for
+    /// a duration." The player is the one who took the action, the effect's controller, and the
+    /// effect ignored is that of the permanent with the ability. It starts [`crate::IGNORED`] on
+    /// that permanent. The outcome is the permanent. Only [`crate::Ability::pay_to_ignore`] says it.
+    ///
+    /// [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
+    IgnoreThis,
     /// "Return [cards] to the battlefield face down under their owners' control" ([CR 708.3]):
     /// "Objects that are put onto the battlefield face down are turned face down before they enter
     /// the battlefield". Each is a 2/2 creature that was neither manifested nor cloaked, so it has
@@ -455,6 +463,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
+            | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
@@ -569,6 +578,7 @@ impl KeywordEffect {
             | KeywordEffect::Exploit
             | KeywordEffect::Echo
             | KeywordEffect::Harness
+            | KeywordEffect::IgnoreThis
             | KeywordEffect::Cipher => Operands::NONE,
             KeywordEffect::WishOntoLibrary { filter } => Operands {
                 players: Some(&Players::You),
@@ -611,6 +621,8 @@ impl KeywordEffect {
     pub(crate) const fn shared_rules(&self) -> &'static [crate::RuleChange] {
         if let KeywordEffect::Detain(_) = self {
             &crate::DETAINED
+        } else if let KeywordEffect::IgnoreThis = self {
+            core::slice::from_ref(&crate::IGNORED)
         } else if let KeywordEffect::ExtraTurn(extra) = self {
             core::slice::from_ref(extra.rule)
         } else if let KeywordEffect::NextSpellMayFlash(next) = self {
@@ -676,6 +688,7 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
+            | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
@@ -738,6 +751,7 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
+            | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)

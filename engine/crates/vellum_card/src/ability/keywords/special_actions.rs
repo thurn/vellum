@@ -1,10 +1,11 @@
-//! Keyword abilities that are special actions taken from the hand, which don't use the stack
+//! Abilities that are special actions, which don't use the stack
 //! ([CR 116.2](https://yawgatog.com/resources/magic-rules/#R1162)): "There are twelve special
 //! actions". Plot, foretell and suspend each exile their card from its owner's hand, plotted,
-//! face down or with time counters.
+//! face down or with time counters. Paying to ignore the effect of a permanent is one that any
+//! player takes of a permanent.
 //!
-//! Each is an activated ability with [`OfKind::SpecialAction`] that works in the hand, so the
-//! scan that offers cycling offers it. Once its cost is paid its effect happens at once and
+//! Each is an activated ability with [`OfKind::SpecialAction`]. The keywords work in the hand, so
+//! the scan that offers cycling offers them. Once its cost is paid its effect happens at once and
 //! its player keeps priority.
 //!
 //! Suspend is three abilities, written as consecutive abilities from separate builders, as
@@ -67,6 +68,9 @@ static FORETELL_FOR_LESS_EFFECT: Effect = sequence(&[
         CastTerms::FORETOLD_FOR_LESS,
     ),
 ]);
+
+/// What paying to ignore the effect of a permanent does.
+static IGNORE_THIS_EFFECT: Effect = Effect::Keyword(&KeywordEffect::IgnoreThis);
 
 /// What foretelling costs ([CR 116.2h]): "A player who has a card with foretell in their hand
 /// may pay {2} and exile that card face down."
@@ -179,7 +183,7 @@ impl Ability {
     ///
     /// [CR 702.170a]: https://yawgatog.com/resources/magic-rules/#R702170a
     pub const fn plot(cost: ManaCost) -> Ability {
-        Self::special_action(Cost::mana(cost), &PLOT_EFFECT).as_a_sorcery()
+        Self::special_action(Zone::Hand, Cost::mana(cost), &PLOT_EFFECT).as_a_sorcery()
     }
 
     /// Foretell's special action ([CR 702.143a]): "Foretell is a keyword that functions while
@@ -190,7 +194,8 @@ impl Ability {
     ///
     /// [CR 702.143a]: https://yawgatog.com/resources/magic-rules/#R702143a
     pub const fn foretell() -> Ability {
-        Self::special_action(Cost::mana(FORETELL_COST), &FORETELL_EFFECT).during_your_turn()
+        Self::special_action(Zone::Hand, Cost::mana(FORETELL_COST), &FORETELL_EFFECT)
+            .during_your_turn()
     }
 
     /// The foretell an effect gives a card whose "foretell cost is equal to its mana cost reduced
@@ -198,8 +203,12 @@ impl Ability {
     /// face lists none. The mana cost is that of the face cast. Dream Devourer lists it among its
     /// grants.
     pub const fn foretell_for_less() -> Ability {
-        Self::special_action(Cost::mana(FORETELL_COST), &FORETELL_FOR_LESS_EFFECT)
-            .during_your_turn()
+        Self::special_action(
+            Zone::Hand,
+            Cost::mana(FORETELL_COST),
+            &FORETELL_FOR_LESS_EFFECT,
+        )
+        .during_your_turn()
     }
 
     /// Suspend N's special action ([CR 702.62a]): "If you could begin to cast this card by
@@ -216,23 +225,44 @@ impl Ability {
         );
         Ability {
             timing: Timing::AsCastable,
-            ..Self::special_action(Cost::mana(cost), &SUSPEND_EFFECTS[time as usize])
+            ..Self::special_action(
+                Zone::Hand,
+                Cost::mana(cost),
+                &SUSPEND_EFFECTS[time as usize],
+            )
         }
     }
 
-    const fn special_action(cost: Cost, effect: &'static Effect) -> Ability {
+    /// "Any player may pay [cost] for that player to ignore this effect until end of turn."
+    /// ([CR 116.2d]): "Doing so is a special action. A player can take such an action any time they
+    /// have priority." It follows the static ability whose effect it is about, and works on the
+    /// battlefield, for every player whoever controls the permanent. No effect that stops the
+    /// activation of abilities stops it. Leonin Arbiter.
+    ///
+    /// [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
+    pub const fn pay_to_ignore(cost: ManaCost) -> Ability {
+        Self::special_action(Zone::Battlefield, Cost::mana(cost), &IGNORE_THIS_EFFECT)
+    }
+
+    const fn special_action(zone: Zone, cost: Cost, effect: &'static Effect) -> Ability {
         Ability {
             of_kind: OfKind::SpecialAction,
             ..Ability::activated(cost)
-                .in_zones(ZoneSet::of(Zone::Hand))
+                .in_zones(ZoneSet::of(zone))
                 .effect(effect)
         }
     }
 
-    /// Whether this ability is a special action from the hand: plot, foretell or suspend
-    /// ([`OfKind::SpecialAction`]).
+    /// Whether this ability is a special action: plot, foretell or suspend from the hand, or one
+    /// that ignores the effect of a permanent ([`OfKind::SpecialAction`]).
     pub const fn is_special_action(&self) -> bool {
         matches!(self.of_kind, OfKind::SpecialAction)
+    }
+
+    /// Whether this ability is a special action that any player may take of a permanent
+    /// ([`Ability::pay_to_ignore`]), which the scans for activated abilities pass over.
+    pub const fn is_special_action_of_a_permanent(&self) -> bool {
+        self.is_special_action() && self.zones().contains(Zone::Battlefield)
     }
 
     /// Whether this ability is foretell's special action: [`Ability::foretell`], which the face's

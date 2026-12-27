@@ -80,13 +80,11 @@ fn library_picks<L: Layout>(
     described: &Described<L>,
     purpose: Purpose,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    // See CR 101.2: spells and abilities opponents control can't cause their controller to
-    // search their library. The search is skipped without triggering "searches their library"
-    // abilities; subsequent non-search instructions (such as shuffling) still resolve.
-    if player == owner
-        && player == resolution.controller()
-        && crate::continuous::rule_change::cant_search_own_library(game.state, game.table, player)
-    {
+    // See CR 101.2: an effect may stop the player from searching. The search is skipped without
+    // triggering "searches their library" abilities; subsequent non-search instructions (such as
+    // shuffling) still resolve.
+    let you = resolution.controller();
+    if crate::continuous::rule_change::cant_search(game, player, owner, you)? {
         return Ok(Bitboard::EMPTY);
     }
     // CR 701.23f: "If searching a zone is replaced with searching a portion of that zone, any

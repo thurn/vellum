@@ -714,6 +714,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::DrawDuringDrawStepOf(_)
         | G::TargetGraveyardCards
         | G::CantSearchLibraryByOpponents
+        | G::SearchLibraries
+        | G::Ignored
         | G::SpendAsAnyColorForAnything
         | G::CantCauseDiscardOrSacrifice
         | G::IgnoreOpponentHexproof

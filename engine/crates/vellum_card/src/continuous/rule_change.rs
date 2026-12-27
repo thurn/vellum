@@ -50,7 +50,9 @@ pub use hand_size::HandSize;
 pub use named::Named;
 pub use of_permanents::PermanentRule;
 pub use record::RuleChange;
-pub use shared::{CANT_BE_COUNTERED, DETAINED, GOADED, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS};
+pub use shared::{
+    CANT_BE_COUNTERED, DETAINED, GOADED, IGNORED, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS,
+};
 pub(crate) use shared::{next_spell_costs_less_rule, next_spell_has_rule};
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
@@ -830,6 +832,10 @@ pub enum Governed {
     ExtraDevotion(u32),
     /// Spells and abilities opponents control can't cause their controller to search their library ([rules](opponent_docs#cantsearchlibrarybyopponents)).
     CantSearchLibraryByOpponents,
+    /// "Players can't search libraries" ([rules](opponent_docs#searchlibraries)).
+    SearchLibraries,
+    /// The permanent whose effect a player ignores ([rules](opponent_docs#ignored)).
+    Ignored,
     /// Spells and abilities opponents control can't cause you to discard or sacrifice ([rules](opponent_docs#cantcausediscardorsacrifice)).
     CantCauseDiscardOrSacrifice,
     /// Matching objects on the battlefield or in graveyards can't be targeted by opponents' spells or abilities ([rules](opponent_docs#cantbetargetedbyopponents)).

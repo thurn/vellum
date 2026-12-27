@@ -20,6 +20,7 @@ mod fabricate;
 mod gain_in_exile;
 mod gain_suspend;
 mod harness;
+mod ignore;
 mod incubate;
 mod investigate;
 mod learn;
@@ -106,6 +107,7 @@ pub(crate) fn keyword<L: Layout>(
             Ok(destroy_then_damage::instruction(run, objects, player)?)
         }
         KeywordEffect::Detain(objects) => Ok(detain::instruction(run, objects)?),
+        KeywordEffect::IgnoreThis => Ok(ignore::instruction(run)?),
         KeywordEffect::ReturnFaceDown(objects) => {
             crate::actions::return_face_down::instruction(run, objects)
         }

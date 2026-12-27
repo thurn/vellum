@@ -590,10 +590,10 @@ impl RuleKind {
                 Ok(RuleKind::Player)
             }
             (
-                Governed::CantSearchLibraryByOpponents | Governed::CantCauseDiscardOrSacrifice,
+                Governed::CantSearchLibraryByOpponents | Governed::CantCauseDiscardOrSacrifice
+                | Governed::SearchLibraries | Governed::Ignored,
                 _,
-            ) => super::targeting::of_opponent_restriction(rule.what, rule.when)
-                .and_then(for_players),
+            ) => super::targeting::of_restriction_or_ignored(rule),
             // Whoever controls the source, so it is for every player.
             (Governed::TargetedBySource(..), _)
                 if !matches!(rule.players, Players::EachPlayer) =>

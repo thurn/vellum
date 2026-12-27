@@ -144,6 +144,9 @@ impl Ctx {
                 ]
             }
             KeywordEffect::Detain(objects) => vec![format!("detain {}", self.objects(objects))],
+            KeywordEffect::IgnoreThis => {
+                vec!["that player ignores this effect until end of turn".to_owned()]
+            }
             KeywordEffect::Fabricate { count, .. } => {
                 vec![super::abilities::fabricate_choice(count)]
             }

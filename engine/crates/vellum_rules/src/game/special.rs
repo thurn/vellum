@@ -1,19 +1,19 @@
 //! Special actions taken from the hand: plot, foretell and suspend. An effect may let a player
-//! plot the top card of their library too ([`super::plot_top`]).
+//! plot the top card of their library too ([`super::plot_top`]). And paying to ignore the effect of
+//! a permanent, which any player may do ([`super::ignoring`]).
 //!
-//! Each is an activated ability of its card that works in the hand
-//! ([`vellum_card::OfKind::SpecialAction`]), so the scan that offers cycling at priority offers
-//! it too, with its timing. Its cost is paid by the machine that pays for activations, with
+//! Each is an activated ability of its card ([`vellum_card::OfKind::SpecialAction`]). Those of a
+//! card in a hand are offered by the scan that offers cycling at priority, with their timing. Its cost is paid by the machine that pays for activations, with
 //! the ability on the stack meanwhile; once the cost is paid, its effect happens at once and
 //! the ability never resolves, and the player who took it keeps priority.
 //!
-//! Implements: CR 116.2h, CR 116.2k
+//! Implements: CR 116.2d, CR 116.2h, CR 116.2k
 
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{EventKind, Sink};
-use crate::state::{AbilityRef, StackEntry, StackItem, State, Zone};
+use crate::state::{AbilityRef, RuleKind, StackEntry, StackItem, State, Zone};
 use crate::table::GameTable;
 
 /// Whether `entry`, on the stack while its cost is paid, is a special action, which doesn't
@@ -29,11 +29,13 @@ pub(crate) fn is_special_action<L: Layout>(
 ) -> bool {
     // A special action's card stays in its owner's hand, or on top of their library, until its
     // effect exiles it: most activations are of permanents, which the zone tells apart before the
-    // ability is read.
+    // ability is read. A special action of a permanent is one only in a game with a card that has an
+    // effect to ignore, and stays one if its permanent leaves as its cost is paid.
     matches!(
         entry.item,
         StackItem::Activated { of: AbilityRef { source: Some(source), .. }, .. }
             if matches!(s.object(source.slot).zone(), Zone::Hand | Zone::Library)
+                || !t.rules_of(RuleKind::Ignored).is_empty()
     ) && entry
         .ability_in(t)
         .is_some_and(vellum_card::Ability::is_special_action)
@@ -47,9 +49,13 @@ pub(crate) fn is_special_action<L: Layout>(
 /// action any time they have priority during their turn." So is plotting ([CR 116.2k]): "A
 /// player who has a card with plot in their hand may exile that card. This is a special
 /// action. A player can take this action any time they have priority during their own turn
-/// while the stack is empty." Then the player gets priority back (see [CR 116.3]): "If a
+/// while the stack is empty." So is paying to ignore an effect ([CR 116.2d]): "Some effects from
+/// static abilities allow a player to take an action to ignore the effect from that ability for a
+/// duration. Doing so is a special action. A player can take such an action any time they have
+/// priority." Then the player gets priority back (see [CR 116.3]): "If a
 /// player takes a special action, that player receives priority afterward."
 ///
+/// [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
 /// [CR 116.2h]: https://yawgatog.com/resources/magic-rules/#R1162h
 /// [CR 116.2k]: https://yawgatog.com/resources/magic-rules/#R1162k
 /// [CR 116.3]: https://yawgatog.com/resources/magic-rules/#R1163

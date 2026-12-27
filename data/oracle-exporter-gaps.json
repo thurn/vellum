@@ -10104,5 +10104,17 @@
     "card": "Varolz, the Scar-Striped",
     "scenario": "A card with a scavenge ability of its own has Varolz's too",
     "gap": "Forge offers both of Drudge Beetle's scavenge abilities, and the harness finds an ability by its keyword alone, so it can't tell the one Varolz gives from the printed one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leonin Arbiter",
+    "scenario": "a player pays for an opponent's Leonin Arbiter and then searches",
+    "gap": "The script finds no command for the special action that pays {2} to ignore the effect: it looks for an activated ability of the card."
+  },
+  {
+    "oracle": "forge",
+    "card": "Leonin Arbiter",
+    "scenario": "a player pays for an opponent's Leonin Arbiter and then searches",
+    "gap": "The script finds an ability by its cost at the start of an Oracle line, and paying {2} to ignore the effect is a special action written inside a sentence."
   }
 ]

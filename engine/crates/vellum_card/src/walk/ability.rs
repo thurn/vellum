@@ -800,6 +800,8 @@ impl crate::RuleChange {
             | Governed::CounterAny
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
+            | Governed::SearchLibraries
+            | Governed::Ignored
             | Governed::SpendAsAnyColorForAnything
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::IgnoreOpponentHexproof

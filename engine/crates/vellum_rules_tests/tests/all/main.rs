@@ -282,6 +282,7 @@ mod library;
 mod library_actions;
 mod library_looked;
 mod library_put;
+mod library_search_ban;
 mod library_top;
 mod library_top_condition;
 mod library_top_x;

@@ -611,7 +611,7 @@ mod combat {
         Governed::MustAttack(Objects::Target(SpecIx::new(0))),
     );
 
-    static REFUSED: [Ability; 5] = [
+    static REFUSED: [Ability; 6] = [
         Ability::rule_change(&ALL_ALONE),
         Ability::rule_change(&YOUR_LIMIT),
         // A static ability has no target to be about.
@@ -619,6 +619,8 @@ mod combat {
         Ability::rule_change(&TARGET_LURE),
         // Goaded only as an effect starts it, never by a static ability.
         Ability::rule_change(&vellum_card::GOADED),
+        // So is an effect that a player ignores.
+        Ability::rule_change(&vellum_card::IGNORED),
     ];
 
     /// The table of a game with a creature whose one ability is `ability`.

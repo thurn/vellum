@@ -65,7 +65,7 @@ pub(super) fn granted<'a, L: Layout>(
         })
         .into_iter()
         .flatten()
-        .filter(|&(_, a)| a.kind() == AbilityKind::Activated)
+        .filter(|&(_, a)| is_activated(a))
         .filter(move |&(ability, a)| match ability {
             ObjectAbility::Granted(k) => {
                 s.first_grant_instance(slot, k) || names_granter(t, Some(a))
@@ -77,6 +77,14 @@ pub(super) fn granted<'a, L: Layout>(
         })
         .map(|(ability, a)| (ability, Some(a)));
     printed.chain(others)
+}
+
+/// Whether the scan for activated abilities offers `ability`: a special action that any player may
+/// take of a permanent is no activated ability (see CR 116.2), and is offered apart from them
+/// ([`crate::game::ignoring`]).
+#[inline]
+fn is_activated(ability: &Ability) -> bool {
+    ability.kind() == AbilityKind::Activated && !ability.is_special_action_of_a_permanent()
 }
 
 /// Whether `ability` names the permanent that granted it.
@@ -99,10 +107,7 @@ pub(super) fn activation_rows<L: Layout>(s: &State<L>, t: &GameTable) -> Activat
     for (i, row) in s.grant_rows().iter().enumerate() {
         if row.is_lent() {
             rows.lent |= 1 << i;
-        } else if row
-            .ability(t)
-            .is_some_and(|a| a.kind() == AbilityKind::Activated)
-        {
+        } else if row.ability(t).is_some_and(is_activated) {
             rows.activated |= 1 << i;
         }
     }

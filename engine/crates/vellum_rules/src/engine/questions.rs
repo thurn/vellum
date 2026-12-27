@@ -13,7 +13,7 @@ use crate::casting::land::{
 use crate::continuous::{land_plays, rule_change};
 use crate::decision::{Answers, Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
-use crate::game::{companion, plot_top, start};
+use crate::game::{companion, ignoring, plot_top, start};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
@@ -305,7 +305,6 @@ pub(crate) fn priority_decision<L: Layout>(
     t: &GameTable,
 ) -> Result<Decision<L>, Full> {
     let player = s.turn().priority();
-    // Built in place: the list is most of a decision's size.
     let mut d: Decision<L> = Decision {
         player,
         decider: player,
@@ -335,6 +334,7 @@ pub(crate) fn priority_decision<L: Layout>(
     companion::options(s, t, player, list)?;
     room::options(s, t, player, list)?;
     plot_top::options(s, t, player, list)?;
+    ignoring::options(s, t, player, list)?;
     // Last, as the options a full list leaves out: the payment taps for itself.
     if s.profile().floats_for(player) {
         mana::standalone_options(s, t, player, list);

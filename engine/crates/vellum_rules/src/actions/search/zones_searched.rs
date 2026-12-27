@@ -58,14 +58,12 @@ pub(crate) fn zones_instruction<L: Layout>(
     if count == 0 {
         return Ok(Outcome::NOTHING);
     }
-    let cant_search_library = searcher == owner
-        && searcher == run.you()
-        && crate::continuous::rule_change::cant_search_own_library(
-            run.state(),
-            run.scene().t,
-            searcher,
-        );
-    let zones = if either {
+    let you = run.you();
+    let cant_search_library =
+        crate::continuous::rule_change::cant_search(run.game(), searcher, owner, you)?;
+    let zones = if either && cant_search_library {
+        zones_without_library(zones)
+    } else if either {
         zones_to_search(run, searcher, zones)?
     } else {
         zones
@@ -259,6 +257,19 @@ fn one_of_each<L: Layout>(
             return Ok(chosen);
         };
         chosen.insert(slot);
+    }
+}
+
+/// The zones that a player who can't search the library is left with, of those one of the choices of
+/// [`zones_to_search`] offers (see [CR 608.2d]): "The player can’t choose an option that’s illegal
+/// or impossible". So the library is not searched, and not shuffled either.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+fn zones_without_library(zones: &[Zone]) -> &'static [Zone] {
+    if zones.contains(&Zone::Hand) {
+        &[Zone::Graveyard, Zone::Hand]
+    } else {
+        &[Zone::Graveyard]
     }
 }
 

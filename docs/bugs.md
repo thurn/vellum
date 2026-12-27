@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Under an effect that kept a player from searching their library, "search your
+  library and/or graveyard" still asked which of the two to search, and choosing
+  the library shuffled it although it had not been searched. The same question
+  "you may search" was asked of a search of one library written as a search of
+  zones. All four places that search now ask `cant_search` in
+  `engine/crates/vellum_rules/src/continuous/rule_change/library_search.rs`, and
+  a zone that can't be searched is no choice. Guard: `library_search_ban.rs` in
+  `engine/crates/vellum_rules_tests/tests/all/`. No lint finds a new instruction
+  that searches a library without asking.
+
 - Soul of Emancipation destroyed permanents without giving their controllers
   Angels. The token instruction looked up the targets after they had changed
   zones. Token creation for each target's controller now includes legal targets
