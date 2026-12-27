@@ -441,15 +441,34 @@ fn over_slot(
     // provided that space is wide enough for the pill's longest word.
     let (left, right) = slots.middle_room();
     let beside = slots.keep_clear.and_then(|words| {
-        [(left, words.x - gap), (words.right() + gap, right)]
-            .into_iter()
-            .find(|(from, to)| to - from >= slots.metrics.button_min_width.max(min_width))
+        [
+            (left.max(preferred.x), words.x - gap),
+            (words.right() + gap, right.min(preferred.right())),
+        ]
+        .into_iter()
+        .find(|(from, to)| to - from >= slots.metrics.button_min_width.max(min_width))
     });
     let preferred = beside.map_or(preferred, |(from, to)| Rect {
         x: from,
         width: to - from,
         ..preferred
     });
+    // When beside is not available (such as a full-width ways row on a short landscape phone)
+    // and the preferred pill overlaps keep_clear, move it below keep_clear.
+    let preferred = if beside.is_none()
+        && let Some(words) = slots.keep_clear
+        && preferred.y < words.bottom() + gap
+        && words.y < preferred.bottom()
+        && preferred.x < words.right()
+        && words.x < preferred.right()
+    {
+        Rect {
+            y: words.bottom() + gap,
+            ..preferred
+        }
+    } else {
+        preferred
+    };
     // When beside is too narrow for the scaled words, the pill moves above the life orb and can
     // use the full strip width so the wrapped instruction stays clear of the pile-ends label.
     let above = if beside.is_none() && slots.keep_clear.is_some() {
@@ -504,7 +523,7 @@ fn over_slot(
             ),
         }
     };
-    let beside_orb = ways.into_iter().flat_map(|(needed, _)| {
+    let beside_orb = ways.into_iter().flat_map(|_| {
         [
             (slots.bar.x, orb.x - gap),
             (orb.right() + gap, preferred.right()),
@@ -512,7 +531,7 @@ fn over_slot(
         .into_iter()
         .filter_map(move |(left, right)| {
             let width = preferred.width.min(right - left);
-            (width >= needed).then(|| {
+            (width >= slots.metrics.button_min_width.max(min_width)).then(|| {
                 let x = preferred.x.min(right - width).max(left);
                 (
                     "prompt.asked (beside life orb)",
