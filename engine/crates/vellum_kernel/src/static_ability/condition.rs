@@ -79,6 +79,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::ChoseOtherRingBearer
+        | Condition::IsExtraTurn
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
@@ -181,6 +182,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::ChoseOtherRingBearer
+        | Condition::IsExtraTurn
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
@@ -270,6 +272,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::ChoseOtherRingBearer
+        | Condition::IsExtraTurn
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
@@ -459,7 +462,9 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Is(Objects::AttachedTo, Filter::Attacking)
         | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing)
         // "As long as you've completed a dungeon": completing one marks the results stale.
-        | Condition::CompletedDungeon(Players::You) => true,
+        | Condition::CompletedDungeon(Players::You)
+        // "During extra turns", settled as the turn begins.
+        | Condition::IsExtraTurn => true,
         Condition::Compare(..) if flag_compared(condition).is_some() => true,
         Condition::Compare(left, _, right) => counted(left).is_some() && counted(right).is_some(),
         Condition::Is(Objects::This | Objects::AttachedTo, filter) => read_by_the_layers(*filter),
@@ -740,6 +745,7 @@ pub fn holds<L: Layout>(
         Condition::All(conditions) => conditions.iter().all(|c| holds(s, at, c, results)),
         Condition::Any(conditions) => conditions.iter().any(|c| holds(s, at, c, results)),
         Condition::TurnOf(players) => is_turn_of(s, *players, results),
+        Condition::IsExtraTurn => s.turn().is_extra_turn(),
         Condition::CastSpellThisTurn(players, filter) => results.cast_spell_kind(*players, filter),
         Condition::EnteredThisTurnUnder {
             players,

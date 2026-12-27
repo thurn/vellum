@@ -393,6 +393,7 @@ impl Condition {
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer
+            | Condition::IsExtraTurn
             | Condition::ItIs(_)
             | Condition::Paid(_)
             | Condition::SpentMana(_)

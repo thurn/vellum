@@ -1,6 +1,6 @@
 //! Static abilities with a condition, and what several permanents are at once.
 
-use crate::continuous::{LayerSpec, Modification};
+use crate::continuous::{Governed, LayerSpec, Modification, RuleChange, When};
 use crate::definition::{CardDef, Face, card};
 use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
 use crate::ids::Zone;
@@ -70,5 +70,21 @@ fn several_permanents_take_plural_types() {
     assert_eq!(
         render_ability(&Ability::static_ability(&ELVES)),
         "All creatures are Elves in addition to their other types."
+    );
+}
+
+/// A ban on attacking under [`Condition::IsExtraTurn`] says "during extra turns" after it, not "as
+/// long as it's an extra turn" before it.
+#[test]
+fn a_ban_on_attacking_in_extra_turns_says_during() {
+    static BANNED: Ability = Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::Attack(Objects::This),
+        when: When::Never,
+    })
+    .only_if(&Condition::IsExtraTurn);
+    assert_eq!(
+        render_ability(&BANNED),
+        "This permanent can't attack during extra turns."
     );
 }

@@ -157,6 +157,13 @@ pub enum Condition {
     ///
     /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
     TurnOf(Players),
+    /// "During extra turns", "if it's an extra turn": an effect gave the active player this turn,
+    /// whoever they are and whatever gave it ([CR 500.7]): "Some effects can give a player extra
+    /// turns. They do this by adding the turns directly after the specified turn." Medomai the
+    /// Ageless.
+    ///
+    /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
+    IsExtraTurn,
     /// "If you've been attacked this step" on Defiant Stand and Heavy Fog. In the
     /// declare attackers step, a creature attacks the player, a planeswalker they
     /// control or a battle they protect (see [CR 506.2](https://yawgatog.com/resources/magic-rules/#R5062)).
@@ -665,6 +672,7 @@ impl Condition {
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer
+            | Condition::IsExtraTurn
             | Condition::FirstOfTurn(_)
             | Condition::EnteredOrCastFromYour(_)
             | Condition::ItIs(_) => false,
@@ -774,6 +782,7 @@ impl Condition {
                 | Condition::HasAnotherActivatedAbility
                 | Condition::TributeNotPaid
                 | Condition::ChoseOtherRingBearer
+                | Condition::IsExtraTurn
                 | Condition::ItIs(_)
                 | Condition::Compare(..)
                 | Condition::Is(..)

@@ -430,3 +430,20 @@ fn an_attachment_names_its_own_source_as_the_host() {
         assert_eq!(listens_to(&becomes(to), B), Err(Unmatched::Subject));
     }
 }
+
+/// "Whenever this creature or enchanted creature attacks" is matched against declared attackers
+/// alone, and by no delayed ability: no other matcher finds what the source is attached to.
+#[test]
+fn this_or_enchanted_creature_is_matched_only_as_it_attacks() {
+    let subject = Subject::ThisOr(Filter::OneOf(&Objects::AttachedTo));
+    let of = |event| listens_to(&Trigger::of(event, subject), B);
+    assert_eq!(of(TriggerEvent::Attacks), Ok(Some(EventKind::Attack)));
+    for event in [
+        TriggerEvent::AttacksBattle,
+        TriggerEvent::AttacksWith(vellum_card::Declared::ALONE),
+        TriggerEvent::Dies,
+        TriggerEvent::Enters,
+    ] {
+        assert_eq!(of(event), Err(Unmatched::Subject), "{event:?}");
+    }
+}

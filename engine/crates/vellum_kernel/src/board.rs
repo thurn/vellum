@@ -143,6 +143,7 @@ impl<L: Layout> Board<'_, L> {
         self.0.turn.number = turn;
         self.0.turn.active = active;
         self.0.turn.after_extra = None;
+        self.0.turn.is_extra_turn = false;
         self.0.turn.starting_draw_later = false;
         self.0.turn.starting_player = self.turns_before(active, turn - 1);
         self.0.turn.step = step;
@@ -179,6 +180,7 @@ impl<L: Layout> Board<'_, L> {
             self.turns_before(active, 1)
         };
         self.0.turn.after_extra = None;
+        self.0.turn.is_extra_turn = false;
         self.0.turn.starting_draw_later = false;
         self.0.turn.step = TurnStep::Cleanup;
         self.0.turn.priority = self.0.turn.active;

@@ -132,6 +132,7 @@ pub mod exiled_by_type;
 pub mod expend;
 mod exploring;
 mod extended_instructions;
+mod extra_turn_attacks;
 pub mod face_down;
 mod first_draw;
 pub mod first_of_turn;
@@ -482,6 +483,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     processing::BY_CARD,
     expend::BY_CARD,
     exploring::BY_CARD,
+    extra_turn_attacks::BY_CARD,
     face_down::BY_CARD,
     cloaks_and_exiles::BY_CARD,
     counted_casts_and_face_up_exiles::BY_CARD,

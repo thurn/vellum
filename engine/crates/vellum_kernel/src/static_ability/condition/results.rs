@@ -61,6 +61,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::ChoseOtherRingBearer
+        | Condition::IsExtraTurn
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)

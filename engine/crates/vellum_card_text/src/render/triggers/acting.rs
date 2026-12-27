@@ -182,6 +182,11 @@ impl Ctx {
                     self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
                 ),
             ),
+            // "Whenever this creature or enchanted creature attacks".
+            Subject::ThisOr(_) if trigger.subject.is_this_or_host() => (
+                "whenever",
+                format!("{} or {}", self.this, self.attached_to()),
+            ),
             Subject::ThisOr(filter) => {
                 let other = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
                 ("whenever", format!("{} or another {other}", self.this))

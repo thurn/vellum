@@ -1,5 +1,6 @@
 //! The object a trigger's event is about.
 
+use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -32,11 +33,23 @@ pub enum Subject {
     /// another artifact you control", "this creature or another Ally you control". The object
     /// the ability is on matches whatever it is, so Kappa Cannoneer's ability triggers on its
     /// own entering even if it is no longer an artifact. Kappa Cannoneer, Hero of Goma Fada,
-    /// Angelic Accord's rally creatures (Tajuru Warcaller).
+    /// Angelic Accord's rally creatures (Tajuru Warcaller). With [`Filter::OneOf`] of
+    /// [`Objects::AttachedTo`] it is "this creature or enchanted creature"
+    /// ([`Subject::is_this_or_host`]).
     ThisOr(Filter),
 }
 
 impl Subject {
+    /// Whether this is "this creature or enchanted creature": the object the ability is on, or the
+    /// permanent it is attached to. A creature with bestow says it, which is an Aura instead while
+    /// it is bestowed ([CR 702.103b]): "As a spell cast bestowed is put onto the stack, it becomes
+    /// an Aura enchantment and gains enchant creature." Heliod's Emissary.
+    ///
+    /// [CR 702.103b]: https://yawgatog.com/resources/magic-rules/#R702103b
+    pub const fn is_this_or_host(&self) -> bool {
+        matches!(self, Subject::ThisOr(Filter::OneOf(Objects::AttachedTo)))
+    }
+
     /// Whether the filter names spells: it has [`Filter::InZone`] of the stack, alone or among its
     /// parts or alternatives, as "a creature you control or a creature spell you control" says of
     /// what becomes a target (Surrak, Elusive Hunter). Any other description means a permanent
