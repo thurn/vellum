@@ -120,6 +120,12 @@
     "gap": "XMage asks the opponent which creatures to sacrifice even when they control exactly two. Vellum sacrifices both without asking, so the exporter has no answer to this extra choice."
   },
   {
+    "oracle": "xmage",
+    "card": "Memory's Journey",
+    "scenario": "generated 6: cast with options 1 from the graveyard",
+    "gap": "casting a spell for its own flashback cost: XMage reports a missing target definition"
+  },
+  {
     "oracle": "forge",
     "card": "Qutrub Forayer",
     "scenario": "A copy of Qutrub Forayer's trigger takes two cards of another graveyard",

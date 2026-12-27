@@ -220,6 +220,28 @@
     ],
     "extra": []
   },
+  "Mindshrieker": {
+    "reason": "wording",
+    "note": "\"Its mana value\" after \"target player mills a card\" can only mean the milled card's mana value, which the amount reads.",
+    "missing": [
+      "milled"
+    ],
+    "extra": []
+  },
+  "Moonmist": {
+    "reason": "wording",
+    "note": "Prevention of combat damage by creatures that aren't a Werewolf or Wolf is the printed \"by creatures other than Werewolves and Wolves\".",
+    "missing": [
+      "other",
+      "werewolve",
+      "wolve"
+    ],
+    "extra": [
+      "not",
+      "werewolf",
+      "wolf"
+    ]
+  },
   "Necrotic Ooze": {
     "reason": "wording",
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",
