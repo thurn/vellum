@@ -485,7 +485,8 @@ pub enum Pending<L: Layout = Small> {
     /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
     AgreeToBlock { done: PlayerSet },
     /// A state-based loss replacement can ask which source or life replacement
-    /// to apply. Replay the check from before any of its simultaneous actions.
+    /// to apply, and a permanent put into a graveyard which replacement applies to it. Replay the
+    /// check from before any of its simultaneous actions.
     ReplacingLoss(Resolving<L>),
 }
 

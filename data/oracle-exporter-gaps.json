@@ -11677,5 +11677,29 @@
     "card": "Crush Underfoot",
     "scenario": "generated 8: cast from hand with filter partners",
     "gap": "XMage asks for the Giant with chooseTarget as the spell resolves, and the script does not give that untargeted choice as a target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plague of Vermin",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage first asks \"Pay life?\" as a yes or no and only then for the amount, where Vellum asks for the amount alone, so the exporter has no answer to the first question and nothing is paid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plague of Vermin",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge's script has the player choose a number and then pay it as an optional PayLife<X> cost, where Vellum asks for the amount alone, so the harness never meets the question that Vellum answered."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plague of Vermin",
+    "scenario": "Each player gets a Rat for each life they paid over every round",
+    "gap": "XMage first asks \"Pay life?\" as a yes or no and only then for the amount, where Vellum asks for the amount alone, so the exporter has no answer to the first question and nothing is paid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plague of Vermin",
+    "scenario": "Each player gets a Rat for each life they paid over every round",
+    "gap": "Forge's script has the player choose a number and then pay it as an optional PayLife<X> cost, where Vellum asks for the amount alone, so the harness never meets the question that Vellum answered."
   }
 ]

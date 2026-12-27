@@ -1,8 +1,10 @@
 //! The discarded cards their owners put on top of their libraries: "you may reveal that card and
 //! put it on top of your library instead of putting it anywhere else"
-//! ([`Rewrite::MayRevealToLibraryTop`]).
+//! ([`Rewrite::MayRevealToLibraryTop`]). The cards a replacement effect puts on the bottom of their
+//! owners' libraries are revealed and arranged in the same way
+//! ([`Rewrite::RevealAndPutOnBottom`]).
 //!
-//! Each is revealed before the batch moves. An owner who puts several there at once arranges them
+//! Each is revealed before the batch moves, and before anyone is asked about it. An owner who puts several there at once arranges them
 //! unseen (see CR 401.4: "If an effect puts two or more cards in a specific position in a library
 //! at the same time, the owner of those cards may arrange them in any order. That library's owner
 //! doesn't reveal the order in which the cards go into the library."). They choose before the
@@ -17,6 +19,7 @@
 //! Implements: none. Reveals and arranges as `actions::reveal` and `zones::piles` do.
 //!
 //! [`Rewrite::MayRevealToLibraryTop`]: vellum_card::Rewrite::MayRevealToLibraryTop
+//! [`Rewrite::RevealAndPutOnBottom`]: vellum_card::Rewrite::RevealAndPutOnBottom
 
 use super::PreparedMove;
 use crate::bitboard::Bitboard;
@@ -38,7 +41,7 @@ pub(super) struct Topped<L: Layout> {
     known: Vec<(Seat, Bitboard<L::Slot>)>,
 }
 
-/// The cards one owner puts on top of their library, and the order they chose.
+/// The cards one owner puts together in their library, and the order they chose.
 struct Arranged<L: Layout> {
     owner: Seat,
     cards: Bitboard<L::Slot>,
@@ -46,31 +49,67 @@ struct Arranged<L: Layout> {
     lowest_first: Vec<L::Slot>,
 }
 
-/// Has each owner of two or more of `topped`, in turn order, choose the order of theirs, and
-/// reveals every card of `topped`. Read before the move, while each card is in its owner's hand.
-/// A card that another replacement then sent elsewhere is revealed but not arranged.
+/// [`reveal`] of the cards put on top of their owners' libraries and of those put on the bottom:
+/// each set is arranged apart. Two tests of an option in a batch with neither.
+#[inline]
+pub(super) fn reveal_each<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    [topped, bottomed]: [Option<Bitboard<L::Slot>>; 2],
+    moves: &[PreparedMove<L>],
+) -> Result<[Option<Topped<L>>; 2], Full> {
+    let mut each = [None, None];
+    if let Some(topped) = topped {
+        each[0] = Some(reveal(s, sink, topped, moves)?);
+    }
+    if let Some(bottomed) = bottomed {
+        each[1] = Some(reveal(s, sink, bottomed, moves)?);
+    }
+    Ok(each)
+}
+
+/// Reveals every card of `topped` that some player may not have seen, and then has each owner of
+/// two or more of them, in turn order, choose the order of theirs. Read before the move, while
+/// each card is where its owner has it. A card that another replacement then sent elsewhere is
+/// revealed but not arranged.
 #[cold]
 #[inline(never)]
-pub(super) fn reveal<L: Layout>(
+fn reveal<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
     topped: Bitboard<L::Slot>,
     moves: &[PreparedMove<L>],
 ) -> Result<Topped<L>, Full> {
-    let mut arranged = Vec::new();
     let mut hands = Bitboard::EMPTY;
+    for &(slot, _, dest, ..) in moves {
+        if dest == Zone::Library
+            && topped.contains(slot)
+            && let Some(owner) = s.object(slot).owner()
+        {
+            hands |= s.zone(ZoneKey::Of(owner, Zone::Hand)) & !topped;
+        }
+    }
+    let known = (s.seated().in_seat_order())
+        .map(|player| (player, hands.filter(|slot| s.knows(player, slot))))
+        .collect();
+    // Before anyone is asked: the owner of cards from a library sees them only now.
+    let mut revealed = Vec::new();
+    for &(slot, ..) in moves {
+        if topped.contains(slot)
+            && (matches!(s.object(slot).zone(), Zone::Hand | Zone::Library)
+                || !s.known_to_all(slot))
+        {
+            s.reveal(sink, arranger(s, slot), slot);
+            revealed.push(slot);
+        }
+    }
+    let mut arranged = Vec::new();
     for owner in s.players_in_turn_order(s.players()) {
         let mut cards = Bitboard::EMPTY;
         for &(slot, _, dest, ..) in moves {
-            if dest == Zone::Library
-                && topped.contains(slot)
-                && s.object(slot).owner() == Some(owner)
-            {
+            if dest == Zone::Library && topped.contains(slot) && arranger(s, slot) == owner {
                 cards.insert(slot);
             }
-        }
-        if !cards.is_empty() {
-            hands |= s.zone(ZoneKey::Of(owner, Zone::Hand)) & !topped;
         }
         if cards.count() < 2 {
             continue;
@@ -95,23 +134,17 @@ pub(super) fn reveal<L: Layout>(
             lowest_first,
         });
     }
-    let known = (s.seated().in_seat_order())
-        .map(|player| (player, hands.filter(|slot| s.knows(player, slot))))
-        .collect();
-    let mut revealed = Vec::new();
-    for &(slot, ..) in moves {
-        if topped.contains(slot)
-            && let Some(owner) = s.object(slot).owner()
-        {
-            s.reveal(sink, owner, slot);
-            revealed.push(slot);
-        }
-    }
     Ok(Topped {
         revealed,
         arranged,
         known,
     })
+}
+
+/// The player who arranges the card in `slot`: its owner, or for a card of a shared library, which
+/// has none, the active player, as for the cards of a merged permanent (`zones::piles`).
+fn arranger<L: Layout>(s: &State<L>, slot: L::Slot) -> Seat {
+    s.object(slot).owner().unwrap_or(s.turn().active())
 }
 
 /// Once the batch has moved, keeps known what the players saw, puts the cards of each owner of

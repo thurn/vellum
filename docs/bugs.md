@@ -130,6 +130,17 @@ was not found and fixed in the same session. Newest first.
   convoke, improvise, waterbend and delve leave them alone. Guard: the convoke,
   delve and token stack tests in
   `engine/crates/vellum_rules_tests/tests/all/given_conspire.rs`.
+- When a creature died to state-based actions while two replacement effects
+  applied to it, such as one that exiles it and one that puts it into its
+  owner's library, its owner was not asked which applied, and the first was
+  taken. A check of state-based actions could stop for a question only when a
+  player was about to lose the game. It now also can when a permanent with such
+  a replacement is on the battlefield and something is about to be put into a
+  graveyard. Guard: `a_dying_creatures_owner_chooses_between_it_and_an_exile`
+  and `creatures_that_die_to_state_based_actions_are_arranged` in
+  `engine/crates/vellum_rules_tests/tests/all/put_on_bottom_instead.rs`. No type
+  stops the class, because a run that can't stop takes the first answer by
+  design.
 
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The

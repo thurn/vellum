@@ -571,6 +571,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::ThoseOf(_)
         | Amount::ShuffledFor(_)
         | Amount::DiscardedThisWayBy(_)
+        | Amount::LifePaidThisWayBy(_)
         | Amount::Count(_)
         | Amount::Power(_)
         | Amount::Toughness(_)

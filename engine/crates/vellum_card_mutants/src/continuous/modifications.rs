@@ -494,6 +494,27 @@ pub(super) fn form_rewrites(
     }
 }
 
+/// The top of the library, and exile, in place of the bottom of a library.
+pub(super) fn bottomed(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    if replacement.rewrite != Rewrite::RevealAndPutOnBottom {
+        return;
+    }
+    for (name, zone) in [("on top", Zone::Library), ("into exile", Zone::Exile)] {
+        out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            name.to_owned(),
+            Replacement {
+                rewrite: Rewrite::ToZone(zone),
+                ..*replacement
+            },
+        ));
+    }
+}
+
 /// The rewrite that is one word from a rewrite with no number: a second token of the same kind
 /// for one more of another, a token added beside any token for one added beside tokens of a card
 /// type, entering tapped for entering untapped, and damage prevented with

@@ -58,6 +58,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)
             | Amount::DiscardedThisWayBy(_)
+            | Amount::LifePaidThisWayBy(_)
             | Amount::Count(_)
             | Amount::Times(..)
             | Amount::Plus(..)

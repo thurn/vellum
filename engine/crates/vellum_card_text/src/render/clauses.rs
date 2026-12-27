@@ -4,7 +4,9 @@
 
 use super::Ctx;
 use super::conditions::controls::another_declined;
-use super::joins::{continues_with_then, joined_by_then, push_joined, starts_sentence_with_then};
+use super::joins::{
+    continues_with_then, joined_by_then, push_joined, reorders, starts_sentence_with_then,
+};
 use super::named::after_subject;
 use super::shared_subject::join_shared_subject;
 use super::words::{colors, list};
@@ -403,12 +405,15 @@ impl Ctx {
                     };
                 push_joined(&mut clauses, clause, then);
                 // "... with a memory counter on it. Then for each creature card ..."
-                let copies = |after: &&Effect| matches!(after, Effect::CreateCopies { .. });
+                // "... to your hand, then reorder your graveyard as you choose."
+                let goes_on = |after: &&Effect| {
+                    matches!(after, Effect::CreateCopies { .. }) || reorders(after)
+                };
                 previous = if exiled_from_hand::exiles_chosen_cards(effect, next) {
                     // "Target opponent exiles two cards from their hand and loses 2 life."
                     Some(effect)
                 } else {
-                    remaining.first().filter(copies).map(|_| next)
+                    remaining.first().filter(goes_on).map(|_| next)
                 };
                 made = None;
                 continue;

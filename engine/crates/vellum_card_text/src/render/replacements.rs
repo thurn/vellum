@@ -22,7 +22,7 @@ mod counters;
 mod happening;
 mod unless;
 pub(super) use count::Count;
-use happening::{card_type_among, shuffled_instead};
+use happening::{card_type_among, shuffled_instead, would_die};
 pub(super) use happening::{lasting_tokens, replacement_destination};
 
 impl Ctx {
@@ -318,6 +318,9 @@ impl Ctx {
             (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) => {
                 vec![self.replaced_put_into(objects, zone, instead, None)]
             }
+            (Replaced::PutInto(&objects, zone), Rewrite::RevealAndPutOnBottom) => {
+                vec![self.put_on_bottom_instead(objects, zone)]
+            }
             (Replaced::PutIntoNotCycled(&objects, zone), Rewrite::ToZone(instead)) => {
                 vec![self.replaced_put_into_not_cycled(objects, zone, instead)]
             }
@@ -335,21 +338,13 @@ impl Ctx {
             }
             (Replaced::Dies(&objects), Rewrite::ToZone(instead)) => {
                 let what = (self.noun(objects, Kind::Permanent)).indefinite(Kind::Permanent);
-                vec![format!(
-                    "if {what} would die, {}",
-                    replacement_destination(instead)
-                )]
+                vec![would_die(&what, instead)]
             }
             (Replaced::LosingGame(_), Rewrite::Instead) => self.instead_of_losing(ability),
             (Replaced::Destroyed(objects), Rewrite::Instead | Rewrite::Regenerate) => {
                 vec![self.instead_of_destroying(objects, ability)]
             }
-            (Replaced::ThisDies, Rewrite::ToZone(instead)) => {
-                vec![format!(
-                    "if {this} would die, {}",
-                    replacement_destination(instead)
-                )]
-            }
+            (Replaced::ThisDies, Rewrite::ToZone(instead)) => vec![would_die(&this, instead)],
             (Replaced::ThisDies, Rewrite::ToLibraryBottom) => vec![format!(
                 "if {this} would die, put it on the bottom of its owner's library instead"
             )],
@@ -657,6 +652,7 @@ impl Ctx {
                 | Rewrite::AsCounters(_)
                 | Rewrite::SearchTop(_)
                 | Rewrite::MayRevealToLibraryTop
+                | Rewrite::RevealAndPutOnBottom
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_)
                 | Rewrite::ReturnToBattlefield,

@@ -123,6 +123,7 @@ impl Count {
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
+            | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),
         }

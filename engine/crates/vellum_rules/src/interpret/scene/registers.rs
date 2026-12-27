@@ -135,6 +135,10 @@ pub(crate) struct Registers<L: Layout> {
     /// How many cards each player has discarded in this resolution
     /// ([`vellum_card::Amount::DiscardedThisWayBy`]), kept in a game with a card that reads it.
     pub(crate) discard_counts: PerPlayer<L, L::Count>,
+    /// How much life each player has paid to the last [`vellum_card::PlayersEffect::PayLifeInTurns`]
+    /// of this resolution ([`vellum_card::Amount::LifePaidThisWayBy`]). Boxed, so that a
+    /// resolution without one carries a null pointer.
+    pub(crate) life_paid: Option<Box<PerPlayer<L, L::Count>>>,
     /// Whether [`vellum_card::Effect::RollAgain`] executed in the current die-roll row (see CR 706.3c).
     pub(crate) roll_again: bool,
 }
@@ -182,6 +186,7 @@ impl<L: Layout> Default for Registers<L> {
             shared_picks: Vec::new(),
             shuffled_for: Table::filled(L::Count::from(0_u8)),
             discard_counts: Table::filled(L::Count::from(0_u8)),
+            life_paid: None,
             roll_again: false,
         }
     }
@@ -196,6 +201,11 @@ impl<L: Layout> Registers<L> {
     /// Count of cards `who` discarded in this resolution.
     pub(crate) fn discard_count(&self, who: PlayerSet) -> i64 {
         total_of::<L>(&self.discard_counts, who)
+    }
+
+    /// The life `who` paid in turns in this resolution.
+    pub(crate) fn life_paid(&self, who: PlayerSet) -> i64 {
+        (self.life_paid.as_ref()).map_or(0, |paid| total_of::<L>(paid, who))
     }
 
     /// Keeps cards among `destroyed` in a graveyard and pre-move refs that left (see CR 608.2h), and

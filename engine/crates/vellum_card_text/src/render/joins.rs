@@ -4,7 +4,9 @@ use super::Ctx;
 use super::clauses::subject_of;
 use super::filters::Kind;
 use super::words::list;
-use crate::effect::{Amount, Arrival, Effect, KeywordEffect, Objects, Players, Tally};
+use crate::effect::{
+    Amount, Arrival, Effect, KeywordEffect, Objects, Players, PlayersEffect, Tally,
+};
 use crate::{Duration, Governed, RuleChange, When};
 use crate::{Keywords, Modification, TargetSpec};
 
@@ -362,6 +364,14 @@ fn draws_and_puts_x(before: &Effect, after: &Effect) -> bool {
     reads_sacrificed(|visit| count.walk(visit)) && reads_sacrificed(|visit| after.walk(visit))
 }
 
+/// Whether `effect` has a player reorder their graveyard.
+pub(super) const fn reorders(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::Keyword(KeywordEffect::Players(PlayersEffect::ReorderGraveyard(_)))
+    )
+}
+
 /// Whether Oracle text joins two instructions with ", then": "draw a card, then discard a
 /// card", "shuffles ... into their library, then draws seven cards".
 #[allow(clippy::too_many_lines, reason = "one arm per pair of instructions")]
@@ -395,9 +405,12 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 ..
             }
         ) | (
-            // "Return this card to its owner's hand, then discard a card at random."
+            // "Return this card to its owner's hand, then discard a card at random." "Return a card
+            // at random from your graveyard to your hand, then reorder your graveyard as you
+            // choose."
             Effect::ReturnToHand(_),
             Effect::DiscardAtRandom { .. }
+                | Effect::Keyword(KeywordEffect::Players(PlayersEffect::ReorderGraveyard(_)))
         ) | (
             // "Exile target creature, then proliferate", "counter target spell, then proliferate".
             Effect::Exile(_) | Effect::AddCounters { .. } | Effect::Counter(_),

@@ -141,7 +141,8 @@ pub(crate) fn return_exiled<L: Layout>(
 }
 
 /// A state-based loss may require several choices, even after an earlier one
-/// has moved a permanent (see CR 616.1). Return whether the check took action.
+/// has moved a permanent (see CR 616.1), and so may the permanents a check puts into a graveyard
+/// ([`crate::sba::moves::may_ask`]). Return whether the check took action.
 #[cold]
 pub(crate) fn replacing_loss<L: Layout>(
     s: &mut State<L>,

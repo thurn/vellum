@@ -523,6 +523,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, who)| (name, Amount::DiscardedThisWayBy(who)))
             .collect(),
+        Amount::LifePaidThisWayBy(who) => chooser(who)
+            .into_iter()
+            .map(|(name, who)| (name, Amount::LifePaidThisWayBy(who)))
+            .collect(),
         Amount::Tally(who, tally, span) => {
             let mut out = Vec::new();
             let span_neighbour = match span {

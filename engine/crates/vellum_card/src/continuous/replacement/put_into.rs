@@ -16,6 +16,16 @@ impl Replacement {
         }
     }
 
+    /// "If [objects] would be put into [zone] from anywhere, instead that card is revealed and put
+    /// on the bottom of that player's library" ([`Rewrite::RevealAndPutOnBottom`]). Wheel of Sun
+    /// and Moon.
+    pub const fn put_on_bottom(objects: &'static Filter, zone: Zone) -> Replacement {
+        Replacement {
+            replaces: Replaced::PutInto(objects, zone),
+            rewrite: Rewrite::RevealAndPutOnBottom,
+        }
+    }
+
     /// Redirects a move and puts one counter on the object in its new zone.
     pub const fn put_into_with_counter(
         objects: &'static Filter,

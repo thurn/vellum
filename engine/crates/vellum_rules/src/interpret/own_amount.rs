@@ -90,6 +90,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::ThoseOf(_)
         | Amount::ShuffledFor(_)
         | Amount::DiscardedThisWayBy(_)
+        | Amount::LifePaidThisWayBy(_)
         | Amount::Count(_)
         | Amount::Times(..)
         | Amount::DividedBy { .. }

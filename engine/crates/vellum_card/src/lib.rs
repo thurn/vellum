@@ -97,6 +97,7 @@ pub use effect::BlockingTokens;
 pub use effect::CardGrant;
 pub use effect::CastSubstitute;
 pub use effect::ExchangeZones;
+pub use effect::PlayersEffect;
 pub use effect::enters_as_aura;
 pub use effect::{
     Amount, Arrival, Attacking, Bring, CastFace, CastTerms, ChoiceEffect, CoinFlips, ColorChooser,
@@ -144,6 +145,7 @@ pub mod prelude {
     pub use crate::CostKeyword;
     pub use crate::FaceDownWay;
     pub use crate::PermanentRule;
+    pub use crate::PlayersEffect;
     pub use crate::SourceBound;
     pub use crate::Throw;
     pub use crate::definition::{doors, halves, room};

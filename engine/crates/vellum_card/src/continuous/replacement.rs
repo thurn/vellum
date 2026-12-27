@@ -559,6 +559,12 @@ pub enum Rewrite {
     /// "Put it on the bottom of its owner's library instead"
     /// ([`Replacement::THIS_DIES_TO_LIBRARY_BOTTOM`]).
     ToLibraryBottom,
+    /// The object is revealed and put on the bottom of its owner's library instead
+    /// ([`Replacement::put_on_bottom`]). Of several that one move puts there, the owner chooses
+    /// the order and doesn't reveal it ([CR 401.4]).
+    ///
+    /// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
+    RevealAndPutOnBottom,
     /// That player may reveal the discarded card and put it on top of their library instead of
     /// the proposed destination ([`Replacement::DISCARDED_TO_LIBRARY_TOP`]).
     MayRevealToLibraryTop,

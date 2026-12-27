@@ -378,7 +378,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::HAND,
         ),
         (
-            compared(|n| matches!(n, Counted::Library))
+            compared(|n| matches!(n, Counted::Library | Counted::SmallestLibrary))
                 || condition.any(&|c| asked_of_top(c).is_some()),
             Inputs::LIBRARY,
         ),
@@ -613,6 +613,7 @@ fn read_amount<L: Layout>(
             .unwrap_or(i64::MAX),
         // A library both players share is each player's.
         Some(Counted::Library) => wide(s.library(results.you()).len()),
+        Some(Counted::SmallestLibrary) => wide(counted::smallest_library(s)),
         Some(Counted::GraveyardCards(scope, filter)) => {
             wide(results.graveyard_cards(scope, filter))
         }

@@ -233,6 +233,7 @@ impl Scope<'_> {
                 | Rewrite::LookAtHand(_)
                 | Rewrite::NameFromHands(..)
                 | Rewrite::MayAddCounter { .. }
+                | Rewrite::RevealAndPutOnBottom
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(Objects::AttachedTo) => Ok(()),
                 Rewrite::EntersWithCounterChoice { kinds, count } => {

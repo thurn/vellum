@@ -408,6 +408,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)
             | Rewrite::Madness
+            | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::DealtTo(_)
             | Rewrite::RedirectNext { .. }

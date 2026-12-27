@@ -423,6 +423,7 @@ impl<L: Layout> State<L> {
             | Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)
             | Amount::DiscardedThisWayBy(_)
+            | Amount::LifePaidThisWayBy(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)

@@ -486,11 +486,20 @@ pub(crate) fn may_pay_any_life<L: Layout>(
     let Some(player) = run.one(who) else {
         return Ok(Outcome::NOTHING);
     };
+    let paid = pay_any_life(run, player)?;
+    Ok(Outcome::of_count(Bitboard::EMPTY, paid))
+}
+
+/// [`may_pay_any_life`] of `player`: the life they paid, 0 where they were not asked.
+pub(crate) fn pay_any_life<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+) -> Result<L::Count, Stop> {
     let (game, resolution) = run.resolving();
     let life = game.state.player(player).life().to_i64();
     if has_left(game.state, player) || life <= 0 || !life_can_change(game.state, game.table, player)
     {
-        return Ok(Outcome::NOTHING);
+        return Ok(L::Count::ZERO);
     }
     let max = life.unsigned_abs();
     let paid = if let Ok(most) = u8::try_from(max)
@@ -514,7 +523,7 @@ pub(crate) fn may_pay_any_life<L: Layout>(
             item: resolution.entry.clone(),
         });
     }
-    Ok(Outcome::of_count(Bitboard::EMPTY, paid))
+    Ok(paid)
 }
 
 /// A player may pay any number of their own counters of `kind`, from none to all they have

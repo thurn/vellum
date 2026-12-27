@@ -6,6 +6,7 @@
 
 mod created;
 mod does;
+pub(super) mod each_player;
 mod next_resolve;
 mod placed;
 mod started;
@@ -437,6 +438,8 @@ pub enum KeywordEffect {
     ChooseRandomNumber { min: u8, max: u8 },
     /// An instruction about the ante zone ([`AnteEffect`]).
     Ante(&'static AnteEffect),
+    /// An instruction each of some players carries out ([`super::PlayersEffect`]).
+    Players(super::PlayersEffect),
     /// "Destroy [objects]. [This] deals damage to [player] equal to their total power": destroy
     /// the set, then deal damage to the player equal to the set's total power. One that left
     /// counts with the power it last had, and one that stayed, as an indestructible one does, with
@@ -455,13 +458,11 @@ impl KeywordEffect {
     /// Whether carrying it out may ask a player to choose ([`Effect::asks`]).
     pub const fn asks(&self) -> bool {
         match self {
-            // Bolster: which of the creatures tied for the least toughness. Blight: which
-            // creature gets the counters. Connive: which
-            // cards to discard. Learn: which of its actions to take. Clash: top or bottom.
-            // Fabricate and endure: counters or tokens. Exploit: which creature to sacrifice. Populate:
-            // which creature token to copy. Pair: whether and with which creature. A Role:
-            // which of several created at once to keep, as Doubling Season can make. Behold: which
-            // card or permanent. A wish: which card, if any.
+            // Bolster: which of the creatures tied for the least toughness. Blight: which creature
+            // gets the counters. Connive: which cards to discard. Learn: which action to take. Clash:
+            // top or bottom. Fabricate, endure: counters or tokens. Exploit: what to sacrifice.
+            // Populate: which token to copy. Pair: whether and with which. A Role: which of several to
+            // keep. Behold: which card or permanent. A wish: which card, if any.
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::Connive { .. }
@@ -480,6 +481,7 @@ impl KeywordEffect {
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::DigBothAndFight { .. } => true,
+            KeywordEffect::Players(effect) => effect.asks(),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
@@ -526,6 +528,7 @@ impl KeywordEffect {
     pub const fn operands(&self) -> Operands<'_> {
         match self {
             KeywordEffect::Ante(ante) => ante.operands(),
+            KeywordEffect::Players(effect) => effect.operands(),
             KeywordEffect::Learn(player)
             | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
             | KeywordEffect::NextTime(
@@ -667,6 +670,7 @@ impl KeywordEffect {
     pub const fn subject(&self) -> Option<Players> {
         match self {
             KeywordEffect::Ante(ante) => ante.subject(),
+            KeywordEffect::Players(effect) => Some(*effect.players()),
             KeywordEffect::Bolster { player, .. }
             | KeywordEffect::Blight { player, .. }
             | KeywordEffect::Learn(player)
@@ -794,6 +798,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
+            | KeywordEffect::Players(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishOntoLibrary { .. }

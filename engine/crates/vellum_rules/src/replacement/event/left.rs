@@ -459,15 +459,13 @@ fn sacrificed_of<L: Layout>(
 pub(super) fn revealed_discards<L: Layout>(
     s: &State<L>,
     moves: &[PreparedMove<L>],
-    shuffled: Option<crate::bitboard::Bitboard<L::Slot>>,
-    topped: Option<crate::bitboard::Bitboard<L::Slot>>,
+    revealed: [Option<crate::bitboard::Bitboard<L::Slot>>; 3],
     kept: &mut Vec<(Seat, crate::query::Copiable<L>)>,
 ) {
     for &(slot, from, to, ..) in moves {
         if from == Zone::Hand
             && to == Zone::Library
-            && (shuffled.is_some_and(|cards| cards.contains(slot))
-                || topped.is_some_and(|cards| cards.contains(slot)))
+            && (revealed.iter().flatten()).any(|cards| cards.contains(slot))
             && let Some(owner) = s.object(slot).owner()
         {
             kept.push((owner, s.copiable_of_card(slot)));

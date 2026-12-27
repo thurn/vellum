@@ -299,6 +299,11 @@ pub(in crate::render) fn replacement_destination(zone: Zone) -> String {
     }
 }
 
+/// "If [what] would die, exile it instead."
+pub(super) fn would_die(what: &str, instead: Zone) -> String {
+    format!("if {what} would die, {}", replacement_destination(instead))
+}
+
 /// "If Darksteel Colossus would be put into a graveyard from anywhere, reveal Darksteel
 /// Colossus and shuffle it into its owner's library instead."
 pub(super) fn shuffled_instead(this: &str, zone: Zone) -> String {

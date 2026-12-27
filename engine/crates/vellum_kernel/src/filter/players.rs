@@ -113,13 +113,16 @@ pub fn names_as_x<L: Layout>(s: &State<L>, t: &GameTable, p: L::Slot, objects: &
     s.chosen_x(t, p, objects)
 }
 
-/// Whether `filter` asks if enchanted player controls something.
+/// Whether `filter` asks if enchanted player controls or owns something.
 #[cold]
 #[inline(never)]
 fn names_enchanted_player(filter: &Filter) -> bool {
     let mut names = false;
     filter.walk(&mut |node| {
-        names |= matches!(node, Node::Filter(Filter::Whose(Players::Enchanted)));
+        names |= matches!(
+            node,
+            Node::Filter(Filter::Whose(Players::Enchanted) | Filter::Owned(Players::Enchanted))
+        );
     });
     names
 }
@@ -188,8 +191,9 @@ pub fn is_an_opponent(player: Seat, you: Seat) -> bool {
 
 /// How many filters of `def` name "enchanted player" where a reader passes the player the Aura
 /// enchants ([`enchanted_as_x`]): [`Filter::AttackingPlayer`] and [`Filter::Whose`] in the set of
-/// permanents a static ability affects, which the layers read, and [`Filter::Whose`] of what
-/// "enters tapped" and of the creatures that attack or block if able.
+/// permanents a static ability affects, which the layers read, [`Filter::Whose`] of what "enters
+/// tapped" and of the creatures that attack or block if able, and [`Filter::Owned`] of the cards
+/// put on the bottom of a library instead ([`Rewrite::RevealAndPutOnBottom`]).
 pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
     let mut found = 0;
     for ability in def.faces.iter().flat_map(|face| face.abilities) {
@@ -221,6 +225,18 @@ pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
                 found += usize::from(matches!(
                     node,
                     Node::Filter(Filter::Whose(Players::Enchanted))
+                ));
+            });
+        }
+        if let Some(Replacement {
+            replaces: Replaced::PutInto(objects, _),
+            rewrite: Rewrite::RevealAndPutOnBottom,
+        }) = ability.replacement()
+        {
+            objects.walk(&mut |node| {
+                found += usize::from(matches!(
+                    node,
+                    Node::Filter(Filter::Owned(Players::Enchanted))
                 ));
             });
         }

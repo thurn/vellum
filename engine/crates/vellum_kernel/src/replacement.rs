@@ -356,9 +356,6 @@ fn kinds(
             {
                 mask = mask | ReplacementKind::Move;
             }
-            (Replaced::ThisDies, Rewrite::ToLibraryBottom) => {
-                mask = mask | ReplacementKind::Move;
-            }
             // "If this card would be put into a graveyard from anywhere, reveal it and shuffle it
             // into its owner's library instead": a move of the card's own, read from its face
             // wherever it is, which the card's face says may replace a move.
@@ -383,11 +380,15 @@ fn kinds(
             }
             // See CR 616.1e: "Any of the applicable replacement and/or prevention effects
             // may be chosen." Exile with counters, or with an extra turn, is a distinct choice
-            // from ordinary exile.
+            // from ordinary exile, and
+            // so is the bottom of a library, where an owner also orders cards (see CR 401.4).
             (
                 Replaced::ThisDies,
-                Rewrite::ToZoneWithCounters(Zone::Exile, _, 1..) | Rewrite::ExileAndTakeTurn,
-            ) => {
+                Rewrite::ToZoneWithCounters(Zone::Exile, _, 1..)
+                | Rewrite::ExileAndTakeTurn
+                | Rewrite::ToLibraryBottom,
+            )
+            | (Replaced::PutInto(_, Zone::Graveyard), Rewrite::RevealAndPutOnBottom) => {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
             (
@@ -840,6 +841,7 @@ fn kinds(
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
+                | Rewrite::RevealAndPutOnBottom
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_)
                 | Rewrite::AttachToChosenPlayer

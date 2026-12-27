@@ -6,6 +6,8 @@ use vellum_card::{
     Amount, Colors, Condition, CounterKind, Filter, Objects, Players, Span, Tally, Zone,
 };
 
+use crate::layout::Layout;
+use crate::state::State;
 use crate::static_ability::{GraveyardScope, exiled_owned, read_by_the_layers, reads_printed};
 
 /// An amount a static ability's condition may compare.
@@ -53,6 +55,9 @@ pub(super) enum Counted {
     /// The number of cards in the library of the controller of the permanent with the ability:
     /// "as long as there are no cards in your library".
     Library,
+    /// The number of cards in the smallest library of any player still in the game: "as long as a
+    /// library has twenty or fewer cards in it".
+    SmallestLibrary,
     GraveyardCards(GraveyardScope, Filter),
     /// The greatest number of cards that pass the filter in any opponent's graveyard:
     /// "as long as an opponent has eight or more cards in their graveyard".
@@ -185,6 +190,14 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         Amount::Fewest(Players::EachOpponent, Amount::Life(Players::You)) => {
             Some(Counted::LowestOpposingLife)
         }
+        Amount::Fewest(
+            Players::EachPlayer,
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Library,
+                players: Players::You,
+                filter: Filter::Any,
+            }),
+        ) => Some(Counted::SmallestLibrary),
         Amount::UnspentMana(players @ (Players::You | Players::EachOpponent)) => {
             Some(Counted::UnspentMana(*players))
         }
@@ -240,6 +253,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::ThoseOf(_)
         | Amount::ShuffledFor(_)
         | Amount::DiscardedThisWayBy(_)
+        | Amount::LifePaidThisWayBy(_)
         | Amount::Count(_)
         | Amount::Times(..)
         | Amount::DividedBy { .. }
@@ -315,6 +329,17 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Distinct(..)
         | Amount::Party(_) => None,
     }
+}
+
+/// The number of cards in the smallest library, each player's own or the one they share. A player
+/// who has left the game has none (see CR 800.4a).
+#[cold]
+#[inline(never)]
+pub(super) fn smallest_library<L: Layout>(s: &State<L>) -> usize {
+    (s.players().in_seat_order())
+        .map(|player| s.library(player).len())
+        .min()
+        .unwrap_or(0)
 }
 
 /// A number more than `amount`, if that is one a condition may compare. Out of line, because a

@@ -104,7 +104,7 @@ pub use found::ByType;
 pub use fraction::fraction;
 pub use graveyard_keyword::GraveyardKeyword;
 pub use instruction::Effect;
-pub use keyword::KeywordEffect;
+pub use keyword::{KeywordEffect, each_player::PlayersEffect};
 pub use next_spell::NextSpellFlash;
 pub use next_time::NextTime;
 pub use one_color::{ColorChooser, KeptManaInColors, ManaInColorsOf, OneColorTerms, TwoColorMana};

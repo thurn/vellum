@@ -176,6 +176,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::Hand
                 | Counted::FewestOpposingHand
                 | Counted::Library
+                | Counted::SmallestLibrary
                 | Counted::GraveyardCards(..)
                 | Counted::MostOpposingGraveyard(_)
                 | Counted::OwnedInExile(..)
