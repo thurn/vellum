@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The client panicked when Flameblast Dragon attacked. Smart stops checked
+  whether its controller could pay for the trigger before they chose X.
+  The check now prices the minimum payment and preserves mana restrictions.
+  A session test checks that the controller chooses a target with one Mountain
+  and skips the choice with only an Island.
+  [Fix](https://github.com/thurn/vellum/commit/43c79698e01d0836940c3e4d85428e19914b1396).
+
 - Destroying Curse of Misfortunes in response to its trigger let its controller
   find a duplicate Curse and left the card in the library. The engine remembered
   only attached objects. It now keeps the enchanted player when an Aura leaves
