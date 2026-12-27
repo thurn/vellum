@@ -443,6 +443,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
+            | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
@@ -512,6 +513,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
+        | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)
@@ -599,6 +601,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
+        | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)
@@ -693,6 +696,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
+        | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)

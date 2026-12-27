@@ -2,9 +2,10 @@
 
 use super::blocked_by::blocked_by_words;
 use super::player_words::player_words;
+use super::shared::payment_keyword;
 use super::spell_cost::cost_words;
 use super::{EquipRule, Governed, HandSize, RuleChange, SpellCost, When};
-use crate::characteristics::{Keywords, Types};
+use crate::characteristics::Types;
 use crate::filter::Filter;
 
 /// Spells cast for an alternative cost, perhaps only the `nth` each turn or on the caster's turn.
@@ -62,6 +63,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::AttacksPermanentIfAble(..) => {
             "with creatures that attack a given permanent if able".to_owned()
         }
+        Governed::PlayersCreaturesAttackPermanentIfAble(_) => {
+            "whose creatures attack a given permanent if able".to_owned()
+        }
         Governed::Goaded => "with goaded creatures".to_owned(),
         Governed::Alone { .. } => "with creatures that can't attack or block alone".to_owned(),
         Governed::OnlyAttacksAlone(_) => "with creatures that can only attack alone".to_owned(),
@@ -117,6 +121,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
+        | Governed::CounterBy { .. }
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
@@ -127,6 +132,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
+        | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof
@@ -502,12 +508,13 @@ impl RuleChange {
             (Governed::CastNamed(_), When::Never | When::OnlyAsSorcery | When::AsInstant) => {
                 "restricted in casting spells with a chosen name".to_owned()
             }
-            (Governed::Counter(_), When::Never) => {
+            (Governed::Counter(_) | Governed::CounterBy { .. }, When::Never) => {
                 "with a spell that can't be countered".to_owned()
             }
-            (Governed::Counter(_), When::OnlyAsSorcery | When::AsInstant) => {
-                "with a spell countered at a changed time".to_owned()
-            }
+            (
+                Governed::Counter(_) | Governed::CounterBy { .. },
+                When::OnlyAsSorcery | When::AsInstant,
+            ) => "with a spell countered at a changed time".to_owned(),
             (
                 Governed::SpellCosts {
                     spells: filter,
@@ -686,6 +693,7 @@ impl RuleChange {
                 | Governed::BlocksAnyIfAble(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::AttacksPermanentIfAble(..)
+                | Governed::PlayersCreaturesAttackPermanentIfAble(_)
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::Goaded
@@ -776,6 +784,9 @@ impl RuleChange {
             (Governed::CantBeTargetedByOpponentsSpells { spells: filter, .. }, _) => {
                 format!("with objects opponents' {} can't target", spells(filter))
             }
+            (Governed::CantBeTargetedBySpells { spells: filter, .. }, _) => {
+                format!("with objects {} can't target", spells(filter))
+            }
             (Governed::TargetedBySource(..), _) => {
                 "unable to target some objects from some sources".to_owned()
             }
@@ -838,14 +849,5 @@ impl RuleChange {
             (_, When::AsUsual) => "with a rule changed in no way".to_owned(),
             (_, When::Optionally) => "with a rule they may choose not to follow".to_owned(),
         }
-    }
-}
-
-/// The name of a keyword that [`Governed::GrantPayment`] gives.
-pub fn payment_keyword(keyword: Keywords) -> &'static str {
-    match () {
-        () if keyword.contains(Keywords::DELVE) => "delve",
-        () if keyword.contains(Keywords::CONVOKE) => "convoke",
-        () => "improvise",
     }
 }

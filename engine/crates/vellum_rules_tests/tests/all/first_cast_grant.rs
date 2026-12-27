@@ -163,7 +163,9 @@ fn countering_the_spell_leaves_its_cascade() {
     let (slot, _) = cast_by_me(&mut g, SPELL.name);
     let spell = g.s.spell(g.s.object_ref(slot)).unwrap();
     let mut game = game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    assert!(crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard).unwrap());
+    assert!(
+        crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard, None).unwrap()
+    );
     g.pass_both();
     assert_eq!(g.current().kind, DecisionKind::CastOffer);
     g.pick(cast(hit));

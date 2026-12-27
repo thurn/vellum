@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
+mod counter;
+
 use vellum_card::{
     AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Governed, Group, Named, Objects,
     Players, RuleChange, SpellCost, TriggerSources, TurnStep, When, Zone,
@@ -530,17 +532,18 @@ impl RuleKind {
                 }
             }
             (
-                Governed::Counter(Objects::All {
-                    zone: Zone::Stack,
-                    filter,
+                what @ (Governed::Counter(Objects::All {
+                    zone: Zone::Stack, ..
+                })
+                | Governed::CounterBy {
+                    objects: Objects::All {
+                        zone: Zone::Stack, ..
+                    },
+                    ..
                 }),
                 When::Never,
-            ) => {
-                if !super::spell::of_a_spell_on_the_stack(filter) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::SpellsCantBeCountered)
-            }
+            ) => counter::of_spells(what)
+                .and_then(|()| for_players(RuleKind::SpellsCantBeCountered)),
             (Governed::CounterAny, When::Never) => for_players(RuleKind::SpellsCantBeCountered),
             (Governed::PreventDamage { .. } | Governed::PreventDamageBy { .. }, When::Never)
                 if matches!(rule.players, Players::EachPlayer) =>
@@ -595,6 +598,7 @@ impl RuleKind {
                 | Governed::TriggerWard(_)
                 | Governed::CantBeTargetedByOpponents(_)
                 | Governed::CantBeTargetedByOpponentsSpells { .. }
+                | Governed::CantBeTargetedBySpells { .. }
                 | Governed::IgnoreOpponentHexproof
                 | Governed::IgnoreOpponentHexproofFor(_),
                 _,
@@ -614,6 +618,7 @@ impl RuleKind {
                 | Governed::BlocksAnyIfAble(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::AttacksPermanentIfAble(..)
+                | Governed::PlayersCreaturesAttackPermanentIfAble(_)
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::Goaded
@@ -759,6 +764,7 @@ impl RuleKind {
                 | Governed::EnterFromZone { .. }
                 | Governed::SpellCap { .. }
                 | Governed::Counter(_)
+                | Governed::CounterBy { .. }
                 | Governed::SpellCosts { .. }
                 | Governed::AlternativeCost { .. }
                 | Governed::GrantWarp { .. }

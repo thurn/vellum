@@ -305,6 +305,9 @@ impl Ctx {
     /// A rule change from a resolving spell or ability, with how long it lasts: "until end of
     /// turn, ..." ahead of it, or "this turn" after a prevention of all damage.
     pub(super) fn change_rule(&mut self, rule: &RuleChange, duration: Duration) -> Vec<String> {
+        if let Some(clause) = self.attack_next_turn(rule, duration) {
+            return vec![clause];
+        }
         let lock = self.untap_lock(rule, duration);
         if let Some(clause) = lock.or_else(|| self.costs_this_turn(rule, duration)) {
             return vec![clause];

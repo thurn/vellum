@@ -239,6 +239,7 @@ impl Ctx {
             | Governed::CantCauseSacrifice
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
+            | Governed::CantBeTargetedBySpells { .. }
             | Governed::TargetedBySource(..)
             | Governed::IgnoreHexproof(_)
             | Governed::IgnoreOpponentHexproof
@@ -347,7 +348,7 @@ impl Ctx {
                 return cast_named(named, rule, &who, &self.exiled_namesake());
             }
             // "This spell can't be countered": of the spells, not of who would counter them.
-            Governed::Counter(objects) => {
+            Governed::Counter(objects) | Governed::CounterBy { objects, .. } => {
                 let spells = if let Objects::All {
                     zone: Zone::Stack,
                     filter,
@@ -386,8 +387,14 @@ impl Ctx {
                 } else {
                     self.objects(objects)
                 };
+                let by = if let Governed::CounterBy { by, .. } = rule.what {
+                    let noun = self.noun(by, Kind::Spell).plural(Kind::Spell);
+                    format!(" by {noun}")
+                } else {
+                    String::new()
+                };
                 return match rule.when {
-                    When::Never => format!("{spells} can't be countered"),
+                    When::Never => format!("{spells} can't be countered{by}"),
                     When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
                         format!("{spells} can be countered only at a changed time")
                     }
@@ -599,6 +606,7 @@ impl Ctx {
             | Governed::BlocksAnyIfAble(_)
             | Governed::AttacksPlayerIfAble(_)
             | Governed::AttacksPermanentIfAble(..)
+            | Governed::PlayersCreaturesAttackPermanentIfAble(_)
             | Governed::AttacksOthersIfAble(_)
             | Governed::MustAttackYouOrPlaneswalkers
             | Governed::Goaded

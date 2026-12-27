@@ -157,8 +157,10 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
 /// ([`Governed::CantBeTargetedByOpponentsSpells`]). A static ability says it, read for the permanent
 /// that has it, and a resolved effect may start it, read for the player who controlled the effect.
 const fn shields_a_group(rule: &RuleChange) -> bool {
-    matches!(rule.what, Governed::CantBeTargetedByOpponentsSpells { .. })
-        && rule.what.started_group().is_some()
+    matches!(
+        rule.what,
+        Governed::CantBeTargetedByOpponentsSpells { .. } | Governed::CantBeTargetedBySpells { .. }
+    ) && rule.what.started_group().is_some()
 }
 
 #[allow(clippy::too_many_lines)] // One arm per shape of rule change.
@@ -290,6 +292,7 @@ fn number_for(
                     rule.what,
                     Governed::AttacksPlayerIfAble(_)
                         | Governed::AttacksPermanentIfAble(..)
+                        | Governed::PlayersCreaturesAttackPermanentIfAble(_)
                         | Governed::BlocksIfAble { .. }
                 ) =>
         {

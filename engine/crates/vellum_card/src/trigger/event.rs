@@ -78,6 +78,7 @@ impl TriggerEvent {
                     // dealt damage, they lose half their life".
                     | Self::IsDealtDamage {
                         to: DamageTaker::Player
+                            | DamageTaker::PlayerOrPlaneswalker
                             | DamageTaker::PlayerBySource
                             // The source's controller.
                             | DamageTaker::PermanentBySource

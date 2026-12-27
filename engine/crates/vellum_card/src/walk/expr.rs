@@ -321,6 +321,10 @@ impl Amount {
                 total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
                 ..
             }
+            | Amount::DividedEvenly {
+                total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
+                ..
+            }
             | Amount::PlayersAttacked => {}
             Amount::WereAttached(filter) => filter.walk(visit),
             Amount::DevouredMatching(objects, filter) => {
@@ -345,6 +349,10 @@ impl Amount {
             | Amount::OfEach(amount)
             | Amount::AsCast(amount)
             | Amount::Divided {
+                total: crate::effect::DividedTotal::Of(amount),
+                ..
+            }
+            | Amount::DividedEvenly {
                 total: crate::effect::DividedTotal::Of(amount),
                 ..
             } => amount.walk(visit),

@@ -480,18 +480,11 @@ impl Ctx {
         }
     }
 
-    pub(super) fn mana_value_above(&mut self, amount: Amount) -> String {
-        if let Amount::Fixed(n) = amount {
-            format!("with mana value {} or greater", u16::from(n) + 1)
-        } else {
-            format!("with mana value greater than {}", self.amount(amount))
-        }
-    }
-
     /// A number as Oracle text says it after "equal to": "3", "X", "the number of creatures
     /// you control", "that spell's mana value".
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn amount(&mut self, amount: Amount) -> String {
+        let amount = quantity::one_division(amount);
         if let Some(said) = Self::other_spells(amount) {
             return said;
         }
@@ -504,6 +497,7 @@ impl Ctx {
                 total: crate::DividedTotal::Fixed(n),
                 ..
             } => n.to_string(),
+            Amount::DividedEvenly { .. } => unreachable!("read as `Divided` above"),
             Amount::X
             | Amount::Divided {
                 total: crate::DividedTotal::X,

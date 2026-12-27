@@ -1,5 +1,6 @@
 //! Checks that apply to one instruction and the operands it reads.
 
+mod divided;
 mod operands;
 mod stack_targets;
 
@@ -10,7 +11,7 @@ use super::modifications::one_keyword_each;
 use super::trigger::counts_damage;
 use super::{Checked, Malformed, Scope, both};
 use crate::ability::AbilityKind;
-use crate::effect::{Amount, DividedTotal, Effect, Objects, Players, Recipients};
+use crate::effect::{Amount, Effect, Objects, Players, Recipients};
 use crate::ids::Zone;
 use crate::prompt::Shape;
 use crate::{Filter, PickLimit, TurnStep};
@@ -156,6 +157,10 @@ impl Scope<'_> {
                 };
                 self.divided_target(*spec, *total, allow_players)
             }
+            Effect::DealDamage {
+                to,
+                amount: Amount::DividedEvenly { spec, total },
+            } => self.divided_evenly(to, *spec, *total),
             Effect::AddCounters {
                 objects,
                 count: Amount::Divided { spec, total },
@@ -706,7 +711,7 @@ impl Scope<'_> {
         let operands = if matches!(
             effect,
             Effect::DealDamage {
-                amount: Amount::Divided { .. },
+                amount: Amount::Divided { .. } | Amount::DividedEvenly { .. },
                 ..
             } | Effect::AddCounters {
                 count: Amount::Divided { .. },
@@ -756,43 +761,5 @@ impl Scope<'_> {
             self.operands(effect.operands())
         };
         both(source, both(entry, operands))
-    }
-
-    const fn divided_target(
-        self,
-        spec: crate::SpecIx,
-        total: DividedTotal,
-        allow_players: bool,
-    ) -> Checked {
-        let targets = self.ability.targets();
-        if spec.index() >= targets.len() {
-            return Err(Malformed::Target);
-        }
-        if let DividedTotal::Of(amount) = total
-            && let Err(malformed) = self.amount(amount)
-        {
-            return Err(malformed);
-        }
-        let target = targets[spec.index()];
-        let total_ok = match total {
-            DividedTotal::Fixed(n) => n > 0 && target.shares_fixed(n),
-            DividedTotal::X => target.up_to_x,
-            DividedTotal::Of(_) => target.optional && !target.up_to_x && target.count > 1,
-        };
-        let kind_ok = if allow_players {
-            matches!(
-                target.kind,
-                crate::TargetKind::Permanent
-                    | crate::TargetKind::Player
-                    | crate::TargetKind::PermanentOrPlayer
-            )
-        } else {
-            matches!(target.kind, crate::TargetKind::Permanent)
-        };
-        if target.required() <= 1 && total_ok && kind_ok {
-            Ok(())
-        } else {
-            Err(Malformed::Target)
-        }
     }
 }

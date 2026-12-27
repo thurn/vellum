@@ -309,7 +309,7 @@ fn a_cast_trigger_checks_kicker_even_after_the_spell_is_countered() {
             let spell = g.s.spell(g.s.object_ref(source)).unwrap();
             let mut game = RunningGame::new(&mut g.s, &g.t, &mut g.x.events);
             assert!(
-                crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard)
+                crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard, None)
                     .unwrap()
             );
         }
@@ -380,7 +380,7 @@ fn dual_kicker_cast_triggers_distinguish_both_kickers_even_when_countered() {
             let spell = g.s.spell(g.s.object_ref(source)).unwrap();
             let mut game = RunningGame::new(&mut g.s, &g.t, &mut g.x.events);
             assert!(
-                crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard)
+                crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard, None)
                     .unwrap()
             );
         }

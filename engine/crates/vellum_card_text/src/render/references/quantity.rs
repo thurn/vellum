@@ -101,6 +101,7 @@ impl Ctx {
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
+            | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
@@ -155,5 +156,21 @@ impl Ctx {
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => format!("{unit} equal to {}", self.amount(other)),
         }
+    }
+
+    pub(in crate::render) fn mana_value_above(&mut self, amount: Amount) -> String {
+        if let Amount::Fixed(n) = amount {
+            format!("with mana value {} or greater", u16::from(n) + 1)
+        } else {
+            format!("with mana value greater than {}", self.amount(amount))
+        }
+    }
+}
+
+/// Both divisions among targets name their total in the same words.
+pub(super) fn one_division(amount: Amount) -> Amount {
+    match amount {
+        Amount::DividedEvenly { spec, total } => Amount::Divided { spec, total },
+        other => other,
     }
 }

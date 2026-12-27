@@ -589,6 +589,10 @@ impl Ctx {
                 dealing: crate::Dealing::Combat,
             } => "that creature",
             TriggerEvent::BecomesBlocked { by: Some(_) } if !trigger.batched => "that creature",
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PermanentBySource | DamageTaker::PlayerOrPermanentBySource,
+                ..
+            } => "that source",
             TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)
             | TriggerEvent::MainPhase
@@ -620,10 +624,7 @@ impl Ctx {
             | TriggerEvent::CounterThreshold { .. }
             | TriggerEvent::CountersPutAnywhere
             // "Whenever a creature deals damage to you, destroy it": the source.
-            | TriggerEvent::IsDealtDamage {
-                to: DamageTaker::Player | DamageTaker::PlayerBySource,
-                ..
-            }
+            | TriggerEvent::IsDealtDamage { .. }
             // "Whenever this creature becomes blocked, it gets +1/+1": the attacker itself.
             | TriggerEvent::BecomesBlocked { .. }
             // "Whenever this or another Spirit becomes the target of a spell, it phases out."
@@ -632,10 +633,6 @@ impl Ctx {
             TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::BlocksOrBecomesBlockedOnce => "those creatures",
-            TriggerEvent::IsDealtDamage {
-                to: DamageTaker::PermanentBySource | DamageTaker::PlayerOrPermanentBySource,
-                ..
-            } => "that source",
             TriggerEvent::Acts(acts) => super::acts::act_object(acts, trigger.subject),
             TriggerEvent::DealsDamage { to, .. } => damage::damaged(to),
         }

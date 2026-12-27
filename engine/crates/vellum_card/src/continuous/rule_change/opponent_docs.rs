@@ -163,3 +163,20 @@
 //! [CR 701.21]: https://yawgatog.com/resources/magic-rules/#R70121
 //! [CR 701.23]: https://yawgatog.com/resources/magic-rules/#R70123
 //! [CR 702.11]: https://yawgatog.com/resources/magic-rules/#R70211
+//!
+//! # `CounterBy`
+//!
+//! "Spells you control can't be countered by blue or black spells this turn." As
+//! [`Governed::Counter`] of [`Objects::All`] on the stack, but only a spell that `by` accepts
+//! can't counter them ([CR 701.6a]): "To counter a spell or ability means to cancel it,
+//! removing it from the stack." An ability, or a spell `by` rejects, still counters. The filter
+//! is read of the countering spell's own characteristics. Made with [`When::Never`].
+//! Autumn's Veil.
+//!
+//! [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+//!
+//! # `CantBeTargetedBySpells`
+//!
+//! Objects can't be the targets of matching spells, whoever controls them, as "creatures you
+//! control can't be the targets of blue or black spells this turn" says of Autumn's Veil (see
+//! CR 115.4). Abilities still target them. Made with [`When::Never`].

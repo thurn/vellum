@@ -50,7 +50,8 @@ impl Governed {
             permanents: objects,
             rule: PermanentRule::ActivateLoyaltyTwice,
         }
-        | Governed::CantBeTargetedByOpponentsSpells { objects, .. }) = *self
+        | Governed::CantBeTargetedByOpponentsSpells { objects, .. }
+        | Governed::CantBeTargetedBySpells { objects, .. }) = *self
         else {
             return None;
         };
@@ -150,6 +151,7 @@ impl Governed {
             | Governed::Attack(objects)
             | Governed::SpendAnyTypeToActivate(objects)
             | Governed::Counter(objects)
+            | Governed::CounterBy { objects, .. }
             | Governed::MustBlock(objects)
             | Governed::MustBeBlocked(objects)
             | Governed::RequireBlock {
@@ -177,6 +179,7 @@ impl Governed {
             | Governed::BlocksAnyIfAble(objects)
             | Governed::AttacksPlayerIfAble(objects)
             | Governed::AttacksPermanentIfAble(objects, _)
+            | Governed::PlayersCreaturesAttackPermanentIfAble(objects)
             | Governed::AttacksOthersIfAble(objects)
             | Governed::OnlyAttacksAlone(objects)
             | Governed::Alone {
@@ -207,6 +210,7 @@ impl Governed {
             | Governed::IgnoreHexproof(objects)
             | Governed::CantBeTargetedByOpponents(objects)
             | Governed::CantBeTargetedByOpponentsSpells { objects, .. }
+            | Governed::CantBeTargetedBySpells { objects, .. }
             | Governed::TargetedBySource(objects, _)
             | Governed::CantTargetWithAbilities(objects)
             | Governed::OfPermanents {

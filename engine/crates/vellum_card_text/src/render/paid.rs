@@ -616,6 +616,7 @@ impl Ctx {
                 | Amount::DestroyedThisWay
                 | Amount::Carried
                 | Amount::Divided { .. }
+                | Amount::DividedEvenly { .. }
         );
         let says = (self.where_x && measured)
             || matches!(

@@ -196,7 +196,9 @@ fn offered_cast(g: &mut Game, slot: Slot) -> Option<Choice> {
 fn counter_spell(g: &mut Game, slot: Slot) {
     let spell = g.s.spell(g.s.object_ref(slot)).unwrap();
     let mut game = game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    assert!(crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard).unwrap());
+    assert!(
+        crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard, None).unwrap()
+    );
 }
 
 fn life(g: &Game) -> i16 {

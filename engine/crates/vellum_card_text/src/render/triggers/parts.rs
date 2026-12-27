@@ -214,6 +214,12 @@ impl Ctx {
     ) -> String {
         let (whom, third) = self.trigger_player(trigger.whose);
         let damage = super::damage::damage_phrase(dealing);
+        if to == DamageTaker::PlayerOrPlaneswalker {
+            let control = if third { "controls" } else { "control" };
+            return format!(
+                "whenever {damage} is dealt to {whom} or a planeswalker {whom} {control}"
+            );
+        }
         if to == DamageTaker::PermanentBySource {
             let subject = self.damaged_permanent(trigger.subject);
             // Only a creature deals combat damage (CR 510.1).
@@ -826,17 +832,6 @@ impl Ctx {
         } else {
             ""
         }
-    }
-
-    /// "Transforms into [name]" or "enters or transforms into [name]", naming the face with the
-    /// ability.
-    pub(in crate::render) fn transforms_into(&self, event: TriggerEvent) -> String {
-        let enters = if matches!(event, TriggerEvent::EntersOrTransformsInto) {
-            "enters or "
-        } else {
-            ""
-        };
-        format!("{enters}transforms into {}", self.name)
     }
 }
 

@@ -233,6 +233,13 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             Objects::Target(_) | Objects::Those,
             Objects::This | Objects::Target(_),
         ) => for_controller(rule, RuleKind::AttacksPermanent),
+        // Of the creatures of the players an effect names as it resolves, never of a static
+        // ability's ([`super::number`]).
+        Governed::PlayersCreaturesAttackPermanentIfAble(Objects::This)
+            if matches!(rule.players, Players::Target(_)) =>
+        {
+            Ok(RuleKind::AttacksPermanent)
+        }
         // Of the creatures on the battlefield as attackers are declared, so the filter reads
         // nothing of the resolution that started it.
         Governed::AttacksOthersIfAble(Objects::All {
@@ -321,6 +328,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BlocksAnyIfAble(_)
         | Governed::AttacksOthersIfAble(_)
         | Governed::AttacksPermanentIfAble(..)
+        | Governed::PlayersCreaturesAttackPermanentIfAble(_)
         | Governed::Alone { .. }
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
@@ -350,6 +358,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
+        | Governed::CounterBy { .. }
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
@@ -360,6 +369,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
+        | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof

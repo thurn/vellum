@@ -61,9 +61,17 @@ impl Ctx {
             | Amount::Divided {
                 total: crate::DividedTotal::Fixed(n),
                 ..
+            }
+            | Amount::DividedEvenly {
+                total: crate::DividedTotal::Fixed(n),
+                ..
             } => counted(n, singular, plural),
             Amount::X
             | Amount::Divided {
+                total: crate::DividedTotal::X | crate::DividedTotal::Of(_),
+                ..
+            }
+            | Amount::DividedEvenly {
                 total: crate::DividedTotal::X | crate::DividedTotal::Of(_),
                 ..
             } => format!("X {plural}"),

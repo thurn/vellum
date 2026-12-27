@@ -152,7 +152,13 @@ pub(super) fn dealt_damage(event: Trigger, to: DamageTaker) -> Vec<Recipe> {
                 Recipe::Attack(P1),
             ]
         }
-        (To::Player | To::PlayerBySource | To::PlayerOrPermanentBySource, _) => {
+        (
+            To::Player
+            | To::PlayerBySource
+            | To::PlayerOrPermanentBySource
+            | To::PlayerOrPlaneswalker,
+            _,
+        ) => {
             let mut recipes = on(event, |player| Recipe::Attack(other(player)));
             if players(event.whose).contains(&P1) {
                 recipes.push(Recipe::DamagePlayer);

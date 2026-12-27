@@ -44,6 +44,7 @@ impl Ctx {
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
+            | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)

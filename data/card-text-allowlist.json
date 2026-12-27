@@ -11755,5 +11755,22 @@
     "extra": [
       "control"
     ]
+  },
+  "Gideon Jura": {
+    "reason": "wording",
+    "note": "The renderer does not repeat that Gideon stays a planeswalker: the card adds the creature type and takes no type away, so he keeps the types he had.",
+    "missing": [
+      "planeswalker",
+      "still"
+    ],
+    "extra": []
+  },
+  "Vengeful Pharaoh": {
+    "reason": "wording",
+    "note": "The renderer says \"its owner's library\" for a card moved out of a graveyard. The card is in your graveyard, so its owner's library is yours.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }

@@ -26,9 +26,14 @@ use vellum_kernel::stacks::TriggerBatch as _;
 /// replacement on the spell may still exile it instead. Returns whether it was countered: a
 /// spell no longer on the stack is not, nor is one that can't be countered
 /// ([`rule_change::cant_be_countered`]), which stays where it is.
-pub fn counter<L: Layout>(game: &mut Game<'_, L>, spell: Spell<L>, to: Zone) -> Result<bool, Full> {
+pub fn counter<L: Layout>(
+    game: &mut Game<'_, L>,
+    spell: Spell<L>,
+    to: Zone,
+    by: Option<Spell<L>>,
+) -> Result<bool, Full> {
     if game.state.current(spell).is_none()
-        || rule_change::cant_be_countered(game.state, game.table, spell)
+        || rule_change::cant_be_countered(game.state, game.table, spell, by)
     {
         return Ok(false);
     }
@@ -64,6 +69,11 @@ pub(crate) fn counter_by<L: Layout>(
     to: Zone,
 ) -> Result<bool, Full> {
     let you = run.you();
+    let by = run
+        .resolution()
+        .entry
+        .spell()
+        .and_then(|own| run.state().spell(own));
     let game = run.game();
     let asked = (game.table).tally_place(Count::CreatureSpellsCounteredByOpponents, Span::ThisTurn);
     // Read before the spell leaves the stack, which ends what it was.
@@ -72,7 +82,7 @@ pub(crate) fn counter_by<L: Layout>(
     } else {
         None
     };
-    let countered = counter(game, spell, to)?;
+    let countered = counter(game, spell, to, by)?;
     if countered && let Some(caster) = thwarted {
         let count = Count::CreatureSpellsCounteredByOpponents;
         game.state.count(game.table, count, caster)?;

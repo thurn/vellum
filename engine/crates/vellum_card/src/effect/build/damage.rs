@@ -43,6 +43,18 @@ pub const fn deal_x_divided() -> Effect {
     }
 }
 
+/// Deals X damage divided evenly, rounded down, among the targets of the first target spec, as
+/// Fireball does ([`Amount::DividedEvenly`]).
+pub const fn deal_x_divided_evenly() -> Effect {
+    Effect::DealDamage {
+        to: Recipients::target(SpecIx::new(0)),
+        amount: Amount::DividedEvenly {
+            spec: SpecIx::new(0),
+            total: DividedTotal::X,
+        },
+    }
+}
+
 /// [`Effect::DealDamage`] to the first target, a player or a permanent: "this deals [amount]
 /// damage to any target", with [`crate::TargetSpec::any_target`].
 pub const fn deal_damage_to_any_target(amount: u8) -> Effect {

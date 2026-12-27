@@ -146,7 +146,7 @@ impl Scope<'_> {
             }
             // Its waiting part is only read of a ban on casting that a resolved effect makes, and
             // of a requirement on creatures the effect names.
-            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::CastSpells(_)) && matches!(rule.when, When::Never) || rule.what.awaits_controllers_turn()) => {
+            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::CastSpells(_)) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_)) || rule.what.awaits_controllers_turn()) => {
                 Err(Malformed::DuringTheirNextTurn)
             }
             Some(Duration::EndOfTheirNextTurn) => match effect {

@@ -104,6 +104,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
+        | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)
