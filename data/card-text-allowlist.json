@@ -11972,5 +11972,49 @@
     "extra": [
       "no"
     ]
+  },
+  "Blood Tyrant": {
+    "reason": "wording",
+    "note": "\"That many\" counters is one for each 1 life the players lost by the instruction before.",
+    "missing": [
+      "1",
+      "lost"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Cylian Sunsinger": {
+    "reason": "wording",
+    "note": "The renderer gives the +3/+3 to this creature and then to all other creatures with its name, in two sentences; nothing changes names between them.",
+    "missing": [],
+    "extra": [
+      "+3/+3"
+    ]
+  },
+  "Malfegor": {
+    "reason": "wording",
+    "note": "\"That many\" creatures is one for each card discarded by the instruction before.",
+    "missing": [
+      "card",
+      "discarded"
+    ],
+    "extra": [
+      "choice",
+      "many"
+    ]
+  },
+  "Telemin Performance": {
+    "reason": "wording",
+    "note": "The creature card revealed goes onto the battlefield under your control and the other revealed cards, all noncreature, go to that player's graveyard.",
+    "missing": [
+      "noncreature",
+      "player",
+      "revealed",
+      "you"
+    ],
+    "extra": [
+      "rest"
+    ]
   }
 }
