@@ -180,7 +180,7 @@ fn a_target_among_anted_cards_says_whose_each_one_is() {
         groups,
         [
             ("Your Ante".to_owned(), vec![yours]),
-            ("Opponent\u{2019}s Ante".to_owned(), vec![theirs]),
+            ("Opponent's Ante".to_owned(), vec![theirs]),
         ]
     );
     let ShapeBody::Pick { tray, .. } = &prompt.body else {
