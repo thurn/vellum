@@ -3,7 +3,7 @@
 //! Implements: none. Checks the static abilities of emblems for the card table.
 
 use vellum_card::{
-    AbilityKind, Amount, CardDef, Face, Modification, Objects, Players, Rewrite, Zone,
+    AbilityKind, Amount, CardDef, Face, LayerSpec, Modification, Objects, Players, Rewrite, Zone,
 };
 
 use super::Unapplied;
@@ -19,7 +19,9 @@ use super::Unapplied;
 /// may count something of the holder alone ([`counts_its_holder`]); any other amount is fixed,
 /// since the emblem is no permanent to read one for. One may
 /// give the permanents a triggered or activated ability, as "Knights you control ... have ward
-/// {1}" does ([`gives_an_ability`]).
+/// {1}" does ([`gives_an_ability`]). One may have several parts, as "Creatures you control have
+/// haste and '{T}: This creature deals damage equal to its power to any target'" does, when they
+/// all find the same permanents ([`parts_share_a_group`]).
 ///
 /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
 /// [CR 613.7a]: https://yawgatog.com/resources/magic-rules/#R6137a
@@ -67,7 +69,7 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         if spec.condition.is_some() {
             return Err(Unapplied::EmblemCondition);
         }
-        if spec.modifications.len() != 1 {
+        if !parts_share_a_group(spec) {
             return Err(Unapplied::EmblemParts);
         }
         if !gives_retrace && !spec.modifications.iter().all(|&m| changes_a_group(face, m)) {
@@ -170,6 +172,37 @@ pub(crate) fn speaks_of_giver(emblem: &CardDef) -> bool {
         .any(|ability| ability.rule().is_some_and(of_giver))
 }
 
+/// Whether each part of `spec`, an effect of an emblem, applies to the permanents its first part
+/// does (see [CR 613.6]): "If an effect starts to apply in one layer and/or sublayer, it will
+/// continue to be applied to the same set of objects in each other applicable layer and/or
+/// sublayer".
+///
+/// The layers find what an emblem affects again for each part, and keep no set from one part to
+/// the next as they do for a permanent's ability. That finds the same permanents when every part
+/// applies in layer 6 or later and the filter reads only what the layers before 6 settled, so any
+/// other effect with several parts is refused.
+///
+/// [CR 613.6]: https://yawgatog.com/resources/magic-rules/#R6136
+fn parts_share_a_group(spec: &LayerSpec) -> bool {
+    match spec.modifications {
+        [] => false,
+        [_] => true,
+        parts => {
+            let settled = matches!(
+                spec.affected,
+                Objects::All { filter, .. } if super::read_by_the_layers(filter)
+            );
+            let changes_types = |m: &Modification| {
+                matches!(
+                    m,
+                    Modification::AddSupertypes(_) | Modification::RemoveSupertypes(_)
+                )
+            };
+            settled && !parts.iter().any(changes_types)
+        }
+    }
+}
+
 /// Whether the layers apply `m` for an ability of an emblem's `face` ([`check_emblem`]).
 fn changes_a_group(face: &Face, m: Modification) -> bool {
     // A protection the layer results have no bit for is read through the permanent or
@@ -230,4 +263,62 @@ pub(crate) fn has_static(emblem: &CardDef) -> bool {
         ability.kind() == AbilityKind::Static
             && (ability.layer().is_some() || ability.rule().is_some())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use vellum_card::{Filter, Keywords, Supertypes, Types};
+
+    use super::*;
+
+    const YOUR_CREATURES: Filter =
+        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
+
+    fn checked(filter: Filter, modifications: &'static [Modification]) -> Result<(), Unapplied> {
+        static GRANTS: &[vellum_card::Ability] =
+            &[vellum_card::Ability::activated(vellum_card::Cost::TAP)];
+        let spec: &'static LayerSpec = Box::leak(Box::new(LayerSpec {
+            affected: Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+            condition: None,
+            modifications,
+        }));
+        let abilities = Box::leak(Box::new([vellum_card::Ability::static_ability(spec)]));
+        let faces = Box::leak(Box::new([Face::EMPTY.abilities(abilities).grants(GRANTS)]));
+        check_emblem(&CardDef {
+            name: "Test Emblem",
+            shape: vellum_card::definition::Shape::Single,
+            faces,
+            tokens: &[],
+        })
+    }
+
+    /// An emblem's effect has several parts only when each is sure to find the same permanents: a
+    /// filter that reads keywords could find others once the first part gave one.
+    #[test]
+    fn an_emblem_has_several_parts_only_on_one_settled_group() {
+        const HASTE: Modification = Modification::AddKeywords(Keywords::HASTE);
+        const GIVES: Modification = Modification::grant(0);
+        const PLUS: Modification = Modification::ModifyPt(1, 1);
+        const LEGENDARY: Modification = Modification::AddSupertypes(Supertypes::LEGENDARY);
+        const NOT_HASTY: Filter = Filter::Not(&Filter::Keywords(Keywords::HASTE));
+
+        assert_eq!(checked(YOUR_CREATURES, &[HASTE, GIVES]), Ok(()));
+        assert_eq!(checked(YOUR_CREATURES, &[PLUS, HASTE]), Ok(()));
+        assert_eq!(checked(YOUR_CREATURES, &[]), Err(Unapplied::EmblemParts));
+        assert_eq!(
+            checked(NOT_HASTY, &[HASTE, GIVES]),
+            Err(Unapplied::EmblemParts)
+        );
+        assert_eq!(
+            checked(YOUR_CREATURES, &[LEGENDARY, HASTE]),
+            Err(Unapplied::EmblemParts)
+        );
+        assert_eq!(
+            checked(YOUR_CREATURES, &[HASTE, Modification::LoseAllAbilities]),
+            Err(Unapplied::EmblemModification)
+        );
+    }
 }

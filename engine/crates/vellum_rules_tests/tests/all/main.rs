@@ -170,6 +170,7 @@ mod earthbend;
 mod echo;
 mod edicts;
 mod effects;
+mod emblem_parts;
 mod emblem_statics;
 mod emblem_steps;
 mod encore;

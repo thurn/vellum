@@ -20,6 +20,16 @@ was not found and fixed in the same session. Newest first.
   may" means what that choice did, and so nothing. It now uses
   `Objects::ExiledThisWay`. Guard: the card's scenario "declining the damage
   lets the exiled land be played".
+- While emblems whose effect has several parts were being written, an older
+  effect that took all abilities from creatures with haste would have applied
+  between the two parts of Arlinn Kord's emblem, "Creatures you control have
+  haste and '{T}: ...'": the creature lost the haste and kept the activated
+  ability. The order of dependent effects (CR 613.8a) in
+  `engine/crates/vellum_rules/src/continuous/layers/dependency.rs` grouped the
+  parts of a permanent's static ability into one effect, but not those of an
+  emblem's. Guard:
+  `an_effect_that_depends_on_an_emblem_waits_for_both_of_its_parts` in
+  `engine/crates/vellum_rules_tests/tests/all/emblem_parts.rs`.
 
 - Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
   graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred

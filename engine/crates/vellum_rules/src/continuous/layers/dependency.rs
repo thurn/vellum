@@ -97,8 +97,7 @@ pub(super) fn apply_ordered<L: Layout>(
     // never interleaves another effect between its parts.
     let mut pending: L::Queue<usize, 192> = Default::default();
     for i in 0..segment.len() {
-        if segment[i].from.is_some()
-            && segment[i].parts > 1
+        if in_parts(&segment[i])
             && segment[..i]
                 .iter()
                 .any(|prev| same_effect(prev, &segment[i]))
@@ -265,7 +264,7 @@ fn what_it_does<L: Layout>(
 /// order in `segment` (ascending `part` order for a static ability).
 fn parts_of<L: Layout>(segment: &[Apply<L>], rep: usize) -> impl Iterator<Item = &Apply<L>> {
     let head = &segment[rep];
-    let tail = if head.from.is_some() && head.parts > 1 {
+    let tail = if in_parts(head) {
         &segment[rep + 1..]
     } else {
         &[]
@@ -288,6 +287,12 @@ fn group_writes<L: Layout>(segment: &[Apply<L>], rep: usize) -> Characteristics 
     parts_of(segment, rep).fold(Characteristics::NONE, |w, a| w.union(a.change.writes()))
 }
 
+/// Whether `a` is a part of a static ability's effect that has several, of a permanent or of an
+/// emblem.
+fn in_parts<L: Layout>(a: &Apply<L>) -> bool {
+    a.parts > 1 && (a.from.is_some() || matches!(a.target, super::Target::Emblem { .. }))
+}
+
 /// Whether `a` and `b` are parts of one static ability's effect, which apply in the order
 /// the card says them ([CR 613.6]) and never wait for each other.
 ///
@@ -304,6 +309,10 @@ fn same_effect<L: Layout>(a: &Apply<L>, b: &Apply<L>) -> bool {
                 && matches!(a.change, LayerChange::ForbidKeywords(_))
                     == matches!(b.change, LayerChange::ForbidKeywords(_))
         }
+        (None, None) => {
+            matches!(a.target, super::Target::Emblem { .. })
+                && (a.target, a.order) == (b.target, b.order)
+        }
         _ => false,
     }
 }
@@ -313,8 +322,9 @@ fn same_effect<L: Layout>(a: &Apply<L>, b: &Apply<L>) -> bool {
 /// changes; one that finds its set as it applies reads what its filter and "as long as"
 /// read; one whose amount the layers read reads what the amount counts.
 fn reads<L: Layout>(s: &Rederive<'_, L>, t: &GameTable, a: &Apply<L>) -> Characteristics {
-    // The ability of an emblem or of a card in a graveyard exists always, and its set is found by
-    // its filter, in one part.
+    // The ability of an emblem or of a card in a graveyard exists always, and each part finds its
+    // set by its filter. The card table lets an emblem's have several parts only when nothing in
+    // their layers writes what the filter reads.
     let off_battlefield = if let super::Target::Emblem { .. } = a.target {
         Some(super::emblems::ability_of(t, a))
     } else if let super::Target::Graveyard { slot, .. } = a.target {

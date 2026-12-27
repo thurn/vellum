@@ -2,8 +2,8 @@
 
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario::{Action, Assertion, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
 
 use crate::{names, props};
 
@@ -300,6 +300,182 @@ const EMBLEM_ACTIVATED: &[Scenario] = &[
         ]),
 ];
 
+const ARLINN: &str = "Arlinn, Embraced by the Moon";
+const THIRD: Player = Player(P2);
+const FOREST: &str = names::FOREST;
+const ISLAND: &str = names::ISLAND;
+const MOUNTAIN: &str = names::MOUNTAIN;
+const NIGHTHAWK: &str = names::VAMPIRE_NIGHTHAWK;
+
+/// Arlinn with the loyalty for her emblem.
+const FULL_MOON: Permanent = Permanent::new(names::ARLINN_KORD)
+    .transformed()
+    .counters(CounterKind::Loyalty, 6);
+
+/// "Creatures you control have haste and '{T}: This creature deals damage equal to its power to
+/// any target.'" is one effect of the emblem with two parts, and a creature has both or neither
+/// (see [CR 613.6]). The creature is the source of the damage, and its power is read as the ability
+/// resolves ([CR 608.2h]): "If an effect requires information from the game (such as the number of
+/// creatures on the battlefield), the answer is determined only once, when the effect is applied."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+/// [CR 613.6]: https://yawgatog.com/resources/magic-rules/#R6136
+const EMBLEM_IN_TWO_PARTS: &[Scenario] = &[
+    Scenario::new("A creature that arrives after Arlinn's emblem can tap for damage at once")
+        .permanents(
+            P0,
+            &[FULL_MOON, Permanent::new(FOREST), Permanent::new(FOREST)],
+        )
+        .hand(P0, &[BEARS])
+        .actions(&[
+            ME.activates(ARLINN, 2),
+            Resolve,
+            ME.has(Zone::Graveyard, names::ARLINN_KORD, 1),
+            ME.casts(BEARS),
+            Resolve,
+            ME.activates_granted(BEARS, 0),
+            ME.targets_player(THEM),
+            ME.tapped(BEARS, 1),
+            Resolve,
+            THEM.life(18),
+            ME.can_activate(BEARS, false),
+        ]),
+    Scenario::new("A creature pumped in response deals its new power for Arlinn's emblem")
+        .interaction(&[names::GIANT_GROWTH])
+        .permanents(P0, &[FULL_MOON, Permanent::new(BEARS).sick()])
+        .battlefield(P1, &[FOREST])
+        .hand(P1, &[names::GIANT_GROWTH])
+        .actions(&[
+            ME.activates(ARLINN, 2),
+            Resolve,
+            ME.activates_granted(BEARS, 0),
+            ME.targets_player(THEM),
+            // The Bears are the only creature, so the spell targets them unasked.
+            THEM.casts(names::GIANT_GROWTH),
+            // Nobody can respond to the ability again, so it resolves right after the spell.
+            Resolve,
+            THEM.life(15),
+        ]),
+    // The Bears' power is the one they last had on the battlefield (see CR 608.2h): "if it's no
+    // longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the
+    // effect uses the object's last known information."
+    Scenario::new("A creature returned in response still deals damage for Arlinn's emblem")
+        .interaction(&[names::UNSUMMON])
+        .permanents(P0, &[FULL_MOON, Permanent::new(BEARS).sick()])
+        .battlefield(P1, &[ISLAND])
+        .hand(P1, &[names::UNSUMMON])
+        .actions(&[
+            ME.activates(ARLINN, 2),
+            Resolve,
+            ME.activates_granted(BEARS, 0),
+            ME.targets_player(THEM),
+            THEM.casts(names::UNSUMMON),
+            Resolve,
+            ME.has(Zone::Hand, BEARS, 1),
+            THEM.life(18),
+        ]),
+    Scenario::new("The creature is the source of the damage, not Arlinn's emblem")
+        .permanents(P0, &[FULL_MOON, Permanent::new(NIGHTHAWK).sick()])
+        .battlefield(P1, &[WURM])
+        .actions(&[
+            ME.activates(ARLINN, 2),
+            Resolve,
+            ME.activates_granted(NIGHTHAWK, 0),
+            ME.targets(WURM),
+            Resolve,
+            // The Nighthawk's 2 damage has its deathtouch and its lifelink.
+            THEM.has(Zone::Graveyard, WURM, 1),
+            ME.life(22),
+        ]),
+    Scenario::new("A creature under two of Arlinn's emblems taps for damage only once")
+        .permanents(
+            P0,
+            &[
+                FULL_MOON.counters(CounterKind::Loyalty, 12),
+                Permanent::new(BEARS),
+            ],
+        )
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.activates(ARLINN, 2),
+            Resolve,
+            ME.activates_granted(BEARS, 0),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(18),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.activates(ARLINN, 2),
+            Resolve,
+            ME.has(Zone::Graveyard, names::ARLINN_KORD, 1),
+            // Activating either instance is the same choice, so one is offered.
+            ME.activates_granted(BEARS, 0),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(16),
+            ME.can_activate(BEARS, false),
+        ]),
+    Scenario::new("A creature an opponent takes loses what Arlinn's emblem gave it")
+        .interaction(&[names::ACT_OF_TREASON])
+        .permanents(P0, &[FULL_MOON, Permanent::new(BEARS)])
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P1, &[names::ACT_OF_TREASON])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.activates(ARLINN, 2),
+            Resolve,
+            ME.activates_granted(BEARS, 0),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(18),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(names::ACT_OF_TREASON),
+            Resolve,
+            THEM.controls(BEARS, 1),
+            THEM.can_activate(BEARS, false),
+        ]),
+    // P0 has the emblem and takes P1's creature, and the ability hits P2, who has a creature of
+    // their own that the emblem gives nothing.
+    Scenario::new("A creature taken for the turn deals damage to a third player")
+        .interaction(&[names::ACT_OF_TREASON])
+        .seats(3)
+        .permanents(
+            P0,
+            &[
+                FULL_MOON,
+                Permanent::new(MOUNTAIN),
+                Permanent::new(MOUNTAIN),
+                Permanent::new(MOUNTAIN),
+            ],
+        )
+        .hand(P0, &[names::ACT_OF_TREASON])
+        .battlefield(P1, &[BEARS])
+        .battlefield(P2, &[NIGHTHAWK])
+        .library(P1, &[ISLAND, ISLAND])
+        .library(P2, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.activates(ARLINN, 2),
+            Resolve,
+            ME.casts(names::ACT_OF_TREASON),
+            ME.targets(BEARS),
+            Resolve,
+            ME.activates_granted(BEARS, 0),
+            ME.targets_player(THIRD),
+            Resolve,
+            THIRD.life(18),
+            THEM.life(20),
+            // The creature is its owner's again, and the emblem gives neither opponent anything.
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.controls(BEARS, 1),
+            THEM.can_activate(BEARS, false),
+            THEM.passes(),
+            THEM.done_attacking(),
+            advance_to(3, TurnStep::PrecombatMain),
+            THIRD.can_activate(NIGHTHAWK, false),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -309,4 +485,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CHANDRA, EMBLEM_DAMAGE),
     (CHANDRA, EITHER_COST),
     (KARN, EMBLEM_ACTIVATED),
+    (names::ARLINN_KORD, EMBLEM_IN_TWO_PARTS),
 ];

@@ -114,8 +114,8 @@ pub enum Unapplied {
     /// or set power and toughness by fixed numbers, add an amount of its holder's, and give keywords, supertypes, protection or
     /// a triggered or activated ability ([`check_emblem`]).
     EmblemModification,
-    /// An emblem's static ability has parts in several layers, or no part
-    /// ([`check_emblem`]).
+    /// An emblem's static ability has no part, or has several that might not all apply to the same
+    /// permanents ([`check_emblem`]).
     EmblemParts,
     /// An emblem has an ability nothing reads from the command zone: a replacement effect,
     /// or a rule change that is not for players ([`check_emblem`]).
