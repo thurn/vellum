@@ -4735,5 +4735,10 @@
     "label": "A landing keeps passed release tests and their file reads across staging moves when the new tip gives each test the same input hash.",
     "metric": "ignite.gate-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The champion looks for abilities that count their creature's kicks and for filters about the defending player only in games where a card has one.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

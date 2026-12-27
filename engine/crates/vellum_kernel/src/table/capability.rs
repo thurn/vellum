@@ -682,4 +682,11 @@ with_first_capabilities! {
     /// A mana ability chooses objects to pay its cost ([`crate::table::outlet_part`]).
     /// Other priced mana abilities need no scan for these choices.
     ManaOutlet = 294,
+    /// A filter asks for "defending player's" objects ([`vellum_card::Filter::reads_defending_player`]),
+    /// so choosing targets and activating an ability look for one that does.
+    ReadsDefendingPlayer = 295,
+    /// An ability that triggers as its own permanent enters counts the times that was kicked or its
+    /// squad cost was paid ([`vellum_card::Ability::counts_kicks_as_it_enters`]), so an enters
+    /// ability keeps that number as it triggers.
+    EntersCountingKicks = 296,
 }

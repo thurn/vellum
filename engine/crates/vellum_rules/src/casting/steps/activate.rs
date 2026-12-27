@@ -189,7 +189,7 @@ fn controller<L: Layout>(
     player: Seat,
 ) -> AbilityController<L> {
     let controller = AbilityController::from(player);
-    let asks = t.can(Capability::SameName)
+    let asks = t.can(Capability::ReadsDefendingPlayer)
         && a.targets()
             .iter()
             .any(|spec| spec.filter.reads_defending_player());
