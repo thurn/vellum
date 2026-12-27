@@ -3024,21 +3024,21 @@ Some runs produce no verdict, and Ignite never guesses one:
   the build's output. A build that the machine failed (one that never started,
   was ended from outside, or ran out of disk or memory) files none, because no
   change to the repository can fix it: the daemon logs it and the next round
-  builds again. New and reopened build tickets wait an
-  hour before a worker may claim them. The hub closes them if upkeep sees the
-  build recover during that hour. An invalid manifest entry is one ticket per
-  family and message. A command that ended without reporting some of its checks
-  is one ticket per family. Such a cause is often gone at the next tip, so its
-  new ticket also waits an hour (`defer_until`) before a worker may claim it.
-  The hub closes any of these tickets once its checks report again: each check
-  has a new result, a family that could not be listed has a new listing, or a
-  tip the cause held back, or a later tip, verifies. A ticket's signature is its
-  cause, so a later sighting comments on the open ticket. One run of a family on
-  one machine at one commit files at most five tickets; further causes are
-  comments on a single "Too many causes" ticket. Only tip verification files
-  these tickets: the landing gate tells the landing session, and a fault the
-  change did not cause is filed when the tip shows it. A landing or a tip that
-  needs the checks waits for them.
+  builds again. New and reopened build tickets wait an hour before a worker may
+  claim them. The hub closes them if upkeep sees the build recover during that
+  hour. An invalid manifest entry is one ticket per family and message. A
+  command that ended without reporting some of its checks is one ticket per
+  family. Such a cause is often gone at the next tip, so its new ticket also
+  waits an hour (`defer_until`) before a worker may claim it. The hub closes any
+  of these tickets once its checks report again: each check has a new result, a
+  family that could not be listed has a new listing, or a tip the cause held
+  back, or a later tip, verifies. A ticket's signature is its cause, so a later
+  sighting comments on the open ticket. One run of a family on one machine at
+  one commit files at most five tickets; further causes are comments on a single
+  "Too many causes" ticket. Only tip verification files these tickets: the
+  landing gate tells the landing session, and a fault the change did not cause
+  is filed when the tip shows it. A landing or a tip that needs the checks waits
+  for them.
 - A command that says it cannot run on this machine, because a tool, a virtual
   machine or a download is missing, is `incomplete` with that reason and is not
   run again there. The ticket, one per family, names the machine. A command that
