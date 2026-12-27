@@ -19,6 +19,7 @@ use crate::table::{Capability, GameTable};
 use crate::zone::Place;
 use crate::zones::{counters, library};
 use vellum_card::Removed;
+use vellum_kernel::memos::LinkKind;
 
 use super::super::steps::top;
 
@@ -255,7 +256,14 @@ pub(super) fn pay_with_source<L: Layout>(
                 .is_some_and(|a| a.is_craft() || a.hands_exiled_to_tokens())
                 && s.object(source.slot).zone() == Zone::Exile
             {
-                super::materials::link(s, t, source, Bitboard::single(source.slot))?;
+                // The link names the permanent as it was, so the ability's effect finds the card
+                // in exile (see CR 400.7j).
+                crate::objects::linked::link(
+                    &mut Game::new(s, t, sink),
+                    Bitboard::single(source.slot),
+                    source,
+                    LinkKind::ExiledWith,
+                )?;
             }
             Ok(())
         }

@@ -224,18 +224,16 @@ fn exile_face_down<L: Layout>(
 }
 
 /// [`KeywordEffect::ExileFaceDownLinked`]: [`exile_face_down`], with the cards linked to the
-/// object whose ability it is, if it is still that object ([`linked::link`], see CR 607.2a). An
-/// ability with no source links them to nothing.
+/// object whose ability it is ([`linked::link`], see CR 607.2a). An ability with no source links
+/// them to nothing.
 fn exile_face_down_linked<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
     let source = run.resolution().source();
-    let cards = run.elsewhere_than(objects, Zone::Exile);
     let outcome = exile_face_down(run, objects)?;
     if let Some(source) = source {
-        let exiled = cards & run.state().in_zone(Zone::Exile);
-        linked::link(run.game(), exiled, source, LinkKind::ExiledWith)?;
+        linked::link(run.game(), outcome.objects, source, LinkKind::ExiledWith)?;
     }
     Ok(outcome)
 }
@@ -249,14 +247,13 @@ fn exile_face_down_seen_by<L: Layout>(
     viewer: Players,
     linked: bool,
 ) -> Result<Outcome<L>, Full> {
-    let cards = run.elsewhere_than(objects, Zone::Exile);
     let viewers = run.scene().players(viewer);
     let outcome = if linked {
         exile_face_down_linked(run, objects)?
     } else {
         exile_face_down(run, objects)?
     };
-    let exiled = cards & run.state().in_zone(Zone::Exile);
+    let exiled = outcome.objects;
     run.game().state.allow_exile_look(exiled, viewers)?;
     for player in viewers.in_seat_order() {
         zones::look_at(run.game(), player, exiled);

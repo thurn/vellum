@@ -524,12 +524,13 @@ impl<L: Layout> crate::state::State<L> {
         }
     }
 
-    /// Those of `until`, cards exiled until a permanent leaves, that say no object exiled them for
-    /// good or for another's leaving. Out of line: only a game with such a card comes here.
+    /// The cards of `until`, what was exiled until a permanent leaves, that say no object exiled them
+    /// for good or for another's leaving. A token, which stays in exile until state-based actions are
+    /// next checked, is no card. Out of line: only a game with such a card comes here.
     #[cold]
     #[inline(never)]
     fn not_exiled_with_another(&self, until: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
-        until.filter(|slot| {
+        self.only_cards(until).filter(|slot| {
             !(self.memos.of(Kinds::EXILED_WITH).iter())
                 .any(|e| e.slot == slot && matches!(e.memo, Memo::ExiledWith(_)))
         })

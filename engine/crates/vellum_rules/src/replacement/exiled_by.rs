@@ -50,8 +50,7 @@ pub(super) fn note<L: Layout>(
 }
 
 /// Once the batch has moved, links each card exiled this way to the permanent whose ability
-/// exiled it, if that is still there, and does the rest of the ability, in the order the cards
-/// moved.
+/// exiled it, and does the rest of the ability, in the order the cards moved.
 #[cold]
 #[inline(never)]
 pub(super) fn finish<L: Layout>(

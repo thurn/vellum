@@ -737,10 +737,7 @@ impl<L: Layout> State<L> {
             .iter()
             .filter(|row| row.group == info.subject)
             .filter_map(CarriedObject::object);
-        self.current_slots(group)
-            .fold(Bitboard::EMPTY, |all, slot| {
-                all | self.exiled_together(slot)
-            })
+        self.all_exiled_together(self.current_slots(group).collect())
     }
 
     /// Whether `object` is what one of the objects the ability with `info` carries became in its

@@ -11,6 +11,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
+use crate::objects::linked;
 use crate::replacement::event::Reason;
 use crate::state::{Link, LinkKind, Memo, ObjectMarks, ObjectRef, Zone};
 use crate::zones;
@@ -38,11 +39,11 @@ pub fn exile_until_leaves<L: Layout>(
     if !until_stays || game.state.permanent(object.into()).is_none() {
         return Ok(());
     }
+    // Every card of a merged or melded permanent returns (see CR 713.8c).
+    let found = game.state.with_piles(Bitboard::single(object.slot()));
     zones::move_to(game, object.into(), Zone::Exile, Reason::Exile)?;
-    if game.state.object(object.slot()).zone() == Zone::Exile {
-        (game.state).remember(object.slot(), Memo::ExiledUntil(Link::to(until)))?;
-    }
-    Ok(())
+    let exiled = found & game.state.in_zone(Zone::Exile);
+    linked::link(game, exiled, until, LinkKind::ExiledUntil)
 }
 
 /// Exiles `card`, a card in a hand, until `until`, a permanent, leaves the battlefield
@@ -141,9 +142,7 @@ pub(crate) fn exile_until_leaves_instruction<L: Layout>(
     let until: ObjectRef<L> = until.into();
     let outcome = exile_each_until_leaves(run, objects, until)?;
     let exiled = outcome.objects & run.state().linked(LinkKind::ExiledUntil, until);
-    for &slot in run.in_game_order(exiled)?.iter() {
-        (run.game().state).remember(slot, Memo::ExiledWith(Link::to(source)))?;
-    }
+    linked::link(run.game(), exiled, source, LinkKind::ExiledWith)?;
     Ok(outcome)
 }
 
@@ -170,12 +169,13 @@ fn exile_each_until_leaves<L: Layout>(
         return run.now_exiled(buried);
     }
     run.remember(permanents.slots())?;
+    let found = run.with_piles(permanents.slots());
     let mut left = permanents;
     let exiling = run.permanents_to_exile(permanents.slots())?;
     while let Some(object) = run.state().next_permanent(&mut left) {
         exile_until_leaves(run.game(), object, until)?;
     }
     run.keep_exiled_permanents(&exiling);
-    run.now_exiled(permanents.slots())?;
-    Ok(run.left_the_battlefield(permanents.slots()))
+    run.now_exiled(found)?;
+    Ok(run.left_the_battlefield(found))
 }

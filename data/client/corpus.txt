@@ -6972,6 +6972,7 @@ parallax-wave/leaving-returns-every-creature-it-exiled-to-its-owner-next-turn
 parallax-wave/leaving-returns-every-creature-it-exiled-to-its-owner-pass
 parallax-wave/stops-main
 parallax-wave/stops-their-end
+parallax-wave/the-card-merged-with-a-token-is-exiled-with-what-exiled-them
 parallel-lives/does-not-double-an-opponents-tokens
 parallel-lives/doubles-a-token-created-by-an-effect
 parallel-lives/doubles-a-token-created-tapped-and-attacking

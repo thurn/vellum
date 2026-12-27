@@ -39,8 +39,7 @@ pub(crate) fn exiled_colors<L: Layout>(s: &State<L>, t: &GameTable, source: Obje
 /// ([CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "If an object has an
 /// activated or triggered ability printed on it that instructs a player to exile one or
 /// more cards and an ability printed on it that refers either to "the exiled cards" or to
-/// cards "exiled with [this object]," these abilities are linked." A source that has left
-/// its zone since is gone, and so is the link: nothing can refer to it any more.
+/// cards "exiled with [this object]," these abilities are linked."
 pub fn exile_linked<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
@@ -50,23 +49,17 @@ pub fn exile_linked<L: Layout>(
     let Some(object) = game.state.current(object) else {
         return Ok(());
     };
-    exile_and_link(
-        game,
-        player,
-        Bitboard::single(object.reference().slot),
-        source,
-    )
+    let object = Bitboard::single(object.reference().slot);
+    exile::exile(game, player, object)?;
+    link_exiled(game, object, source)
 }
 
-/// Exiles `objects`, which `player` takes out of a shared library or graveyard, and links them
-/// to `source`.
-fn exile_and_link<L: Layout>(
+/// Links those of `objects`, which an ability of `source` has just exiled, that are in exile.
+fn link_exiled<L: Layout>(
     game: &mut Game<'_, L>,
-    player: Seat,
     objects: Bitboard<L::Slot>,
     source: ObjectRef<L>,
 ) -> Result<(), Full> {
-    exile::exile(game, player, objects)?;
     let exiled = objects & game.state.in_zone(Zone::Exile);
     if game.table.can(Capability::LorePutBy) {
         game.state.learn_lore_put(exiled, source)?;
@@ -74,29 +67,36 @@ fn exile_and_link<L: Layout>(
     link(game, exiled, source, LinkKind::ExiledWith)
 }
 
-/// Has each of `moved`, in game order, remember `source` as `link` says, if `source` is still
-/// the object whose ability moved them. A source that has left its zone since is a new object
-/// (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)), so nothing is linked
-/// to it.
+/// Has each of `moved`, in game order, remember `source`, whose ability moved them, as `link`
+/// says.
+///
+/// `source` may have left its zone since. Its ability still resolves, and another ability of it
+/// that is on the stack, or a later part of this one, refers to these cards too (see
+/// [CR 113.7a]): "Once activated or triggered, an ability exists on the stack independently of
+/// its source." The link names that object alone, never a new one in its slot (see CR 400.7).
+///
+/// Only cards are "exiled with" an object. A token stays in exile until state-based actions are
+/// next checked, and the rest of this resolution must not count it (see [CR 111.6]): "A token
+/// isn't a card". Every card of a merged or melded permanent is (see [CR 713.8c]): "If an effect
+/// can find the new object that a melded permanent becomes as it leaves the battlefield, it finds
+/// both cards."
+///
+/// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
+/// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+/// [CR 713.8c]: https://yawgatog.com/resources/magic-rules/#R7138c
 pub fn link<L: Layout>(
     game: &mut Game<'_, L>,
     moved: Bitboard<L::Slot>,
     source: ObjectRef<L>,
     link: LinkKind,
 ) -> Result<(), Full> {
-    // "Until you exile another card with this creature" is about the creature whose ability is
-    // resolving, though it has died since: the link then only tells which permissions end.
-    let ends_earlier = link == LinkKind::ExiledWith
-        && game.table.can(Capability::UntilAnotherExiled)
-        && !moved.is_empty();
-    // An emblem speaks of the cards exiled with the permanent that gave it whether or not that
-    // permanent is still there, so one that its last ability exiles is linked to it too.
-    let emblem_asks = link == LinkKind::ExiledWith && game.table.can(Capability::LinksEmblems);
-    if game.state.current(source).is_none() && !ends_earlier && !emblem_asks {
-        return Ok(());
-    }
-    if ends_earlier {
-        game.state.end_until_another_exiled(source, moved);
+    let mut moved = moved;
+    if link == LinkKind::ExiledWith {
+        moved = game.state.only_cards(game.state.all_exiled_together(moved));
+        // "Until you exile another card with this creature".
+        if game.table.can(Capability::UntilAnotherExiled) && !moved.is_empty() {
+            game.state.end_until_another_exiled(source, moved);
+        }
     }
     let memo = Memo::linked(link, source);
     for &slot in game.state.in_game_order(game.table, moved)?.iter() {
@@ -119,11 +119,13 @@ pub(crate) fn exile_instruction<L: Layout>(
     };
     let cards = run.elsewhere_than(cards, Zone::Exile);
     run.remember(cards)?;
+    let found = run.with_piles(cards);
     let taker = run.taker();
     let permanents = run.permanents_to_exile(cards)?;
-    exile_and_link(run.game(), taker, cards, source)?;
+    exile::exile(run.game(), taker, cards)?;
+    link_exiled(run.game(), found, source)?;
     run.keep_exiled_permanents(&permanents);
-    let exiled = run.now_exiled(cards)?;
+    let exiled = run.now_exiled(found)?;
     run.keep_exiled(exiled.objects);
     Ok(exiled)
 }

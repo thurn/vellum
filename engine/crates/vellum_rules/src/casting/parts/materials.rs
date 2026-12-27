@@ -22,6 +22,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::objects::linked;
 use crate::replacement::event::{EventKind, Reason, Sink};
 use crate::state::{ObjectRef, State, Zone};
 use crate::table::GameTable;
@@ -182,10 +183,13 @@ pub(super) fn pay<L: Layout>(
     if t.listens_anywhere().hears(EventKind::ExiledToCraft) {
         crate::stack::trigger::craft_materials(s, t, objects)?;
     }
+    let found = s.with_piles(objects);
     let mut game = Game::new(s, t, sink);
     crate::zones::move_all_by(&mut game, player, objects, Zone::Exile, Reason::Exile)?;
-    let exiled = objects & s.in_zone(Zone::Exile);
-    link(s, t, source, exiled)?;
+    let exiled = game
+        .state
+        .only_cards(found & game.state.in_zone(Zone::Exile));
+    linked::link(&mut game, exiled, source, LinkKind::ExiledWith)?;
     for &slot in s.in_game_order(t, exiled)?.iter() {
         s.remember(slot, Memo::CraftMaterial)?;
     }
@@ -231,32 +235,10 @@ pub(in crate::casting) fn link_activation<L: Layout>(
         return Ok(());
     }
     let exiled = cards & s.in_zone(Zone::Exile);
-    if !s.is_current(source) {
-        return link(s, t, source, exiled);
-    }
-    crate::objects::linked::link(
+    linked::link(
         &mut Game::new(s, t, sink),
         exiled,
         source,
         LinkKind::ExiledWith,
     )
-}
-
-/// Links each of `cards`, now in exile, to `source` (see CR 702.167c): the materials, and the
-/// craft card itself, exiled by its own cost. The link names the permanent as it was, which
-/// is no longer current, so the ability's effect finds the card in exile (see
-/// [CR 400.7j](https://yawgatog.com/resources/magic-rules/#R4007j)): "If the cost of a spell or
-/// ability causes an object to move to a public zone, that spell or ability’s effects can find
-/// that object."
-pub(super) fn link<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    source: ObjectRef<L>,
-    cards: Bitboard<L::Slot>,
-) -> Result<(), Full> {
-    let memo = Memo::linked(LinkKind::ExiledWith, source);
-    for &slot in s.in_game_order(t, cards)?.iter() {
-        s.remember(slot, memo)?;
-    }
-    Ok(())
 }
