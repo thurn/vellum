@@ -1733,6 +1733,14 @@ restore the old behavior.
   end of its owner's hand row in the same flames (KjeB9GiU-3c 1:02:14.0,
   KjeB9GiU-3c 1:04:45.0, KjeB9GiU-3c 1:04:46.4, KjeB9GiU-3c 1:04:54.0,
   KjeB9GiU-3c 1:21:23.33, nBj2ikeYCtk 25:54.0).
+- **Reminder text on an ability's card.** The card of an ability on the stack,
+  and of an activated ability in a chooser, leaves out the ability's reminder
+  text, so a keyword ability says only its keyword and cost. A choice between
+  two abilities that say the same words keeps it. The inspected card shows its
+  whole text. The stack says "Swampcycling {1}", "Eternalize {2}{G}{G}" and
+  "Cycling {X}{1}{U}", which the chooser says too, and the exert trigger of
+  Glorybringer ends at "an opponent controls." (3sEoP_s4DQE 16:51.0, Qy_lGXCxs2w
+  29:15.0, ESfG6j5tDn8 27:07.17, 3sEoP_s4DQE 26:22.5).
 - **Revolt.** Revolt uses the usual spell and target presentation. The ability
   word appears on the card and the table has no separate Revolt badge. Fatal
   Push shows the ability word in its rules text and points to the targeted
@@ -1850,6 +1858,18 @@ restore the old behavior.
   changes and the chevrons brighten as the ability resolves (4KQXE9AfCUs
   24:36.0, 4KQXE9AfCUs 24:38.0, 4KQXE9AfCUs 24:38.5, 4KQXE9AfCUs 24:40.5,
   4KQXE9AfCUs 1:04:52.0, 4KQXE9AfCUs 1:07:15.0, LlEZQipqraI 33:27.0).
+- **Split cards and aftermath.** A split card is the whole card in the hand and
+  in the piles. On the stack, and in the choice of ways to cast it, each half is
+  an upright card of its own, with its own name, cost, art and text. A card in
+  the graveyard whose half with aftermath is all its owner may cast shows that
+  half alone in the hand row, for both players. If an effect lets them cast the
+  other half from there too, the whole card is shown. Commit // Memory lies in
+  the hand as Commit, and the raised card shows both halves side by side.
+  "Choose One" shows Commit, then Memory and the whole card dimmed, and the
+  spell on the stack is Commit alone. When it resolves, Memory alone stands in
+  the hand row with its own cost in violet wisps. No recording shows Memory
+  being cast (E5Hzcz9AWLk 11:45.5, E5Hzcz9AWLk 11:46.5, E5Hzcz9AWLk 11:47.0,
+  E5Hzcz9AWLk 11:50.5).
 - **Station and the station threshold.** A station ability goes on the stack at
   once, dimmed until its cost is paid, under "Tap a creature to add charge
   counters equal to its power." Every other untapped creature the player
@@ -2593,10 +2613,6 @@ recordings do not show them.
   in a fitted preview. Testing opens a recording before choosing a seat or
   starting playback. The playground lists examples for the card a player
   chooses. Back restores the previous list and its filter.
-- **Aftermath halves from the graveyard.** An aftermath half is cast from the
-  graveyard through the way chooser, which shows the aftermath half's face
-  beside the other ways to cast the card. Aftermath is seen only in the deck
-  builder, so no recording shows the half being cast.
 - **Amplify reveal.** Amplify reveals cards from the hand with the card chooser
   and the existing reveal motion.
 - **An ability that triggers only once each turn.** A "Do this only once each

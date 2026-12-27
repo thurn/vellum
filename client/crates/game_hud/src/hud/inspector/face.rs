@@ -79,10 +79,10 @@ pub(super) fn centered(input: &CardInputs<'_>, inner: f32) -> Element {
     }
 }
 
-/// The inspected card's face `inner` points wide, on its side for a Room, with the badges it has.
+/// The inspected card's face `inner` points wide, on its side for a split card whose halves lie so, with the badges it has.
 pub(super) fn card(input: &CardInputs<'_>, inner: f32) -> Element {
     let (face, object) = (input.inspected.face, input.object);
-    let shown = if input.room {
+    let shown = if input.sideways {
         doors::face(face, object.doors.as_ref(), inner, input.card)
     } else {
         upright(face, "face", inner, input.card)

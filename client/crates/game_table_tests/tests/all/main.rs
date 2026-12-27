@@ -22,5 +22,6 @@ mod graveyard_targets;
 mod grid;
 mod paints;
 mod profiles;
+mod split_faces;
 mod tray;
 mod under;

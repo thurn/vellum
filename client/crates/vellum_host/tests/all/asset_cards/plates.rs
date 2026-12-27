@@ -50,11 +50,11 @@ fn each_triggered_and_activated_paragraph_of_a_card_has_a_plate_face() {
     let plate = choice.plate.as_ref().unwrap();
     assert_eq!(plate.rules, teferi[0].1);
     assert!(plate.choice);
-    // Cycling says its cost and colon only in its reminder text. It is the land's second
+    // Cycling says its colon only in its reminder text, which its plate leaves out. It is the land's second
     // activated ability, after "{T}: Add {U}.", as the session numbers the choice to cycle.
     let isle = plates("Remote Isle");
     assert_eq!(isle.len(), 2, "{isle:?}");
-    assert!(isle[1].1.starts_with("Cycling"));
+    assert_eq!(isle[1].1, "Cycling {2}");
     let cycle = list.choice_plate("Remote Isle", None, 1).unwrap();
     assert_eq!(
         faces.get(cycle).unwrap().plate.as_ref().unwrap().rules,

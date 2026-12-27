@@ -7,9 +7,9 @@
 mod adventure;
 mod cost;
 mod custom;
-mod doors;
 mod dynamic;
 mod face_down;
+mod split;
 mod transform;
 pub use face_down::{casts_face_down, is_face_down_spell};
 mod faceless;
@@ -29,10 +29,10 @@ use self::adventure::entry_adventure;
 pub use self::adventure::{AdventureBox, AdventureFace};
 use self::cost::cost_value;
 use self::custom::CustomPlate;
-pub use self::doors::{RoomFace, RoomHalf};
 use self::dynamic::ChangedFace;
 pub use self::dynamic::stack_items;
 pub use self::dynamic::{declared_x, dims_unused_lines, stack_spell_x};
+pub use self::split::{SplitFace, SplitHalf, SplitPrint};
 
 use vellum_protocol::card_records::{CardEntry, CardFace, CardRecords, PrintingIx};
 use vellum_protocol::protocol::{
@@ -85,11 +85,12 @@ pub struct ListedFace {
     /// For a card whose card-store layout is `adventure`, the Adventure half drawn in the lower
     /// box alongside the permanent's rules, and which box is active for this lookup.
     pub adventure: Option<AdventureFace>,
-    /// A single half of a split, Adventure or Omen card, or a face-down card. The frame
-    /// draws that face's own words around the art from the scan.
+    /// Whether the face shows one half of an Adventure or Omen card alone, as the chooser of ways
+    /// to cast it does, or a card that is face down: Vellum's frame with that half's words around
+    /// the art of the card's scan, or of the card back's.
     pub half: bool,
-    /// For a Room's face, whether it shows the whole card or one half of it alone.
-    pub room: Option<RoomFace>,
+    /// For a split card's face, whether it shows the whole card or one half of it alone.
+    pub split: Option<SplitFace>,
 }
 
 impl ListedFace {
@@ -214,7 +215,8 @@ pub struct FaceList {
     /// for.
     cards: BTreeMap<String, Vec<FaceId>>,
     /// Each card's mana value (`mana_value`), by the card's name and the name it was asked
-    /// for. A split card counts both halves outside the stack.
+    /// for. It is worked out from the card's record, because the halves of a split card share
+    /// one scan and so one listed face.
     mana_values: BTreeMap<String, u32>,
     /// Each card's printed rarity (`common`, `uncommon`, `rare`, `mythic`, etc.), by the card's
     /// name and the name it was asked for.
@@ -231,7 +233,7 @@ pub struct FaceList {
     halves: BTreeMap<FaceId, FaceId>,
     /// Adventure cards cast as permanent spells, by their ordinary face.
     permanent_spells: BTreeMap<FaceId, FaceId>,
-    /// Each split half, including a Room door, paired with the whole card.
+    /// The faces of the halves of each split card, each with the face of the whole card.
     wholes: Vec<(FaceId, FaceId)>,
     /// The back face of each front face that can transform, by the front face.
     transforming: BTreeMap<FaceId, FaceId>,
@@ -296,6 +298,9 @@ impl FaceList {
     /// down, even as a spell on the stack.
     #[must_use]
     pub fn find_printed_object(&self, object: &ObjectView) -> Option<FaceId> {
+        if let Some(half) = self.half_shown(object) {
+            return Some(half);
+        }
         (object.printing.and_then(|ix| self.printing(ix)))
             .or_else(|| (object.token_printing.as_deref()).and_then(|printing| self.find(printing)))
             .map(|id| {
@@ -422,8 +427,8 @@ impl FaceList {
             self.add_adventure_entry(asked, entry, token);
             return;
         }
-        if !token && doors::is_room(entry) {
-            self.add_room_entry(asked, entry);
+        if !token && split::is_split(entry) {
+            self.add_split_entry(asked, entry);
             return;
         }
         let mut ids = Vec::with_capacity(entry.faces.len());
@@ -440,46 +445,29 @@ impl FaceList {
             .iter()
             .position(|face| face.name == asked_face_name)
             .unwrap_or(0);
-        // The scan shows both spells. Keep it in the hand and graveyard, but show each
-        // half with its own name, cost and text in the chooser and on the stack.
-        let whole = (entry.layout == "split" && entry.faces.len() == 2).then(|| {
-            let front = &entry.faces[0];
-            let (printed, text) = printed_text(front, token);
-            self.add(
-                &front.images.large,
-                vec![entry.name.clone()],
-                &front.colors,
-                printed,
-                text,
-            )
-        });
+        let shared_scan = entry.layout == "split";
         for (i, face) in entry.faces.iter().enumerate() {
             let mut names = vec![face.name.clone()];
-            if whole.is_none() && i == 0 {
+            if i == 0 {
                 names.push(entry.name.clone());
             }
-            if i == asked_face && asked != entry.name {
+            if i == asked_face {
                 names.push(asked.to_owned());
             }
             let (printed, text) = printed_text(face, token);
-            let id = self.add(&face.images.large, names, &face.colors, printed, text);
-            if let Some(whole) = whole {
-                self.faces[usize::from(id.0)].half = true;
-                if !self.wholes.contains(&(id, whole)) {
-                    self.wholes.push((id, whole));
-                }
-            }
-            ids.push(id);
-            self.add_rooms(id, &face.rooms);
+            ids.push(self.add_face(
+                &face.images.large,
+                shared_scan,
+                names,
+                &face.colors,
+                printed,
+                text,
+            ));
+            self.add_rooms(ids[i], &face.rooms);
         }
         self.add_transform(entry, &ids);
         if !token {
-            let halves = entry
-                .faces
-                .iter()
-                .filter(|_| whole.is_some())
-                .map(|face| face.name.as_str());
-            for name in [asked, entry.name.as_str()].into_iter().chain(halves) {
+            for name in [asked, entry.name.as_str()] {
                 self.cards
                     .entry(name.to_owned())
                     .or_insert_with(|| ids.clone());
@@ -502,8 +490,8 @@ impl FaceList {
         );
     }
 
-    /// Only duplicate records share a face. Split spells and flip tokens can share a
-    /// scan while printing different names and rules.
+    /// Adds the face showing `image`, or adds `names` to the face already listed with it. A
+    /// name already listed keeps its first face.
     fn add(
         &mut self,
         image: &str,
@@ -512,8 +500,31 @@ impl FaceList {
         printed: Option<[i32; 2]>,
         text: PrintedText,
     ) -> FaceId {
+        self.add_face(image, false, names, colors, printed, text)
+    }
+
+    /// Like [`Self::add`], sharing one face across entries with the same image only when
+    /// `shared_scan` is set (split cards) or both faces have the same name (duplicate records).
+    /// Flip tokens such as `Wicked // Cursed` share a scan URL across distinct faces and must
+    /// keep separate [`ListedFace`] entries so each Role displays its own name and rules text.
+    fn add_face(
+        &mut self,
+        image: &str,
+        shared_scan: bool,
+        names: Vec<String>,
+        colors: &[String],
+        printed: Option<[i32; 2]>,
+        text: PrintedText,
+    ) -> FaceId {
         let next = FaceId(u16::try_from(self.faces.len()).expect("a match has under 2^16 faces"));
-        let key = (image.to_owned(), names.first().cloned().unwrap_or_default());
+        let key = (
+            image.to_owned(),
+            if shared_scan {
+                String::new()
+            } else {
+                names.first().cloned().unwrap_or_default()
+            },
+        );
         let id = *self.by_image.entry(key).or_insert(next);
         if id == next {
             self.faces.push(ListedFace {
@@ -530,7 +541,7 @@ impl FaceList {
                 declared_x: None,
                 adventure: None,
                 half: false,
-                room: None,
+                split: None,
             });
         }
         for name in names {

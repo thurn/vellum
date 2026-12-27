@@ -33,7 +33,8 @@ pub(super) fn card_layers<'a>(
         && !is_face_down_spell(shown)
         && let Some(name) = shown.printed_name()
     {
-        let id = faces.list().find_in(shown.zone, name);
+        let list = faces.list();
+        let id = (list.half_shown(shown)).or_else(|| list.find_in(shown.zone, name));
         return CardLayers {
             listed: id.and_then(|id| faces.list().get(id)),
             board: id.and_then(|id| faces.board_layer_of(id)),

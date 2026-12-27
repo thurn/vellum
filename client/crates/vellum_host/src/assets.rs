@@ -33,7 +33,7 @@ use vellum_assets::{
 use vellum_render::Renderer;
 
 use crate::cache_maintenance::CacheMaintenance;
-use crate::face_text::{face_text, room_face};
+use crate::face_text::{face_text, split_face};
 use crate::frames::When;
 use crate::language_table::{LanguageTable, open_language_table};
 
@@ -145,7 +145,7 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
                 .with_title(face.title.clone())
                 .with_adventure(adventure)
                 .with_half(face.half)
-                .with_room(face.room.as_ref().map(room_face))
+                .with_split(face.split.as_ref().map(split_face))
                 .with_mode(face.mode.clone())
                 .with_declared_x(face.declared_x)
         })

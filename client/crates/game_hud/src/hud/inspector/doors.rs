@@ -1,4 +1,4 @@
-//! The whole card of an inspected Room, on its side so that both halves read from left to right,
+//! The whole card of an inspected Room or ordinary split card, on its side so that both halves read from left to right,
 //! as MTG Arena enlarges it (`0f6xcsv1cA8` 43:00). A Room on the battlefield also shows its doors
 //! as the table does (`game_table::table::doors`): a locked half is dimmed under a keyhole.
 
@@ -19,8 +19,8 @@ pub(super) fn lying(card: Card) -> Card {
     }
 }
 
-/// The face of a Room `width` points wide, whose `card` lies on its side, with the state of its
-/// `doors` if it is on the battlefield.
+/// The face of a split card `width` points wide, whose `card` lies on its side, with the state of its
+/// `doors` if it is a Room on the battlefield.
 pub(super) fn face(face: FaceId, doors: Option<&DoorsView>, width: f32, card: Card) -> Element {
     let height = width * card.height / card.width;
     let mut shown = Element::new(Role::Region)

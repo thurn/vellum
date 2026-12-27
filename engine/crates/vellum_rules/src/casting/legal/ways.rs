@@ -27,6 +27,7 @@ mod printed;
 
 use granted::Granted;
 pub(in crate::casting) use granted::hit_granted;
+pub use printed::only_aftermath_from_graveyard;
 pub(in crate::casting) use printed::use_self_graveyard_permission;
 use printed::{
     only_mayhem, printed_graveyard_sources, printed_graveyard_ways, self_graveyard_permission,

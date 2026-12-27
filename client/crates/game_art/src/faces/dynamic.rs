@@ -71,6 +71,9 @@ impl Faces {
                 return changed;
             }
         }
+        if let Some(half) = self.list.half_shown(shown) {
+            return self.listed_board_at(Some(half));
+        }
         if let Some(ix) = shown.printing {
             let printed = self.listed_board_printing(ix);
             if printed.1.is_some() {
@@ -464,6 +467,7 @@ impl FaceList {
                 && let Some(object) = view.objects.iter().find(|o| o.slot == *slot)
             {
                 added |= self.sync_object_face(object, Some(*x));
+                added |= self.sync_split_x(object, *x);
             }
         }
         added
@@ -511,7 +515,7 @@ impl FaceList {
         Some(base)
     }
 
-    fn sync_object_face(&mut self, object: &ObjectView, stack_x: Option<u64>) -> bool {
+    pub(super) fn sync_object_face(&mut self, object: &ObjectView, stack_x: Option<u64>) -> bool {
         let Some(base) = self.find_printed_object(object) else {
             return false;
         };

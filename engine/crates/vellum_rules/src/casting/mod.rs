@@ -100,7 +100,7 @@ pub(crate) use legal::their_library::{
 };
 pub use legal::{
     Action, Failure, castable_from_graveyard, life_cost_for_mana, miracle_payable,
-    payable_responses, phyrexian_least_life, pointless, why,
+    only_aftermath_from_graveyard, payable_responses, phyrexian_least_life, pointless, why,
 };
 pub(crate) use legal::{priority_options, refusal};
 pub(crate) use parts::raise_foraged;

@@ -168,6 +168,7 @@ impl ObjectView {
             private: false,
             revealed_top: false,
             castable_from_graveyard: false,
+            only_aftermath: false,
             castable_from_exile: false,
             castable_from_exile_later: false,
             opponent_adventure: None,

@@ -65,11 +65,12 @@ pub use vellum_rules::{
     flashback_paid, forage_objects, giving_up_any_number, granted_flashback, graveyard_life_cost,
     interchangeable, keeps_unspent_mana, land_plays_left, lethal_total, life_cost_for_mana,
     loyalty_added, mana_before_parts, mana_contribution, may_tap_more, miracle_payable, next,
-    next_in_step, next_within, objects_being_chosen, observe, paused_events, payable_responses,
-    permission_met, phyrexian_least_life, pointless, position_key, preferred_damage,
-    protected_from_everything, protected_from_opponents, quality_being_beheld, rederive, refusal,
-    saga_chapters, stations_with_toughness, stays_tapped_in_untap, target_takes, target_tone,
-    targets_together, view, ward_never_triggers, waterbends, wins_instead_of_drawing,
+    next_in_step, next_within, objects_being_chosen, observe, only_aftermath_from_graveyard,
+    paused_events, payable_responses, permission_met, phyrexian_least_life, pointless,
+    position_key, preferred_damage, protected_from_everything, protected_from_opponents,
+    quality_being_beheld, rederive, refusal, saga_chapters, stations_with_toughness,
+    stays_tapped_in_untap, target_takes, target_tone, targets_together, view, ward_never_triggers,
+    waterbends, wins_instead_of_drawing,
 };
 pub use vellum_rules::{CombatBans, combat_bans_from_effects};
 

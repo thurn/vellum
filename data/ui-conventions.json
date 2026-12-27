@@ -3699,6 +3699,32 @@
     },
     {
       "kind": "settled",
+      "name": "Reminder text on an ability's card",
+      "rule": "The card of an ability on the stack, and of an activated ability in a chooser, leaves out the ability's reminder text, so a keyword ability says only its keyword and cost. A choice between two abilities that say the same words keeps it. The inspected card shows its whole text.",
+      "arena": {
+        "does": "The stack says \"Swampcycling {1}\", \"Eternalize {2}{G}{G}\" and \"Cycling {X}{1}{U}\", which the chooser says too, and the exert trigger of Glorybringer ends at \"an opponent controls.\"",
+        "evidence": [
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "16:51.0"
+          },
+          {
+            "recording": "Qy_lGXCxs2w",
+            "time": "29:15.0"
+          },
+          {
+            "recording": "ESfG6j5tDn8",
+            "time": "27:07.17"
+          },
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "26:22.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Revolt",
       "rule": "Revolt uses the usual spell and target presentation. The ability word appears on the card and the table has no separate Revolt badge.",
       "arena": {
@@ -3881,6 +3907,32 @@
           {
             "recording": "LlEZQipqraI",
             "time": "33:27.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "Split cards and aftermath",
+      "rule": "A split card is the whole card in the hand and in the piles. On the stack, and in the choice of ways to cast it, each half is an upright card of its own, with its own name, cost, art and text. A card in the graveyard whose half with aftermath is all its owner may cast shows that half alone in the hand row, for both players. If an effect lets them cast the other half from there too, the whole card is shown.",
+      "arena": {
+        "does": "Commit // Memory lies in the hand as Commit, and the raised card shows both halves side by side. \"Choose One\" shows Commit, then Memory and the whole card dimmed, and the spell on the stack is Commit alone. When it resolves, Memory alone stands in the hand row with its own cost in violet wisps. No recording shows Memory being cast.",
+        "evidence": [
+          {
+            "recording": "E5Hzcz9AWLk",
+            "time": "11:45.5"
+          },
+          {
+            "recording": "E5Hzcz9AWLk",
+            "time": "11:46.5"
+          },
+          {
+            "recording": "E5Hzcz9AWLk",
+            "time": "11:47.0"
+          },
+          {
+            "recording": "E5Hzcz9AWLk",
+            "time": "11:50.5"
           }
         ]
       }
@@ -5169,11 +5221,6 @@
       "kind": "not-seen",
       "name": "About and Developer Tools",
       "rule": "About shows the build, credits and licenses in a scrolling menu page. The footer has a wrench button for Developer Tools and a gem button for the Amethyst gallery. Developer Tools opens the Gallery and offers Testing when recordings are available. It also opens Developer Settings, which has a switch that keeps multiplayer games on a relay and lists each connection to another player with its route and round trip. A story opens in a fitted preview. Testing opens a recording before choosing a seat or starting playback. The playground lists examples for the card a player chooses. Back restores the previous list and its filter."
-    },
-    {
-      "kind": "not-seen",
-      "name": "Aftermath halves from the graveyard",
-      "rule": "An aftermath half is cast from the graveyard through the way chooser, which shows the aftermath half's face beside the other ways to cast the card. Aftermath is seen only in the deck builder, so no recording shows the half being cast."
     },
     {
       "kind": "not-seen",

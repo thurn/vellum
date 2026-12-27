@@ -6,6 +6,8 @@
 //! a Dandân drawn as the koi printing puts its trigger on the stack with the koi's art, not the
 //! card's ordinary art.
 
+use std::borrow::Cow;
+
 use kit_ui::input::FaceId;
 use vellum_protocol::card_records::PrintingIx;
 use vellum_protocol::protocol::{
@@ -61,7 +63,7 @@ impl FaceList {
                         }
                         continue;
                     }
-                    self.push_plate(face, plate(paragraph), None, nth);
+                    self.push_plate(face, plate(&without_reminder(paragraph)), None, nth);
                     let Some(next) = nth.checked_add(1) else {
                         break;
                     };
@@ -356,9 +358,25 @@ impl FaceList {
     }
 }
 
+/// The words of `paragraph`, which says an ability, without its reminder text. Arena's plates leave
+/// it out, of a keyword ("Swampcycling {1}", `3sEoP_s4DQE` 16:51.0; "Eternalize {2}{G}{G}",
+/// `Qy_lGXCxs2w` 29:15.0; "Equip {3}") and of any other ability (Glorybringer's exert,
+/// `3sEoP_s4DQE` 26:22.5), on the stack and in the chooser (`ESfG6j5tDn8` 27:06.5). The inspected
+/// card still prints it. A paragraph that is all reminder text, as a basic land's is, stays.
+pub(super) fn without_reminder(paragraph: &str) -> Cow<'_, str> {
+    let mut words = Cow::Borrowed(paragraph);
+    while let Some(from) = words.find(" (")
+        && let Some(length) = words[from..].find(')')
+    {
+        let rest = &words[from + length + 1..];
+        words = Cow::Owned(format!("{}{rest}", &words[..from]));
+    }
+    words
+}
+
 /// `face` with `plate` over it, which no card's name finds.
 fn plated(face: ListedFace, plate: Plate) -> ListedFace {
-    let room = (face.room.as_ref()).map(|room| room.of_ability(&plate.rules));
+    let split = (face.split.as_ref()).map(|split| split.of_ability(&plate.rules));
     ListedFace {
         image: face.image,
         names: Vec::new(),
@@ -373,6 +391,6 @@ fn plated(face: ListedFace, plate: Plate) -> ListedFace {
         declared_x: None,
         adventure: None,
         half: false,
-        room,
+        split,
     }
 }

@@ -68,9 +68,9 @@ pub struct MatchFace {
     /// that half's words around the art of the scan (`frame::inset_over`). With the card back's
     /// scan it is a face-down card (`is_face_down`).
     pub half: bool,
-    /// For a Room's face, whether it shows the whole card or one half of it alone, cut from the
-    /// scan (`frame::door_over`).
-    pub room: Option<RoomFace>,
+    /// For a split card's face, whether it shows the whole card or one half of it alone, made
+    /// from the scan (`frame::half_over`).
+    pub split: Option<SplitFace>,
 }
 
 impl MatchFace {
@@ -106,7 +106,7 @@ impl MatchFace {
             declared_x: None,
             adventure: None,
             half: false,
-            room: None,
+            split: None,
         }
     }
 
@@ -260,18 +260,23 @@ impl MatchFace {
         self.half && self.scan.starts_with("/backs/")
     }
 
-    /// Makes this face a Room's. The whole card is its scan as it is, and each half is a picture
+    /// Makes this face a split card's. The whole card is its scan as it is, and each half is a picture
     /// of its own, so both cache keys name it.
     #[must_use]
-    pub fn with_room(mut self, room: Option<RoomFace>) -> Self {
-        if let Some(RoomFace::Half { right }) = room {
-            let suffix = if right { "-door-right" } else { "-door-left" };
+    pub fn with_split(mut self, split: Option<SplitFace>) -> Self {
+        if let Some(SplitFace::Half { print, right }) = split {
+            let suffix = match (print, right) {
+                (SplitPrint::Sideways, false) => "-door-left",
+                (SplitPrint::Sideways, true) => "-door-right",
+                (SplitPrint::Aftermath, false) => "-aftermath-front",
+                (SplitPrint::Aftermath, true) => "-aftermath",
+            };
             self.key.push_str(suffix);
             if let Some(fallback) = &mut self.fallback {
                 fallback.key.push_str(suffix);
             }
         }
-        self.room = room;
+        self.split = split;
         self
     }
 
@@ -288,18 +293,28 @@ impl MatchFace {
     }
 }
 
-/// How much of a Room a face shows.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum RoomFace {
-    /// The whole card, with what each half prints, the left one first.
-    Whole(Box<[RoomHalf; 2]>),
-    /// The left or the right half alone, upright.
-    Half { right: bool },
+/// How a split card's scan prints its halves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SplitPrint {
+    /// Both lie on their side: the left half below the right one.
+    Sideways,
+    /// The left half stands upright above the right one, which has aftermath and lies on its
+    /// side.
+    Aftermath,
 }
 
-/// What the drawn frame prints on one half of a Room.
+/// How much of a split card a face shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RoomHalf {
+pub enum SplitFace {
+    /// The whole card, with what each half prints, the left one first.
+    Whole(SplitPrint, Box<[SplitHalf; 2]>),
+    /// The left or the right half alone, upright.
+    Half { print: SplitPrint, right: bool },
+}
+
+/// What the drawn frame prints on one half of a split card.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SplitHalf {
     pub name: String,
     pub colors: Vec<String>,
     pub text: FaceText,

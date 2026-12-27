@@ -1,20 +1,26 @@
 //! What a listed face prints, in the asset workers' terms.
 
-use game_table::faces::{PrintedText, RoomFace as ListedRoom};
-use vellum_assets::{FaceText, RoomFace, RoomHalf};
+use game_table::faces::{PrintedText, SplitFace as ListedSplit, SplitPrint as ListedPrint};
+use vellum_assets::{FaceText, SplitFace, SplitHalf, SplitPrint};
 use vellum_protocol::protocol::DoorSide;
 
-pub(crate) fn room_face(room: &ListedRoom) -> RoomFace {
-    match room {
-        ListedRoom::Whole(halves) => {
-            RoomFace::Whole(Box::new(halves.each_ref().map(|half| RoomHalf {
+pub(crate) fn split_face(split: &ListedSplit) -> SplitFace {
+    let printed = |print: ListedPrint| match print {
+        ListedPrint::Sideways => SplitPrint::Sideways,
+        ListedPrint::Aftermath => SplitPrint::Aftermath,
+    };
+    match split {
+        ListedSplit::Whole(print, halves) => SplitFace::Whole(
+            printed(*print),
+            Box::new(halves.each_ref().map(|half| SplitHalf {
                 name: half.name.clone(),
                 colors: half.colors.clone(),
                 text: face_text(&half.text),
-            })))
-        }
-        ListedRoom::Half(door) => RoomFace::Half {
-            right: *door == DoorSide::Right,
+            })),
+        ),
+        ListedSplit::Half(print, side) => SplitFace::Half {
+            print: printed(*print),
+            right: *side == DoorSide::Right,
         },
     }
 }
