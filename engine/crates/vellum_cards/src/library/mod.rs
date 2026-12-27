@@ -54,6 +54,7 @@ pub mod choices;
 pub mod chosen;
 mod chosen_blocks;
 mod chosen_counters_and_x_sacrifices;
+pub mod chosen_on_return;
 mod cipher;
 pub mod cloaks_and_exiles;
 mod clues_and_found;
@@ -529,6 +530,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exerts_and_named_finds::BY_CARD,
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
+    chosen_on_return::BY_CARD,
     exiled_and_cast::BY_CARD,
     random_returns::BY_CARD,
     exile_for_life::BY_CARD,

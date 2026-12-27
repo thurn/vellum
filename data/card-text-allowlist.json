@@ -10390,5 +10390,34 @@
     "extra": [
       "blocked"
     ]
+  },
+  "Arashin Sovereign": {
+    "reason": "wording",
+    "note": "The renderer writes the optional choice of top or bottom as \"put it on the top of its owner's library or put it on the bottom\", which the controller chooses between as the ability resolves.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": []
+  },
+  "Blessed Reincarnation": {
+    "reason": "wording",
+    "note": "The renderer says \"until they reveal a creature card\" for \"until a creature card is revealed\", and \"the rest back into their library\" for the shuffle; the same player reveals, puts that card onto the battlefield and shuffles.",
+    "missing": [
+      "revealed",
+      "shuffle"
+    ],
+    "extra": [
+      "back"
+    ],
+    "order": "exile, reveal, shuffle -> exile, reveal, reveal"
+  },
+  "Swift Warkite": {
+    "reason": "wording",
+    "note": "The renderer says \"if it's on the battlefield, it gains haste\" for \"that creature gains haste\", and \"return that card to its owner's hand\": the card came from the controller's own hand or graveyard, so its owner is the controller.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }

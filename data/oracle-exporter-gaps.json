@@ -9824,5 +9824,41 @@
     "card": "Herald of Anafenza",
     "scenario": "Herald of Anafenza ignores a copy of its outlast ability",
     "gap": "The script queues the card's name as the target of Lithoform Engine's ability, and XMage's test player finds an ability on the stack only by its own name, \"stack ability (\" and its rules text, so it reports the target as not used. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arashin Sovereign",
+    "scenario": "a card that left the graveyard before the ability resolves stays where it is",
+    "gap": "XMage asks whether to put the card on top or bottom as a yes-or-no question. The exporter scripts Vellum's one-of choice as a mode, which XMage never asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Arashin Sovereign",
+    "scenario": "a card that left the graveyard before the ability resolves stays where it is",
+    "gap": "Forge does not ask top or bottom as the one-of choice that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arashin Sovereign",
+    "scenario": "generated 11: destroy a creature on the battlefield",
+    "gap": "XMage asks whether to put the card on top or bottom as a yes-or-no question. The exporter scripts Vellum's one-of choice as a mode, which XMage never asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Arashin Sovereign",
+    "scenario": "generated 11: destroy a creature on the battlefield",
+    "gap": "Forge does not ask top or bottom as the one-of choice that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arashin Sovereign",
+    "scenario": "the player who controlled it may put it on top of its owner's library",
+    "gap": "XMage asks whether to put the card on top or bottom as a yes-or-no question. The exporter scripts Vellum's one-of choice as a mode, which XMage never asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Arashin Sovereign",
+    "scenario": "the player who controlled it may put it on top of its owner's library",
+    "gap": "Forge does not ask top or bottom as the one-of choice that the script answers."
   }
 ]
