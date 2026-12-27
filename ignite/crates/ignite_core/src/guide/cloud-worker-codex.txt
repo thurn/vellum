@@ -23,11 +23,8 @@ Rules, and why:
 - A refused optional tell or comment on another ticket: never retry it or use
   another channel. Note it on your own ticket if permitted and work on. Release
   only if the ticket cannot be finished or delivered without the refused step.
-- Land, close or release before you end the turn. End a ticket with nothing to
-  land (a passed audit, work already on the integration branch, or obsolete work)
-  with ignite close -m <why>. If approval to close is refused, do not retry or
-  bypass the refusal. Release with a note that says the ticket is finished and
-  only the close was refused.
+- Land, close or release before ending the turn. With nothing to land, run
+  ignite close -m <why>. If refused, release with a note that only close failed.
 - If a landings freeze refuses ignite land, release with --hold-until freeze,
   not ignite wait emergency, which holds a cloud slot until the freeze ends.
 - Commit often. Deliver code changes through ignite land.
