@@ -183,6 +183,7 @@ pub mod kicked_spells;
 pub mod land_copies;
 mod land_entry_and_sacrifice;
 pub mod lasting_counters;
+mod lasting_effects;
 pub mod lasting_replacements;
 pub mod layer_amounts;
 pub mod layer_conditions;
@@ -665,6 +666,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     roles::BY_CARD,
     rooms::BY_CARD,
     lasting_counters::BY_CARD,
+    lasting_effects::BY_CARD,
     lasting_replacements::BY_CARD,
     doors::BY_CARD,
     door_counts::BY_CARD,

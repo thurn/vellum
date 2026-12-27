@@ -9739,5 +9739,12 @@
     "card": "Dragonlord's Prerogative",
     "scenario": "A copy of a Dragonlord's Prerogative without a reveal can be countered",
     "gap": "Vellum auto-resolves Fork when neither player has a response to it, so the script casts Wash Away without an explicit Resolve for Fork. Forge tries to cast Wash Away before Fork has resolved and finds no legal target on the stack. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ugin's Labyrinth",
+    "scenario": "Removing Blood Moon lets the Labyrinth retrieve Kozilek",
+    "gap": "XMage asks which card to imprint in a single optional hand selection. The exporter first sends Vellum's yes to the imprint offer, which XMage rejects before it can select Kozilek.",
+    "failure": "Found wrong choice command (invalid target or miss skip command):"
   }
 ]

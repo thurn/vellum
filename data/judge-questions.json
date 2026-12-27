@@ -334,6 +334,20 @@
       ]
     }
   ],
+  "https://rulesguru.org/?7092RGBwnIII8vv1cwgoGG": [
+    {
+      "hash": "3dd1d22d9b70",
+      "cards": [
+        "Dwarven Provisioner",
+        "Glowrider",
+        "Prismatic Ending"
+      ],
+      "cr": "601.2f",
+      "scenario": [
+        "Glowrider lets a zero-X Prismatic Ending exile a two-drop"
+      ]
+    }
+  ],
   "https://rulesguru.org/?719RGBwnIII1ZjgdHGG": [
     {
       "hash": "f0d1a018e354",
@@ -344,6 +358,35 @@
       "cr": "614.4",
       "scenario": [
         "Mindslaver waits for a turn after Time Vault skips the extra turn"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?7306RGBwnIIInBMP7ZyCGG": [
+    {
+      "hash": "45320725d458",
+      "cards": [
+        "Brokkos, Apex of Forever",
+        "Reflections of Littjara",
+        "Sigiled Skink"
+      ],
+      "cr": "731.2d",
+      "scenario": [
+        "A copied Brokkos on top makes the merged Skink a token",
+        "A copied Brokkos underneath leaves the Skink a nontoken"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?7357RGBwnIIIlkwNBoM7GG": [
+    {
+      "hash": "24e96ab94a74",
+      "cards": [
+        "Abundant Growth",
+        "Blood Moon",
+        "Swiftwater Cliffs"
+      ],
+      "cr": "305.7",
+      "scenario": [
+        "A Mountain enchanted with Abundant Growth still produces black mana"
       ]
     }
   ],
@@ -360,6 +403,19 @@
       ]
     }
   ],
+  "https://rulesguru.org/?7369RGBwnIII2guYnvGG": [
+    {
+      "hash": "b8ae566b255e",
+      "cards": [
+        "Mindstab",
+        "Teferi, Time Raveler"
+      ],
+      "cr": "702.62a",
+      "scenario": [
+        "Teferi lets Mindstab suspend during the opposing upkeep"
+      ]
+    }
+  ],
   "https://rulesguru.org/?74RGBwnIII1SluYDGG": [
     {
       "hash": "d46102304c28",
@@ -370,6 +426,71 @@
       "cr": "614.12",
       "scenario": [
         "Humility prevents Clever Impersonator from copying a creature as it enters"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?7701RGBwnIIIoi9Kw3olGG": [
+    {
+      "hash": "36890595a404",
+      "cards": [
+        "Arcane Infusion",
+        "Lion's Eye Diamond",
+        "Surgical Extraction"
+      ],
+      "cr": "605.3b",
+      "scenario": [
+        "The Diamond pays for flashback before Surgical Extraction can intervene"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?7715RGBwnIII1Tj5t8GG": [
+    {
+      "hash": "13a28327952b",
+      "cards": [
+        "Gemrazer",
+        "Inkmoth Nexus"
+      ],
+      "cr": "731.2c",
+      "scenario": [
+        "Gemrazer stays a 1/1 Blinkmoth until the Nexus animation expires"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?7719RGBwnIIIrueO6zH6GG": [
+    {
+      "hash": "2dd955f0c41c",
+      "cards": [
+        "Blood Moon",
+        "Kozilek, the Great Distortion",
+        "Ugin's Labyrinth"
+      ],
+      "cr": "607.2a",
+      "scenario": [
+        "Removing Blood Moon lets the Labyrinth retrieve Kozilek"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?7749RGBwnIIIi3aGG": [
+    {
+      "hash": "58b9f97bf871",
+      "cards": [
+        "Ocelot Pride"
+      ],
+      "cr": "608.2h",
+      "scenario": [
+        "The second Ocelot Pride copies the first Pride's new tokens"
+      ]
+    }
+  ],
+  "https://rulesguru.org/?7752RGBwnIIIbqpGG": [
+    {
+      "hash": "f466bc33cae3",
+      "cards": [
+        "Grand Abolisher"
+      ],
+      "cr": "613.11",
+      "scenario": [
+        "Grand Abolisher stops a second activation of the animated Nexus"
       ]
     }
   ],

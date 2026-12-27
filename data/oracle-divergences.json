@@ -11649,5 +11649,22 @@
       "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
       "replacement effects.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reflections of Littjara",
+    "scenario": "A copied Brokkos on top makes the merged Skink a token",
+    "reason": [
+      "XMage deals 6 damage instead of 7. Spell.resolve passes the copied ",
+      "spell's card to mutate before converting the copy to a token (CR ",
+      "707.10f). The method stores a card copy as topMutation, so isToken ",
+      "sees no PermanentToken and Intangible Virtue gives no bonus."
+    ],
+    "code": "Mage/src/main/java/mage/game/permanent/PermanentImpl.java#mutate",
+    "cr": [
+      "CR 731.2d (https://yawgatog.com/resources/magic-rules/#R7312d): \"If a ",
+      "merged permanent contains a token, the resulting permanent is a token ",
+      "only if the topmost component is a token.\""
+    ]
   }
 ]
