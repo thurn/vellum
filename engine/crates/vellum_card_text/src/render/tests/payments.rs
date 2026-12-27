@@ -1,10 +1,7 @@
 //! Mana an effect offers to take as it resolves, as Azorius Aethermage and Eldrazi Obligator
 //! say it.
 
-use crate::effect::Effect;
-use crate::effect::build::{draw, gain_life, if_then, if_you_do, may_pay, sequence, you};
-use crate::mana::mana;
-use crate::prelude::Ability;
+use crate::prelude::*;
 use crate::render::render_ability;
 
 /// Azorius Aethermage's "you may pay {1}. If you do, draw a card." and a payment of
@@ -26,5 +23,49 @@ fn an_optional_payment_of_mana_renders_with_its_cost_and_if_you_do() {
     assert_eq!(
         render_ability(&Ability::spell().effect(&GAIN)),
         "You may pay {1}{C}. If you do, you gain 2 life."
+    );
+}
+
+/// "You may pay {X}" of the mana value of the target it then returns calls that X before it names
+/// the target. A payment for anything else says what X is.
+#[test]
+fn a_payment_of_the_targets_mana_value_is_named_x() {
+    static PRICE: CostPart = CostPart::GenericFor(&Amount::ManaValue(target()));
+    static OTHER: CostPart = CostPart::GenericFor(&Amount::ManaValue(Objects::This));
+    static RETURNED: Effect = sequence(&[
+        may_pay_cost(you(), Cost::part(&PRICE)),
+        if_then(if_you_do(), &return_to_battlefield(target())),
+    ]);
+    static PRICED_BY_ITSELF: Effect = sequence(&[
+        may_pay_cost(you(), Cost::part(&OTHER)),
+        if_then(if_you_do(), &return_to_battlefield(target())),
+    ]);
+    static CARD: TargetSpec = TargetSpec::graveyard_card(Filter::All(&[creature(), yours()]));
+    assert_eq!(
+        render_ability(&Ability::spell().target(&CARD).effect(&RETURNED)),
+        "You may pay {X}. If you do, return target creature card with mana value X from your \
+         graveyard to the battlefield."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().target(&CARD).effect(&PRICED_BY_ITSELF)),
+        "You may pay {X}, where X is this spell's mana value. If you do, return target creature \
+         card from your graveyard to the battlefield."
+    );
+}
+
+/// "Spells you cast that target enchanted player cost {1} less to cast."
+#[test]
+fn a_reduction_names_the_enchanted_player_as_a_target() {
+    static LESS: RuleChange = RuleChange::spell_costs(
+        Players::You,
+        Filter::Targets {
+            what: &Recipients::Players(Players::Enchanted),
+            only: false,
+        },
+        SpellCost::Less(1),
+    );
+    assert_eq!(
+        render_ability(&Ability::rule_change(&LESS)),
+        "Spells you cast that target enchanted player cost {1} less to cast."
     );
 }

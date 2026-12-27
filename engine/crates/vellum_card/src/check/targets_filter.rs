@@ -412,12 +412,12 @@ const fn whats_read(filter: &Filter) -> Checked {
 }
 
 /// Whether the evaluator reads what a spell targets as `what` names it: this permanent,
-/// permanents a filter accepts, you or an opponent, or either of permanents and players together,
+/// permanents a filter accepts, you, an opponent or the player this enchants, or either of permanents and players together,
 /// "a creature or player". Permanents filtered so are read on the battlefield or, as spells, on
 /// the stack, with no target or resolution of their own to name.
 const fn what_read(what: &Recipients) -> Checked {
     match what {
-        Recipients::Players(Players::You | Players::EachOpponent)
+        Recipients::Players(Players::You | Players::EachOpponent | Players::Enchanted)
         | Recipients::Permanents(Objects::This) => Ok(()),
         Recipients::Both(Players::You | Players::EachOpponent | Players::EachPlayer, objects) => {
             objects_read(objects)

@@ -479,6 +479,9 @@ fn targeted_is<L: Layout>(
         | Recipients::PlayersWho(..)
         | Recipients::TargetAndCreatures(_) => (None, None),
     };
+    let source = x
+        .checked_sub(1)
+        .and_then(|index| usize::try_from(index).ok());
     if let Some(object) = target.as_object() {
         if !s.is_current(object) {
             return false;
@@ -486,10 +489,7 @@ fn targeted_is<L: Layout>(
         let Some(objects) = objects else {
             return false;
         };
-        let is_source = x
-            .checked_sub(1)
-            .and_then(|index| usize::try_from(index).ok())
-            .is_some_and(|index| object.slot.index() == index);
+        let is_source = source.is_some_and(|index| object.slot.index() == index);
         // "A single creature other than [this]" is every one of a set but the source.
         let (objects, other) = if let Objects::Other(of) = objects {
             (*of, true)
@@ -504,6 +504,12 @@ fn targeted_is<L: Layout>(
         return matches!(objects, Objects::This) && is_source;
     }
     match (target.as_player(), players) {
+        (Some(player), Some(Players::Enchanted)) => {
+            s.players().contains(player)
+                && source
+                    .and_then(L::Slot::try_from_index)
+                    .is_some_and(|slot| s.object(slot).enchanted_player() == Some(player))
+        }
         (Some(player), Some(players)) => {
             s.players().contains(player) && is_for(players, player, you)
         }

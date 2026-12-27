@@ -111,7 +111,9 @@ pub enum CostPart {
     /// cost is asked for, as Swallowed by Leviathan's "unless its controller pays {1} for each
     /// card in your graveyard" counts after its surveil. Only an effect asks for it, as it
     /// resolves ([CR 118.12]): "The action [do something] is a cost, paid when the spell or
-    /// ability resolves."
+    /// ability resolves." An [`crate::Effect::MayPay`] offers it too: Relentless Dead's "you may
+    /// pay {X}. If you do, return another target Zombie creature card with mana value X", where the
+    /// target was chosen first, so X is its mana value.
     ///
     /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
     GenericFor(&'static Amount),

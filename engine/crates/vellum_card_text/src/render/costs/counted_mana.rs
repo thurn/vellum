@@ -5,7 +5,7 @@ use super::{Amount, Ctx, Filter, Kind, Players};
 impl Ctx {
     /// As much generic mana as `amount` says: "{1} for each card in your graveyard", or "{X},
     /// where X is its power".
-    pub(super) fn generic_for(&mut self, amount: Amount) -> String {
+    pub(in crate::render) fn generic_for(&mut self, amount: Amount) -> String {
         if let Amount::Count(objects) = amount {
             format!("{{1}} for each {}", self.one_of_counted(*objects))
         } else if let Amount::Times(n, Amount::Count(objects)) = amount {

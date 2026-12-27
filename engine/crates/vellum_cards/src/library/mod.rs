@@ -242,6 +242,7 @@ pub mod player_counter_triggers;
 pub mod plotting;
 mod power_costs;
 mod prevented_this_way;
+mod priced_by_targets;
 mod processing;
 mod proliferating;
 pub mod punisher;
@@ -649,6 +650,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     target_and_creatures::BY_CARD,
     destroyed_power::BY_CARD,
     target_controllers::BY_CARD,
+    priced_by_targets::BY_CARD,
     power_costs::BY_CARD,
     target_lures::BY_CARD,
     target_words::BY_CARD,
