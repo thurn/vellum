@@ -30,13 +30,18 @@
 //! The `justiciar` verb is how a session asks for a justiciar.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 
+use ignite_core::ids::TicketId;
 use ignite_core::protocol::client::{Exit, Reply, Request};
-use ignite_core::protocol::hub::{JusticiarCleared, JusticiarRecovery, JusticiarReport};
+use ignite_core::protocol::hub::{
+    ExistingJusticiar, JusticiarCleared, JusticiarRecovery, JusticiarReport, JusticiarRequest,
+    OpenJusticiar,
+};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Error;
 
@@ -451,8 +456,82 @@ impl Reporter {
     }
 }
 
-/// `ignite justiciar [--here] "<reason>"`: asks for a justiciar for an emergency that stops
-/// work and that no ordinary ticket will fix.
+const USAGE: &str = "usage    ignite justiciar [--here] [--same <ticket> | --new] \"<what is \
+                     broken, and the evidence>\"";
+
+/// The arguments of `ignite justiciar`.
+struct Asked {
+    on_machine: bool,
+    existing: ExistingJusticiar,
+    reason: String,
+}
+
+/// Reads the arguments, or says what is wrong with them.
+fn asked(args: &[String]) -> Result<Asked, String> {
+    let mut on_machine = false;
+    let mut new = false;
+    let mut same = None;
+    let mut words = Vec::new();
+    let mut args = args.iter().map(String::as_str);
+    while let Some(arg) = args.next() {
+        match arg {
+            "--here" => on_machine = true,
+            "--new" => new = true,
+            "--same" => same = Some(args.next().unwrap_or_default()),
+            _ => match arg.strip_prefix("--same=") {
+                Some(ticket) => same = Some(ticket),
+                None => words.push(arg),
+            },
+        }
+    }
+    let reason = words.join(" ").trim().to_owned();
+    if reason.is_empty() || (new && same.is_some()) {
+        return Err(USAGE.to_owned());
+    }
+    let existing = match same {
+        Some(ticket) => ExistingJusticiar::Same {
+            ticket: TicketId::new(ticket)
+                .map_err(|error| format!("failed   --same {ticket}: {error}\n{USAGE}"))?,
+        },
+        None if new => ExistingJusticiar::New,
+        None => ExistingJusticiar::Ask,
+    };
+    Ok(Asked {
+        on_machine,
+        existing,
+        reason,
+    })
+}
+
+/// Tells the session that nothing was filed and how to choose among the `open` tickets.
+fn choose(existing: &ExistingJusticiar, open: &[OpenJusticiar]) -> Reply {
+    let mut text = match existing {
+        ExistingJusticiar::Same { ticket } => {
+            format!("failed   nothing was filed: {ticket} is not an open justiciar ticket")
+        }
+        _ => "failed   nothing was filed: other justiciar tickets are open, and one may be \
+              about the same emergency"
+            .to_owned(),
+    };
+    for ticket in open {
+        let _ = write!(text, "\nopen     {}  {}", ticket.ticket, ticket.title);
+    }
+    if !open.is_empty() {
+        text.push_str(
+            "\nnext     read one with `ignite ticket show <ticket>`. If it is the same fault, \
+             repeat the command with `--same <ticket>` to add your evidence to it",
+        );
+    }
+    text.push_str(
+        "\nnext     if no open ticket is about this fault, repeat the command with `--new`",
+    );
+    Reply::text(Exit::Conflict, text)
+}
+
+/// `ignite justiciar [--here] [--same <ticket> | --new] "<reason>"`: asks for a justiciar for
+/// an emergency that stops work and that no ordinary ticket will fix. While other justiciar
+/// tickets are open, the first request files nothing and lists them, and the session repeats
+/// it with `--same` or `--new`.
 pub struct JusticiarVerb {
     pub home: PathBuf,
     pub host: String,
@@ -469,21 +548,14 @@ impl Verb for JusticiarVerb {
     }
 
     fn run(&self, ctx: &Context, req: &Request) -> Reply {
-        let on_machine = req.args.iter().any(|a| a == "--here");
-        let reason = req
-            .args
-            .iter()
-            .filter(|a| *a != "--here")
-            .cloned()
-            .collect::<Vec<_>>()
-            .join(" ");
-        let reason = reason.trim();
-        if reason.is_empty() {
-            return Reply::text(
-                Exit::Usage,
-                "usage    ignite justiciar [--here] \"<what is broken, and the evidence>\"",
-            );
-        }
+        let Asked {
+            on_machine,
+            existing,
+            reason,
+        } = match asked(&req.args) {
+            Ok(asked) => asked,
+            Err(text) => return Reply::text(Exit::Usage, text),
+        };
         let asker = ctx
             .session
             .as_ref()
@@ -494,25 +566,38 @@ impl Verb for JusticiarVerb {
             ctx,
             &self.host,
             subject.clone(),
-            format!("Justiciar asked for: {}", first_line(reason)),
+            format!("Justiciar asked for: {}", first_line(&reason)),
             format!("Asked by {asker}:\n\n{reason}"),
         );
         report.on_machine = on_machine;
         report.evidence = ctx.clock.now().to_string();
-        match ctx.hub.justiciar(&report) {
-            Ok(filed) => Reply::text(
-                Exit::Success,
-                format!(
-                    "filed    {} (justiciar, P0), offered before every other ticket\nnext     do \
-                     what you can without it, or release your ticket with a note; never wait",
-                    filed.ticket
-                ),
-            ),
+        let request = JusticiarRequest {
+            report,
+            existing: Some(existing.clone()),
+        };
+        match ctx.hub.ask_justiciar(&request) {
+            Ok(answer) => {
+                let Some(ticket) = answer.ticket else {
+                    return choose(&existing, &answer.open);
+                };
+                let done = if answer.joined {
+                    format!("added    your evidence to {ticket}, the open justiciar ticket")
+                } else {
+                    format!("filed    {ticket} (justiciar, P0), offered before every other ticket")
+                };
+                Reply::text(
+                    Exit::Success,
+                    format!(
+                        "{done}\nnext     do what you can without it, or release your ticket \
+                         with a note; never wait"
+                    ),
+                )
+            }
             Err(Error::Unreachable(error)) => {
                 let request = LocalRequest {
                     at: ctx.clock.now(),
                     subject,
-                    reason: reason.to_owned(),
+                    reason: reason.clone(),
                     on_machine,
                 };
                 let _ = std::fs::write(

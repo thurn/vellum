@@ -26,7 +26,7 @@ use ignite_core::ids::CheckName;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     AuditReport, ClosedRegressions, ExplorationFind, FindFiled, FlakyReport, IncompleteReport,
-    JusticiarCleared, JusticiarReport, LandingsReply, LandingsRequest, LookupReply, LookupRequest,
+    JusticiarCleared, JusticiarRequest, LandingsReply, LandingsRequest, LookupReply, LookupRequest,
     MetricsImport, NewResult, RecordBatch, RegressionMove, RegressionMoved, RegressionRetire,
     RegressionRetired, ReportFiled, RevertFiled, Reverted, StoreRequest, TipCheckFailures,
     TipClaim, TipWaiting, TipWaitingFiled,
@@ -679,10 +679,15 @@ fn report(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Re
             .transpose()?;
         return Ok(Response::json(200, &json!(FindFiled { ticket })));
     }
+    if request.path == "/justiciar" {
+        let asked = body::<JusticiarRequest>(request)?;
+        let answer =
+            justiciar::request(conn, author, &asked, now).map_err(|e| store_failure(&e))?;
+        return Ok(Response::json(200, &json!(answer)));
+    }
     let filed = match request.path.as_str() {
         "/incomplete" => stuck::incomplete(conn, author, &body::<IncompleteReport>(request)?, now),
         "/audits" => stuck::audit(conn, author, &body::<AuditReport>(request)?, now),
-        "/justiciar" => justiciar::report(conn, author, &body::<JusticiarReport>(request)?, now),
         _ => silent::storage_stuck(conn, author, &body(request)?, now),
     }
     .map_err(|e| store_failure(&e))?;

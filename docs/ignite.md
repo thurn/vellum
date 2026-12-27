@@ -10349,6 +10349,18 @@ through the release ref.
   hours, and from `POST /justiciar`, which daemons send for a crash record or a
   loop that keeps failing, and which `ignite justiciar "<reason>"` sends for a
   session that meets an emergency.
+- A session's request has no signature that names its fault, because two sessions
+  describe one fault in different words. While other justiciar tickets are open,
+  `ignite justiciar` therefore files nothing and lists them (with `--here`, only
+  those of this machine and those of no machine), and the session repeats the
+  command with `--same <ticket>`, which adds its evidence to that ticket as a
+  comment, or `--new`, which files a separate ticket. The hub makes the check in
+  the transaction that files, so two requests sent at once cannot both pass it.
+  A request that names a ticket which an open justiciar ticket also names joins
+  that one without asking, and so does a second request from the same session. A
+  request saved while the hub was down is filed without asking, since no session
+  waits for the answer. On December 26, 2026 two workers filed two P0 tickets
+  for one full disk 18 seconds apart, and each took a `tier:high` worker.
 - A release train verifier reports at once when the hub refuses its evidence for
   any reason but a lost lease or a replaced pin, such as a body over the hub's
   limit or a check listed twice. Each refusal discards a round that took up to

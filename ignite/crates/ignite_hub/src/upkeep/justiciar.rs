@@ -21,10 +21,12 @@
 //!   justiciar fixes the ticket rather than another worker trying it.
 //!
 //! Every filing goes through [`filing`] with a signature of its subject, so a repeated sighting
-//! adds a comment to the open ticket and never a second ticket. Every justiciar ticket is filed
+//! adds a comment to the open ticket and never a second ticket. A session's request has no
+//! subject that names its fault, so its session chooses among the open tickets ([`request`]). Every justiciar ticket is filed
 //! released ([`Filing::released`]): an emergency that stops work cannot wait for a person to
 //! release its ticket.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::ops::ControlFlow::{Break, Continue};
@@ -34,7 +36,10 @@ use serde_json::Value;
 
 use ignite_core::ids::{MachineId, TicketId};
 use ignite_core::pins::machine_label;
-use ignite_core::protocol::hub::{JusticiarCleared, JusticiarRecovery, JusticiarReport};
+use ignite_core::protocol::hub::{
+    ExistingJusticiar, JusticiarAnswer, JusticiarCleared, JusticiarRecovery, JusticiarReport,
+    JusticiarRequest, OpenJusticiar,
+};
 use ignite_core::protocol::tickets::{Operation, Status, Ticket, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::releases::Releases;
@@ -45,7 +50,7 @@ use super::clearing;
 use super::clearing_kinds::{Verdict, sighted_at};
 use super::fenced::{ATTEMPTS, fenced};
 use super::filing::{
-    self, Author, FAULT_KEY, Filed, Filing, SETTLE_UNTIL_KEY, SIGHTINGS_KEY, UPKEEP,
+    self, Author, Change, FAULT_KEY, Filed, Filing, SETTLE_UNTIL_KEY, SIGHTINGS_KEY, UPKEEP,
 };
 use super::signature::Signature;
 use super::{
@@ -100,6 +105,137 @@ pub fn report(
     report: &JusticiarReport,
     now: Timestamp,
 ) -> Result<Filed> {
+    let filing = filing_for(report, now);
+    if report.subject.starts_with("request:") {
+        filing::file_or(conn, author, &filing, now, |conn| {
+            open_justiciar_named_by(conn, report)
+        })
+    } else {
+        filing::file(conn, author, &filing, now)
+    }
+}
+
+/// Answers a session's `ignite justiciar`. Two sessions that meet one fault describe it in
+/// different words, and the subject of a request names only its session, so no signature can
+/// match them: on 2026-12-26 two workers filed two P0 tickets for one full disk 18 seconds
+/// apart. The session therefore decides. With [`ExistingJusticiar::Ask`], a request that
+/// matches no open ticket files nothing while other justiciar tickets are open, and gets their
+/// list instead. The check runs in the transaction that files, so of two requests sent at once
+/// the second sees the ticket of the first.
+pub fn request(
+    conn: &mut Connection,
+    author: Author,
+    request: &JusticiarRequest,
+    now: Timestamp,
+) -> Result<JusticiarAnswer> {
+    let report = &request.report;
+    let mut filing = filing_for(report, now);
+    let unanswered = RefCell::new(Vec::new());
+    let filed = match &request.existing {
+        None => Some(self::report(conn, author, report, now)?),
+        Some(ExistingJusticiar::Ask) => {
+            let key = filing.signature.key();
+            filing::file_if_or(
+                conn,
+                author,
+                &filing,
+                now,
+                |conn| open_justiciar_named_by(conn, report),
+                |tx| {
+                    if filing::open_match(tx, &key)?.is_some()
+                        || open_justiciar_named_by(tx, report)?.is_some()
+                    {
+                        return Ok(true);
+                    }
+                    let open = open_choices(tx, report)?;
+                    let none = open.is_empty();
+                    unanswered.replace(open);
+                    Ok(none)
+                },
+            )?
+        }
+        Some(ExistingJusticiar::New) => {
+            filing.signature = separate_signature(report);
+            Some(filing::file(conn, author, &filing, now)?)
+        }
+        Some(ExistingJusticiar::Same { ticket }) => {
+            filing.signature = separate_signature(report);
+            filing::file_if_or(
+                conn,
+                author,
+                &filing,
+                now,
+                |conn| open_justiciar_with_id(conn, ticket),
+                |tx| {
+                    let found = open_justiciar_with_id(tx, ticket)?.is_some();
+                    if !found {
+                        unanswered.replace(open_choices(tx, report)?);
+                    }
+                    Ok(found)
+                },
+            )?
+        }
+    };
+    let Some(filed) = filed else {
+        return Ok(JusticiarAnswer {
+            open: unanswered.into_inner(),
+            ..JusticiarAnswer::default()
+        });
+    };
+    let ticket = TicketId::new(&filed.ticket)
+        .map_err(|error| StoreError::Invalid(format!("ticket ID {:?}: {error}", filed.ticket)))?;
+    Ok(JusticiarAnswer {
+        ticket: Some(ticket),
+        joined: matches!(filed.change, Change::Commented | Change::Unchanged),
+        open: Vec::new(),
+    })
+}
+
+/// The signature of a request whose session chose its ticket. It names this one request, so it
+/// cannot match a ticket the same session asked for earlier about something else, while a
+/// request sent twice still files once.
+fn separate_signature(report: &JusticiarReport) -> Signature {
+    Signature::of_subject(&format!("{}:{}", report.subject, report.evidence), LABEL)
+}
+
+/// The open justiciar tickets that could be about the same emergency as `report`, oldest
+/// first. A request that only its own machine can work leaves out those of other machines.
+fn open_choices(conn: &Connection, report: &JusticiarReport) -> Result<Vec<OpenJusticiar>> {
+    let own = machine_label(&report.host);
+    filing::open_with_label(conn, LABEL)?
+        .into_iter()
+        .filter(|(open, _, _)| {
+            let mut pins = open.labels().iter().filter(|l| l.starts_with("machine:"));
+            !report.on_machine || pins.all(|label| *label == own)
+        })
+        .map(|(open, title, _)| {
+            let ticket = TicketId::new(open.id()).map_err(|error| {
+                StoreError::Invalid(format!("ticket ID {:?}: {error}", open.id()))
+            })?;
+            Ok(OpenJusticiar { ticket, title })
+        })
+        .collect()
+}
+
+/// The open justiciar ticket `ticket`, if it is one.
+fn open_justiciar_with_id(conn: &Connection, ticket: &TicketId) -> Result<Option<filing::Match>> {
+    Ok(filing::open_with_label(conn, LABEL)?
+        .into_iter()
+        .map(|(open, _, _)| open)
+        .find(|open| open.id() == ticket.as_str()))
+}
+
+/// An open justiciar ticket that names a ticket `report` also names.
+fn open_justiciar_named_by(
+    conn: &Connection,
+    report: &JusticiarReport,
+) -> Result<Option<filing::Match>> {
+    let mentioned = mentioned_tickets(conn, &report.title, &report.details)?;
+    open_justiciar_for(conn, &mentioned)
+}
+
+/// The filing that puts `report` on its ticket.
+fn filing_for(report: &JusticiarReport, now: Timestamp) -> Filing {
     // The ticket is pinned to the machine that reported it (see `filing`), and falls back to
     // another machine when that one goes silent, since it is filed released. A report for a
     // person is pinned to no machine, but its subject still names the machine, so each machine
@@ -132,7 +268,7 @@ pub fn report(
             .get_or_insert_with(BTreeMap::new)
             .insert(SETTLE_UNTIL_KEY.to_owned(), Value::from(until.to_string()));
     }
-    let filing = Filing {
+    Filing {
         signature: Signature::of_subject(&subject, LABEL),
         evidence: report.evidence.clone(),
         fields,
@@ -140,14 +276,6 @@ pub fn report(
         released: true,
         person: report.person,
         any_machine: false,
-    };
-    if report.subject.starts_with("request:") {
-        filing::file_or(conn, author, &filing, now, |conn| {
-            let mentioned = mentioned_tickets(conn, &report.title, &report.details)?;
-            open_justiciar_for(conn, &mentioned)
-        })
-    } else {
-        filing::file(conn, author, &filing, now)
     }
 }
 

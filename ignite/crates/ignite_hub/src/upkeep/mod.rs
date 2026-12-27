@@ -148,6 +148,8 @@ mod guard_tests;
 #[cfg(test)]
 mod justiciar_recovery_tests;
 #[cfg(test)]
+mod justiciar_request_tests;
+#[cfg(test)]
 mod justiciar_tests;
 #[cfg(test)]
 mod master_lag_tests;

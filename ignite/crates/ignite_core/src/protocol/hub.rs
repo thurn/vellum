@@ -785,6 +785,10 @@ pub enum JusticiarRecovery {
     Sighting { evidence: String },
 }
 
+#[path = "hub_justiciar.rs"]
+mod justiciar;
+pub use justiciar::{ExistingJusticiar, JusticiarAnswer, JusticiarRequest, OpenJusticiar};
+
 #[cfg(test)]
 #[path = "hub_tests.rs"]
 mod tests;

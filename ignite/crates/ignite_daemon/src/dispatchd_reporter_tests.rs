@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use ignite_core::fakes::FakeClock;
 use ignite_core::protocol::client::Exit;
-use ignite_core::protocol::hub::JusticiarRecovery;
+use ignite_core::protocol::hub::{JusticiarRecovery, OpenJusticiar};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
 
@@ -418,6 +418,52 @@ fn asking_for_a_justiciar_files_it_and_keeps_it_while_the_hub_is_down() {
     reporter.tick(&rig.ctx, true);
     assert_eq!(rig.hub.justiciar_reports().len(), 2);
     assert!(!home.join("justiciar-request.json").exists());
+}
+
+#[test]
+fn asking_while_other_justiciars_are_open_files_nothing_until_the_session_chooses() {
+    let rig = rig(&[]);
+    let home = home("choose");
+    let verb = JusticiarVerb {
+        home: home.clone(),
+        host: "jarvis".to_owned(),
+        headless_dispatch: rig.headless_dispatch.clone(),
+    };
+    rig.hub.set_open_justiciars(vec![OpenJusticiar {
+        ticket: "JGRMK".parse().unwrap(),
+        title: "Justiciar asked for: Disk full on cygnus".to_owned(),
+    }]);
+    let run = |args: &[&str]| verb.run(&rig.ctx, &request("justiciar", args, Some("local_w9")));
+
+    let reply = run(&["--here", "the disk is full"]);
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    for part in ["JGRMK  Justiciar asked for: Disk full", "--same", "--new"] {
+        assert!(reply.text.contains(part), "{}", reply.text);
+    }
+    assert!(rig.hub.justiciar_reports().is_empty());
+
+    for same in [&["--same", "JGRMK"][..], &["--same=JGRMK"]] {
+        let reply = run(&[same, &["the disk is full"]].concat());
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert!(reply.text.contains("evidence to JGRMK"), "{}", reply.text);
+    }
+    let reply = run(&["--new", "the disk is full"]);
+    assert!(reply.text.starts_with("filed "), "{}", reply.text);
+    let reports = rig.hub.justiciar_reports();
+    assert_eq!(reports.len(), 3);
+    for report in &reports {
+        assert!(report.details.ends_with("\n\nthe disk is full"));
+    }
+
+    for wrong in [
+        &["--new", "--same", "JGRMK", "the disk is full"][..],
+        &["the disk is full", "--same"],
+        &["--new"],
+    ] {
+        assert_eq!(run(wrong).exit, Exit::Usage, "{wrong:?}");
+    }
+    assert_eq!(rig.hub.justiciar_reports().len(), 3);
+    std::fs::remove_dir_all(home).unwrap();
 }
 
 #[test]

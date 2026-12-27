@@ -313,11 +313,18 @@ pub enum Command {
     },
     /// Ask for a justiciar, for an emergency that stops work and no ordinary ticket fixes, or
     /// for a ticket that cannot be completed as written:
-    /// `ignite justiciar [--here] "<what is broken, and the evidence>"`.
+    /// `ignite justiciar [--here] "<what is broken, and the evidence>"`. While other justiciar
+    /// tickets are open it lists them and files nothing until you add `--same` or `--new`.
     Justiciar {
         /// Only this machine can work it, such as for its disk or its tools.
         #[arg(long)]
         here: bool,
+        /// Add the evidence to this open justiciar ticket, which is about the same fault.
+        #[arg(long, value_name = "TICKET", conflicts_with = "new")]
+        same: Option<String>,
+        /// File a separate ticket: no open justiciar ticket is about this fault.
+        #[arg(long)]
+        new: bool,
         /// What is broken, and the evidence.
         #[arg(required = true)]
         reason: Vec<String>,

@@ -36,6 +36,14 @@ pub(in crate::upkeep) struct Match {
 }
 
 impl Match {
+    pub(in crate::upkeep) fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub(in crate::upkeep) fn labels(&self) -> &[String] {
+        &self.labels
+    }
+
     /// Whether an exploration ticket takes no more findings.
     pub(super) fn full(&self) -> bool {
         self.sightings.len() >= SIGHTINGS_KEPT

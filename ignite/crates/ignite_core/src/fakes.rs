@@ -13,10 +13,11 @@ use crate::ids::{CheckName, Commit, RecordId, Seq, TicketId};
 use crate::protocol::cli::TranscriptAppend;
 use crate::protocol::cli::TranscriptLine;
 use crate::protocol::hub::{
-    AuditReport, CachedResult, Claim, CulpritSearcher, ExplorationFind, FindFiled, FlakyReport,
-    IncompleteReport, JusticiarCleared, JusticiarReport, Landed, LandedCommit, LandedReply,
-    LandingRegression, ListingKey, MachineFree, MetricsImport, NewResult, OpenRegression, Pause,
-    Record, RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired, ReportFiled,
+    AuditReport, CachedResult, Claim, CulpritSearcher, ExistingJusticiar, ExplorationFind,
+    FindFiled, FlakyReport, IncompleteReport, JusticiarAnswer, JusticiarCleared, JusticiarReport,
+    JusticiarRequest, Landed, LandedCommit, LandedReply, LandingRegression, ListingKey,
+    MachineFree, MetricsImport, NewResult, OpenJusticiar, OpenRegression, Pause, Record,
+    RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired, ReportFiled,
     Reservation, ResultKey, RevertFiled, Reverted, SessionTitle, StoredListing, TicketBrief,
     TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified, TipWaiting,
     TipWaitingFiled, TrainGate, Verdict,
@@ -115,6 +116,8 @@ pub struct FakeHub {
     audit_work: Mutex<(Vec<AuditRequest>, VecDeque<AuditReply>)>,
     finds: Mutex<Vec<ExplorationFind>>,
     justiciars: Mutex<Vec<JusticiarReport>>,
+    /// The open justiciar tickets a request that has not chosen one is answered with.
+    open_justiciars: Mutex<Vec<OpenJusticiar>>,
     justiciar_recoveries: Mutex<Vec<JusticiarCleared>>,
     incompletes: Mutex<Vec<IncompleteReport>>,
     listings: Mutex<HashMap<ListingKey, String>>,
@@ -308,6 +311,10 @@ impl FakeHub {
 
     pub fn exploration_finds(&self) -> Vec<ExplorationFind> {
         lock(&self.finds).clone()
+    }
+
+    pub fn set_open_justiciars(&self, open: Vec<OpenJusticiar>) {
+        *lock(&self.open_justiciars) = open;
     }
 
     pub fn justiciar_reports(&self) -> Vec<JusticiarReport> {
@@ -935,6 +942,29 @@ impl Hub for FakeHub {
         let mut reports = lock(&self.justiciars);
         reports.push(report.clone());
         Ok(Self::filed(reports.len()))
+    }
+
+    fn ask_justiciar(&self, request: &JusticiarRequest) -> Result<JusticiarAnswer> {
+        self.reachable()?;
+        let open = lock(&self.open_justiciars).clone();
+        if request.existing == Some(ExistingJusticiar::Ask) && !open.is_empty() {
+            return Ok(JusticiarAnswer {
+                open,
+                ..JusticiarAnswer::default()
+            });
+        }
+        let filed = self.justiciar(&request.report)?.ticket;
+        Ok(match &request.existing {
+            Some(ExistingJusticiar::Same { ticket }) => JusticiarAnswer {
+                ticket: Some(ticket.clone()),
+                joined: true,
+                ..JusticiarAnswer::default()
+            },
+            _ => JusticiarAnswer {
+                ticket: Some(filed),
+                ..JusticiarAnswer::default()
+            },
+        })
     }
 
     fn justiciar_cleared(&self, report: &JusticiarCleared) -> Result<()> {

@@ -8,9 +8,10 @@ moves. Waiting on another machine or a person is not a repair.
 
 Reporting:
 - Run ignite justiciar --here "<the fault, with ignite doctor's output>".
-  It files a P0 justiciar ticket, offered before every other ticket, or
-  comments on the open one for the same fault. Then carry on with what
-  you can, or release your ticket with a note; never wait for the repair.
+  It files a P0 justiciar ticket, offered before every other ticket. If
+  others are open it lists them and files nothing: repeat it with --same
+  <ticket> to add your evidence to one, or with --new. Then carry on with
+  what you can, or release your ticket with a note; never wait for the repair.
 
 Repairing:
 - You may free disk space, reinstall or repair a tool, repair git state,

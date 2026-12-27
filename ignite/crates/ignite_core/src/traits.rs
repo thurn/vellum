@@ -15,13 +15,14 @@ use crate::protocol::Usage;
 use crate::protocol::cli::{TranscriptAppend, TranscriptPage};
 use crate::protocol::hub::{
     AuditReport, BaselineFailure, BaselineResolution, CachedResult, Claim, CompileUnit,
-    CulpritSearcher, ExplorationFind, FindFiled, FlakyReport, IncompleteReport, JusticiarCleared,
-    JusticiarReport, Landed, LandedCommit, LandedReply, LandingAttribution, LandingRegression,
-    ListingKey, MachineFree, MetricsImport, NewResult, OpenRegression, Pause, Record,
-    RegressionAttribution, RegressionFiled, RegressionReport, RegressionRetire, RegressionRetired,
-    ReportFiled, Reservation, ResultKey, RevertFiled, Reverted, SessionTitle, StoredListing,
-    TicketBrief, TipCheckFailures, TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply,
-    TipVerified, TipWaiting, TipWaitingFiled, TrainGate, Verdict, VerdictKey,
+    CulpritSearcher, ExplorationFind, FindFiled, FlakyReport, IncompleteReport, JusticiarAnswer,
+    JusticiarCleared, JusticiarReport, JusticiarRequest, Landed, LandedCommit, LandedReply,
+    LandingAttribution, LandingRegression, ListingKey, MachineFree, MetricsImport, NewResult,
+    OpenRegression, Pause, Record, RegressionAttribution, RegressionFiled, RegressionReport,
+    RegressionRetire, RegressionRetired, ReportFiled, Reservation, ResultKey, RevertFiled,
+    Reverted, SessionTitle, StoredListing, TicketBrief, TipCheckFailures, TipClaim, TipClaimReply,
+    TipUnclaimed, TipUnclaimedReply, TipVerified, TipWaiting, TipWaitingFiled, TrainGate, Verdict,
+    VerdictKey,
 };
 use crate::protocol::tickets::{
     BatchReply, BatchRequest, FeedBatch, ImportReply, ImportRequest, LeaseOp, LeaseReply, Ticket,
@@ -588,6 +589,16 @@ pub trait Hub: Send + Sync {
     fn justiciar(&self, report: &JusticiarReport) -> Result<ReportFiled> {
         let _ = report;
         Err(not_supported("report an emergency"))
+    }
+
+    /// Sends a session's request for a justiciar, which files nothing when the session still has
+    /// to say whether an open ticket is the same emergency (`POST /justiciar`).
+    fn ask_justiciar(&self, request: &JusticiarRequest) -> Result<JusticiarAnswer> {
+        self.justiciar(&request.report)
+            .map(|filed| JusticiarAnswer {
+                ticket: Some(filed.ticket),
+                ..JusticiarAnswer::default()
+            })
     }
 
     /// Reports recovery from a machine's emergency (`POST /justiciar/cleared`).

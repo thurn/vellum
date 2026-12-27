@@ -16,15 +16,15 @@ use ignite_core::protocol::cli::{TranscriptAppend, TranscriptPage};
 use ignite_core::protocol::emergency::{Emergency, EmergencyChange, EmergencyReply};
 use ignite_core::protocol::hub::{
     self, AuditReport, CachedResult, Claim, ClosedRegressions, CulpritSearcher, ExplorationFind,
-    FindFiled, FlakyReport, IncompleteReport, JusticiarCleared, JusticiarReport, Landed,
-    LandedCommit, LandedReply, LandingAttribution, LandingRegression, LandingsReply,
-    LandingsRequest, ListingKey, ListingLookup, ListingReply, LookupReply, LookupRequest,
-    MAX_BODY_BYTES, MachineFree, MetricsImport, NewResult, OpenRegression, OpenRegressions, Pause,
-    Record, RecordBatch, RegressionAttribution, RegressionFiled, RegressionReport,
-    RegressionRetire, RegressionRetired, ReportFiled, Reservation, ResultKey, RevertFiled,
-    Reverted, SessionTitle, StoreRequest, StoredListing, TicketBrief, TipCheckFailures, TipClaim,
-    TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified, TipWaiting, TipWaitingFiled,
-    TrainGate, Verdict, VerdictKey,
+    FindFiled, FlakyReport, IncompleteReport, JusticiarAnswer, JusticiarCleared, JusticiarReport,
+    JusticiarRequest, Landed, LandedCommit, LandedReply, LandingAttribution, LandingRegression,
+    LandingsReply, LandingsRequest, ListingKey, ListingLookup, ListingReply, LookupReply,
+    LookupRequest, MAX_BODY_BYTES, MachineFree, MetricsImport, NewResult, OpenRegression,
+    OpenRegressions, Pause, Record, RecordBatch, RegressionAttribution, RegressionFiled,
+    RegressionReport, RegressionRetire, RegressionRetired, ReportFiled, Reservation, ResultKey,
+    RevertFiled, Reverted, SessionTitle, StoreRequest, StoredListing, TicketBrief,
+    TipCheckFailures, TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified,
+    TipWaiting, TipWaitingFiled, TrainGate, Verdict, VerdictKey,
     landing_move::{LandingMove, LandingMoveReply},
 };
 use ignite_core::protocol::tickets::{
@@ -596,6 +596,10 @@ impl Hub for HubClient {
 
     fn justiciar(&self, report: &JusticiarReport) -> Result<ReportFiled> {
         self.post("/justiciar", report)
+    }
+
+    fn ask_justiciar(&self, request: &JusticiarRequest) -> Result<JusticiarAnswer> {
+        self.post("/justiciar", request)
     }
 
     fn justiciar_cleared(&self, report: &JusticiarCleared) -> Result<()> {
