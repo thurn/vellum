@@ -664,7 +664,7 @@ impl<L: Layout> State<L> {
                 || (self.departed_spells.iter()).any(|row| row.entry.paid() == Some(r))
                 || self.carries_entrant(r)
                 || self.replacing_about(r)
-                || self.shield_spell(r)
+                || self.shield_names_source(r)
         };
         let mut kept: L::Queue<LastKnown<L>, LAST_KNOWN> = Default::default();
         for row in self.last_known.iter().filter(|row| named(row.object())) {

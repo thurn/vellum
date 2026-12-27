@@ -4,8 +4,8 @@
 //! ([`vellum_card::effect::build::prevent_all_from_chosen_source`]).
 
 use vellum_engine::{DecisionKind, TurnStep, Zone, state::CounterKind};
-use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{Counters, ME, Resolve, THEM, advance_to};
+use vellum_scenario::{GameFormat, P0, P1, Permanent, Scenario};
+use vellum_scenario_types::{Counters, ME, Pick, Resolve, THEM, advance_to};
 
 use crate::{names, props};
 
@@ -195,6 +195,100 @@ pub const ALL_FROM_CHOSEN: &[Scenario] = &[
             THEM.targets_player(ME),
             Resolve,
             THEM.has(Zone::Graveyard, FANATIC, 1),
+            ME.life(20),
+        ]),
+    // The active player sacrifices first. Both replay engines then give the
+    // defending player the opportunity to respond to that activation.
+    Scenario::new("Consulate Surveillance can choose Mogg Fanatic after it was sacrificed")
+        .interaction(&[FANATIC])
+        .battlefield(P1, &[SURVEILLANCE])
+        .player_counters(P1, FOUR_ENERGY)
+        .battlefield(P0, &[FANATIC])
+        .actions(&[
+            ME.activates(FANATIC, 0),
+            ME.targets_player(THEM),
+            THEM.activates(SURVEILLANCE, PREVENT),
+            Resolve,
+            THEM.picks(FANATIC),
+            Resolve,
+            ME.has(Zone::Graveyard, FANATIC, 1),
+            THEM.life(20),
+        ]),
+    Scenario::new("Consulate Surveillance can choose a sacrificed token that ceased to exist")
+        .interaction(&[FANATIC])
+        .battlefield(P0, &[SURVEILLANCE])
+        .player_counters(P0, FOUR_ENERGY)
+        .library(P1, &[FANATIC])
+        .permanents(P1, &[Permanent::token(FANATIC)])
+        .actions(&[
+            ME.passes(),
+            THEM.activates(FANATIC, 0),
+            THEM.targets_player(ME),
+            THEM.has(Zone::Graveyard, FANATIC, 0),
+            ME.activates(SURVEILLANCE, PREVENT),
+            Resolve,
+            // The token is the only departed source.
+            ME.answers(DecisionKind::ChooseObject, Pick::Number { n: 1 }),
+            Resolve,
+            ME.life(20),
+        ]),
+    Scenario::new(
+        "Consulate Surveillance can choose the new Sorcerer while the old one's ability waits",
+    )
+    .interaction(&[SORCERER, CLOUDSHIFT])
+    .battlefield(P0, &[SURVEILLANCE])
+    .player_counters(P0, FOUR_ENERGY)
+    .battlefield(P1, &[SORCERER, names::PLAINS])
+    .hand(P1, &[CLOUDSHIFT])
+    .actions(&[
+        ME.passes(),
+        THEM.activates(SORCERER, 0),
+        THEM.targets_player(ME),
+        THEM.casts(CLOUDSHIFT),
+        Resolve,
+        ME.activates(SURVEILLANCE, PREVENT),
+        Resolve,
+        // The enchantment, the land and both incarnations of the Sorcerer.
+        ME.deciding(DecisionKind::ChooseObject, 4),
+        ME.picks(SORCERER),
+        Resolve,
+        ME.life(19),
+    ]),
+    Scenario::new("Consulate Surveillance can choose a commander in the command zone")
+        .format(GameFormat::Commander)
+        .interaction(&[
+            names::ADELINE_RESPLENDENT_CATHAR,
+            names::REKI_THE_HISTORY_OF_KAMIGAWA,
+        ])
+        .command_zone(P0, &[names::ADELINE_RESPLENDENT_CATHAR])
+        .command_zone(P1, &[names::REKI_THE_HISTORY_OF_KAMIGAWA])
+        .battlefield(P0, &[SURVEILLANCE])
+        .player_counters(P0, FOUR_ENERGY)
+        .actions(&[
+            ME.activates(SURVEILLANCE, PREVENT),
+            Resolve,
+            ME.deciding(DecisionKind::ChooseObject, 3),
+            ME.picks(names::REKI_THE_HISTORY_OF_KAMIGAWA),
+            ME.player_counters(CounterKind::Energy, 2),
+        ]),
+    Scenario::new("Consulate Surveillance can choose the Sorcerer after it returned to hand")
+        .interaction(&[SORCERER, names::UNSUMMON])
+        .battlefield(P0, &[SURVEILLANCE, names::ISLAND])
+        .player_counters(P0, FOUR_ENERGY)
+        .hand(P0, &[names::UNSUMMON])
+        .battlefield(P1, &[SORCERER])
+        .actions(&[
+            ME.passes(),
+            THEM.activates(SORCERER, 0),
+            THEM.targets_player(ME),
+            ME.casts(names::UNSUMMON),
+            Resolve,
+            THEM.has(Zone::Hand, SORCERER, 1),
+            ME.activates(SURVEILLANCE, PREVENT),
+            Resolve,
+            // The source of the waiting ability, without offering a card in hand.
+            ME.answers(DecisionKind::ChooseObject, Pick::Number { n: 1 }),
+            Resolve,
             ME.life(20),
         ]),
     Scenario::new("Consulate Surveillance does not know its source once that was blinked")

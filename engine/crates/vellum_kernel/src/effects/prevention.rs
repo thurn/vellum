@@ -11,12 +11,13 @@
 //!
 //! Implements: CR 400.7c, CR 615.7, CR 615.8
 
+use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
 use crate::object::ObjectRef;
 use crate::reference::Permanent;
 use crate::relayout::{Relayout, number, slot};
-use crate::state::State;
+use crate::state::{DelayedTrigger, StackEntry, State};
 use vellum_card::{AbilityIx, ColorChanges, FaceAbility, FaceIx, PreventSide};
 
 use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
@@ -406,10 +407,12 @@ pub struct ShieldAt<L: Layout = Small> {
 }
 
 impl<L: Layout> State<L> {
-    /// The resolving spell can deal damage through this shield after it has left the stack.
-    pub(crate) fn shield_spell(&self, object: ObjectRef<L>) -> bool {
+    /// A shield can still name its chosen source after it has left, as can a linked
+    /// shield that makes the resolving spell deal damage (see CR 609.7a).
+    pub(crate) fn shield_names_source(&self, object: ObjectRef<L>) -> bool {
         self.effects.of(Kinds::PREVENTION).iter().any(|entry| {
-            matches!(entry.payload,
+            entry.chosen_shield_source() == Some(object)
+                || matches!(entry.payload,
             Payload::Prevent(Shield { filter, .. })
                 if filter.dealing().is_some_and(|(spell, _)| spell == object))
         })
@@ -427,6 +430,39 @@ impl<L: Layout> State<L> {
                     effect.chosen_shield_source()
                 }
             })
+    }
+
+    /// Objects named by the stack and waiting effects (see [CR 609.7a]), including the entry
+    /// taken off the stack to resolve. The picker can name current objects by slot. Keep each
+    /// departed object once, in reference order, so the view can identify it even after its
+    /// slot has been reused. A numbered choice counts from one in this list before filtering.
+    ///
+    /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+    pub fn damage_source_references(
+        &self,
+        resolving: Option<&StackEntry<L>>,
+    ) -> (Bitboard<L::Slot>, Vec<ObjectRef<L>>) {
+        let mut current = Bitboard::EMPTY;
+        let mut departed = Vec::new();
+        let referenced = self
+            .stack()
+            .iter()
+            .chain(resolving)
+            .flat_map(StackEntry::object_references)
+            .chain(
+                self.delayed()
+                    .iter()
+                    .flat_map(DelayedTrigger::object_references),
+            )
+            .chain(self.replacement_references());
+        for object in referenced {
+            if self.is_current(object) {
+                current.insert(object.slot);
+            } else if !departed.contains(&object) {
+                departed.push(object);
+            }
+        }
+        (current, departed)
     }
 
     /// Changes the source of each shield that named `spell` to `permanent`, if `permanent`
