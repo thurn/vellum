@@ -2680,5 +2680,24 @@
       "it. If it's an attacking or blocking creature, remove it from ",
       "combat.'\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Culling Ritual",
+    "scenario": "a destroyed mutated creature counts once",
+    "kind": "unproven",
+    "reason": [
+      "Forge destroys the mutated creature and puts both of its cards into ",
+      "the graveyard, then leaves no black mana in the pool. Without the ",
+      "mutate, the same scenario replays with one black mana. One permanent ",
+      "was destroyed, so one mana is right. The cause in Forge has not been ",
+      "found."
+    ],
+    "cr": [
+      "CR 731.3 (https://yawgatog.com/resources/magic-rules/#R7313): \"If a ",
+      "merged permanent leaves the battlefield, one permanent leaves the ",
+      "battlefield and each of the individual components are put into the ",
+      "appropriate zone.\""
+    ]
   }
 ]
