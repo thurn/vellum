@@ -8594,12 +8594,10 @@
   },
   "Tenacious Hunter": {
     "reason": "wording",
-    "note": "\"A creature has a -1/-1 counter on it\" is true exactly when at least one creature on the battlefield has one.",
+    "note": "\"A creature has a -1/-1 counter on it\" is true exactly when there is a creature on the battlefield with one.",
     "missing": [],
     "extra": [
-      "1",
-      "battlefield",
-      "least"
+      "battlefield"
     ]
   },
   "Torment of Hailfire": {
@@ -10539,10 +10537,9 @@
   },
   "See the Unwritten": {
     "reason": "wording",
-    "note": "The renderer spells out both branches of the \"instead\" clause, each revealing eight, taking up to two or one creature cards and putting the rest into the graveyard; only one branch happens.",
+    "note": "The renderer spells out both branches of the \"instead\" clause, each revealing eight and putting the cards not put onto the battlefield into the graveyard, taking up to one creature card, or up to two with ferocious; only one branch happens.",
     "missing": [
-      "1",
-      "rest"
+      "1"
     ],
     "extra": [
       "8",

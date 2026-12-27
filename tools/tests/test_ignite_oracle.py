@@ -470,20 +470,6 @@ def test_xmage_classpath_naming_a_moved_cache_is_resolved_again(
     assert (root / "xmage-test.cp").read_text().strip() == cp
 
 
-def test_oracle_manifest_digest_inputs_cover_engine_scenario() -> None:
-    import tomllib
-
-    manifest = tomllib.loads(
-        (
-            Path(__file__).resolve().parents[2] / "ignite" / "checks" / "oracle.toml"
-        ).read_text()
-    )
-    digest_inputs = set(manifest["family"]["oracle"]["digest_inputs"])
-    assert "engine/**" in digest_inputs
-    assert "data/card-store.tsv" in digest_inputs
-    assert "tools/oracles/**" in digest_inputs
-
-
 def test_xmage_classpath_cache_ignores_unbuilt_maven_target_directories(
     tmp_path: Path,
 ) -> None:

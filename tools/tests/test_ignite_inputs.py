@@ -237,6 +237,8 @@ def test_oracle_listing_inputs_follow_the_scenario_build() -> None:
         assert read_by("engine/cards/cards_1993/lea/lightning_bolt.rs", digests), name
         assert read_by("engine/crates/vellum_cards/src/derive/plan.rs", digests), name
         assert read_by("docs/sample-decks/example.txt", digests), name
+        assert read_by("data/card-store.tsv", digests), name
+        assert read_by("tools/oracles/VellumForgeHarness.java", digests), name
         assert not read_by("engine/crates/vellum_cards/tests/main.rs", digests), name
         assert not read_by("engine/crates/vellum_bench/count-gate.toml", digests), name
         assert not read_by("engine/crates/vellum_cli_main/src/main.rs", digests), name
