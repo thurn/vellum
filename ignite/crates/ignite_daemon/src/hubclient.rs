@@ -46,7 +46,7 @@ mod dispatch;
 mod failure_log;
 mod listing_parts;
 mod response;
-mod retry;
+pub(crate) mod retry;
 mod ticket_query;
 mod tip_costs;
 mod tip_selection;
@@ -68,7 +68,7 @@ const LOOKUP_CHUNK: usize = 10_000;
 pub const RESTART_WINDOW: Duration = Duration::from_secs(15);
 
 /// The longest pause between two tries.
-const MAX_RETRY_PAUSE: Duration = Duration::from_secs(2);
+pub(crate) const MAX_RETRY_PAUSE: Duration = Duration::from_secs(2);
 
 /// The largest `GET /export` reply the ticket mirror reads. A page holds about 4 MiB of
 /// tickets plus the whole of its last one, and one ticket can be over 10 MiB: history rows

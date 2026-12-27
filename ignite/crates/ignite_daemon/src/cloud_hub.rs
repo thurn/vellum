@@ -20,6 +20,8 @@ use std::time::{Duration, Instant};
 
 #[path = "cloud_hub_history.rs"]
 mod history;
+#[path = "cloud_hub_recovery.rs"]
+mod recovery;
 #[path = "cloud_hub_reports.rs"]
 mod reports;
 pub use history::{CloudHistory, CloudTellVerb};
@@ -86,14 +88,13 @@ pub(crate) const BUNDLE_TRIES: u32 = 3;
 /// it changed anything ([`CloudFailure::retryable`]). The `staging` lease is not one: the landing
 /// itself asks for it again. Check that a route answers busy only before its first commit before
 /// you add it.
-const LANDING_ROUTES: [&str; 9] = [
+const LANDING_ROUTES: [&str; 8] = [
     BASELINE_PATH,
     "/comparisons",
     "/emergency",
     "/landed",
     "/landing-protection",
     "/records",
-    "/regressions/open",
     "/regressions/restore",
     "/results/lookup",
 ];
@@ -669,8 +670,7 @@ impl Hub for CloudHub {
         ticket: &TicketId,
     ) -> Result<Vec<ignite_core::protocol::hub::OpenRegression>> {
         self.own(ticket)?;
-        let reply: ignite_core::protocol::hub::OpenRegressions = self.get("/regressions/open")?;
-        Ok(reply.regressions)
+        self.read_gate_regressions()
     }
 
     fn restore_regressions(

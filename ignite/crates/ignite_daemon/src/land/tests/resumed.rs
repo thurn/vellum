@@ -95,6 +95,48 @@ fn a_landing_run_again_lands_without_repeating_its_gate() {
 }
 
 #[test]
+fn an_interrupted_landing_survives_a_proxy_restart_without_publishing_twice() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use ignite_core::protocol::hub::OpenRegressions;
+
+    use crate::cloud::tests::cloud_hub_for;
+    use crate::hubclient::tests::FakeHttpHub;
+
+    let open = held("unit:a", true);
+    let world = cut_off_after_the_gate(LandMode::Strict, std::slice::from_ref(&open));
+    let answer = serde_json::to_string(&OpenRegressions {
+        regressions: vec![open],
+    })
+    .unwrap();
+    let calls = AtomicUsize::new(0);
+    let proxy = FakeHttpHub::start(move |method, path, _| {
+        assert_eq!(method, "GET");
+        assert_eq!(path, "/cloud/v1/regressions/open");
+        if calls.fetch_add(1, Ordering::Relaxed) < 6 {
+            (502, "Bad Gateway".to_owned())
+        } else {
+            (200, answer.clone())
+        }
+    });
+    *world.hub.gate_reader.lock().unwrap() =
+        Some(cloud_hub_for(proxy.port, "t.1".parse().unwrap()));
+
+    let reply = run(&world, "L-1");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply.text.contains("resumed  from the gate"),
+        "{}",
+        reply.text
+    );
+    assert!(proxy.seen.lock().unwrap().len() >= 7);
+    assert_eq!(gates(&world), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert_eq!(world.landings().len(), 1);
+}
+
+#[test]
 fn a_saved_gate_serves_only_its_own_handle() {
     let world = cut_off_after_the_gate(LandMode::Strict, &[held("unit:a", true)]);
     let reply = run(&world, "L-2");

@@ -110,6 +110,7 @@ fn world_with(
         hub: FakeHub::default(),
         pending_stack: Mutex::default(),
         clock: clock.clone(),
+        gate_reader: Mutex::default(),
         regression_db: Mutex::new(None),
         comparison_db: Mutex::default(),
         protection_db: Mutex::default(),
