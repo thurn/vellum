@@ -3,9 +3,20 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use crate::continuous::{Governed, PermanentRule, RuleChange, TriggerCause, TriggerSources};
+use crate::continuous::{
+    Duration, Governed, PermanentRule, RuleChange, TriggerCause, TriggerSources,
+};
 use crate::effect::Objects;
 use crate::filter::Filter;
+
+/// How long a rule change that says it last lasts: "Its activated abilities can't be activated
+/// this turn", and otherwise the usual suffix.
+pub(in crate::render) fn suffix(what: Governed, duration: Duration, this: &str) -> String {
+    match (what, duration) {
+        (Governed::ActivateAbilitiesOf(_), Duration::EndOfTurn) => " this turn".to_owned(),
+        _ => crate::render::words::duration_suffix(duration, this),
+    }
+}
 
 /// Whether an effect that starts `what` says how long it lasts at the end: "Its activated abilities
 /// can't be activated for as long as it remains tapped", "It can't have counters put on it for as

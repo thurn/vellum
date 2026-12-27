@@ -310,7 +310,7 @@ impl Ctx {
             return vec![clause];
         }
         if super::rules::again::says_how_long_last(rule.what) {
-            let suffix = duration_suffix(duration, &self.this);
+            let suffix = super::rules::again::suffix(rule.what, duration, &self.this);
             return vec![format!("{}{suffix}", self.rule_change(rule))];
         }
         // Each says "this turn" itself, or is part of the replacement that starts it.

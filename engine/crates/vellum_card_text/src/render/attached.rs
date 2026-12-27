@@ -11,6 +11,30 @@ use crate::effect::{Condition, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "Enchanted creature gets -4/-0" of an Aura that can also be attached to a permanent that
+    /// isn't a creature, such as a Vehicle: only a creature has power and toughness to change,
+    /// so the condition that it is one is said as the noun.
+    pub(super) fn enchanted_creature_pt(&mut self, layer: &crate::LayerSpec) -> Option<String> {
+        let creature = Condition::Is(Objects::AttachedTo, Filter::Types(crate::Types::CREATURE));
+        if layer.affected != Objects::AttachedTo
+            || layer.condition != Some(creature)
+            || !matches!(layer.modifications, [Modification::ModifyPt(..)])
+        {
+            return None;
+        }
+        // Auras that can also enchant a noncreature permanent of another kind say "As long as
+        // enchanted permanent is a creature" instead.
+        let enchants = self.face.and_then(crate::Face::enchant_spec)?.filter;
+        let vehicle = Filter::Subtype(crate::Subtype::Vehicle);
+        if !matches!(enchants, Filter::AnyOf(any) if any.contains(&vehicle)) {
+            return None;
+        }
+        let host = self.attached_to();
+        let text = self.layered(layer);
+        let rest = text.strip_prefix(&host)?;
+        Some(format!("enchanted creature{rest}"))
+    }
+
     /// Equipment can give a bonus and impose a blocking requirement in one sentence.
     pub(super) fn attached_requirement(
         &mut self,
