@@ -85,6 +85,15 @@ fn least_width(asks: &str, below: Option<&str>, below_size: f32, slots: &PromptS
     slots.word_width(asks).max(sub_word) + 2.0 * slots.metrics.pill_padding
 }
 
+/// The top of a pill of `height` at `place`: standing on the place's foot, or else centred in the
+/// middle band.
+fn pill_top(place: PillPlace, height: f32, slots: &PromptSlots) -> f32 {
+    match place {
+        PillPlace::Over(bottom) => bottom - height,
+        _ => slots.middle.y + (slots.middle.height - height) / 2.0,
+    }
+}
+
 /// The pill that says what `prompt` asks, `asks`, at `place`, with the prompt's subtitle on a
 /// line under it where it has one: a fixed width, so that a long question is laid out on as
 /// many lines as it takes. It lets the pointer through, so it never covers a card the prompt
@@ -125,12 +134,10 @@ fn pill(
     let between = between.map(|fit| fit.gap);
     let (x, end) = between.map_or((x, end), |gap| (gap.x, gap.right()));
     let width = end - x;
-    let centred = slots.middle.y + (slots.middle.height - height) / 2.0;
-    let top = match place {
-        PillPlace::Over(bottom) => bottom - height,
-        _ => centred,
-    };
-    let top = between.map_or(top, |gap| gap.y + (gap.height - height) / 2.0);
+    let top = between.map_or_else(
+        || pill_top(place, height, slots),
+        |gap| gap.y + (gap.height - height) / 2.0,
+    );
     let min_width = least_width(asks, below_text.as_deref(), below_size, slots);
     let mut bounds = rect(x, top, width, height);
     let mut below_scale = 1.0;
@@ -508,20 +515,7 @@ fn over_slot(
             ..preferred
         }
     };
-    // Where the pill above the orb would cover the words or cards it must stand clear of, it
-    // stands above them instead.
-    let above = slots
-        .keep_clear
-        .filter(|words| {
-            above.y < words.bottom()
-                && words.y < above.bottom()
-                && above.x < words.right()
-                && words.x < above.right()
-        })
-        .map_or(above, |words| Rect {
-            y: (words.y - gap - above.height).max(0.0),
-            ..above
-        });
+    let above = above_words(slots, above);
     // Raised that far, it can reach the phone's phase button in the column's corner.
     let above = left_of_phase(above, above.height, slots);
     let candidate = |bounds: Rect| {
@@ -575,6 +569,23 @@ fn over_slot(
                 ),
         )
         .map_or(below_orb.unwrap_or(above), |(_, bounds)| bounds)
+}
+
+/// `above`, the pill's place above the life orb, raised to stand above the words or cards it must
+/// keep clear of where it would cover them.
+fn above_words(slots: &PromptSlots, above: Rect) -> Rect {
+    slots
+        .keep_clear
+        .filter(|words| {
+            above.y < words.bottom()
+                && words.y < above.bottom()
+                && above.x < words.right()
+                && words.x < above.right()
+        })
+        .map_or(above, |words| Rect {
+            y: (words.y - slots.metrics.asked_gap - above.height).max(0.0),
+            ..above
+        })
 }
 
 /// A fallback slot below the viewer's life orb and any `keep_clear` region for short landscape
