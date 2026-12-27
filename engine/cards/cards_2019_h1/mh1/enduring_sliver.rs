@@ -39,6 +39,7 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Enduring Sliver gives your other Slivers outlast, changelings among them")
+            .interaction(&[METALLIC])
             .battlefield(
                 P0,
                 &[
@@ -68,6 +69,7 @@ pub mod scenarios {
             ]),
         // Identical abilities are offered once, so the grant from each shows on a third Sliver.
         Scenario::new("Two Enduring Slivers give another Sliver outlast")
+            .interaction(&[METALLIC])
             .battlefield(
                 P0,
                 &[ENDURING, ENDURING, METALLIC, Card::Plains, Card::Plains],
@@ -79,7 +81,7 @@ pub mod scenarios {
                 ME.tapped(ENDURING, 0),
             ]),
         Scenario::new("A Sliver taken from the opponent gains Enduring Sliver's outlast")
-            .interaction(&[TREASON])
+            .interaction(&[TREASON, METALLIC])
             .hand(P0, &[TREASON])
             .battlefield(
                 P0,
