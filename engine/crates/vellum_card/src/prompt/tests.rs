@@ -211,6 +211,7 @@ const NUMBERED: &[&str] = &[
     "cast-encoded-copy",
     "guess-mana-value",
     "artifact-or-color",
+    "reveal-as-enters",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

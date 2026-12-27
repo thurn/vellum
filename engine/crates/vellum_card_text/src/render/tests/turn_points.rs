@@ -112,6 +112,9 @@ fn cast_conditions_precede_the_spells_instructions() {
     static OTHER: &[Face] = &[Face::EMPTY
         .types(Types::CREATURE)
         .cast_only_if(&Condition::CAST_ANOTHER_SPELL_THIS_TURN)];
+    static GREEN: &[Face] = &[Face::EMPTY
+        .types(Types::CREATURE)
+        .cast_only_if(&Condition::CastAnother(&Filter::Colors(Colors::GREEN)))];
     assert_eq!(
         render(&card("Test", FACES)),
         "Cast this spell only during the declare attackers step.\nYou gain 1 life."
@@ -120,9 +123,6 @@ fn cast_conditions_precede_the_spells_instructions() {
         render(&card("Test", OTHER)),
         "Cast this spell only if you've cast another spell this turn."
     );
-    static GREEN: &[Face] = &[Face::EMPTY
-        .types(Types::CREATURE)
-        .cast_only_if(&Condition::CastAnother(&Filter::Colors(Colors::GREEN)))];
     assert_eq!(
         render(&card("Test", GREEN)),
         "Cast this spell only if you've cast another green spell this turn."

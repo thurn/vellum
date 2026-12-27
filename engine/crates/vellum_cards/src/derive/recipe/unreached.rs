@@ -2,7 +2,8 @@
 //! target or its count, several objects for a target that takes more than one, lands for its
 //! hybrid mana, permanents for a condition on casting it, a spell for it to answer, a spell that
 //! resolved this turn, two blocking creatures, a creature that was dealt damage this turn or
-//! dealt damage this turn, a blue instant to counter, and the nth spell cast in a turn to counter.
+//! dealt damage this turn, a blue instant to counter, the nth spell cast in a turn to
+//! counter, a card in exile to target, and a card in hand to reveal for a cost.
 //! Only a card with no scenario yet gets
 //! these, so no other card's scenario numbers move.
 
@@ -33,6 +34,8 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     out.extend(power_at_least_life_target(def));
     out.extend(blue_instant_to_answer(def));
     out.extend(numbered_spell_to_answer(def));
+    out.extend(exiled_card_target(def));
+    out.extend(card_to_reveal(def));
     out
 }
 
@@ -608,5 +611,43 @@ fn numbered_spell_to_answer(def: &'static CardDef) -> Option<Opening> {
     opening
         .stimuli
         .push(Stimulus::TryRespond(P0, Action::cast(P0, def.name)));
+    Some(opening)
+}
+
+/// For a spell that targets a card in exile, as Runic Repetition does: a card with flashback
+/// starts there, owned by its caster.
+fn exiled_card_target(def: &'static CardDef) -> Option<Opening> {
+    (def.front().spell_ability().into_iter())
+        .flat_map(vellum_card::Ability::targets)
+        .any(|spec| spec.kind == TargetKind::ExiledCard)
+        .then(|| {
+            let mut opening = Opening::new(def, Place::Hand, "cast at a card in exile");
+            opening.start.setup.players[P0.index()].exile = &[names::THINK_TWICE];
+            opening.admit(def, names::THINK_TWICE);
+            opening
+                .stimuli
+                .push(Stimulus::Try(Action::cast(P0, def.name)));
+            opening
+        })
+}
+
+/// For a spell whose additional cost reveals a card that no card in the usual hand is, as the
+/// colorless creature card of Titan's Presence: the simplest such card joins the hand.
+fn card_to_reveal(def: &'static CardDef) -> Option<Opening> {
+    let filter = def.front().additional_cost.iter().find_map(|part| {
+        if let CostPart::Chosen(CostAction::Reveal, chosen) = part {
+            Some(chosen.filter)
+        } else {
+            None
+        }
+    })?;
+    let mut opening = Opening::new(def, Place::Hand, "cast with a card to reveal");
+    let held = |name: &str| opening.start.setup.players[P0.index()].hand.contains(&name);
+    let (_, revealed) = partners::candidate(def, filter, &held)?;
+    opening.hand(P0, revealed.card);
+    opening.admit(def, revealed.card);
+    opening
+        .stimuli
+        .push(Stimulus::Try(Action::cast(P0, def.name)));
     Some(opening)
 }

@@ -1,7 +1,9 @@
 //! A source that an instruction of its own ability means to move, and does not.
 
 use vellum_cards::{CARDS, names};
-use vellum_scenario::prelude::{ME, P0, P1, Permanent, Resolve, Scenario, THEM, TurnStep, Zone};
+use vellum_scenario::prelude::{
+    ME, P0, P1, Permanent, Resolve, Scenario, THEM, TurnStep, Zone, advance_to,
+};
 use vellum_scenario::run;
 
 /// Darksteel Forge keeps Nevinyrral's Disk from destroying itself. Voltaic Key untaps the Disk
@@ -77,8 +79,7 @@ fn a_stand_an_opponent_has_taken_is_not_sacrificed() {
                     THEM.targets(names::AJANIS_LAST_STAND),
                     Resolve,
                     THEM.controls(names::AJANIS_LAST_STAND, 1),
-                    Resolve,
-                    ME.yes(),
+                    advance_to(2, TurnStep::PrecombatMain),
                     // Nothing was sacrificed, and Word of Seizing has worn off.
                     ME.has(Zone::Graveyard, names::AJANIS_LAST_STAND, 0),
                     ME.controls(names::AJANIS_LAST_STAND, 1),

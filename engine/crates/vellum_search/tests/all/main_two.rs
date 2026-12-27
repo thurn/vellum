@@ -3,6 +3,7 @@
 //! plays its lines so (`Profile::passes_quiet_main`), and an agent in a game passes that
 //! postcombat main phase without searching, as its search assumed it would.
 
+use crate::common::greedy_pair;
 use crate::common::table_of;
 use vellum_engine::{
     DecisionKind, GameTable, Opt, PlayerSet, Profile, Replay, Scratch, Seat, State, Step, TurnStep,
@@ -148,7 +149,7 @@ fn main_twos(t: &GameTable, profile: Profile) -> (usize, usize) {
     let (mut after_quiet, mut all) = (0, 0);
     for seed in 0..6 {
         let mut s = State::new(t, seed, profile).unwrap();
-        let mut agents = [GreedyAgent::new(t), GreedyAgent::new(t)];
+        let mut agents = greedy_pair(t);
         let mut x = Scratch::new();
         while let Step::Decide(d) = next(&mut s, t, &mut x, &mut Replay) {
             if s.turn().number() > 7 {

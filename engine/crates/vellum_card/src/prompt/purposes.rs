@@ -515,11 +515,6 @@ purposes! {
     ///
     /// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
     Amplify = "amplify" => Pick,
-    /// Cards in the hand to reveal as a permanent enters, for an ability other than amplify
-    /// ([`EntryAction::RevealFromHand`](crate::EntryAction::RevealFromHand)): "As this enters, you
-    /// may reveal any number of other artifact cards from your hand." One pick at a time, each card
-    /// picked leaving the list, the end offered first.
-    RevealAsEnters = "reveal-as-enters" => Pick,
     /// Whether to pay tribute, asked of the opponent chosen as a creature with tribute enters
     /// ([CR 702.104a]): "That player may put an additional N +1/+1 counters on it as it
     /// enters." Yes puts them on it. The question is about the entering creature, and
@@ -780,4 +775,9 @@ purposes! {
     /// color of your choice" asks ([`crate::Protection::ArtifactOrChosenColor`]). The five
     /// colors are offered as [`Purpose::Color`] offers them, and artifacts after them.
     ArtifactOrColor = "artifact-or-color" => Catalog,
+    /// Cards in the hand to reveal as a permanent enters, for an ability other than amplify
+    /// ([`EntryAction::RevealFromHand`](crate::EntryAction::RevealFromHand)): "As this enters, you
+    /// may reveal any number of other artifact cards from your hand." One pick at a time, each card
+    /// picked leaving the list, the end offered first.
+    RevealAsEnters = "reveal-as-enters" => Pick,
 }

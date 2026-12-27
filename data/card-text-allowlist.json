@@ -2515,16 +2515,6 @@
       "owner"
     ]
   },
-  "Scroll of Isildur": {
-    "reason": "wording",
-    "note": "A tapped creature card on the targeted opponent's battlefield is a tapped creature that opponent controls.",
-    "missing": [
-      "control"
-    ],
-    "extra": [
-      "battlefield"
-    ]
-  },
   "Shadow of the Enemy": {
     "reason": "wording",
     "note": "\"The exiled cards\" are every creature card that was just exiled from that graveyard, cast as spells with the same mana permission.",

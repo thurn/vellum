@@ -381,6 +381,18 @@ const fn tally_players(players: Players) -> Option<Players> {
     }
 }
 
+/// How many counters of `kind` `player` has (see CR 122.1), out of line: few games read them.
+#[cold]
+#[inline(never)]
+pub(super) fn player_counters<L: crate::layout::Layout>(
+    s: &crate::state::State<L>,
+    player: crate::ids::Seat,
+    kind: CounterKind,
+) -> i64 {
+    use crate::layout::Number as _;
+    s.player_counters_of(player, kind).to_i64()
+}
+
 #[cfg(test)]
 mod tests {
     use vellum_card::{Comparison, Types};
@@ -404,16 +416,4 @@ mod tests {
         assert!(watched(&condition) && !shared(&condition));
         assert_eq!(inputs_read(&condition), Inputs::NONE);
     }
-}
-
-/// How many counters of `kind` `player` has (see CR 122.1), out of line: few games read them.
-#[cold]
-#[inline(never)]
-pub(super) fn player_counters<L: crate::layout::Layout>(
-    s: &crate::state::State<L>,
-    player: crate::ids::Seat,
-    kind: CounterKind,
-) -> i64 {
-    use crate::layout::Number as _;
-    s.player_counters_of(player, kind).to_i64()
 }

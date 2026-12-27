@@ -3,7 +3,7 @@
 //! decision's cost (the exact stop, subtree reuse) leaves the move a seed makes as it was.
 //! The strength gates are measured by the CLI's tournaments, too slow for a test.
 
-use crate::common::{pairing, play, redeal, table_of};
+use crate::common::{greedy_pair, pairing, play, redeal, table_of};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, GameTable, Limits, Observation, Opt, Outcome,
@@ -23,7 +23,7 @@ const PARALLEL: Budget = Budget {
 /// these tests.
 fn positions(t: &GameTable, from_end: [usize; 2]) -> Vec<(State, Decision)> {
     let mut s = State::new(t, 4, Profile::SMART).unwrap();
-    let mut agents = [GreedyAgent::new(t), GreedyAgent::new(t)];
+    let mut agents = greedy_pair(t);
     let mut all = Vec::new();
     play(t, &mut s, &mut Scratch::new(), &mut agents, |s, d| {
         if d.len() > 2 {
@@ -114,7 +114,7 @@ fn the_hidden_search_decides_the_same_on_a_redeterminized_state() {
 fn a_search_plays_on_from_a_paused_resolution() {
     let t = table_of(["legacy-omni-aluren"; 2]);
     let mut s = State::new(&t, 2, Profile::SMART).unwrap();
-    let mut agents = [GreedyAgent::new(&t), GreedyAgent::new(&t)];
+    let mut agents = greedy_pair(&t);
     let mut x = Scratch::new();
     let mut previous: Option<(State, Decision)> = None;
     let mut paused = Vec::new();
@@ -142,7 +142,7 @@ fn searched_positions(t: &GameTable, count: usize, from_end: usize) -> Vec<(Stat
     let mut all = Vec::new();
     for seed in 0..8 {
         let mut s = State::new(t, seed, Profile::SMART).unwrap();
-        let mut agents = [GreedyAgent::new(t), GreedyAgent::new(t)];
+        let mut agents = greedy_pair(t);
         let mut game = Vec::new();
         play(t, &mut s, &mut Scratch::new(), &mut agents, |s, d| {
             let own_on_top = d.kind == DecisionKind::Priority
@@ -226,7 +226,7 @@ fn searched_game(t: &GameTable, seed: u64, from_end: usize) -> (Vec<Asked>, Vec<
         t,
         &mut s,
         &mut Scratch::new(),
-        &mut [GreedyAgent::new(t), GreedyAgent::new(t)],
+        &mut greedy_pair(t),
         |s, _| starts.push(*s),
     );
     let mut s = starts[starts.len() - from_end];
@@ -441,7 +441,7 @@ fn mcts_handles_million_token_stack_without_overflow_or_stall() {
         parallel: false,
     };
     let mut mcts = Mcts::<Large>::new(&t, Sight::Omniscient, budget, 42);
-    let mut agents = [GreedyAgent::new(&t), GreedyAgent::new(&t)];
+    let mut agents = greedy_pair(&t);
     let mut decision_ix = 0u32;
     let mut attacked_with_stack = false;
     let mut log = Vec::new();

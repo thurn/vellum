@@ -13,7 +13,7 @@
 //!   [`FUZZ_NONBASICS`]. Each group is one deck ([`fuzz_deck_from`]), and deck `2g` plays deck
 //!   `2g + 1` with game seed `pass << 32 | g`. A last deck with no partner plays its pass's
 //!   deck 0, so every card is in three games. Passes 0 and 1 play both seats with
-//!   random agents; pass 2 plays both with [`GreedyAgent`], the policy rollouts use, which
+//!   random agents; pass 2 plays both with `GreedyAgent`, the policy rollouts use, which
 //!   answers "yes" and takes the first option, and so finds loops uniform play does not.
 //! - **Singles** (when `VELLUM_FUZZ_SINGLES` is set, as pass 3). Each card plays 20 games
 //!   between two decks of it and basic lands: 10 with random agents and 10 with `GreedyAgent`.
@@ -43,13 +43,13 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use crate::common::dealt;
+use crate::common::greedy_pair;
 use crate::common::widening::{Watch, Widened, compares_layouts, play_watched};
 use crate::common::winding::Winding;
 use vellum_cards::CARDS;
 use vellum_cards::decks::{FUZZ_NONBASICS, fuzz_deck_from, rank};
 use vellum_engine::card::{CardDef, Supertypes};
 use vellum_engine::{Format, GameTable, Limits, Outcome, StallReason};
-use vellum_search::GreedyAgent;
 
 /// The pool passes: two with random agents, then one with greedy ones.
 const PASSES: u64 = 3;
@@ -463,7 +463,7 @@ fn play_with_budget(
         };
         let watch: Option<Watch<'_>> = Some(&mut count);
         if greedy {
-            let mut greedy = [GreedyAgent::new(&t), GreedyAgent::new(&t)];
+            let mut greedy = greedy_pair(&t);
             play_watched(&t, s, seed, &mut kinds, compare, &mut greedy, watch)
         } else {
             play_watched(
