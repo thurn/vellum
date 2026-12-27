@@ -395,7 +395,94 @@ const SYMBIOSIS_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
+const VENTS: &str = crate::names::STEAM_VENTS;
+const MISTY: &str = crate::names::MISTY_RAINFOREST;
+const RESTORE: &str = crate::names::RESTORE;
+const RECLAMATION: &str = crate::names::SPLENDID_RECLAMATION;
+
+const SHOCK_LANDS: &[Scenario] = &[
+    Scenario::new("Steam Vents found by Misty Rainforest enters untapped for two life")
+        .interaction(&[MISTY])
+        .battlefield(P0, &[MISTY])
+        .library(P0, &[VENTS, FOREST])
+        .actions(&[
+            ME.activates(MISTY, 0),
+            Resolve,
+            ME.picks_up_to(VENTS),
+            ME.yes(),
+            ME.life(17),
+            ME.controls(VENTS, 1),
+            ME.tapped(VENTS, 0),
+        ]),
+    Scenario::new("Steam Vents found by Misty Rainforest enters tapped without payment")
+        .interaction(&[MISTY])
+        .battlefield(P0, &[MISTY])
+        .library(P0, &[VENTS, FOREST])
+        .actions(&[
+            ME.activates(MISTY, 0),
+            Resolve,
+            ME.picks_up_to(VENTS),
+            ME.no(),
+            ME.life(19),
+            ME.tapped(VENTS, 1),
+        ]),
+    Scenario::new("At one life the player fetching Steam Vents cannot pay")
+        .interaction(&[MISTY])
+        .life(P0, 2)
+        .battlefield(P0, &[MISTY])
+        .library(P0, &[VENTS, FOREST])
+        .actions(&[
+            ME.activates(MISTY, 0),
+            Resolve,
+            ME.picks_up_to(VENTS),
+            ME.life(1),
+            ME.tapped(VENTS, 1),
+        ]),
+    Scenario::new("Restore lets the new controller of Steam Vents pay two life")
+        .interaction(&[RESTORE])
+        .battlefield(P0, &[FOREST, FOREST])
+        .hand(P0, &[RESTORE])
+        .graveyard(P1, &[VENTS])
+        .actions(&[
+            ME.casts(RESTORE),
+            Resolve,
+            ME.yes(),
+            ME.life(18),
+            THEM.life(20),
+            ME.controls(VENTS, 1),
+            ME.tapped(VENTS, 0),
+        ]),
+    // Paying does not undo the spell's instruction to return the lands tapped.
+    Scenario::new("Splendid Reclamation asks separately for each Steam Vents")
+        .interaction(&[RECLAMATION])
+        .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST])
+        .hand(P0, &[RECLAMATION])
+        .graveyard(P0, &[VENTS, VENTS])
+        .actions(&[
+            ME.casts(RECLAMATION),
+            Resolve,
+            ME.yes(),
+            ME.no(),
+            ME.life(18),
+            ME.tapped(VENTS, 2),
+        ]),
+    Scenario::new("Paying for one Steam Vents leaves too little life for the second")
+        .interaction(&[RECLAMATION])
+        .life(P0, 3)
+        .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST])
+        .hand(P0, &[RECLAMATION])
+        .graveyard(P0, &[VENTS, VENTS])
+        .actions(&[
+            ME.casts(RECLAMATION),
+            Resolve,
+            ME.yes(),
+            ME.life(1),
+            ME.tapped(VENTS, 2),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (VENTS, SHOCK_LANDS),
     (MYRIAD, MYRIAD_SCENARIOS),
     (NAHIRI, NAHIRI_SCENARIOS),
     (NISSA, NISSA_SCENARIOS),

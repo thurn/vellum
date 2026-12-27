@@ -94,7 +94,7 @@ pub use entering::life_to_enter;
 pub(crate) use entering::others::settle_entering_counters;
 pub(crate) use entering::{
     choose_player, chosen_to_enter, controls_at_least, copy_question, entering_player,
-    entering_values, enters_as_named_copy, few_other_lands, pay_life_to_enter, shown_with_face,
+    entering_values, enters_as_named_copy, few_other_lands, shown_with_face,
     tokens_enter_as_named_copy, told_to_enter_untapped, values_copied,
 };
 use entering::{entering, entering_as, entering_destinations, selected_copy};

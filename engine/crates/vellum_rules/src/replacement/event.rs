@@ -101,8 +101,9 @@ pub struct Entry<L: Layout = Small> {
     pub saga_lore: L::Count,
     /// An entry replacement gives this permanent the prepared designation (see CR 723.3a).
     pub preparation: Preparation,
-    /// Its controller chose to pay the life an "unless you pay N life" replacement asks.
-    pub pay_life: bool,
+    /// The answer to "unless you pay N life" when playing a land. An effect that puts
+    /// the land onto the battlefield leaves this unset so the replacement can ask.
+    pub pay_life: Option<bool>,
     /// The day or night designation it gives the game as it enters, if the game has neither
     /// ([`vellum_card::Rewrite::BecomesDay`]).
     pub time_of_day: Option<vellum_card::TimeOfDay>,
@@ -679,9 +680,6 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     let mut arrived: L::Queue<L::Slot, N> = Default::default();
     for each in moves.iter() {
         let &(slot, from, dest, entry, mult) = each;
-        if dest == Zone::Battlefield && entry.pay_life {
-            replacement::pay_life_to_enter(s, t, sink, slot, entry)?;
-        }
         if auras && from == Zone::Graveyard {
             leaving::unattach_from(s, slot);
         }

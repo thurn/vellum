@@ -352,6 +352,7 @@ impl Rewrite {
                 | Rewrite::RevealOrControlCounter { .. }
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)
                 | Rewrite::EntersTappedUnlessReveal(_)
+                | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::ForEach { .. }
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::Tribute(_)
