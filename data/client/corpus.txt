@@ -980,6 +980,9 @@ aven-warhawk/cant-reveal-a-card-that-shares-no-creature-type-with-it
 aven-warhawk/reveals-nothing-and-enters-as-a-22
 aven-warhawk/reveals-two-soldier-cards-and-enters-as-a-44
 aven-warhawk/reveals-two-soldier-cards-and-enters-as-a-44-0
+axgard-braggart/attacking-with-vigilance-gets-its-boast-counter
+axgard-braggart/attacking-with-vigilance-gets-its-boast-counter-bounced-2
+axgard-braggart/attacking-with-vigilance-gets-its-boast-counter-pass
 axgard-braggart/generated-1-cast-from-hand-next-turn
 axgard-braggart/generated-2-attack-then-boast-with-ability-0-on-the-battlefield
 axgard-braggart/generated-2-attack-then-boast-with-ability-0-on-the-battlefield-bounced-3
@@ -4267,9 +4270,12 @@ fungal-sprouting/generated-2-cast-from-hand-with-a-21-of-mana-value-1
 furnace-of-rath/doubles-damage-and-life-gained-from-griselbrand
 fury/another-creature-entering-does-not-trigger-furys-evoke-sacrifice
 fury/cast-for-mana-can-choose-zero-targets
+fury/cast-for-mana-can-choose-zero-targets-0
 fury/divides-damage-between-a-creature-and-jace
+fury/divides-damage-between-a-creature-and-jace-0
 fury/divides-damage-between-a-creature-and-jace-ways-0
 fury/divides-four-damage-among-two-creatures-and-a-planeswalker
+fury/divides-four-damage-among-two-creatures-and-a-planeswalker-0
 fury/evoked-exiles-a-red-card-deals-four-damage-and-is-sacrificed
 fury/flickerwisp-exiles-evoked-fury-before-its-sacrifice-0
 fyndhorn-elves/pays-for-a-spell-on-its-controllers-next-turn
@@ -9003,6 +9009,7 @@ the-rise-of-sozin/generated-99-cast-from-hand-with-filter-partners
 the-rise-of-sozin/targets-with-a-total-mana-value-of-x-or-less-stop-at-x
 the-rise-of-sozin/targets-with-a-total-mana-value-of-x-or-less-stop-at-x-ask-3
 the-rise-of-sozin/targets-with-a-total-mana-value-of-x-or-less-stop-at-x-ask-4
+the-rise-of-sozin/targets-with-a-total-mana-value-of-x-or-less-stop-at-x-ask-5
 the-rise-of-sozin/targets-with-a-total-mana-value-of-x-or-less-stop-at-x-no-3
 the-rise-of-sozin/the-saga-exiles-nothing-when-the-opponent-has-no-card-with-the-chosen-name
 the-rise-of-sozin/the-saga-exiles-the-cards-with-the-chosen-name-and-no-permanent
