@@ -104,7 +104,9 @@ impl Ctx {
         found: Found,
     ) -> Option<String> {
         let (reveal, into) = match found {
-            Found::RevealOneOfEachToHand => ("Reveal those cards, put them", "hand"),
+            Found::RevealOneOfEachToHand | Found::OneOfEach(PutTo::Hand { reveal: true }) => {
+                ("Reveal those cards, put them", "hand")
+            }
             Found::OneOfEach(PutTo::Graveyard) => ("Put those cards", "graveyard"),
             Found::OneOfEach(_) => ("Put those cards", "hand"),
             Found::DifferentNamesOpponentSplit { .. }
