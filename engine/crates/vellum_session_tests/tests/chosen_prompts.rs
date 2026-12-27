@@ -477,3 +477,119 @@ fn a_station_prompt_names_power_only_where_every_creature_uses_it() {
         assert_eq!(english(&prompt.title), title, "{battlefield:?}");
     }
 }
+
+#[test]
+fn bolster_accepts_either_tied_creature_with_one_click() {
+    use vellum_cards::{library::actions::bolster, props};
+
+    let scene = bolster::SCENARIOS[0]
+        .library(P0, &[ISLAND; 4])
+        .library(P1, &[ISLAND; 4]);
+    for name in [props::FLIER.card, props::VANILLA.card] {
+        let mut play = cast(&scene);
+        while play.decision().kind == Kind::Priority {
+            play.choose(|c| *c == Candidate::Pass);
+        }
+        let decision = play.decision();
+        assert!(decision.prompt.is(Purpose::Choose));
+        assert_eq!(english(&decision.prompt.title), "Choose a creature.");
+        assert!(decision.prompt.buttons.is_empty());
+        assert_eq!(decision.candidates.len(), 2);
+        let slot = play.named(name, ZoneName::Battlefield, Side::YOU)[0];
+        assert!(play.on(slot).is_none());
+        assert_eq!(play.object(slot).counters[0].count, 2);
+    }
+}
+
+/// A stolen creature, a transformed card, a token with a counter and a face-down land
+/// all tie the incoming 2/2. The opponent's 2/1 and the other copy in hand stay out.
+#[test]
+fn bolster_uses_current_creatures_and_control() {
+    use vellum_cards::names::{
+        ADELINE_RESPLENDENT_CATHAR, CONTROL_MAGIC, DELVER_OF_SECRETS, SANDSTEPPE_SCAVENGER,
+    };
+    use vellum_cards::tokens::HUMAN_TOKEN;
+    use vellum_engine::state::CounterKind;
+
+    const SCENE: Scenario = Scenario::new("Five creatures tie for least toughness")
+        .hand(
+            P0,
+            &[CONTROL_MAGIC, SANDSTEPPE_SCAVENGER, SANDSTEPPE_SCAVENGER],
+        )
+        .battlefield(
+            P0,
+            &[
+                ISLAND, ISLAND, ISLAND, ISLAND, FOREST, FOREST, FOREST, FOREST, FOREST,
+            ],
+        )
+        .permanents(
+            P0,
+            &[
+                Permanent::token(HUMAN_TOKEN).counters(CounterKind::PlusOne, 1),
+                Permanent::new(DELVER_OF_SECRETS).transformed(),
+                Permanent::new(FOREST).face_down(),
+            ],
+        )
+        .battlefield(P1, &[GRIZZLY_BEARS, WETLAND_SAMBAR])
+        .library(P0, &[PLAINS, PLAINS, ADELINE_RESPLENDENT_CATHAR])
+        .library(P1, &[PLAINS; 4]);
+
+    let mut play = Play::scenario(&SCENE);
+    let bears = play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::OPPONENT)[0];
+    for name in [CONTROL_MAGIC, SANDSTEPPE_SCAVENGER] {
+        let spell = play.named(name, ZoneName::Hand, Side::YOU)[0];
+        play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == spell));
+        if name == CONTROL_MAGIC {
+            play.choose(|c| *c == Candidate::Object { slot: bears });
+        }
+        while play.decision().kind == Kind::Priority && !play.view.stack.is_empty() {
+            play.choose(|c| *c == Candidate::Pass);
+        }
+    }
+    let decision = play.decision();
+    assert!(decision.prompt.is(Purpose::Choose));
+    assert_eq!(english(&decision.prompt.title), "Choose a creature.");
+    assert_eq!(decision.candidates.len(), 5);
+    for candidate in &decision.candidates {
+        let Candidate::Object { slot } = candidate.option else {
+            panic!("Expected a creature");
+        };
+        let creature = play.object(slot);
+        assert_eq!(creature.controller, Side::YOU);
+        assert_eq!(creature.zone, ZoneName::Battlefield);
+        assert_eq!(creature.pt.unwrap().toughness, 2);
+    }
+    assert!(play.on(bears).is_none());
+    assert_eq!(play.object(bears).counters[0].count, 2);
+}
+
+#[test]
+fn both_seats_see_bolster_count_on_the_chosen_creature_without_targeting() {
+    use vellum_cards::{library::actions::bolster, props};
+    use vellum_session::protocol::Counter;
+    use vellum_session::script::{Act, Arrow, Tally};
+
+    let recorded = views(&bolster::SCENARIOS[0], |_, _, _| {});
+    for seat in [0, 1] {
+        let mut counts = Vec::new();
+        for step in recorded
+            .iter()
+            .filter_map(|pair| pair[seat].script.as_ref())
+            .flat_map(|script| script.beats.iter().flatten())
+        {
+            match &step.act {
+                Act::Point { arrow, .. } => assert_eq!(*arrow, Arrow::Source),
+                Act::Count {
+                    tally:
+                        Tally::Counters {
+                            counter: Counter::PlusOne,
+                            object,
+                            ..
+                        },
+                } => counts.push((object.name.as_deref(), object.counters[0].count)),
+                _ => {}
+            }
+        }
+        assert_eq!(counts, [(Some(props::VANILLA.card), 2)]);
+    }
+}
