@@ -256,7 +256,55 @@ impl<L: Layout> BlockEnv<L> {
         })
     }
 
-    pub(super) fn enumerate(&self, must_add_for: Option<L::Slot>) -> Option<Vec<Vec<u8>>> {
+    /// Each legal declaration that adds to the blocks of `s`, by what it adds, with a block of
+    /// `must_add_for` among them if one is given.
+    ///
+    /// While some creature owes a cost of its own, a declaration is legal if it obeys as many
+    /// requirements as any that has no other such creature: no requirement makes the player pay for
+    /// one more (see CR 509.1c). That compares whole declarations, so they are enumerated with
+    /// nothing declared, and those that keep the blocks of `s` are the answer.
+    pub(super) fn maximal(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        defender: crate::ids::Seat,
+        must_add_for: Option<L::Slot>,
+    ) -> Option<Vec<Vec<u8>>> {
+        if self.payable.is_none() || self.blockers.iter().all(|b| !b.already_blocking) {
+            return self.enumerate(must_add_for);
+        }
+        let mut start = s.clone();
+        combat::withdraw_blocks(&mut start, defender);
+        crate::continuous::layers::refresh(
+            &mut start,
+            t,
+            &mut crate::replacement::event::Sink::default(),
+        )
+        .ok()?;
+        let whole = Self::build(&start, t, defender, None)?;
+        let have: Vec<u8> = (self.blockers.iter())
+            .map(|b| {
+                (self.attackers.iter().enumerate())
+                    .filter(|(_, atk)| s.object(b.slot).blocks(atk.slot))
+                    .fold(0, |mask, (i, _)| mask | 1 << i)
+            })
+            .collect();
+        let additions = whole.enumerate(None)?.into_iter().filter_map(|blocks| {
+            let mut added = Vec::new();
+            for (blocker, have) in self.blockers.iter().zip(&have) {
+                let at = whole.blockers.iter().position(|b| b.slot == blocker.slot);
+                let all = at.map_or(0, |at| blocks[at]);
+                if have & !all != 0 || (must_add_for == Some(blocker.slot) && all == *have) {
+                    return None;
+                }
+                added.push(all & !have);
+            }
+            Some(added)
+        });
+        Some(additions.collect())
+    }
+
+    fn enumerate(&self, must_add_for: Option<L::Slot>) -> Option<Vec<Vec<u8>>> {
         let mut total_combos = 1usize;
         for b in &self.blockers {
             // Combination budget for the debug enumerator; saturating triggers the cap below.

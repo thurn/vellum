@@ -54,6 +54,7 @@ pub(crate) use assignment::{division_decision, exact_decision, settle_damage, se
 use blocks::blocks_declared;
 pub use blocks::finish_blocks;
 pub use defenders::blocking_player;
+pub(crate) use departed::withdraw_blocks;
 pub(crate) use departed::{pass_over, settle_attack, settle_block_payment, settle_blocks};
 pub(crate) use departed::{settle_block_agreement, settle_choice, settle_payment};
 use finish::finish_attack;
@@ -180,7 +181,9 @@ pub fn attack_refusal<L: Layout>(
         return Some(crate::decision::Refusal::SummoningSickness);
     }
     if t.can(Capability::CombatRequirements)
-        && (combat_rules::defender_stops(s, t, slot) || attack_parts::cant_pay(s, t, slot))
+        && (combat_rules::defender_stops(s, t, slot)
+            || attack_parts::cant_pay(s, t, slot)
+            || attackable::cant_pay(s, t, slot))
     {
         return Some(crate::decision::Refusal::CantAttack);
     }
@@ -480,7 +483,8 @@ fn declare_attacker<L: Layout>(
 /// player, a planeswalker they control, or a battle they protect."
 ///
 /// [CR 702.9b](https://yawgatog.com/resources/magic-rules/#R7029b): "A creature with flying can't
-/// be blocked except by creatures with flying and/or reach."
+/// be blocked except by creatures with flying and/or reach." A blocker may have reach for this
+/// attacker alone ([`combat_rules::reaches`]).
 ///
 /// [CR 702.28b](https://yawgatog.com/resources/magic-rules/#R70228b): "A creature
 /// with shadow can’t be blocked by creatures without shadow, and a creature without shadow
@@ -509,7 +513,9 @@ pub fn can_block<L: Layout>(
     let evasion = s.derived(attacker).keywords;
     (!evasion.contains(Keywords::FLYING)
         || has(s, blocker, Keywords::FLYING)
-        || has(s, blocker, Keywords::REACH))
+        || has(s, blocker, Keywords::REACH)
+        || (t.can(Capability::CombatRequirements)
+            && combat_rules::reaches(s, t, blocker, attacker)))
         && !(evasion.intersects(Keywords::LIMITS_BLOCKERS)
             && evasion::evaded(s, t, evasion, target, attacker, blocker))
         && (!t.can(Capability::Shadow)
@@ -668,7 +674,7 @@ pub fn block_decision<L: Layout>(
     if let Some(blocker) = blocker {
         let player = s.controller(blocker);
         let candidates = if t.can(Capability::CombatRequirements) {
-            requirements::block_targets(s, t, blocker)
+            requirements::block_targets(s, t, blocker)?
         } else {
             let legal = s
                 .battlefield()

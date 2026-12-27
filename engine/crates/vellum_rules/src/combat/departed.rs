@@ -132,7 +132,7 @@ pub(crate) fn settle_blocks<L: Layout>(
 
 /// Removes from combat the creatures of `player` declared as blockers, and makes unblocked
 /// each attacker that none but they blocked.
-pub(super) fn withdraw_blocks<L: Layout>(s: &mut State<L>, player: Seat) {
+pub(crate) fn withdraw_blocks<L: Layout>(s: &mut State<L>, player: Seat) {
     let theirs: Bitboard<L::Slot> = (s.battlefield().iter().copied())
         .filter(|&slot| s.object(slot).is_blocking() && s.controller(slot) == player)
         .collect();

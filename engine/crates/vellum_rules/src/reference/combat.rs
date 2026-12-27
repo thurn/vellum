@@ -490,7 +490,7 @@ fn check_block_decision<L: Layout>(
     let Some(env) = BlockEnv::build(s, t, defender, chosen) else {
         return Ok(());
     };
-    let Some(maximal) = env.enumerate(chosen) else {
+    let Some(maximal) = env.maximal(s, t, defender, chosen) else {
         return Ok(());
     };
 
@@ -682,7 +682,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
     } else if let Pending::DeclareBlockers { blocker: None, .. } = *s.pending() {
         let defender = combat::blocking_player(s).expect("defender");
         let env = BlockEnv::build(s, t, defender, None).expect("board within reference limit");
-        let maximal = env.enumerate(None).expect("within enumeration cap");
+        let maximal = (env.maximal(s, t, defender, None)).expect("within enumeration cap");
         let b_slots: Vec<L::Slot> = env.blockers.iter().map(|b| b.slot).collect();
         let a_slots: Vec<L::Slot> = env.attackers.iter().map(|a| a.slot).collect();
         let b_classes = class_of(&b_slots);

@@ -179,6 +179,9 @@ impl Scope<'_> {
         if let Governed::BlockedBy { by, .. } = rule.what {
             return self.blocked_by(by);
         }
+        if let Governed::ReachAgainst(_, attackers) = rule.what {
+            return self.filter(attackers);
+        }
         if let Governed::AttackCostPart { cost, .. } = rule.what {
             return self.cost_to_attack(cost);
         }

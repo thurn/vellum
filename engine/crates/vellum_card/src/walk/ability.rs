@@ -640,6 +640,10 @@ impl crate::RuleChange {
             | Governed::GrantEmerge { spells: filter } => {
                 filter.walk(visit);
             }
+            Governed::ReachAgainst(creatures, filter) => {
+                creatures.walk(visit);
+                filter.walk(visit);
+            }
             Governed::AttackCostPart { creatures, cost } => {
                 creatures.walk(visit);
                 cost.walk(visit);

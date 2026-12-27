@@ -13,6 +13,7 @@ use vellum_card::{BlockedBy, Comparison, Filter, Governed, Stat, StatValue, Word
 use vellum_kernel::Number as _;
 
 use super::any_rule_in_force;
+use super::reach::{accepts_reach, reaches};
 use crate::card::Types;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
@@ -72,7 +73,10 @@ fn refused_in_force<L: Layout>(
             }) => amount_for(s, t, maker.unwrap_or(attacker), you, *amount)
                 .is_ok_and(|count| s.power(t, blocker).to_i64() < i64::from(count)),
             BlockedBy::Matching(filter) => filter.matches(s, t, blocker, you, words),
-            BlockedBy::OnlyMatching(filter) => !filter.matches(s, t, blocker, you, words),
+            BlockedBy::OnlyMatching(filter) => {
+                !(filter.matches(s, t, blocker, you, words)
+                    || (reaches(s, t, blocker, attacker) && accepts_reach(filter)))
+            }
             BlockedBy::GreaterPower => greater_power_cant_block(s, t, attacker, blocker),
             BlockedBy::LesserPower => s.power(t, blocker) < s.power(t, attacker),
             BlockedBy::SourceLesserPower => {

@@ -674,6 +674,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             | Governed::BlockAnyNumber(_)
             | Governed::BlockAdditional(..)
             | Governed::BlockAdditionalAmount(..)
+            | Governed::ReachAgainst(..)
             | Governed::BlocksOnly { .. } => {
                 recipes.push(Recipe::Attack(P1));
             }
@@ -681,7 +682,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 recipes.push(Recipe::AttackWithout(filter));
             }
             // A ban on both is seen when its creature's controller attacks and when it blocks.
-            Governed::AttackOrBlock(_) => {
+            Governed::AttackOrBlock(_) | Governed::CombatCostOn(Objects::This, _) => {
                 recipes.push(Recipe::Attack(P0));
                 recipes.push(Recipe::Attack(P1));
             }

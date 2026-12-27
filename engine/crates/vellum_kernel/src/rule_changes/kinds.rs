@@ -145,6 +145,7 @@ impl RuleKind {
                 | RuleKind::MustAttackYouOrPlaneswalkers
                 | RuleKind::CantBeAttacked
                 | RuleKind::AttackersLimited
+                | RuleKind::ReachAgainst
                 | RuleKind::AttackCostPart
         )
     }
@@ -152,7 +153,7 @@ impl RuleKind {
     /// The combat kinds asked of the creature they are about ([`RuleKind::is_combat`]): the
     /// kinds read by the combat requirements and restrictions walker. A ban on attacking
     /// uses its own rule set, shared by static and temporary prohibitions.
-    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 16] = [
+    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 17] = [
         RuleKind::MustBlock,
         RuleKind::MustBeBlocked,
         RuleKind::RequireBlock,
@@ -169,6 +170,7 @@ impl RuleKind {
         RuleKind::AssignsCombatDamage,
         RuleKind::AttackCostPart,
         RuleKind::CombatCostOn,
+        RuleKind::ReachAgainst,
     ];
 
     /// Whether a resolving effect may start a change of this kind about a permanent
@@ -201,6 +203,7 @@ impl RuleKind {
                     | RuleKind::AttacksHostsController
                     | RuleKind::MustAttackYouOrPlaneswalkers
                     | RuleKind::AttackCostPart
+                    | RuleKind::ReachAgainst
             ))
     }
 
@@ -226,6 +229,7 @@ impl RuleKind {
                 | RuleKind::LoyaltyCost
                 | RuleKind::ExtraDevotion
                 | RuleKind::CantBeTargeted
+                | RuleKind::ReachAgainst
         )
     }
 }

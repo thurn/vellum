@@ -10850,3 +10850,23 @@ was not found and fixed in the same session. Newest first.
   the second after the first's caster leaves the game" in
   `engine/crates/vellum_cards/src/library/nth_cast.rs`. No lint covers other
   sums over the turn's history.
+
+- While the cost of "This creature can't attack or block unless you pay {2}" was
+  being written, a player with {2} and a stack of tokens that each owe it was
+  offered a block of an attacker with menace, and then had no attacker to choose
+  and no way back. The stack was priced as one creature and counted as two
+  blockers. Each token that blocks is now paid for by itself
+  (`requirements/blocks/paid.rs` in `vellum_rules`). Guard: `stacks/owing.rs` in
+  `engine/crates/vellum_rules_tests/tests/all/combat/`. The enumerating
+  reference has no stacks, so no seeded board covers this.
+
+- With Oppressive Rays on a blocker and a second creature that some attacker
+  required to block ("must be blocked if able" or Lure), a player could choose
+  their blockers in an order that left the free creature out of the block it had
+  to make, and finish. After each pick the most requirements that could still be
+  obeyed was counted again from the blocks already made, so a pick that gave one
+  up also lowered the bar. The count now starts from no blocks at all
+  (`requirements/blocks/paid.rs` in `vellum_rules`). Guard: the 400 seeded
+  boards of `attack_cost/own.rs` in
+  `engine/crates/vellum_rules_tests/tests/all/combat/`, which follow every order
+  of picks against the enumerating reference. The fault came with 41354347f8.

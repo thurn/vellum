@@ -160,6 +160,9 @@ pub(super) struct BlockBoard<L: Layout> {
     /// The undeclared creatures that cost mana of their own to block with, which no completion
     /// adds ([`paid`]).
     unpaid: Bitboard<L::Slot>,
+    /// Those that this board pays for, a stack being listed once for each of its tokens that is paid
+    /// for: no more of its tokens can block.
+    paid: Vec<L::Slot>,
     pub(super) attackers: Bitboard<L::Slot>,
     tracked: Vec<(L::Slot, TrackedAttacker)>,
     /// Each requirement of a creature to block one attacker, as (blocker, attacker): the
@@ -202,6 +205,7 @@ impl<L: Layout> BlockBoard<L> {
         let mut board = Self {
             player,
             unpaid: paid::costing(s, t, player),
+            paid: Vec::new(),
             attackers: Bitboard::EMPTY,
             tracked: Vec::new(),
             pairs: Vec::new(),

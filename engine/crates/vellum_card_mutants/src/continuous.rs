@@ -810,6 +810,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::BlockedBy { .. }
         | G::BlocksOnly { .. }
         | G::BlocksIfAble { .. }
+        | G::ReachAgainst(..)
         | G::AttackDespiteDefender(_)
         | G::AssignsCombatDamage { .. }
         | G::MustAttack(_)

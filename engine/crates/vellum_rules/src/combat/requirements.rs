@@ -23,7 +23,7 @@ use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
 use crate::continuous::combat_rules::{
-    combat_requirement_count, combat_rules_for, combat_rules_on,
+    combat_cost_on, combat_requirement_count, combat_rules_for, combat_rules_on,
 };
 use crate::continuous::rule_change::groups;
 use crate::decision::{Candidates, OPTIONS, Opt};
@@ -226,6 +226,7 @@ pub(super) fn attack_options<L: Layout>(
             // A stack may be too many for the one planeswalker that is free to attack.
             if mult > 1
                 && !attack_parts::owes(s, t, slot)
+                && combat_cost_on(s, t, slot)?.is_zero()
                 && !(costs.is_some() && limits_possible(t))
                 && count.saturating_add(usize::try_from(mult).unwrap_or(usize::MAX)) <= limit
             {
@@ -304,7 +305,7 @@ pub(super) fn block_options<L: Layout>(
 ) -> Result<(), Full> {
     let board = BlockBoard::of(s, t, player);
     let able = collapse(s, blockers_against(s, t, player, board.attackers).collect());
-    let (done, kept) = board.options(s, t, able);
+    let (done, kept) = board.options(s, t, able)?;
     if done {
         list.push(Opt::Done)?;
     }
@@ -322,7 +323,7 @@ pub(super) fn block_targets<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     blocker: L::Slot,
-) -> Bitboard<L::Slot> {
+) -> Result<Bitboard<L::Slot>, Full> {
     let board = BlockBoard::of(s, t, s.controller(blocker));
     let attackers = collapse(s, board.legal_targets(s, t, blocker));
     board.targets(s, t, blocker, attackers)

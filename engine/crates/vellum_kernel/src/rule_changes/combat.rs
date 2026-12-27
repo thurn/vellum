@@ -87,6 +87,27 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::BlocksOnly)
         }
+        // Of the creature with the ability, of the one that the permanent with it is attached to,
+        // or of the creatures a filter accepts.
+        Governed::ReachAgainst(
+            Objects::This
+            | Objects::AttachedTo
+            | Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            },
+            attackers,
+        ) => {
+            let unread = |filter: &vellum_card::Filter| {
+                filter.needs_a_resolution() || filter.reads_source_power()
+            };
+            if unread(attackers)
+                || matches!(rule.what.about(), Some(Objects::All { filter, .. }) if unread(&filter))
+            {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(rule, RuleKind::ReachAgainst)
+        }
         Governed::AttackDespiteDefender(objects) => {
             if let Objects::All { filter, .. } = objects
                 && (filter.needs_a_resolution() || filter.reads_source_power())
@@ -232,8 +253,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         {
             Ok(RuleKind::BlockCost)
         }
-        // Per-creature combat cost on an enchanted or equipped creature, read at declaration.
-        Governed::CombatCostOn(Objects::AttachedTo, cost)
+        // Per-creature combat cost on the creature with the ability, or on an enchanted or equipped
+        // creature, read at declaration.
+        Governed::CombatCostOn(Objects::This | Objects::AttachedTo, cost)
             if cost.x == 0 && cost.hybrid.is_empty() =>
         {
             for_controller(rule, RuleKind::CombatCostOn)
@@ -260,6 +282,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BlockCost(_)
         | Governed::AttackCostPart { .. }
         | Governed::CombatCostOn(_, _)
+        | Governed::ReachAgainst(..)
         | Governed::ChooseBlocks(_)
         | Governed::CastSpells(_)
         | Governed::CastFromZone { .. }

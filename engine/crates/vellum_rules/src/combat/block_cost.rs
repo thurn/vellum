@@ -69,11 +69,11 @@ pub(super) fn pays_for_its_own<L: Layout>(
     player: Seat,
     blocker: L::Slot,
 ) -> bool {
-    !combat_cost_on_possible(t) || most_beside(s, t, player, Bitboard::single(blocker)).is_some()
+    !combat_cost_on_possible(t) || most_beside(s, t, player, &[blocker]).is_some()
 }
 
-/// The most creatures `player` can pay to block with if those of `adding` are among them, beside the
-/// creatures they declared: `u16::MAX` if only what the creatures cost themselves
+/// The most creatures `player` can pay to block with if those of `adding` are among them, a stack
+/// being listed once for each of its tokens that blocks, beside the creatures they declared: `u16::MAX` if only what the creatures cost themselves
 /// ([`combat_cost_on`]) is owed, and `None` if they can't pay for those.
 #[cold]
 #[inline(never)]
@@ -81,14 +81,18 @@ pub(super) fn most_beside<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    adding: Bitboard<L::Slot>,
+    adding: &[L::Slot],
 ) -> Option<u16> {
-    let blocking = blockers(s, player) | adding;
+    let blocking = blockers(s, player);
     // A cost or a pool too large for this layout is taken as one that can't be paid.
-    let own = own_costs(s, t, blocking).ok()?;
+    let mut own = own_costs(s, t, blocking).ok()?;
+    for &slot in adding {
+        let one = times(combat_cost_on(s, t, slot).ok()?, 1).ok()?;
+        own = super::attack_cost::plus(own, one).ok()?;
+    }
     let per = block_cost(s, t, player).ok()?;
     let funds = Funds::<L>::of(s, t, player).ok()?;
-    let count = u16::try_from(s.count_objects(blocking)).ok()?;
+    let count = u16::try_from(s.count_objects(blocking) + adding.len() as u64).ok()?;
     let pays = |n: u16| {
         times::<L::Mana>(per, n.into())
             .and_then(|all| super::attack_cost::plus(own, all))
@@ -108,7 +112,7 @@ pub(super) fn most_beside<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn pays_declared<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    most_beside(s, t, player, Bitboard::EMPTY).is_some()
+    most_beside(s, t, player, &[]).is_some()
 }
 
 /// Whether `funds` pay `total`, some of its symbols with life where a rule lets them.

@@ -735,6 +735,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
         | Governed::CombatCostOn(_, _)
+        | Governed::ReachAgainst(..)
         | Governed::ChooseBlocks(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLands

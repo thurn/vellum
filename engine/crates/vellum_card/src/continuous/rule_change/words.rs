@@ -41,6 +41,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::BlocksIfAble { .. } => {
             "with creatures that block a given attacker if able".to_owned()
         }
+        Governed::ReachAgainst(..) => {
+            "with creatures that can block some attackers as though they had reach".to_owned()
+        }
         Governed::AttackDespiteDefender(_) => {
             "with creatures that can attack as though they didn't have defender".to_owned()
         }
@@ -660,6 +663,7 @@ impl RuleChange {
                 | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }
                 | Governed::BlocksIfAble { .. }
+                | Governed::ReachAgainst(..)
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)

@@ -621,6 +621,7 @@ impl RuleKind {
                 | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }
                 | Governed::BlocksIfAble { .. }
+                | Governed::ReachAgainst(..)
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)

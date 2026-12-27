@@ -60,6 +60,21 @@ impl Ctx {
                     format!("{blockers} can block only {attackers}")
                 }
             }
+            Governed::ReachAgainst(objects, attackers) => {
+                let they = if self.is_plural(objects) {
+                    "they"
+                } else {
+                    "it"
+                };
+                // "Dragons", not "Dragon creatures".
+                let attackers = if let Filter::SubtypeWord(word) = *attackers {
+                    plural(word.read(&self.words).name())
+                } else {
+                    self.creatures_matching(*attackers)
+                };
+                let blockers = self.objects(objects);
+                format!("{blockers} can block {attackers} as though {they} had reach")
+            }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
             Governed::MustAttack(objects) => self.attacks_if_able(objects, "each combat"),
             Governed::BlocksAnyIfAble(objects) => self.blocks_any_if_able(objects, "each combat"),
@@ -118,8 +133,13 @@ impl Ctx {
                 mana_text(cost)
             ),
             Governed::CombatCostOn(objects, cost) => format!(
-                "{} can't attack or block unless its controller pays {}",
+                "{} can't attack or block unless {} {}",
                 self.objects(objects),
+                if objects == Objects::This {
+                    "you pay"
+                } else {
+                    "its controller pays"
+                },
                 mana_text(cost)
             ),
             Governed::ChooseBlocks(chooser) => self.chooses_blocks(chooser),

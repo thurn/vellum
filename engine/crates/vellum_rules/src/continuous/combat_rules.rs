@@ -18,6 +18,7 @@ use super::rule_change::{
 };
 
 mod blocked_by;
+mod reach;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -26,6 +27,7 @@ use crate::state::{AttackTarget, Continuous, Duration, RuleId, RuleKind, Rules, 
 use crate::table::{Capability, GameTable};
 pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::refuses_blocker;
+pub(crate) use reach::reaches;
 
 /// Starts a requirement to attack the player named during resolution (see [CR 508.1d]):
 /// "If the number of requirements that are being obeyed is fewer than the maximum possible
@@ -545,8 +547,11 @@ pub(crate) fn combat_cost_on_possible(t: &GameTable) -> bool {
 }
 
 /// What attacking or blocking with the creature in `slot` costs its controller from per-creature
-/// combat cost rules ([`RuleKind::CombatCostOn`]), as "Enchanted creature can't attack or block unless its controller pays {3}." says: the sum over every permanent attached
-/// to `slot` that makes such a rule (see [CR 508.1h], see [CR 509.1d]). Zero, after one test,
+/// combat cost rules ([`RuleKind::CombatCostOn`]), as "Enchanted creature can't attack or block
+/// unless its controller pays {3}." and "This creature can't attack or block unless you pay {2}."
+/// say: the sum over each such ability of its own and every permanent attached
+/// to `slot` that makes such a rule (see [CR 508.1h], see [CR 509.1d]). Of a stack of tokens, what
+/// one of them costs. Zero, after one test,
 /// in a game with no such card.
 ///
 /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
@@ -574,9 +579,15 @@ fn combat_cost_on_creature<L: Layout>(
 ) -> Result<ManaCost, Full> {
     let mut total = ManaCost::NONE;
     for id in kind.iter() {
-        let Governed::CombatCostOn(_, cost) = t.rule(id).what else {
+        let Governed::CombatCostOn(about, cost) = t.rule(id).what else {
             unreachable!("a rule change of the kind that makes a creature's combat cost mana");
         };
+        if about == Objects::This {
+            let abilities = combat_requirement_count(s, t, slot, Rules::NONE.with(id));
+            let abilities = u64::try_from(abilities).map_err(|_| Full::here())?;
+            total = add_checked(total, times::<u8>(cost, abilities)?)?;
+            continue;
+        }
         for maker in attached_makers(s, t, slot, id) {
             total = add_checked(total, times::<u8>(cost, s.multiplicity(maker))?)?;
         }
@@ -594,11 +605,10 @@ pub(crate) fn any_combat_cost_on<L: Layout>(s: &State<L>, t: &GameTable, player:
 #[cold]
 #[inline(never)]
 fn any_combat_cost_on_player<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    s.battlefield().iter().any(|&maker| {
-        s.object(maker).attached_to().is_some_and(|host| {
-            s.controller(host) == player
-                && combat_cost_on(s, t, host).map_or(true, |cost| !cost.is_zero())
-        })
+    s.permanents_with_derived().any(|(slot, derived)| {
+        derived.controller == player
+            && derived.types.contains(vellum_card::Types::CREATURE)
+            && combat_cost_on(s, t, slot).map_or(true, |cost| !cost.is_zero())
     })
 }
 

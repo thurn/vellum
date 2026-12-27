@@ -7,6 +7,7 @@ from vellum_tools.xmage_combat_costs import (
     attack_costs,
     block_costs,
     next_return,
+    own_combat_costs,
     returns_to_attack,
 )
 
@@ -87,3 +88,9 @@ def test_an_aura_costs_only_the_creature_it_enchants() -> None:
     forced: list[list[Json]] = [[], [], [], [], [target("Bear")], []]
     assert attached_combat_costs(oracle, actions, forced, "Bear") == 2
     assert attached_combat_costs(oracle, actions, forced, "Lion") == 0
+
+
+def test_a_creature_can_owe_mana_of_its_own_to_attack_or_block() -> None:
+    oracle = {"Ogre": "This creature can't attack or block unless you pay {2}."}
+    assert own_combat_costs(oracle, "Ogre") == 1
+    assert own_combat_costs(ORACLE, "Angel") == 0

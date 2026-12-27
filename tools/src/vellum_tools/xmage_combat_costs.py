@@ -36,6 +36,9 @@ BLOCK_COST: re.Pattern[str] = re.compile(
 COMBAT_COST_ON: re.Pattern[str] = re.compile(
     r"enchanted creature can't attack or block unless its controller pays", re.I
 )
+OWN_COMBAT_COST: re.Pattern[str] = re.compile(
+    r"^[^.\n]* can't attack or block unless you pay \{", re.I | re.M
+)
 
 
 def attack_costs(
@@ -167,11 +170,19 @@ def attached_combat_costs(
 
 
 def costs_on(export: Exporter, oracle: Mapping[str, str], creature: str) -> int:
-    """How many Auras cast so far make attacking or blocking with `creature` cost something."""
+    """How many Auras cast so far, and abilities of its own, make attacking or blocking with
+    `creature` cost something."""
     forced = [t.forced for t in export.trace[: export.index + 1]]
-    return attached_combat_costs(
+    own = own_combat_costs(oracle, creature)
+    return own + attached_combat_costs(
         oracle, export.actions[: export.index], forced, creature
     )
+
+
+def own_combat_costs(oracle: Mapping[str, str], creature: str) -> int:
+    """How many mana costs `creature` has to be attacked or blocked with, as "This creature can't
+    attack or block unless you pay {2}." is."""
+    return len(OWN_COMBAT_COST.findall(oracle.get(creature, "")))
 
 
 def costs_to_attack(

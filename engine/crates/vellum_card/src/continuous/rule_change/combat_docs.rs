@@ -106,6 +106,15 @@
 //! These blockers can block only attackers accepted by the filter ([CR 509.1b]).
 //! Made with [`When::AsUsual`].
 //!
+//! # `ReachAgainst`
+//!
+//! "This creature can block Dragons as though it had reach.": these creatures count as having
+//! reach when they are declared as blockers of an attacker the filter accepts, and at no other
+//! time ([CR 609.4]): "Some effects state that a player may do something “as though” some
+//! condition were true or a creature can do something “as though” some condition were true. This
+//! applies only to the stated action." Made with [`When::AsUsual`] for "you" by a static ability.
+//! Dragon Hunter.
+//!
 //! # `AttackDespiteDefender`
 //!
 //! The creatures `Objects` names can attack as though they didn't have defender (see
@@ -213,7 +222,8 @@
 //! battlefield attacking are not declared and pay nothing. Requirements to attack or block
 //! with that creature are waived because a player cannot be forced to pay a cost to satisfy
 //! them ([CR 508.1d], [CR 509.1c]). Made with [`When::AsUsual`] for "you" with
-//! [`Objects::AttachedTo`], as Oppressive Rays says.
+//! [`Objects::AttachedTo`], as Oppressive Rays says, or with [`Objects::This`] for "unless you
+//! pay [cost]", as Qal Sisma Behemoth says.
 //!
 //! # `ChooseBlocks`
 //!
@@ -329,6 +339,7 @@
 //! [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
 //! [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 //! [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+//! [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 //! [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
 //! [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b
 //! [CR 702.39a]: https://yawgatog.com/resources/magic-rules/#R70239a

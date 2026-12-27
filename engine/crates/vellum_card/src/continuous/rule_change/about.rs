@@ -167,6 +167,7 @@ impl Governed {
             | Governed::AttackCostPart {
                 creatures: objects, ..
             }
+            | Governed::ReachAgainst(objects, _)
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)

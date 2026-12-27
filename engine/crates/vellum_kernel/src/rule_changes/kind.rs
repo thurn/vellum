@@ -623,6 +623,10 @@ pub enum RuleKind {
     /// more times this turn (see CR 606.3). Each effect or permanent that makes one adds its number.
     /// Asked only of a planeswalker that had a loyalty ability activated this turn.
     ExtraLoyaltyActivations,
+    /// The creature this is about can block some attackers as though it had reach (see CR 609.4).
+    /// Only a static ability makes it. Asked of a blocker without flying or reach for an attacker
+    /// with flying.
+    ReachAgainst,
 }
 
 impl RuleKind {
@@ -630,5 +634,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ExtraLoyaltyActivations as usize + 1;
+    pub(super) const COUNT: usize = Self::ReachAgainst as usize + 1;
 }

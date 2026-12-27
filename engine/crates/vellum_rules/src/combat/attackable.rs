@@ -300,3 +300,11 @@ pub(super) fn payable<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> 
     attack_cost::keep_targets_payable_for(s, t, slot, &mut targets)?;
     Ok(!targets.as_slice().is_empty())
 }
+
+/// Whether the creature in `slot` costs mana of its own to attack with ([`combat_rules::combat_cost_on`])
+/// that the active player can't pay beside the attackers already chosen.
+pub(super) fn cant_pay<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    combat_rules::combat_cost_on_possible(t)
+        && combat_rules::combat_cost_on(s, t, slot).is_ok_and(|cost| !cost.is_zero())
+        && payable(s, t, slot).is_ok_and(|payable| !payable)
+}
