@@ -321,6 +321,9 @@ fn product_terms<L: Layout>(
             removed
         } else if let Amount::X = amount {
             x
+        } else if let Amount::UnspentManaOf(..) = amount {
+            // As the solver, which never activates such an ability (see CR 605.3a).
+            0
         } else {
             crate::interpret::amount_through(s, t, slot, amount, Some(*words)).ok()?
         };

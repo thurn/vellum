@@ -642,18 +642,20 @@ pub(super) fn pay<L: Layout>(
             {
                 super::x_from_cost::pay(s, t, sink, action, chosen)?;
             }
-            // "Sacrifice any number of creatures" where there is none to sacrifice.
+            // "Sacrifice all creatures you control", which leaves nothing to choose, and
+            // "sacrifice any number of creatures" where there is none to sacrifice.
             CostPart::Chosen(
                 action,
                 ref chosen @ Chosen {
-                    measure: Measure::AtLeast(0),
+                    measure: measure @ (Measure::All | Measure::AtLeast(0)),
                     ..
                 },
-            ) if top(s).object().is_some_and(|spell| {
-                candidates(s, t, c.player, spell.slot, action, chosen).is_empty()
-            }) =>
+            ) if measure == Measure::All
+                || top(s).object().is_some_and(|spell| {
+                    candidates(s, t, c.player, spell.slot, action, chosen).is_empty()
+                }) =>
             {
-                object_picks::take_all(s, t, sink, &c, index, (action, chosen), Bitboard::EMPTY)?;
+                object_picks::take_every(s, t, sink, &c, index, (action, chosen))?;
             }
             CostPart::Chosen(_, chosen) | CostPart::Materials(chosen) => match chosen.measure {
                 // A zero count needs no objects. Generic substitutions are paid with mana
@@ -664,6 +666,7 @@ pub(super) fn pay<L: Layout>(
                 | Measure::ForGenericX
                 | Measure::ForMana
                 | Measure::UpTo(_) => {}
+                Measure::All => unreachable!("taken above"),
                 // Evidence 0, of a spell with no target or of targets that are worth 0, is
                 // collected with no card (see CR 701.59a).
                 Measure::TotalManaValue(0) => {

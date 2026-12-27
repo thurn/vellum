@@ -190,8 +190,9 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 Measure::ForGeneric(n) => out.for_generic = Some(n),
                 Measure::UpTo(n) => out.up_to = Some(n),
                 Measure::ForGenericX => out.for_generic_x = true,
-                // No printed cost has it: convoke's part is the rules', not a face's.
-                Measure::ForMana => {}
+                // No printed cost has ForMana: convoke's part is the rules', not a face's.
+                // "Sacrifice all creatures you control": nothing is chosen.
+                Measure::ForMana | Measure::All => {}
                 Measure::ExactlyX => out.exactly_x = true,
                 Measure::TotalManaValueX => out.total_mana_value_x = true,
             }

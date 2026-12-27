@@ -312,8 +312,10 @@ impl<L: Layout> Payment<'_, L> {
             parts.split_first()
             && supplies_cost_objects(part)
         {
-            // "Any number" is paid with the fewest it takes, none.
-            let n = if part.moves_x_objects() {
+            // "Any number" is paid with the fewest it takes, none, and "all" leaves no choice.
+            let n = if chosen.measure == Measure::All {
+                0
+            } else if part.moves_x_objects() {
                 self.x
             } else if let Measure::Count(n) | Measure::AtLeast(n) = chosen.measure {
                 n
@@ -413,9 +415,12 @@ impl<L: Layout> Payment<'_, L> {
                 }
                 CostPart::Chosen(action, chosen) => {
                     // "Exile X cards from your graveyard" takes cards that escape can't take too.
-                    // "Any number" is paid with the fewest it takes, none.
+                    // "Any number" is paid with the fewest it takes, none, and "all" leaves
+                    // no choice.
                     let n = if let Measure::Count(n) | Measure::AtLeast(n) = chosen.measure {
                         n
+                    } else if chosen.measure == Measure::All {
+                        0
                     } else if part.moves_x_objects() {
                         self.x
                     } else {

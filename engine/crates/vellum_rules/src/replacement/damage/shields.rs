@@ -679,6 +679,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::Untap(_)
         | Effect::SkipNextUntap(_)
         | Effect::Unattach(_)
+        | Effect::ReattachAura { .. }
         | Effect::ExiledInstead { .. }
         | Effect::PhaseOut(_)
         | Effect::PhaseOutUntilThisLeaves(_)

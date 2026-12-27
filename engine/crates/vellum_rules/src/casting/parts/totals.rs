@@ -64,6 +64,7 @@ impl Total {
             | Measure::SharedColor(_)
             | Measure::EachOf(_)
             | Measure::UpTo(_)
+            | Measure::All
             | Measure::ExactlyX
             | Measure::TotalManaValueX
             | Measure::TargetsManaValue => None,

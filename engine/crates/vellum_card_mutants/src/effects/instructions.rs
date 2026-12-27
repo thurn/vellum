@@ -652,7 +652,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::EffectObjects, format!("of: {name}"), copy(which, of));
             }
         }
-        Effect::Attach { objects: which, to } => pairs::attach(which, to, &mut add),
+        Effect::Attach { .. } | Effect::ReattachAura { .. } => pairs::attach(*effect, &mut add),
         Effect::PermitCast { .. } => casting::permit_cast(effect, &mut add),
         Effect::PermitCastFreeFor { .. } => casting::permit_free_for(effect, &mut add),
         Effect::MayCast { .. } => casting::may_cast(effect, &mut add),

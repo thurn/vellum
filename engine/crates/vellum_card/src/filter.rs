@@ -176,6 +176,7 @@ pub enum Filter {
     /// creature, itself among them. A static ability's amount reads it as its layer applies,
     /// and the instructions of a resolving spell or ability as they read [`Filter::OneOf`]
     /// ([`Filter::compares_names`]). [`crate::Objects::All`] is any one host: "to a creature".
+    /// A target reads only every permanent: Aura Graft's "Aura that's attached to a permanent".
     ///
     /// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
     AttachedTo(&'static crate::Objects),

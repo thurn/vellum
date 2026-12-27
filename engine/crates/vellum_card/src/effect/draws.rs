@@ -247,6 +247,7 @@ impl Effect {
             | Effect::Tap(_)
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
+            | Effect::ReattachAura { .. }
             | Effect::ExiledInstead { .. }
             | Effect::Transform(_)
             | Effect::Unless { .. }

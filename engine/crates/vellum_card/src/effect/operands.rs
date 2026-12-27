@@ -269,6 +269,7 @@ impl Effect {
             | Effect::Untap(objects)
             | Effect::SkipNextUntap(objects)
             | Effect::Unattach(objects)
+            | Effect::ReattachAura { aura: objects }
             | Effect::PutOneOfEachTriggeredCounterKind(objects)
             | Effect::AddCounterKinds { objects, .. }
             | Effect::ExiledInstead { objects, .. }

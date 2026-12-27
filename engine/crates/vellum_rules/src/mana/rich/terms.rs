@@ -589,6 +589,10 @@ fn eval_activation<L: Layout>(
             counted_term(term.amount, number.into())
         } else if let Amount::X = term.amount {
             u64::from(x)
+        } else if let Amount::UnspentManaOf(..) = term.amount {
+            // The plan would count the pool before this ability's price leaves it, so the
+            // solver never activates it: its controller does, at priority (see CR 605.3a).
+            0
         } else if number > 0
             && let Some(per_card) = reveal_mana(a)
         {

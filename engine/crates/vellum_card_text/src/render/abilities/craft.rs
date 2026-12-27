@@ -32,6 +32,7 @@ impl Ctx {
             | Measure::DifferentNames(_)
             | Measure::SameName(_)
             | Measure::SharedColor(_)
+            | Measure::All
             | Measure::TargetsManaValue => return None,
         };
         let named = without_permanents(named);

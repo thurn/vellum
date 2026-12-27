@@ -273,6 +273,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         ) => context != CostContext::Spell,
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)
+        // "As an additional cost to cast this spell, sacrifice all creatures you control."
+        | CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::All,
+                ..
+            },
+        )
         | CostPart::ManaForOthersInGraveyard(_)
         // Harmonize's "tapping up to one untapped creature you control", which its own
         // casting step chooses and taps, and "tap any number of untapped creatures you control",
