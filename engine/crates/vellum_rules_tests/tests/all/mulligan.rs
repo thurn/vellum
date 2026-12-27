@@ -2,6 +2,7 @@
 
 use super::{CARDS, LANDS, MIXED, decide, fixture_slots, land_go, play, table};
 use crate::Other as _;
+use crate::SHARED_ZONES_FORMAT;
 use crate::facade::card::{Purpose, Types};
 use crate::facade::ids::Seat;
 use crate::facade::replacement::event::Event;
@@ -10,7 +11,6 @@ use crate::facade::{
     Choice, Decision, DecisionKind, Decklist, GameTable, Observation, Opt, Profile, Replay,
     Scratch, State, apply,
 };
-use vellum_kernel::format::Format;
 
 /// Answers mulligan decisions with `mulligan(player, mulligans so far)` and plays first.
 fn mulligans_until(
@@ -147,7 +147,7 @@ fn no_player_ever_sees_the_identity_of_a_card_in_the_other_players_hand_or_libra
 }
 
 fn shared_table(deck: &Decklist) -> GameTable {
-    GameTable::new(Format::SHARED_DECK, &CARDS, [deck, &[]]).unwrap()
+    GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [deck, &[]]).unwrap()
 }
 
 fn option_choice(d: &Decision, opt: Opt) -> Option<Choice> {

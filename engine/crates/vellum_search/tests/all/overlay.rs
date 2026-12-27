@@ -1,6 +1,7 @@
 //! The overlay names only cards that exist, and each tuned ability is still the one it was
 //! tuned for.
 
+use crate::common::SHARED_ZONES_FORMAT;
 use vellum_cards::{CARDS, decks, names};
 use vellum_engine::{Format, GameTable, LargeCardIx};
 use vellum_search::{CardValues, Knowledge, tuning_mismatches};
@@ -48,7 +49,7 @@ fn tuned_values_are_the_hand_tuned_ones() {
 /// values its game as the derived tier does, with nothing read from the overlay.
 #[test]
 fn an_untuned_deck_gets_the_derived_values() {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [decks::FORGETFUL_FISH, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [decks::FORGETFUL_FISH, &[]]).unwrap();
     let estimated = CardValues::with(&t, Knowledge::Estimate);
     for knowledge in [Knowledge::Tuned, Knowledge::Fitted] {
         let values = CardValues::with(&t, knowledge);

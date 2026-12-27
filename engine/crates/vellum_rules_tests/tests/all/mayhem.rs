@@ -3,6 +3,7 @@
 //!
 //! [CR 702.187b]: https://yawgatog.com/resources/magic-rules/#R702187b
 
+use crate::SHARED_ZONES_FORMAT;
 use vellum_card::effect::build::{discard, gain_life, mill, nonland, sequence, you};
 use vellum_card::{CastingKind, Cost, CostPart, RuleChange, SpellCost, Zone as CardZone};
 
@@ -22,7 +23,6 @@ use crate::facade::state::{State, TurnStep, Zone, ZoneKey};
 use crate::facade::table::Capability;
 use crate::facade::zone::Place;
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, GameTable, Opt, Profile, Scratch};
-use vellum_kernel::format::Format;
 
 const MAYHEM: CastingOption = CastingOption::keyed(CostKeyword::Mayhem, ManaCost::generic(1));
 const FLASHBACK: CastingOption = CastingOption::Flashback {
@@ -444,7 +444,7 @@ fn the_spell_goes_to_the_graveyard_and_is_not_cast_again() {
 #[test]
 fn from_a_shared_graveyard_only_the_player_who_discarded_the_card_casts_it() {
     for mine in [true, false] {
-        let t = GameTable::new(Format::SHARED_DECK, &CARDS, [DECK, &[]]).unwrap();
+        let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [DECK, &[]]).unwrap();
         let mut s = State::new(&t, 5, Profile::EXACT).unwrap();
         begin(&t, &mut s);
         let me = s.turn().starting_player();

@@ -4,6 +4,7 @@
 //! that splits two lands between the battlefield and the hand, as Cultivate does. The cards
 //! here are test-only stand-ins shaped like those.
 
+use crate::SHARED_ZONES_FORMAT;
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{dig_choose, gain_life, permanents, reveal_until_then, you};
 use vellum_card::phrases::when_enters;
@@ -931,7 +932,6 @@ fn reveal_on_top_shared_library_reveals_only_selected() {
     use super::decide;
     use crate::Other as _;
     use crate::facade::{GameTable, Replay, State, apply};
-    use vellum_kernel::format::Format;
 
     const SHARED_DECK: &Decklist = &[
         (10, "Test Reveal Top Device"),
@@ -939,7 +939,7 @@ fn reveal_on_top_shared_library_reveals_only_selected() {
         (10, "Non Ally A"),
         (10, "Test Land"),
     ];
-    let t = GameTable::new(Format::SHARED_DECK, &REVEAL_TOP_CARDS, [SHARED_DECK, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &REVEAL_TOP_CARDS, [SHARED_DECK, &[]]).unwrap();
     let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
     let mut sink = Scratch::recording();
     let _ = decide(&t, &mut s);

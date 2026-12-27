@@ -3,6 +3,7 @@
 //! multiplayer tests cannot load real cards, so these live beside the card registry: the deal,
 //! and seeded random games that check every invariant and reference in a debug build.
 
+use crate::fixtures::formats::COMMANDER_FORMAT;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use vellum_card_names::decks::{COMMANDER_DECKS, named};
@@ -10,9 +11,10 @@ use vellum_cards::CARDS;
 use vellum_engine::ids::LargeCardIx;
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
-    Choice, Format, GameTable, Large, Profile, Replay, Scratch, State, Step, Zone, ZoneKey, apply,
-    next,
+    Choice, GameTable, Large, Profile, Replay, Scratch, State, Step, Zone, ZoneKey, apply, next,
 };
+
+use vellum_kernel::format::DeckRole;
 
 /// Every seat holds its own deck's 99 cards in library and hand, and its commander in the
 /// command zone (CR 903.6 and 903.8).
@@ -24,6 +26,11 @@ fn a_four_seat_game_deals_all_four_decks_with_commanders_in_the_command_zone() {
         .collect();
     let t = commander_table();
     assert_eq!(t.seats(), 4);
+    assert_eq!(
+        t.format().decks(),
+        &[DeckRole::Commander, DeckRole::Library, DeckRole::Companion]
+    );
+    assert_eq!(t.format().losses().commander_damage, Some(21));
     let s = State::<Large>::deal(&t, 1, Profile::EXACT).unwrap();
     for (seat, deck) in s.seated().in_seat_order().zip(&decks) {
         let commanders: Vec<_> = deck
@@ -53,7 +60,7 @@ fn commander_table() -> GameTable {
     let leaders: Vec<[(u8, &str); 1]> =
         decks.iter().map(|deck| [(1, deck.commanders[0])]).collect();
     let leader_lists: Vec<&[(u8, &str)]> = leaders.iter().map(<[_; 1]>::as_slice).collect();
-    GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leader_lists, &[]).unwrap()
+    GameTable::with_commanders(COMMANDER_FORMAT, &CARDS, &lists, &leader_lists, &[]).unwrap()
 }
 
 /// Plays game `seed` of `t` with seeded random choices to its end or its hundredth turn. In a

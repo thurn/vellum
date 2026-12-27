@@ -15,7 +15,7 @@ use std::cell::{Cell, RefCell};
 use std::fmt::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use crate::common::{GameSeed, first_seed, games};
+use crate::common::{GameSeed, SHARED_ZONES_FORMAT, first_seed, games};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::test_runner::{Config, RngAlgorithm, TestError, TestRng, TestRunner};
@@ -26,6 +26,7 @@ use vellum_engine::{
     Stops, Zone, ZoneKey, apply, next,
 };
 use vellum_exhaust::{Check, invariants};
+use vellum_kernel::format::ZoneRule;
 use vellum_scenario::{Action, Live, Scenario, answer, describe, script, setup_source, source};
 use vellum_test_files::overlong::{max_shrink_ms, out_of_time};
 
@@ -56,16 +57,16 @@ impl Game {
     /// The game's table: two decks dealt by `deck`, the second from the seed plus 2^32, or in
     /// the shared-deck format the two joined into its one library ([`shared_deck`]).
     fn table(&self) -> GameTable {
-        if self.format == Format::SHARED_DECK {
+        if self.format.zones() == ZoneRule::SharedLibraryAndGraveyard {
             let deck = shared_deck(self.seed, self.deck);
-            return GameTable::new(Format::SHARED_DECK, &CARDS, [deck.as_slice(), &[]]).unwrap();
+            return GameTable::new(self.format, &CARDS, [deck.as_slice(), &[]]).unwrap();
         }
         let decks = [
             (self.deck)(self.seed),
             (self.deck)(self.seed.wrapping_add(1 << 32)),
         ];
         GameTable::new(
-            Format::CONSTRUCTED,
+            self.format,
             &CARDS,
             [decks[0].as_slice(), decks[1].as_slice()],
         )
@@ -379,7 +380,7 @@ fn pool_games_keep_the_invariants() {
     }
 }
 
-/// The same in the shared-deck format (`Format::SHARED_DECK`), with the two decks of a game
+/// The same in the shared-deck format, with the two decks of a game
 /// joined into one library ([`shared_deck`]): from every implemented card, then from every
 /// keystone family together. A failure prints as a scenario with a shared library.
 #[test]
@@ -387,7 +388,7 @@ fn pool_games_keep_the_invariants() {
 fn shared_games_keep_the_invariants() {
     let cases = u32::try_from(games(12)).expect("a game count");
     for (name, deck) in [("fuzz", fuzz_deck as Deck), ("pool", pool_deck)] {
-        if let Some((game, why)) = shrink(cases, deck, Format::SHARED_DECK, invariants, print_line)
+        if let Some((game, why)) = shrink(cases, deck, SHARED_ZONES_FORMAT, invariants, print_line)
         {
             let (text, _) = game.scenario(invariants, &why);
             panic!(

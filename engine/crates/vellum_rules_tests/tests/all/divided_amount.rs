@@ -1,5 +1,6 @@
 //! Integer division in continuous effects and resolving spells.
 
+use crate::SHARED_ZONES_FORMAT;
 use vellum_card::prelude::*;
 use vellum_kernel::{Number, format::Format};
 
@@ -145,7 +146,7 @@ fn divided_amount_updates_with_graveyard_size_control_and_ability_loss() {
 
 #[test]
 fn divided_amount_counts_the_shared_graveyard_once() {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [DECK, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [DECK, &[]]).unwrap();
     let mut s = State::new(&t, 3, Profile::EXACT).unwrap();
     s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
     let reader = find(&s, &t, Seat::P0, ALL_READER.name);

@@ -2,12 +2,12 @@
 //! none of a kind ([`Players::DidntDiscard`]), with test-only sorceries in a game whose players
 //! share one graveyard: a card there has no owner to tell who discarded it.
 
+use crate::SHARED_ZONES_FORMAT;
 use vellum_card::effect::build::{
     discard, each_opponent, each_player, exists, for_each_player, if_then, lose_life, nonland,
     sequence, that_player,
 };
 use vellum_card::{Amount, Condition, Effect, Replacement};
-use vellum_kernel::format::Format;
 
 use super::cast::{Game, cast};
 use super::{LAND, SPELL_A, begin};
@@ -99,7 +99,7 @@ const DECK: &Decklist = &[
 /// The life the opponent has left of 20 once `spell`, cast in a game with one library and one
 /// graveyard for both players, had the two discard the one card of each hand, `mine` and `theirs`.
 fn life_after(spell: &CardDef, mine: &str, theirs: &str) -> i64 {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [DECK, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [DECK, &[]]).unwrap();
     let mut s = State::new(&t, 5, Profile::EXACT).unwrap();
     begin(&t, &mut s);
     let me = s.turn().starting_player();

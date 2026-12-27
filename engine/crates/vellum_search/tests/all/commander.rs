@@ -5,13 +5,13 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use crate::common::{GameSeed, agents_for, games, play_seats, seeds};
+use crate::common::{COMMANDER_FORMAT, GameSeed, agents_for, games, play_seats, seeds};
 use vellum_card_names::decks::{COMMANDER_DECKS, named};
 use vellum_cards::decks::pool_deck;
 use vellum_cards::{CARDS, names};
 use vellum_engine::{
-    Choice, Decision, DecisionKind, Decklist, Format, GameTable, Large, Observation, Outcome,
-    Profile, Replay, SameState, Scratch, Seat, StallReason, State, Step, apply, concede, next,
+    Choice, Decision, DecisionKind, Decklist, GameTable, Large, Observation, Outcome, Profile,
+    Replay, SameState, Scratch, Seat, StallReason, State, Step, apply, concede, next,
 };
 use vellum_test_files::overlong::out_of_time;
 
@@ -39,7 +39,7 @@ fn commander_table(seed: u64) -> GameTable {
             .collect();
         let lists: Vec<&Decklist> = decks.iter().map(|(list, _)| *list).collect();
         let leaders: Vec<&Decklist> = decks.iter().map(|(_, leader)| leader.as_slice()).collect();
-        GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leaders, &[])
+        GameTable::with_commanders(COMMANDER_FORMAT, &CARDS, &lists, &leaders, &[])
             .expect("prebuilt commander table")
     } else {
         let decks: Vec<_> = (0..SEATS)
@@ -51,7 +51,7 @@ fn commander_table(seed: u64) -> GameTable {
             .collect();
         let lists: Vec<&Decklist> = decks.iter().map(|(list, _)| list.as_slice()).collect();
         let leaders: Vec<&Decklist> = decks.iter().map(|(_, leader)| leader.as_slice()).collect();
-        GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leaders, &[])
+        GameTable::with_commanders(COMMANDER_FORMAT, &CARDS, &lists, &leaders, &[])
             .expect("pool commander table")
     }
 }
@@ -158,7 +158,7 @@ fn four_seat_commander_combat_with_propaganda_checks_references() {
     let lists: [&Decklist; SEATS] = [attackers, propagator, bystanders, bystanders];
     let leaders: Vec<_> = COMMANDERS.iter().map(|&c| [(1u8, c)]).collect();
     let leader_slices: Vec<&Decklist> = leaders.iter().map(<[(u8, &str); 1]>::as_slice).collect();
-    let t = GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leader_slices, &[])
+    let t = GameTable::with_commanders(COMMANDER_FORMAT, &CARDS, &lists, &leader_slices, &[])
         .expect("propaganda commander table");
 
     let mut saw_propaganda_attack = false;
@@ -314,7 +314,7 @@ fn a_player_who_leaves_a_subgame_plays_in_the_next_one() {
     let lists = [deck; SEATS];
     let leaders: Vec<_> = COMMANDERS.iter().map(|&c| [(1u8, c)]).collect();
     let leaders: Vec<&Decklist> = leaders.iter().map(<[(u8, &str); 1]>::as_slice).collect();
-    let t = GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leaders, &[])
+    let t = GameTable::with_commanders(COMMANDER_FORMAT, &CARDS, &lists, &leaders, &[])
         .expect("a table of Shahrazads");
     let mut s = State::<Large>::deal(&t, 0, Profile::EXACT).expect("deal");
     let mut x = Scratch::<Large>::new();
@@ -353,6 +353,8 @@ fn players_leave_long_commander_games() {
 /// is asked to declare twice, and the first turn is a player's who is still in the game.
 fn leaves_during_the_mulligans(kept: usize, leaves: impl Fn(Seat) -> Seat) {
     let t = commander_table(0);
+    assert_eq!(t.format().starting_life(), 40);
+    assert_eq!(t.format().losses().commander_damage, Some(21));
     let mut s = State::<Large>::deal(&t, 0, Profile::EXACT).expect("deal");
     let mut x = Scratch::<Large>::new();
     let mut left = None;

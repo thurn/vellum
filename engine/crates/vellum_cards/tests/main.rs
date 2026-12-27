@@ -13,6 +13,9 @@ mod dump;
 mod entering_visibility;
 mod exhaust;
 mod exile_counters;
+mod fixtures {
+    pub mod formats;
+}
 mod illegal_player;
 mod inspection;
 mod keyword_costs;

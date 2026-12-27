@@ -1,11 +1,11 @@
 //! A game of the shared-deck format through the zone chokepoints: one library and one graveyard
 //! for both players, whose cards have no owner while they are there.
 
+use crate::format::fixtures::SHARED_ZONES_FORMAT;
 use vellum_card::{CardDef, Seat, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::event::Sink;
-use crate::format::Format;
 use crate::ids::{LargeSlot, Slot, SlotId};
 use crate::layout::{Large, Layout, Small};
 use crate::profile::Profile;
@@ -30,7 +30,7 @@ static CARDS: CardTable = CardTable::new(&[&ALPHA, &BETA]);
 /// A 120-card shared deck, more than one player's deck slots in [`Small`].
 fn table() -> GameTable {
     GameTable::new(
-        Format::SHARED_DECK,
+        SHARED_ZONES_FORMAT,
         &CARDS,
         [&[(60, "Alpha"), (60, "Beta")], &[]],
     )
@@ -199,7 +199,7 @@ fn widening_keeps_a_shared_game_shared_and_each_card_at_its_place() {
 fn a_subgame_of_a_shared_game_is_dealt_from_the_shared_library_once() {
     let t = table();
     let s = deal::<Large>(&t);
-    let inner = s.deal_subgame(Format::SHARED_DECK).unwrap();
+    let inner = s.deal_subgame(SHARED_ZONES_FORMAT).unwrap();
     assert!(inner.shares_zones());
     assert_eq!(inner.library(Seat::P0).len(), 120);
     assert_eq!(inner.library(Seat::P0), inner.library(Seat::P1));

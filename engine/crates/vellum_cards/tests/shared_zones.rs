@@ -1,8 +1,8 @@
-//! Cards in a game of the shared-deck format ([`Format::SHARED_DECK`]), whose players share one
-//! library and one graveyard. The format's rule: "Anything referring to 'your' graveyard or
-//! library is referencing the shared zone". So a card in the shared graveyard is in each
-//! player's graveyard: either player may cast it from there or have its ability trigger for
-//! them, and an effect on each player's library or graveyard acts on the shared one once.
+//! Cards in a game whose players share one library and one graveyard. The format's rule
+//! says "Anything referring to 'your' graveyard or library is referencing the shared zone".
+//! A card in the shared graveyard is in each player's graveyard. Either player may cast it
+//! from there or have its ability trigger for them. An effect on each player's library or
+//! graveyard acts on the shared zone once.
 //!
 //! A card in the shared library or graveyard has no owner: the player who takes it owns it from
 //! then on, and "its owner" of a card still there is the player who performs the instruction.
@@ -10,13 +10,15 @@
 //! Each game is built with the kernel's `Board` from a deck of the cards named, all of them in
 //! the shared library at first.
 
+use crate::fixtures::formats::SHARED_ZONES_FORMAT;
 use vellum_cards::{CARDS, names};
 use vellum_engine::event::{Event, Sink};
 use vellum_engine::state::StackEntry;
 use vellum_engine::{
-    Choice, Decision, DecisionKind, Format, GameTable, Opt, Profile, Replay, Scratch, Seat, Slot,
-    State, Step, TurnStep, Zone, ZoneKey, apply, next,
+    Choice, Decision, DecisionKind, GameTable, Opt, Profile, Replay, Scratch, Seat, Slot, State,
+    Step, TurnStep, Zone, ZoneKey, apply, next,
 };
+use vellum_kernel::format::SimultaneousDraws;
 use vellum_scenario::Live;
 use vellum_scenario::prelude::{ME, Resolve, THEM};
 
@@ -35,7 +37,7 @@ impl Game {
 
     /// [`Game::new`], in `step` of that turn.
     fn new_at(deck: &[(u8, &'static str)], active: Seat, step: TurnStep) -> Self {
-        let t = GameTable::new(Format::SHARED_DECK, &CARDS, [deck, &[]]).unwrap();
+        let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [deck, &[]]).unwrap();
         let mut s = State::new(&t, 0, Profile::EXACT).unwrap();
         assert!(s.shares_zones());
         s.board().begin_at(3, active, step);
@@ -242,6 +244,10 @@ fn each_player_shuffles_the_shared_library_once_and_draws_alternately() {
     ];
     for player in [Seat::P0, Seat::P1] {
         let mut g = Game::new(&deck, player);
+        assert_eq!(
+            g.t.format().simultaneous_draws(),
+            SimultaneousDraws::OneAtATimeFromActivePlayer
+        );
         let undoing = g.put(DAYS_UNDOING, player, Zone::Hand);
         g.put(BLOODGHAST, player, Zone::Graveyard);
         g.put(MOUNTAIN, other(player), Zone::Hand);
@@ -335,7 +341,7 @@ struct Position {
 
 impl Position {
     fn new(active: Seat) -> Position {
-        let t = GameTable::new(Format::SHARED_DECK, &CARDS, [DECK, &[]]).unwrap();
+        let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [DECK, &[]]).unwrap();
         let mut s = State::deal(&t, 7, Profile::EXACT).unwrap();
         assert!(s.shares_zones());
         let turn = if active == Seat::P0 { 1 } else { 2 };
@@ -557,7 +563,7 @@ fn a_sacrificed_dandan_has_no_owner_in_the_shared_graveyard() {
 #[test]
 fn a_seeded_forgetful_fish_game_between_random_agents_reaches_an_outcome() {
     let t = GameTable::new(
-        Format::SHARED_DECK,
+        SHARED_ZONES_FORMAT,
         &CARDS,
         [vellum_cards::decks::FORGETFUL_FISH, &[]],
     )
@@ -679,7 +685,7 @@ fn shared_controller_game(
         (1, EACH_EXILES.name),
         (12, FILLER.name),
     ];
-    let t = GameTable::new(Format::SHARED_DECK, &CATALOG, [&deck, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CATALOG, [&deck, &[]]).unwrap();
     let mut s = State::new(&t, 0, Profile::EXACT).unwrap();
     s.board().begin_at(3, active, TurnStep::PrecombatMain);
     let g = Game {

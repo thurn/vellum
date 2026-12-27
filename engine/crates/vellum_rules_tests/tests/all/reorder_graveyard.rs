@@ -3,10 +3,10 @@
 //!
 //! [`PlayersEffect::ReorderGraveyard`]: vellum_card::PlayersEffect::ReorderGraveyard
 
+use crate::SHARED_ZONES_FORMAT;
 use vellum_card::prelude::{
     Ability, CardDef, Effect, Face, ManaCost, Types, card, reorder_graveyard, you,
 };
-use vellum_kernel::format::Format;
 
 use super::cast::{Game, cast};
 use super::{LAND, Other as _, begin};
@@ -102,7 +102,7 @@ fn fewer_than_two_cards_ask_nothing() {
 /// orders them.
 #[test]
 fn a_shared_graveyard_is_ordered_by_the_spells_controller() {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [DECK, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [DECK, &[]]).unwrap();
     let mut s = State::new(&t, 5, Profile::EXACT).unwrap();
     begin(&t, &mut s);
     let me = s.turn().starting_player();

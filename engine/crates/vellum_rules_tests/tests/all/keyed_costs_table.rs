@@ -1,13 +1,13 @@
 //! The ways to cast a spell that the `CostKeyword` table names: spectacle, surge, web-slinging,
 //! jump-start and freerunning, each on a test-only card.
 
+use crate::COMMANDER_FORMAT;
 use vellum_card::effect::build::{
     counter, deal_damage_to, gain_life, lose_life, prevent_all_combat_damage, target,
 };
 use vellum_card::{
     Duration, Effect, LayerSpec, Modification, Objects, PreventSide, RuleChange, Subtype, Subtypes,
 };
-use vellum_kernel::format::Format;
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
@@ -685,7 +685,7 @@ fn another_players_commander_under_your_control_enables_freerunning() {
         }
     }
     let t = GameTable::with_commanders(
-        Format::COMMANDER,
+        COMMANDER_FORMAT,
         &CARDS,
         &[LIBRARY; 3],
         &[COMMANDER; 3],

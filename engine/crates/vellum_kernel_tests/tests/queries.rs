@@ -10,7 +10,7 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::copiable::additions::Addition;
 use vellum_kernel::event::Sink;
 use vellum_kernel::filter::Evaluate;
-use vellum_kernel::format::Format;
+use vellum_kernel::format::{DeckRoles, Format, FormatRules, Mulligan, SeatRange, ZoneRule};
 use vellum_kernel::mutate::Arrival;
 use vellum_kernel::profile::Profile;
 use vellum_kernel::state::{Derived, StackEntry, StackItem};
@@ -499,7 +499,18 @@ fn a_controller_is_a_permanents_a_spells_or_else_the_owner() {
 
 #[test]
 fn a_shared_card_has_no_controller_or_owner_until_claimed() {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [&[(2, "Test Bear")], &[]]).unwrap();
+    const SHARED_ZONES_FORMAT: Format = Format::new(FormatRules {
+        zones: ZoneRule::SharedLibraryAndGraveyard,
+        mulligan: Mulligan::LondonWithFreeRedraw,
+        seats: SeatRange { min: 2, max: 2 },
+        starting_life: 20,
+        decks: DeckRoles::SharedLibrary,
+        minimum_deck: None,
+        maximum_sideboard: 0,
+        commander_damage: None,
+    });
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [&[(2, "Test Bear")], &[]]).unwrap();
+    assert_eq!(t.format().zones(), ZoneRule::SharedLibraryAndGraveyard);
     let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
     let card = s.library(Seat::P0)[0];
     let mut sink = Sink::off();

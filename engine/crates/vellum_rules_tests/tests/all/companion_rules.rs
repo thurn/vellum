@@ -4,6 +4,7 @@
 //!
 //! [CR 702.139a]: https://yawgatog.com/resources/magic-rules/#R702139a
 
+use crate::COMMANDER_FORMAT;
 use crate::facade::card::{Ability, CardDef, Face, Types, mana};
 use crate::facade::ids::Seat;
 use crate::facade::{CardTable, Decklist, GameTable, Profile, State};
@@ -138,7 +139,7 @@ fn a_deck_of_twenty_cards_more_than_the_minimum() {
         assert_eq!(reveals(&BIG, deck), expected, "{lands} and {twos}");
     }
     assert_eq!(
-        Format::COMMANDER.minimum_deck(),
+        COMMANDER_FORMAT.minimum_deck(),
         None,
         "an exact size has no larger deck"
     );

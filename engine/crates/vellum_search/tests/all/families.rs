@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::common::widening::{Watch, Widened, compares_layouts, play_watched, play_widening};
-use crate::common::{agents, games, seeds};
+use crate::common::{SHARED_ZONES_FORMAT, agents, games, seeds};
 use vellum_cards::CARDS;
 use vellum_cards::decks::{
     KEYSTONE_FAMILIES, fuzz_deck, fuzz_deck_from, keystone_family, keystone_pool, pool_deck,
@@ -70,11 +70,11 @@ fn per_player(
     .unwrap()
 }
 
-/// The table of a shared-deck game (`Format::SHARED_DECK`): the two decks a per-player game of
+/// The table of a shared-deck game: the two decks a per-player game of
 /// the seed deals, joined into one library ([`shared_deck`]). The format has no sideboard.
 fn shared(deal: impl Fn(u64) -> Vec<(u8, &'static str)>, seed: u64) -> GameTable {
     let deck = shared_deck(seed, deal);
-    GameTable::new(Format::SHARED_DECK, &CARDS, [deck.as_slice(), &[]]).unwrap()
+    GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [deck.as_slice(), &[]]).unwrap()
 }
 
 /// What a run of [`play`] saw.
@@ -265,7 +265,7 @@ fn every_family_together() {
 /// of [`KEYSTONE_FAMILIES`] not named here is played by [`shared_games_of_every_family`].
 const SHARED_LEFT_OUT: &[(&str, &str)] = &[];
 
-/// Random shared-deck games (`Format::SHARED_DECK`) of each keystone family in turn: one
+/// Random shared-deck games of each keystone family in turn: one
 /// library and one graveyard for both players, dealt from the two decks a per-player game of
 /// the family deals ([`shared_deck`]), with the invariants checked at every decision as in the
 /// per-player games. No game may panic, break an invariant or run out of a capacity in

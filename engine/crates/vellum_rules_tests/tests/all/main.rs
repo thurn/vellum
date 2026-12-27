@@ -661,7 +661,29 @@ use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Observation, Opt, Outcome,
     Replay, Scratch, State, Step, apply, next,
 };
-use vellum_kernel::format::Format;
+use vellum_kernel::format::{DeckRoles, Format, FormatRules, Mulligan, SeatRange, ZoneRule};
+
+const SHARED_ZONES_FORMAT: Format = Format::new(FormatRules {
+    zones: ZoneRule::SharedLibraryAndGraveyard,
+    mulligan: Mulligan::LondonWithFreeRedraw,
+    seats: SeatRange { min: 2, max: 2 },
+    starting_life: 20,
+    decks: DeckRoles::SharedLibrary,
+    minimum_deck: None,
+    maximum_sideboard: 0,
+    commander_damage: None,
+});
+
+const COMMANDER_FORMAT: Format = Format::new(FormatRules {
+    zones: ZoneRule::PerPlayer,
+    mulligan: Mulligan::London,
+    seats: SeatRange { min: 2, max: 6 },
+    starting_life: 40,
+    decks: DeckRoles::CommanderLibraryAndCompanion,
+    minimum_deck: None,
+    maximum_sideboard: 1,
+    commander_damage: Some(21),
+});
 
 fn fixture_slots<S: crate::facade::ids::SlotId>(
     set: crate::facade::bitboard::Bitboard<S>,

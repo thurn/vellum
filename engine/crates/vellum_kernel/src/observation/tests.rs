@@ -1,6 +1,7 @@
 //! Determinization of a shared-deck game: one pool dealt across the shared library and the
 //! opponent's hand, keeping every card the viewer knows and the deck list's multiset.
 
+use crate::format::fixtures::SHARED_ZONES_FORMAT;
 use vellum_card::{CardDef, Seat, Zone};
 
 use crate::bitboard::Bitboard;
@@ -45,7 +46,7 @@ const COUNTS: [u8; 4] = [30, 25, 15, 10];
 
 fn shared_table() -> GameTable {
     GameTable::new(
-        Format::SHARED_DECK,
+        SHARED_ZONES_FORMAT,
         &CARDS,
         [
             &[
@@ -179,7 +180,7 @@ fn a_shared_subgame_determinizes_from_the_shared_deck() {
         outer.draw(sink, Seat::P0).unwrap();
         outer.draw(sink, Seat::P1).unwrap();
     }
-    let mut inner = outer.deal_subgame(Format::SHARED_DECK).unwrap();
+    let mut inner = outer.deal_subgame(SHARED_ZONES_FORMAT).unwrap();
     let p0_sub = inner.draw(sink, Seat::P0).unwrap().unwrap();
     let p1_sub = inner.draw(sink, Seat::P1).unwrap().unwrap();
     outer.enter_subgame(inner).unwrap();

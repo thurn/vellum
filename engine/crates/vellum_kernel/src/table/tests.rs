@@ -1,5 +1,6 @@
 //! Tests of the card tables.
 
+use crate::format::fixtures::SHARED_ZONES_FORMAT;
 use vellum_card::{
     Ability, Effect, Face, Filter, Keywords, LayerSpec, ManaColor, ManaSet, Modification, Objects,
     Players, Subject, Trigger, TriggerEvent, TurnStep, Types, Zone,
@@ -450,7 +451,7 @@ fn a_shared_deck_table_takes_one_list_and_refuses_a_second_or_a_sideboard() {
     use crate::profile::Profile;
 
     let t = GameTable::new(
-        Format::SHARED_DECK,
+        SHARED_ZONES_FORMAT,
         &TABLE,
         [&[(3, "Alpha"), (2, "Beta")], &[]],
     )
@@ -461,7 +462,7 @@ fn a_shared_deck_table_takes_one_list_and_refuses_a_second_or_a_sideboard() {
 
     assert_eq!(
         GameTable::new(
-            Format::SHARED_DECK,
+            SHARED_ZONES_FORMAT,
             &TABLE,
             [&[(3, "Alpha")], &[(2, "Beta")]]
         )
@@ -470,7 +471,7 @@ fn a_shared_deck_table_takes_one_list_and_refuses_a_second_or_a_sideboard() {
     );
     assert_eq!(
         GameTable::with_sideboards(
-            Format::SHARED_DECK,
+            SHARED_ZONES_FORMAT,
             &TABLE,
             [&[(3, "Alpha")], &[]],
             [&[], &[(1, "Beta")]],

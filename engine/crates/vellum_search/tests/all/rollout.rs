@@ -1,6 +1,7 @@
 //! The softmax variant of the rollout policy and the greedy policy's Portable Hole rule, over
 //! a test pairing and built positions.
 
+use crate::common::SHARED_ZONES_FORMAT;
 use crate::common::pairing;
 use vellum_cards::{CARDS, names};
 use vellum_engine::card::Words;
@@ -72,7 +73,7 @@ fn greedy_holds_a_portable_hole_with_nothing_to_exile() {
 /// the hand is not one it would keep, and takes a regular mulligan when no free one is offered.
 #[test]
 fn rollout_policy_takes_free_mulligan_when_offered_for_a_mulligan_hand() {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [&[(80, names::ISLAND)], &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [&[(80, names::ISLAND)], &[]]).unwrap();
     let policy = RolloutPolicy::new(&t);
     let mut s = State::new(&t, 3, Profile::SMART).unwrap();
     let mut x = Scratch::new();

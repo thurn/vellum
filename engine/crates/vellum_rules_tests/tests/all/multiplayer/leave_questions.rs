@@ -3,6 +3,7 @@
 //! answer any more is closed, and any other stays open without the options that left. Each
 //! game seats four players, P0 to P3, and P0 is the active player.
 
+use crate::COMMANDER_FORMAT;
 use crate::LAND;
 use crate::facade::card::{
     Ability, CardDef, Cost, CostPart, Face, Keywords, ManaCost, ManaSet, Subtype, Subtypes,
@@ -660,7 +661,7 @@ fn a_player_leaves_while_activating_a_mana_ability() {
 /// zone. Another player whose commander died with it is still asked.
 #[test]
 fn a_player_leaves_while_asked_about_their_commander() {
-    let t = GameTable::with_commanders(Format::COMMANDER, &CARDS, &[LANDS; 4], &[LEADER; 4], &[])
+    let t = GameTable::with_commanders(COMMANDER_FORMAT, &CARDS, &[LANDS; 4], &[LEADER; 4], &[])
         .unwrap();
     for other in [false, true] {
         let mut g = Table::deal(t.clone(), TurnStep::PostcombatMain);

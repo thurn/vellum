@@ -14,10 +14,9 @@ use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Observation, Opt,
     Profile, Replay, Scratch, State, Step, TurnStep, apply, continuous::layers, next,
 };
-use crate::{LAND, SPELL_A};
+use crate::{COMMANDER_FORMAT, LAND, SPELL_A};
 use vellum_card::Words;
 use vellum_card::phrases::{PUT_YOUR_COMMANDER_INTO_YOUR_HAND, tap_and_sacrifice};
-use vellum_kernel::format::Format;
 
 /// A legendary creature costing {1}{W}, which the test lands pay for.
 static COMMANDER: CardDef = vellum_card::card(
@@ -109,7 +108,7 @@ const LEADER: &Decklist = &[(1, "Test Taxed Commander")];
 /// opening hand and the starting player holding priority in their first main phase.
 fn commander_game(seats: usize) -> (GameTable, State<Large>) {
     let t = GameTable::with_commanders(
-        Format::COMMANDER,
+        COMMANDER_FORMAT,
         &CARDS,
         &vec![LIBRARY; seats],
         &vec![LEADER; seats],

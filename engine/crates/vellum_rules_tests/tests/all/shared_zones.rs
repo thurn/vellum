@@ -1,20 +1,21 @@
 //! The zone-change pipeline in a game whose players share a library and a graveyard: a card
 //! that leaves either has no owner, so each move that takes one names the player who takes it.
 
+use crate::SHARED_ZONES_FORMAT;
 use crate::facade::bitboard::Bitboard;
 use crate::facade::ids::Seat;
 use crate::facade::profile::Profile;
 use crate::facade::replacement::event::{self, Reason};
 use crate::facade::state::{State, Zone, ZoneKey};
 use crate::facade::zone::Place;
-use vellum_kernel::format::Format;
+use vellum_kernel::format::{DeckRole, ZoneRule};
 use vellum_kernel::table::GameTable;
 
 use super::events::{CARDS, DECK};
 
 /// A shared game, dealt, with one of its cards put into the shared graveyard.
 fn graveyard_card() -> (GameTable, State, crate::facade::ids::Slot) {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [DECK, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [DECK, &[]]).unwrap();
     let mut s = State::deal(&t, 7, Profile::EXACT).unwrap();
     let card = *s.library(Seat::P0).last().unwrap();
     s.move_object(&mut event::Sink::off(), card, Zone::Graveyard, Place::Top)
@@ -26,6 +27,8 @@ fn graveyard_card() -> (GameTable, State, crate::facade::ids::Slot) {
 #[test]
 fn the_player_named_takes_a_card_out_of_the_shared_graveyard() {
     let (t, mut s, card) = graveyard_card();
+    assert_eq!(t.format().zones(), ZoneRule::SharedLibraryAndGraveyard);
+    assert_eq!(t.format().decks(), &[DeckRole::SharedLibrary]);
     let mut sink = event::Sink::off();
     event::move_one_by(
         &mut s,

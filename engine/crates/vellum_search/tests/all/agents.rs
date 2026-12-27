@@ -14,7 +14,7 @@ use vellum_search::{
     champion_at, deep_family, named_work,
 };
 
-use crate::common::{SMALL_WORK, cheap};
+use crate::common::{SHARED_ZONES_FORMAT, SMALL_WORK, cheap};
 
 /// Basic Swamps and black vanilla creatures complete from the card store, with no file. Twelve
 /// cards, not a legal 40, so that a library runs out within a few turns and the searching
@@ -94,12 +94,12 @@ fn the_derived_only_champion_plays_to_the_end() {
 }
 
 /// Every agent, the champion included at a small budget, plays seeded games of the shared-deck
-/// format (`Format::SHARED_DECK`, one library and graveyard for both players) with the Dandân
+/// format (one library and graveyard for both players) with the Dandân
 /// deck to their end, against the random agent and against itself, answering every decision
 /// legally while the invariants hold. A retired agent plays the random agent only.
 #[test]
 fn every_agent_plays_a_shared_deck_game_to_the_end() {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [FORGETFUL_FISH, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [FORGETFUL_FISH, &[]]).unwrap();
     let random = RETIRED.iter().find(|a| a.name == "random").unwrap();
     for (i, agent) in AGENTS.iter().chain(RETIRED).enumerate() {
         let opponents: &[_] = if i < AGENTS.len() {

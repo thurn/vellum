@@ -5,6 +5,7 @@
 //!
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
+use crate::SHARED_ZONES_FORMAT;
 use vellum_card::effect::build::{create_tokens, draw, each_player, hand_of, win_game, you};
 use vellum_card::{Amount, Comparison, Condition, CounterKind, FaceDownWay};
 
@@ -458,7 +459,7 @@ fn draw_count_rewrites_each_players_whole_instruction_in_a_shared_deck() {
     static DRAW: Ability =
         Ability::activated(vellum_card::Cost::NONE).effect(&draw(each_player(), 3));
     let deck = [(12, LAND.name), (1, EXTRA_DRAW.name)];
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [&deck, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [&deck, &[]]).unwrap();
     let mut s = State::new(&t, 3, Profile::EXACT).unwrap();
     let mut x = Scratch::recording();
     let p = Seat::P0;

@@ -5,6 +5,7 @@
 //! mana for, the count of land plays left, and that a land put onto the battlefield is not
 //! played.
 
+use crate::SHARED_ZONES_FORMAT;
 use vellum_card::prelude::{
     Ability, CardDef, Cost, Face, Filter, Governed, LayerSpec, ManaCost, Modification, Objects,
     Players, RuleChange, Types, When, Zone as CardZone, card, gain_life, you,
@@ -24,7 +25,6 @@ use crate::facade::replacement::event::{self, Entry, Reason};
 use crate::facade::state::{State, Zone};
 use crate::facade::zone::Place;
 use crate::facade::{CardTable, Choice, Decklist, Opt, Profile, Replay, apply, land_plays_left};
-use vellum_kernel::format::Format;
 use vellum_kernel::table::GameTable;
 
 /// "You may play an additional land on each of your turns."
@@ -495,7 +495,7 @@ fn shared_deck_graveyard_land_play_asks_and_enters_for_the_playing_seat() {
 fn check_shared_land(land: &'static CardDef, purpose: Purpose) {
     static SHARED_CARDS: CardTable = CardTable::new(&[&CAVERN, &SPRINGS, &GOBLIN, &CRUCIBLE]);
     let deck: &Decklist = &[(20, land.name), (20, GOBLIN.name), (20, CRUCIBLE.name)];
-    let t = GameTable::new(Format::SHARED_DECK, &SHARED_CARDS, [deck, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &SHARED_CARDS, [deck, &[]]).unwrap();
     let mut s: State = State::new(&t, 7, Profile::EXACT).unwrap();
     crate::begin(&t, &mut s);
     let mut x = crate::facade::Scratch::new();

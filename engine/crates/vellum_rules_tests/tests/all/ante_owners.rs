@@ -12,7 +12,7 @@ use crate::facade::{
     observe, rederive,
 };
 use crate::subgames::{SUBGAME, cast_from_position, play_until_depth};
-use crate::{LAND, SPELL_A};
+use crate::{COMMANDER_FORMAT, LAND, SPELL_A};
 use vellum_kernel::event::Sink;
 use vellum_kernel::format::Format;
 
@@ -224,7 +224,7 @@ fn a_restart_deals_by_owner_after_a_player_left() {
 fn a_commander_that_changes_owner_keeps_its_casts() {
     const LEADER: &Decklist = &[(1, "Test Spell A")];
     let mut t =
-        GameTable::with_commanders(Format::COMMANDER, &CARDS, &[LANDS; 3], &[LEADER; 3], &[])
+        GameTable::with_commanders(COMMANDER_FORMAT, &CARDS, &[LANDS; 3], &[LEADER; 3], &[])
             .unwrap();
     t.play_for_ante();
     let mut s = position(&t);

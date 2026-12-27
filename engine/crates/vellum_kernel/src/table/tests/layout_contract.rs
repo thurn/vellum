@@ -5,6 +5,7 @@
 //! number of one that exists. No capability has a line here. Its number is only its bit in a
 //! [`Capabilities`], and a rebase may give a new one another number, which a line would contradict.
 
+use crate::format::fixtures::{COMMANDER_FORMAT, SHARED_ZONES_FORMAT};
 use std::hash::{Hash, Hasher};
 
 use vellum_card::{
@@ -643,8 +644,8 @@ fn casting_values() {
 fn format_hashes_keep_the_original_table_bytes() {
     for (format, byte) in [
         (Format::CONSTRUCTED, 0),
-        (Format::SHARED_DECK, 1),
-        (Format::COMMANDER, 2),
+        (SHARED_ZONES_FORMAT, 1),
+        (COMMANDER_FORMAT, 2),
     ] {
         assert_eq!(hashed(&Format::new(format.rules())), [byte]);
     }
@@ -690,7 +691,7 @@ fn format_fit_uses_the_dealt_seats_and_roles() {
 
     let leaders = Format::new(FormatRules {
         commander_damage: Some(15),
-        ..Format::COMMANDER.rules()
+        ..COMMANDER_FORMAT.rules()
     });
     let table = GameTable::with_commanders(
         leaders,
@@ -711,7 +712,7 @@ fn format_fit_uses_the_dealt_seats_and_roles() {
 #[test]
 fn format_fit_checks_the_last_shared_slot() {
     let table =
-        |n| GameTable::new(Format::SHARED_DECK, &super::TABLE, [&[(n, "Alpha")], &[]]).unwrap();
+        |n| GameTable::new(SHARED_ZONES_FORMAT, &super::TABLE, [&[(n, "Alpha")], &[]]).unwrap();
     let limit = u8::try_from(Slot::SHARED_DECK_SLOTS).unwrap();
     let exact = table(limit);
     let small = State::new(&exact, 0, Profile::EXACT).unwrap();

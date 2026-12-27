@@ -1,6 +1,7 @@
 //! Mana of the colors in a player's commander's color identity (see CR 903.4f): what Command
 //! Tower and Arcane Signet make.
 
+use crate::COMMANDER_FORMAT;
 use crate::SPELL_A;
 use crate::facade::card::{
     Ability, CardDef, Castings, Colors, Cost, Face, FaceIx, ManaCost, Supertypes, Types,
@@ -14,7 +15,6 @@ use crate::facade::{
     Scratch, State, Step, TurnStep, apply, next,
 };
 use vellum_card::Term;
-use vellum_kernel::format::Format;
 
 /// "{T}: Add one mana of any color in your commander's color identity."
 static IDENTITY_LAND: CardDef = vellum_card::card(
@@ -51,7 +51,7 @@ const LEADER: &Decklist = &[(1, "Test Identity Commander")];
 fn commander_game(identities: &[Colors]) -> (GameTable, State<Large>) {
     let seats = identities.len();
     let t = GameTable::with_commanders(
-        Format::COMMANDER,
+        COMMANDER_FORMAT,
         &CARDS,
         &vec![LIBRARY; seats],
         &vec![LEADER; seats],
@@ -134,7 +134,7 @@ fn commander_identity_mana_is_the_controllers_commanders_colors() {
 #[test]
 fn a_seat_past_the_identities_has_none() {
     let t = GameTable::with_commanders(
-        Format::COMMANDER,
+        COMMANDER_FORMAT,
         &CARDS,
         &[LIBRARY; 3],
         &[LEADER; 3],
@@ -151,7 +151,7 @@ fn a_seat_past_the_identities_has_none() {
 #[test]
 fn a_subgame_starts_with_each_commander_in_its_command_zone() {
     let (_, s) = commander_game(&[Colors::NONE; 4]);
-    let inner = s.deal_subgame(Format::COMMANDER).unwrap();
+    let inner = s.deal_subgame(COMMANDER_FORMAT).unwrap();
     for player in s.players().in_seat_order() {
         let commanders = inner.commanders_of(player);
         assert_eq!(commanders, s.commanders_of(player));

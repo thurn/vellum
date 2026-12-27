@@ -1,5 +1,6 @@
 //! Games of more than two seats in [`Large`]: the deal, turn order and who is still in the game.
 
+use crate::format::fixtures::{COMMANDER_FORMAT, SHARED_ZONES_FORMAT};
 use vellum_card::definition::Shape;
 use vellum_card::{AbilityIx, CardDef, Face, FaceIx, Types, Zone};
 
@@ -162,7 +163,7 @@ fn a_table_seats_as_many_as_its_format_allows() {
         Some(TableError::Seats { count: 1 })
     );
     assert_eq!(
-        refused(Format::SHARED_DECK, 3),
+        refused(SHARED_ZONES_FORMAT, 3),
         Some(TableError::Seats { count: 3 })
     );
     assert_eq!(refused(Format::CONSTRUCTED, 3), None);
@@ -173,7 +174,7 @@ fn a_commander_table_holds_each_seats_commanders_apart_from_its_library() {
     let leader: &Decklist = &[(1, "Test Bear")];
     let decks = [DECK; 4];
     let t =
-        GameTable::with_commanders(Format::COMMANDER, &CARDS, &decks, &[leader; 4], &[]).unwrap();
+        GameTable::with_commanders(COMMANDER_FORMAT, &CARDS, &decks, &[leader; 4], &[]).unwrap();
     for seat in Seat::ALL.into_iter().take(4) {
         assert_eq!(t.commander::<LargeCardIx>(seat).len(), 1);
         assert_eq!(t.deck_len(seat), 60);
@@ -190,7 +191,7 @@ fn a_commander_table_holds_each_seats_commanders_apart_from_its_library() {
     };
     // A seat without its commander, a seat with three, and a commander in a format without them.
     assert_eq!(
-        refused(Format::COMMANDER, &[leader; 3]),
+        refused(COMMANDER_FORMAT, &[leader; 3]),
         Some(TableError::Commander {
             player: Seat::P3,
             count: 0
@@ -198,7 +199,7 @@ fn a_commander_table_holds_each_seats_commanders_apart_from_its_library() {
     );
     let three: &Decklist = &[(3, "Test Bear")];
     assert_eq!(
-        refused(Format::COMMANDER, &[leader, three]),
+        refused(COMMANDER_FORMAT, &[leader, three]),
         Some(TableError::Commander {
             player: Seat::P1,
             count: 3
@@ -212,7 +213,7 @@ fn a_commander_table_holds_each_seats_commanders_apart_from_its_library() {
         })
     );
     assert_eq!(
-        refused(Format::COMMANDER, &[leader; 5]),
+        refused(COMMANDER_FORMAT, &[leader; 5]),
         Some(TableError::Seats { count: 4 })
     );
 }

@@ -23,6 +23,7 @@ vellum_engine = { path = "../vellum_engine" }
 serde = { version = "1.0.229", features = ["derive"] }
 
 [dev-dependencies]
+vellum_kernel = { path = "../vellum_kernel" }
 # The cards and decklists the tests play, with their scenarios, as the whole workspace builds
 # it, so that a build of this package's tests alone reuses the whole workspace's build.
 vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }

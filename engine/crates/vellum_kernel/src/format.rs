@@ -498,4 +498,7 @@ impl Format {
 }
 
 #[cfg(test)]
+#[path = "format/tests/fixtures.rs"]
+pub(crate) mod fixtures;
+#[cfg(test)]
 mod tests;

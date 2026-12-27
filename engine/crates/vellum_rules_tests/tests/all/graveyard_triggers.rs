@@ -5,6 +5,7 @@
 //! controller's graveyard, as Murktide Regent does; and a card in a graveyard that sees
 //! every other card arrive.
 
+use crate::SHARED_ZONES_FORMAT;
 use vellum_card::Duration;
 use vellum_card::effect::build::{gain_life, return_to_battlefield, you};
 
@@ -471,7 +472,7 @@ fn sixty_cards_milled_at_once_trigger_a_card_in_the_graveyard_sixty_times() {
 /// graveyard" is read for the player who put it there, so the ability triggers once.
 #[test]
 fn in_the_shared_deck_format_a_milled_card_with_no_owner_triggers_once() {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [DECK, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [DECK, &[]]).unwrap();
     let mut s = State::<crate::facade::layout::Small>::deal(&t, 7, Profile::EXACT).unwrap();
     let moeba =
         crate::fixture_slots(s.zone(crate::facade::state::ZoneKey::Of(Seat::P0, Zone::Library)))
@@ -503,7 +504,7 @@ fn in_the_shared_deck_format_a_milled_card_with_no_owner_triggers_once() {
 /// `PutIntoGraveyard` ability still triggers once for the player who controlled the object.
 #[test]
 fn in_the_shared_deck_format_non_taken_moves_into_graveyard_trigger_once() {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [DECK, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [DECK, &[]]).unwrap();
     let mut s = State::<crate::facade::layout::Small>::deal(&t, 7, Profile::EXACT).unwrap();
     let titans: Vec<_> =
         crate::fixture_slots(s.zone(crate::facade::state::ZoneKey::Of(Seat::P0, Zone::Library)))

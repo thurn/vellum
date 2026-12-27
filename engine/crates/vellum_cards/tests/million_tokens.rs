@@ -2,6 +2,7 @@
 //! big mana / big X, Storm / `CopySpell`, and non-token trigger storms using real cards
 //! from [`CARDS`].
 
+use crate::fixtures::formats::COMMANDER_FORMAT;
 use vellum_card::CounterKind;
 use vellum_cards::{CARDS, names};
 use vellum_engine::bitboard::Bitboard;
@@ -743,7 +744,7 @@ fn a_graveyard_replacement_leaves_scute_swarm_triggers_batched() {
     let plains: &[(u8, &str)] = &[(20, names::PLAINS)];
     let leader: &[(u8, &str)] = &[(1, names::ADELINE_RESPLENDENT_CATHAR)];
     let t = GameTable::with_commanders(
-        Format::COMMANDER,
+        COMMANDER_FORMAT,
         &CARDS,
         &[lands_and_swarm, plains],
         &[leader, leader],

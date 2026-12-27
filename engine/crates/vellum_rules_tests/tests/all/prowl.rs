@@ -1,6 +1,7 @@
 //! Prowl (see CR 702.76a), on test-only cards: which combat damage turns the cost on for which
 //! card, what it costs, and what asks whether it was paid.
 
+use crate::COMMANDER_FORMAT;
 use vellum_card::effect::build::{
     copy_spell_keeping_targets, gain_life, if_then, prevent_all_combat_damage, sequence, target,
 };
@@ -9,7 +10,6 @@ use vellum_card::{
     CastingKind, Condition, Keywords, LayerSpec, Modification, Objects, PreventSide, RuleChange,
     SpellCost, Subtype, Subtypes, Supertypes,
 };
-use vellum_kernel::format::Format;
 
 use super::LAND;
 use super::cast::{Game, cast, index_of, object_index};
@@ -595,7 +595,7 @@ fn in_a_game_of_three_damage_to_one_opponent_is_enough() {
         }
     }
     let t = GameTable::with_commanders(
-        Format::COMMANDER,
+        COMMANDER_FORMAT,
         &CARDS,
         &[LIBRARY; 3],
         &[COMMANDER; 3],

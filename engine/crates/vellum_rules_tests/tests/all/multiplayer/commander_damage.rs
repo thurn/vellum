@@ -12,8 +12,7 @@ use crate::facade::{
     CardTable, Choice, DecisionKind, Decklist, GameTable, Large, Observation, Profile, Replay,
     Scratch, State, Step, apply, concede, next,
 };
-use crate::{LAND, SPELL_A};
-use vellum_kernel::format::Format;
+use crate::{COMMANDER_FORMAT, LAND, SPELL_A};
 
 type Slot = <Large as crate::facade::Layout>::Slot;
 
@@ -46,7 +45,7 @@ struct Pod {
 /// commander on the battlefield.
 fn pod(seats: usize) -> Pod {
     let t = GameTable::with_commanders(
-        Format::COMMANDER,
+        COMMANDER_FORMAT,
         &CARDS,
         &vec![LIBRARY; seats],
         &vec![LEADER; seats],

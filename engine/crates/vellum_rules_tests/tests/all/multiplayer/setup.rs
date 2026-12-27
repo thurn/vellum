@@ -8,8 +8,8 @@ use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Profile, Replay,
     Scratch, State, Step, TurnStep, apply, next,
 };
-use crate::{LAND, SPELL_A};
-use vellum_kernel::format::Format;
+use crate::{COMMANDER_FORMAT, LAND, SPELL_A};
+use vellum_kernel::format::{DeckRole, Mulligan};
 
 /// A legendary creature to lead each test deck.
 static COMMANDER: CardDef = CardDef {
@@ -35,7 +35,7 @@ const LEADER: &Decklist = &[(1, "Test Commander")];
 /// A Commander game of `seats` seats, dealt in Large.
 fn commander_game(seats: usize, seed: u64) -> (GameTable, State<Large>) {
     let t = GameTable::with_commanders(
-        Format::COMMANDER,
+        COMMANDER_FORMAT,
         &CARDS,
         &vec![LIBRARY; seats],
         &vec![LEADER; seats],
@@ -120,6 +120,12 @@ fn assert_commanders_in_command_zone(t: &GameTable, s: &State<Large>) {
 fn a_four_seat_commander_game_starts_at_40_with_a_free_first_mulligan() {
     let (t, mut s) = commander_game(4, 5);
     assert_eq!(t.seats(), 4);
+    assert_eq!(t.format().mulligan(), Mulligan::London);
+    assert_eq!(
+        t.format().decks(),
+        &[DeckRole::Commander, DeckRole::Library, DeckRole::Companion]
+    );
+    assert_eq!(t.format().losses().commander_damage, Some(21));
     for seat in s.seated().in_seat_order() {
         assert_eq!(s.player(seat).life(), 40);
     }

@@ -1,6 +1,5 @@
-//! The agents play the Dandân deck (`decks::FORGETFUL_FISH`, in `Format::SHARED_DECK`, where
-//! both players draw from one library and share one graveyard). Its cards ask what no card of the
-//! test decks does: a word for a text-changing effect to replace and the word to replace it
+//! The agents play the Dandân deck (`decks::FORGETFUL_FISH`) with one shared library and
+//! graveyard. Its cards ask what no card of the test decks does: a word for a text-changing effect to replace and the word to replace it
 //! with (Magical Hack, Crystal Spray), and a card name (Predict). The positions below check the
 //! rollout policy's rule for each question, and that every agent answers it legally.
 
@@ -13,14 +12,14 @@ use vellum_cards::{CARDS, names};
 use vellum_engine::card::{ChosenKind, Purpose, Subtype, TextWord};
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::{
-    Choice, Decision, Format, GameTable, Opt, Outcome, Profile, Replay, Scratch, Small, State,
-    Step, apply, next, observe,
+    Choice, Decision, GameTable, Opt, Outcome, Profile, Replay, Scratch, Small, State, Step, apply,
+    next, observe,
 };
 use vellum_scenario::prelude::{ME, Resolve, THEM};
 use vellum_scenario::{Action, Live, P0, P1, Scenario};
 use vellum_search::{AGENTS, AgentDecision, GameAgent, RETIRED, RolloutPolicy};
 
-use crate::common::{cheap, games, seeds};
+use crate::common::{SHARED_ZONES_FORMAT, cheap, games, seeds};
 
 /// Every agent of [`AGENTS`] plays games 0 to 199 of the Dandân deck against the random agent,
 /// taking the first seat on even seeds. Each game must end in a win or a draw: an answer
@@ -31,7 +30,7 @@ use crate::common::{cheap, games, seeds};
 #[test]
 #[ignore = "1,000 games with searching agents, minutes on every core: run it by name"]
 fn every_agent_plays_the_dandan_deck_against_random() {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [FORGETFUL_FISH, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [FORGETFUL_FISH, &[]]).unwrap();
     let random = RETIRED.iter().find(|a| a.name == "random").unwrap();
     let games: Vec<_> = AGENTS
         .iter()

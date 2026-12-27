@@ -1,10 +1,11 @@
 //! Tests of the formats' rules.
 
 use super::*;
+use crate::format::fixtures::{COMMANDER_FORMAT, SHARED_ZONES_FORMAT};
 
 #[test]
 fn each_getter_answers_for_every_format() {
-    for format in [Format::CONSTRUCTED, Format::SHARED_DECK, Format::COMMANDER] {
+    for format in [Format::CONSTRUCTED, SHARED_ZONES_FORMAT, COMMANDER_FORMAT] {
         assert_eq!(Format::new(format.rules()), format);
         assert!(format.seats().contains(2));
         assert_eq!(format.teams(), Teams::None);
@@ -16,7 +17,7 @@ fn each_getter_answers_for_every_format() {
         assert_eq!(format.first_draw(3), FirstDraw::NobodySkips);
         assert_eq!(format.turn(), &TurnStep::ALL);
     }
-    for format in [Format::CONSTRUCTED, Format::SHARED_DECK] {
+    for format in [Format::CONSTRUCTED, SHARED_ZONES_FORMAT] {
         assert_eq!(format.starting_life(), 20);
         assert_eq!(
             format.losses(),
@@ -44,7 +45,7 @@ fn each_getter_answers_for_every_format() {
     assert_eq!(constructed.maximum_sideboard(), 15);
     assert_eq!(constructed.seats(), SeatRange { min: 2, max: 6 });
 
-    let shared = Format::SHARED_DECK;
+    let shared = SHARED_ZONES_FORMAT;
     assert_ne!(shared, constructed);
     assert_eq!(shared.zones(), ZoneRule::SharedLibraryAndGraveyard);
     assert_eq!(
@@ -57,7 +58,7 @@ fn each_getter_answers_for_every_format() {
     assert_eq!(shared.maximum_sideboard(), 0);
     assert_eq!(shared.seats(), SeatRange { min: 2, max: 2 });
 
-    let commander = Format::COMMANDER;
+    let commander = COMMANDER_FORMAT;
     assert_ne!(commander, constructed);
     assert_ne!(commander, shared);
     assert_eq!(commander.zones(), ZoneRule::PerPlayer);
@@ -114,8 +115,8 @@ fn a_mode_combines_choices_in_a_constant() {
 #[test]
 fn invalid_format_choices_are_refused() {
     let regular = Format::CONSTRUCTED.rules();
-    let shared = Format::SHARED_DECK.rules();
-    let commander = Format::COMMANDER.rules();
+    let shared = SHARED_ZONES_FORMAT.rules();
+    let commander = COMMANDER_FORMAT.rules();
     for rules in [
         FormatRules {
             seats: SeatRange { min: 1, max: 2 },

@@ -15,7 +15,7 @@ use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Layout, Opt, Profile,
     Replay, Scratch, Small, State, Step, apply, concede, next,
 };
-use crate::{LAND, SPELL_A};
+use crate::{COMMANDER_FORMAT, LAND, SHARED_ZONES_FORMAT, SPELL_A};
 use vellum_kernel::Misfit;
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Sink;
@@ -56,9 +56,8 @@ fn dealt(t: &GameTable, seed: u64) -> State<Large> {
 /// the game restarts, while the others go to the command zone.
 #[test]
 fn a_departed_players_commander_stays_in_the_ante_zone_through_a_restart() {
-    let mut t =
-        GameTable::with_commanders(Format::COMMANDER, &CARDS, &[DECK; 3], &[LEADER; 3], &[])
-            .unwrap();
+    let mut t = GameTable::with_commanders(COMMANDER_FORMAT, &CARDS, &[DECK; 3], &[LEADER; 3], &[])
+        .unwrap();
     t.play_for_ante();
     let mut s = dealt(&t, 2);
     let commander = s.commanders_of(Seat::P1).sorted(|slot| slot)[0];
@@ -148,7 +147,7 @@ fn small_and_the_shared_deck_refuse_a_table_for_ante() {
         Some(Misfit::Ante)
     );
 
-    let shared = table(Format::SHARED_DECK, &[DECK, &[]]);
+    let shared = table(SHARED_ZONES_FORMAT, &[DECK, &[]]);
     assert_eq!(
         State::<Small>::deal(&shared, 0, Profile::EXACT).err(),
         Some(Misfit::AnteShared)

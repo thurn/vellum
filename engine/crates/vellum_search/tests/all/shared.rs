@@ -8,12 +8,13 @@ use vellum_engine::chance::Chance;
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::Pending;
 use vellum_engine::{
-    Choice, Decision, Format, GameTable, Observation, Profile, Replay, Scratch, Seat, Slot, State,
-    Step, Zone, ZoneKey, apply, next, observe,
+    Choice, Decision, GameTable, Observation, Profile, Replay, Scratch, Seat, Slot, State, Step,
+    Zone, ZoneKey, apply, next, observe,
 };
+use vellum_kernel::format::ZoneRule;
 use vellum_search::{Agent, AgentDecision, LongSearch, Settings};
 
-use crate::common::{agents, play, redeal};
+use crate::common::{SHARED_ZONES_FORMAT, agents, play, redeal};
 
 const SHARED_DECK: &[(u8, &str)] = &[
     (28, names::ISLAND),
@@ -25,7 +26,7 @@ const SHARED_DECK: &[(u8, &str)] = &[
 ];
 
 fn shared_table(deck: &[(u8, &'static str)]) -> GameTable {
-    GameTable::new(Format::SHARED_DECK, &CARDS, [deck, &[]]).unwrap()
+    GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [deck, &[]]).unwrap()
 }
 
 /// An agent that hashes everything an `Observation` may show: if a view ever betrays a hidden
@@ -166,6 +167,7 @@ fn a_shared_hidden_pick_redeals_from_the_shared_pool() {
         (12, names::COUNTERSPELL),
     ];
     let t = shared_table(deck);
+    assert_eq!(t.format().zones(), ZoneRule::SharedLibraryAndGraveyard);
     let mut rng = SplitMix64::new(7);
     let (mut reached, mut redealt) = (0, 0);
     for seed in 0..6 {

@@ -2,12 +2,12 @@
 //! library, taker as owner on draws, seat 0 on in-place reveals, and no swaps crossing from
 //! the library into a hand.
 
+use crate::format::fixtures::SHARED_ZONES_FORMAT;
 use vellum_card::{CardDef, Seat, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::chance::{Chance, Random, adopt_unknown};
 use crate::event::Sink;
-use crate::format::Format;
 use crate::ids::CardId;
 use crate::layout::Small;
 use crate::profile::Profile;
@@ -43,7 +43,7 @@ static CARDS: CardTable = CardTable::new(&[&ALPHA, &BETA, &GAMMA, &DELTA]);
 
 fn shared_table() -> GameTable {
     GameTable::new(
-        Format::SHARED_DECK,
+        SHARED_ZONES_FORMAT,
         &CARDS,
         [
             &[(30, "Alpha"), (25, "Beta"), (24, "Gamma"), (1, "Delta")],

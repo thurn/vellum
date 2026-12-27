@@ -6,6 +6,7 @@
 //! libraries.").
 
 use crate::Other as _;
+use crate::SHARED_ZONES_FORMAT;
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
     choose_cards, choose_one_of_each, except_those, exile, permanents, put_into_library, sequence,
@@ -15,7 +16,6 @@ use vellum_card::{
     Ability, CardDef, Cost, Face, Filter, LibraryPosition, ObjectAbility, Objects, Players, Prompt,
     Purpose, Types,
 };
-use vellum_kernel::format::Format;
 
 use super::cast::Game;
 use super::{LAND, begin};
@@ -203,7 +203,7 @@ fn game() -> (Game, Slot) {
 /// A game of the shared-deck format, one library and one graveyard dealt from [`DECK`], with
 /// empty hands and the Doom device on the battlefield under the starting player's control.
 fn shared_game() -> (Game, Slot) {
-    let t = GameTable::new(Format::SHARED_DECK, &CARDS, [DECK, &[]]).unwrap();
+    let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [DECK, &[]]).unwrap();
     let mut s = State::new(&t, 5, Profile::EXACT).unwrap();
     begin(&t, &mut s);
     let me = s.turn().starting_player();
