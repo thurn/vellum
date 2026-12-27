@@ -64,6 +64,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
                 CostKeyword::JumpStart => PaidCost::JumpStart,
                 CostKeyword::Mayhem => PaidCost::Mayhem,
                 CostKeyword::Freerunning => PaidCost::Freerunning,
+                CostKeyword::Prowl => PaidCost::Prowl,
             }),
             CastingOption::Reduced {
                 keyword: ReducingKeyword::Harmonize,

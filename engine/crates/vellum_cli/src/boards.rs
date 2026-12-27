@@ -13,6 +13,7 @@ mod innistrad;
 mod landfall;
 mod many;
 mod mayhem;
+mod prowl;
 mod reconfigure;
 mod saga;
 mod script;
@@ -47,6 +48,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     landfall::LANDFALL,
     many::MANY,
     mayhem::MAYHEM,
+    prowl::PROWL,
     table::TABLE,
     designations::DESIGNATIONS,
     verbs::VERBS,

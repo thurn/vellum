@@ -1,15 +1,35 @@
-//! Amounts that were settled earlier than the instruction that reads them: what a spell counted as
-//! it was cast, and the damage a source has dealt this turn.
+//! What was settled earlier than the instruction or cost that reads it: what a spell counted as
+//! it was cast, the damage a source has dealt this turn, and whether a source that shares a creature
+//! type with this card has dealt combat damage.
 //!
 //! Implements: none. Reads what the kernel's stores keep.
 
-use vellum_card::{Amount, Players};
+use vellum_card::{Amount, Objects, Players, Types};
 use vellum_kernel::Number as _;
+use vellum_kernel::filter::creature_types;
 
 use super::Scene;
 use crate::layout::Layout;
 
 impl<L: Layout> Scene<'_, L> {
+    /// Whether you dealt combat damage to a player this turn with a source that had, as it dealt
+    /// the damage, a creature type that this card has now
+    /// ([`vellum_card::Condition::DealtCombatDamageWithTypeOfThis`], see CR 702.76a). Noted as the
+    /// damage was dealt (`State::note_damager_kinds`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn dealt_damage_with_own_type(&self) -> bool {
+        let (numbers, you) = (self.t.subtypes(), self.you());
+        self.objects(Objects::This).any(|slot| {
+            creature_types(self.s, self.t, slot)
+                .iter(numbers)
+                .filter(|subtype| subtype.card_type().intersects(Types::CREATURE))
+                .any(|subtype| {
+                    (self.s).dealt_combat_damage_with_kind(self.t, subtype.filter(), you)
+                })
+        })
+    }
+
     /// How much `amount` was as the resolving spell became cast. A copy of a spell remembers
     /// nothing, since it was not cast (see CR 707.10).
     #[cold]

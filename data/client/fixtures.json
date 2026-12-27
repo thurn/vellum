@@ -39,6 +39,7 @@
     "evidence-chooser": "card \"Bite Down on Crime\"",
     "evidence-short": "card \"Forensic Researcher\"",
     "freerunning-chooser": "card \"Eagle Vision\"",
+    "prowl-chooser": "card \"Latchkey Faerie\"",
     "spectacle-chooser": "card \"Skewer the Critics\"",
     "omen-chooser": "card \"Dirgur Island Dragon\"",
     "behold-optional": "card \"Osseous Exhale\""
@@ -160,6 +161,20 @@
       "until": "first priority decision for seat 0",
       "where": ["step postcombatMain"],
       "clicks": ["Achilles Davenport", "press option 3"]
+    },
+    {
+      "name": "prowl-chooser",
+      "board": "prowl",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain", "ways to play Latchkey Faerie"],
+      "clicks": ["Latchkey Faerie"]
+    },
+    {
+      "name": "prowl-unmet",
+      "board": "prowl-unmet",
+      "until": "first priority decision for seat 0",
+      "where": ["castable Latchkey Faerie"],
+      "clicks": ["Latchkey Faerie"]
     },
     {
       "name": "evidence-payment",

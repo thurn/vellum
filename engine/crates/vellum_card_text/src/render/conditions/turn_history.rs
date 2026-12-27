@@ -147,8 +147,16 @@ impl Ctx {
         if let Condition::DealtCombatDamageWith { players, sources } = condition {
             return self.dealt_combat_damage_with(players, *sources, positive);
         }
+        if condition == Condition::DealtCombatDamageWithTypeOfThis {
+            let dealt = if positive { "dealt" } else { "didn't deal" };
+            return format!(
+                "you {dealt} combat damage to a player this turn with a source that shares a \
+                 creature type with {}",
+                self.this
+            );
+        }
         let Condition::CrewedThisTurnBy(filter) = condition else {
-            unreachable!("the caller passes these three conditions alone")
+            unreachable!("the caller passes these four conditions alone")
         };
         let noun = self.noun(*filter, Kind::Permanent);
         let who = if positive {

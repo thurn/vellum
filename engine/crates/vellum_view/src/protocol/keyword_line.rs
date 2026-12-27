@@ -60,6 +60,7 @@ impl Offer {
             | CastingName::WebSlinging
             | CastingName::Sneak
             | CastingName::Freerunning
+            | CastingName::Prowl
             | CastingName::Escape => {
                 let line = render_casting_option(def, face, option)?;
                 let keyword = line.split([' ', '\u{2014}']).next()?;

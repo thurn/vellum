@@ -118,6 +118,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
+        | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::MeldPair(_)

@@ -84,6 +84,7 @@ impl Condition {
                 | Condition::AttackedWithTotalPower(..)
                 | Condition::DealtCombatDamageBy { .. }
                 | Condition::DealtCombatDamageWith { .. }
+                | Condition::DealtCombatDamageWithTypeOfThis
                 | Condition::EnteredThisTurnUnder { .. }
                 | Condition::EnteredLastTurnUnder { .. }
                 | Condition::SacrificedThisTurn(..)

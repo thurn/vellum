@@ -304,6 +304,7 @@ impl Ctx {
             }
             Condition::DealtCombatDamageBy { .. }
             | Condition::DealtCombatDamageWith { .. }
+            | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::CrewedThisTurnBy(_) => self.done_by_a_creature(condition, true),
             Condition::EnteredThisTurnUnder {
                 players,
@@ -637,6 +638,7 @@ impl Ctx {
             }
             Condition::DealtCombatDamageBy { .. }
             | Condition::DealtCombatDamageWith { .. }
+            | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::CrewedThisTurnBy(_) => self.done_by_a_creature(condition, false),
             Condition::EnteredThisTurnUnder {
                 players,

@@ -108,6 +108,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
+        | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::During { .. }
@@ -219,6 +220,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
+        | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::During { .. }
@@ -324,6 +326,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
+        | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::EnteredLastTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
@@ -561,6 +564,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
+        | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::MeldPair(_)
@@ -830,6 +834,7 @@ pub fn holds<L: Layout>(
         | Condition::AttackedWithTotalPower(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
+        | Condition::DealtCombatDamageWithTypeOfThis
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::MeldPair(_)

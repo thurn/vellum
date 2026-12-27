@@ -97,6 +97,7 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     "JumpStart",
     "Mayhem",
     "Freerunning",
+    "Prowl",
     # `OptionKind::Rewritten` is named by its `RewritingKeyword`: overload above, cleave here.
     "Cleave",
     "Squad",

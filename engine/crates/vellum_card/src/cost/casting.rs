@@ -8,6 +8,7 @@ use crate::filter::Filter;
 use crate::index::CastingIx;
 use crate::mana::ManaCost;
 
+mod creature_types;
 mod granted;
 mod keyed;
 mod kinds;

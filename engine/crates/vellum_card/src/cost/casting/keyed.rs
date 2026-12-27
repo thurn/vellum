@@ -56,6 +56,12 @@ pub enum CostKeyword {
     /// damage, was an Assassin creature or a commander under your control.”" Eagle Vision has it.
     /// It changes no timing: a sorcery is still cast only when a sorcery could be.
     Freerunning,
+    /// Prowl ([CR 702.76a](https://yawgatog.com/resources/magic-rules/#R70276a)): "“Prowl [cost]”
+    /// means “You may pay [cost] rather than pay this spell’s mana cost if a player was dealt
+    /// combat damage this turn by a source that, at the time it dealt that damage, was under your
+    /// control and had any of this spell’s creature types.”" Latchkey Faerie and Morsel Theft have
+    /// it. It changes no timing.
+    Prowl,
 }
 
 /// When a keyword's cost may be paid besides when its spell could be cast anyway.
@@ -113,7 +119,7 @@ static JUMP_START_PARTS: [CostPart; 1] = [CostPart::discard(Filter::Any)];
 
 impl CostKeyword {
     /// Every keyword, in the order of the list.
-    pub const ALL: [CostKeyword; 7] = [
+    pub const ALL: [CostKeyword; 8] = [
         CostKeyword::Spectacle,
         CostKeyword::Surge,
         CostKeyword::WebSlinging,
@@ -121,19 +127,21 @@ impl CostKeyword {
         CostKeyword::JumpStart,
         CostKeyword::Mayhem,
         CostKeyword::Freerunning,
+        CostKeyword::Prowl,
     ];
 
     /// The condition under which the keyword's cost may be paid, read for the caster as the
     /// cost is proposed (see CR 601.2b): spectacle's "an opponent lost life this turn",
     /// surge's [`Condition::CAST_ANOTHER_SPELL_THIS_TURN`], mayhem's
-    /// [`Condition::DISCARDED_THIS_TURN`] and freerunning's combat damage dealt with an Assassin
-    /// or a commander.
+    /// [`Condition::DISCARDED_THIS_TURN`], freerunning's combat damage dealt with an Assassin
+    /// or a commander, and prowl's [`Condition::DealtCombatDamageWithTypeOfThis`].
     pub const fn condition(self) -> Option<&'static Condition> {
         match self {
             CostKeyword::Spectacle => Some(&OPPONENT_LOST_LIFE),
             CostKeyword::Surge => Some(&Condition::CAST_ANOTHER_SPELL_THIS_TURN),
             CostKeyword::Mayhem => Some(&Condition::DISCARDED_THIS_TURN),
             CostKeyword::Freerunning => Some(&DEALT_DAMAGE_WITH_ASSASSIN),
+            CostKeyword::Prowl => Some(&Condition::DealtCombatDamageWithTypeOfThis),
             CostKeyword::WebSlinging | CostKeyword::Sneak | CostKeyword::JumpStart => None,
         }
     }
@@ -146,7 +154,8 @@ impl CostKeyword {
             | CostKeyword::Surge
             | CostKeyword::WebSlinging
             | CostKeyword::Sneak
-            | CostKeyword::Freerunning => Zone::Hand,
+            | CostKeyword::Freerunning
+            | CostKeyword::Prowl => Zone::Hand,
         }
     }
 
@@ -159,7 +168,8 @@ impl CostKeyword {
             CostKeyword::Spectacle
             | CostKeyword::Surge
             | CostKeyword::Mayhem
-            | CostKeyword::Freerunning => &[],
+            | CostKeyword::Freerunning
+            | CostKeyword::Prowl => &[],
         }
     }
 
@@ -183,7 +193,8 @@ impl CostKeyword {
             | CostKeyword::WebSlinging
             | CostKeyword::JumpStart
             | CostKeyword::Mayhem
-            | CostKeyword::Freerunning => None,
+            | CostKeyword::Freerunning
+            | CostKeyword::Prowl => None,
         }
     }
 
@@ -201,11 +212,13 @@ impl CostKeyword {
             CostKeyword::JumpStart => None,
             CostKeyword::Mayhem => Some(CastingKind::Mayhem),
             CostKeyword::Freerunning => Some(CastingKind::Freerunning),
+            CostKeyword::Prowl => Some(CastingKind::Prowl),
         }
     }
 
     /// The keyword's name and its reminder text as the card store prints it. `{cost}` in the
-    /// reminder stands for the keyword's mana cost.
+    /// reminder stands for the keyword's mana cost, and `{types}` for the creature types that the
+    /// card prints: "a Goblin or Rogue".
     pub const fn words(self) -> (&'static str, &'static str) {
         match self {
             CostKeyword::Spectacle => (
@@ -242,6 +255,11 @@ impl CostKeyword {
                 "Freerunning",
                 "You may cast this spell for its freerunning cost if you dealt combat damage to \
                  a player this turn with an Assassin or commander.",
+            ),
+            CostKeyword::Prowl => (
+                "Prowl",
+                "You may cast this for its prowl cost if you dealt combat damage to a player \
+                 this turn with {types}.",
             ),
         }
     }

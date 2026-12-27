@@ -12630,5 +12630,21 @@
       "faerie",
       "owner"
     ]
+  },
+  "Auntie's Snitch": {
+    "reason": "wording",
+    "note": "The card is in your own graveyard, so returning it to its owner's hand returns it to your hand.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Notorious Throng": {
+    "reason": "wording",
+    "note": "X is the damage dealt to your opponents this turn, all together, which the renderer says as the number of tokens: the amount of damage each opponent was dealt, summed over them.",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
   }
 }

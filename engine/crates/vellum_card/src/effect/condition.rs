@@ -430,6 +430,13 @@ pub enum Condition {
         players: Players,
         sources: &'static Filter,
     },
+    /// "If you dealt combat damage to a player this turn with a [creature type]" of the card
+    /// itself (prowl, [`crate::CostKeyword::Prowl`], [CR 702.76a]): the damage was dealt by a
+    /// source that you controlled and that had, as it dealt it, a creature type that this card has
+    /// now. A game notes the types that the cards with prowl print.
+    ///
+    /// [CR 702.76a]: https://yawgatog.com/resources/magic-rules/#R70276a
+    DealtCombatDamageWithTypeOfThis,
     /// "If you win", and with [`Condition::Not`], "if you don't win" or "if you lose": the
     /// instruction before was a clash ([`crate::KeywordEffect::Clash`]) and the ability's
     /// controller won it ([CR 701.30d]): "A player wins a clash if that player revealed a card
@@ -717,6 +724,7 @@ impl Condition {
             | Condition::IsExtraTurn
             | Condition::FirstOfTurn(_)
             | Condition::EnteredOrCastFromYour(_)
+            | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::ItIs(_) => false,
             Condition::During { turn, .. } => match turn {
                 Some(players) => players.needs_a_resolution(),

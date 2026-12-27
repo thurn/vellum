@@ -765,14 +765,15 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
 
 /// Cast the face from a hand for each casting option that needs player 0's combat: sneak's, in
 /// their declare blockers step with an unblocked attacker of theirs to return, through combat
-/// damage so that a creature entering attacking deals it, and freerunning's, in the main phase
-/// after an Assassin of theirs may have dealt combat damage.
+/// damage so that a creature entering attacking deals it, and freerunning's and prowl's, in the
+/// main phase after a creature of theirs may have dealt combat damage.
 fn combat_cost_recipes(face: &vellum_card::Face) -> impl Iterator<Item = Recipe> + '_ {
+    use vellum_card::CostKeyword::{Freerunning, Prowl};
     let recipe = |(index, option): (usize, &vellum_card::CastingOption)| {
         let keyword = option.cost_keyword()?;
         let step = if keyword.window().is_some() {
             TurnStep::DeclareBlockers
-        } else if keyword == vellum_card::CostKeyword::Freerunning {
+        } else if matches!(keyword, Freerunning | Prowl) {
             TurnStep::PostcombatMain
         } else {
             return None;

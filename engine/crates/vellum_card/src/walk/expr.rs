@@ -464,6 +464,7 @@ impl Condition {
             | Condition::ActivationCostHasX
             | Condition::ExploitedByThis
             | Condition::FirstOfTurn(_)
+            | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::During { turn: None, .. } => {}
             Condition::During {
                 turn: Some(players),

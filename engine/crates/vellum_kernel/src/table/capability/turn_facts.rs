@@ -29,7 +29,9 @@ pub(super) fn facts_of_the_turn(condition: &Condition) -> Capabilities {
         Capability::TracksSpellCasts.bit()
     } else if matches!(
         condition,
-        Condition::DealtCombatDamageBy { .. } | Condition::DealtCombatDamageWith { .. }
+        Condition::DealtCombatDamageBy { .. }
+            | Condition::DealtCombatDamageWith { .. }
+            | Condition::DealtCombatDamageWithTypeOfThis
     ) {
         Capability::CombatDamageDealt.bit()
     } else {

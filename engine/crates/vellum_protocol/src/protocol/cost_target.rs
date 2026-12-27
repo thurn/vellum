@@ -36,6 +36,9 @@ pub enum PaidCost {
     /// Cast for its freerunning cost
     /// ([CR 702.173a](https://yawgatog.com/resources/magic-rules/#R702173a)).
     Freerunning,
+    /// Cast for its prowl cost
+    /// ([CR 702.76a](https://yawgatog.com/resources/magic-rules/#R70276a)).
+    Prowl,
     /// Cast for its cleave cost, without the words in square brackets
     /// ([CR 702.148a](https://yawgatog.com/resources/magic-rules/#R702148a)).
     Cleave,

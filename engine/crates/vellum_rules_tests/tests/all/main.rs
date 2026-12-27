@@ -396,6 +396,7 @@ mod prevented_some;
 mod processing;
 mod produced_mana;
 mod proliferate;
+mod prowl;
 mod pt_counters;
 mod quality_protection;
 mod random_piles;
