@@ -27,6 +27,7 @@ impl Count {
             Rewrite::OneThenChangeRule
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
+            | Rewrite::PreventCounted(_)
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)

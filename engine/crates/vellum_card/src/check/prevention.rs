@@ -2,7 +2,6 @@
 //! ([`Effect::ForEachColor`]): the shape each instruction needs.
 
 use super::{Checked, Malformed};
-use crate::Filter;
 use crate::ability::Behavior;
 use crate::continuous::{Replaced, Replacement, Rewrite};
 use crate::definition::Face;
@@ -11,6 +10,7 @@ use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::prompt::Purpose;
 use crate::trigger::TriggerEvent;
+use crate::{ChosenKind, Filter};
 
 /// Whether the engine deals the damage of `effect` as it says. Excess damage goes to the controller
 /// of a permanent, so to no player's. Damage that can't be prevented is neither divided nor dealt to
@@ -179,7 +179,7 @@ const fn all_from(effect: &Effect) -> Checked {
 
 /// [`Prevention::AllFromSources`] and [`Prevention::AllFromAnySource`] shield you and the
 /// permanents of a filter, or everything, with a `from` filter that needs no resolution. The
-/// latter may also shield a target permanent from sources of a color or type.
+/// latter may also shield a target from sources of a color or type, or of the color of your choice.
 const fn all_from_sources(effect: &Effect) -> Checked {
     let Effect::PreventDamage {
         to,
@@ -194,15 +194,21 @@ const fn all_from_sources(effect: &Effect) -> Checked {
     };
     let to_them = matches!(side, PreventSide::To) && then.is_none();
     // "That creature ... by colorless sources": the shield is on the target and can't tell who
-    // cast the spell, so its filter may only read what the source is.
+    // cast the spell, so its filter may only read what the source is. A color of your choice is
+    // kept with the shield.
     if to_them
         && matches!(
             effect,
             Effect::PreventDamage {
-                to: Recipients::Permanents(Objects::Target(_)),
+                to: Recipients::Permanents(Objects::Target(_))
+                    | Recipients::Both(Players::Target(_), Objects::Target(_)),
                 prevention: Prevention::AllFromAnySource,
                 from: Some(
-                    Filter::Colorless | Filter::Colored | Filter::ColorWords(_) | Filter::Types(_)
+                    Filter::Colorless
+                        | Filter::Colored
+                        | Filter::ColorWords(_)
+                        | Filter::Types(_)
+                        | Filter::Chosen(ChosenKind::Color)
                 ),
                 ..
             }
@@ -236,7 +242,8 @@ const fn all_from_sources(effect: &Effect) -> Checked {
         && matches!(from, Some(from) if names_only_a_type(from));
     match from {
         Some(from) if (yours || everyone) && to_them => {
-            if from.needs_a_resolution() {
+            // Only a shield on a target keeps what was chosen.
+            if from.needs_a_resolution() || from.reads_chosen() {
                 Err(Malformed::ShieldFilter)
             } else {
                 Ok(())

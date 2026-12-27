@@ -5,7 +5,7 @@ use super::one_face;
 use crate::characteristics::{Subtype, Subtypes, Supertypes, Types};
 use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
 use crate::definition::{CardDef, Face};
-use crate::effect::{Effect, Objects, Recipients};
+use crate::effect::{Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::render::render;
 use crate::{Ability, Amount};
@@ -91,6 +91,33 @@ fn some_of_the_damage_to_the_equipped_creature_is_prevented() {
     assert_eq!(
         render(&SHIELD),
         "If a source would deal damage to equipped creature, prevent 2 of that damage."
+    );
+}
+
+#[test]
+fn a_counted_amount_of_the_damage_to_the_equipped_creature_is_prevented() {
+    static YOURS: Objects = Objects::All {
+        zone: crate::Zone::Battlefield,
+        filter: Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+    };
+    static TO: Replacement = Replacement::prevents_counted_damage(
+        &DamageMatch {
+            to: Some(Recipients::Permanents(Objects::AttachedTo)),
+            ..DamageMatch::ANY
+        },
+        &Amount::Count(&YOURS),
+    );
+    static SHIELD: CardDef = one_face(
+        "Counting Shield",
+        &[Face::EMPTY
+            .types(Types::ARTIFACT)
+            .subtypes(Subtypes::of(&[Subtype::Equipment]))
+            .abilities(&[Ability::replacing(&TO)])],
+    );
+    assert_eq!(
+        render(&SHIELD),
+        "If a source would deal damage to equipped creature, prevent X of that damage, where X is \
+         the number of creatures you control."
     );
 }
 

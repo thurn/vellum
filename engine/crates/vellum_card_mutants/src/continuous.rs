@@ -363,18 +363,18 @@ fn replacement_events(
     }
 }
 
-/// The amount that a replacement adds to damage or raises it to, changed.
+/// The amount that a replacement adds to damage, raises it to or prevents of it, changed.
 fn amount_rewrites(
     replacement: &Replacement,
     amount: vellum_card::Amount,
 ) -> impl Iterator<Item = (&'static str, Kind, String, Replacement)> {
-    let least = matches!(replacement.rewrite, Rewrite::AtLeast(_));
+    let build = match replacement.rewrite {
+        Rewrite::AtLeast(_) => Rewrite::AtLeast,
+        Rewrite::PreventCounted(_) => Rewrite::PreventCounted,
+        _ => Rewrite::PlusAmount,
+    };
     operands::amounts(amount).into_iter().map(move |(name, n)| {
-        let rewrite = if least {
-            Rewrite::AtLeast(leak(n))
-        } else {
-            Rewrite::PlusAmount(leak(n))
-        };
+        let rewrite = build(leak(n));
         let changed = Replacement {
             rewrite,
             ..*replacement
@@ -430,7 +430,9 @@ pub(super) fn replacements(
         Rewrite::SearchTop(n) => numbers(n, Rewrite::SearchTop),
         Rewrite::DamageLifeFloor(n) => numbers(n, Rewrite::DamageLifeFloor),
         Rewrite::OneThenChangeRule => numbers(1, Rewrite::Plus),
-        Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => {
+        Rewrite::PlusAmount(amount)
+        | Rewrite::AtLeast(amount)
+        | Rewrite::PreventCounted(amount) => {
             out.extend(amount_rewrites(replacement, *amount));
         }
         Rewrite::Choose(..) | Rewrite::ChooseRandomNumber { .. } => {

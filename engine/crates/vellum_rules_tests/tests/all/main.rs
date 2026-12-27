@@ -356,6 +356,7 @@ mod player_counters;
 mod plotting;
 mod poison;
 mod preparation;
+mod prevented_counted;
 mod prevented_for_a_counter;
 mod prevented_for_counters;
 mod prevented_some;

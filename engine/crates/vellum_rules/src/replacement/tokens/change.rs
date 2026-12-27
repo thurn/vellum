@@ -150,6 +150,7 @@ impl Change {
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
+            | Rewrite::PreventCounted(_)
             | Rewrite::PreventAllBut(_)
             | Rewrite::CreateUnder(_)
             | Rewrite::EnterAsCopyOf(_)

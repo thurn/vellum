@@ -18,7 +18,7 @@ use crate::object::ObjectRef;
 use crate::reference::Permanent;
 use crate::relayout::{Relayout, number, slot};
 use crate::state::{DelayedTrigger, StackEntry, State};
-use vellum_card::{AbilityIx, ColorChanges, FaceAbility, FaceIx, PreventSide};
+use vellum_card::{AbilityIx, ColorChanges, Colors, FaceAbility, FaceIx, PreventSide};
 
 use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 
@@ -61,6 +61,11 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// [`vellum_card::Prevention::AllFromAnySource`]): "Prevent all
     /// damage that would be dealt to you [...] this turn by creatures."
     Sources(FilterAt),
+    /// Damage to the player or permanent it is on from every source that is this color as it would
+    /// deal its damage. A player chose the color as the shield began (see CR 608.2d), and no later
+    /// choice changes it: "Prevent all damage that would be dealt to another target creature this
+    /// turn by sources of the color of your choice."
+    OfColor(Colors),
     /// Damage from any source, as [`ShieldFilter::Any`], and what the shield does right after it
     /// prevents some: "If damage is prevented this way, [effect]" (see CR 615.5).
     Then(ShieldRider<L>),
@@ -87,6 +92,7 @@ impl<L: Layout> ShieldFilter<L> {
             | Self::FromObject(_)
             | Self::Permanents(_)
             | Self::Sources(_)
+            | Self::OfColor(_)
             | Self::Then(_) => None,
         }
     }
@@ -107,6 +113,7 @@ impl<L: Layout> ShieldFilter<L> {
             }),
             ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
             ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
+            ShieldFilter::OfColor(color) => ShieldFilter::OfColor(color),
             ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
             ShieldFilter::DealsTo(link) => ShieldFilter::DealsTo(link.relayout()),
             ShieldFilter::DealsToPlayer(rider) => ShieldFilter::DealsToPlayer(PlayerRider {
@@ -552,6 +559,7 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::Source(_)
                             | ShieldFilter::FromObject(_)
                             | ShieldFilter::Sources(_)
+                            | ShieldFilter::OfColor(_)
                             | ShieldFilter::DealsTo(_)
                             | ShieldFilter::DealsToPlayer(_)
                             | ShieldFilter::Then(_) => shield.scope.matches(

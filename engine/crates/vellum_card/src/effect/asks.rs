@@ -2,6 +2,7 @@
 
 use super::{Effect, LibraryPosition, Objects};
 use crate::continuous::Modification;
+use crate::filter::Filter;
 
 impl Effect {
     /// Whether the controller of [`Objects::Each`] carries this out: "for each permanent exiled
@@ -215,10 +216,15 @@ impl Effect {
             }
             // The copies' new targets are chosen as they are made (CR 707.10c).
             Effect::CopySpell { new_targets, .. } => new_targets,
-            // A source of the controller's choice is chosen as the shield begins.
+            // A source of the controller's choice is chosen as the shield begins, as is the color
+            // of its sources.
             Effect::PreventDamage {
                 from, prevention, ..
-            } => from.is_some() && !prevention.covers_each_source(),
+            } => match from {
+                Some(Filter::Chosen(_)) => true,
+                Some(_) => !prevention.covers_each_source(),
+                None => false,
+            },
             Effect::Modify { modifications, .. } => Modification::any_asks(modifications),
             Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }

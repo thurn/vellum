@@ -681,6 +681,8 @@ pub enum Rewrite {
     /// Prevents N of the damage ([`Replaced::Damage`]) each time a source would deal some
     /// ([`Replacement::prevents_some_damage`]).
     Prevent(u8),
+    /// [`Rewrite::Prevent`] of an amount counted each time ([`Replacement::prevents_counted_damage`]).
+    PreventCounted(&'static Amount),
     /// Prevent damage from each matching source to each matching recipient in excess of this
     /// amount ([`Replacement::prevents_all_but`]).
     PreventAllBut(u8),

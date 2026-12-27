@@ -17,6 +17,7 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::index::SpecIx;
 use crate::prompt::{Prompt, Purpose};
 use crate::target::TargetSpec;
 use crate::trigger::Trigger;
@@ -277,6 +278,37 @@ fn a_shield_from_all_sources_names_them_and_covers_you_and_your_permanents() {
     ));
     assert!(matches!(checked(ANY_SOURCE), Err(Malformed::NotYet(_))));
     assert!(matches!(checked(EACH_PLAYER), Err(Malformed::NotYet(_))));
+}
+
+/// "Sources of the color of your choice" is kept by a shield on a target, a creature or a player.
+/// A shield on a group of permanents reads its filter later and has no room for the color.
+#[test]
+fn a_shield_against_a_chosen_color_is_on_a_target() {
+    const CHOSEN: Filter = Filter::Chosen(ChosenKind::Color);
+    const TO_CREATURE: &[Ability] =
+        &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&prevent_all_damage_from(
+                &CHOSEN,
+                Recipients::Permanents(Objects::Target(SpecIx::new(0))),
+            ))];
+    const TO_ANY: &[Ability] =
+        &[Ability::spell()
+            .target(&TargetSpec::any_target())
+            .effect(&prevent_all_damage_from(
+                &CHOSEN,
+                Recipients::target(SpecIx::new(0)),
+            ))];
+    const TO_YOURS: &[Ability] = &[Ability::spell().effect(&prevent_all_damage_from(
+        &CHOSEN,
+        Recipients::Permanents(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Any,
+        }),
+    ))];
+    assert_eq!(checked(TO_CREATURE), Ok(()));
+    assert_eq!(checked(TO_ANY), Ok(()));
+    assert!(checked(TO_YOURS).is_err());
 }
 
 #[test]

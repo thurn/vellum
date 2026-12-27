@@ -220,7 +220,7 @@ enum Change {
     /// [CR 615.7]: https://yawgatog.com/resources/magic-rules/#R6157
     PreventSome,
     /// Prevents N of it, or of what each token of a stack deals of it, without using up a shield.
-    PreventEach(u8),
+    PreventEach(u32),
     /// Prevents all but N of it, or of what each token of a stack deals of it.
     PreventAllBut(u8),
     /// Multiplies it by N.

@@ -21,6 +21,12 @@ was not found and fixed in the same session. Newest first.
   permanent it read was phased out. Guard: the scenario "an Equipment phased out
   in response leaves the creature alive". No lint covers other reads of a
   permanent's host.
+- A shield on "permanents you control" against "sources of the color of your
+  choice" passed the card check, and would have prevented nothing. Such a shield
+  reads its filter again as damage would be dealt, and keeps no chosen color.
+  The check now refuses it. Guard:
+  `a_shield_against_a_chosen_color_is_on_a_target` in
+  `engine/crates/vellum_card/src/check/tests/counters.rs`.
 
 - A card that said "destroy each creature that player controls" as a filter of
   the targeted player's permanents passed the card check, and the engine
