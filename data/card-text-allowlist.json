@@ -11343,5 +11343,97 @@
       "entered",
       "least"
     ]
+  },
+  "Auriok Replica": {
+    "reason": "wording",
+    "note": "\"Damage that would be dealt to you by a source of your choice\" and \"damage a source of your choice would deal to you\" prevent the same damage.",
+    "missing": [
+      "deal"
+    ],
+    "extra": [
+      "dealt"
+    ],
+    "order": "sacrifice, deal -> sacrifice"
+  },
+  "Grafted Exoskeleton": {
+    "reason": "wording",
+    "note": "The condition spells out that you sacrifice that permanent only if you control it, which CR 701.21a already requires of the printed instruction.",
+    "missing": [],
+    "extra": [
+      "card",
+      "your",
+      "zone"
+    ]
+  },
+  "Myr Battlesphere": {
+    "reason": "wording",
+    "note": "Choosing any number of untapped Myr and tapping them is the optional \"tap X\", choosing none being a refusal, and the bonus and damage both count the permanents tapped this way.",
+    "missing": [
+      "+x/+0",
+      "if-done",
+      "may",
+      "x",
+      "x"
+    ],
+    "extra": [
+      "+1/+0",
+      "any",
+      "permanent",
+      "tapped",
+      "thi"
+    ]
+  },
+  "Nim Deathmantle": {
+    "reason": "wording",
+    "note": "A nontoken creature you own dying is one put into your graveyard from the battlefield, and it returns under its owner's control, which is yours.",
+    "missing": [
+      "battlefield",
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "control",
+      "die",
+      "own",
+      "owner"
+    ]
+  },
+  "Rusted Relic": {
+    "reason": "wording",
+    "note": "\"Has base power and toughness 5/5 and is an artifact creature in addition to its other types\" and \"is a 5/5 Golem artifact creature\" make the same changes in the same layers.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Shape Anew": {
+    "reason": "wording",
+    "note": "The target's controller sacrifices it, reveals until an artifact card, puts that card onto the battlefield and shuffles the other revealed cards back.",
+    "missing": [
+      "other",
+      "player",
+      "revealed",
+      "shuffle"
+    ],
+    "extra": [
+      "back",
+      "rest"
+    ],
+    "order": "sacrifice, reveal, reveal, shuffle -> sacrifice, reveal, reveal"
+  },
+  "Vigil for the Lost": {
+    "reason": "wording",
+    "note": "\"That much life\" is the X that was paid.",
+    "missing": [
+      "x"
+    ],
+    "extra": [
+      "much"
+    ]
   }
 }
