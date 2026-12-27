@@ -523,6 +523,59 @@ fn a_stack_item_leaves_every_tapped_creature_under_it_reachable() {
 }
 
 #[test]
+fn opponent_lands_clear_the_graveyard_on_a_phone() {
+    let side = Side::OPPONENT;
+    for count in [5, 14] {
+        let mut view = ViewBuilder::new();
+        view.card(ZoneName::Graveyard, side, "Island");
+        for index in 0..count {
+            let land = view.card(ZoneName::Battlefield, side, &format!("Land {index}"));
+            land.types = vec![CardType::Land];
+            land.tapped = index != 0;
+        }
+        let mut reported = compact_window(393.0, 852.0);
+        // The monitor took 52 points below the phone's 59-point top inset.
+        reported.safe_area.top = 111.0;
+        let windows = compact_sizes()
+            .into_iter()
+            .map(|(w, h)| compact_window(w, h));
+        for window in windows.chain([reported]) {
+            let Size { width, height } = window.size;
+            let frame = frame_in(window, &view);
+            let graveyard = Place::Card {
+                side,
+                zone: ZoneName::Graveyard,
+                row: None,
+            };
+            let pile = frame
+                .resolved
+                .iter()
+                .find(|node| node.role == Role::Pile && node.place == graveyard.into())
+                .expect("the opponent's graveyard");
+            let lands = cards_at(&frame, battlefield_place(side, RowName::Lands));
+            assert_eq!(lands.len(), count);
+            for land in &lands {
+                assert!(
+                    bounds(pile)[3] < bounds(land)[1],
+                    "{width}x{height}: graveyard {:?}, land {:?}",
+                    bounds(pile),
+                    bounds(land)
+                );
+            }
+            for target in lands.into_iter().chain([pile]) {
+                let hit = kit_scene::hit::hit(&frame, centre(target));
+                assert_eq!(
+                    hit.map(|index| frame.resolved[index as usize].id),
+                    Some(target.id),
+                    "{width}x{height}: {:?}",
+                    bounds(target)
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn each_pile_lies_in_its_players_strip() {
     let view = ViewBuilder::sample();
     for (width, height) in compact_sizes() {
