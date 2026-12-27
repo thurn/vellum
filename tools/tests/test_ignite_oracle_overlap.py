@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
@@ -197,6 +197,136 @@ def test_forge_selection_does_not_recompile_an_unchanged_xmage_scenario(
     shared["body"] = "assertTrue(false);"
     oracle.run_checks("oracle", [x], tmp_path, results)
     assert len(compiled) == 2
+
+
+def test_listing_warms_compatible_paired_batches(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("IGNITE_CORES_FILE", raising=False)
+    monkeypatch.setenv("IGNITE_CORES", "1")
+    repo: Path = tmp_path / "repo"
+    manifest = repo / "ignite/checks/oracle.toml"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text("[family.oracle]\ndigest_inputs = []\n")
+    (repo / "data").mkdir()
+    for name in ("divergences", "unconfirmed", "exporter-gaps"):
+        (repo / "data" / f"oracle-{name}.json").write_text("[]")
+    harness = repo / oracle.ENGINE_SIDES["forge"][0]
+    harness.parent.mkdir(parents=True)
+    harness.write_text("class ForgeHarness {}")
+    monkeypatch.setattr(oracles, "require_built", lambda: None)
+    monkeypatch.setattr(oracles, "root", lambda: tmp_path)
+    monkeypatch.setattr(oracles, "log_dir", lambda: tmp_path)
+    monkeypatch.setattr(oracles, "locked", nullcontext)
+
+    first: dict[str, object] = {
+        "card": "Ponder",
+        "name": "first",
+        "setup": {"players": [{"hand": ["Ponder"]}]},
+        "body": "assertTrue(true);",
+    }
+    second = {**first, "name": "second", "body": "assertTrue(false);"}
+    entries = [first, second]
+    monkeypatch.setattr(oracle, "binary", lambda _: manifest)
+    monkeypatch.setattr(
+        oracle, "dump_lines", lambda *_: [json.dumps(e).encode() for e in entries]
+    )
+    monkeypatch.setattr(
+        oracle,
+        "dump",
+        lambda _repo, _generated, _seed, names: [
+            e for e in entries if oracle_exports.label(e) in names
+        ],
+    )
+    stub_exports(monkeypatch)
+    monkeypatch.setattr(oracle, "xmage_cards", set)
+    export_java: Callable[
+        [dict[str, object], int, oracle_exports.xmage_java.Faces, set[str]],
+        oracle_exports.xmage_java.Export,
+    ] = oracle_exports.xmage_export._export_one
+    calls: list[tuple[str, object]] = []
+
+    def xmage_export(
+        entry: dict[str, object],
+        index: int,
+        faces: oracle_exports.xmage_java.Faces,
+        known: set[str],
+    ) -> oracle_exports.xmage_java.Export:
+        calls.append(("xmage", entry["name"]))
+        return export_java(entry, index, faces, known)
+
+    def forge_export(
+        part: list[dict[str, object]], *_: object, **__: object
+    ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
+        calls.extend(("forge", e["name"]) for e in part)
+        return part, []
+
+    monkeypatch.setattr(oracle_exports.xmage_export, "_export_one", xmage_export)
+    monkeypatch.setattr(oracle_exports.forge, "export", forge_export)
+
+    def outcome(entry: dict[str, object], body: object) -> dict[str, object]:
+        if body == "assertTrue(false);":
+            return {**entry, "status": "fail", "failure": "assertion failed"}
+        return {**entry, "status": "pass"}
+
+    def xmage_run(batch: oracle_exports.Exports, _: Path) -> dict[str, object]:
+        return {
+            "scenarios": [
+                outcome({"card": e.card, "name": e.scenario}, e.body[0])
+                for e in batch.xmage
+            ]
+        }
+
+    def forge_run(batch: oracle_exports.Exports, *_: object) -> dict[str, object]:
+        return {"scenarios": [outcome(e, e["body"]) for e in batch.forge]}
+
+    monkeypatch.setattr(oracles, "check_xmage", xmage_run)
+    monkeypatch.setattr(oracles, "check_forge", forge_run)
+
+    def cache(name: str) -> None:
+        monkeypatch.setattr(oracle.oracle_listing, "path", lambda: tmp_path / name)
+
+    def run(xmage: dict[str, object], forge: dict[str, object]) -> list[dict[str, str]]:
+        results = tmp_path / "results.jsonl"
+        results.write_text("")
+        names = [
+            oracle.check_name("oracle", xmage, "xmage"),
+            oracle.check_name("oracle", forge, "forge"),
+        ]
+        oracle.run_checks("oracle", names, repo, results)
+        return [json.loads(line) for line in results.read_text().splitlines()]
+
+    cache("cold-list.sqlite")
+    assert len(oracle.list_checks("oracle", repo, groups=["Ponder"])) == 4
+    cache("cold-first.sqlite")
+    cold_first = run(first, second)
+    cache("cold-second.sqlite")
+    cold_second = run(first, first)
+    assert len(calls) == 8
+    assert [line["outcome"] for line in cold_first] == ["pass", "fail"]
+    assert [line["outcome"] for line in cold_second] == ["pass", "pass"]
+
+    calls.clear()
+    cache("shared.sqlite")
+    oracle.list_checks("oracle", repo, groups=["Ponder"])
+    assert run(first, second) == cold_first
+    assert run(first, first) == cold_second
+    assert len(calls) == 4
+
+    calls.clear()
+    harness.write_text("class ChangedForgeHarness {}")
+    assert run(first, second) == cold_first
+    assert calls == [("forge", "second")]
+
+    # With only the second method requested, XMage numbers it differently.
+    calls.clear()
+    assert [line["outcome"] for line in run(second, second)] == ["fail", "fail"]
+    assert calls == [("xmage", "second")]
+
+    calls.clear()
+    first["body"] = "assertTrue(false);"
+    assert [line["outcome"] for line in run(first, first)] == ["fail", "fail"]
+    assert calls == [("xmage", "first"), ("forge", "first")]
 
 
 def random_scenarios(

@@ -31,8 +31,8 @@ them relists the family, and reruns only the checks whose exported text changed.
 
 The listing streams the dump, one scenario per line, and takes each line's export digest from
 a cache that outlives the build (`oracle_listing`), so a relisting exports only the lines that
-changed. A scoped or narrowed listing of an unchanged dump reads the saved copy instead of
-dumping again. `run` dumps only the scenarios its checks name (`--names`).
+changed. A scoped listing can reuse its dump. `run` dumps only the scenarios its checks name
+(`--names`).
 
 A random scenario's line also names, as its `inputs`, the card files its setup draws. The
 family sets `own_inputs_run_in_gate`, so a landing that adds or edits one of those files runs
@@ -76,7 +76,7 @@ from .. import (
     paths,
     system,
 )
-from . import oracle_listing, oracle_seeds
+from . import oracle_listing, oracle_prepared, oracle_seeds
 
 RESULTS_ENV = "IGNITE_RESULTS"
 FAMILIES = ("oracle", "oracle-nightly", "oracle-generated")
@@ -365,14 +365,16 @@ def xmage_cards() -> set[str]:
 
 
 def exported(
-    entries: list[dict[str, object]], indices: list[int] | None = None
+    entries: list[dict[str, object]],
+    indices: list[int] | None = None,
+    *,
+    repo: Path | None = None,
+    key: str | None = None,
 ) -> dict[str, str]:
-    """Each entry's exported input, by label; needs the XMage checkout. `indices` gives each
-    entry's place among its card's scenarios in the whole dump."""
-    prepared = oracle_exports.Exports.prepare(
-        entries, oracles.checkout(oracles.XMAGE), indices, xmage_cards()
-    )
-    return prepared.keys()
+    """The listing's export digests, using each scenario's position in the whole dump."""
+    return oracle_prepared.prepare(
+        repo, entries, entries, indices, xmage_cards, key
+    ).keys()
 
 
 def kept(entry: dict[str, object]) -> dict[str, object]:
@@ -539,6 +541,7 @@ def list_checks(
                 return []
             generated = oracles.GENERATED if GENERATED in cards else 0
     key = oracle_listing.exporter_key(repo, [o.commit for o in oracles.ORACLES])
+    export = functools.partial(exported, repo=repo, key=key)
     with oracle_listing.Cache.open(oracle_listing.path(), key, repo) as cache:
         if not groups and stage in {"author", "nightly", "legacy"}:
             # Every scenario, a page of cards at a time: in one dump, minutes pass before the
@@ -548,7 +551,7 @@ def list_checks(
                 lambda start: dump_lines(repo, generated, page=start),
                 cache,
                 kept,
-                exported,
+                export,
                 dump_pages=lambda start: dump_lines(
                     repo, generated, page=start, pages=True
                 ),
@@ -564,7 +567,7 @@ def list_checks(
                 picked = list(found)
             else:
                 picked, files = scoped(family, found, repo, stage, history, files)
-            oracle_listing.finish(picked, cache, exported)
+            oracle_listing.finish(picked, cache, export)
         cache.prune()
         print(
             f"oracle: listed {cache.listed} scenarios, exported {cache.exported}",
@@ -757,10 +760,8 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
         engine: [e for e in entries if engine in wanted[oracle_exports.label(e)]]
         for engine in ENGINES
     }
-    exports: oracle_exports.Exports = oracle_exports.Exports.prepare(
-        by_engine["xmage"],
-        oracles.checkout(oracles.XMAGE),
-        forge_entries=by_engine["forge"],
+    exports: oracle_exports.Exports = oracle_prepared.prepare(
+        None if generated else repo, by_engine["xmage"], by_engine["forge"]
     )
     results_lock: threading.Lock = threading.Lock()
 

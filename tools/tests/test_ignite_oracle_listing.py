@@ -152,7 +152,10 @@ class Fake:
         self.lines.write_text("".join(json.dumps(e) + "\n" for e in entries))
 
     def export(
-        self, entries: list[dict[str, object]], indices: list[int] | None = None
+        self,
+        entries: list[dict[str, object]],
+        indices: list[int] | None = None,
+        **_: object,
     ) -> dict[str, str]:
         assert indices is not None
         found = {}
@@ -373,6 +376,7 @@ def export_in_worker(
     parent_pid: int,
     entries: list[dict[str, object]],
     indices: list[int],
+    **_: object,
 ) -> dict[str, str]:
     assert os.getpid() != parent_pid
     return oracle_exports.Exports.prepare(entries, checkout, indices, cards).keys()

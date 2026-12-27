@@ -39,6 +39,8 @@
 # listing has used in 14 days are deleted. Before, `list` exported every scenario on each build
 # of `engine-scenario` and kept four whole-pool dumps of 650 MB each, which at 15,000 cards would
 # have been about 10 GB a build. `run` dumps only the scenarios its checks name.
+# Listings and runs save prepared inputs when their scenario data, batch card facts,
+# exporter and engine harness agree. XMage also matches the generated method number.
 #
 # Why the tip reran so many checks (measured on 2026-12-10). In the 24 hours to 04:45Z, tip
 # verification ran 28,554 oracle checks in 183 commands for 1.9 core-hours, from this machine's
@@ -159,6 +161,7 @@ digest_gate_inputs = { "oracle:*/generated+*:+cast+with+options+*/forge" = ["too
 digest_inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/oracle_listing.py",
+  "tools/src/vellum_tools/ignite/oracle_prepared.py",
   "tools/src/vellum_tools/ignite/oracle_seeds.py",
   "tools/src/vellum_tools/ignite/stage_history.py",
   "tools/oracles/**",
@@ -284,6 +287,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/oracle.py",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/oracle_listing.py",
+  "tools/src/vellum_tools/ignite/oracle_prepared.py",
   "tools/src/vellum_tools/ignite/oracle_seeds.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/card_facts.py",
@@ -368,6 +372,7 @@ listing_ignores_comments = true
 digest_inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/oracle_listing.py",
+  "tools/src/vellum_tools/ignite/oracle_prepared.py",
   "tools/src/vellum_tools/ignite/oracle_seeds.py",
   "tools/src/vellum_tools/ignite/stage_history.py",
   "tools/oracles/**",

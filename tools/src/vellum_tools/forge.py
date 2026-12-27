@@ -465,10 +465,13 @@ def forge_spelled(entry: JsonObject) -> JsonObject:
 
 
 def export(
-    entries: Sequence[JsonObject], store: Path
+    entries: Sequence[JsonObject],
+    store: Path,
+    *,
+    names: Iterable[str] | None = None,
 ) -> tuple[list[JsonObject], list[JsonObject]]:
     """The dump's scenarios as harness input, and the unsupported ones with their reasons."""
-    faces = card_faces(store, named_cards(entries))
+    faces = card_faces(store, named_cards(entries) if names is None else names)
     oracle = {name: face.oracle for name, face in faces.items()}
     lands = {name for name, face in faces.items() if face.land}
     exported: list[JsonObject] = []

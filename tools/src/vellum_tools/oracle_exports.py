@@ -32,15 +32,20 @@ class Exports:
         cards: set[str] | None = None,
         *,
         forge_entries: list[dict[str, object]] | None = None,
+        xmage_names: Sequence[str] | None = None,
+        forge_names: Sequence[str] | None = None,
     ) -> Exports:
         """Exports `entries`. `indices` gives each one's place among its card's scenarios in
         the whole dump when `entries` is a part of it (`xmage_export.export_all`), and `cards`
         the names XMage implements, when already read from `checkout`. Listings need both
-        exports for every entry. A run can request different scenarios from Forge."""
+        exports for every entry. A run can request different scenarios from Forge. When
+        exporting only cache misses, the names keep the card facts of the original batch.
+        """
         java: list[xmage_java.Export] = []
         if entries:
             faces = xmage_java.Faces.load(
-                card_store.STORE, card_facts.named_cards(entries)
+                card_store.STORE,
+                card_facts.named_cards(entries) if xmage_names is None else xmage_names,
             )
             if cards is None:
                 cards = xmage_java.xmage_cards(checkout)
@@ -49,7 +54,11 @@ class Exports:
             forge_entries = entries
         if not forge_entries:
             return Exports(java, [], [])
-        exported, skipped = forge.export(forge_entries, card_store.STORE)
+        exported, skipped = (
+            forge.export(forge_entries, card_store.STORE)
+            if forge_names is None
+            else forge.export(forge_entries, card_store.STORE, names=forge_names)
+        )
         return Exports(java, exported, skipped)
 
     def only(self, entries: Iterable[dict[str, object]]) -> Exports:

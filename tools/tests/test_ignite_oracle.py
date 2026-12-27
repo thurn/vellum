@@ -536,7 +536,7 @@ def test_scoped_oracle_lists_filter_before_export_and_protect_repair_witnesses(
     exports: list[list[dict[str, object]]] = []
 
     def export(
-        entries: list[dict[str, object]], indices: object = None
+        entries: list[dict[str, object]], indices: object = None, **_: object
     ) -> dict[str, str]:
         exports.append(entries)
         return {adapter.oracle_exports.label(e): "x" for e in entries}
@@ -635,7 +635,7 @@ def test_a_prior_failure_does_not_change_the_candidate_digest(
     monkeypatch.setattr(
         adapter,
         "exported",
-        lambda entries, indices=None: {
+        lambda entries, indices=None, **_: {
             adapter.oracle_exports.label(e): "x" for e in entries
         },
     )
@@ -867,7 +867,7 @@ def test_nightly_rejects_truncated_or_extra_rows(
         adapter, "dump_lines", lambda *a, **kw: [row, *end.splitlines(True)]
     )
     monkeypatch.setattr(
-        adapter, "exported", lambda *a: {"Trinket Mage / finds an artifact": "x"}
+        adapter, "exported", lambda *a, **kw: {"Trinket Mage / finds an artifact": "x"}
     )
     for _ in range(2):
         with pytest.raises(ValueError, match="dump"):

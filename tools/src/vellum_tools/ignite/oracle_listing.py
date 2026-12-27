@@ -77,6 +77,8 @@ KEEP_DAYS = 14
 STORE = "data/card-store.tsv"
 EXPORT_DATA: tuple[str, ...] = (
     "data/catalogs.json",
+    "data/oracle-token-names.json",
+    "data/oracle-xmage-card-bugs.json",
     "data/set-groups.json",
 )
 
@@ -151,9 +153,12 @@ class Records:
         self.names: dict[str, bytes] = {}
 
     def digest(self, entry: dict[str, object]) -> bytes:
+        return self.digest_names(scenario_names.named_cards([entry]))
+
+    def digest_names(self, names: Iterable[str]) -> bytes:
         if self.store is None:
             return b""
-        return b"".join(map(self._name, scenario_names.named_cards([entry])))
+        return b"".join(map(self._name, names))
 
     def _name(self, name: str) -> bytes:
         if (found := self.names.get(name)) is None:
