@@ -7,21 +7,21 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - Soul of Emancipation's "destroy up to three other target nonland permanents.
-  For each of those permanents, its controller creates a 3/3 white Angel" created
-  no Angel for a permanent it destroyed, only for one it could not destroy. The
-  loop asked which permanents the targets still name, and a target that has left
-  the battlefield is no longer named. `Run::tokens_for_each` in
+  For each of those permanents, its controller creates a 3/3 white Angel"
+  created no Angel for a permanent it destroyed, only for one it could not
+  destroy. The loop asked which permanents the targets still name, and a target
+  that has left the battlefield is no longer named. `Run::tokens_for_each` in
   `engine/crates/vellum_rules/src/interpret/run/each_object.rs` now also reads
   what was kept of each target as it was moved. Guard:
   `each_of_those_creatures_gives_a_token_destroyed_or_not` in
   `engine/crates/vellum_rules_tests/tests/all/token_arrival.rs`. No lint refuses
   another instruction repeated for each target after one that moves the targets.
 
-- Exiling two creatures of one player with Curse of the Swine triggered "whenever
-  one or more creatures enter under your control" twice for that player. The
-  tokens of "for each creature exiled this way, its controller creates a token"
-  were created one creature at a time, each as an event of its own, but CR
-  608.2f has them created simultaneously. `Run::tokens_for_each` in
+- Exiling two creatures of one player with Curse of the Swine triggered
+  "whenever one or more creatures enter under your control" twice for that
+  player. The tokens of "for each creature exiled this way, its controller
+  creates a token" were created one creature at a time, each as an event of its
+  own, but CR 608.2f has them created simultaneously. `Run::tokens_for_each` in
   `engine/crates/vellum_rules/src/interpret/run/each_object.rs` now has every
   player create theirs in one event. Guard:
   `tokens_for_each_exiled_creature_enter_in_one_event` in
@@ -35,6 +35,7 @@ was not found and fixed in the same session. Newest first.
   Guard: the card's scenario "A creature with power less than your Islands can't
   block the Kraken". Nothing yet refuses a counted amount in another rule that
   cannot read it.
+
 - The new reference to what an enchanted Equipment is attached to still found
   the creature after the Equipment phased out, so Artificer's Hex destroyed it.
   Phasing keeps what a permanent is attached to, and `hosts_of` in
@@ -121,6 +122,7 @@ was not found and fixed in the same session. Newest first.
   whether any seated player matches `whose` in a game with a shared graveyard.
   Guard: "Erebos's Titan triggers when a creature card leaves a shared
   graveyard" in `engine/crates/vellum_cards/src/library/watch_clauses.rs`.
+
 - While Back from the Brink was being written, it could be activated with mana
   that needed the card it exiles. Molt Tender makes mana by exiling a card from
   the graveyard, and the check of what a creature card costs counted the card
