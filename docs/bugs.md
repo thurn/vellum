@@ -43,6 +43,22 @@ was not found and fixed in the same session. Newest first.
   `an_aura_on_your_permanent_is_granted_umbra_armor` in
   `engine/crates/vellum_rules_tests/tests/all/shields.rs`, which runs the
   reference.
+- `Monstrous Step` stopped forcing a block when its first target became illegal
+  before it resolved, though the second target still has to block that creature.
+  The rule change read the attacker as a target that the effect acts on, and an
+  illegal target is left out of those. The requirement is on the blocker alone,
+  so a requirement to block now names the attacker while it is the same
+  creature. Guard: the `illegal_attacker` test in `vellum_cards`, in which
+  `Feral Contest`'s attacker gains protection from green, as its ruling
+  describes. Both oracles get it wrong, so it is no scenario of the card file.
+
+- `Kazuul, Tyrant of the Cliffs` made no Ogre when a creature attacked a battle
+  that its controller protects. Its trigger looked for a creature attacking you
+  or a planeswalker you control, which leaves out the battle, though you are the
+  defending player then. It now asks `Condition::IsPlayer`, "if you're the
+  defending player". Guard: the card's scenario with a protected Siege, and the
+  text renderer, which says "you're the defending player" only for that
+  condition. The card's old wording exception is gone.
 
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The

@@ -206,6 +206,15 @@ pub enum Condition {
     ///
     /// [CR 103.1]: https://yawgatog.com/resources/magic-rules/#R1031
     StartingPlayer(Players),
+    /// "If you're the defending player": there is such a player, and every one of the first is
+    /// among the second, as "you" is among [`Players::DefendingPlayer`]. You are the defending
+    /// player of a creature that attacks you, a planeswalker you control or a battle you protect
+    /// ([CR 508.5]), where [`Filter::AttackingYouOrYourPlaneswalkers`] leaves out the battle. A
+    /// trigger keeps the player its creature attacked, so the answer is the same as it resolves.
+    /// Kazuul, Tyrant of the Cliffs.
+    ///
+    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+    IsPlayer(Players, Players),
     /// "If you cast it": there is such an object, and every one is a permanent that was a
     /// spell its controller cast, which became that permanent as it resolved. A copy of a
     /// spell was not cast ([CR 707.10]): "a copy of a spell isn't cast". A permanent that was
@@ -703,6 +712,9 @@ impl Condition {
                 None => false,
             },
             Condition::MeldPair(partner) => partner.needs_a_resolution(),
+            Condition::IsPlayer(who, among) => {
+                who.needs_a_resolution() || among.needs_a_resolution()
+            }
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 attacker.needs_a_resolution() || defender.needs_a_resolution()
             }

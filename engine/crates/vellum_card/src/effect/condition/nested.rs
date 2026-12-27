@@ -71,6 +71,7 @@ impl Condition {
                 | Condition::During { .. }
                 | Condition::FirstOfTurn(_)
                 | Condition::StartingPlayer(_)
+                | Condition::IsPlayer(..)
                 | Condition::Holds(..)
                 | Condition::RingTempted { .. }
                 | Condition::TurnsBegun(..)

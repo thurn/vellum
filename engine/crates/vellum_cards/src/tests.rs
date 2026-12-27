@@ -28,6 +28,7 @@ mod face_down;
 mod facts;
 pub(crate) mod fixtures;
 mod granted_costs;
+mod illegal_attacker;
 mod knowledge;
 mod library_lists;
 mod names_paid;

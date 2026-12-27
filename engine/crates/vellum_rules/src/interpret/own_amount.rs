@@ -262,6 +262,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::During { .. }
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
+        | Condition::IsPlayer(..)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
         | Condition::TurnsBegun(..)

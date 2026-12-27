@@ -270,6 +270,7 @@ impl Ctx {
                     starting(&self.player(players), true)
                 )
             }
+            Condition::IsPlayer(who, among) => self.is_player(who, among, true),
             Condition::Holds(players, designation) => {
                 let you = players == Players::You;
                 holding(&self.player(players), designation, you, true)
@@ -601,6 +602,7 @@ impl Ctx {
                     starting(&self.player(players), false)
                 )
             }
+            Condition::IsPlayer(who, among) => self.is_player(who, among, false),
             Condition::Holds(players, designation) => {
                 let you = players == Players::You;
                 holding(&self.player(players), designation, you, false)

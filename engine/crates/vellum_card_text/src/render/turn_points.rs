@@ -110,6 +110,22 @@ impl Ctx {
         format!("{subject} been attacked this step")
     }
 
+    /// "You're the defending player" ([`crate::Condition::IsPlayer`]).
+    pub(super) fn is_player(&mut self, who: Players, among: Players, holds: bool) -> String {
+        let subject = match (who == Players::You, holds) {
+            (true, true) => "you're".to_owned(),
+            (true, false) => "you aren't".to_owned(),
+            (false, true) => format!("{} is", self.player(who)),
+            (false, false) => format!("{} isn't", self.player(who)),
+        };
+        let article = if among == Players::DefendingPlayer {
+            "the "
+        } else {
+            ""
+        };
+        format!("{subject} {article}{}", self.player(among))
+    }
+
     /// "They didn't attack you that turn", in a delayed ability of a turn to come, and otherwise
     /// "an opponent attacked you this turn" ([`crate::Condition::AttackedPlayerThisTurn`]).
     pub(super) fn attacked_player(

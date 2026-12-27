@@ -347,6 +347,12 @@ fn player_condition_parts(
         Condition::StartingPlayer(who) => {
             player_condition(who, Condition::StartingPlayer, rebuild, valid)
         }
+        Condition::IsPlayer(who, among) => {
+            let mut out = player_condition(who, |p| Condition::IsPlayer(p, among), rebuild, valid);
+            let whom = |p| Condition::IsPlayer(who, p);
+            out.extend(player_condition(among, whom, rebuild, valid));
+            out
+        }
         Condition::Holds(who, designation) => {
             player_condition(who, |p| Condition::Holds(p, designation), rebuild, valid)
         }

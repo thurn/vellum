@@ -251,6 +251,11 @@ fn during_next_turns<L: Layout>(
 /// [CR 400.7]): "An object that moves from one zone to another becomes a new object with no
 /// memory of, or relation to, its previous existence."
 ///
+/// A requirement to block is about the blocker alone, so an attacker that is an illegal target
+/// must still be blocked, as Feral Contest's ruling says
+/// ([`Scene::objects_or_illegal_targets`](crate::interpret::Scene::objects_or_illegal_targets)).
+/// A blocker that is an illegal target need not block it (see CR 608.2b).
+///
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
@@ -265,7 +270,12 @@ fn paired_rule<L: Layout>(
     duration: Duration,
 ) -> Result<Outcome<L>, Full> {
     let id = (run.game().table.rule_id(rule)).expect("a rule change its ability names");
-    let partners = run.permanents(partners);
+    let partners = if matches!(rule.what, Governed::BlocksIfAble { .. }) {
+        let named = run.scene().objects_or_illegal_targets(partners);
+        run.state().permanents_in(named)
+    } else {
+        run.permanents(partners)
+    };
     let mut permanents = run.permanents(subjects);
     let mut about = Bitboard::EMPTY;
     while let Some(subject) = run.state().next_permanent(&mut permanents) {

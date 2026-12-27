@@ -94,6 +94,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
+        | Condition::IsPlayer(..)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
         | Condition::TurnsBegun(..)

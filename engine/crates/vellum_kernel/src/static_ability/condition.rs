@@ -94,6 +94,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
+        | Condition::IsPlayer(..)
         | Condition::TurnOf(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
@@ -203,6 +204,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
+        | Condition::IsPlayer(..)
         | Condition::TurnOf(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
@@ -306,6 +308,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
+        | Condition::IsPlayer(..)
         | Condition::TurnOf(_)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
@@ -543,6 +546,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
+        | Condition::IsPlayer(..)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
         | Condition::TurnsBegun(..)
@@ -818,6 +822,7 @@ pub fn holds<L: Layout>(
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
+        | Condition::IsPlayer(..)
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
         | Condition::TurnsBegun(..)

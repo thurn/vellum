@@ -322,7 +322,9 @@
 //! "this creature" are read then), so it is about one attacker even after that attacker
 //! changes. Made with [`When::AsUsual`]. Provoke says it of its target and its creature
 //! ([CR 702.39a]), Avalanche Tusker of "target creature" and "it", and Hunt Down and
-//! Rimehorn Aurochs of two targets.
+//! Rimehorn Aurochs of two targets. The effect is on the blockers alone. A blocker that is an
+//! illegal target need not block, but an attacker that is one must still be blocked while it is
+//! the same creature, as Feral Contest's ruling says.
 //!
 //! # `AttackOrBlock`
 //!

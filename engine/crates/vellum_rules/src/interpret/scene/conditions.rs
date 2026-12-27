@@ -592,6 +592,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::StartingPlayer(players) => self
                 .players(players)
                 .contains(self.s.turn().starting_player()),
+            Condition::IsPlayer(who, of) => self.every(who, |_, p| self.players(of).contains(p)),
             // See CR 726.3: whether each of the players holds the designation.
             Condition::Holds(players, designation) => {
                 crate::game::designations::hold(self.s, self.players(players), designation)

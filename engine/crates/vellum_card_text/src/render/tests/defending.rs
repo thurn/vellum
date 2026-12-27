@@ -126,3 +126,30 @@ fn the_defending_player_is_that_player_after_the_condition_names_them() {
         "{text}"
     );
 }
+
+#[test]
+fn a_condition_asks_whether_you_are_the_defending_player() {
+    static YOU: Condition = Condition::IsPlayer(Players::You, Players::DefendingPlayer);
+    static ATTACKED: Trigger = Trigger::of(
+        TriggerEvent::Attacks,
+        Subject::A(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+        ])),
+    );
+    static IF: Ability = Ability::triggered(&ATTACKED)
+        .only_if(&YOU)
+        .effect(&lose_life(Players::You, 1));
+    static IF_NOT: Ability = Ability::triggered(&ATTACKED)
+        .only_if(&Condition::Not(&YOU))
+        .effect(&lose_life(Players::You, 1));
+    for (ability, said) in [
+        (&IF, "if you're the defending player"),
+        (&IF_NOT, "if you aren't the defending player"),
+    ] {
+        assert_eq!(
+            render_ability(ability),
+            format!("Whenever a creature an opponent controls attacks, {said}, you lose 1 life.")
+        );
+    }
+}
