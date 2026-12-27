@@ -367,7 +367,8 @@ impl Ctx {
                         | Players::DefendingPlayer
                         | Players::GiftRecipient
                         | Players::Chosen
-                        | Players::MostLife => format!("{noun} {who} controls"),
+                        | Players::MostLife
+                        | Players::Who(..) => format!("{noun} {who} controls"),
                     }
                 } else {
                     self.objects(objects)

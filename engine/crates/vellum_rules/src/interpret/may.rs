@@ -15,6 +15,7 @@ use crate::card::{Flow, Prompt, Purpose, Stop};
 use crate::continuous::{layers, rule_change};
 use crate::filter::Filter;
 use crate::ids::Seat;
+use crate::interpret::scene::Outcome;
 use crate::interpret::{Run, choices::yes_no};
 use crate::layout::Layout;
 use crate::state::RuleKind;
@@ -48,6 +49,55 @@ pub(crate) fn agrees<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Resul
         run.took_optional_action()?;
     }
     Ok(agreed)
+}
+
+/// [`Effect::FirstWilling`]: offers an optional action to each player of `players` in turn
+/// order (starting with the active player, see [CR 101.4]). The first player who accepts is
+/// bound to [`Players::ThatPlayer`] and `accept` runs once for them; if every player declines,
+/// `decline` runs once.
+///
+/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+#[cold]
+#[inline(never)]
+pub(super) fn first_willing<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    accept: &'static Effect,
+    decline: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let before = run.registers.outcome;
+    let outer = run.registers.that_player;
+    let (prompt, about) = if let Effect::PutIntoGraveyard(objects)
+    | Effect::Sequence(&[Effect::PutIntoGraveyard(objects), ..]) = *accept
+    {
+        let cards = run.elsewhere_than(objects, Zone::Graveyard);
+        if cards.is_empty() {
+            run.registers.outcome = before;
+            run.carry_out(decline)?;
+            return Ok(run.registers.outcome);
+        }
+        (
+            Prompt::new(Purpose::Move).places(Place::Graveyard, Place::None),
+            cards,
+        )
+    } else {
+        (MAY, Bitboard::EMPTY)
+    };
+    for player in run.in_turn_order(players) {
+        let (game, resolution) = run.resolving();
+        let agreed = yes_no(game, resolution, player, prompt, about)?;
+        if agreed {
+            run.took_optional_action()?;
+            run.registers.that_player = Some(player);
+            run.registers.outcome = before;
+            run.carry_out(accept)?;
+            run.registers.that_player = outer;
+            return Ok(run.registers.outcome);
+        }
+    }
+    run.registers.outcome = before;
+    run.carry_out(decline)?;
+    Ok(run.registers.outcome)
 }
 
 /// [`Effect::May`] asks the named player whether to apply the effect (see [CR 608.2d]):
@@ -587,6 +637,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Venture { .. }
         | Effect::RingTempts(_)
         | Effect::LoseGame(_)
+        | Effect::FirstWilling(..)
         | Effect::ControlPlayer(..)
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep

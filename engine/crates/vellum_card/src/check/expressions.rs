@@ -27,6 +27,7 @@ impl Scope<'_> {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife => Ok(()),
+            Players::Who(of, c) => both(self.players(of), self.condition(c)),
             Players::DealtCombatDamageByThisThisTurn => Err(Malformed::NotYet(
                 "the players dealt combat damage by this other than as whose permanents",
             )),

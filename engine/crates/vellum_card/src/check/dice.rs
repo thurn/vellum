@@ -54,6 +54,9 @@ const fn rolls_nothing_again(effect: &Effect) -> bool {
                     None => false,
                 }
         }
+        Branches::FirstWilling(accept, decline) => {
+            rolls_nothing_again(accept) || rolls_nothing_again(decline)
+        }
         Branches::May(effect)
         | Branches::Within(effect)
         | Branches::Unless(effect, _)

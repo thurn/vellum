@@ -69,6 +69,7 @@ const fn in_effect(effect: &Effect) -> usize {
                     None => 0,
                 }
         }
+        Branches::FirstWilling(accept, decline) => in_effect(accept) + in_effect(decline),
         Branches::May(effect)
         | Branches::Unless(effect, _)
         | Branches::ForEachPlayer(effect)

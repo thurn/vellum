@@ -159,6 +159,7 @@ impl Effect {
             | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
+            | Effect::FirstWilling(..)
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)

@@ -60,6 +60,13 @@ pub(super) fn chosen(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
             build(among, count, PickLimit::UpTo),
         );
     }
+    if matches!(limit, PickLimit::Distinct(_)) {
+        add(
+            Kind::Amount,
+            "values that may be the same".to_owned(),
+            build(among, count, PickLimit::UpTo),
+        );
+    }
     if limit == PickLimit::OneOfEach {
         add(
             Kind::Amount,

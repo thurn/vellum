@@ -581,6 +581,10 @@ pub enum Players {
     ///
     /// [CR 702.105a]: https://yawgatog.com/resources/magic-rules/#R702105a
     MostLife,
+    /// Those of `players` for whom `condition` holds, read with each of them as "you" (as
+    /// [`crate::Amount::PlayersWho`] and [`Recipients::PlayersWho`] do): "each player with
+    /// exactly 13 life".
+    Who(&'static Players, &'static crate::Condition),
 }
 
 /// What damage is dealt to
@@ -782,6 +786,9 @@ impl Players {
                 objects.needs_a_resolution()
             }
             Players::EachOther(players) => players.needs_a_resolution(),
+            Players::Who(players, condition) => {
+                players.needs_a_resolution() || condition.needs_a_resolution()
+            }
         }
     }
 }
@@ -804,6 +811,7 @@ impl Players {
             | Players::OwnerOf(objects)
             | Players::AttackedByThisTurn(objects) => objects.names_paid(),
             Players::EachOther(players) => players.names_paid(),
+            Players::Who(players, condition) => players.names_paid() || condition.names_paid(),
             Players::You
             | Players::EachOpponent
             | Players::EachPlayer

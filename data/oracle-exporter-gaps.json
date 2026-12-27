@@ -9695,5 +9695,17 @@
     "scenario": "generated 15: pay exactly for ability 2 on the battlefield",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The exporter does not queue the target answer XMage asks for when the \u22127 ability, which takes a variable number of targets, is activated."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Triskaidekaphobia",
+    "scenario": "Triskaidekaphobia removes the player at 13, then each player gains 1",
+    "gap": "The script asserts the life total of a player who has left the game. XMage's player, who only leaves after the ability finishes, still gains the 1 life, so the totals differ although the game ends up the same."
+  },
+  {
+    "oracle": "forge",
+    "card": "Triskaidekaphobia",
+    "scenario": "Triskaidekaphobia removes the player at 13, then each player gains 1",
+    "gap": "The script does not play this three-player upkeep modal scenario in Forge."
   }
 ]

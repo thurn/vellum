@@ -637,6 +637,7 @@ const fn offers_choice(effect: &Effect) -> bool {
         Branches::May(_)
         | Branches::Unless(..)
         | Branches::ForEachPlayer(_)
+        | Branches::FirstWilling(..)
         | Branches::ForEachObject(_)
         | Branches::Repeat { .. }
         | Branches::Within(_)

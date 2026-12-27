@@ -185,6 +185,7 @@ impl Effect {
             | Effect::ForEachPlayer {
                 players: player, ..
             }
+            | Effect::FirstWilling(player, ..)
             | Effect::Repeat { player, .. }
             | Effect::PutAnyOnBottom { player }
             | Effect::Shuffle { player }

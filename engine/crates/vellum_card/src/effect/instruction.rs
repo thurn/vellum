@@ -45,9 +45,11 @@ pub enum Effect {
     },
     /// Cumulative upkeep's effect, with its ability's cost ([`crate::Ability::cumulative_upkeep`]).
     CumulativeUpkeep,
-    /// "Each [player] [effect]", where the effect differs by player: within it,
-    /// [`Players::ThatPlayer`] is the player it is being done for, in turn order from the
-    /// active player (see CR 101.4), or with `starting_with_you` from the ability's controller.
+    /// Offers an optional action to `players` in turn order (CR 101.4); runs `accept` once with
+    /// [`Players::ThatPlayer`] for the first who agrees, else `decline` once.
+    FirstWilling(Players, &'static Effect, &'static Effect),
+    /// "Each [player] [effect]": within it [`Players::ThatPlayer`] is the player it is done for, in
+    /// turn order from the active player (CR 101.4), or with `starting_with_you` from you.
     ForEachPlayer {
         players: Players,
         starting_with_you: bool,
@@ -64,17 +66,15 @@ pub enum Effect {
     WithSavedCount(&'static Amount, &'static Effect),
     /// "[Do this] or [do that]", chosen as it resolves ([`super::build::one_of`]).
     OneOf(&'static [Effect]),
-    /// "[Body]. [Player] may repeat this process any number of times", or "If [condition],
-    /// [do something and] repeat this process": `body` once, then again while [`Stop`] allows.
+    /// `body` once, then again while [`Stop`] allows ("may repeat" or "if ..., repeat").
     Repeat {
         player: Players,
         body: &'static Effect,
         stop: Stop,
     },
-    /// "[Player] chooses one of [objects]" (CR 608.2d), named after as [`Objects::Those`]; with
-    /// `optional`, "you may". With none to choose among, no one is asked
-    /// ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)). A `hidden` pick is not
-    /// revealed ([`Effect::hidden_pick`]) and takes up to the `prompt`'s `most`, one at a time.
+    /// "[Player] chooses one of [objects]" (CR 608.2d), then [`Objects::Those`]; `optional` is "you
+    /// may". With none, no one is asked ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)).
+    /// A `hidden` pick isn't revealed ([`Effect::hidden_pick`]) and takes up to `prompt`'s `most`.
     Choose {
         player: Players,
         among: Objects,

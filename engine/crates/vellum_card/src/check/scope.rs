@@ -372,6 +372,16 @@ impl Scope<'_> {
             }
             // Read a second time after what one player's turn at it moved, as the next
             // player's is.
+            Branches::FirstWilling(accept, decline) => {
+                let each = Scope {
+                    for_a_player: true,
+                    ..self
+                };
+                match each.effect(accept) {
+                    Ok(_) => self.effect(decline),
+                    Err(malformed) => Err(malformed),
+                }
+            }
             Branches::ForEachPlayer(effect) => {
                 let each = Scope {
                     for_a_player: true,

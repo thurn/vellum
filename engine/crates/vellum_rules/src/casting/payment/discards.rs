@@ -214,6 +214,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Venture { .. }
         | Effect::RingTempts(_)
         | Effect::LoseGame(_)
+        | Effect::FirstWilling(..)
         | Effect::ControlPlayer(..)
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep

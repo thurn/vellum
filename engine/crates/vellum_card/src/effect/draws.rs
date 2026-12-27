@@ -167,6 +167,7 @@ impl Effect {
             | Effect::WithSavedCount(..)
             | Effect::OneOf(_)
             | Effect::ForEachPlayer { .. }
+            | Effect::FirstWilling(..)
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)
             | Effect::GainLife { .. }

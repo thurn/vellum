@@ -348,6 +348,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
+        | Players::Who(..)
         | Players::SubgameNonwinners
         | Players::Unable
         | Players::OpponentsUnable

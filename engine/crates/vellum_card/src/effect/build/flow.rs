@@ -340,6 +340,35 @@ pub const fn choose_different_names(player: Players, among: Objects, prompt: Pro
     }
 }
 
+/// [`Effect::ChooseCards`] of any number of `among` with pairwise distinct values of `quality`,
+/// none included ([`PickLimit::Distinct`]): "return any number of cards with different mana values
+/// from your graveyard to your hand". What is chosen is [`Objects::Those`] to the next instruction.
+pub const fn choose_distinct(
+    player: Players,
+    among: Objects,
+    quality: crate::Quality,
+    prompt: Prompt,
+) -> Effect {
+    Effect::ChooseCards {
+        player,
+        among,
+        count: Amount::Fixed(u8::MAX),
+        limit: PickLimit::Distinct(quality),
+        prompt,
+    }
+}
+
+/// [`Effect::FirstWilling`]: offers an optional action to `players` in turn order (CR 101.4),
+/// runs `accept` once with [`Players::ThatPlayer`] for the first who agrees, or `decline` once
+/// if all decline.
+pub const fn first_willing(
+    players: Players,
+    accept: &'static Effect,
+    decline: &'static Effect,
+) -> Effect {
+    Effect::FirstWilling(players, accept, decline)
+}
+
 /// [`Effect::ChooseValue`]: "[player] chooses [a card name]", "choose a color", remembered
 /// for the rest of the resolution.
 pub const fn choose_value(player: Players, kind: ChosenKind) -> Effect {

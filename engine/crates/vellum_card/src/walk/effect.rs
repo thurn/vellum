@@ -68,6 +68,7 @@ impl Effect {
                 | Effect::UnlessAny { .. }
                 | Effect::EachMayPay { .. }
                 | Effect::ForEachPlayer { .. }
+                | Effect::FirstWilling(..)
                 | Effect::ForEachObject { .. }
                 | Effect::ForEachColor(_)
                 | Effect::WithSavedCount(..)
@@ -336,6 +337,7 @@ impl Effect {
             | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
+            | Effect::FirstWilling(..)
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)
@@ -580,6 +582,10 @@ impl Effect {
                 if let Some(action) = action {
                     action.walk(visit);
                 }
+            }
+            Branches::FirstWilling(accept, decline) => {
+                accept.walk(visit);
+                decline.walk(visit);
             }
             Branches::May(effect)
             | Branches::Unless(effect, _)

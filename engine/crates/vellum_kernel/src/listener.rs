@@ -519,7 +519,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // "Whenever a creature attacks you", "attacks an opponent" and dethrone's "attacks the
         // player with the most life": the player attacked, whom the matcher finds as attackers
         // are declared (see CR 508.3a).
-        Players::You | Players::EachOpponent | Players::MostLife
+        Players::You | Players::EachOpponent | Players::MostLife | Players::Who(..)
             if matches!(
                 classified,
                 ClassifiedTrigger::Attack(AttackTrigger::Attacks)
@@ -552,6 +552,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
+        | Players::Who(..)
         | Players::SubgameNonwinners
         | Players::Unable
         | Players::OpponentsUnable

@@ -231,6 +231,16 @@ impl<L: Layout> Scene<'_, L> {
             },
             // See CR 702.105a: "the player with the most life or tied for most life".
             Players::MostLife => self.most_life(),
+            // Those of `players` for whom `condition` holds, read with each of them as "you".
+            Players::Who(players, condition) => {
+                let mut who = PlayerSet::NOBODY;
+                for player in self.players(*players).in_seat_order() {
+                    if self.as_player(player, |theirs| theirs.holds(condition)) {
+                        who.insert(player);
+                    }
+                }
+                who
+            }
             Players::Enchanted => self
                 .source()
                 .and_then(|source| self.s.object(source.slot).enchanted_player())

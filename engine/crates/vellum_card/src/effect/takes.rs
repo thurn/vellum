@@ -264,6 +264,7 @@ impl Effect {
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
             | Effect::LoseGame(_)
+            | Effect::FirstWilling(..)
             | Effect::ControlPlayer(..)
             | Effect::RestartGame { .. }
             | Effect::CumulativeUpkeep

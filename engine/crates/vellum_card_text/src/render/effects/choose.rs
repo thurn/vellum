@@ -109,6 +109,11 @@ impl Ctx {
                     format!("{} from among {from}", c.one_of_each_kind(kinds, "and/or"))
                 } else if limit == PickLimit::DifferentNames {
                     format!("any number of {among} with different names")
+                } else if let PickLimit::Distinct(quality) = limit {
+                    format!(
+                        "any number of {among} with different {}s",
+                        quality.singular()
+                    )
                 } else if count == crate::Amount::Fixed(u8::MAX) {
                     // "Any number of other nonland permanents".
                     let among = match named {
@@ -380,5 +385,48 @@ impl Ctx {
             "each opponent exiles a card from their hand or a permanent they control".to_owned(),
         );
         Some(text)
+    }
+
+    /// An [`Effect::FirstWilling`]: "any opponent may [accept]. If a player does, [rest]. Otherwise, [decline]".
+    pub(super) fn first_willing(
+        &mut self,
+        players: Players,
+        accept: &'static Effect,
+        decline: &'static Effect,
+    ) -> Vec<String> {
+        let who = match players {
+            Players::EachOpponent => "any opponent".to_owned(),
+            Players::EachPlayer => "any player".to_owned(),
+            other => self.player(other),
+        };
+        let (first, rest) = match *accept {
+            Effect::Sequence([first, rest @ ..]) => (first, rest),
+            _ => (accept, &[][..]),
+        };
+        let mut out = Vec::new();
+        if let Effect::PutIntoGraveyard(objects) = *first {
+            let whose = if self.those_yours || self.revealed_yours {
+                "your graveyard"
+            } else {
+                "its owner's graveyard"
+            };
+            let cards = self.objects(objects);
+            out.push(format!("{who} may have you put {cards} into {whose}"));
+        } else {
+            let first_text = self.effect(first).join(" ");
+            out.push(format!("{who} may {first_text}"));
+        }
+        if !rest.is_empty() {
+            let saved = self.plural;
+            self.plural = false;
+            let rest_text = self.sequence(rest).join(", and ");
+            self.plural = saved;
+            out.push(format!("if a player does, {rest_text}"));
+        }
+        if !matches!(decline, Effect::Sequence([])) {
+            let decline_text = self.effect(decline).join(", and ");
+            out.push(format!("otherwise, {decline_text}"));
+        }
+        out
     }
 }

@@ -104,6 +104,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::MostLife
+            | Players::Who(..)
             | Players::Target(_) => (false, false),
         },
         Filter::Token

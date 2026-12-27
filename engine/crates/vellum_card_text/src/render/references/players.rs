@@ -70,6 +70,7 @@ impl Ctx {
             Players::GiftRecipient => "they".to_owned(),
             Players::Chosen => super::super::chosen::PLAYER.to_owned(),
             Players::MostLife => "the player with the most life or tied for most life".to_owned(),
+            Players::Who(players, condition) => self.players_with(*players, condition),
             Players::Target(n) => self.target(n).unwrap_or_else(|| "that player".to_owned()),
             Players::ControllerOf(Objects::Target(n)) if self.opponents_target(n) => {
                 "that player".to_owned()
@@ -103,6 +104,7 @@ impl Ctx {
                 | Players::GiftRecipient
                 | Players::Chosen
                 | Players::MostLife
+                | Players::Who(..)
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
                 | Players::Unable
@@ -118,6 +120,22 @@ impl Ctx {
                     format!("each player other than {}", self.player(other))
                 }
             },
+        }
+    }
+
+    /// "Each player with exactly 13 life", or "[players] who [condition]".
+    fn players_with(&mut self, players: Players, condition: &crate::Condition) -> String {
+        match condition {
+            crate::Condition::Compare(
+                crate::Amount::Life(Players::You),
+                crate::Comparison::Equal,
+                crate::Amount::Fixed(n),
+            ) => format!("{} with exactly {n} life", self.player(players)),
+            _ => format!(
+                "{} who {}",
+                self.player(players),
+                self.condition(*condition)
+            ),
         }
     }
 
@@ -150,6 +168,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::Who(..)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
