@@ -91,6 +91,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Dragon's Herald",
+    "scenario": "generated 3: activate ability 0 on the battlefield with filter partners",
+    "gap": "Forge pays one of the three colored sacrifices without asking, then asks for the library search, while the script still tries to answer the sacrifice it skipped."
+  },
+  {
+    "oracle": "forge",
     "card": "Falling Star",
     "scenario": "The flip hits two neighbors, killing one and tapping the other",
     "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
@@ -220,6 +226,12 @@
     "card": "Signal the Clans",
     "scenario": "generated 12: search with 4 distinct matching cards in library from hand",
     "gap": "Signal the Clans chooses one of the revealed cards at random. Vellum and Forge use independent random number generators, so Vellum put Crimson Kobolds into the hand and Forge chose another of the three."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sphinx's Herald",
+    "scenario": "generated 3: activate ability 0 on the battlefield with filter partners",
+    "gap": "Forge pays one of the three colored sacrifices without asking, then asks for the library search, while the script still tries to answer the sacrifice it skipped."
   },
   {
     "oracle": "xmage",
