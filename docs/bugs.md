@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature whose multikicker cost was paid counted as never kicked once it
+  left the battlefield, so its "when this creature enters" ability did nothing.
+  Killing Deathforge Shaman in response to its trigger stopped all of its
+  damage. The rules use the creature's last known information (CR 608.2h). The
+  ability read the number from the creature, and only squad's ability kept a
+  copy of it. Now every enters ability that counts the kicks of its own creature
+  keeps the number as it triggers (`Ability::counts_kicks_as_it_enters`). Guard:
+  the scenario "Deathforge Shaman killed in response still deals 6 for its three
+  kicks" in `engine/cards/cards_2010/wwk/deathforge_shaman.rs`. No type covers a
+  new amount that is read from a source which may have left.
+
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The
   check now prices the minimum payment and preserves mana restrictions. Guard:

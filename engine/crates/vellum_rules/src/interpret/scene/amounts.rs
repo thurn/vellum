@@ -267,15 +267,10 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::WereAttached(_)
             | Amount::ManaSpentOnEntrants => self.subject.info.amount.to_i64(),
             // The times the source, a spell or the permanent it became, was kicked
-            // (see CR 702.33d; see CR 702.157a).
-            // Squad's ability kept the count as it triggered (`trigger::fires`) for a creature
-            // that has since left; any other reads 0 once its source is a new object.
+            // (see CR 702.33d; see CR 702.157a), which the ability of one that has left kept.
             Amount::TimesKicked => match self.source() {
-                Some(spell) => self.kicks(spell),
-                None if crate::stack::trigger::ability(self.t, &self.subject.of).is_squad() => {
-                    self.subject.info.amount.to_i64()
-                }
-                None => 0,
+                Some(spell) => self.kicks(self.s.times_kicked(spell.slot)),
+                None => self.departed_kicks(),
             },
             // See CR 608.2i: a creature that crewed the Vehicle counts wherever it is now, and a
             // Vehicle that has left is read from its last-known row
