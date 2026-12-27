@@ -12295,5 +12295,33 @@
       "word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of ",
       "that card type or subtype on the battlefield.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Dragonsoul Knight",
+    "scenario": "generated 3: activate ability 0 on the battlefield",
+    "reason": [
+      "Forge leaves Dragonsoul Knight a Human Knight as well as a Dragon. ",
+      "Becoming a Dragon makes it lose its other creature types, as its ",
+      "ruling says."
+    ],
+    "code": "forge-gui/res/cardsfolder/d/dragonsoul_knight.txt#A:AB$ Animate",
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
   }
 ]
