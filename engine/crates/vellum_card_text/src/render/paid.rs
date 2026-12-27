@@ -449,6 +449,13 @@ impl super::Ctx {
         )
     }
 
+    /// "instant and sorcery spells you control have rebound" ([`crate::Governed::GrantRebound`]).
+    pub(super) fn granted_rebound(&mut self, spells: Filter) -> String {
+        let kind = super::filters::Kind::Spell;
+        let spells = self.noun(spells, kind).plural(kind);
+        format!("{spells} you control have rebound")
+    }
+
     /// A rule about paying life for spells and abilities ([`Governed::LifeForMana`],
     /// [`Governed::LifeForLess`], [`Governed::PayLifeToCastOrActivate`] and
     /// [`Governed::ManaAbilitiesCostLife`]).

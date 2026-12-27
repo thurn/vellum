@@ -119,6 +119,9 @@ pub enum RuleKind {
     /// to their mana cost ([`vellum_card::Governed::GrantMadness`]), read as one is discarded (see
     /// CR 702.35a).
     GrantMadness,
+    /// The spells some players control have rebound ([`vellum_card::Governed::GrantRebound`]), read
+    /// as one finishes resolving (see CR 702.88a).
+    GrantRebound,
     /// A change to some players themselves ([`vellum_card::PlayerRules`]): their life totals
     /// can't change (see [CR 119.8]), or they have protection from everything (see [CR 702.16j]). Each
     /// rule asked about reads which changes it makes.

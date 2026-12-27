@@ -28,6 +28,14 @@ was not found and fixed in the same session. Newest first.
   `Run::remember` now keeps it for what the resolving ability triggered on.
   Guard: `departed_toughness.rs` in the same directory, and the card check,
   which refuses any other number read of what an instruction has moved.
+- Siren Stormtamer's "counter target spell or ability that targets you or a
+  creature you control" could counter an ability that targeted anything at all.
+  The targets of a "spell or ability" filtered the spells and took every ability
+  on the stack. `aimed_abilities` in
+  `engine/crates/vellum_rules/src/casting/targets/on_stack.rs` now asks an
+  ability what it targets. Guard: `aimed_abilities.rs` in
+  `engine/crates/vellum_rules_tests/tests/all/`. No lint covers it, because most
+  other parts of such a filter do describe the spells alone.
 
 - Exiling two creatures of one player with Curse of the Swine triggered
   "whenever one or more creatures enter under your control" twice for that

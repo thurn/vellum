@@ -4,8 +4,8 @@
 //! Implements: none. Finds candidates under the rules declared by the parent module.
 
 use super::{
-    Itself, TargetSet, abilities, ability_domain, amounts, change, controlled_by_carried,
-    restricted, targetable_objects, targetable_players, targeting,
+    Itself, TargetSet, abilities, ability_domain, aimed_abilities, amounts, change,
+    controlled_by_carried, restricted, targetable_objects, targetable_players, targeting,
 };
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -117,10 +117,14 @@ fn domain_of_kind<L: Layout>(
                 within.remove(source.slot);
             }
             let below = s.stack().len() - usize::from(itself.on_stack);
+            let mut abilities = abilities(s, spec.kind.abilities().expect("an ability"), below);
+            if abilities != 0 && spec.filter.reads_spell_targets() {
+                abilities = aimed_abilities(s, t, spec, you, itself, source, abilities);
+            }
             return TargetSet {
                 objects: within,
                 players: PlayerSet::NOBODY,
-                abilities: abilities(s, spec.kind.abilities().expect("an ability"), below),
+                abilities,
             };
         }
     };

@@ -10660,5 +10660,14 @@
       "discarded"
     ],
     "extra": []
+  },
+  "Not of This World": {
+    "reason": "wording",
+    "note": "The renderer names the two kinds of ability that \"ability\" covers and says the cost before the effect; the same spells and abilities may be targeted.",
+    "missing": [],
+    "extra": [
+      "activated",
+      "triggered"
+    ]
   }
 }

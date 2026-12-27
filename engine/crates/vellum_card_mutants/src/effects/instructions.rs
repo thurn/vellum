@@ -738,7 +738,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::AdditionalStepPhases(step, n) => phases::step_phases(step, *n, &mut add),
-        Effect::AdditionalPhases { .. } => phases::neighbours(effect, &mut add),
+        Effect::AdditionalPhases { .. } | Effect::PhasesAfterSecondMain(_) => {
+            phases::neighbours(effect, &mut add);
+        }
         Effect::ExtraTurn(player, ability) => turn::extra_turn(player, ability, &mut add),
         Effect::ItBecomes(time) => turn::other_time(time, &mut add),
         Effect::ChangeSpeed { player, by } => {

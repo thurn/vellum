@@ -4,6 +4,7 @@
 
 use super::{Ctx, Kind, Noun};
 use crate::effect::{Objects, Players, Recipients};
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
@@ -36,6 +37,15 @@ impl Ctx {
                     return format!("only a single {}", noun.singular(Kind::Permanent));
                 }
                 noun.indefinite(Kind::Permanent)
+            }
+            // "If it targets a spell or ability that targets a creature you control".
+            Recipients::Permanents(Objects::All {
+                zone: Zone::Stack,
+                filter: Filter::Targets { what, only: single },
+            }) => {
+                let target = self.targeted_by_spell(*what, single);
+                let article = if only { "only a single" } else { "a" };
+                return format!("{article} spell or ability that targets {target}");
             }
             // "This spell costs {2} less to cast if it targets a creature spell."
             Recipients::Permanents(Objects::All {

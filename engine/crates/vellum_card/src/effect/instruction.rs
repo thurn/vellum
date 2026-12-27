@@ -688,13 +688,11 @@ pub enum Effect {
     WinGame(Players),
     /// "[Player] loses the game" (see CR 104.3e).
     LoseGame(Players),
-    /// "You control [player] during [span]" ([CR 724.1](https://yawgatog.com/resources/magic-rules/#R7241)):
-    /// "Some cards allow a player to control another player during that player's next turn."
+    /// "You control [player] during [span]" (see CR 724.1).
     ControlPlayer(Players, super::ControlSpan),
     /// "[Player] takes an extra turn after this one" (CR 500.7), and any ability of that turn.
     ExtraTurn(Players, Option<AbilityIx>),
-    /// "That player gets an additional [step] after this step": a step added to the active
-    /// player's current phase (see [CR 500.9](https://yawgatog.com/resources/magic-rules/#R5009)).
+    /// "That player gets an additional [step] after this step", in this phase (see CR 500.9).
     AdditionalStep(crate::TurnStep),
     /// "You get [amount] additional [step]s after this phase" (`build::additional_step_phases`).
     AdditionalStepPhases(crate::TurnStep, &'static Amount),
@@ -705,6 +703,8 @@ pub enum Effect {
         phases: &'static [TurnPhase],
         only: Option<&'static crate::RuleChange>,
     },
+    /// "After the second main phase this turn, there's [phases]", unless it has ended (CR 505.1a).
+    PhasesAfterSecondMain(&'static [TurnPhase]),
     /// "End the turn" ([CR 725.1](https://yawgatog.com/resources/magic-rules/#R7251)): stop
     /// resolving, exile the stack and go to cleanup. The skipped steps trigger nothing. An ability
     /// waiting for the next end step waits for the next one that begins. Triggers from ending the

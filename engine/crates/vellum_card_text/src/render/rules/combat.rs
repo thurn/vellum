@@ -194,6 +194,7 @@ impl Ctx {
             | Governed::ManaAbilitiesCostLife { .. }
             | Governed::GrantEmerge { .. }
             | Governed::GrantMadness(_)
+            | Governed::GrantRebound(_)
             | Governed::Player(_)
             | Governed::PlayerProtection(_)
             | Governed::LoyaltyCosts(_)

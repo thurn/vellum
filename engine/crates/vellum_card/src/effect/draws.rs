@@ -86,6 +86,7 @@ impl Effect {
             | Effect::DistributeCountersBy { .. }
             | Effect::AddProduct { .. }
             | Effect::AdditionalPhases { .. }
+            | Effect::PhasesAfterSecondMain(_)
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::Amass { .. }

@@ -511,7 +511,8 @@ impl Effect {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::RollAgain
-            | Effect::AdditionalPhases { .. } => ToneAcc::None,
+            | Effect::AdditionalPhases { .. }
+            | Effect::PhasesAfterSecondMain(_) => ToneAcc::None,
         }
     }
 }
@@ -705,6 +706,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::GrantMadness(_)
+        | Governed::GrantRebound(_)
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)

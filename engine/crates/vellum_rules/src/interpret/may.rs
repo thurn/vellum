@@ -664,6 +664,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::AdditionalStep(_)
         | Effect::AdditionalStepPhases(..)
         | Effect::AdditionalPhases { .. }
+        | Effect::PhasesAfterSecondMain(_)
         | Effect::ExtraTurn(..)
         | Effect::Wish { .. }
         | Effect::Bring(_) => (MAY, Bitboard::EMPTY),

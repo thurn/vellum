@@ -48,6 +48,15 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
             | super::body::body_capabilities(GIVEN_MADNESS_CAST.body())
             | super::facts::facts_read_by(&GIVEN_MADNESS_CAST);
     }
+    // Whether the spell was cast from a hand is asked as it resolves (see CR 702.88a), and its own
+    // face does not say that it will be. Its delayed ability is that of a printed rebound.
+    if let Governed::GrantRebound(_) = rule.what {
+        const REBOUND: Ability = Ability::rebound();
+        found |= Capability::RemembersCast.bit()
+            | Capability::RemembersCastZone.bit()
+            | super::body::body_capabilities(REBOUND.body())
+            | super::facts::facts_read_by(&REBOUND);
+    }
     // Each permanent that offers it remembers that it was used this turn.
     found |= if let Governed::CastFreeOnceEachTurn { .. } = rule.what {
         Capability::KeyedCostRule.bit() | Capability::AbilityUsedThisTurn.bit()

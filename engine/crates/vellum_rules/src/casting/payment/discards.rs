@@ -226,6 +226,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::AdditionalStep(_)
         | Effect::AdditionalStepPhases(..)
         | Effect::AdditionalPhases { .. }
+        | Effect::PhasesAfterSecondMain(_)
         | Effect::ExtraTurn(..) => None,
     })
 }

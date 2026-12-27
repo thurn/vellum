@@ -86,15 +86,15 @@ impl Effect {
         match self {
             Effect::Keyword(keyword) => keyword.operands(),
             Effect::PutIntoLibrary { objects, position } => position.operands(objects),
-            // Its rule is the ability's own (`Ability::rule`).
             Effect::Sequence(_)
             | Effect::If { .. }
             | Effect::ChangeRule { .. }
-            // Its condition is read with its branches, and its ability's expressions are its own.
+            // A rule, a condition's branches and an ability granted are read apart.
             | Effect::GrantTrigger { player: None, .. }
             | Effect::AdditionalStep(_)
             | Effect::Subgame
             | Effect::AdditionalPhases { .. }
+            | Effect::PhasesAfterSecondMain(_)
             | Effect::CumulativeUpkeep
             | Effect::ForEachColor(_)
             | Effect::OneOf(_)

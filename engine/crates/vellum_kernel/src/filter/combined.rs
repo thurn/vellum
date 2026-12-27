@@ -511,6 +511,9 @@ fn targeted_is<L: Layout>(
         }
         return matches!(objects, Objects::This) && is_source;
     }
+    if target.as_ability().is_some() {
+        return super::aimed::is_named(s, t, target, objects, you, words, x);
+    }
     match (target.as_player(), players) {
         (Some(player), Some(Players::Enchanted)) => {
             s.players().contains(player)

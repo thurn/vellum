@@ -583,6 +583,7 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
+            | Effect::PhasesAfterSecondMain(_)
     ) || matches!(instruction, Effect::ChangeRule { rule, .. }
             if matches!(rule.what, vellum_card::Governed::TakeStep(_)))
         || matches!(

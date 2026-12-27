@@ -294,7 +294,7 @@ impl Effects {
             {
                 e.turns = 2;
             }
-            Effect::AdditionalPhases { phases, .. } => {
+            Effect::AdditionalPhases { phases, .. } | Effect::PhasesAfterSecondMain(phases) => {
                 let combats = phases.iter().filter(|&&p| p == TurnPhase::Combat).count();
                 e.turns = i16::try_from(combats).unwrap_or(i16::MAX);
             }

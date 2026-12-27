@@ -264,6 +264,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::AdditionalStep(_)
         | Effect::AdditionalStepPhases(..)
         | Effect::AdditionalPhases { .. }
+        | Effect::PhasesAfterSecondMain(_)
         | Effect::Shuffle { .. }
         | Effect::ChangeSpeed { .. }
         | Effect::ExtraTurn(..) => None,

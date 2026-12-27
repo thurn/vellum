@@ -643,6 +643,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::AdditionalStep(_)
         | Effect::AdditionalStepPhases(..)
         | Effect::AdditionalPhases { .. }
+        | Effect::PhasesAfterSecondMain(_)
         | Effect::RollAgain
         | Effect::ExtraTurn(..) => None,
     }

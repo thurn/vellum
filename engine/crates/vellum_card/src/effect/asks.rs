@@ -342,6 +342,7 @@ impl Effect {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
+            | Effect::PhasesAfterSecondMain(_)
             | Effect::RollAgain
             | Effect::ExtraTurn(..) => false,
         }
@@ -605,6 +606,7 @@ impl Effect {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
+            | Effect::PhasesAfterSecondMain(_)
             | Effect::ExtraTurn(..) => None,
         }
     }

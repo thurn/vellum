@@ -439,6 +439,19 @@ const fn what_read(what: &Recipients) -> Checked {
 
 /// [`what_read`] of the permanents a filter accepts.
 const fn objects_read(objects: &Objects) -> Checked {
+    // "If it targets a spell or ability that targets a creature you control": what that one targets
+    // is a set, since the reader passes it no source to be "this".
+    if let Objects::All {
+        zone: Zone::Stack,
+        filter: Filter::Targets { what, .. },
+    } = objects
+    {
+        return if let Recipients::Permanents(of @ Objects::All { .. }) = what {
+            objects_read(of)
+        } else {
+            Err(Malformed::SpellTargets)
+        };
+    }
     // "A single creature other than [this]" leaves the source out of the set.
     let objects = if let Objects::Other(of) = objects {
         *of

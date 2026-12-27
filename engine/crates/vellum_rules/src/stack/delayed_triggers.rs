@@ -154,7 +154,8 @@ pub(crate) fn instruction<L: Layout>(
         // "That combat" ([`Trigger::beginning_of_that_combat`]): the ability keeps the number of
         // the added phase's first step. If the instruction before added none there is no such
         // combat, and nothing to wait for.
-        let Some(phase) = (game.state.next_phase_if_combat()).filter(|_| !added.is_zero()) else {
+        let added = u32::try_from(added.to_i64()).unwrap_or_default();
+        let Some(phase) = game.state.first_step_of_added_combat(added) else {
             return Ok(run.outcome());
         };
         L::Count::try_from_i64(phase.into()).ok_or(Full::here())?
