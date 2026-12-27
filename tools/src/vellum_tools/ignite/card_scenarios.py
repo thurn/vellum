@@ -137,15 +137,43 @@ def listing(
 
 
 def sources() -> list[dict[str, object]]:
-    """Each built card file's `vellum_scenario sources` line."""
-    done = subprocess.run(
-        [str(binary()), "sources"],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=True,
-    )
-    return [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
+    """Keep one successful dump across listings, even in different staging trees.
+
+    The program embeds the registry, rules, helpers and every interaction partner.
+    Any definition can change another card's plan, so reuse only the whole dump
+    from identical program bytes. Resolve file names against today's store afterwards.
+    """
+    program = binary()
+    with program.open("rb") as file:
+        key = hashlib.file_digest(file, "sha256").hexdigest()
+    cache = paths.cache_root() / "ignite" / "card-sources-v1"
+    try:
+        header, _, body = cache.read_bytes().partition(b"\n")
+        if header == f"{key} {hashlib.sha256(body).hexdigest()}".encode():
+            return parse_sources(body)
+    except OSError:
+        pass
+
+    body = subprocess.run(
+        [str(program), "sources"], capture_output=True, check=True
+    ).stdout
+    rows = parse_sources(body)
+    # Publish the key and output together. Concurrent listings can evict one another.
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=cache.parent) as directory:
+            pending = Path(directory) / cache.name
+            pending.write_bytes(
+                f"{key} {hashlib.sha256(body).hexdigest()}\n".encode() + body
+            )
+            pending.replace(cache)
+    except OSError:
+        pass
+    return rows
+
+
+def parse_sources(body: bytes) -> list[dict[str, object]]:
+    return [json.loads(line) for line in body.splitlines() if line.strip()]
 
 
 def card_names(files: Iterable[Path] | None = None) -> dict[str, str | None]:

@@ -4680,5 +4680,10 @@
     "label": "The rules integration tests link only the sets their decks use, so editing another set no longer rebuilds the tests or the full card registry for them.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "When staging moves and Ignite lists card scenarios again with an identical compiled registry and rules, the adapter reuses the last sources dump. It still resolves the current card files and runs every selected check.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

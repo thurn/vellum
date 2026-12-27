@@ -600,6 +600,66 @@ def sources(bend_digest: str) -> list[dict[str, object]]:
     ]
 
 
+def test_scenario_dump_follows_the_program_across_staging_trees(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    named = {path: name for name, path in CARD_FILES.items()}
+    monkeypatch.setattr(card_scenarios, "card_names", lambda: named)
+    calls = tmp_path / "calls"
+    verdict = json.dumps(
+        {
+            "card": card_scenarios.NAMES,
+            "outcome": "pass",
+            "failures": [],
+            "unproven": [],
+        }
+    )
+
+    def run_selected() -> None:
+        results = card_scenarios.card_scenarios_run(
+            [card_scenarios.NAMES_CHECK], emit=lambda _: None
+        )
+        assert [result.outcome for result in results] == ["pass"]
+
+    def build(tree: str, plan: str) -> None:
+        program = tmp_path / tree / "vellum_scenario"
+        program.parent.mkdir(exist_ok=True)
+        program.write_text(
+            f"#!{sys.executable}\n"
+            "import sys\n"
+            f"with open({str(calls)!r}, 'a') as log: print(sys.argv[1], file=log)\n"
+            "if sys.argv[1] == 'check':\n"
+            f"    assert sys.stdin.read().splitlines() == [{card_scenarios.NAMES!r}]\n"
+            f"    print({verdict!r})\n"
+            "    sys.exit(0)\n"
+            + "".join(f"print({json.dumps(row)!r})\n" for row in sources(plan)),
+            encoding="utf-8",
+        )
+        program.chmod(0o755)
+        monkeypatch.setattr(card_scenarios, "binary", lambda: program)
+
+    build("base", "original")
+    first = rust.card_scenarios_list()
+    run_selected()
+    # A sibling integration test changes on staging, outside the product's inputs.
+    build("tip", "original")
+    reused = rust.card_scenarios_list()
+    assert reused == first
+    run_selected()
+    assert calls.read_text().splitlines() == ["sources", "check", "check"]
+
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "clean"))
+    assert rust.card_scenarios_list() == reused
+    for plan in ("edited card", "edited shared helper"):
+        build("tip", plan)
+        changed = rust.card_scenarios_list()
+        assert changed[1].digest != reused[1].digest
+        assert changed[1].inputs == [BEND, BOLT]
+        reused = changed
+    assert calls.read_text().splitlines().count("sources") == 4
+
+
 def test_card_scenarios_lists_each_card_file_with_its_own_inputs() -> None:
     named: dict[str, str | None] = {
         BOLT: "Lightning Bolt",

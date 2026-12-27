@@ -227,6 +227,19 @@ def test_the_oracle_family_hashes_only_its_run_modules_whole() -> None:
         assert modules == set(oracle.RUN_MODULES), name
 
 
+def test_card_scenario_listing_and_runs_need_the_compiled_registry() -> None:
+    rust = tomllib.loads((REPO / "ignite/checks/rust.toml").read_text())
+    family = rust["family"]["card-scenarios"]
+    assert family["needs"] == ["python-env", "engine-scenario"]
+    assert family.get("list_needs", family["needs"]) == family["needs"]
+    inputs = rust["product"]["engine-scenario"]["inputs"] + family["digest_inputs"]
+    assert read_by("engine/cards/cards_1993/lea/lightning_bolt.rs", inputs)
+    assert read_by("engine/crates/vellum_cards/src/lib.rs", inputs)
+    assert read_by("engine/crates/vellum_cards/src/derive/plan.rs", inputs)
+    assert read_by("engine/crates/vellum_card_shared/src/props.rs", inputs)
+    assert not read_by("engine/crates/vellum_cards/tests/main.rs", inputs)
+
+
 def test_oracle_listing_inputs_follow_the_scenario_build() -> None:
     rust = tomllib.loads((REPO / "ignite/checks/rust.toml").read_text())
     scenario = rust["product"]["engine-scenario"]["inputs"]
