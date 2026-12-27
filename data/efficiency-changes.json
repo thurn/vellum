@@ -4630,5 +4630,10 @@
     "label": "Oracle batches reuse each engine's compiled harness and class archive and export only its requested scenarios, so changing Forge requests leaves XMage tests reusable.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "One failed client build no longer keeps the other client builds out of the cloud build pack, and the Windows cross-build stays out of it, so cloud containers start with client Clippy and test units.",
+    "metric": "ignite.gate-build-seconds",
+    "expect": "down"
   }
 ]

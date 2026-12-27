@@ -43,17 +43,18 @@ import tomllib
 from collections import deque
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 # The service runs this file alone from the pack's clone, with `cloud_builds.py` beside it on
 # `sys.path`; `vl cloud-pack` and the tests import both as modules of the package.
 if not TYPE_CHECKING and not __package__:
     import oracle_pack  # pyre-ignore[21]
-    from cloud_builds import PACKED, declared_builds  # pyre-ignore[21]
+    from cloud_builds import PACKED, PackedProduct, declared_builds  # pyre-ignore[21]
+    from cloud_builds import unpacked_outputs
     from cloud_builds import ignite_name, pack_name, pack_started, recent_target_pack
 else:
     from . import oracle_pack
-    from .cloud_builds import PACKED, declared_builds
+    from .cloud_builds import PACKED, PackedProduct, declared_builds, unpacked_outputs
     from .cloud_builds import ignite_name, pack_name, pack_started, recent_target_pack
 
 REPO: Path = Path(__file__).resolve().parents[3]
@@ -502,9 +503,25 @@ def build_gate(root: Path, cargo_home: Path) -> None:
     )
 
 
-def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
-    """Builds the cache and returns the target folders to include in the archive."""
-    targets = [root / p for p in PACKED]
+class Built(NamedTuple):
+    """What [`run_builds`] made: the target folders to pack and each product's result."""
+
+    folders: tuple[str, ...]
+    products: tuple[PackedProduct, ...]
+
+
+def run_builds(root: Path, cargo_home: Path) -> Built:
+    """Builds every declared product and returns what to include in the archive.
+
+    A failed engine build fails the run. A failed client build is only recorded, and every other
+    product is still built and packed. Cargo rebuilds what the failed one left unfinished. From
+    December 24 to 27, 2026, `client-boundary` failed in every round and the producer then skipped
+    `client-clippy` and `client-tests` and left out `client/target`. Containers built Clippy from
+    cold, the disk cleanup that made room for it deleted `target/debug`, and the landing gate
+    compiled all 455 units of `client-headless` again."""
+    # Left by a producer from before these products were kept out of the pack.
+    for output in unpacked_outputs(root):
+        shutil.rmtree(root / output, ignore_errors=True)
     try:
         clean: int | None = int(CLEAN_SIZE.read_text())
     except (OSError, ValueError):
@@ -518,18 +535,12 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
     )
     if cold:
         print("cloud-pack: building the packed folders from cold", flush=True)
-        for target in targets:
-            shutil.rmtree(target, ignore_errors=True)
+        for folder in PACKED:
+            shutil.rmtree(root / folder, ignore_errors=True)
         if GATE_TARGET.exists():
             shutil.rmtree(GATE_TARGET)
-    folders: dict[str, bool] = {}
+    products: list[PackedProduct] = []
     for build in declared_builds(root):
-        if (
-            build.dir == "client"
-            and build.product != "client-headless"
-            and folders.get("client/target") is False
-        ):
-            continue
         started = time.monotonic()
         print(f"cloud-pack: {build.product}: {shlex.join(build.command)}", flush=True)
         try:
@@ -544,21 +555,24 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
         except Failed as failed:
             if build.dir != "client":
                 raise
-            # Cloud checks can build the client locally. Keep the engine cache available
-            # even when the producer has only a partial client build for this commit.
-            print(f"cloud-pack: {failed.step}; omitting client/target", flush=True)
-            folders["client/target"] = False
+            print(
+                f"cloud-pack: {failed.step}; the pack omits {build.product}", flush=True
+            )
+            products.append(PackedProduct(build.product, build.outputs, failed.step))
             continue
-        for folder in PACKED:
-            if any(o == folder or o.startswith(folder + "/") for o in build.outputs):
-                if folders.get(folder) is not False:
-                    folders[folder] = True
+        products.append(PackedProduct(build.product, build.outputs))
         elapsed = time.monotonic() - started
         print(f"cloud-pack: {build.product} built in {elapsed:.0f} s", flush=True)
     build_gate(root, cargo_home)
     if cold or clean is None:
         CLEAN_SIZE.write_text(str(packed_bytes(root)))
-    return tuple(f for f in PACKED if folders.get(f))
+    outputs = [
+        o for product in products if not product.failure for o in product.outputs
+    ]
+    folders = tuple(
+        f for f in PACKED if any(o == f or o.startswith(f + "/") for o in outputs)
+    )
+    return Built(folders, tuple(products))
 
 
 def upload_ignite(root: Path, commit: str) -> int:
@@ -601,11 +615,21 @@ def outside() -> dict[str, Any]:
     }
 
 
-def write_manifest(root: Path, commit: str, cargo_home: Path, *folders: str) -> None:
+def write_manifest(
+    root: Path,
+    commit: str,
+    cargo_home: Path,
+    *folders: str,
+    products: Iterable[PackedProduct] = (),
+) -> None:
+    """Writes the pack's manifest. Its `products` say what the pack holds of each product and why
+    it lacks one, so that a cold build in a container can be traced to the pack or ruled out.
+    """
     paths = {f: root / f for f in folders} | {GATE_PACKED: GATE_TARGET}
     rustc = subprocess.run(
         ["rustc", "-V"], cwd=root / "engine", capture_output=True, text=True, check=True
     ).stdout.strip()
+    contents = [product.entry(folders) for product in products]
     manifest = {
         "version": VERSION,
         "commit": commit,
@@ -615,7 +639,13 @@ def write_manifest(root: Path, commit: str, cargo_home: Path, *folders: str) -> 
         "times": times(root),
         "outside": [outside()],
         "sizes": [[f, tree_bytes(p)] for f, p in paths.items()],
+        "products": contents,
     }
+    for entry in contents:
+        why = f" ({entry['reason']})" if entry["reason"] else ""
+        print(
+            f"cloud-pack: contents: {entry['name']} {entry['state']}{why}", flush=True
+        )
     (root / MANIFEST).write_text(json.dumps(manifest))
 
 
@@ -671,7 +701,7 @@ def build_once() -> str | None:
         upload_ignite(CLONE, commit)
     started = time.monotonic()
     cargo_home = ensure_pack_cargo_home()
-    folders = run_builds(CLONE, cargo_home)
+    folders, products = run_builds(CLONE, cargo_home)
     seconds = time.monotonic() - started
     out = CLONE.parent / f".{name}.part"
     try:
@@ -680,7 +710,7 @@ def build_once() -> str | None:
         for packed in (
             (folders, without_client_bins) if "client/target" in folders else (folders,)
         ):
-            write_manifest(CLONE, commit, cargo_home, *packed)
+            write_manifest(CLONE, commit, cargo_home, *packed, products=products)
             pack(CLONE, out, packed)
             size = out.stat().st_size / 2**20
             print(

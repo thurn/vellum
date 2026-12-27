@@ -27,6 +27,11 @@ PACKED: tuple[str, ...] = ("target", "engine/target", "client/target")
 # exploration families run on fleet machines or build products that the regression families
 # already need.
 NIGHTLY_FAMILIES: tuple[str, ...] = ("fuzz", "exhaust")
+# Products a container can run whose builds stay out of the pack. The Windows cross-build grows to
+# 8.5 GB in `client/target`, and a container that runs its checks first installs the cross-compiler
+# with `tools/cloud/setup.sh windows`. On a 32 GB disk a pack holding it would leave no room for the
+# rest of `client/target`, which every client landing uses.
+NOT_PACKED: tuple[str, ...] = ("client-windows-build",)
 TARGET_PACK: re.Pattern[str] = re.compile(r"cloud-target-[0-9a-f]{40}\.tar\.zst")
 TARGET_PACK_INTERVAL: int = 60 * 60
 
@@ -83,6 +88,35 @@ class Build:
     outputs: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class PackedProduct:
+    """What a pack holds of one product, as its manifest records it."""
+
+    name: str
+    outputs: tuple[str, ...]
+    # Why the pack lacks the product's finished build; empty when the build succeeded.
+    failure: str = ""
+
+    def entry(self, folders: Iterable[str]) -> dict[str, Any]:
+        """The manifest's entry in a pack of `folders`. `state` is `built` when the pack holds all
+        the product's outputs, `partial` when a folder of some of them was left out, and
+        `omitted` when its build failed or none of its outputs is packed."""
+        kept = tuple(folders)
+        missing = [
+            o
+            for o in self.outputs
+            if not any(o == f or o.startswith(f + "/") for f in kept)
+        ]
+        if self.failure:
+            state, reason = "omitted", self.failure
+        elif missing:
+            state = "omitted" if len(missing) == len(self.outputs) else "partial"
+            reason = f"the pack was uploaded without {', '.join(missing)}"
+        else:
+            state, reason = "built", ""
+        return {"name": self.name, "state": state, "reason": reason}
+
+
 def under_packed(output: str) -> bool:
     return any(output == p or output.startswith(p + "/") for p in PACKED)
 
@@ -116,6 +150,7 @@ def builds(
     outputs are all under a packed folder (`PACKED`) and that an unskipped Linux regression
     family or nightly exploration family (`NIGHTLY_FAMILIES`) needs. Exploration families run on
     idle cores, outside the landing gate, so only those named there get a build in the pack.
+    The products in `NOT_PACKED` get none.
 
     `{packages}` stands for the packages under the product's `dir`, less its `exclude` list, as
     Ignite fills it in when a caller names no packages, so that the features Cargo resolves (and so
@@ -135,7 +170,7 @@ def builds(
         product = products.get(name)
         if product is None or not product.get("outputs"):
             continue
-        if not all(under_packed(o) for o in product["outputs"]):
+        if name in NOT_PACKED or not all(under_packed(o) for o in product["outputs"]):
             continue
         packages = side_scope(root, product.get("dir", "."), product.get("exclude", []))
         command = []
@@ -149,14 +184,22 @@ def builds(
     return out
 
 
+def declared(root: Path, table: str) -> dict[str, dict[str, Any]]:
+    """Every `[<table>.*]` of the check files of the checkout at `root`, by name."""
+    found: dict[str, dict[str, Any]] = {}
+    for path in sorted((root / "ignite/checks").glob("*.toml")):
+        found.update(tomllib.loads(path.read_text()).get(table, {}))
+    return found
+
+
+def unpacked_outputs(root: Path) -> list[str]:
+    """The outputs of the products in `NOT_PACKED`, relative to `root`."""
+    products = declared(root, "product")
+    return [o for name in NOT_PACKED for o in products.get(name, {}).get("outputs", [])]
+
+
 def declared_builds(root: Path) -> list[Build]:
     """[`builds`] from the check files and `ignite.toml` of the checkout at `root`."""
-    products: dict[str, dict[str, Any]] = {}
-    families: dict[str, dict[str, Any]] = {}
-    for path in sorted((root / "ignite/checks").glob("*.toml")):
-        declared = tomllib.loads(path.read_text())
-        products.update(declared.get("product", {}))
-        families.update(declared.get("family", {}))
     ignite = tomllib.loads((root / "ignite.toml").read_text())
     skips = ignite.get("pool", {}).get("cloud", {}).get("skips", {})
-    return builds(products, families, skips, root)
+    return builds(declared(root, "product"), declared(root, "family"), skips, root)

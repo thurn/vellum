@@ -246,9 +246,12 @@ def test_pack_keeps_shared_units_and_both_sets_of_binaries(
         (cache / "deps/shared.rlib").write_bytes(b"unit")
 
     monkeypatch.setattr(cloud_pack, "build_retrying_link", build)
-    folders = cloud_pack.run_builds(root, tmp_path)
-    cloud_pack.write_manifest(root, "a" * 40, tmp_path, *folders)
+    folders, products = cloud_pack.run_builds(root, tmp_path)
+    cloud_pack.write_manifest(root, "a" * 40, tmp_path, *folders, products=products)
     manifest = json.loads((root / cloud_pack.MANIFEST).read_text())
+    assert {p["name"]: p["state"] for p in manifest["products"]} == {
+        name: "built" for name in outputs
+    }
     assert dict(manifest["sizes"]) == {
         "target": 4,
         "engine/target": 7,
@@ -326,9 +329,9 @@ def test_a_pack_with_no_recorded_start_counts_from_its_upload(
     built_at: list[Path] = []
     uploaded: list[str] = []
 
-    def run_builds(checkout: Path, cargo_home: Path) -> tuple[str, ...]:
+    def run_builds(checkout: Path, cargo_home: Path) -> cloud_pack.Built:
         built_at.append(checkout)
-        return ("target",)
+        return cloud_pack.Built(("target",), ())
 
     monkeypatch.setattr(cloud_pack, "CLONE", root)
     monkeypatch.setattr(cloud_pack, "STARTED", tmp_path / "pack-started.json")
@@ -337,7 +340,7 @@ def test_a_pack_with_no_recorded_start_counts_from_its_upload(
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "ensure_pack_cargo_home", lambda: tmp_path)
     monkeypatch.setattr(cloud_pack, "run_builds", run_builds)
-    monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args: None)
+    monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args, **kwargs: None)
     monkeypatch.setattr(cloud_pack, "pack", lambda root, out, folders: out.touch())
     monkeypatch.setattr(cloud_pack, "upload", lambda name, *args: uploaded.append(name))
 
@@ -372,10 +375,10 @@ def test_the_hour_between_packs_counts_from_the_start_of_the_last_build(
         {"name": cloud_pack.ignite_name(commit * 40)} for commit in "ab"
     ]
 
-    def run_builds(checkout: Path, cargo_home: Path) -> tuple[str, ...]:
+    def run_builds(checkout: Path, cargo_home: Path) -> cloud_pack.Built:
         nonlocal clock
         clock += build_minutes * 60
-        return ("target",)
+        return cloud_pack.Built(("target",), ())
 
     def upload(name: str, *args: object) -> None:
         modified = datetime.fromtimestamp(clock, timezone.utc).isoformat()
@@ -389,7 +392,7 @@ def test_the_hour_between_packs_counts_from_the_start_of_the_last_build(
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "ensure_pack_cargo_home", lambda: tmp_path)
     monkeypatch.setattr(cloud_pack, "run_builds", run_builds)
-    monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args: None)
+    monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args, **kwargs: None)
     monkeypatch.setattr(cloud_pack, "pack", lambda root, out, folders: out.touch())
     monkeypatch.setattr(cloud_pack, "upload", upload)
 
@@ -468,10 +471,8 @@ def test_run_builds_omits_client_target_when_no_client_build_is_declared(
     monkeypatch.setattr(cloud_pack, "build_retrying_link", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "build_gate", lambda *args: None)
 
-    assert cloud_pack.run_builds(root, tmp_path / "cargo-home") == (
-        "target",
-        "engine/target",
-    )
+    built = cloud_pack.run_builds(root, tmp_path / "cargo-home")
+    assert built.folders == ("target", "engine/target")
     assert not old_units.exists()
 
 
@@ -520,7 +521,7 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
     monkeypatch.setattr(
         cloud_pack, "build_gate", lambda *args: built.append("count gate")
     )
-    monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args: None)
+    monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args, **kwargs: None)
     monkeypatch.setattr(cloud_pack, "run", run)
 
     if failed_product == "rust-tests":
@@ -537,19 +538,28 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
         assert "client/target" not in tar_command
 
 
-def test_a_failed_client_build_still_builds_client_headless(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("failed_product", ["client", "client-boundary"])
+def test_a_failed_client_build_omits_only_that_product(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed_product: str
 ) -> None:
     root = tmp_path / "vellum"
-    (root / "target").mkdir(parents=True)
-    (root / "engine/target").mkdir(parents=True)
-    (root / "client/target").mkdir(parents=True)
+    checks = root / "ignite/checks"
+    checks.mkdir(parents=True)
+    git(root, "init", "-q")
+    outputs = {
+        "client": ("target", "client/target/debug"),
+        "client-boundary": ("client/target/boundary",),
+        "client-clippy": ("engine/target/clippy",),
+        "client-headless": ("target", "client/target/debug"),
+        "client-tests": ("target", "client/target/debug"),
+        "rust-tests": ("target", "engine/target/debug"),
+    }
     built: list[str] = []
 
     def build_product(step: str, *args: object) -> None:
         built.append(step)
-        if step == "client":
-            raise cloud_pack.Failed("client exited with status 2", ["error[E0609]"])
+        if step == failed_product:
+            raise cloud_pack.Failed(f"{step} exited with status 2", ["error[E0609]"])
 
     monkeypatch.setattr(cloud_pack, "CLEAN_SIZE", tmp_path / "clean-bytes")
     monkeypatch.setattr(cloud_pack, "GATE_TARGET", tmp_path / cloud_pack.GATE_PACKED)
@@ -558,37 +568,51 @@ def test_a_failed_client_build_still_builds_client_headless(
         "declared_builds",
         lambda _root: [
             cloud_builds.Build(
-                "client",
-                "client",
+                name,
+                "client" if name.startswith("client") else "engine",
                 ["cargo", "build"],
-                ("target", "client/target/debug"),
-            ),
-            cloud_builds.Build(
-                "client-headless",
-                "client",
-                ["cargo", "build"],
-                ("target", "client/target/debug"),
-            ),
-            cloud_builds.Build(
-                "client-tests",
-                "client",
-                ["cargo", "test"],
-                ("target", "client/target/debug"),
-            ),
-            cloud_builds.Build(
-                "rust-tests",
-                "engine",
-                ["cargo", "test"],
-                ("target", "engine/target/debug"),
-            ),
+                out,
+            )
+            for name, out in outputs.items()
         ],
     )
     monkeypatch.setattr(cloud_pack, "build_retrying_link", build_product)
     monkeypatch.setattr(cloud_pack, "build_gate", lambda *args: None)
 
-    folders = cloud_pack.run_builds(root, tmp_path / "cargo-home")
-    assert built == ["client", "client-headless", "rust-tests"]
-    assert folders == ("target", "engine/target")
+    folders, products = cloud_pack.run_builds(root, tmp_path / "cargo-home")
+    assert built == list(outputs)
+    assert folders == cloud_builds.PACKED
+    entries = {p.name: p.entry(folders) for p in products}
+    omitted = entries.pop(failed_product)
+    assert omitted["state"] == "omitted"
+    assert omitted["reason"] == f"{failed_product} exited with status 2"
+    assert {e["state"] for e in entries.values()} == {"built"}
+
+
+def test_the_windows_cross_build_stays_out_of_the_pack(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    builds = [b.product for b in cloud_builds.declared_builds(REPO)]
+    assert "client-windows-build" not in builds
+    assert cloud_builds.unpacked_outputs(REPO) == ["client/target/windows-build"]
+    # What an earlier producer built there is deleted, since `client/target` is packed whole.
+    root = tmp_path / "vellum"
+    checks = root / "ignite/checks"
+    checks.mkdir(parents=True)
+    (checks / "client.toml").write_text(
+        '[product.client-windows-build]\noutputs = ["client/target/windows-build"]\n'
+    )
+    (root / "ignite.toml").write_text("")
+    for folder in ("target", "engine/target", "client/target/windows-build"):
+        (root / folder).mkdir(parents=True)
+    kept = root / "client/target/debug"
+    kept.mkdir()
+    monkeypatch.setattr(cloud_pack, "CLEAN_SIZE", tmp_path / "clean-bytes")
+    monkeypatch.setattr(cloud_pack, "GATE_TARGET", tmp_path / cloud_pack.GATE_PACKED)
+    monkeypatch.setattr(cloud_pack, "build_gate", lambda *args: None)
+    cloud_pack.run_builds(root, tmp_path / "cargo-home")
+    assert kept.is_dir()
+    assert not (root / "client/target/windows-build").exists()
 
 
 @pytest.fixture(autouse=True)
@@ -647,8 +671,25 @@ def test_failed_upload_retries_with_engine_and_count_gate(
     monkeypatch.setattr(cloud_pack, "git", lambda *args: None)
     monkeypatch.setattr(cloud_pack, "reexec_if_changed", lambda commit: None)
     monkeypatch.setattr(cloud_pack, "ensure_pack_cargo_home", lambda: tmp_path)
-    monkeypatch.setattr(cloud_pack, "run_builds", lambda *args: cloud_builds.PACKED)
-    monkeypatch.setattr(cloud_pack, "write_manifest", lambda *args: None)
+    boundary = cloud_builds.PackedProduct("boundary", ("client/target/boundary",))
+    client = cloud_builds.PackedProduct("client", ("target", "client/target/debug"))
+    monkeypatch.setattr(
+        cloud_pack,
+        "run_builds",
+        lambda *args: cloud_pack.Built(cloud_builds.PACKED, (boundary, client)),
+    )
+    contents: list[list[str]] = []
+
+    def write_manifest(
+        root: Path,
+        commit: str,
+        cargo_home: Path,
+        *folders: str,
+        products: tuple[cloud_builds.PackedProduct, ...],
+    ) -> None:
+        contents.append([p.entry(folders)["state"] for p in products])
+
+    monkeypatch.setattr(cloud_pack, "write_manifest", write_manifest)
 
     def pack(root: Path, out: Path, folders: tuple[str, ...]) -> None:
         packs.append(folders)
@@ -667,6 +708,8 @@ def test_failed_upload_retries_with_engine_and_count_gate(
     else:
         assert cloud_pack.build_once() == cloud_pack.pack_name(commit)
     assert packs == [cloud_builds.PACKED, ("target", "engine/target")]
+    # The shared units still hold what the client's binaries link.
+    assert contents == [["built", "built"], ["omitted", "partial"]]
     assert uploads == [cloud_pack.pack_name(commit)] * 2
 
 
