@@ -10485,5 +10485,83 @@
     "card": "Phytotitan",
     "scenario": "Phytotitan waits past a skipped turn for its owner's next upkeep",
     "gap": "the script does not pass XMage the choice to skip a turn with Time Vault, so XMage takes the turn"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Contagion Engine",
+    "scenario": "generated 6: activate ability 1 on the battlefield with counters on creatures",
+    "gap": "XMage words the ability \"{4}, {T}: Proliferate twice\", and the exporter's command does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Golem Artisan",
+    "scenario": "generated 10: activate ability 1 and on to the next upkeep on the battlefield",
+    "gap": "Both activated abilities cost {2}, and the exporter picks XMage's ability by its cost, so it activates the +1/+1 ability instead of the keyword one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Golem Artisan",
+    "scenario": "generated 10: activate ability 1 and on to the next upkeep on the battlefield",
+    "gap": "Both activated abilities cost {2}, and the exporter does not get Forge to activate the second one, so the stack is empty when it is told to resolve."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Golem Artisan",
+    "scenario": "generated 23: activate ability 1 on the battlefield with filter partners",
+    "gap": "Both activated abilities cost {2}, and the exporter picks XMage's ability by its cost, so it activates the +1/+1 ability instead of the keyword one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Golem Artisan",
+    "scenario": "generated 23: activate ability 1 on the battlefield with filter partners",
+    "gap": "Both activated abilities cost {2}, and the exporter does not get Forge to activate the second one, so the stack is empty when it is told to resolve."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Golem Artisan",
+    "scenario": "generated 54: pay exactly for ability 1 on the battlefield",
+    "gap": "Both activated abilities cost {2}, and the exporter picks XMage's ability by its cost, so it activates the +1/+1 ability instead of the keyword one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Golem Artisan",
+    "scenario": "generated 54: pay exactly for ability 1 on the battlefield",
+    "gap": "Both activated abilities cost {2}, and the exporter does not get Forge to activate the second one, so the stack is empty when it is told to resolve."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Golem Artisan",
+    "scenario": "generated 55: pay exactly for ability 1 on the battlefield",
+    "gap": "Both activated abilities cost {2}, and the exporter picks XMage's ability by its cost, so it activates the +1/+1 ability instead of the keyword one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Golem Artisan",
+    "scenario": "generated 55: pay exactly for ability 1 on the battlefield",
+    "gap": "Both activated abilities cost {2}, and the exporter does not get Forge to activate the second one, so the stack is empty when it is told to resolve."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Myr Battlesphere",
+    "scenario": "Myr Battlesphere gets +1/+0 and deals 1 damage for each Myr tapped",
+    "gap": "XMage asks whether to use the \"may\" before it asks which Myr to tap. Vellum has one choice for both, and the exporter scripts only the Myr, so XMage taps none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Myr Battlesphere",
+    "scenario": "Myr Battlesphere gets +1/+0 and deals 1 damage for each Myr tapped",
+    "gap": "Forge asks for the \"may\" and pays the tapped Myr as an X cost. The exporter scripts only Vellum's pick, and Forge's game ends early."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Myr Battlesphere",
+    "scenario": "generated 67: attack and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage asks whether to use the \"may\" before it asks which Myr to tap. Vellum has one choice for both, and the exporter scripts only the Myr, so XMage taps none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Myr Battlesphere",
+    "scenario": "generated 67: attack and on to the next upkeep on the battlefield with filter partners",
+    "gap": "Forge asks for the \"may\" and pays the tapped Myr as an X cost. The exporter scripts only Vellum's pick, and Forge's game ends early."
   }
 ]
