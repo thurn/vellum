@@ -3,7 +3,7 @@
 //! Until the asset workers deliver a face's board-size layer (`Faces::board_layer_of`), the
 //! table draws the card from layer 0, whose art box is a plain color gradient. A card the seat
 //! can see that is in that state shows the spinner of the opponent's thinking indicator
-//! (`game_art::art::spinner`) turning in the middle of its art box, on a soft dark disc that
+//! (`game_art::art::spinner`) turning below any note in its art box, on a soft dark disc that
 //! keeps it legible on a bright gradient, over a slow pale shimmer. A shimmer alone read as
 //! abstract art rather than as loading. When the layer arrives, the scan replaces layer 0 at
 //! once and the marks fade out over `fade_ms`. A card whose scan was there the first time the table drew it shows nothing and
@@ -27,6 +27,10 @@ use kit_base::pose::Pose;
 use kit_frame::frame::{Band, Draw, FrameBuilder, Sprite, Vfx, sprites};
 use kit_fx::effects::edge::with_opacity;
 use kit_fx::effects::vfx::{StateLoop, write_state_loop};
+
+use vellum_protocol::protocol::ObjectView;
+
+use super::badges::Badges;
 
 /// Where one slot's card stands with its scan.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -93,13 +97,12 @@ impl PartialEq for Loads {
 
 /// Writes the shimmer and the spinner over the art box of the card in `slot`, posed at `pose`,
 /// if its scan is `loading` or has only just arrived, in `band`, the band of marks on its card.
-/// `spinner` is where the atlas holds the spinner's layers, None until they arrive, and
-/// `turn_ns` how long it takes to turn once.
+/// `badges` holds the spinner layers and the note on `shown`. The spinner turns once in `turn_ns`.
 pub(super) fn write(
     (loads, slot, loading): (&Loads, usize, bool),
     (pose, own): (&Pose, &Own),
     (now, band): (u64, Band),
-    (spinner, turn_ns): (Option<[Sprite; 3]>, f32),
+    (badges, shown, turn_ns): (&Badges, &ObjectView, f32),
     builder: &mut FrameBuilder,
 ) {
     let tuning = own.art_loading;
@@ -149,8 +152,13 @@ pub(super) fn write(
             builder.animate_ambient();
         }
     }
-    if let Some(sprites) = spinner {
-        let at = (tuning.at * card).extend(own.lift);
+    if let Some(sprites) = badges.spinner() {
+        let mut at = (tuning.at * card).extend(own.lift);
+        // A note crosses the upper half of the art. Keep the top of the ring at the
+        // art's centre so the disc cannot hide a chosen word while the scan loads.
+        if badges.has_note(shown) {
+            at.y -= tuning.spinner * card.x / 2.0;
+        }
         write_spinner(
             (pose.upward(), at, &tuning),
             (sprites, opacity, turn_ns),

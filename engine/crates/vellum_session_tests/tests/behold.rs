@@ -226,6 +226,30 @@ fn a_spell_that_must_behold_or_pay_asks_which() {
     assert_eq!(buttons[..2], ["Behold a Dragon.", "Pay {1}."]);
 }
 
+const SIEGE: Scenario = Scenario::new("siege")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[SWAMP, FOREST])
+    .hand(P0, &[HOLLOWMURK_SIEGE, ISLAND])
+    .library(P0, &[ISLAND; 6])
+    .library(P1, &[ISLAND; 6]);
+
+/// Space presses the primary button. It must never choose the first word for the player.
+#[test]
+fn a_siege_requires_an_explicit_choice_of_word() {
+    for (index, word) in [(0, "Sultai"), (1, "Abzan")] {
+        let mut play = Play::scenario(&SIEGE);
+        let card = play.named(HOLLOWMURK_SIEGE, ZoneName::Hand, Side::YOU)[0];
+        play.on(card);
+        let prompt = &play.decision().prompt;
+        assert!(prompt.is(Purpose::Anchor), "{}", play.prompt());
+        assert_eq!(prompt.buttons.len(), 2);
+        assert!(prompt.buttons.iter().all(|b| b.enabled && !b.primary));
+        play.press(ButtonId::Option { index });
+        let siege = play.named(HOLLOWMURK_SIEGE, ZoneName::Battlefield, Side::YOU)[0];
+        assert_eq!(play.object(siege).chosen.as_deref(), Some(word));
+    }
+}
+
 /// The face of a Siege dims the paragraph of the word that was not chosen, so each player's view
 /// says which paragraph the chosen word gives it.
 #[test]
@@ -235,13 +259,7 @@ fn both_players_see_the_side_a_siege_took() {
         Resolve,
         Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 1 }),
     ];
-    let board = Scenario::new("siege")
-        .at(3, P0, TurnStep::PrecombatMain)
-        .battlefield(P0, &[SWAMP, FOREST])
-        .hand(P0, &[HOLLOWMURK_SIEGE])
-        .library(P0, &[ISLAND; 6])
-        .library(P1, &[ISLAND; 6])
-        .actions(ENTERS);
+    let board = SIEGE.actions(ENTERS);
     let views = views(&board, |_, _, _| {});
     for view in views.last().expect("a view") {
         let siege = (view.objects.iter())
@@ -251,6 +269,43 @@ fn both_players_see_the_side_a_siege_took() {
         let given = siege.anchored.as_deref().expect("its paragraph");
         assert!(given.starts_with("Abzan — Whenever you attack"), "{given}");
         assert!(!given.contains("Sultai"));
+    }
+}
+
+/// The word belongs to the permanent, even when it entered above another spell and
+/// the other player steals it after that spell resolves.
+#[test]
+fn both_players_keep_seeing_the_word_on_a_stolen_siege() {
+    use vellum_cards::names::{LEYLINE_OF_ANTICIPATION, STEAL_ENCHANTMENT};
+    use vellum_scenario::prelude::{ME, THEM, stack};
+
+    const BOARD: Scenario = SIEGE
+        .at(3, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SWAMP, FOREST, LEYLINE_OF_ANTICIPATION])
+        .battlefield(P1, &[FOREST, FOREST, ISLAND, ISLAND])
+        .hand(P1, &[GRIZZLY_BEARS, STEAL_ENCHANTMENT])
+        .actions(&[
+            THEM.casts(GRIZZLY_BEARS),
+            ME.casts(HOLLOWMURK_SIEGE),
+            Resolve,
+            ME.chooses_anchor("Sultai"),
+            stack(1),
+            Resolve,
+            THEM.casts(STEAL_ENCHANTMENT),
+            THEM.targets(HOLLOWMURK_SIEGE),
+            Resolve,
+        ]);
+    let views = views(&BOARD, |_, _, _| {});
+    for view in views.last().expect("a view") {
+        let siege = view
+            .objects
+            .iter()
+            .find(|o| {
+                o.zone == ZoneName::Battlefield && o.name.as_deref() == Some(HOLLOWMURK_SIEGE)
+            })
+            .expect("the stolen Siege");
+        assert_ne!(siege.owner, siege.controller);
+        assert_eq!(siege.chosen.as_deref(), Some("Sultai"));
     }
 }
 

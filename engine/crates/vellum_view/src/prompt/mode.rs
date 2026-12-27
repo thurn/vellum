@@ -185,9 +185,11 @@ pub enum Chosen {
     Closes,
 }
 
-/// The madness offer casts only on an explicit press of the card. Other
-/// choosers put the first non-pass option forward.
+/// Madness defaults to declining the cast. An anchor word always needs an explicit choice.
 fn default_option(purpose: Purpose, decision: &DecisionView) -> Option<usize> {
+    if purpose == Purpose::Anchor {
+        return None;
+    }
     decision.candidates.iter().position(|c| {
         if purpose == Purpose::Madness {
             c.option == Candidate::No

@@ -282,6 +282,11 @@ impl Badges {
         self.keyhole
     }
 
+    /// Whether the permanent has a line across the top of its art, such as a chosen word.
+    pub(super) fn has_note(&self, object: &ObjectView) -> bool {
+        object.zone == ZoneName::Battlefield && self.tags.note(object).is_some()
+    }
+
     /// Where the atlas holds the layers of the loading spinner, in the order of
     /// `spinner::CARD_LAYERS`, once every one of them is there.
     #[must_use]

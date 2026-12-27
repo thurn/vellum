@@ -159,7 +159,7 @@ impl Table {
         let band = builder.node_band(at);
         // The spinner of a face that has just arrived must not finish fading on a card's back.
         if look.state & StateBits::FACE_DOWN == 0 {
-            self.write_loading((slot, loading), &look.pose, (dress, band), builder);
+            self.write_loading((slot, loading, shown), &look.pose, (dress, band), builder);
         }
         let mythic = self.mythic(name, listed, left_stack, faces);
         own::write_any(
@@ -244,7 +244,7 @@ impl Table {
     /// lie in the band of raised marks, as `write_look` places the card itself.
     fn write_loading(
         &self,
-        (slot, loading): (usize, bool),
+        (slot, loading, shown): (usize, bool, &ObjectView),
         pose: &Pose,
         (dress, band): (&Dress<'_>, PaintBand),
         builder: &mut FrameBuilder,
@@ -258,7 +258,7 @@ impl Table {
             (&self.loads, slot, loading),
             (pose, &self.data.own),
             (dress.now, band.records(marks)),
-            (dress.badges.spinner(), self.data.hud.thinking.turn_ns()),
+            (dress.badges, shown, self.data.hud.thinking.turn_ns()),
             builder,
         );
     }
