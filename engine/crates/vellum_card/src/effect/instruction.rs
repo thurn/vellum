@@ -173,7 +173,8 @@ pub enum Effect {
     ExileUntilThisLeaves(Objects),
     /// "Exile [cards]", for a linked ability to find (`build::exile_linked`).
     ExileLinked(Objects),
-    /// "Sacrifice [permanents]": each one's controller does (`build::sacrifice`).
+    /// "Sacrifice [permanents]": each one's controller does, and `build::sacrifice` says which
+    /// references name only a permanent that you control.
     Sacrifice(Objects),
     /// "[Players] sacrifices [count] [permanents]" (`build::sacrifice_chosen`), a count each.
     SacrificeChosen {

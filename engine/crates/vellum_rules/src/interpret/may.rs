@@ -279,6 +279,14 @@ pub(super) fn instruction<L: Layout>(
             }
             (MAY, Bitboard::EMPTY)
         }
+        // Nor about a permanent that has left the battlefield or that another player controls by
+        // now: "you may sacrifice it".
+        Effect::Sacrifice(objects) => {
+            if sacrifice::impossible(run, objects)? {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, Bitboard::EMPTY)
+        }
         Effect::Fight(first, second) => {
             // No question when there is no fight to choose: either side names no creature on
             // the battlefield.
@@ -443,7 +451,6 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Goad(_)
         | Effect::SetPrepared { .. }
         | Effect::ExileUntilThisLeaves(_)
-        | Effect::Sacrifice(_)
         | Effect::ReturnToHand(_)
         | Effect::PutIntoGraveyard(_)
         | Effect::ReturnToBattlefield(_)

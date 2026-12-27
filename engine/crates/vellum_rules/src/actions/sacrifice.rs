@@ -46,6 +46,17 @@ pub fn sacrifice_all<L: Layout>(
     zones::move_all(game, permanents, Zone::Graveyard, Reason::Sacrifice)
 }
 
+/// Those of `permanents` that the resolving effect can have sacrificed: not one that can't be
+/// ([`rule_change::cant_be_sacrificed`]), nor one whose controller the effect can't cause to.
+fn able<L: Layout>(run: &Run<'_, '_, L>, permanents: Permanents<L>) -> Bitboard<L::Slot> {
+    let state = run.state();
+    let table = run.scene().t;
+    let you = run.you();
+    rule_change::sacrificable(state, table, permanents.slots()).filter(|slot| {
+        !rule_change::cant_cause_discard_or_sacrifice(state, table, state.controller(slot), you)
+    })
+}
+
 /// Sacrifices what an instruction chose, and keeps what the rest of the effect may still ask
 /// of it ([`Objects::Sacrificed`], see CR 608.2h): its power, toughness, mana value and
 /// counters as it was on the battlefield. The outcome is the permanents that left the battlefield.
@@ -53,12 +64,7 @@ fn carry_out<L: Layout>(
     run: &mut Run<'_, '_, L>,
     permanents: Permanents<L>,
 ) -> Result<Outcome<L>, Full> {
-    let state = run.state();
-    let table = run.scene().t;
-    let you = run.you();
-    let slots = rule_change::sacrificable(state, table, permanents.slots()).filter(|slot| {
-        !rule_change::cant_cause_discard_or_sacrifice(state, table, state.controller(slot), you)
-    });
+    let slots = able(run, permanents);
     if slots.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -88,23 +94,49 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
-    let game = run.game();
-    layers::refresh(game.state, game.table, game.sink)?;
-    let mut permanents = run.permanents(objects);
-    if objects == Objects::Granter {
-        let you = run.scene().you();
-        permanents = run.state().permanents_in(granters(run, you));
-    } else if matches!(objects, Objects::ChosenPermanent | Objects::AttachedTo) {
-        // See CR 701.21a: its controller may be another player by now, or the Equipment's
-        // controller may not be the creature's.
-        let you = run.scene().you();
-        let yours = (permanents.slots()).filter(|slot| run.state().controller(slot) == you);
-        permanents = run.state().permanents_in(yours);
-    }
+    let permanents = named(run, objects)?;
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
     }
     carry_out(run, permanents)
+}
+
+/// Whether "sacrifice [objects]" would sacrifice nothing now, so that "you may sacrifice it" has
+/// no question to ask (see CR 608.2d): "The player can't choose an option that's illegal or
+/// impossible".
+#[cold]
+#[inline(never)]
+pub(crate) fn impossible<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<bool, Full> {
+    let permanents = named(run, objects)?;
+    Ok(able(run, permanents).is_empty())
+}
+
+/// The permanents that "sacrifice [objects]" tells their controllers to sacrifice. A reference to
+/// one permanent that "you" are to sacrifice names it only while you control it (CR 701.21a): "A
+/// player can't sacrifice something that isn't a permanent, or something that's a permanent they
+/// don't control." Any other reference, such as one inside an [`Objects::Matching`], names it
+/// whoever controls it.
+fn named<L: Layout>(run: &mut Run<'_, '_, L>, objects: Objects) -> Result<Permanents<L>, Full> {
+    let game = run.game();
+    layers::refresh(game.state, game.table, game.sink)?;
+    let you = run.scene().you();
+    if objects == Objects::Granter {
+        return Ok(run.state().permanents_in(granters(run, you)));
+    }
+    let permanents = run.permanents(objects);
+    if matches!(
+        objects,
+        Objects::ChosenPermanent | Objects::AttachedTo | Objects::TriggeredOn
+    ) {
+        // Its controller may be another player by now, or the Equipment's controller may not be
+        // the creature's.
+        let yours = (permanents.slots()).filter(|slot| run.state().controller(slot) == you);
+        return Ok(run.state().permanents_in(yours));
+    }
+    Ok(permanents)
 }
 
 /// The permanent that granted the ability ([`Objects::Granter`]), if `player` can sacrifice it
