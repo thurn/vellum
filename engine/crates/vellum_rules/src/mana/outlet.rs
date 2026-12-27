@@ -656,6 +656,7 @@ fn pay_parts<L: Layout>(
         | CostAction::Exert
         | CostAction::Unattach
         | CostAction::Process
+        | CostAction::Bottom
         | CostAction::ReturnToHand => {
             unreachable!("an outlet cost takes a permanent or cards of a hand or graveyard")
         }

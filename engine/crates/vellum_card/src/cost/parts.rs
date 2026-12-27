@@ -242,6 +242,8 @@ impl CostPart {
     pub const EXILE: CostPart = CostPart::This(CostAction::Exile);
     /// "Return this permanent to its owner's hand".
     pub const RETURN_THIS: CostPart = CostPart::This(CostAction::ReturnToHand);
+    /// "Put this permanent on the bottom of its owner's library".
+    pub const BOTTOM: CostPart = CostPart::This(CostAction::Bottom);
     /// "Discard this card".
     pub const DISCARD: CostPart = CostPart::This(CostAction::Discard);
     /// "Exert [this permanent]" (CR 701.43a), as a cost of its own activated ability.

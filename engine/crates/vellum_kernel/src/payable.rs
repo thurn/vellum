@@ -422,6 +422,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
             && !activation::is_life_for_amount(a)
             && !exiles_itself(part)
             && !acts_on_its_permanent(part)
+            && !activation::bottoms_itself(a, part)
             && !paid_by_ward(part)
     }) {
         return Err(Unpayable::Part(*part));

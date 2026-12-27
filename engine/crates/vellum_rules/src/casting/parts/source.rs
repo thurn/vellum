@@ -1,7 +1,8 @@
 //! Pays the parts of an ability's cost that act on its own source: tapping it, sacrificing
-//! it, discarding it, exiling it, returning it to its owner's hand, revealing it, removing a
-//! counter from it or putting counters on it. Also pays the part that acts on the permanent that
-//! granted the ability, and reveals a source in hand when its ability is announced.
+//! it, discarding it, exiling it, returning it to its owner's hand, putting it on the bottom of
+//! its owner's library, revealing it, removing a counter from it or putting counters on it. Also
+//! pays the part that acts on the permanent that granted the ability, and reveals a source in
+//! hand when its ability is announced.
 //!
 //! Implements: none. The rules for these parts are implemented in the enclosing module.
 
@@ -13,9 +14,10 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::replacement::event::{self, Event, Reason, Sink};
-use crate::state::{StackItem, State, Zone};
+use crate::state::{ObjectRef, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
-use crate::zones::counters;
+use crate::zone::Place;
+use crate::zones::{counters, library};
 use vellum_card::Removed;
 
 use super::super::steps::top;
@@ -34,7 +36,8 @@ pub(in crate::casting) fn reveal_activation_source<L: Layout>(
 
 /// Whether doing `action` to an ability's source takes it off the battlefield, or out of another
 /// zone while some mana of the game is restricted, so that the ability pays it after its mana
-/// ([`super::pay`] says why): sacrificing it, or exiling or returning a permanent. An ability that
+/// ([`super::pay`] says why): sacrificing it or putting it into a library, or exiling or returning
+/// a permanent. An ability that
 /// works in a graveyard or a hand exiles or discards its card there, which is no mana source,
 /// before its mana. A restriction still has to judge that card as the source of the ability
 /// ("activate abilities of creature sources"), and once the card has moved it is another object
@@ -49,7 +52,7 @@ pub(in crate::casting) fn reveal_activation_source<L: Layout>(
 pub(super) fn removes<L: Layout>(s: &State<L>, t: &GameTable, action: CostAction) -> bool {
     let restricted = || t.can(Capability::RemembersMana);
     match action {
-        CostAction::Sacrifice => true,
+        CostAction::Sacrifice | CostAction::Bottom => true,
         CostAction::Exile | CostAction::ReturnToHand => {
             restricted() || top(s).object().is_some_and(|o| s.permanent(o).is_some())
         }
@@ -262,6 +265,9 @@ pub(super) fn pay_with_source<L: Layout>(
             Some(_) => event::move_one(s, t, sink, source.slot, Zone::Hand, Reason::Effect),
             None => Ok(()),
         },
+        // "Put this creature on the bottom of its owner's library", whoever controls it (see
+        // CR 400.3). The ability stays on the stack.
+        CostAction::Bottom => put_on_bottom(s, t, sink, source),
         // "Put a page counter on this artifact". A cost puts these counters, not an effect, so a
         // replacement of only the counters an effect puts does not apply. The cost has been paid
         // whatever one that does apply makes of them (see [CR 118.11]): "The actions performed
@@ -283,6 +289,23 @@ pub(super) fn pay_with_source<L: Layout>(
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
     }
+}
+
+/// Puts the permanent `source` on the bottom of its owner's library, for the player activating its
+/// ability. A mana ability that moved the permanent meanwhile left nothing to put there.
+#[cold]
+#[inline(never)]
+fn put_on_bottom<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    source: ObjectRef<L>,
+) -> Result<(), Full> {
+    if s.permanent(source).is_none() {
+        return Ok(());
+    }
+    let player = top(s).controller();
+    library::put_into(&mut Game::new(s, t, sink), player, source, Place::Bottom)
 }
 
 /// Does `action` to the permanent that granted the ability on top of the stack

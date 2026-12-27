@@ -198,7 +198,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             .collect()
     };
     match part {
-        CostPart::This(CostAction::Tap | CostAction::ReturnToHand) => {
+        CostPart::This(CostAction::Tap | CostAction::ReturnToHand | CostAction::Bottom) => {
             vec![("sacrifice".to_owned(), CostPart::SACRIFICE)]
         }
         CostPart::This(CostAction::Sacrifice | CostAction::Untap) => {
