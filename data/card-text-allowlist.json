@@ -12365,5 +12365,40 @@
     "diff": [
       "Psychic Surgery: whenever an opponent shuffles their library , you may look at the top two cards of that {+player's+} library . you may exile one of those cards . then put the rest on top of that library in any order ."
     ]
+  },
+  "Fracturing Gust": {
+    "reason": "wording",
+    "note": "Twice the number of artifacts or enchantments destroyed this way is 2 life for each permanent destroyed this way.",
+    "missing": [
+      "2",
+      "permanent"
+    ],
+    "extra": [
+      "twice"
+    ]
+  },
+  "Tower Above": {
+    "reason": "wording",
+    "note": "The granted ability triggers on each attack either way, and the block requirement lasts until end of turn in the definition.",
+    "missing": [],
+    "extra": [
+      "combat"
+    ]
+  },
+  "Wild Swing": {
+    "reason": "wording",
+    "note": "Three permanents are targeted on casting, and one of them is chosen at random on resolution and destroyed.",
+    "missing": [
+      "1"
+    ],
+    "extra": []
+  },
+  "Wound Reflection": {
+    "reason": "wording",
+    "note": "The life an opponent lost is the amount of life that opponent lost.",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
   }
 }

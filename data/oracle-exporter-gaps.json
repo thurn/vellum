@@ -11355,5 +11355,17 @@
     "card": "Comet Storm",
     "scenario": "generated 84: cast with X = 1 at a creature from hand",
     "gap": "XMage leaves the scripted 'No' to the multikicker question unused. The cause, in XMage or in our script, is not confirmed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fracturing Gust",
+    "scenario": "generated 2: cast from hand with regeneration shields",
+    "gap": "XMage pays the spell with other sources than the scenario's script taps, so Dryad Arbor ends untapped there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tyrannize",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge discards the whole hand without asking for the cards one at a time, which Vellum does, so the harness cannot use those answers."
   }
 ]
