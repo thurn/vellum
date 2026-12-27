@@ -60,7 +60,9 @@ pub mod scenarios {
         // The only Curse in the library shares its name with one already on that player.
         Scenario::new("it finds no Curse the enchanted player already has")
             .interaction(&[OTHER])
-            .battlefield(P0, &[
+            .battlefield(
+                P0,
+                &[
                     Card::Swamp,
                     Card::Mountain,
                     Card::Mountain,
@@ -71,7 +73,8 @@ pub mod scenarios {
                     Card::Swamp,
                     Card::Swamp,
                     Card::Swamp,
-                ])
+                ],
+            )
             .hand(P0, &[CURSE, OTHER])
             .library(P0, &[OTHER, Card::Swamp, Card::Swamp, Card::Swamp])
             .library(P1, &[Card::Forest; 4])

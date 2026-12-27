@@ -14,12 +14,7 @@ impl Ctx {
     /// ([`Found::OntoBattlefieldAttachedToThis`]), or "put it onto the battlefield attached to
     /// that player" ([`Found::OntoBattlefieldAttachedToPlayer`]), whom the search's own words
     /// have named: "a Curse attached to enchanted player".
-    pub(super) fn attached(
-        &mut self,
-        found: Found,
-        put: &str,
-        (that, it): (&str, &str),
-    ) -> String {
+    pub(super) fn attached(&mut self, found: Found, put: &str, (that, it): (&str, &str)) -> String {
         let (card, host) = match found {
             Found::OntoBattlefieldAttachedToPlayer(Players::Enchanted) => {
                 (it, "that player".to_owned())
