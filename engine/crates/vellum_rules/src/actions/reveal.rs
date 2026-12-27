@@ -182,6 +182,7 @@ pub(crate) fn until_instruction<L: Layout>(
             | PutTo::Graveyard
             | PutTo::Exile
             | PutTo::LibraryBottom
+            | PutTo::RevealOnTop
             | PutTo::BattlefieldOrHand { .. }
             | PutTo::BattlefieldOrHandIf { .. }
             | PutTo::MayEnterMatchingElseHand(_)

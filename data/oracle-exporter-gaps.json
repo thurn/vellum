@@ -9621,5 +9621,17 @@
     "scenario": "generated 19: take the last of 5 cards looked at from hand",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerB",
     "gap": "XMage asks the opponent a question while they separate the revealed cards into piles, and the exporter scripts no answer for it in this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fertile Thicket",
+    "scenario": "generated 23: play from hand with three creatures among the top six cards",
+    "gap": "The XMage script stops with \"Missing TARGET def\" when the look offers to reveal up to one basic land card and order the remaining cards on the bottom."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fertile Thicket",
+    "scenario": "generated 23: play from hand with three creatures among the top six cards",
+    "gap": "Forge asks to pick a basic land card from among the Forests looked at, and the script skips the decline and sends the next bottom-order pick (Eager Cadet) instead."
   }
 ]

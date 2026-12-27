@@ -10,11 +10,65 @@ use super::super::words::{counted, number};
 use crate::CastTerms;
 use crate::characteristics::Types;
 use crate::effect::{
-    Amount, Choose, Comparison, Condition, Effect, LibraryRest, Objects, Players, PutTo, Taken,
+    Amount, Choose, Comparison, Condition, Effect, LibraryOrder, LibraryRest, Objects, Players,
+    PutTo, Taken,
 };
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "Reveal up to one basic land card from among them, then put that card on top of your
+    /// library and the rest on the bottom in any order", or "reveal any number of Ally cards
+    /// from among them, then put those cards on top of your library in any order and the rest
+    /// on the bottom in any order" ([`PutTo::RevealOnTop`]).
+    pub(super) fn dig_reveal_on_top(
+        &mut self,
+        player: Players,
+        look: Amount,
+        looks: String,
+        choose: Choose,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let optional = std::mem::take(&mut self.may)
+            || looks.starts_with(&format!("{} may ", self.player(player)));
+        let looks = if optional && !looks.contains(" may ") {
+            format!("{} may {looks}", self.player(player))
+        } else {
+            looks
+        };
+        let reveals = self.clause(player, ("reveal", "reveals"), |c| {
+            let kind = Kind::Card(None);
+            let noun = c.noun(choose.filter, kind);
+            let all = matches!(look, Amount::Fixed(n) if choose.count >= n);
+            let cards = match (choose.count, choose.up_to) {
+                (1, true) => format!("up to one {}", noun.singular(kind)),
+                (1, false) => noun.indefinite(kind),
+                (n, true) if n == u8::MAX || all => format!("any number of {}", noun.plural(kind)),
+                (n, true) => format!("up to {} {}", number(n), noun.plural(kind)),
+                (n, false) => format!("{} {}", number(n), noun.plural(kind)),
+            };
+            let (them, order) = if choose.count == 1 {
+                ("that card", "")
+            } else {
+                ("those cards", " in any order")
+            };
+            let library = c.possessive(player);
+            let rest_words = match rest {
+                LibraryRest::Bottom(LibraryOrder::Any) => "on the bottom in any order".to_owned(),
+                _ => dig_rest_place(rest, &library),
+            };
+            format!(
+                "{cards} from among them, then put {them} on top of {library} library{order} \
+                 and the rest {rest_words}"
+            )
+        });
+        let reveals = if optional {
+            format!("if you do, {reveals}")
+        } else {
+            reveals
+        };
+        vec![looks, reveals]
+    }
+
     /// The clauses after `looks` of a look whose card goes onto the battlefield or else into
     /// the hand ([`PutTo::BattlefieldOrHand`]). A card picked "up to" is revealed and named
     /// first, and the rest are then placed; a card looked at alone has no rest.

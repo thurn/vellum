@@ -4,8 +4,8 @@
 
 use vellum_card::prelude::taken_into_hand;
 use vellum_card::{
-    Amount, Choose, Condition, Filter, LibraryPosition, LibraryRest, Objects, Players, PutTo,
-    Taken, prompt,
+    prompt, Amount, Choose, Condition, Filter, LibraryPosition, LibraryRest, Objects, Players,
+    PutTo, Taken,
 };
 
 use crate::actions::reveal;
@@ -31,7 +31,7 @@ mod revealed;
 mod separate;
 mod share;
 
-pub(crate) use put::{battlefield_or_hand, place_of, put_rest, put_to};
+pub(crate) use put::{battlefield_or_hand, bottom_arrange, place_of, put_rest, put_to};
 
 /// The top `n` cards of a player's library, or all of it if it has fewer.
 /// Uses the same card order as a draw ([`State::library_cards_from_top`]).
@@ -438,11 +438,7 @@ pub fn dig<L: Layout>(
             )?;
         }
     }
-    let bottom_arrange = if top_count > 0 {
-        Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Bottom)
-    } else {
-        arrange
-    };
+    let bottom_arrange = bottom_arrange(take, top_count, arrange);
     let top_arrange = if matches!(take, Taken::None) {
         Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Top)
     } else {

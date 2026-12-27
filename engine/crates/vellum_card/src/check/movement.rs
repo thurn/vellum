@@ -628,6 +628,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
                 | PutTo::BattlefieldUnderYours { .. }
                 | PutTo::CastFreeOrBottom
                 | PutTo::LibraryBottom
+                | PutTo::RevealOnTop
         )
     }
     if let Effect::Search {

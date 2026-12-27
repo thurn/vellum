@@ -130,7 +130,7 @@ impl Ctx {
             self.may = true;
         }
         let verb = match choose.to {
-            PutTo::Hand { reveal: true } => ("reveal", "reveals"),
+            PutTo::Hand { reveal: true } | PutTo::RevealOnTop => ("reveal", "reveals"),
             PutTo::Exile => ("exile", "exiles"),
             PutTo::BattlefieldFaceDown(way) => way.verbs(),
             PutTo::Hand { reveal: false }
@@ -197,6 +197,7 @@ impl Ctx {
                 | PutTo::MayEnterMatchingElseHand(_)
                 | PutTo::BattlefieldWithCounter(_)
                 | PutTo::LibraryBottom
+                | PutTo::RevealOnTop
                 | PutTo::Graveyard) => format!("{cards} {}", c.put_to(player, to)),
             }
         })
@@ -332,9 +333,8 @@ impl Ctx {
             PutTo::CastFreeOrBottom => {
                 format!("onto the bottom of {} library", self.possessive(player))
             }
-            PutTo::LibraryBottom => {
-                format!("on the bottom of {} library", self.possessive(player))
-            }
+            PutTo::LibraryBottom => format!("on the bottom of {} library", self.possessive(player)),
+            PutTo::RevealOnTop => format!("on top of {} library", self.possessive(player)),
             // A look words both places itself (`dig_battlefield_or_hand`).
             PutTo::BattlefieldOrHand { .. }
             | PutTo::BattlefieldOrHandIf { .. }

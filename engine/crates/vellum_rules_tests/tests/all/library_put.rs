@@ -558,3 +558,563 @@ fn may_enter_tapped_if_else_hand_shuffles_once_and_checks_before_entry() {
         .count();
     assert_eq!(shuffles, 1);
 }
+
+static CHOOSE_ALLIES_TOP: Choose = Choose {
+    count: 4,
+    up_to: true,
+    filter: Filter::Subtype(Subtype::Ally),
+    to: PutTo::RevealOnTop,
+    different: None,
+};
+
+static REVEAL_TOP_DEVICE: CardDef = CardDef {
+    name: "Test Reveal Top Device",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::NONE).effect(&Effect::May {
+            player: Players::You,
+            effect: &Effect::Dig {
+                player: Players::You,
+                library: None,
+                look: Amount::Fixed(4),
+                take: Taken::Choose(&CHOOSE_ALLIES_TOP),
+                top: 0,
+                top_optional: false,
+                rest: LibraryRest::Bottom(LibraryOrder::Any),
+            },
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static ALLY_ALPHA: CardDef = CardDef {
+    name: "Ally Alpha",
+    shape: Shape::Single,
+    faces: &[Face::EMPTY
+        .types(Types::CREATURE)
+        .subtypes(Subtypes::of(&[Subtype::Ally]))
+        .power_toughness(1, 1)],
+    tokens: &[],
+};
+
+static ALLY_BETA: CardDef = CardDef {
+    name: "Ally Beta",
+    shape: Shape::Single,
+    faces: &[Face::EMPTY
+        .types(Types::CREATURE)
+        .subtypes(Subtypes::of(&[Subtype::Ally]))
+        .power_toughness(2, 2)],
+    tokens: &[],
+};
+
+static NON_ALLY_A: CardDef = CardDef {
+    name: "Non Ally A",
+    shape: Shape::Single,
+    faces: &[Face::EMPTY.types(Types::LAND)],
+    tokens: &[],
+};
+
+static NON_ALLY_B: CardDef = CardDef {
+    name: "Non Ally B",
+    shape: Shape::Single,
+    faces: &[Face::EMPTY.types(Types::CREATURE).power_toughness(1, 1)],
+    tokens: &[],
+};
+
+static REVEAL_TOP_CARDS: CardTable = CardTable::new(&[
+    &REVEAL_TOP_DEVICE,
+    &ALLY_ALPHA,
+    &ALLY_BETA,
+    &NON_ALLY_A,
+    &NON_ALLY_B,
+    &LAND,
+]);
+
+fn top_slots(game: &Game) -> Vec<Slot> {
+    game.s.library_cards_from_top(game.me).collect()
+}
+
+fn put_library_order(game: &mut Game, names: &[&str]) -> Vec<Slot> {
+    let mut slots = Vec::with_capacity(names.len());
+    for name in names.iter().rev() {
+        let slot = game.on_top(game.me, name);
+        slots.push(slot);
+    }
+    slots.reverse();
+    slots
+}
+
+const REVEAL_TOP_DECK: &Decklist = &[
+    (1, "Test Reveal Top Device"),
+    (1, "Ally Alpha"),
+    (1, "Ally Beta"),
+    (1, "Non Ally A"),
+    (1, "Non Ally B"),
+    (20, "Test Land"),
+];
+
+#[test]
+fn reveal_on_top_declining_changes_nothing_and_hides_cards() {
+    let mut game = Game::with(&REVEAL_TOP_CARDS, REVEAL_TOP_DECK, Profile::EXACT);
+    let device = game.give(game.me, REVEAL_TOP_DEVICE.name, Zone::Battlefield);
+    let before = top_slots(&game);
+    let top = before[0];
+
+    activate(&mut game, device, 0);
+    assert_eq!(game.current().prompt.purpose, Purpose::May);
+    assert!(!game.s.knows(game.me, top));
+    assert!(!game.s.knows(game.them, top));
+    game.pick(Opt::No);
+    finish(&mut game);
+
+    assert_eq!(top_slots(&game), before);
+    assert!(!game.s.knows(game.me, top));
+    assert!(!game.s.knows(game.them, top));
+}
+
+#[test]
+fn reveal_on_top_two_matches_reveals_only_selected_and_orders_both_piles() {
+    let mut game = Game::with(&REVEAL_TOP_CARDS, REVEAL_TOP_DECK, Profile::EXACT);
+    let device = game.give(game.me, REVEAL_TOP_DEVICE.name, Zone::Battlefield);
+    let inserted = put_library_order(
+        &mut game,
+        &[
+            ALLY_ALPHA.name,
+            NON_ALLY_A.name,
+            ALLY_BETA.name,
+            NON_ALLY_B.name,
+        ],
+    );
+    let [alpha, land_a, beta, land_b] = inserted[..] else {
+        unreachable!();
+    };
+    let lib_len = top_slots(&game).len();
+    game.x = Scratch::recording();
+
+    activate(&mut game, device, 0);
+    assert_eq!(game.current().prompt.purpose, Purpose::May);
+    game.pick(Opt::Yes);
+
+    // Choose both Allies.
+    assert_eq!(game.current().prompt.purpose, Purpose::Look);
+    game.pick(Opt::Object(alpha));
+    game.pick(Opt::Object(beta));
+
+    // Only selected Allies are revealed; unchosen cards stay hidden from opponent.
+    assert!(game.s.knows(game.them, alpha));
+    assert!(game.s.knows(game.them, beta));
+    assert!(!game.s.knows(game.them, land_a));
+    assert!(!game.s.knows(game.them, land_b));
+
+    // Order selected Allies on top: put Beta above Alpha.
+    let top_prompt = game.current().prompt;
+    assert_eq!(top_prompt.purpose, Purpose::Arrange);
+    assert_eq!(top_prompt.part, vellum_card::Part::First);
+    assert_eq!(
+        top_prompt.places,
+        [
+            vellum_card::prompt::Place::Top,
+            vellum_card::prompt::Place::Bottom
+        ]
+    );
+    game.pick_object(beta);
+
+    // Order remaining two non-Allies on bottom: land_b then land_a (land_a ends on very bottom).
+    let bottom_prompt = game.current().prompt;
+    assert_eq!(bottom_prompt.purpose, Purpose::Arrange);
+    assert_eq!(bottom_prompt.part, vellum_card::Part::Second);
+    assert_eq!(
+        bottom_prompt.places,
+        [
+            vellum_card::prompt::Place::Top,
+            vellum_card::prompt::Place::Bottom
+        ]
+    );
+    game.pick_object(land_b);
+    finish(&mut game);
+
+    let after = top_slots(&game);
+    assert_eq!(after.len(), lib_len);
+    assert_eq!(after[0], beta);
+    assert_eq!(after[1], alpha);
+    assert_eq!(after[after.len() - 2], land_b);
+    assert_eq!(after[after.len() - 1], land_a);
+    // CR 401.4: after ordering 2+ revealed cards privately, opponents forget which slot holds
+    // which card.
+    assert!(!game.s.knows(game.them, alpha));
+    assert!(!game.s.knows(game.them, beta));
+    let shuffles = game
+        .x
+        .events
+        .drain()
+        .filter(|event| *event == Event::LibraryShuffled { player: game.me })
+        .count();
+    assert_eq!(shuffles, 0);
+}
+
+#[test]
+fn reveal_on_top_no_hits_reveals_nothing_and_orders_bottom() {
+    let mut game = Game::with(&REVEAL_TOP_CARDS, REVEAL_TOP_DECK, Profile::EXACT);
+    let device = game.give(game.me, REVEAL_TOP_DEVICE.name, Zone::Battlefield);
+    // Keep only the two non-Allies so the bottom order is exact and unambiguous.
+    let non_ally_a = game
+        .s
+        .library_cards_from_top(game.me)
+        .find(|&s| game.s.definition_name(&game.t, s) == NON_ALLY_A.name)
+        .unwrap();
+    let non_ally_b = game
+        .s
+        .library_cards_from_top(game.me)
+        .find(|&s| game.s.definition_name(&game.t, s) == NON_ALLY_B.name)
+        .unwrap();
+    for slot in top_slots(&game) {
+        if slot != non_ally_a && slot != non_ally_b {
+            game.s
+                .move_object(&mut Sink::off(), slot, Zone::Exile, Place::Top)
+                .unwrap();
+        }
+    }
+    let (land_a, land_b) = (non_ally_a, non_ally_b);
+    activate(&mut game, device, 0);
+    game.pick(Opt::Yes);
+    // No hits: goes straight to arranging the bottom cards.
+    assert_eq!(game.current().prompt.purpose, Purpose::Arrange);
+    assert!(!game.s.knows(game.them, land_a));
+    assert!(!game.s.knows(game.them, land_b));
+    game.pick_object(land_b);
+    finish(&mut game);
+
+    let after = top_slots(&game);
+    assert_eq!(after[after.len() - 2], land_b);
+    assert_eq!(after[after.len() - 1], land_a);
+}
+
+#[test]
+fn reveal_on_top_fewer_cards_than_requested_and_trivial_orders_skipped() {
+    let mut game = Game::with(&REVEAL_TOP_CARDS, REVEAL_TOP_DECK, Profile::EXACT);
+    let device = game.give(game.me, REVEAL_TOP_DEVICE.name, Zone::Battlefield);
+    let ally = game
+        .s
+        .library_cards_from_top(game.me)
+        .find(|&s| game.s.definition_name(&game.t, s) == ALLY_ALPHA.name)
+        .unwrap();
+    let non_ally = game
+        .s
+        .library_cards_from_top(game.me)
+        .find(|&s| game.s.definition_name(&game.t, s) == NON_ALLY_A.name)
+        .unwrap();
+    // Remove all existing cards from library so only 2 cards remain.
+    for slot in top_slots(&game) {
+        game.s
+            .move_object(&mut Sink::off(), slot, Zone::Exile, Place::Top)
+            .unwrap();
+    }
+    game.s
+        .move_object(&mut Sink::off(), non_ally, Zone::Library, Place::Top)
+        .unwrap();
+    game.s
+        .move_object(&mut Sink::off(), ally, Zone::Library, Place::Top)
+        .unwrap();
+    // Moving cards through Exile during setup made them public; reset knowledge before digging.
+    game.s.forget(game.them, non_ally);
+    game.s.forget(game.them, ally);
+    let (alpha, land_a) = (ally, non_ally);
+
+    activate(&mut game, device, 0);
+    game.pick(Opt::Yes);
+    game.pick(Opt::Object(alpha));
+    // 1 card on top and 1 card on bottom: both trivial orders are skipped.
+    finish(&mut game);
+
+    assert!(game.s.knows(game.them, alpha));
+    assert!(!game.s.knows(game.them, land_a));
+    assert_eq!(top_slots(&game), vec![alpha, land_a]);
+}
+
+#[test]
+fn reveal_on_top_empty_library_does_nothing() {
+    let mut game = Game::with(&REVEAL_TOP_CARDS, REVEAL_TOP_DECK, Profile::EXACT);
+    let device = game.give(game.me, REVEAL_TOP_DEVICE.name, Zone::Battlefield);
+    for slot in top_slots(&game) {
+        game.s
+            .move_object(&mut Sink::off(), slot, Zone::Exile, Place::Top)
+            .unwrap();
+    }
+
+    activate(&mut game, device, 0);
+    assert_eq!(game.current().prompt.purpose, Purpose::May);
+    game.pick(Opt::Yes);
+    finish(&mut game);
+
+    assert!(top_slots(&game).is_empty());
+}
+
+static CHOOSE_ONE_BASIC_TOP: Choose = Choose {
+    count: 1,
+    up_to: true,
+    filter: Filter::All(&[
+        Filter::Supertypes(Supertypes::BASIC),
+        Filter::Types(Types::LAND),
+    ]),
+    to: PutTo::RevealOnTop,
+    different: None,
+};
+
+static REVEAL_BASIC_DEVICE: CardDef = CardDef {
+    name: "Test Reveal Basic Device",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::NONE).effect(&Effect::May {
+            player: Players::You,
+            effect: &Effect::Dig {
+                player: Players::You,
+                library: None,
+                look: Amount::Fixed(5),
+                take: Taken::Choose(&CHOOSE_ONE_BASIC_TOP),
+                top: 0,
+                top_optional: false,
+                rest: LibraryRest::Bottom(LibraryOrder::Any),
+            },
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static BASIC_FOREST: CardDef = CardDef {
+    name: "Test Basic Forest",
+    shape: Shape::Single,
+    faces: &[Face::EMPTY
+        .types(Types::LAND)
+        .supertypes(Supertypes::BASIC)
+        .subtypes(Subtypes::of(&[Subtype::Forest]))],
+    tokens: &[],
+};
+
+static REVEAL_BASIC_CARDS: CardTable =
+    CardTable::new(&[&REVEAL_BASIC_DEVICE, &BASIC_FOREST, &NON_ALLY_A, &LAND]);
+
+#[test]
+fn reveal_on_top_single_optional_basic_land_can_be_declined() {
+    let deck: &Decklist = &[
+        (1, REVEAL_BASIC_DEVICE.name),
+        (1, BASIC_FOREST.name),
+        (20, LAND.name),
+    ];
+    let mut game = Game::with(&REVEAL_BASIC_CARDS, deck, Profile::EXACT);
+    let device = game.give(game.me, REVEAL_BASIC_DEVICE.name, Zone::Battlefield);
+    let forest = game.on_top(game.me, BASIC_FOREST.name);
+
+    activate(&mut game, device, 0);
+    game.pick(Opt::Yes);
+    // Decline to reveal even though a basic land is present.
+    assert_eq!(game.current().prompt.purpose, Purpose::Look);
+    assert_eq!(game.current().kind, DecisionKind::YesNo);
+    game.pick(Opt::No);
+    // Order the bottom cards.
+    while game.current().prompt.purpose == Purpose::Arrange {
+        game.choose(Choice(0));
+    }
+    finish(&mut game);
+
+    assert!(!game.s.knows(game.them, forest));
+    assert_ne!(top_slots(&game)[0], forest);
+}
+
+#[test]
+fn reveal_on_top_shared_library_reveals_only_selected() {
+    use super::decide;
+    use crate::Other as _;
+    use crate::facade::{GameTable, State, apply};
+    use vellum_kernel::format::Format;
+
+    const SHARED_DECK: &Decklist = &[
+        (10, "Test Reveal Top Device"),
+        (10, "Ally Alpha"),
+        (10, "Non Ally A"),
+        (10, "Test Land"),
+    ];
+    let t = GameTable::new(Format::SHARED_DECK, &REVEAL_TOP_CARDS, [SHARED_DECK, &[]]).unwrap();
+    let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
+    let mut sink = Scratch::recording();
+    // Pick starting seat and keep both hands.
+    let _ = decide(&t, &mut s);
+    apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, Choice(0));
+    for _ in 0..2 {
+        let d = decide(&t, &mut s);
+        let keep = (0..d.len())
+            .map(|i| Choice(i as u16))
+            .find(|&c| d.candidates.option(c) == Some(Opt::Keep))
+            .unwrap();
+        apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, keep);
+    }
+    let me = s.turn().starting_player();
+    let them = me.other();
+    let find_in_lib = |s: &State, name: &str| {
+        s.library_cards_from_top(me)
+            .find(|&slot| s.definition_name(&t, slot) == name)
+            .unwrap()
+    };
+    let device = find_in_lib(&s, REVEAL_TOP_DEVICE.name);
+    // Draw from the shared library first so the card acquires an owner before entering play.
+    s.reorder_library(
+        s.card_in(s.object_ref(device), vellum_kernel::reference::Library)
+            .unwrap(),
+        Place::Top,
+    )
+    .unwrap();
+    let device = s.draw(&mut Sink::off(), me).unwrap().unwrap();
+    s.move_object(&mut Sink::off(), device, Zone::Battlefield, Place::Top)
+        .unwrap();
+    let non_ally = find_in_lib(&s, NON_ALLY_A.name);
+    let ally = find_in_lib(&s, ALLY_ALPHA.name);
+    s.reorder_library(
+        s.card_in(s.object_ref(non_ally), vellum_kernel::reference::Library)
+            .unwrap(),
+        Place::Top,
+    )
+    .unwrap();
+    s.reorder_library(
+        s.card_in(s.object_ref(ally), vellum_kernel::reference::Library)
+            .unwrap(),
+        Place::Top,
+    )
+    .unwrap();
+    // Activate device's ability.
+    let d = decide(&t, &mut s);
+    let act = (0..d.len())
+        .map(|i| Choice(i as u16))
+        .find(|&c| matches!(d.candidates.option(c), Some(Opt::Activate { .. })))
+        .unwrap();
+    apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, act);
+    // Pass priority to resolve, accept may, choose Ally only.
+    let mut picked_ally = false;
+    loop {
+        let d = decide(&t, &mut s);
+        match d.kind {
+            DecisionKind::Priority => {
+                apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, Choice(0));
+            }
+            DecisionKind::YesNo => {
+                let yes = (0..d.len())
+                    .map(|i| Choice(i as u16))
+                    .find(|&c| d.candidates.option(c) == Some(Opt::Yes))
+                    .unwrap();
+                apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, yes);
+            }
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Look => {
+                let want = if picked_ally {
+                    Opt::Done
+                } else {
+                    picked_ally = true;
+                    Opt::Object(ally)
+                };
+                let pick = (0..d.len())
+                    .map(|i| Choice(i as u16))
+                    .find(|&c| d.candidates.option(c) == Some(want))
+                    .unwrap();
+                apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, pick);
+            }
+            DecisionKind::ChooseObject => {
+                apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, Choice(0));
+            }
+            _ => break,
+        }
+        if s.stack().is_empty()
+            && s.library_cards_from_top(me).next() == Some(ally)
+            && s.knows(them, ally)
+        {
+            break;
+        }
+    }
+    assert!(s.knows(them, ally));
+    assert!(!s.knows(them, non_ally));
+}
+
+#[test]
+fn malformed_reveal_on_top_is_rejected() {
+    static MANDATORY_REVEAL: Choose = Choose {
+        count: 1,
+        up_to: false,
+        filter: Filter::Any,
+        to: PutTo::RevealOnTop,
+        different: None,
+    };
+    static MANDATORY: Effect = Effect::Dig {
+        player: Players::You,
+        library: None,
+        look: Amount::Fixed(4),
+        take: Taken::Choose(&MANDATORY_REVEAL),
+        top: 0,
+        top_optional: false,
+        rest: LibraryRest::Bottom(LibraryOrder::Any),
+    };
+    static WRONG_REST: Effect = Effect::Dig {
+        player: Players::You,
+        library: None,
+        look: Amount::Fixed(4),
+        take: Taken::Choose(&CHOOSE_ALLIES_TOP),
+        top: 0,
+        top_optional: false,
+        rest: LibraryRest::Graveyard,
+    };
+    static INSIDE_CHOOSE_REVEALED: Effect = Effect::Dig {
+        player: Players::You,
+        library: None,
+        look: Amount::Fixed(4),
+        take: Taken::ChooseRevealed(&CHOOSE_ALLIES_TOP),
+        top: 0,
+        top_optional: false,
+        rest: LibraryRest::Bottom(LibraryOrder::Any),
+    };
+    static MANDATORY_ABILITIES: [Ability; 1] = [Ability::activated(Cost::NONE).effect(&MANDATORY)];
+    static MANDATORY_FACES: [Face; 1] = [Face {
+        types: Types::ARTIFACT,
+        abilities: &MANDATORY_ABILITIES,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }];
+    static MANDATORY_DEF: CardDef = CardDef {
+        name: "Malformed Reveal Mandatory",
+        shape: Shape::Single,
+        faces: &MANDATORY_FACES,
+        tokens: &[],
+    };
+    assert!(MANDATORY_DEF.check().is_err());
+
+    static WRONG_REST_ABILITIES: [Ability; 1] = [Ability::activated(Cost::NONE).effect(&WRONG_REST)];
+    static WRONG_REST_FACES: [Face; 1] = [Face {
+        types: Types::ARTIFACT,
+        abilities: &WRONG_REST_ABILITIES,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }];
+    static WRONG_REST_DEF: CardDef = CardDef {
+        name: "Malformed Reveal Rest",
+        shape: Shape::Single,
+        faces: &WRONG_REST_FACES,
+        tokens: &[],
+    };
+    assert!(WRONG_REST_DEF.check().is_err());
+
+    static CHOSEN_REV_ABILITIES: [Ability; 1] =
+        [Ability::activated(Cost::NONE).effect(&INSIDE_CHOOSE_REVEALED)];
+    static CHOSEN_REV_FACES: [Face; 1] = [Face {
+        types: Types::ARTIFACT,
+        abilities: &CHOSEN_REV_ABILITIES,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }];
+    static CHOSEN_REV_DEF: CardDef = CardDef {
+        name: "Malformed Reveal ChooseRevealed",
+        shape: Shape::Single,
+        faces: &CHOSEN_REV_FACES,
+        tokens: &[],
+    };
+    assert!(CHOSEN_REV_DEF.check().is_err());
+}

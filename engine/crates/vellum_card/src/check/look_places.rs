@@ -11,6 +11,7 @@ use crate::filter::Filter;
 /// picks: every other card there is among "the rest".
 pub(super) const fn misplaced_take(take: &Taken) -> bool {
     puts_on_bottom(take)
+        || reveals_on_top_outside_choose(take)
         || matches!(
             take,
             Taken::Choose(Choose {
@@ -26,6 +27,45 @@ pub(super) const fn misplaced_take(take: &Taken) -> bool {
                 ..
             })
         )
+}
+
+const fn reveals_on_top_outside_choose(take: &Taken) -> bool {
+    match take {
+        Taken::Choose(_) => false,
+        Taken::ChooseAmount(choose, _)
+        | Taken::ChooseLooked(choose)
+        | Taken::ChooseRevealed(choose) => matches!(choose.to, PutTo::RevealOnTop),
+        Taken::ChooseTotal(choose) => matches!(choose.to, PutTo::RevealOnTop),
+        Taken::ChooseElse(first, then)
+        | Taken::ChooseThen(first, then)
+        | Taken::ChooseThenRevealed(first, then) => {
+            matches!(first.to, PutTo::RevealOnTop) || matches!(then.to, PutTo::RevealOnTop)
+        }
+        Taken::OneOfEach(_, to) | Taken::RevealAllMatching { to, .. } => {
+            matches!(to, PutTo::RevealOnTop)
+        }
+        Taken::OneOfEachLooked(_)
+        | Taken::None
+        | Taken::PutIf { .. }
+        | Taken::IntoHand(_)
+        | Taken::MayTakeRevealed(_)
+        | Taken::MayCastFreeBelow(_)
+        | Taken::MayCastFree
+        | Taken::RevealMayCastBelowOrHand(_)
+        | Taken::ExileThenShare { .. }
+        | Taken::RevealMayCastFreeAtMost(_)
+        | Taken::OneOfEachType
+        | Taken::OneOfEachColorPair
+        | Taken::OneOfEachCastNoncreatureType
+        | Taken::ExiledOneOfEachType
+        | Taken::Alternate { .. }
+        | Taken::FaceDownPile { .. }
+        | Taken::RevealedPiles { .. }
+        | Taken::SeparatedBy { .. }
+        | Taken::OpponentSeparatesPiles
+        | Taken::ExiledPiles { .. }
+        | Taken::FaceDown(_) => false,
+    }
 }
 
 const fn puts_on_bottom(take: &Taken) -> bool {
@@ -221,6 +261,18 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
                     && choose.count > 1
                     && matches!(choose.different, Some(Quality::Power | Quality::Name))) =>
         {
+            Err(Malformed::Dig)
+        }
+        // Only a look's optional selection puts revealed matches back on top while the rest go
+        // on the bottom in any order (CR 401.4, CR 701.20a).
+        (
+            Taken::Choose(Choose {
+                to: PutTo::RevealOnTop,
+                up_to,
+                ..
+            }),
+            rest,
+        ) if !*up_to || *top > 0 || !matches!(rest, LibraryRest::Bottom(LibraryOrder::Any)) => {
             Err(Malformed::Dig)
         }
         // "You may put it onto the battlefield" offers one card.

@@ -4,7 +4,8 @@
 //! Implements: none. Uses the zone mutators and the library's ordering.
 
 use vellum_card::{
-    Choose, ChooseTotal, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Quality, Types, prompt,
+    prompt, Choose, ChooseTotal, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Quality,
+    Taken, Types,
 };
 use vellum_kernel::effects::LayerChange;
 use vellum_kernel::store::Duration;
@@ -18,7 +19,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{Run, choices};
+use crate::interpret::{choices, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Reason;
 use crate::resolution::Resolution;
@@ -92,12 +93,37 @@ pub(crate) fn put_to<L: Layout>(
             }
             Ok(())
         }
+        PutTo::RevealOnTop => {
+            reveal_each(game, player, cards)?;
+            for &slot in game.state.in_game_order(game.table, cards)?.iter() {
+                put_into(game, player, game.state.object_ref(slot), Place::Top)?;
+            }
+            Ok(())
+        }
         // Only a look offers the battlefield first ([`battlefield_or_hand`]).
         PutTo::BattlefieldOrHand { .. }
         | PutTo::BattlefieldOrHandIf { .. }
         | PutTo::MayEnterMatchingElseHand(_) => {
             zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)
         }
+    }
+}
+
+/// Prompt for arranging the remaining bottom cards of a dig: `Place::Top` is the first
+/// destination when cards were kept or revealed back on top.
+pub(crate) const fn bottom_arrange(take: Taken, top_count: u8, arrange: Prompt) -> Prompt {
+    if top_count > 0
+        || matches!(
+            take,
+            Taken::Choose(Choose {
+                to: PutTo::RevealOnTop,
+                ..
+            })
+        )
+    {
+        Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Bottom)
+    } else {
+        arrange
     }
 }
 
@@ -116,6 +142,7 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
         PutTo::Graveyard => prompt::Place::Graveyard,
         PutTo::Exile => prompt::Place::Exile,
         PutTo::CastFreeOrBottom | PutTo::LibraryBottom => prompt::Place::Bottom,
+        PutTo::RevealOnTop => prompt::Place::Top,
     }
 }
 
@@ -232,6 +259,9 @@ pub(super) fn choose_from_look<L: Layout>(
     } else if let PutTo::MayEnterMatchingElseHand(filter) = choose.to {
         let may = may_enter.then_some(*filter);
         battlefield_or_hand(game, resolution, player, taken, false, may)?;
+    } else if matches!(choose.to, PutTo::RevealOnTop) {
+        reveal_each(game, player, taken)?;
+        order_selected_on_top(game, resolution, player, taken, rest_place)?;
     } else {
         put_to(game, player, taken, choose.to)?;
         if choose.to.face_down().is_some() {
@@ -457,6 +487,40 @@ fn reveal_each<L: Layout>(
 ) -> Result<(), Full> {
     for &slot in game.state.in_game_order(game.table, cards)?.iter() {
         reveal::reveal(game, player, slot);
+    }
+    Ok(())
+}
+
+/// Orders the revealed cards selected by [`PutTo::RevealOnTop`] from the top down as
+/// [`Part::First`]. When two or more cards are reordered privately, opponents keep the
+/// revealed event but forget which card occupies which slot (see CR 401.4).
+fn order_selected_on_top<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    mut cards: Bitboard<L::Slot>,
+    rest_place: prompt::Place,
+) -> Result<(), Stop> {
+    let mut order: L::Queue<L::Slot, 64> = Default::default();
+    let top = Prompt::new(Purpose::Arrange)
+        .places(prompt::Place::Top, rest_place)
+        .part(Part::First);
+    while !cards.is_empty() {
+        let count = u16::try_from(cards.count()).unwrap_or(u16::MAX);
+        let slot = choices::pick(game, resolution, player, cards, top.count(count))?;
+        cards.remove(slot);
+        order.push(slot)?;
+    }
+    let hide_order = order.len() > 1;
+    for &slot in order.iter().rev() {
+        put_into(game, player, game.state.object_ref(slot), Place::Top)?;
+        if hide_order {
+            for other in game.state.players().in_seat_order() {
+                if other != player {
+                    game.state.forget(other, slot);
+                }
+            }
+        }
     }
     Ok(())
 }

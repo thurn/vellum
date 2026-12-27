@@ -85,6 +85,13 @@ pub enum PutTo {
     /// [`crate::Effect::RevealUntil`] is offered, and if it isn't cast it goes with the rest.
     /// Only that instruction has it. Plargg, Dean of Chaos.
     CastFreeOrBottom,
+    /// "Reveal [selected cards], then put [them] on top of your library in any order": only
+    /// the chosen cards are revealed to all players
+    /// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a): "To reveal a card,
+    /// show that card to all players for a brief time."), then the chooser orders them on top
+    /// of the library privately (see CR 401.4). Only a look's [`Choose`] names it, with the
+    /// remaining cards ordered on the bottom. Fertile Thicket, Munda, Ambush Leader.
+    RevealOnTop,
 }
 
 /// "Put [up to] [count] [filter] cards from among them [to]", of the cards an

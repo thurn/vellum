@@ -277,6 +277,9 @@ impl Ctx {
                     )
                 })
             }
+            Taken::Choose(&choose) if choose.to == PutTo::RevealOnTop => {
+                return self.dig_reveal_on_top(player, look, looks, choose, rest);
+            }
             Taken::Choose(&choose) if matches!(choose.to, PutTo::BattlefieldOrHand { .. }) => {
                 return self.dig_battlefield_or_hand(player, looks, choose, rest);
             }
