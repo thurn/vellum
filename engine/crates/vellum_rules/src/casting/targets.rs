@@ -496,9 +496,8 @@ pub(super) fn targetable_through<L: Layout>(
             || restricted::graveyards_hold(s, specs, x, &|spec| {
                 candidates_through(s, t, spec, you, itself, x, source, words())
             }))
-            && distinct::linked(specs).is_none_or(|n| {
-                distinct::fillable(s, t, specs, n, you, itself, x, source, words())
-            })
+            && distinct::linked(specs)
+                .is_none_or(|n| distinct::fillable(s, t, specs, n, you, itself, x, source, words()))
             && (!restricted::followed(specs)
                 || restricted::pairable(s, t, specs, |spec| {
                     candidates_through(s, t, spec, you, itself, x, source, words())
