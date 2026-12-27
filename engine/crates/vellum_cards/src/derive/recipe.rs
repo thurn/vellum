@@ -460,6 +460,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::ExploitsMatching(_)
         | TriggerEvent::PlaysExiledWithThis
         | TriggerEvent::Trains
+        | TriggerEvent::Evolves
         | TriggerEvent::Sacrifices
         | TriggerEvent::SacrificedWhileCasting(_)
         | TriggerEvent::Takes(_)

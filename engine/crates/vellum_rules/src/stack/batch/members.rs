@@ -22,6 +22,8 @@ use crate::table::GameTable;
 ///   tokens off the stack via [`State::split_token_stack`] and applies once to the split stack.
 /// - If `count > multiplicity(source)`, applies once to the surviving stack (and keeps the
 ///   remainder only if the trigger event itself can have multiplicity > 1).
+/// - An ability that each token resolves apart ([`grows_apart`]) applies to one token split off, and
+///   the other copies stay on the stack.
 pub(super) fn resolve_per_member_self<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -30,8 +32,10 @@ pub(super) fn resolve_per_member_self<L: Layout>(
     ability: &'static Ability,
     legal: TargetPlaces<L>,
 ) -> Result<BatchOutcome, Full> {
-    let count = entry.batch.count();
-    let mut keep_remaining: Option<u64> = None;
+    let waiting = entry.batch.count();
+    let apart = grows_apart(t, ability);
+    let count = if apart { 1 } else { waiting };
+    let mut keep_remaining = Some(waiting - count).filter(|&left| left > 0);
 
     if let Some(source) = entry.source()
         && s.permanent(source).is_some()
@@ -66,6 +70,17 @@ pub(super) fn resolve_per_member_self<L: Layout>(
     }
 
     resolve_once(s, t, sink, entry, ability, legal, keep_remaining)
+}
+
+/// Whether each token of a stack resolves its `ability` apart from the others': a training or evolve
+/// ability, in a game with an ability that may trigger as it puts its counter. What triggers then
+/// resolves before the next token's ability does (see [CR 405.5]): "When all players pass in
+/// succession, the top (last-added) spell or ability on the stack resolves." So the second Renegade
+/// Krasis to evolve gives the first a counter, and the first gave the second none.
+///
+/// [CR 405.5]: https://yawgatog.com/resources/magic-rules/#R4055
+fn grows_apart(t: &GameTable, ability: &Ability) -> bool {
+    crate::zones::counters::listened(t) && (ability.is_evolve() || ability.is_training())
 }
 
 /// Whether `ability` puts counters on the permanent it triggered on: the source of damage

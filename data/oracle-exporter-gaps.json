@@ -10098,5 +10098,11 @@
     "card": "Disciple of Deceit",
     "scenario": "Disciple of Deceit trades a discard for a card of the same mana value",
     "gap": "xmage_take.picks_hand_targets reads a hidden choice beside a saved count as a discard of any number of cards, so the script queues a target where XMage asks yes or no and then for one card."
+  },
+  {
+    "oracle": "forge",
+    "card": "Varolz, the Scar-Striped",
+    "scenario": "A card with a scavenge ability of its own has Varolz's too",
+    "gap": "Forge offers both of Drudge Beetle's scavenge abilities, and the harness finds an ability by its keyword alone, so it can't tell the one Varolz gives from the printed one."
   }
 ]

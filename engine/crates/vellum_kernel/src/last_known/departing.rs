@@ -219,10 +219,11 @@ impl<L: Layout> State<L> {
     }
 
     /// Remembers a departing card, in exile say, that the cost of a spell or an activated ability
-    /// chose, or a card about to be discarded for that cost, for the spell or ability to read
-    /// as it resolves (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the
-    /// object's last known information." A permanent's row is written as it leaves the battlefield
-    /// (`vellum_rules`' `look_back`).
+    /// chose, a card about to be discarded for that cost, or a card that its own scavenge ability
+    /// exiles from a graveyard, for the spell or ability to read as it resolves (see
+    /// [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
+    /// information." A permanent's row is written as it leaves the battlefield (`vellum_rules`'
+    /// `look_back`).
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
@@ -230,7 +231,11 @@ impl<L: Layout> State<L> {
     fn record_paid_card(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
         let card = Some(self.object_ref(slot));
         if self.permanent_at(slot).is_none()
-            && self.stack().iter().any(|entry| entry.paid() == card)
+            && self.stack().iter().any(|entry| {
+                entry.paid() == card
+                    || (entry.source() == card
+                        && (entry.ability_in(t)).is_some_and(vellum_card::Ability::is_scavenge))
+            })
         {
             self.record_source(t, slot, self.keywords(t, slot))?;
         }

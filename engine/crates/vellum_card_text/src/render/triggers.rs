@@ -159,6 +159,7 @@ impl Ctx {
             | TriggerEvent::Exploits
             | TriggerEvent::ExploitsMatching(_)
             | TriggerEvent::Trains
+            | TriggerEvent::Evolves
             | TriggerEvent::DealsDamage { .. }
             | TriggerEvent::TurnedFaceUp
             | TriggerEvent::Transforms
@@ -546,6 +547,7 @@ impl Ctx {
             | TriggerEvent::Chapter { .. }
             | TriggerEvent::FinalSagaChapterResolves => "that permanent",
             TriggerEvent::Trains
+            | TriggerEvent::Evolves
             | TriggerEvent::BecomesTargetOfAbilityOf(_)
             | TriggerEvent::Enters
             | TriggerEvent::EntersFrom(_)
@@ -772,6 +774,7 @@ impl Ctx {
             TriggerEvent::Exploits => "exploits a creature".to_owned(),
             TriggerEvent::ExploitsMatching(filter) => self.exploits_what(filter),
             TriggerEvent::Trains => "trains".to_owned(),
+            TriggerEvent::Evolves => "evolves".to_owned(),
             TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::Miracle => "is revealed this way".to_owned(),

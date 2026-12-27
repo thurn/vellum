@@ -5,18 +5,22 @@
 
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Effect, Objects};
-use crate::ids::{Zone, ZoneSet};
+use crate::ids::ZoneSet;
 use crate::index::SpecIx;
 use crate::target::TargetSpec;
-use crate::{Ability, Behavior};
+use crate::{Ability, Behavior, Cost, CostPart};
 
 /// "Put a number of +1/+1 counters equal to this card's power on target creature." The cost has
-/// exiled the card by the time this resolves, so its power is read where it lies.
+/// exiled the card by the time this resolves, so its power is read as it last was in the graveyard
+/// (see CR 608.2h). A Boneyard Wurm counted itself there.
 static SCAVENGE_PUTS: Effect = Effect::AddCounters {
     objects: Objects::Target(SpecIx::new(0)),
     kind: CounterKind::PlusOne,
-    count: Amount::Power(Objects::ThisIn(Zone::Exile)),
+    count: Amount::Power(Objects::This),
 };
+
+/// The cost of a scavenge ability whose cost is equal to its card's mana cost.
+static ITS_MANA_AND_EXILE_THIS: [CostPart; 2] = [CostPart::ItsManaCost, CostPart::EXILE];
 
 static CREATURE: TargetSpec = TargetSpec::creature();
 
@@ -27,7 +31,19 @@ impl Ability {
     ///
     /// [CR 702.97a]: https://yawgatog.com/resources/magic-rules/#R70297a
     pub const fn scavenge(mana: crate::ManaCost) -> Ability {
-        Ability::activated(crate::Cost::of(mana, &[crate::CostPart::EXILE]))
+        Ability::scavenge_at(Cost::of(mana, &[CostPart::EXILE]))
+    }
+
+    /// Scavenge whose cost is equal to its card's mana cost ([`CostPart::ItsManaCost`]), which a
+    /// static ability gives cards ([`crate::Modification::GrantToCards`]) as "The scavenge cost is
+    /// equal to its mana cost" says. Varolz, the Scar-Striped.
+    pub const fn scavenge_for_its_mana_cost() -> Ability {
+        Ability::scavenge_at(Cost::of(crate::ManaCost::NONE, &ITS_MANA_AND_EXILE_THIS))
+    }
+
+    /// The ability that every scavenge cost shares.
+    const fn scavenge_at(cost: Cost) -> Ability {
+        Ability::activated(cost)
             .in_zones(ZoneSet::GRAVEYARD)
             .as_a_sorcery()
             .target(&CREATURE)

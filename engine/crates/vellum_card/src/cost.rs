@@ -207,8 +207,8 @@ pub enum CostPart {
     /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     Granter(CostAction),
-    /// Mana equal to the mana cost of the card with the ability, its symbols and {X} included, as
-    /// "The embalm cost is equal to its mana cost" ([`crate::Effect::GrantCardAbility`]). With no
+    /// Mana equal to the mana cost of the card with the ability, as "The embalm cost is equal to its
+    /// mana cost" ([`crate::Effect::GrantCardAbility`]). An {X} of it is 0 (see CR 107.3g). With no
     /// mana cost it can't be paid (see CR 118.6). [`Cost::mana`] is empty beside it.
     ItsManaCost,
     /// The mana cost of the card that the other part of this cost exiles from the payer's

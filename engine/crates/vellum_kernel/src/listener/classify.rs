@@ -232,6 +232,8 @@ pub enum ClassifiedTrigger {
     /// A creature trains ([`TriggerEvent::Trains`]). It is indexed under counters put, because a
     /// training ability that puts one makes it trigger, but the counters alone do not.
     Trains,
+    /// A creature evolves ([`TriggerEvent::Evolves`]), indexed as [`ClassifiedTrigger::Trains`] is.
+    Evolves,
     /// A creature exploits a creature ([`TriggerEvent::Exploits`]). It is indexed under
     /// sacrifices, so that only a game with a listener for them finds its listeners, but no
     /// game event matches it: an exploit ability that sacrificed a creature makes it trigger.
@@ -482,6 +484,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_) => Self::Exploits,
             TriggerEvent::PlaysExiledWithThis => Self::PlaysExiledWithThis,
             TriggerEvent::Trains => Self::Trains,
+            TriggerEvent::Evolves => Self::Evolves,
             TriggerEvent::BecomesTapped => Self::Tapped,
             TriggerEvent::BecomesTappedNotAttacking => Self::TappedNotAttacking,
             TriggerEvent::Taps => Self::Taps,
@@ -607,7 +610,8 @@ impl ClassifiedTrigger {
             Self::CountersPut(_)
             | Self::CounterThreshold { .. }
             | Self::CountersPutAnywhere
-            | Self::Trains => EventKind::CountersPut,
+            | Self::Trains
+            | Self::Evolves => EventKind::CountersPut,
             Self::Transformed => EventKind::Transformed,
             Self::DoorUnlocked { .. } => EventKind::DoorUnlocked,
             Self::Cycled => EventKind::Cycled,

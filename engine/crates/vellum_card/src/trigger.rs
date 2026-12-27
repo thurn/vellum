@@ -506,6 +506,12 @@ pub enum TriggerEvent {
     ///
     /// [CR 702.149c]: https://yawgatog.com/resources/magic-rules/#R702149c
     Trains,
+    /// "Whenever [subject] evolves" ([CR 702.100b]), as its evolve ability ([`crate::Ability::evolve`])
+    /// puts one or more +1/+1 counters on it ([`Trigger::EVOLVES`]). The object is the creature. No
+    /// game event matches it, as none matches [`TriggerEvent::Trains`].
+    ///
+    /// [CR 702.100b]: https://yawgatog.com/resources/magic-rules/#R702100b
+    Evolves,
     /// "Whenever [subject] attacks" in a declaration of attackers with as many creatures as
     /// the [`Declared`] says, counting the subject's: "attacks alone" ([CR 506.5]): "A creature
     /// attacks alone if it's the only creature declared as an attacker during the declare
