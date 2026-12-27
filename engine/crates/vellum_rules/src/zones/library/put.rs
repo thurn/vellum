@@ -233,6 +233,20 @@ pub(super) fn choose_from_look<L: Layout>(
             }
         })?
     };
+    place_chosen_from_look(game, resolution, player, taken, rest_place, choose, may_enter)
+}
+
+/// Puts the cards chosen in [`choose_from_look`] into their destination and returns the ones
+/// that moved there (for face-down and battlefield destinations, only those that moved).
+fn place_chosen_from_look<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    taken: Bitboard<L::Slot>,
+    rest_place: prompt::Place,
+    choose: Choose,
+    may_enter: bool,
+) -> Result<Bitboard<L::Slot>, Stop> {
     if let PutTo::BattlefieldOrHand { tapped, only, .. } = choose.to {
         if choose.up_to {
             reveal_each(game, player, taken)?;
