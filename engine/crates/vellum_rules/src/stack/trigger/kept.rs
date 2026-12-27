@@ -323,6 +323,27 @@ fn keep_hosts<L: Layout>(
     Ok(())
 }
 
+/// [`keep_triggering_objects`] for the ability that is resolving, which is off the stack, before its
+/// own instruction moves `leaving`: "Destroy that creature. You gain life equal to that creature's
+/// toughness" reads the toughness that the creature last had (see CR 608.2h).
+#[cold]
+#[inline(never)]
+pub(crate) fn keep_resolving_object<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    leaving: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    if let Some(object) = entry.info().and_then(|info| info.object)
+        && leaving.contains(object.slot)
+        && let Some(permanent) = s.permanent(object)
+        && entry.ability_in(t).is_some_and(reads_triggering_object)
+    {
+        s.record_last_known(permanent)?;
+    }
+    Ok(())
+}
+
 /// [`keep_hosts`] for the ability that is resolving, which is off the stack, before its own
 /// instruction moves `leaving` (see [CR 608.2h]): "or if the effect has moved it from a public
 /// zone to a hidden zone, the effect uses the object's last known information." Once an

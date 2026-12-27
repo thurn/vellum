@@ -4,7 +4,8 @@
 //! each turn, you may cast a spell from the top of your library if it shares a card type with a
 //! card exiled with this creature" ([`Governed::CastFromLibraryTopOnceEachTurn`]) and "Spells you
 //! cast cost {1} less to cast for each card type they share with cards exiled with this creature"
-//! ([`SpellCost::LessPerSharedCardType`]).
+//! ([`SpellCost::LessPerSharedCardType`]), and "Spells you cast that share a card type with the
+//! exiled card cost {2} less to cast" ([`Governed::SpellCosts`]).
 
 use vellum_card::prelude::*;
 use vellum_card::{AbilityIx, ObjectAbility};
@@ -12,7 +13,9 @@ use vellum_card::{AbilityIx, ObjectAbility};
 use super::LAND;
 use super::cast::{BEAR, Game, PONDER, cast};
 use crate::facade::ids::{Seat, Slot};
+use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone as In;
+use crate::facade::zone::Place;
 use crate::facade::{CardTable, Decklist, Opt, Profile};
 
 static EXILE_A_CARD: Effect = sequence(&[
@@ -78,6 +81,39 @@ static DISCOUNT: CardDef = card(
         ])],
 );
 
+/// Semblance Anvil: "Spells you cast that share a card type with the exiled card cost {2} less to
+/// cast."
+static ANVIL: CardDef = card(
+    "Test Anvil",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[
+            when_enters(&EXILE_A_CARD),
+            Ability::rule_change(&RuleChange::spell_costs(
+                Players::You,
+                SHARES,
+                SpellCost::Less(2),
+            )),
+        ])],
+);
+
+/// "Creature spells you cast that share a card type with the exiled card cost {2} less to cast."
+static CREATURE_ANVIL: CardDef = card(
+    "Test Creature Anvil",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[
+            when_enters(&EXILE_A_CARD),
+            Ability::rule_change(&RuleChange::spell_costs(
+                Players::You,
+                Filter::All(&[Filter::Types(Types::CREATURE), SHARES]),
+                SpellCost::Less(2),
+            )),
+        ])],
+);
+
 /// A land with "Sacrifice this land: You gain 10 life."
 static LEAVING: CardDef = card(
     "Test Leaving Land",
@@ -124,7 +160,18 @@ static OPENING: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &OPENING, &LAND, &BEAR, &PONDER, &WATCHER, &PERMIT, &DISCOUNT, &LEAVING, &GOLEM, &RELIC,
+    &OPENING,
+    &LAND,
+    &BEAR,
+    &PONDER,
+    &WATCHER,
+    &PERMIT,
+    &DISCOUNT,
+    &LEAVING,
+    &GOLEM,
+    &RELIC,
+    &ANVIL,
+    &CREATURE_ANVIL,
 ]);
 
 const DECK: &Decklist = &[
@@ -138,6 +185,8 @@ const DECK: &Decklist = &[
     (2, "Test Opening"),
     (6, "Test Golem"),
     (6, "Test Relic"),
+    (10, "Test Anvil"),
+    (1, "Test Creature Anvil"),
 ];
 
 fn game() -> Game {
@@ -267,8 +316,13 @@ fn only_the_controller_casts_from_the_library() {
 
 /// Whether `name` can be cast from hand with `count` lands and [`DISCOUNT`] with `exiled`.
 fn castable(name: &str, exiled: &[&str], count: usize) -> bool {
+    castable_with(DISCOUNT.name, name, exiled, count)
+}
+
+/// [`castable`] with a `discounter` for each card of `exiled`.
+fn castable_with(discounter: &str, name: &str, exiled: &[&str], count: usize) -> bool {
     let mut g = game();
-    let discount = g.give(g.me, DISCOUNT.name, In::Hand);
+    let discount = g.give(g.me, discounter, In::Hand);
     let (first, rest) = exiled.split_first().expect("a card to exile");
     let card = g.give(g.them, first, In::Graveyard);
     g.pick(cast(discount));
@@ -276,7 +330,7 @@ fn castable(name: &str, exiled: &[&str], count: usize) -> bool {
     g.pass_both();
     assert_eq!(g.s.object(card).zone(), In::Exile);
     for more in rest {
-        enters_exiling(&mut g, DISCOUNT.name, more);
+        enters_exiling(&mut g, discounter, more);
     }
     lands(&mut g, count);
     let spell = g.give(g.me, name, In::Hand);
@@ -301,4 +355,86 @@ fn two_reductions_add_up_and_leave_colored_mana() {
     assert!(castable(GOLEM.name, &[RELIC.name, GOLEM.name], 1));
     assert!(castable(BEAR.name, &[BEAR.name, BEAR.name], 1));
     assert!(!castable(BEAR.name, &[BEAR.name, BEAR.name], 0));
+}
+
+/// A spell that shares two types with the exiled card costs {2} less, as one that shares one does.
+#[test]
+fn a_spell_that_shares_a_card_type_costs_two_less_once() {
+    let castable = |name, exiled, count| castable_with(ANVIL.name, name, &[exiled], count);
+    assert!(castable(GOLEM.name, GOLEM.name, 2), "two types");
+    assert!(!castable(GOLEM.name, GOLEM.name, 1));
+    assert!(castable(RELIC.name, GOLEM.name, 2), "one type");
+    assert!(!castable(RELIC.name, GOLEM.name, 1));
+    assert!(castable(RELIC.name, BEAR.name, 4), "no type");
+    assert!(!castable(RELIC.name, BEAR.name, 3));
+}
+
+/// Each of two takes {2} off for its own card, and {1}{W} keeps its {W}.
+#[test]
+fn two_permanents_each_take_two_off_and_leave_colored_mana() {
+    let castable = |name, exiled: &[&str], count| castable_with(ANVIL.name, name, exiled, count);
+    assert!(castable(GOLEM.name, &[RELIC.name, BEAR.name], 0));
+    assert!(castable(RELIC.name, &[RELIC.name, BEAR.name], 2));
+    assert!(!castable(RELIC.name, &[RELIC.name, BEAR.name], 1));
+    assert!(castable(BEAR.name, &[BEAR.name, BEAR.name], 1));
+    assert!(!castable(BEAR.name, &[BEAR.name, BEAR.name], 0));
+}
+
+/// The rest of a filter is asked beside the shared type.
+#[test]
+fn a_spell_must_share_a_type_and_pass_the_rest_of_the_filter() {
+    let castable = |name, exiled, count| castable_with(CREATURE_ANVIL.name, name, &[exiled], count);
+    assert!(castable(GOLEM.name, RELIC.name, 2));
+    assert!(!castable(GOLEM.name, PONDER.name, 3), "shares no type");
+    assert!(!castable(RELIC.name, RELIC.name, 3), "no creature spell");
+}
+
+/// The cost paid is the one offered, also with more permanents than the cost cache holds.
+#[test]
+fn the_reduced_cost_is_the_one_paid() {
+    for anvils in [1, 9] {
+        let mut g = game();
+        enters_exiling(&mut g, ANVIL.name, RELIC.name);
+        for _ in 1..anvils {
+            g.give(g.me, ANVIL.name, In::Battlefield);
+        }
+        lands(&mut g, 2);
+        let relic = g.give(g.me, RELIC.name, In::Hand);
+        g.pick(cast(relic));
+        assert_eq!(g.s.object(relic).zone(), In::Stack);
+        let second = g.give(g.me, RELIC.name, In::Hand);
+        g.pass_both();
+        assert!(!g.offers_cast(second), "both lands are tapped");
+    }
+}
+
+/// With no card exiled nothing costs less. A permanent that left and came back is a new object,
+/// which exiled nothing (see CR 400.7), and an opponent's spells never cost less.
+#[test]
+fn only_the_controllers_spells_cost_less_and_only_while_a_card_is_linked() {
+    let mut g = game();
+    lands(&mut g, 2);
+    let relic = g.give(g.me, RELIC.name, In::Hand);
+    let bare = g.give(g.me, ANVIL.name, In::Battlefield);
+    assert!(!g.offers_cast(relic), "nothing was exiled");
+    let anvil = enters_exiling(&mut g, ANVIL.name, RELIC.name);
+    assert!(g.offers_cast(relic));
+    assert_ne!(bare, anvil);
+
+    let them = g.them;
+    g.main(them);
+    for _ in 0..2 {
+        g.give(them, LAND.name, In::Battlefield);
+    }
+    let theirs = g.give(them, RELIC.name, In::Hand);
+    assert!(!g.offers_cast(theirs));
+
+    let me = g.me;
+    g.main(me);
+    assert!(g.offers_cast(relic));
+    for zone in [In::Hand, In::Battlefield] {
+        g.s.move_object(&mut Sink::off(), anvil, zone, Place::Top)
+            .unwrap();
+    }
+    assert!(!g.offers_cast(relic), "a new object");
 }

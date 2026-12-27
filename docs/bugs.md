@@ -13,6 +13,22 @@ was not found and fixed in the same session. Newest first.
   two controllers, a stolen permanent, a shield counter and a target returned to
   hand before the trigger resolves.
 
+- Elite Arcanist's "{X}, {T}: Copy the exiled card", where X is the mana value
+  of the exiled card, could be activated for nothing with no card exiled,
+  because the engine read that mana value as 0. X is undefined then, so the cost
+  can't be paid. `unpayable` in
+  `engine/crates/vellum_rules/src/casting/own_mana_cost.rs` now says so. Guard:
+  `undefined_costs.rs` in `engine/crates/vellum_rules_tests/tests/all/`. No lint
+  covers other costs that read an object which may not exist.
+
+- "Destroy that creature. You gain life equal to that creature's toughness"
+  (Engulfing Slagwurm) gained no life when the ability itself destroyed the
+  creature. A creature's last known information was kept only for abilities that
+  waited or were on the stack, and a resolving ability is on neither.
+  `Run::remember` now keeps it for what the resolving ability triggered on.
+  Guard: `departed_toughness.rs` in the same directory, and the card check,
+  which refuses any other number read of what an instruction has moved.
+
 - "Creatures with power less than the number of Islands you control can't block
   this creature" (Kraken of the Straits) stopped no creature from blocking. A
   block restriction read its blocker filter with no amount counted, so a counted
@@ -29,14 +45,16 @@ was not found and fixed in the same session. Newest first.
   in response leaves the creature alive". No lint covers other reads of a
   permanent's host.
 
-- A player who chose a source of damage was not offered a spell that had left the
-  stack and that a waiting prevention shield still made deal damage, such as
+- A player who chose a source of damage was not offered a spell that had left
+  the stack and that a waiting prevention shield still made deal damage, such as
+
 - A player who chose a source of damage was not offered a spell that had left
   the stack and that a waiting prevention shield still made deal damage, such as
   Acolyte's Reward. CR 609.7a allows any object that a waiting prevention effect
   refers to. `State::replacement_references` listed only the shield's chosen
   source or target. It now lists the spell too. Guard: the scenario "Deflecting
   Palm can be chosen as a source by another Deflecting Palm".
+
 - A shield on "permanents you control" against "sources of the color of your
   choice" passed the card check, and would have prevented nothing. Such a shield
   reads its filter again as damage would be dealt, and keeps no chosen color.

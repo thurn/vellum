@@ -47,6 +47,10 @@ impl CopiedBy {
 /// a copy isn't created for that player or object." The controller chooses the order in which
 /// several copies go on the stack ([`super::order::next_target`]). The outcome is the copies.
 ///
+/// Where the caster copies it "for each other Golem that spell could target", "other" leaves out
+/// what the original targets. Where `to` is [`Objects::Other`], "each other creature they control"
+/// is other than the ability's source, so a creature that the spell was redirected to gets a copy.
+///
 /// [`Objects::This`] and [`Objects::Those`] name one permanent, which in a stack of like tokens is
 /// one of them. Any other expression names every permanent, and each token of a stack.
 ///
@@ -66,7 +70,6 @@ pub(crate) fn instruction<L: Layout>(
     let on_stack = (run.state().stack().iter().enumerate())
         .find(|(_, entry)| (entry.spell()).is_some_and(|spell| spells.contains(spell.slot)))
         .map(|(place, entry)| (place, entry.clone()));
-    let divides = run.game().table.can(Capability::DividesDamage);
     let (original, what, modes, shares) = if let Some((place, entry)) = on_stack {
         let slot = entry.spell().expect("a spell's entry").slot;
         let modes = if run.game().table.can(Capability::ModalSpells) {
@@ -74,7 +77,7 @@ pub(crate) fn instruction<L: Layout>(
         } else {
             ModePicks::default()
         };
-        let shares = if divides {
+        let shares = if run.game().table.can(Capability::DividesDamage) {
             run.state().stack_shares(place)
         } else {
             Shares::default()
@@ -105,6 +108,7 @@ pub(crate) fn instruction<L: Layout>(
         paid: original.paid(),
     };
     let qualities = rule_change::asks_what_targets(t).then(|| (what.colors(t), what.types(t)));
+    let left_out = targeted_already(run.state(), &probe, to, by);
     let itself = casting::Itself::copy(true, qualities)
         .naming_triggered_on(&probe)
         .choosing(casting::chosen_type::of_spell(
@@ -121,7 +125,9 @@ pub(crate) fn instruction<L: Layout>(
             loop {
                 let (game, _) = run.resolving();
                 let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-                left.insert(one);
+                if one != slot || !left_out.contains(slot) {
+                    left.insert(one);
+                }
                 if !every || one == slot {
                     break;
                 }
@@ -162,6 +168,25 @@ pub(crate) fn instruction<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), made))
+}
+
+/// What `original` targets, if it is still there, where the caster copies it for each other permanent
+/// of `to` ([`instruction`]), and nothing for any other copy. A target in a stack of like tokens is the
+/// token that keeps the stack's slot as the others are split off.
+fn targeted_already<L: Layout>(
+    s: &State<L>,
+    original: &StackEntry<L>,
+    to: Objects,
+    by: CopiedBy,
+) -> Bitboard<L::Slot> {
+    if by != CopiedBy::Caster || matches!(to, Objects::Other(_)) {
+        return Bitboard::EMPTY;
+    }
+    (original.targets.as_slice().iter())
+        .filter_map(|target| target.as_object())
+        .filter(|&object| s.is_current(object))
+        .map(|object| object.slot)
+        .collect()
 }
 
 /// Whether the object in `slot` is a legal choice for each target of the spell `entry`, whose

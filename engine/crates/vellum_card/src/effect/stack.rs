@@ -84,7 +84,9 @@ pub enum StackEffect {
     /// copy to that recipient ([CR 707.10d]): Mirrorwing Dragon's "that player copies that spell
     /// for each other creature they control that the spell could target". The player who cast it,
     /// whom the trigger recorded, puts the copies on the stack, controls them and orders them,
-    /// even if another player controls the spell or the ability by then. Otherwise
+    /// even if another player controls the spell or the ability by then. Unless `among` is
+    /// [`Objects::Other`], which leaves out the source, what the spell itself targets gets no copy:
+    /// Precursor Golem's "for each other Golem that spell could target". Otherwise
     /// it is [`StackEffect::CopyTargeting`] with a filter.
     ///
     /// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d

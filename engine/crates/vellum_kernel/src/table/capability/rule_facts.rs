@@ -55,13 +55,18 @@ pub(super) fn caps_ventures(ability: &Ability) -> bool {
         }))
 }
 
-/// Whether `rule` changes what kicked spells cost, or what spells of some power do.
+/// Whether `rule` changes what kicked spells cost, or what spells of some power do, or what those
+/// that share a card type with a linked card do.
 fn spell_price_facts(rule: &RuleChange) -> Capabilities {
     let Governed::SpellCosts { spells, .. } = rule.what else {
         return Capabilities::NONE;
     };
     Capabilities::when(spells.asks_if_kicked(), Capability::PricesKicked)
         | Capabilities::when(spells.asks_power(), Capability::PricesPower)
+        | Capabilities::when(
+            spells.shares_card_type_with().is_some(),
+            Capability::PricesByLinkedExile,
+        )
 }
 
 /// The facts a rule change reads: a limit of one card drawn each turn reads how many cards each

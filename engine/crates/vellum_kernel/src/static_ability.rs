@@ -51,8 +51,11 @@ pub use graveyards::{
     greatest_graveyard_power, owned_quality, reads_printed,
 };
 pub use inputs::Inputs;
-pub use namesakes::{SHARES_ITS_CREATURE_TYPE, SHARES_ITS_NAME, kin, namesakes, others_than_it};
-use namesakes::{counted_for_each, permanents_or_others};
+pub use namesakes::{
+    SHARES_EXILED_NAME, SHARES_ITS_CREATURE_TYPE, SHARES_ITS_NAME, kin, named_as_exiled, namesakes,
+    others_than_it,
+};
+use namesakes::{counted_for_each, counts_named_as_exiled, permanents_or_others};
 pub use results::{LayerResults, NoResults};
 
 /// Why the layers cannot apply a static ability: the part of it no code reads.
@@ -486,6 +489,10 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         Amount::Count(objects)
             if counted_for_each(objects, &|part| read_when(part, settled)) == Some(true) =>
         {
+            Ok(())
+        }
+        // "Each land on the battlefield with the same name as the exiled card".
+        Amount::Count(objects) if counts_named_as_exiled(objects, &|part| read_when(part, settled)) => {
             Ok(())
         }
         // Cards in graveyards have no layer results: their type lines are their cards'.

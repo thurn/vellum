@@ -5,7 +5,7 @@ use crate::ids::ZoneSet;
 use crate::target::TargetKind;
 use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
 
-use super::{Checked, Malformed, Scope, Those, both};
+use super::{Checked, Malformed, Scope, Those, both, departed};
 
 impl Scope<'_> {
     pub(super) const fn players(self, players: &Players) -> Checked {
@@ -515,6 +515,13 @@ impl Scope<'_> {
             // not.
             Amount::Power(objects @ Objects::This) | Amount::Toughness(objects @ Objects::This)
                 if ZoneSet::BATTLEFIELD.includes(self.ability.zones()) =>
+            {
+                self.objects(objects)
+            }
+            // "Destroy that creature. You gain life equal to that creature's toughness."
+            Amount::Power(objects @ Objects::TriggeredOn)
+            | Amount::Toughness(objects @ Objects::TriggeredOn)
+                if departed::keeps_stats(self.ability.trigger()) =>
             {
                 self.objects(objects)
             }

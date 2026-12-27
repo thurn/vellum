@@ -31,7 +31,7 @@ mod raises;
 pub(super) mod started;
 use casters::is_for_caster;
 use changes::{CostChanges, chosen};
-use chosen::{accepts_with_chosen, reads_chosen};
+use chosen::{accepts_with_maker, reads_maker};
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
 use own::own_changes;
 use raises::targeted;
@@ -295,8 +295,8 @@ impl<L: Layout> SpellCosts<L> {
             };
             let applies = if !cast_from_its_zone(s, t, player, spell, spells) {
                 false
-            } else if reads_chosen(t, spells) {
-                accepts_with_chosen(s, t, *source, spell, face, spells, spelled, x)
+            } else if reads_maker(t, spells) {
+                accepts_with_maker(s, t, *source, spell, face, spells, spelled, x)
             } else if spells.reads_spell_targets() {
                 let controller = s.derived(*source).controller;
                 let targets = chosen(s, spell);
@@ -699,7 +699,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
             unreachable!("a rule change about what a spell costs");
         };
         if changes::for_cast(change, t, face, costs)
-            && (reads_chosen(t, spells)
+            && (reads_maker(t, spells)
                 || spells.reads_spell_targets()
                 || accepts_spelled(spells, face, spelled, x)
                     && cast_from_its_zone(s, t, player, spell, spells))
@@ -727,8 +727,8 @@ fn changed_cost<L: Layout, S: SymbolCount>(
             };
             if is_for_caster(s, slot, &rule.players, player, d.controller)
                 && would_be_the_nth(s, t, id, player)
-                && (!reads_chosen(t, spells)
-                    || accepts_with_chosen(s, t, slot, spell, face, spells, spelled, x))
+                && (!reads_maker(t, spells)
+                    || accepts_with_maker(s, t, slot, spell, face, spells, spelled, x))
                 && (!spells.reads_spell_targets() || {
                     let targets = chosen(s, spell);
                     targeted(s, t, spells, face, spelled, x, slot, d.controller, targets)

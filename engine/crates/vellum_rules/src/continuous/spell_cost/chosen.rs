@@ -1,32 +1,41 @@
-//! Whether a spell has the value a permanent chose as it entered, for a rule about what such
-//! spells cost.
+//! Whether a spell has the value a permanent chose as it entered, or a card type of a card exiled
+//! with that permanent, for a rule about what such spells cost.
 //!
-//! Implements: none. The rules of chosen values and names are cited where they apply.
+//! Implements: none. The rules of chosen values and linked cards are cited where they apply.
 
 use vellum_card::{Face, Filter, Words, Zone};
 use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::layout::Layout;
 
 use super::super::rule_change::{Spelled, accepts_spelled as accepts};
+use crate::interpret;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
-/// Whether `spells`, the filter of a rule about what spells cost, reads what the permanent that
-/// makes the rule chose as it entered, all of it or a part. A part of one is looked for only in a
+/// Whether `spells`, the filter of a rule about what spells cost, reads what only the permanent that
+/// makes the rule can tell: what it chose as it entered, or the cards exiled with it. A part of one is looked for only in a
 /// game with a card that reads such a value, which a game that reads chosen card names alone is
-/// not ([`Capability::ReadsChosen`]).
+/// not ([`Capability::ReadsChosen`]), and the linked cards only in one with a card that prices spells
+/// by them ([`Capability::PricesByLinkedExile`]).
 #[inline]
-pub(super) fn reads_chosen(t: &GameTable, spells: Filter) -> bool {
-    matches!(spells, Filter::Chosen(_)) || t.can(Capability::ReadsChosen) && spells.reads_chosen()
+pub(super) fn reads_maker(t: &GameTable, spells: Filter) -> bool {
+    matches!(spells, Filter::Chosen(_))
+        || t.can_either(Capability::ReadsChosen, Capability::PricesByLinkedExile)
+            && (spells.reads_chosen() || spells.shares_card_type_with().is_some())
 }
 
-/// Whether `spells`, which reads what the permanent `source` chose as it entered, accepts the
-/// spell with `face`: "Creature spells of the chosen type" asks for the value beside what the
-/// spell is.
+/// Whether `spells`, which asks the permanent `source` ([`reads_maker`]), accepts the spell with
+/// `face`: "Creature spells of the chosen type" asks for the value beside what the spell is. A
+/// spell that shares a card type with a card exiled with `source` is accepted once, however many
+/// types it shares, and one with no card exiled is not (see [CR 607.2a]): "The second ability
+/// refers only to cards in the exile zone that were put there as a result of an instruction to
+/// exile them in the first ability."
+///
+/// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-pub(super) fn accepts_with_chosen<L: Layout>(
+pub(super) fn accepts_with_maker<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     source: L::Slot,
@@ -39,6 +48,10 @@ pub(super) fn accepts_with_chosen<L: Layout>(
     let one = |part: Filter| {
         if let Filter::Chosen(_) = part {
             has_chosen_value(s, t, source, spell, face, spelled)
+        } else if let Filter::SharesCardTypeWith(&cards) = part {
+            let you = s.derived(source).controller;
+            (spelled.map_or(face.types, |c| c.types))
+                .intersects(interpret::types_among_for(s, t, source, you, cards))
         } else {
             accepts(part, face, spelled, x)
         }
