@@ -129,7 +129,7 @@ fn named<L: Layout>(run: &mut Run<'_, '_, L>, objects: Objects) -> Result<Perman
     let permanents = run.permanents(objects);
     if matches!(
         objects,
-        Objects::ChosenPermanent | Objects::AttachedTo | Objects::TriggeredOn
+        Objects::This | Objects::ChosenPermanent | Objects::AttachedTo | Objects::TriggeredOn
     ) {
         // Its controller may be another player by now, or the Equipment's controller may not be
         // the creature's.

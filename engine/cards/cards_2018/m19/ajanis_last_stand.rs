@@ -32,10 +32,7 @@ pub static CARD: CardDef = Printed::AjanisLastStand
             // (CR 701.21a).
             may(
                 you(),
-                &sacrifice(Objects::Matching(
-                    &Objects::This,
-                    Filter::Whose(&Players::You),
-                )),
+                &sacrifice(this()),
             ),
             if_then(Condition::Did, &create_tokens(you(), &AVATAR, 1)),
         ])),

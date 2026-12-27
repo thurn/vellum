@@ -57,6 +57,17 @@ was not found and fixed in the same session. Newest first.
   have got the caster's copies. The copies now go to the player the cast trigger
   recorded. Guard: the Invert Polarity scenario of Mirrorwing Dragon in
   `engine/crates/vellum_cards/src/library/copies.rs`.
+  `engine/crates/vellum_cards/src/library/control_changes.rs`.
+
+- "Sacrifice it" about the ability's own source sacrificed it after another
+  player had gained control of it, so Impaler Shrike's first controller drew
+  three cards for a creature an opponent then controlled. `actions/sacrifice.rs`
+  left `Objects::This` out of the references that must be "yours", because Soul
+  Ransom used it for "this Aura's controller sacrifices it" in an ability that
+  its opponents activate. It now includes it, and Soul Ransom says
+  `Objects::Matching(&Objects::This, Filter::Any)`. Guard: "a creature that an
+  opponent took in response can't be sacrificed by its trigger" in
+  `engine/crates/vellum_cards/src/library/control_changes.rs`.
 
 - While "can't be the target of nongreen spells or abilities from nongreen
   sources" was being written, a green creature's ability aimed at Gaea's Revenge

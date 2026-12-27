@@ -29,7 +29,8 @@ pub static CARD: CardDef = Printed::SoulRansom
             },
         )]))
         .effect(&sequence(&[
-            sacrifice(this()),
+            // "This Aura's controller sacrifices it": not the opponent who activates this.
+            sacrifice(Objects::Matching(&Objects::This, Filter::Any)),
             draw(controller_of(Objects::Those), 2),
         ]))
         .opponents_only(),

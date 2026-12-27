@@ -98,22 +98,32 @@ impl Ctx {
     }
 
     /// "Hold for Ransom's controller sacrifices it and draws a card", in an ability that an
-    /// Aura grants.
+    /// Aura grants, and "this Aura's controller sacrifices it, then draws two cards", in an
+    /// Aura's own ability that its controller's opponents activate.
     fn controller_sacrifices_and_draws(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
-            Effect::Sacrifice(Objects::Matching(Objects::Granter, Filter::Any)),
+            Effect::Sacrifice(Objects::Matching(sacrificed, Filter::Any)),
             Effect::Draw {
-                player: Players::ControllerOf(Objects::Granter),
-                count: Amount::Fixed(1),
+                player: Players::ControllerOf(drawer),
+                count,
             },
         ] = effects
         else {
             return None;
         };
-        Some(vec![format!(
-            "{}'s controller sacrifices it and draws a card",
-            self.name
-        )])
+        let sentence = match (sacrificed, drawer, count) {
+            (Objects::Granter, Objects::Granter, Amount::Fixed(1)) => {
+                format!("{}'s controller sacrifices it and draws a card", self.name)
+            }
+            (Objects::This, Objects::Those, Amount::Fixed(2)) => {
+                format!(
+                    "{}'s controller sacrifices it, then draws two cards",
+                    self.this
+                )
+            }
+            _ => return None,
+        };
+        Some(vec![sentence])
     }
 
     /// "Look at the top card of your library. You may play a land from the top of your library

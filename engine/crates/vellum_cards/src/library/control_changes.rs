@@ -12,6 +12,8 @@ use crate::{names, props};
 const ZIDANE: &str = names::ZIDANE_TANTALUS_THIEF;
 const UNIFORM: &str = names::STOLEN_UNIFORM;
 const GORBAG: &str = names::GORBAG_OF_MINAS_MORGUL;
+const SHRIKE: &str = names::IMPALER_SHRIKE;
+const RANSOM: &str = names::SOUL_RANSOM;
 
 /// "Whenever an opponent gains control of a permanent from you, you create a Treasure token."
 /// The end of the effect that lent its controller a creature is such an event.
@@ -131,6 +133,53 @@ pub const YOU_MAY_SACRIFICE_IT: &[Scenario] = &[
     ]),
 ];
 
+/// "Whenever this creature deals combat damage to a player, you may sacrifice it." The ability's
+/// own source is no more its first controller's to sacrifice than any other permanent is.
+pub const YOU_MAY_SACRIFICE_THIS: &[Scenario] = &[hits(
+    "a creature that an opponent took in response can't be sacrificed by its trigger",
+    &[SHRIKE],
+)
+.actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    THEM.passes(),
+    ME.attacks_with(SHRIKE),
+    advance_to(1, TurnStep::CombatDamage),
+    ME.passes(),
+    THEM.casts(names::TURN_AGAINST),
+    Resolve,
+    stack(0),
+    THEM.controls(SHRIKE, 1),
+    ME.has(Zone::Graveyard, SHRIKE, 0),
+    ME.has_cards(Zone::Hand, 0),
+])];
+
+/// "This Aura's controller sacrifices it, then draws two cards. Only your opponents may activate
+/// this ability.": the Aura's controller does, not the opponent who activates it.
+pub const THIS_AURAS_CONTROLLER_SACRIFICES_IT: &[Scenario] = &[Scenario::new(
+    "an opponent's activation makes the Aura's controller sacrifice it and draw",
+)
+.battlefield(
+    P0,
+    &[names::ISLAND, names::ISLAND, names::SWAMP, names::SWAMP],
+)
+.hand(P0, &[RANSOM])
+.library(P0, &[names::ISLAND; 4])
+.battlefield(P1, &[props::VANILLA.card])
+.hand(P1, &[names::MOUNTAIN, names::MOUNTAIN])
+.actions(&[
+    ME.casts(RANSOM),
+    Resolve,
+    ME.controls(props::VANILLA.card, 1),
+    ME.passes(),
+    THEM.activates(RANSOM, 0),
+    Resolve,
+    ME.has(Zone::Graveyard, RANSOM, 1),
+    ME.has_cards(Zone::Hand, 2),
+    THEM.has_cards(Zone::Hand, 0),
+    THEM.controls(props::VANILLA.card, 1),
+])];
+
 /// "When this Aura leaves the battlefield, that creature's controller sacrifices it": whoever
 /// controls the creature by then does, also a player other than the ability's controller.
 pub const ITS_CONTROLLER_SACRIFICES_IT: &[Scenario] =
@@ -169,5 +218,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ZIDANE, OPPONENT_GAINS),
     (UNIFORM, YOU_LOSE_CONTROL),
     (GORBAG, YOU_MAY_SACRIFICE_IT),
+    (SHRIKE, YOU_MAY_SACRIFICE_THIS),
+    (RANSOM, THIS_AURAS_CONTROLLER_SACRIFICES_IT),
     (names::ANIMATE_DEAD, ITS_CONTROLLER_SACRIFICES_IT),
 ];

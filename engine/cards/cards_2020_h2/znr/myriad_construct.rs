@@ -29,10 +29,7 @@ pub static CARD: CardDef = Printed::MyriadConstruct
         ))
         .only_if(&Condition::Paid(CastingKind::Kicker)),
         Ability::triggered(&Trigger::BECOMES_TARGET_OF_SPELL).effect(&sequence(&[
-            sacrifice(Objects::Matching(
-                &Objects::This,
-                Filter::Whose(&Players::You),
-            )),
+            sacrifice(this()),
             create_tokens_arriving(
                 you(),
                 &CONSTRUCT,
