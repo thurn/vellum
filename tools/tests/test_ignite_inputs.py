@@ -23,7 +23,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from vellum_tools.ignite import client_validation, python
+import pytest
+
+from vellum_tools.ignite import client_validation, python, rules
 from vellum_tools.ignite.cygnus_parity import cygnus_inventory, evidence_gaps
 
 REPO: Path = Path(__file__).resolve().parents[2]
@@ -885,3 +887,98 @@ def test_boundary_enrollment_becomes_required_at_activation(tmp_path: Path) -> N
     config.write_text(enrolled)
     gaps = cygnus_inventory(tmp_path)[1]
     assert not gaps, f"enrolling client-boundary left gaps: {gaps}"
+
+
+MODULE_BODY = "modules/dandan/rules/src/lib.rs"
+OTHER_SOURCE = "client/crates/example/src/lib.rs"
+TEST_SCENARIO = 'fn fixture() { vellum_cards::written_scenarios_for("Example"); }\n'
+
+
+@pytest.fixture
+def source_scope_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    for rel, contents in (
+        (MODULE_BODY, "fn action() -> bool { false }\n"),
+        (OTHER_SOURCE, "<<<<<<< HEAD\n" + TEST_SCENARIO),
+    ):
+        file = tmp_path / rel
+        file.parent.mkdir(parents=True)
+        file.write_text(contents)
+    rules.git(tmp_path, "init", "--quiet")
+    rules.git(tmp_path, "config", "user.name", "Test")
+    rules.git(tmp_path, "config", "user.email", "test@example.com")
+    rules.git(tmp_path, "add", ".")
+    rules.git(tmp_path, "commit", "--quiet", "-m", "chore: add source fixtures")
+    monkeypatch.setenv("IGNITE_BASE", rules.git(tmp_path, "rev-parse", "HEAD").strip())
+    return tmp_path
+
+
+def test_source_gate_lists_and_checks_only_the_changed_module_files(
+    source_scope_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = source_scope_repo
+    manifest = tomllib.loads((REPO / rules.SOURCE_MANIFEST).read_text())
+    assert manifest["family"]["source"]["gate_list_paths"] == ["**"]
+    monkeypatch.setenv("IGNITE_GATE_PATHS", json.dumps([MODULE_BODY]))
+    (root / MODULE_BODY).write_text("fn action() -> bool { true }\n")
+
+    listing = {
+        entry["check"]: entry["inputs"] for entry in rules.listing("source", root)
+    }
+    assert set(listing) == {"source:conflict-markers", "source:scenario-fixtures"}
+    for inputs in listing.values():
+        assert MODULE_BODY in inputs
+        assert all("*" not in p and p != OTHER_SOURCE for p in inputs)
+
+    checks = rules.find("source", ["conflict-markers", "scenario-fixtures"])
+    assert all(rules.result(check, root)["outcome"] == "pass" for check in checks)
+    (root / MODULE_BODY).write_text("<<<<<<< HEAD\n" + TEST_SCENARIO)
+    for check in checks:
+        result = rules.result(check, root)
+        assert result["outcome"] == "fail"
+        assert str(result["at"]).startswith(f"{MODULE_BODY}:")
+
+
+@pytest.mark.parametrize("rule_path", [rules.SELF, rules.SOURCE_MANIFEST])
+def test_source_rule_edits_restore_all_inputs(
+    source_scope_repo: Path, monkeypatch: pytest.MonkeyPatch, rule_path: str
+) -> None:
+    root = source_scope_repo
+    rule_file = root / rule_path
+    rule_file.parent.mkdir(parents=True)
+    rule_file.write_text("# Changed source rules\n")
+    monkeypatch.setenv("IGNITE_GATE_PATHS", json.dumps([rule_path]))
+    listing = {
+        entry["check"]: entry["inputs"] for entry in rules.listing("source", root)
+    }
+    assert set(listing) == {check.full for check in rules.family_checks("source")}
+    assert "**/*.rs" in listing["source:scenario-fixtures"]
+    (check,) = rules.find("source", ["scenario-fixtures"])
+    assert rules.result(check, root)["at"] == f"{OTHER_SOURCE}:2"
+
+
+def test_source_deletions_and_tip_keep_full_discovery(
+    source_scope_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = source_scope_repo
+    monkeypatch.delenv("IGNITE_GATE_PATHS", raising=False)
+    allowlist = root / "data/file-length-allowlist.json"
+    allowlist.parent.mkdir()
+    allowlist.write_text(json.dumps({OTHER_SOURCE: 900}))
+    other = root / OTHER_SOURCE
+    other.write_text(other.read_text() + "// fixture\n" * 898)
+    rules.git(root, "add", ".")
+    rules.git(root, "commit", "--quiet", "-m", "chore: allow a long source fixture")
+    monkeypatch.setenv("IGNITE_BASE", rules.git(root, "rev-parse", "HEAD").strip())
+
+    (length,) = rules.find("source", ["file-length"])
+    assert rules.result(length, root)["outcome"] == "pass"
+    other.unlink()
+
+    expected = {check.full for check in rules.family_checks("source")}
+    assert {entry["check"] for entry in rules.listing("source", root)} == expected
+    assert "or gone" in str(rules.result(length, root)["message"])
+
+    rules.git(root, "restore", OTHER_SOURCE)
+    assert {entry["check"] for entry in rules.listing("source", root)} == expected
+    (markers,) = rules.find("source", ["conflict-markers"])
+    assert rules.result(markers, root)["at"] == f"{OTHER_SOURCE}:1"

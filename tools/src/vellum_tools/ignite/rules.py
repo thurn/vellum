@@ -36,7 +36,7 @@ import sys
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .. import (
     banned,
@@ -68,6 +68,7 @@ from .. import (
 )
 
 SELF = "tools/src/vellum_tools/ignite/rules.py"
+SOURCE_MANIFEST = "ignite/checks/rules.toml"
 RULES_VERSION = "data/rules-version.json"
 COMMIT: re.Pattern[str] = re.compile(
     r"^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)"
@@ -97,6 +98,8 @@ class Check:
     run: Run
     # What the check reads beyond the family's own inputs.
     inputs: tuple[str, ...]
+    # File-local checks use globs for the files they scan and literal paths for shared inputs.
+    file_local: bool = False
 
     @property
     def full(self) -> str:
@@ -196,7 +199,7 @@ def landing_changes(root: Path, *shared: str) -> list[str] | None:
     """The paths the tree's changes since it left `IGNITE_BASE` touch, for a check that judges
     each file by itself: the base passed it, so only these can fail. None, to scan every file,
     without a base, in a tree with no change of its own (tip verification), when git cannot
-    say what changed, and when the changes touch `shared` or this module, which decide how every
+    say what changed, and when a shared input, this module or its manifest decides how every
     file is judged."""
     base = os.environ.get("IGNITE_BASE")
     if not base:
@@ -208,7 +211,7 @@ def landing_changes(root: Path, *shared: str) -> list[str] | None:
         changed = list(draft_scope.changed_paths(root, fork))
     except draft_scope.GitFailed:
         return None
-    return None if {SELF, *shared}.intersection(changed) else changed
+    return None if {SELF, SOURCE_MANIFEST, *shared}.intersection(changed) else changed
 
 
 def conflict_markers(root: Path) -> list[str]:
@@ -395,10 +398,6 @@ def draft_compile_check(root: Path) -> list[str]:
         raise Incomplete(f"machine fault, not the change's: {reason}") from reason
 
 
-def banned_check(root: Path) -> list[str]:
-    return banned.check(root)
-
-
 def card_names_check(root: Path) -> list[str]:
     allowlist = root / "data" / "card-names-allowlist.json"
     return card_names.check(root, allowlist, card_names.current_index())
@@ -414,10 +413,6 @@ def file_length_check(root: Path) -> list[str]:
 
 def literals_check(root: Path) -> list[str]:
     return literals.check(root, root / "data" / "literals-allowlist.json")
-
-
-def thread_starts_check(root: Path) -> list[str]:
-    return thread_starts.check(root)
 
 
 def conventions_check(root: Path) -> list[str]:
@@ -464,18 +459,18 @@ CARD_NAME_INPUTS: list[str] = [
     *CARD_NAME_MODULES,
 ]
 
-PHASE_DRAFT_INPUTS: tuple[str, ...] = (
-    "engine/cards/**",
-    "data/catalogs.json",
-    "data/card-store.tsv",
-    "data/set-groups.json",
-    "data/phase-data.json",
-    "rustfmt.toml",
-    "tools/src/vellum_tools/phase_draft/**",
-    "tools/src/vellum_tools/card_ingest/**",
-    module("card_recall"),
-    module("draft"),
+SCENARIO_FIXTURE_INPUTS = (module("scenario_fixtures"), *CARD_NAME_MODULES)
+PHASE_DRAFT_INPUTS = (
+    f"{draft_scope.CARDS}/**",
+    draft_scope.STORE,
+    *(p + "**" if p.endswith("/") else p for p in draft_scope.SHARED),
 )
+
+
+def scenario_fixtures_check(root: Path) -> list[str]:
+    changed = landing_changes(root, *SCENARIO_FIXTURE_INPUTS)
+    return scenario_fixtures.check(root, tracked(root) if changed is None else changed)
+
 
 CHECKS: tuple[Check, ...] = (
     Check("commit-subject", "commit", commit_subject, ()),
@@ -484,6 +479,7 @@ CHECKS: tuple[Check, ...] = (
         "source",
         conflict_markers,
         tuple(f"**/*{s}" for s in TEXT_SUFFIXES if s != ".md"),
+        file_local=True,
     ),
     Check(
         "file-length",
@@ -509,7 +505,7 @@ CHECKS: tuple[Check, ...] = (
     Check(
         "thread-starts",
         "source",
-        thread_starts_check,
+        thread_starts.check,
         (
             *[f"{crate}/src/**" for crate in thread_starts.CRATES],
             allowlist("thread-starts"),
@@ -535,7 +531,7 @@ CHECKS: tuple[Check, ...] = (
     Check(
         "banned",
         "source",
-        banned_check,
+        banned.check,
         (
             *tree(banned.DIRECTORIES),
             banned.POLICY,
@@ -551,12 +547,9 @@ CHECKS: tuple[Check, ...] = (
     Check(
         "scenario-fixtures",
         "source",
-        lambda root: scenario_fixtures.check(root, tracked(root)),
-        (
-            "**/*.rs",
-            module("scenario_fixtures"),
-            *CARD_NAME_MODULES,
-        ),
+        scenario_fixtures_check,
+        ("**/*.rs", *SCENARIO_FIXTURE_INPUTS),
+        file_local=True,
     ),
     Check(
         "scenario-guards",
@@ -606,12 +599,14 @@ CHECKS: tuple[Check, ...] = (
         "source",
         discarded_push_check,
         (*tree(discarded_push.SCANNED), module("discarded_push"), module("two_player")),
+        file_local=True,
     ),
     Check(
         "plan-references",
         "source",
         plan_references_check,
         (*tree(plan_references.SCANNED), module("plan_references")),
+        file_local=True,
     ),
     Check(
         "ignite-safety",
@@ -624,6 +619,7 @@ CHECKS: tuple[Check, ...] = (
         "source",
         citations_code,
         (*CITED_CODE, RULES_VERSION, module("citations")),
+        file_local=True,
     ),
     Check(
         "rule-ownership",
@@ -750,11 +746,32 @@ def matching(root: Path, patterns: Sequence[str]) -> list[str]:
 
 
 def listing(family: str, root: Path) -> list[dict[str, str | list[str]]]:
+    # Ignite keys partial listings separately from the inventory used at the tip. Use Git
+    # for the actual diff, including paths the launcher cannot pass as live files.
+    changed = None
+    if family == "source" and "IGNITE_GATE_PATHS" in os.environ:
+        changed = landing_changes(root)
+        # The family also hashes adapter dependencies shared across checks.
+        if changed and any(p.startswith("tools/src/vellum_tools/") for p in changed):
+            changed = None
     lines: list[dict[str, str | list[str]]] = []
     for c in family_checks(family):
+        inputs = c.inputs
+        if changed is not None:
+            touched = tuple(
+                p
+                for p in changed
+                if any(PurePosixPath(p).full_match(i) for i in inputs)
+            )
+            if not touched:
+                continue
+            if c.file_local:
+                shared = tuple(p for p in inputs if "*" not in p)
+                if not set(shared).intersection(touched):
+                    inputs = (*shared, *(p for p in touched if (root / p).is_file()))
         line: dict[str, str | list[str]] = {
             "check": c.full,
-            "inputs": [SELF, *matching(root, c.inputs)],
+            "inputs": [SELF, *matching(root, inputs)],
         }
         if c.name in DIGESTS:
             line["digest"] = DIGESTS[c.name](root)
