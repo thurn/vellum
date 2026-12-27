@@ -214,6 +214,8 @@ fn part_stacks<L: Layout>(
 /// The question of [`Pending::LimitUntap`]: the active player picks a permanent to untap. The
 /// prompt's most is how many more the player may choose together: all that are left to pick, or
 /// one while some such choice would break a limit. There is no end to pick.
+#[cold]
+#[inline(never)]
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,

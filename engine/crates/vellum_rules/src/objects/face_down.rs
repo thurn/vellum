@@ -452,6 +452,8 @@ pub(crate) fn pay_rest<L: Layout>(
 
 /// The question of a permanent being turned face up: a payment plan, or under manual
 /// payment the next source (§10).
+#[cold]
+#[inline(never)]
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -509,6 +511,8 @@ pub(crate) fn decision<L: Layout>(
 
 /// The question of paying `remaining`, the mana cost of the special action `paying` names: a
 /// payment plan, or under manual payment the next source (§10).
+#[cold]
+#[inline(never)]
 pub(crate) fn special_action_payment<L: Layout, N: UnsignedNumber>(
     s: &State<L>,
     t: &GameTable,

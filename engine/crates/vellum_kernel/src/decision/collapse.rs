@@ -31,7 +31,7 @@ use crate::state::{State, Zone};
 /// is out of line, where it saved its registers on every call before that test.
 #[inline]
 pub fn collapse<L: Layout>(s: &State<L>, candidates: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
-    if candidates.count() < 2 {
+    if !candidates.several() {
         return candidates;
     }
     collapse_several(s, candidates)
@@ -49,7 +49,7 @@ fn collapse_several<L: Layout>(s: &State<L>, candidates: Bitboard<L::Slot>) -> B
 /// Whether two object slots are represented by one candidate (architecture §7.2). Read-only
 /// payment previews use the same equivalence as real decisions, including named objects.
 pub fn interchangeable<L: Layout>(s: &State<L>, a: L::Slot, b: L::Slot) -> bool {
-    collapse(s, Bitboard::single(a) | Bitboard::single(b)).count() == 1
+    !collapse(s, Bitboard::single(a) | Bitboard::single(b)).several()
 }
 
 /// Collapses interchangeable objects, keeping the first in the caller's order.
@@ -73,13 +73,19 @@ fn collapse_with<L: Layout>(
     let named = OnceCell::new();
     let named_in_hidden_zone = OnceCell::new();
     let mut kept = Bitboard::EMPTY;
-    for slot in slots {
+    // A bit for each card met, which some cards share. A card whose bit is new is the first of
+    // its kind, and most candidates are, so only the others are compared with the ones kept.
+    let mut met = 0u64;
+    slots.for_each(|slot| {
+        let bit = 1u64 << (s.definition(slot).key().index() % 64);
+        let new = met & bit == 0;
+        met |= bit;
         // The signature holds the card, so objects of other cards are told apart without
         // building theirs.
         let of_card = |k: L::Slot| s.definition(k).key() == s.definition(slot).key();
-        if s.object(slot).face().is_face_down() || !kept.any(of_card) {
+        if new || s.object(slot).face().is_face_down() || !kept.any(of_card) {
             kept.insert(slot);
-            continue;
+            return;
         }
         // The signature holds the zone too, so a match for a hidden card is hidden as well.
         let named = if hidden(slot) {
@@ -98,12 +104,12 @@ fn collapse_with<L: Layout>(
             })
         {
             if !prefer(slot, previous) {
-                continue;
+                return;
             }
             kept.remove(previous);
         }
         kept.insert(slot);
-    }
+    });
     kept
 }
 

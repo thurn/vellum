@@ -67,6 +67,8 @@ fn next_chooser<L: Layout>(s: &State<L>, t: &GameTable, after: Option<Seat>) -> 
 
 /// The question of whether `chooser` reveals a companion: each card they may reveal, by its
 /// place in their sideboard list, and declining.
+#[cold]
+#[inline(never)]
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -174,6 +176,8 @@ pub(crate) fn begin<L: Layout>(
 }
 
 /// The question of paying for the special action.
+#[cold]
+#[inline(never)]
 pub(crate) fn payment_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,

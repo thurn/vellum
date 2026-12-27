@@ -169,6 +169,8 @@ pub(super) fn replay<'a, L: Layout>(
 }
 
 /// A replacement choice is rebuilt from the action and its answers, as it was first asked.
+#[cold]
+#[inline(never)]
 pub(super) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,

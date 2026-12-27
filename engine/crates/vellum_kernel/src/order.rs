@@ -90,7 +90,7 @@ impl<L: Layout> State<L> {
         objects: Bitboard<L::Slot>,
     ) -> Result<L::Queue<L::Slot, 128>, Full> {
         let mut ordered: L::Queue<L::Slot, 128> = Default::default();
-        if objects.count() < 2 {
+        if !objects.several() {
             for slot in objects.iter() {
                 ordered.push(slot)?;
             }

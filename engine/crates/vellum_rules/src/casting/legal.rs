@@ -382,7 +382,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             .then_some(Refusal::Cost)
     };
     // `less` generic mana is taken off together with what the rules change of the cost.
-    let choice_refusal = |x, base: ManaCost<u64>, less: u64, choice| {
+    let choice_refusal = |x, base: &ManaCost<u64>, less: u64, choice| {
+        let base = *base;
         let cost = if less == 0 {
             now.apply_spell_cost(s, t, slot, face, costs, x, base)
         } else {
@@ -403,18 +404,15 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         }
         refusal
     };
-    let lowered_refusal = |x, base, less| {
-        super::cost_choice::spell_refusal(
-            s,
-            t,
-            player,
-            slot,
-            face,
-            base,
-            x,
-            now.target_life.get(),
-            &|base, choice| choice_refusal(x, base, less, choice),
-        )
+    let lowered_refusal = |x, base: ManaCost<u64>, less| {
+        // Nearly every spell has one cost, and reaching its check through the callback below cost
+        // the rollout benchmark 0.14%.
+        if !super::cost_choice::may_choose(t, face) {
+            return choice_refusal(x, &base, less, None);
+        }
+        let life = now.target_life.get();
+        let check = |base: ManaCost<u64>, choice| choice_refusal(x, &base, less, choice);
+        super::cost_choice::spell_refusal(s, t, player, slot, face, base, x, life, &check)
     };
     let base = |x| base_spell_cost(s, t, player, slot, face, costs, x, increase.into(), free);
     let raised_base_refusal = |x, base, raise: Raise| {

@@ -48,10 +48,21 @@ pub(crate) fn waiting_or_on_stack<L: Layout>(
 ///
 /// [CR 603.3b](https://yawgatog.com/resources/magic-rules/#R6033b): "each player, in APNAP order,
 /// puts each triggered ability they control ... on the stack in any order they choose."
+#[inline]
 pub fn next_to_stack<L: Layout>(
     s: &State<L>,
     t: &GameTable,
 ) -> Option<(Seat, L::Queue<L::Index, 64>)> {
+    if s.triggers().is_empty() {
+        return None;
+    }
+    next_waiting(s, t)
+}
+
+/// [`next_to_stack`] while some trigger waits. Out of line: every priority decision asks, and few
+/// find one.
+#[inline(never)]
+fn next_waiting<L: Layout>(s: &State<L>, t: &GameTable) -> Option<(Seat, L::Queue<L::Index, 64>)> {
     // CR 603.3b: "First, each player, in APNAP order, puts each triggered ability
     // they control with a trigger condition that isn’t another ability triggering on
     // the stack in any order they choose." Only then do the other triggers go on.
@@ -72,7 +83,6 @@ pub fn next_to_stack<L: Layout>(
             .any(|tr| tr.of.controller.seat() == p && eligible(tr))
     })?;
     let mut kept: L::Queue<L::Index, 64> = Default::default();
-    let mut firsts: L::Queue<PendingTrigger<L>, 64> = Default::default();
     // Found only once two triggers of one ability have different sources or objects.
     let named = OnceCell::new();
     let batches =
@@ -82,15 +92,15 @@ pub fn next_to_stack<L: Layout>(
         if tr.of.controller.seat() != player
             || !eligible(tr)
             || (!asks_order
-                && firsts
-                    .iter()
-                    .any(|k| equivalent(s, &named, k, tr) || (batches && same_grant(t, k, tr))))
+                && kept.iter().any(|&k| {
+                    let first = &s.triggers()[Into::<usize>::into(k)];
+                    equivalent(s, &named, first, tr) || (batches && same_grant(t, first, tr))
+                }))
         {
             continue;
         }
-        // The waiting triggers never exceed the capacity of these lists, and the layout's
+        // The waiting triggers never exceed the capacity of this list, and the layout's
         // index names every one.
-        firsts.push_bounded(*tr);
         kept.push_bounded(index::<L>(i));
     }
     Some((player, kept))

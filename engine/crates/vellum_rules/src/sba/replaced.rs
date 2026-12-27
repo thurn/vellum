@@ -47,6 +47,8 @@ pub(super) fn ask<L: Layout>(
 }
 
 /// The open choice of [`Pending::ReplaceDestruction`].
+#[cold]
+#[inline(never)]
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,

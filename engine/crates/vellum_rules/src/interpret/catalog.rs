@@ -114,6 +114,8 @@ impl Values {
 
 /// The question that asks `player` for one of the values of `kind` that `keep` takes, by
 /// number, with `prompt`, about the objects `about`.
+#[cold]
+#[inline(never)]
 pub(crate) fn decision_among<L: Layout>(
     t: &GameTable,
     player: Seat,
