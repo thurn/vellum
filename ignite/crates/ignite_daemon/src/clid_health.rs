@@ -14,7 +14,7 @@
 //!   Ignite home and never in the checkout, without waiting for cores. One runs for every app in
 //!   CLI mode when the daemon starts, before the app's slots are first offered, unless a pass is
 //!   stored for the same CLI program from the last day (see `clid_health_probe.rs`), and one
-//!   every [`PROBE_EVERY_S`] while the app is held. A probe that succeeds ends the hold so
+//!   at least every [`PROBE_EVERY_S`] while the app is held ([`probe_due`]). A probe that succeeds ends the hold so
 //!   parked slots can start their next turn after checking that their ticket claims are still
 //!   current.
 //! - A Claude-dialect turn that reaches its plan limit stores a 100% sample for the window,
@@ -47,8 +47,10 @@ fn requirements_met(ctx: &Context, name: &str) -> bool {
         .is_none_or(|program| program.requirements_met(home.as_deref()))
 }
 
-/// Seconds between probe turns while an app is on a CLI hold.
+/// Most seconds between probe turns while an app is on a CLI hold.
 pub const PROBE_EVERY_S: f64 = 300.0;
+/// Seconds before the first probe of a hold that [often passes within a minute](is_brief).
+pub const FIRST_PROBE_S: f64 = 30.0;
 /// The prompt of a probe turn.
 pub const PROBE_PROMPT: &str = "Reply with the single word: ready";
 /// Seconds a probe turn may run before its supervisor ends it.
@@ -90,14 +92,30 @@ const HOLD_PARK_PREFIX: &str = "CLI hold (";
 /// What `decide` says when it parks a turn that would have started during a hold.
 const DECIDE_HOLD_TEXT: &str = " is on a CLI hold (";
 
+/// Whether nothing but the provider's own failure is known to keep `hold` up, so that it often
+/// ends by itself within a minute. A login, a missing program or a full disk waits for someone.
+fn is_brief(hold: &Hold) -> bool {
+    let brief = |reason| matches!(reason, HoldReason::ApiError | HoldReason::NoFirstLine);
+    let latest = hold.latest_probe_failure.as_ref();
+    brief(hold.reason) && latest.is_none_or(|failure| brief(failure.reason))
+}
+
 /// Whether a probe turn for the app on `hold` is due at `now`, given when the last one ran:
 /// [`UNKNOWN_RESET_S`] for quota or credit exhaustion, [`PROBE_EVERY_S`] otherwise.
+///
+/// A [brief](is_brief) hold is probed after [`FIRST_PROBE_S`], and then each time it has lasted
+/// twice as long, until the probes are [`PROBE_EVERY_S`] apart. Every hold once waited five
+/// minutes for its first probe, so one failed request to a provider kept each worker whose
+/// landing had finished from hearing of it for 8 to 13 minutes.
 pub fn probe_due(hold: &Hold, last_probe: Option<Timestamp>, now: Timestamp) -> bool {
+    let last = last_probe.map_or(hold.since, |at| at.max(hold.since));
     let interval = match hold.reason {
         HoldReason::PlanLimit | HoldReason::InsufficientCredits => UNKNOWN_RESET_S,
+        _ if is_brief(hold) => last
+            .seconds_since(hold.since)
+            .clamp(FIRST_PROBE_S, PROBE_EVERY_S),
         _ => PROBE_EVERY_S,
     };
-    let last = last_probe.map_or(hold.since, |at| at.max(hold.since));
     now.seconds_since(last) >= interval
 }
 
@@ -387,8 +405,8 @@ impl Health {
             (self.notify)(
                 &format!("Ignite holds {app} CLI workers on {}", self.host),
                 &format!(
-                    "{}: {}{}. No {app} turn starts until a probe turn passes; one runs every 5 \
-                     minutes.",
+                    "{}: {}{}. No {app} turn starts until a probe turn passes; one runs at least \
+                     every 5 minutes.",
                     hold.reason.as_str(),
                     hold.message,
                     version_note(hold.cli_version.as_deref())
@@ -531,7 +549,8 @@ impl Health {
     /// A provider's backend often fails for a few minutes and recovers, as when Antigravity
     /// returned an empty conversation ID. Reporting at the first failure filed a justiciar
     /// ticket each time, and the next probe had already ended the hold before anyone read it.
-    /// So a hold is reported only once a probe that ran after it started has also failed.
+    /// So a hold is reported only once a probe that ran after it started has also failed, and a
+    /// [brief](is_brief) one, whose first probes come early, only after [`PROBE_EVERY_S`].
     ///
     /// A hold is also not reported while the hub has a usage hold on the same app. When
     /// Antigravity's third-party quota ran out, its backend sometimes answered a probe with an
@@ -552,7 +571,8 @@ impl Health {
             .pool
             .with_database(|conn| cli_slots::holds(conn))
             .unwrap_or_default();
-        let usage_holds = crate::dispatchd::usage_holds(&self.pool, ctx.clock.now());
+        let now = ctx.clock.now();
+        let usage_holds = crate::dispatchd::usage_holds(&self.pool, now);
         for row in rows.iter().filter(|row| {
             row.reported == 0
                 && apps.contains(&row.app.as_str())
@@ -560,6 +580,9 @@ impl Health {
                 && !usage_holds.contains_key(&row.app)
         }) {
             let hold = hold_of(row, Timestamp::EPOCH);
+            if is_brief(&hold) && now.seconds_since(hold.since) < PROBE_EVERY_S {
+                continue;
+            }
             // A limit, whether it started the hold or the latest probe found it (as when a hold an
             // API error started now finds no credit), waits for a person or a reset.
             let latest = hold
@@ -613,8 +636,8 @@ impl Health {
             details: format!(
                 "Since {} no {app} turn starts on {host}, because a turn failed for a reason \
                  that is not its session's: {} ({}){}. The slots it stopped are parked with \
-                 their tickets held. The daemon runs a one-word probe turn every 5 minutes \
-                 and resumes them when one passes. `ignite pool list` shows the hold; {look}.",
+                 their tickets held. The daemon runs a one-word probe turn at least every \
+                 5 minutes and resumes them when one passes. `ignite pool list` shows the hold; {look}.",
                 hold.since,
                 hold.message,
                 hold.reason.as_str(),

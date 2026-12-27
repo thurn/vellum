@@ -99,12 +99,12 @@ impl ResultCache {
         intervals: &[crate::steps::waited::WaitInterval],
         total: f64,
     ) {
-        let brief = cause == STEP || between_passes(cause);
+        let brief = matches!(cause, STEP | "listing") || between_passes(cause);
         let mut remaining = total;
         let mut records = Vec::new();
         for wait in intervals {
             let wall_s = wait.at.seconds_since(wait.started);
-            // A landing passes through many steps and locks of a few milliseconds.
+            // A landing passes through many steps, listings and locks of a few milliseconds.
             if brief && wall_s < SHORTEST_S {
                 remaining -= wall_s;
                 continue;

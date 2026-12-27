@@ -922,7 +922,7 @@ fn an_app_whose_program_is_missing_is_left_out_and_its_hold_never_reported() {
     // A confirmed hold an earlier daemon left for an app that is not in CLI mode now.
     let mut row = hold_row(
         "fake",
-        HoldReason::NoFirstLine,
+        HoldReason::ProgramMissing,
         "exited 127",
         None,
         rig.now(),
@@ -1148,4 +1148,43 @@ fn apps_that_take_work_are_probed_first() {
     );
     crate::fleet_notice::store(&rig.pool, &notice).unwrap();
     assert_eq!(order(&rig.health), ["codex", "agy-gemini", "fake"]);
+}
+
+/// The seconds into a hold with `reason` at which its probes ran and at which it was reported,
+/// when the health loop looks every 30 seconds for `for_s` and every probe fails.
+fn failed_probes(name: &str, reason: HoldReason, for_s: f64) -> (Vec<f64>, Option<f64>) {
+    let rig = rig(name);
+    let since = rig.now();
+    rig.health
+        .start_hold("fake", reason, "the service is unavailable", None, since)
+        .unwrap();
+    let (mut probes, mut reported) = (Vec::new(), None);
+    while rig.now().seconds_since(since) < for_s {
+        rig.advance(30.0);
+        let ran = rig.launcher.scripted.runs().len();
+        rig.failing_probe();
+        rig.tick();
+        let at = rig.now().seconds_since(since);
+        if rig.launcher.scripted.runs().len() > ran {
+            probes.push(at);
+        }
+        if !rig.hub.justiciar_reports().is_empty() {
+            reported.get_or_insert(at);
+        }
+    }
+    (probes, reported)
+}
+
+/// A provider that failed one request kept every worker of the machine idle for the five minutes
+/// until the first probe. Early probes still file no report before those five minutes are over.
+#[test]
+fn a_hold_for_a_passing_failure_is_probed_early_and_reported_as_late_as_before() {
+    let (probes, reported) = failed_probes("brief", HoldReason::ApiError, 900.0);
+    assert_eq!(probes, [30.0, 60.0, 120.0, 240.0, 480.0, 780.0]);
+    assert_eq!(reported, Some(PROBE_EVERY_S));
+
+    // Nothing but a person ends this one, so probing it sooner would gain nothing.
+    let (probes, reported) = failed_probes("login", HoldReason::NotLoggedIn, 900.0);
+    assert_eq!(probes, [300.0, 600.0, 900.0]);
+    assert_eq!(reported, Some(300.0));
 }

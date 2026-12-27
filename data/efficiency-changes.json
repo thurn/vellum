@@ -4775,5 +4775,10 @@
     "label": "A card's check plays its mutants without the engine's checks of itself, and again with them only the mutants left alive. It plays each generated scenario of the real card once for both mutant reports, and checks a position that several of the card's plays reach once. A batch of 303 cards, every 80th card file, took 92 CPU-seconds and 24 s on the clock instead of 294 and 74, with identical verdicts (4-core cloud container).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A CLI hold after an API error or a turn that printed nothing is probed after 30 seconds, then each time it has lasted twice as long, up to 5 minutes apart, instead of first after 5 minutes. A landing that finishes during a hold cannot resume its worker. On December 27, 2026, between 10:29 AM and 11:31 AM Pacific, three finished landings on multivac (two of `EKRW3.6`, one of `ED2KZ.4`) waited 10.7, 8.6 and 13.3 minutes for the worker's next turn, and workers of the same provider resumed within 3 seconds of each other when each wait ended. That those waits were holds is inferred from this, because no record named them. The new `<verb>:worker-resume` wait records name the hold.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

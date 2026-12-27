@@ -60,6 +60,7 @@ fn timed(cause: &str) -> Option<&'static str> {
         "build-outputs",
         "tree-copy",
         "tree-cleanup",
+        "listing",
         STEP,
     ];
     let mut causes = CAUSES.iter().chain(BETWEEN_PASSES).copied();
@@ -373,9 +374,15 @@ mod tests {
                 ),
                 (
                     "land:listing".to_owned(),
-                    154_000,
-                    75.0,
-                    Some("70 s: rust; 5 s: listing check families".to_owned())
+                    139_000,
+                    70.0,
+                    Some("70 s: rust".to_owned())
+                ),
+                (
+                    "land:listing".to_owned(),
+                    144_000,
+                    5.0,
+                    Some("5 s: listing check families".to_owned())
                 )
             ]
         );

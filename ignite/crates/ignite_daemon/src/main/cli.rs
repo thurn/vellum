@@ -123,7 +123,8 @@ pub fn cli_mode(
                 health: health.clone(),
                 ctx: ctx.clone(),
             }))
-            .with_machine(base.machine.clone()),
+            .with_machine(base.machine.clone())
+            .with_version(&base.options.version),
     );
     match daemon.recover() {
         Ok(0) => {}

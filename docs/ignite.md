@@ -2212,13 +2212,19 @@ Rules for cores:
   text in `waiting_for`. At each moment the time goes to the innermost wait or
   to the step, so these records never overlap the waits, and passes that end
   without landing are included. The causes `hub`, `cores`, `shared-build`,
-  `build-outputs`, `tree-copy`, `tree-cleanup`, `landing-tree`, `landing-turn`,
-  `protected-landing`, `verification` and `comparison` also have one record per
-  interval. During the last five a landing asks every few seconds whether the
+  `build-outputs`, `tree-copy`, `tree-cleanup`, `listing`, `landing-tree`,
+  `landing-turn`, `protected-landing`, `verification` and `comparison` also have
+  one record per interval. During the last five a landing asks every few seconds whether the
   wait is over, and those questions count as part of the wait, not as `hub`.
   Each such record ends at its `at` and began `wall_s` earlier. The landing's
   reply and the comment on a lost pass name the longest steps
   (`steps::uncovered`).
+
+- A command that finished before its CLI worker's next turn could start has the
+  family `<verb>:worker-resume`, such as `land:worker-resume`, dated from the
+  command's end to the turn's start, when that took 5 seconds or more. Its
+  `waiting_for` names the CLI hold that kept the turn from starting. The time is
+  not part of the landing, which had already ended (`clid_waited.rs`).
 
 - A quick command starts at once on one core, without waiting for a grant: one
   whose last five or more runs each used under 2 CPU-seconds, that needs no
@@ -8578,7 +8584,10 @@ What follows a turn's end:
    the error, such as a full disk), or an API error. The slot is parked with its
    ticket held and the app goes on a CLI hold. During a hold no turn starts for
    that app on this machine, and the daemon runs the probe turn every 5 minutes;
-   the first success resumes every parked slot. A hold posts one notification
+   the first success resumes every parked slot. After an API error or a turn that
+   printed nothing, which often pass within a minute, the first probe runs after
+   30 seconds and each later one when the hold has lasted twice as long, until
+   they are 5 minutes apart. A hold posts one notification
    when it starts. It files one justiciar report only after a probe that ran
    after the hold started has also failed, so a backend that recovers within 5
    minutes files no ticket. It files none while the hub has a usage hold on the

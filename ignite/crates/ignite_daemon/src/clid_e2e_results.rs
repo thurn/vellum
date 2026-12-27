@@ -287,3 +287,72 @@ fn claim_with_edits(rig: &Rig, session: &SessionId, edits: &[String]) -> ignite_
     *lock(&rig.host.claims) = Some(world);
     tree
 }
+
+/// A landing finished while one failed request held its worker's provider. The worker heard of it
+/// 8 to 13 minutes later, and no record said what the time went to.
+#[test]
+fn cli_e2e_a_landing_that_ends_during_a_brief_hold_resumes_its_worker_and_records_the_wait() {
+    let mut rig = Rig::new("land-ends-during-hold");
+    let machine = ignite_core::ids::MachineId::new("m-1").unwrap();
+    Arc::get_mut(&mut rig.daemon).unwrap().machine = Some(machine);
+    rig.script(1, &[Step::Init, Step::Wait, Step::Result]);
+    rig.script(2, &[Step::Init, Step::Result]);
+    rig.script(3, &[Step::Init, Step::Wait, Step::Result]);
+    let session = rig.begin();
+    rig.wait_started(1);
+    let database = Arc::new(Mutex::new(Rig::open(&rig.home)));
+    let handles = Handles::open(rig.clock.clone(), database.clone()).unwrap();
+    let handle = handles.create("land", Some(&session), None);
+    *lock(&rig.host.gate) = Some(Gate {
+        verb: "land",
+        activity_visible: true,
+        session: session.clone(),
+        handle: handle.clone(),
+        started: rig.clock.now(),
+        handles,
+        database: database.clone(),
+        finish_on_release: false,
+    });
+    rig.open_gate(1);
+    rig.wait_turn(&session, 1);
+    rig.daemon.step().unwrap();
+    assert_eq!(rig.slot().state, SlotState::WaitingVerb);
+
+    rig.effects
+        .hold("claude", HoldReason::ApiError, "status 503", None);
+    rig.clock.advance(2.0);
+    {
+        let mut gate = lock(&rig.host.gate);
+        let gate = gate.as_mut().unwrap();
+        let conflict = Reply::text(Exit::Conflict, "conflict in lib.rs");
+        gate.handles.finish(&handle, conflict);
+        gate.activity_visible = false;
+    }
+    rig.clock.advance(28.0);
+    rig.daemon.step().unwrap();
+    assert_eq!(rig.invocations(), 1, "no turn starts during the hold");
+
+    // The first probe runs half a minute into the hold and ends it.
+    rig.health.tick(&rig.ctx, &[("claude", &Claude)]);
+    assert!(rig.daemon.held("claude").is_none());
+    rig.daemon.step().unwrap();
+    rig.wait_started(3);
+    assert!(
+        rig.prompt(3).contains("conflict in lib.rs"),
+        "{}",
+        rig.prompt(3)
+    );
+
+    crate::outbox::flush(&lock(&database), rig.hub.as_ref()).unwrap();
+    let records = rig.hub.stored_records();
+    let waits: Vec<_> = records.iter().filter(|r| r.verb == "wait").collect();
+    assert_eq!(waits.len(), 1, "{waits:?}");
+    assert_eq!(waits[0].family.as_deref(), Some("land:worker-resume"));
+    assert_eq!(waits[0].ticket, Some(TicketId::new(TICKET).unwrap()));
+    assert_eq!(waits[0].at, rig.clock.now());
+    assert!((waits[0].wall_s - 28.0).abs() < 1e-9);
+    assert_eq!(
+        waits[0].waiting_for.as_deref(),
+        Some("28 s: the claude CLI hold (api_error): status 503")
+    );
+}

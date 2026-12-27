@@ -78,6 +78,8 @@ mod tests;
 pub mod transcript;
 #[path = "clid_turns.rs"]
 pub mod turns;
+#[path = "clid_waited.rs"]
+mod waited;
 
 pub use fake::{FakeCliPool, JusticiarStart, SentMessage};
 pub use start::Recovery;
@@ -350,6 +352,11 @@ pub struct CliDaemon {
     /// When each app's last turns ended in a way its adapter could not place, while no other
     /// end came between them (see `end::UNKNOWN_HOLD_ENDS`). A restart forgets them.
     unknown_ends: Mutex<BTreeMap<String, Vec<Timestamp>>>,
+    /// The CLI hold that last kept each session from hearing of its finished command (see
+    /// `clid_waited.rs`). A restart forgets it, and the next look notes it again.
+    kept_by: Mutex<BTreeMap<SessionId, String>>,
+    /// The Ignite commit its records carry.
+    version: String,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -442,6 +449,8 @@ impl CliDaemon {
             cut: Mutex::new(BTreeSet::new()),
             opening: Mutex::new(()),
             unknown_ends: Mutex::new(BTreeMap::new()),
+            kept_by: Mutex::new(BTreeMap::new()),
+            version: String::new(),
         }
     }
 
