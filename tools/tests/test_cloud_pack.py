@@ -1915,6 +1915,17 @@ def test_clippy_names_the_cargo_home_proxy_as_its_workspace_wrapper(
     ]
 
 
+def _clippy_outputs(crate: Path) -> set[str]:
+    """Cargo 1.101 puts each unit's outputs under build/<package>/<hash>/out."""
+    from vellum_tools.ignite import rust
+
+    build = crate / rust.CLIPPY_TARGET / "debug" / "build"
+    outputs = {str(path.relative_to(build)) for path in build.glob("*/*/out/*")}
+    assert any(name.startswith("tiny/") and name.endswith(".rmeta") for name in outputs)
+    assert any(name.startswith("shared/") and name.endswith(".rmeta") for name in outputs)
+    return outputs
+
+
 def _clippy_units(
     crate: Path, alias: Path, monkeypatch: pytest.MonkeyPatch, verbose: bool = False
 ) -> tuple[set[str], str]:
@@ -1933,7 +1944,7 @@ def _clippy_units(
         text=True,
         check=True,
     )
-    return set(os.listdir(crate / rust.CLIPPY_TARGET / "debug" / "deps")), run.stderr
+    return _clippy_outputs(crate), run.stderr
 
 
 @pytest.mark.skipif(ON_WINDOWS, reason="the pack's CARGO_HOME alias is a symlink")
@@ -1944,7 +1955,7 @@ def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an
     # another folder than the producer's. The units must keep their names there, and an edit
     # must still recheck the crate and report its lint.
     from vellum_tools import paths, workspace
-    from vellum_tools.ignite import clippy_iteration, rust
+    from vellum_tools.ignite import clippy_iteration
 
     home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
     proxy = home / "bin" / "clippy-driver"
@@ -2037,7 +2048,7 @@ def test_clippy_units_are_reused_behind_the_same_cargo_home_and_rebuilt_after_an
     assert "Fresh shared" in output
     assert "--crate-name tiny" in output
     assert "--crate-name shared" not in output
-    assert set(os.listdir(crate / rust.CLIPPY_TARGET / "debug" / "deps")) == built
+    assert _clippy_outputs(crate) == built
 
     source.write_text("pub fn f() -> u8 { return shared::f(); }\n")
     for _ in range(2):
