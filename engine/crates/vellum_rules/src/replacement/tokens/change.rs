@@ -166,6 +166,7 @@ impl Change {
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
             | Rewrite::PreventCounted(_)
+            | Rewrite::MayPreventCounted(_)
             | Rewrite::PreventAllBut(_)
             | Rewrite::CreateUnder(_)
             | Rewrite::EnterAsCopyOf(_)

@@ -32,6 +32,7 @@ impl Count {
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::PreventCounted(_)
+            | Rewrite::MayPreventCounted(_)
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)

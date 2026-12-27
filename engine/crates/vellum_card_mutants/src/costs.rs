@@ -388,11 +388,16 @@ type MeasureSpec = (u8, fn(u8) -> Measure);
 
 fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours<CostPart> {
     let mut out = Vec::new();
-    // As many, with no word of their names.
-    if let Measure::SameName(n) = chosen.measure {
+    // As many, with no word of their names or their types.
+    if let Measure::SameName(n) | Measure::SharedCreatureType(n) = chosen.measure {
         let measure = Measure::Count(n);
         let any = vellum_card::Chosen { measure, ..chosen };
-        out.push(("any names".to_owned(), CostPart::Chosen(action, any)));
+        let name = if matches!(chosen.measure, Measure::SameName(_)) {
+            "any names"
+        } else {
+            "any types"
+        };
+        out.push((name.to_owned(), CostPart::Chosen(action, any)));
     }
     // As many, with no word of their colors.
     if let Measure::SharedColor(n) = chosen.measure {
@@ -414,6 +419,7 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         Measure::ForGenericX
         // The rules pair a card with one other, so no other number is a cost.
         | Measure::SameName(_)
+        | Measure::SharedCreatureType(_)
         | Measure::ForMana
         | Measure::UpTo(_)
         | Measure::ExactlyX

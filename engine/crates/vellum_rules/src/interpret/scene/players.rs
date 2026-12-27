@@ -388,7 +388,8 @@ impl<L: Layout> Scene<'_, L> {
     /// which resolves in the same turn (see [CR 508.1a]): "The active player chooses which
     /// creatures that they control, if any, will attack." An ability that carries the planeswalker
     /// a creature attacks keeps the defending player as its amount
-    /// ([`State::carry_attacked`](crate::state::State::carry_attacked)). No other event of such an
+    /// ([`State::carry_attacked`](crate::state::State::carry_attacked)). One that names the source of
+    /// damage dealt to a permanent is about that permanent's controller. No other event of such an
     /// ability involves a player.
     ///
     /// [CR 508.1a]: https://yawgatog.com/resources/magic-rules/#R5081a
@@ -398,6 +399,13 @@ impl<L: Layout> Scene<'_, L> {
         let ability = crate::stack::trigger::ability(self.t, &self.subject.of);
         if ability.names_attacked() {
             return Seat::ALL[self.subject.info.amount.to_usize()];
+        }
+        if ability.names_triggered_dealer() {
+            return (self
+                .controllers(Objects::TriggeredOn)
+                .in_seat_order()
+                .next())
+            .unwrap_or_else(|| self.subject.info.player());
         }
         let declared = ability.trigger().is_some_and(|trigger| {
             matches!(trigger.event, vellum_card::TriggerEvent::PlayerAttacks(_))

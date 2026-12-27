@@ -89,6 +89,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::MayPreventCounted(_)
                 | Rewrite::PreventAllBut(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndMillTimes { .. }
@@ -104,6 +105,7 @@ pub(super) fn changed<L: Layout>(
                     Rewrite::PreventAll
                         | Rewrite::Prevent(_)
                         | Rewrite::PreventCounted(_)
+                        | Rewrite::MayPreventCounted(_)
                         | Rewrite::PreventAllBut(_)
                         | Rewrite::PreventHalfRoundedUp
                         | Rewrite::PreventAndExileFromGraveyard
@@ -122,11 +124,15 @@ pub(super) fn changed<L: Layout>(
                 Change::Multiply(n)
             } else if let Rewrite::Plus(n) = rewrite {
                 Change::Plus(u32::from(n))
-            } else if let Rewrite::PlusAmount(amount) | Rewrite::PreventCounted(amount) = rewrite {
+            } else if let Rewrite::PlusAmount(amount)
+            | Rewrite::PreventCounted(amount)
+            | Rewrite::MayPreventCounted(amount) = rewrite
+            {
                 match crate::interpret::amount_for(s, t, slot, s.controller(slot), *amount)? {
                     0 => continue,
                     n if matches!(rewrite, Rewrite::PlusAmount(_)) => Change::Plus(n),
-                    n => Change::PreventEach(n),
+                    n if matches!(rewrite, Rewrite::PreventCounted(_)) => Change::PreventEach(n),
+                    n => Change::MayPreventEach(n),
                 }
             } else if let Rewrite::AtLeast(amount) = rewrite {
                 // "Would deal an amount of damage less than" it: other damage is untouched.
@@ -523,7 +529,8 @@ fn shown_by_its_card<L: Layout>(
 ///
 /// An ability that prevents some of each damage ([`Change::PreventEach`]) and that amount is all
 /// there is comes before a shield counter and a shield that prevents the next damage, and so uses
-/// up neither.
+/// up neither. One its controller may decline ([`Change::MayPreventEach`]) is ordered the same
+/// way, after those that ask nobody.
 ///
 /// An ability that prevents all but some of the damage ([`Change::PreventAllBut`]) is a kind of its
 /// own: before a shield of an amount it spares the shield, and after a multiplier or an addition it
@@ -620,11 +627,13 @@ pub(super) fn choose<L: Layout>(
     });
     let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
     let [redirect, other_redirect] = super::redirect_next::redirections(found());
-    let all_of_it =
-        |change| matches!(change, Change::PreventEach(n) if p.amount.to_u64() <= n.into());
+    let all = |n: u32| p.amount.to_u64() <= n.into();
+    let all_of_it = |change| matches!(change, Change::PreventEach(n) if all(n));
+    let may_be_all = |change| matches!(change, Change::MayPreventEach(n) if all(n));
     let prevention = found()
         .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
         .or_else(|| found().find(|c| all_of_it(c.change)))
+        .or_else(|| found().find(|c| may_be_all(c.change)))
         .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
         .or_else(|| found().find(|c| c.change == counter))
         .filter(|_| for_counters.is_none());

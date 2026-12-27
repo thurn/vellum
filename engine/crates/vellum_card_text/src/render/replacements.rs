@@ -4,6 +4,7 @@
 mod as_enters;
 mod others_enter;
 pub(in crate::render) use others_enter::additional;
+mod prevented;
 mod put_into;
 mod turned_up;
 
@@ -402,8 +403,8 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::Prevent(n)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::Prevented(n))]
             }
-            (Replaced::Damage(matching), Rewrite::PreventCounted(amount)) => {
-                vec![self.replaced_damage(*matching, super::prevention::Dealt::PreventedX(*amount))]
+            (Replaced::Damage(matching), rewrite) if rewrite.prevents_counted() => {
+                vec![self.counted_prevention(*matching, rewrite)]
             }
             (Replaced::Damage(matching), Rewrite::PreventAllBut(n)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::AllButPrevented(n))]
@@ -612,6 +613,7 @@ impl Ctx {
                 | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::MayPreventCounted(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)

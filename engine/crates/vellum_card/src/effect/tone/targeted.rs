@@ -26,6 +26,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::TriggeringSpellTarget
+        | Objects::TriggeredDealer
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::Creator

@@ -529,10 +529,24 @@ pub(super) fn partial<S: Copy>(
 ) -> [Option<Candidate<S>>; 2] {
     let all_but = (found.clone()).find(|c| matches!(c.change, Change::PreventAllBut(_)));
     let shield = (found.clone())
-        .find(|c| matches!(c.change, Change::PreventEach(_)))
+        .find(|c| matches!(c.change, Change::PreventEach(_) | Change::MayPreventEach(_)))
         .or_else(|| found.clone().find(|c| c.change == Change::PreventSome))
         .filter(|c| all_but.is_none() || c.shown.is_some());
     [all_but, shield]
+}
+
+/// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once
+/// `n` of what each of them deals is prevented.
+pub(super) fn less_each<L: Layout>(
+    amount: L::Count,
+    n: u32,
+    sources: u64,
+) -> Result<L::Count, crate::fixed::Full> {
+    let prevented = u64::from(n).saturating_mul(sources);
+    <L::Count as vellum_kernel::Number>::try_from_u64(
+        vellum_kernel::UnsignedNumber::to_u64(amount).saturating_sub(prevented),
+    )
+    .ok_or_else(crate::fixed::Full::here)
 }
 
 /// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once

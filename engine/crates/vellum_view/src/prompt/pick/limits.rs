@@ -67,6 +67,8 @@ pub(super) enum Limit {
     OneName(Vec<(ObjectId, [Option<&'static str>; 2])>),
     /// Each card's colors, a bit for each: one color is common to all the cards picked.
     OneColor(Vec<(ObjectId, u8)>),
+    /// The cards that go with each card: every card picked goes with those picked before it.
+    Mates(Vec<(ObjectId, Vec<ObjectId>)>),
     /// Each card's power or mana value: every card picked has another.
     Values(Vec<(ObjectId, i64)>),
     /// Each card's owner or each permanent's controller, and whether the picks must all have
@@ -202,6 +204,23 @@ impl Limit {
                         .collect(),
                 )
             }
+            // "Tap two untapped creatures you control that share a creature type."
+            Purpose::TapCost
+                if vellum_engine::chosen_cost_being_paid(s, table.t).is_some_and(
+                    |(_, chosen, _)| matches!(chosen.measure, Measure::SharedCreatureType(_)),
+                ) =>
+            {
+                let cards: Vec<_> = cards.collect();
+                let mates = |slot| {
+                    (cards.iter())
+                        .filter(|&&(_, other)| {
+                            vellum_engine::share_creature_type(s, table.t, slot, other)
+                        })
+                        .map(|&(id, _)| id)
+                        .collect()
+                };
+                Self::Mates(cards.iter().map(|&(id, slot)| (id, mates(slot))).collect())
+            }
             Purpose::SearchDifferentNames => Self::Names(
                 cards
                     .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))
@@ -261,6 +280,7 @@ impl Limit {
             | Self::Names(_)
             | Self::OneName(_)
             | Self::OneColor(_)
+            | Self::Mates(_)
             | Self::Values(_)
             | Self::Seats(..) => eligible.len(),
             Self::Kinds(kinds) => {
@@ -427,6 +447,11 @@ impl Limit {
         } else {
             &[]
         };
+        let mates = if let Self::Mates(list) = self {
+            list.as_slice()
+        } else {
+            &[]
+        };
         let colors = if let Self::OneColor(list) = self {
             list.as_slice()
         } else {
@@ -484,6 +509,10 @@ impl Limit {
             .chain(colors.iter().filter_map(move |&(id, own)| {
                 (!picked.is_empty() && !picked.contains(&card(id)) && common & own == 0)
                     .then_some(id)
+            }))
+            .chain(mates.iter().filter_map(move |(id, mates)| {
+                let goes = |on: &Subject| mates.iter().any(|&mate| card(mate) == *on);
+                (!picked.contains(&card(*id)) && !picked.iter().all(goes)).then_some(*id)
             }))
             .chain(kinds.iter().filter_map(move |&(id, mask, _)| {
                 let first = picked.is_empty() || picked.contains(&card(id));

@@ -84,18 +84,29 @@ impl Ctx {
     }
 
     /// "[First] fights [second]", or the two dealing damage to each other without fighting.
-    pub(super) fn fights(&mut self, effect: &Effect) -> String {
+    pub(super) fn fights(&mut self, effect: &Effect) -> Vec<String> {
         if let Effect::MutualDamage {
             first,
             second,
             stat,
         } = *effect
         {
-            return self.mutual_damage(first, second, stat);
+            return vec![self.mutual_damage(first, second, stat)];
         }
         let Effect::Fight(first, second) = *effect else {
-            return String::new();
+            return Vec::new();
         };
+        // The two targets of one "target": "Choose two target creatures that share no creature
+        // types. Those creatures fight each other."
+        if first == second
+            && matches!(first, Objects::Target(n)
+                if self.targets.get(n.index()).is_some_and(|spec| spec.several()))
+        {
+            return vec![
+                format!("choose {}", self.objects(first)),
+                "those creatures fight each other".to_owned(),
+            ];
+        }
         // A target "choose" named is "that creature"; "may have" precedes the verb.
         let named = self.note_fought(first, second);
         let second = if named {
@@ -104,7 +115,7 @@ impl Ctx {
             self.objects(second)
         };
         let verb = if self.may { "fight" } else { "fights" };
-        format!("{} {verb} {second}", self.objects(first))
+        vec![format!("{} {verb} {second}", self.objects(first))]
     }
 
     /// "Choose [first] and [second]. Each of those creatures deals damage equal to its [stat]

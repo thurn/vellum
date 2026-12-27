@@ -453,6 +453,9 @@ impl Ctx {
                 noun.suffix(format!("that share a {}", quality.singular()));
             }
         }
+        if spec.no_shared_type {
+            noun.suffix("that share no creature types".to_owned());
+        }
         if let Some((stat, amount)) = spec.total {
             // The number a reflexive ability carries is the X its player just paid.
             let amount = if matches!(amount, Amount::Carried) {

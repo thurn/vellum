@@ -137,14 +137,13 @@ pub enum Objects {
     /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)) is not in the
     /// graveyard, and this is nothing.
     TriggeredOnIn(Zone),
-    /// "That artifact or creature": the permanent that the spell which made the ability trigger
-    /// targeted, as it was targeted then ([CR 603.2]). The trigger records it, so a target
-    /// changed afterwards is not followed, and one that has left is read as it last existed.
-    /// Only for a trigger on casting a spell that targets a single permanent
-    /// ([`crate::Filter::Targets`] with `only`). Vesuvan Duplimancy.
-    ///
-    /// [CR 603.2]: https://yawgatog.com/resources/magic-rules/#R6032
+    /// "That artifact or creature": the permanent the spell that made the ability trigger targeted
+    /// then (see CR 603.2), read as it last existed once it has left. Only for a trigger on
+    /// casting a spell that targets one permanent ([`crate::Filter::Targets`] with `only`).
     TriggeringSpellTarget,
+    /// "That Archer": the source of the damage to a permanent that the ability triggered on
+    /// ([`crate::DealtTo::Permanent`]), read as it last existed once it has left.
+    TriggeredDealer,
     /// "This card" in its owner's `zone`: the object the ability is on while it is there, or
     /// the new object it became by moving there, as an Aura put into the graveyard once the
     /// creature it enchanted has died ([CR 400.7f]): "Abilities that trigger when an enchanted
@@ -404,6 +403,7 @@ impl Objects {
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
+            | Objects::TriggeredDealer
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -743,6 +743,7 @@ impl Objects {
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::TriggeringSpellTarget
+            | Objects::TriggeredDealer
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Carried

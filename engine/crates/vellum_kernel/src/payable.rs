@@ -69,6 +69,7 @@ enum CostContext {
 #[allow(clippy::too_many_lines, reason = "one pattern per kind of cost part")]
 fn supports(part: &CostPart, context: CostContext) -> bool {
     match *part {
+        part if activation::taps_a_pair(&part) => context == CostContext::Activation,
         CostPart::Chosen(
             CostAction::Discard,
             Chosen { zone: Zone::Hand, measure: Measure::ExactlyX, .. },

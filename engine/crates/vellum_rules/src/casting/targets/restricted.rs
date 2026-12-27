@@ -554,7 +554,8 @@ fn holding<L: Layout>(s: &State<L>, set: &mut TargetSet<L>, count: u32, or: Play
 }
 
 /// Whether the target at `at` of `entry` may still be kept as its new targets are chosen: not
-/// once an earlier target of its spec has moved to another graveyard than its card is in.
+/// once an earlier target of its spec has moved to another graveyard than its card is in, or
+/// shares a creature type with it that the two must not share.
 #[cold]
 #[inline(never)]
 pub(crate) fn may_keep<L: Layout>(
@@ -569,6 +570,9 @@ pub(crate) fn may_keep<L: Layout>(
         s.object(object.slot).owner()
     };
     let kept = entry.targets.as_slice()[at.index()];
+    if spec.no_shared_type {
+        return super::unshared::may_keep(s, t, entry, at);
+    }
     // A card stays only while its owner is still the target player.
     if let Some(player) = spec.owned_by_target {
         return kept

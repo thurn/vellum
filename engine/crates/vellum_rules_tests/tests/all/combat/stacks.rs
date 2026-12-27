@@ -25,6 +25,7 @@ use crate::facade::{
 
 mod all_block;
 mod all_but;
+mod may_prevent;
 mod one_counter;
 mod owing;
 mod redirected;

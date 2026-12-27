@@ -530,6 +530,7 @@ fn kinds(
                 | Rewrite::PreventAllBut(1..)
                 | Rewrite::PlusAmount(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::MayPreventCounted(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventHalfRoundedUp
@@ -792,6 +793,7 @@ fn kinds(
                 | Rewrite::OneThenChangeRule
                 | Rewrite::PlusAmount(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::MayPreventCounted(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)

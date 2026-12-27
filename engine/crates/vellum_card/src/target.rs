@@ -280,6 +280,8 @@ pub struct TargetSpec {
     /// "That share a creature type": only targets that all have one value of this quality in
     /// common ([`TargetSpec::sharing`]).
     pub sharing: Option<Quality>,
+    /// "That share no creature types" ([`TargetSpec::sharing_no_creature_type`]).
+    pub no_shared_type: bool,
     /// "With total mana value X or less": only targets whose numbers add up to no more than
     /// the amount ([`TargetSpec::total_at_most`]).
     pub total: Option<(Stat, &'static Amount)>,
@@ -341,6 +343,7 @@ impl TargetSpec {
             whose_carried: false,
             chosen_by_carried: false,
             sharing: None,
+            no_shared_type: false,
             total: None,
             exactly_x: false,
             different: None,
@@ -769,26 +772,6 @@ impl TargetSpec {
         }
     }
 
-    /// The same spec for "that share a creature type": every target chosen for it has one
-    /// value of `quality` in common, as Secret Tunnel's "two target creatures you control that
-    /// share a creature type". Each target after the first is chosen among those that share
-    /// one with the targets before it (see [CR 601.2c]): "The player announces their choice of
-    /// an appropriate object or player for each target the spell requires." It is asked again
-    /// as the ability resolves (see [CR 608.2b]): "Other changes to the game state may cause a
-    /// target to no longer be legal; for example, its characteristics may have changed". A
-    /// target that has left the battlefield is compared as it last existed there. The load
-    /// check says which qualities and counts it takes.
-    ///
-    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
-    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
-    #[must_use]
-    pub const fn sharing(self, quality: Quality) -> TargetSpec {
-        TargetSpec {
-            sharing: Some(quality),
-            ..self
-        }
-    }
-
     /// The same spec for "with total [stat] [amount] or less": the targets chosen for it have
     /// numbers that add up to no more than `amount`, as Fire Lord Sozin's "any number of target
     /// creature cards with total mana value X or less". A target is offered only while it fits
@@ -832,9 +815,7 @@ impl TargetSpec {
     }
 
     /// The same spec for "another target" among a spell's targets ([`TargetSpec::distinct`]):
-    /// nothing chosen for an earlier spec of its ability or mode can be chosen for it. Bond
-    /// of Passion's "any other target" after "target creature", and Consume Strength's
-    /// "another target creature".
+    /// nothing chosen for an earlier spec can be chosen for it. Consume Strength.
     #[must_use]
     pub const fn distinct(self) -> TargetSpec {
         TargetSpec {

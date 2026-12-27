@@ -3,8 +3,41 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use crate::Filter;
-use crate::cost::Chosen;
+use crate::cost::{Chosen, CostAction, Measure};
+use crate::ids::Zone;
 use crate::{AbilityKind, Words};
+
+impl Ctx {
+    /// "Tap two untapped creatures you control that share a creature type".
+    pub(super) fn taps_sharing_a_type(&mut self, chosen: Chosen, n: u8) -> String {
+        format!("tap {}", self.untapped_sharing_a_type(chosen, n))
+    }
+
+    /// "Two untapped creatures you control that share a creature type", or with one left to choose,
+    /// "an untapped creature you control that shares a creature type" with the one before.
+    fn untapped_sharing_a_type(&mut self, chosen: Chosen, n: u8) -> String {
+        let measure = Measure::Count(n);
+        let things = self.untapped_things(Chosen { measure, ..chosen });
+        let share = if n == 1 { "shares" } else { "share" };
+        format!("{things} that {share} a creature type")
+    }
+}
+
+/// What a cost that taps `n` creatures with a creature type in common taps, read through text
+/// changes: "two untapped creatures you control that share a creature type".
+pub fn render_tapped_sharing_a_type(filter: Filter, n: u8, words: &Words) -> String {
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(AbilityKind::Activated)
+    };
+    let chosen = Chosen {
+        zone: Zone::Battlefield,
+        filter,
+        other: false,
+        measure: Measure::SharedCreatureType(n),
+    };
+    ctx.untapped_sharing_a_type(chosen, n)
+}
 
 /// What craft's materials are, whichever zone they lie in, read through text changes: "a
 /// creature", "one or more Dinosaurs". Materials of any kind are cards ("one or more cards").
@@ -54,4 +87,15 @@ pub fn render_cost_permanents(chosen: Chosen, words: &Words) -> Option<String> {
         ..Ctx::bare(AbilityKind::Spell)
     };
     ctx.chosen_things(chosen, Kind::Permanent)
+}
+
+/// What a cost that untaps permanents untaps, read through text changes: "two tapped creatures you
+/// control".
+pub fn render_untapped_permanents(chosen: Chosen, words: &Words) -> Option<String> {
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(AbilityKind::Activated)
+    };
+    let untaps = ctx.chosen(CostAction::Untap, chosen)?;
+    untaps.strip_prefix("untap ").map(ToOwned::to_owned)
 }

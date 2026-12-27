@@ -134,6 +134,9 @@ pub(super) fn most<L: Layout>(
     if let Some(quality) = spec.sharing {
         most = most.min(together::most_sharing(s, t, quality, set.objects));
     }
+    if spec.no_shared_type && !super::unshared::any_pair(s, t, set.objects) {
+        most = most.min(1);
+    }
     if let Some((stat, amount)) = spec.total {
         let limit = together::limit(x, None, amount);
         most = most.min(together::most_within(s, t, limit, stat, set.objects));

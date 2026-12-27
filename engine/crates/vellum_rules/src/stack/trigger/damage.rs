@@ -13,14 +13,14 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 use super::subject::MatchSubject;
 use super::{fire_through, visit_kind};
 use crate::bitboard::Bitboard;
-use crate::card::{Players, TriggerEvent, Types, Words};
+use crate::card::{Ability, Players, TriggerEvent, Types, Words};
 use crate::combat::damage::{excess, loyalty_lost};
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
 use crate::replacement::event::{Event, EventKind, MatchedEvent, Recipient};
-use crate::state::{ObjectRef, State, TriggerInfo};
+use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo};
 use crate::table::GameTable;
 
 /// What a damage event says, for the source's and the recipient's triggers alike.
@@ -173,6 +173,25 @@ pub(super) fn with_defender<L: Layout>(
         .defending_player(source.slot)
         .filter(|_| s.is_current(source))?;
     Some(TriggerInfo::new(info.object, defender, info.amount))
+}
+
+/// Has `pending`, an ability that triggered as `e` dealt damage to a permanent, carry the source of
+/// that damage beside the permanent, if its effect says "that Archer"
+/// ([`vellum_card::Objects::TriggeredDealer`]).
+#[cold]
+#[inline(never)]
+pub(super) fn carry_dealer<L: Layout>(
+    s: &mut State<L>,
+    ability: &Ability,
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+) -> Result<(), Full> {
+    if let &MatchedEvent::Damage { source, .. } = e
+        && ability.names_triggered_dealer()
+    {
+        pending.info = s.carry_dealer(pending.info, source)?;
+    }
+    Ok(())
 }
 
 /// Whether the `amount` dealt to the permanent `object` is its toughness, "damage equal to that

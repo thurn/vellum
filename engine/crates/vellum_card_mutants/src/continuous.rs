@@ -371,6 +371,7 @@ fn amount_rewrites(replacement: &Replacement) -> Vec<(&'static str, Kind, String
             Rewrite::PlusAmount(amount) => (amount, Rewrite::PlusAmount),
             Rewrite::AtLeast(amount) => (amount, Rewrite::AtLeast),
             Rewrite::PreventCounted(amount) => (amount, Rewrite::PreventCounted),
+            Rewrite::MayPreventCounted(amount) => (amount, Rewrite::MayPreventCounted),
             _ => return Vec::new(),
         };
     let changed = operands::amounts(*amount).into_iter().map(|(name, n)| {

@@ -3,9 +3,8 @@
 //!
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
-use vellum_card::{
-    Ability, AbilityKind, Chosen, CostAction, CostPart, ManaCost, Measure, Zone, ZoneSet,
-};
+use vellum_card::cost::{Chosen, Measure};
+use vellum_card::{Ability, AbilityKind, CostAction, CostPart, ManaCost, Zone, ZoneSet};
 
 use super::Unpayable;
 
@@ -118,4 +117,19 @@ pub(super) fn is_life_for_amount(a: &Ability) -> bool {
 /// of a permanent. Nothing else in the cost is chosen, which could take the permanent first.
 pub(super) fn bottoms_itself(a: &Ability, part: &CostPart) -> bool {
     *part == CostPart::BOTTOM && a.zones() == ZoneSet::BATTLEFIELD && !a.cost().may_choose()
+}
+
+/// "Tap two untapped creatures you control that share a creature type".
+pub(super) const fn taps_a_pair(part: &CostPart) -> bool {
+    matches!(
+        part,
+        CostPart::Chosen(
+            CostAction::Tap,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::SharedCreatureType(2),
+                ..
+            },
+        )
+    )
 }

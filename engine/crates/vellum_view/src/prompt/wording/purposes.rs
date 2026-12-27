@@ -141,6 +141,8 @@ impl Holes<'_> {
                 no: Msg::prompt_decline(),
                 ..Said::default()
             },
+            // Composed: the view names the player and the source (`word_selection`).
+            Purpose::MayPrevent => Said::may(Msg::prompt_may_prevent_you(count)),
             // Composed: the two kinds are the two buttons.
             Purpose::ChooseLandOrNonland => Said {
                 title: Msg::prompt_choose_land_or_nonland_title(),

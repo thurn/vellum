@@ -14,6 +14,21 @@ impl Trigger {
         )
     }
 
+    /// Whether this is about damage dealt to a permanent, whose source
+    /// [`crate::Objects::TriggeredDealer`] can then name beside that permanent. A delayed ability
+    /// and one with a second event keep no room for it.
+    pub const fn names_dealer(&self) -> bool {
+        !self.delayed
+            && self.alternative.is_none()
+            && matches!(
+                self.event,
+                TriggerEvent::DealsDamage {
+                    to: crate::DealtTo::Permanent(_),
+                    ..
+                }
+            )
+    }
+
     /// Whether this is about casting a spell that targets something, in part or in whole: the
     /// ability may then name the permanents among all of that spell's targets
     /// ([`crate::Objects::Carried`], [`crate::Objects::CarriedYouControl`]).

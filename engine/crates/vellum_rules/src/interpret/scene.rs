@@ -303,6 +303,9 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn source_elsewhere(&self, objects: Objects) -> Option<ObjectRef<L>> {
+        if objects == Objects::TriggeredDealer {
+            return self.dealer();
+        }
         self.departed(objects).or_else(|| {
             self.triggered_on().filter(|spell| {
                 objects == Objects::TriggeredOn && self.s.object(spell.slot).zone() == Zone::Stack
@@ -528,6 +531,9 @@ impl<L: Layout> Scene<'_, L> {
                 self.carried_objects(objects == Objects::CarriedYouControl)
             }
             Objects::TriggeredOnIn(zone) => self.triggered_on_in(zone),
+            Objects::TriggeredDealer => (self.dealer())
+                .filter(|&dealer| s.is_current(dealer))
+                .map_or(Bitboard::EMPTY, |dealer| Bitboard::single(dealer.slot)),
             Objects::TriggeringSpellTarget => (self.triggered_on())
                 .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot)),
             Objects::ThisIn(zone) => self.this_in(zone),

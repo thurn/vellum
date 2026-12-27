@@ -33,6 +33,43 @@ impl Ctx {
         format!("that {noun}")
     }
 
+    /// "That Archer": the source of the damage the trigger is about
+    /// ([`Objects::TriggeredDealer`]), named by the first word the trigger has for it.
+    pub(super) fn damage_dealer(&mut self) -> String {
+        let filter = self.trigger.and_then(|trigger| match trigger.subject {
+            Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) => Some(filter),
+            _ => None,
+        });
+        let kind = match filter {
+            Some(Filter::All(parts)) => (parts.iter().copied())
+                .find(|part| matches!(part, Filter::SubtypeWord(_) | Filter::Types(_))),
+            other => other.filter(|filter| *filter != Filter::Any),
+        };
+        let noun = kind.map_or_else(
+            || "source".to_owned(),
+            |kind| self.noun(kind, Kind::Permanent).singular(Kind::Permanent),
+        );
+        format!("that {noun}")
+    }
+
+    /// "That creature's", of the permanent dealt the damage, where "its" would be the source's.
+    pub(super) fn damaged_possessive(&mut self) -> Option<String> {
+        let trigger = self
+            .trigger
+            .filter(|trigger| matches!(trigger.subject, Subject::A(_) | Subject::Another(_)))?;
+        let TriggerEvent::DealsDamage {
+            to: crate::DealtTo::Permanent(filter),
+            ..
+        } = trigger.event
+        else {
+            return None;
+        };
+        let noun = self
+            .noun(*filter, Kind::Permanent)
+            .singular(Kind::Permanent);
+        Some(format!("that {noun}'s"))
+    }
+
     /// How a carried object is named once the carried tokens are known: "it", "them",
     /// "that creature" or "that card".
     pub(super) fn carried_reference(&self) -> String {

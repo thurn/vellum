@@ -66,10 +66,29 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         return Ok(Outcome::NOTHING);
     };
-    let (Some(a), Some(b)) = (fighter(run, first), fighter(run, second)) else {
+    let Some((a, b)) = pair(run, first, second) else {
         return Ok(Outcome::NOTHING);
     };
     fight_slots(run, a, b, stat)
+}
+
+/// The creatures `first` and `second` name to fight each other, each naming one. "Those creatures
+/// fight each other", of the two targets of one instance of the word "target", names both twice:
+/// they are the two, and with one of them gone or an illegal target there is no fight.
+fn pair<L: Layout>(
+    run: &Run<'_, '_, L>,
+    first: Objects,
+    second: Objects,
+) -> Option<(L::Slot, L::Slot)> {
+    if first == second && run.names_several_targets(first) {
+        let mut both = run.permanents(first).slots();
+        let a = both.min(|slot| slot)?;
+        both.remove(a);
+        let b = both.sole()?;
+        let creature = |slot| run.state().derived(slot).types.contains(Types::CREATURE);
+        return (creature(a) && creature(b)).then_some((a, b));
+    }
+    Some((fighter(run, first)?, fighter(run, second)?))
 }
 
 /// Has two creatures already identified on the battlefield fight each other ([CR 701.14a]).
@@ -247,14 +266,20 @@ impl<L: Layout> Run<'_, '_, L> {
     /// [second]": none when either side names no creature on the battlefield, since then
     /// neither fights (see CR 701.14b).
     pub(crate) fn fighters(&self, first: Objects, second: Objects) -> Bitboard<L::Slot> {
-        match (fighter(self, first), fighter(self, second)) {
-            (Some(a), Some(b)) => {
-                let mut fighters = Bitboard::single(a);
-                fighters.insert(b);
-                fighters
-            }
-            _ => Bitboard::EMPTY,
-        }
+        pair(self, first, second).map_or(Bitboard::EMPTY, |(a, b)| {
+            let mut fighters = Bitboard::single(a);
+            fighters.insert(b);
+            fighters
+        })
+    }
+
+    /// Whether `objects` is several targets chosen for one spec, legal or not.
+    fn names_several_targets(&self, objects: Objects) -> bool {
+        let Objects::Target(ix) = objects else {
+            return false;
+        };
+        let targets = self.resolution().entry.targets.as_slice();
+        (targets.iter().filter(|target| target.spec() == ix)).count() > 1
     }
 }
 

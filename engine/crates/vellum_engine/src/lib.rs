@@ -71,8 +71,9 @@ pub use vellum_rules::{
     only_aftermath_from_graveyard, paused_events, payable_responses, permission_met,
     phyrexian_least_life, playable_from_their_hand, pointless, position_key, preferred_damage,
     protected_from_everything, protected_from_opponents, quality_being_beheld, rederive, refusal,
-    saga_chapters, stations_with_toughness, stays_tapped_in_untap, target_takes, target_tone,
-    targets_together, view, ward_never_triggers, waterbends, wins_instead_of_drawing,
+    saga_chapters, share_creature_type, stations_with_toughness, stays_tapped_in_untap,
+    target_takes, target_tone, targets_together, view, ward_never_triggers, waterbends,
+    wins_instead_of_drawing,
 };
 pub use vellum_rules::{CombatBans, combat_bans_from_effects};
 

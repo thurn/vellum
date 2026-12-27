@@ -11677,5 +11677,11 @@
     "card": "Crush Underfoot",
     "scenario": "generated 8: cast from hand with filter partners",
     "gap": "XMage asks for the Giant with chooseTarget as the spell resolves, and the script does not give that untargeted choice as a target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Weight of Conscience",
+    "scenario": "Weight of Conscience exiles the creature for two of three Elves",
+    "gap": "The harness lists what may pay a tap cost with the filter of Forge's cost, `Creature.sharesCreatureTypeWith`, read for the ability's source. That is the Aura, which has no creature type, so no creature passes and the scripted picks find nothing."
   }
 ]

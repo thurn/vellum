@@ -42,6 +42,7 @@ pub(crate) mod random;
 pub(super) mod restricted;
 mod takes;
 pub(super) mod together;
+mod unshared;
 pub(super) mod x;
 
 pub(crate) use change::{
@@ -310,6 +311,10 @@ pub(super) fn enough_candidates<L: Layout>(
     if let Some(quality) = spec.sharing {
         let set = candidates_through(s, t, spec, you, itself, x, source, words());
         return together::enough_share(s, t, quality, set.objects, spec.required().into());
+    }
+    if spec.no_shared_type {
+        let set = candidates_through(s, t, spec, you, itself, x, source, words());
+        return unshared::any_pair(s, t, set.objects);
     }
     if let Some(quality) = spec.different {
         let set = candidates_through(s, t, spec, you, itself, x, source, words());

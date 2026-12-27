@@ -315,8 +315,8 @@ pub use casting::{
     exact_total_being_paid, forage_objects, giving_up_any_number, graveyard_life_cost,
     life_cost_for_mana, mana_before_parts, may_tap_more, miracle_payable, objects_being_chosen,
     offered_costs, only_aftermath_from_graveyard, payable_responses, permission_met,
-    phyrexian_least_life, playable_from_their_hand, pointless, quality_being_beheld, target_takes,
-    target_tone, targets_together, waterbends,
+    phyrexian_least_life, playable_from_their_hand, pointless, quality_being_beheld,
+    share_creature_type, target_takes, target_tone, targets_together, waterbends,
 };
 pub use combat::{assigned as assigned_combat_damage, attack_refusal, preferred_damage};
 pub use continuous::ability_cost::loyalty_added;

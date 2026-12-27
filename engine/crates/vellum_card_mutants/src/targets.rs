@@ -113,12 +113,23 @@ impl Scope {
 
 /// `spec` without each thing it says of its targets together, or without the cost it needs, each
 /// dropped alone.
-fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 14] {
+#[allow(
+    clippy::too_many_lines,
+    reason = "one entry for each thing a spec may say"
+)]
+fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 15] {
     [
         (spec.sharing.is_some()).then_some((
             "sharing nothing",
             TargetSpec {
                 sharing: None,
+                ..*spec
+            },
+        )),
+        spec.no_shared_type.then_some((
+            "sharing anything",
+            TargetSpec {
+                no_shared_type: false,
                 ..*spec
             },
         )),

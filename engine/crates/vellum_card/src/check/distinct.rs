@@ -350,6 +350,12 @@ const fn together(spec: &TargetSpec) -> bool {
             | Quality::ManaCost,
         ) => false,
     };
+    let differs = !spec.no_shared_type
+        || matches!(spec.kind, TargetKind::Permanent)
+            && spec.count == 2
+            && !spec.optional
+            && spec.sharing.is_none()
+            && spec.total.is_none();
     let totals = match spec.total {
         None => true,
         Some((_, amount)) => {
@@ -359,5 +365,5 @@ const fn together(spec: &TargetSpec) -> bool {
                 && matches!(amount, Amount::Fixed(_) | Amount::X | Amount::Carried)
         }
     };
-    shares && totals
+    shares && differs && totals
 }

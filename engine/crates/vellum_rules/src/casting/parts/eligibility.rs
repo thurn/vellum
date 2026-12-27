@@ -240,6 +240,10 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             let able = candidates_through(s, t, player, itself, action, chosen, words);
             super::shared_color::payable(s, t, able, n)
         }
+        Measure::SharedCreatureType(_) => {
+            let able = candidates_through(s, t, player, itself, action, chosen, words);
+            super::shared_type::payable(s, t, able)
+        }
         // Crew's and saddle's cost are alike, so each creature counts here as for crew, which is
         // never less. [`super::crew::has_crew`] then asks which of the two the ability is.
         Measure::TotalPower(n) => {
@@ -400,7 +404,10 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::SameName(_)
             | Measure::EachOf(_),
         ) => Purpose::Sacrifice,
-        (CostAction::Tap, Measure::Count(1) | Measure::AtLeast(_)) => Purpose::TapCost,
+        (
+            CostAction::Tap,
+            Measure::Count(1) | Measure::AtLeast(_) | Measure::SharedCreatureType(_),
+        ) => Purpose::TapCost,
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
         (CostAction::Untap, Measure::Count(_)) => Purpose::UntapCost,
         (CostAction::Process, Measure::Count(_)) => Purpose::Process,

@@ -202,6 +202,7 @@ impl ChosenKind {
             | Purpose::MayShuffle
             | Purpose::MayExchangeLife
             | Purpose::MayDamage
+            | Purpose::MayPrevent
             | Purpose::Room
             | Purpose::Dungeon
             | Purpose::Move

@@ -153,7 +153,8 @@ pub enum Malformed {
     Creator,
     /// Targets compared with each other in a way the rules do not read:
     /// [`crate::TargetSpec::sharing`] of anything but [`crate::Quality::CreatureType`] of a
-    /// fixed number of permanents, or [`crate::TargetSpec::total_at_most`] of a fixed number
+    /// fixed number of permanents, [`crate::TargetSpec::sharing_no_creature_type`] of any number of
+    /// permanents but two, or [`crate::TargetSpec::total_at_most`] of a fixed number
     /// of targets, of players or spells, or of an amount not known as the targets are chosen.
     /// Or [`crate::TargetSpec::sharing_card_type_with`] between anything but one required
     /// permanent and one before it, or [`crate::Filter::SharesCardTypeWith`] in a target's
@@ -399,7 +400,8 @@ pub enum Malformed {
     /// [`crate::PutOnto::counters_if`] with no counters or no card type.
     ArrivalCounters,
     /// An [`Effect::PreventDamage`] whose `then` names no [`crate::Trigger::REFLEXIVE`] ability
-    /// of the face, or that does more than prevent the next damage to you.
+    /// of the face, or that does more than prevent the next damage to you. Or a
+    /// [`crate::Rewrite::MayPreventCounted`] of damage to anything but players.
     PreventionRider,
     /// An [`Effect::ForEachColor`] of anything but an [`Effect::Choose`] with
     /// [`crate::Purpose::ChooseOfColor`] among permanents and the counters put on it.

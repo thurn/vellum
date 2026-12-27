@@ -780,4 +780,11 @@ purposes! {
     /// color of your choice" asks ([`crate::Protection::ArtifactOrChosenColor`]). The five
     /// colors are offered as [`Purpose::Color`] offers them, and artifacts after them.
     ArtifactOrColor = "artifact-or-color" => Catalog,
+    /// Whether to prevent some of the damage a source would deal to a player, as the effect of a
+    /// permanent lets its controller ("you may prevent X of that damage", see CR 615.1). The
+    /// prompt's count is how much, and it names the player ([`Prompt::prevents_damage_to`]). The
+    /// question is about the source, or about nothing once that has left.
+    ///
+    /// [`Prompt::prevents_damage_to`]: super::Prompt::prevents_damage_to
+    MayPrevent = "may-prevent" => YesNo,
 }

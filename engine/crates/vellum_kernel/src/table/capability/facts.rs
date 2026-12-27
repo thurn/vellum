@@ -76,6 +76,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= Capabilities::when(ability.counts_entrants(), Capability::CountsEntrants);
         found |= Capabilities::when(ability.names_entrants(), Capability::CarriesEntrants);
     }
+    found |= of_damage(ability) | super::targets::excess(ability);
     if let Some(trigger) = ability.trigger() {
         // "Whenever you cast a spell or activate an ability" watches by its second event.
         for event in trigger.events() {
@@ -98,8 +99,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }
-    found |=
-        ability.trigger().map_or(Capabilities::NONE, cast_facts) | super::targets::excess(ability);
+    found |= ability.trigger().map_or(Capabilities::NONE, cast_facts);
     found |= ability.trigger().map_or(Capabilities::NONE, draw_facts);
     // The life each player lost this turn is how the rules find what all the combat damage
     // of a step made a player lose, for "whenever an opponent loses life".
@@ -137,6 +137,17 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= facts_read_by_node(node, works_on_stack) | departed_characteristics(node);
     });
     found
+}
+
+/// What `ability` needs of damage: a choice to prevent some of what a mana ability deals is asked as
+/// the activation runs, as an order of replacements is, and the source of the damage that a trigger
+/// names is carried as an entrant is.
+fn of_damage(ability: &Ability) -> Capabilities {
+    let may_prevent = (ability.replacement())
+        .is_some_and(|r| matches!(r.rewrite, vellum_card::Rewrite::MayPreventCounted(_)));
+    let names_dealer = ability.names_triggered_dealer();
+    Capabilities::when(may_prevent, Capability::ManaReplacementOrder)
+        | Capabilities::when(names_dealer, Capability::CarriesEntrants)
 }
 
 /// Keep the object a condition tests, even when another effect removes it before

@@ -173,6 +173,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::TriggeringSpellTarget
+        | Objects::TriggeredDealer
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::Creator

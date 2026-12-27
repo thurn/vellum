@@ -35,6 +35,7 @@ fn facts_of(targets: &[TargetSpec]) -> Capabilities {
 /// type, by card type, by mana value or by controller.
 fn compares_kept_targets(spec: &TargetSpec) -> bool {
     spec.sharing.is_some()
+        || spec.no_shared_type
         || spec.different == Some(Quality::Controller)
         // "That player", or the card types or mana value of "it", are read of a first target that has left.
         || spec.follows().is_some()
