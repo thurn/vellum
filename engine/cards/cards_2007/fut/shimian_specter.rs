@@ -53,7 +53,11 @@ pub mod scenarios {
     }
 
     pub const SCENARIOS: &[Scenario] = &[
-        hitting("Shimian Specter must take the graveyard card only", &[VANILLA]).actions(&[
+        hitting(
+            "Shimian Specter must take the graveyard card only",
+            &[VANILLA],
+        )
+        .actions(&[
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.attacks_with(SPECTER),
@@ -65,7 +69,11 @@ pub mod scenarios {
             THEM.has(Zone::Hand, VANILLA, 1),
             THEM.has(Zone::Library, VANILLA, 1),
         ]),
-        hitting("Shimian Specter takes the cards in all three zones", &[VANILLA]).actions(&[
+        hitting(
+            "Shimian Specter takes the cards in all three zones",
+            &[VANILLA],
+        )
+        .actions(&[
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.attacks_with(SPECTER),
@@ -75,7 +83,11 @@ pub mod scenarios {
             ME.picks_up_to(VANILLA),
             THEM.has(Zone::Exile, VANILLA, 3),
         ]),
-        hitting("Shimian Specter finds no nonland card to name", &[Card::Island]).actions(&[
+        hitting(
+            "Shimian Specter finds no nonland card to name",
+            &[Card::Island],
+        )
+        .actions(&[
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.attacks_with(SPECTER),
