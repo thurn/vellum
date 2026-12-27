@@ -10,10 +10,12 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::NomadMythmaker
-    .abilities(&[Ability::activated(Cost::of(mana("{W}"), &[CostPart::TAP]))
-        .target(&TargetSpec::graveyard_card(Filter::Subtype(Subtype::Aura)))
-        .effect(&put_onto_attached(
-            &onto_battlefield_under(target(), you()),
-            &Filter::All(&[creature(), yours()]),
-        ))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{W}"), &[CostPart::TAP]))
+            .target(&TargetSpec::graveyard_card(Filter::Subtype(Subtype::Aura)))
+            .effect(&put_onto_attached(
+                &onto_battlefield_under(target(), you()),
+                &Filter::All(&[creature(), yours()]),
+            ))],
+    )
     .card();

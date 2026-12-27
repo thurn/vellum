@@ -19,6 +19,11 @@ static SHARE_A_NAME: Condition = Condition::ShareNameAtLeast {
 
 pub static CARD: CardDef = Printed::Scalpelexis
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-        .effect(&repeat_while(you(), &EXILE_FOUR, &SHARE_A_NAME))])
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&repeat_while(
+            you(),
+            &EXILE_FOUR,
+            &SHARE_A_NAME,
+        )),
+    ])
     .card();
