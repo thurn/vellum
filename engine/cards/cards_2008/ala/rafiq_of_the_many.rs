@@ -33,22 +33,23 @@ pub static CARD: CardDef = Printed::RafiqOfTheMany
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "A lone attacker gets +1/+1 and double strike from Rafiq of the Many",
-    )
-    .at(1, P0, TurnStep::BeginningOfCombat)
-    .battlefield(P0, &[Card::RafiqOfTheMany, Card::GrizzlyBears])
-    .actions(&[
-        ME.attacks_with(Card::GrizzlyBears),
-        ME.done_attacking(),
-        ME.answers(
-            DecisionKind::TriggerOrder,
-            Pick::Trigger {
-                card: Card::RafiqOfTheMany,
-                ability: 0,
-            },
-        ),
-        advance_to(1, TurnStep::PostcombatMain),
-        THEM.life(14),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A lone attacker gets +1/+1 and double strike from Rafiq of the Many")
+                .at(1, P0, TurnStep::BeginningOfCombat)
+                .battlefield(P0, &[Card::RafiqOfTheMany, Card::GrizzlyBears])
+                .actions(&[
+                    ME.attacks_with(Card::GrizzlyBears),
+                    ME.done_attacking(),
+                    ME.answers(
+                        DecisionKind::TriggerOrder,
+                        Pick::Trigger {
+                            card: Card::RafiqOfTheMany,
+                            ability: 0,
+                        },
+                    ),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(14),
+                ]),
+        ];
 }
