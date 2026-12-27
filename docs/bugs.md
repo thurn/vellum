@@ -10,10 +10,11 @@ was not found and fixed in the same session. Newest first.
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
   instruction now distinguishes counting faces from winning flips. The
   `counting_heads_does_not_win_flips` test checks both outcomes.
-- Metallic Mimic missed a counter when Master Biomancer made Grizzly Bears
-  a Mutant as it entered. Other replacements now see the types already
-  granted. The Master Biomancer scenario checks both types and all three
-  counters with Metallic Mimic on the battlefield first.
+
+- Metallic Mimic missed a counter when Master Biomancer made Grizzly Bears a
+  Mutant as it entered. Other replacements now see the types already granted.
+  The Master Biomancer scenario checks both types and all three counters with
+  Metallic Mimic on the battlefield first.
 
 - Destroying Curse of Misfortunes in response to its trigger let its controller
   find a duplicate Curse and left the card in the library. The engine remembered
