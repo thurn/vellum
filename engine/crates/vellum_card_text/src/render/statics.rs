@@ -195,6 +195,9 @@ impl Ctx {
             if layer.is_off_battlefield_self_static() {
                 return vec![self.off_battlefield_static(layer)];
             }
+            if let Some(text) = self.enchanted_creature_pt(layer) {
+                return vec![text];
+            }
             if let Some(text) = self.whole_layer(layer) {
                 return vec![text];
             }

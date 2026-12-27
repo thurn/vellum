@@ -57,6 +57,10 @@ impl Ctx {
                     self.players_who(players, *condition).0
                 )
             }
+            // "You gain 1 life for each spell you've cast this turn."
+            Amount::Tally(Players::You, Tally::SpellsCast, Span::ThisTurn) if unit == "life" => {
+                format!("1 {unit} for each spell you've cast this turn")
+            }
             Amount::CrewersThisTurn => {
                 format!("1 {unit} for each creature that crewed it this turn")
             }

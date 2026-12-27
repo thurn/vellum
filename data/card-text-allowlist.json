@@ -1450,20 +1450,6 @@
       "{x}"
     ]
   },
-  "Roil Cartographer": {
-    "reason": "wording",
-    "note": "\"Pay six {E}\" and six {E} symbols are the same cost.",
-    "missing": [
-      "6"
-    ],
-    "extra": [
-      "{e}",
-      "{e}",
-      "{e}",
-      "{e}",
-      "{e}"
-    ]
-  },
   "Breaker of Creation": {
     "reason": "wording",
     "note": "The renderer lists hexproof from each of the five colors, which is what \"hexproof from each color\" gives.",
@@ -6927,15 +6913,6 @@
       "your"
     ]
   },
-  "Koma, Cosmos Serpent": {
-    "reason": "wording",
-    "note": "\"Until end of turn\" and \"this turn\" end the restriction at the same time.",
-    "missing": [],
-    "extra": [
-      "end",
-      "until"
-    ]
-  },
   "Niko Aris": {
     "reason": "wording",
     "note": "The renderer uses the short name, and \"equal to twice the number of cards you've drawn this turn\" is the same damage as 2 for each of those cards.",
@@ -8880,17 +8857,10 @@
   },
   "Aetherworks Marvel": {
     "reason": "wording",
-    "note": "A permanent can only be put into a graveyard from the battlefield, so naming that zone adds nothing, and \"Pay six {E}\" is six energy symbols counted instead of written out.",
-    "missing": [
-      "6"
-    ],
+    "note": "A permanent can only be put into a graveyard from the battlefield, so naming that zone adds nothing.",
+    "missing": [],
     "extra": [
-      "battlefield",
-      "{e}",
-      "{e}",
-      "{e}",
-      "{e}",
-      "{e}"
+      "battlefield"
     ]
   },
   "Hydroid Krasis": {
