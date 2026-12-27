@@ -387,6 +387,7 @@ impl TipVerifier {
                     retrying_conflict: record.verification_blocks.contains_key(&platform),
                     progress: None,
                     resumed: false,
+                    stopped: std::collections::BTreeSet::new(),
                     rechecks: vec![],
                     obligations: HashSet::new(),
                     earlier_failures: HashSet::new(),
@@ -422,6 +423,12 @@ impl TipVerifier {
                 }
                 attempt.partial.begin(policy_hash);
                 attempt.initial_verdicts = evidence.passed.len() + evidence.failed.len();
+                attempt.stopped = evidence
+                    .listing_failures
+                    .iter()
+                    .filter(|(_, failure)| failure.repeated)
+                    .map(|(name, _)| name.family().to_owned())
+                    .collect();
                 attempt.progress = Some(evidence);
                 attempt.resumed = resumed;
                 attempt.rechecks = response.rechecks;
@@ -582,6 +589,7 @@ pub(super) struct Attempt {
     /// Whether an earlier round of this generation already reported evidence from this
     /// platform.
     resumed: bool,
+    stopped: std::collections::BTreeSet<String>,
     rechecks: Vec<ignite_core::protocol::hub::ResultKey>,
     /// The checks that were obligations of this platform in an earlier generation of the train.
     obligations: HashSet<CheckName>,
@@ -796,14 +804,14 @@ impl TipVerifier {
                 "a required train check has no local listing".into(),
             ));
         }
-        self.report_unlisted(ctx, tip, &unlisted);
-        self.report_still_unlisted(ctx, tip, &unlisted, waited);
-        evidence.listing_complete = waiting.is_empty();
-        evidence.failed_listings = if !waiting.is_empty() && unlisted.iter().all(|u| u.reportable) {
-            waiting.clone()
-        } else {
-            Vec::new()
-        };
+        self.record_missing(
+            ctx,
+            tip,
+            evidence,
+            &unlisted,
+            &listing.repeated_listings,
+            waited,
+        );
         let selecting = ctx.clock.now();
         let checks = self.select_train(ctx, base, evidence, checks);
         let checks = relist(
@@ -849,5 +857,6 @@ fn empty_evidence(pin: &Pin, platform: Os, policy_hash: &ignite_core::ids::Input
         deferred: Vec::new(),
         incomplete: Vec::new(),
         failed_listings: Vec::new(),
+        listing_failures: std::collections::BTreeMap::new(),
     }
 }

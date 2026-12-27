@@ -330,6 +330,7 @@ pub(super) fn store(
         deferred: Vec::new(),
         incomplete: report.incomplete.clone(),
         failed_listings: report.failed_listings.clone(),
+        listing_failures: report.listing_failures.clone(),
     };
     tx.execute(
         "INSERT INTO train_evidence(train,generation,platform,evidence_json) VALUES(?1,?2,?3,?4)

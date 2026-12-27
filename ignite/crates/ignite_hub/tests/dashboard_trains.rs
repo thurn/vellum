@@ -111,6 +111,7 @@ fn seeded_with(deadline: Option<u32>) -> Connection {
                 deferred: vec![key("unit:c"), key("unit:d")],
                 incomplete: Vec::new(),
                 failed_listings: Vec::new(),
+                listing_failures: std::collections::BTreeMap::new(),
             },
             at(30.),
         )?;

@@ -88,6 +88,7 @@ fn posted_parts_grow_the_evidence_and_the_final_report_still_lands() {
         deferred: vec![],
         incomplete: vec![],
         failed_listings: Vec::new(),
+        listing_failures: std::collections::BTreeMap::new(),
     };
     write(&mut conn, |tx| save_evidence(tx, &lease, &last, at(6.))).unwrap();
     let done = progress(&conn, at(7.)).unwrap();
@@ -136,6 +137,7 @@ fn a_posted_failure_is_stored_before_the_round_reports() {
         deferred: vec![],
         incomplete: vec![],
         failed_listings: Vec::new(),
+        listing_failures: std::collections::BTreeMap::new(),
     };
     write(&mut conn, |tx| save_evidence(tx, &lease, &last, NOW)).unwrap();
 }

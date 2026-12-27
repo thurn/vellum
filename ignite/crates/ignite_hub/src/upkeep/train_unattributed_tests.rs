@@ -108,6 +108,7 @@ fn report(
                 deferred: Vec::new(),
                 incomplete: Vec::new(),
                 failed_listings: Vec::new(),
+                listing_failures: std::collections::BTreeMap::new(),
             },
             clock.now(),
         )?;
@@ -255,6 +256,7 @@ fn report_partial(
                 deferred: Vec::new(),
                 incomplete: Vec::new(),
                 failed_listings: Vec::new(),
+                listing_failures: std::collections::BTreeMap::new(),
             },
             clock.now(),
         )?;

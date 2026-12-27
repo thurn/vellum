@@ -124,6 +124,7 @@ mod tests {
                 deferred: vec![],
                 incomplete: vec![],
                 failed_listings: vec![],
+                listing_failures: std::collections::BTreeMap::new(),
             },
             relisted: true,
         }

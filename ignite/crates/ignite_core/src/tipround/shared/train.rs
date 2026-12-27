@@ -340,6 +340,14 @@ pub struct GenerationEntry {
     pub at: Timestamp,
 }
 
+/// The end of a failed listing's output and whether the command failed twice alike.
+/// Only a repeated failure stops discovery of the family for the rest of this pin.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ListingFailure {
+    pub output: String,
+    pub repeated: bool,
+}
+
 /// Exact obligations and progress for one canonical host. An incomplete
 /// listing cannot prove that every required check passed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -378,6 +386,9 @@ pub struct Evidence {
     /// as answered and accepts a repair of the train's own copy.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub failed_listings: Vec<CheckName>,
+    /// Local failures can join the repair even while another listing is still pending.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub listing_failures: BTreeMap<CheckName, ListingFailure>,
 }
 
 impl Evidence {

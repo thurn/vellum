@@ -120,6 +120,7 @@ fn report_answers(
                 deferred: Vec::new(),
                 incomplete: keys(incomplete),
                 failed_listings: Vec::new(),
+                listing_failures: std::collections::BTreeMap::new(),
             },
             clock.now(),
         )?;
@@ -385,6 +386,31 @@ fn comments(conn: &Connection, id: &str) -> String {
         .map(|c| c.text)
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+#[test]
+fn a_new_failure_wakes_a_saved_repair_before_settlement() {
+    let clock = start();
+    let (mut conn, record, _) = hub_until(&clock, true, 150);
+    let owner = save_repair(&mut conn, &record.pin, &clock, json!("train"));
+    let mut upkeep = Upkeep::new(None).unwrap();
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert!(marked(&conn, &owner));
+    report_verdicts(
+        &mut conn,
+        &record.pin,
+        &REQUIRED,
+        &[],
+        &["rust:a", "rust:b"],
+        &clock,
+    );
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert!(!train::settled::settled(&conn, &record).unwrap());
+    assert!(!marked(&conn, &owner));
+    assert_eq!(deferred(&conn, &owner), None);
+    assert!(comments(&conn, &owner).contains("rust:b"));
 }
 
 /// Release train 15: a repair saved with a hold until the deadline stayed deferred for 107

@@ -120,6 +120,7 @@ mod tests {
                 deferred: vec![],
                 incomplete: vec![],
                 failed_listings: Vec::new(),
+                listing_failures: std::collections::BTreeMap::new(),
             },
             relisted: false,
         }

@@ -148,11 +148,17 @@ pub(super) fn queue_joined(
         if joined.is_empty() {
             continue;
         }
-        let Some(ticket) =
-            tickets::load(tx, id.as_str())?.filter(|ticket| ticket.status == Status::InProgress)
-        else {
+        let Some(ticket) = tickets::load(tx, id.as_str())? else {
             continue;
         };
+        if let Some(seen) = repair.evidence.last()
+            && let Some(ops) = super::freeze_holds::wake_for_failure(&ticket, &seen.pin, &joined[0])
+        {
+            apply(tx, ops, now)?;
+        }
+        if ticket.status != Status::InProgress {
+            continue;
+        }
         let mut burst = pending(&ticket).unwrap_or(Pending {
             checks: BTreeSet::new(),
             first: now,

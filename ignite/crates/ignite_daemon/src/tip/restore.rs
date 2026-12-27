@@ -98,6 +98,7 @@ impl TipSet {
         self.defer_platforms.extend(other.defer_platforms);
         self.checks.extend(other.checks);
         self.unlisted.extend(other.unlisted);
+        self.repeated_listings.extend(other.repeated_listings);
         self.off.extend(other.off);
         self.partial.extend(other.partial);
         self.dropped_witnesses.extend(other.dropped_witnesses);

@@ -95,7 +95,7 @@ impl Checks {
         filter: FamilyFilter<'_>,
     ) -> Result<TipSet> {
         let (mut checks, mut tree) = self.open(ctx, tree)?;
-        if let FamilyFilter::Optional { deadline, .. } = filter {
+        if let Some(deadline) = filter.deadline() {
             tree.list_until = Some(deadline);
             if tree.listing_expired(ctx) {
                 return Ok(TipSet::default());
@@ -304,6 +304,7 @@ impl Checks {
             };
             if train.is_some() {
                 log_listing(phase, &run);
+                set.repeated_listings.clone_from(&run.repeated_listings);
             }
             if tree.listing_expired(ctx) {
                 return TipSet::default();
@@ -433,7 +434,7 @@ impl Checks {
             let Some(mut prepared) = prepared.remove(name) else {
                 set.unlisted.push(unlisted_listing(
                     name,
-                    missing_listing(name, self.settings.os, run),
+                    missing_listing(name, self.settings.os, run, train.is_some()),
                     runs_here,
                     platforms,
                 ));
@@ -663,7 +664,7 @@ fn listing_platforms(family: &Family, train: bool) -> Option<&[Os]> {
 
 /// A local listing has a command or build failure to report. For a foreign listing, the
 /// platform that owns it reports any failure it encountered.
-fn missing_listing(name: &str, os: Os, run: Option<&CheckRun>) -> String {
+fn missing_listing(name: &str, os: Os, run: Option<&CheckRun>, train: bool) -> String {
     let Some(run) = run else {
         return format!("waiting for the {os} listing of {name}");
     };
@@ -672,6 +673,9 @@ fn missing_listing(name: &str, os: Os, run: Option<&CheckRun>) -> String {
         .iter()
         .find(|(family, _)| family == name)
     {
+        if train && let Some(tail) = super::listings::tail(output).filter(|text| !text.is_empty()) {
+            return tail;
+        }
         return format!(
             "the family {name} could not be listed; see {}",
             output.display()

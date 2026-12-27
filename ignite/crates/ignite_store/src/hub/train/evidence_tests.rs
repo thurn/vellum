@@ -26,6 +26,7 @@ fn passing(conn: &Connection, lease: &Lease, platform: Os, keys: Vec<ResultKey>)
         deferred: vec![],
         incomplete: vec![],
         failed_listings: Vec::new(),
+        listing_failures: std::collections::BTreeMap::new(),
     }
 }
 

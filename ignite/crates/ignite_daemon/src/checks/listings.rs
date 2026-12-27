@@ -28,7 +28,9 @@
 //! a later round at the same commit uses the listing this daemon made there.
 
 mod declared;
+mod failures;
 mod foreign;
+pub(super) use failures::tail;
 mod history;
 mod selected;
 mod shared;
@@ -599,6 +601,8 @@ impl Checks {
         }
         // The tries run in a closure so that their time is recorded however the listing ends.
         let listing = (|| {
+            let mut failures = failures::Attempts::default();
+            let train = options.class == Class::Tip && ctx.config.effective_train().is_some();
             // If the targeted command fails, give the full list its normal retries.
             for _ in 0..TRIES + u32::from(groups.is_some()) {
                 let selected = if needs_groups {
@@ -649,6 +653,10 @@ impl Checks {
                 output.clone_from(&result.output);
                 if result.exit != Some(0) {
                     let _ = crate::supervise::keep(&result.output);
+                    if train && failures.repeated(selected.is_some(), &output) {
+                        run.repeated_listings.insert(name.to_owned());
+                        break;
+                    }
                     if result.hung {
                         // A hung command hangs again.
                         break;
@@ -672,6 +680,10 @@ impl Checks {
                         || !self.cannot_be_empty(name, family)
                 }) else {
                     let _ = crate::supervise::keep(&result.output);
+                    if train && failures.repeated(selected.is_some(), &output) {
+                        run.repeated_listings.insert(name.to_owned());
+                        break;
+                    }
                     continue;
                 };
                 let partial = gate_subset || names_alone || selected.is_some();

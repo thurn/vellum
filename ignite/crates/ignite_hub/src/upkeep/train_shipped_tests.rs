@@ -49,6 +49,7 @@ fn report(conn: &mut Connection, pin: &Pin, repaired: Option<bool>, clock: &Fake
                 deferred: Vec::new(),
                 incomplete: Vec::new(),
                 failed_listings: Vec::new(),
+                listing_failures: std::collections::BTreeMap::new(),
             },
             clock.now(),
         )

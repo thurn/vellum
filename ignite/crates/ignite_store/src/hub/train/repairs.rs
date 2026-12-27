@@ -39,6 +39,8 @@ pub struct Sighting {
     /// seeing it fail.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_verdict: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listing_output: Option<String>,
 }
 
 impl Sighting {

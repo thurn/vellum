@@ -22,6 +22,7 @@ fn evidence(conn: &Connection, lease: &Lease, required: &[&ResultKey]) -> Eviden
         deferred: Vec::new(),
         incomplete: Vec::new(),
         failed_listings: Vec::new(),
+        listing_failures: std::collections::BTreeMap::new(),
     }
 }
 

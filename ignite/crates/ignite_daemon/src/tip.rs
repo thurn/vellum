@@ -196,6 +196,8 @@ pub struct TipSet {
     pub defer_platforms: BTreeMap<String, Vec<Os>>,
     pub checks: Vec<TipCheck>,
     pub unlisted: Vec<Unlisted>,
+    /// Families whose listing command produced the same failure twice.
+    pub repeated_listings: HashSet<String>,
     /// Switched-off local checks and foreign builds that may need a fresh repair pass. The tip
     /// needs none of them, but batches are cut over them too: the hub can switch a check off
     /// partway through a round, and a machine that listed the family after that must still

@@ -387,3 +387,44 @@ fn a_round_ends_after_the_slice_in_which_the_deadline_passes() {
     assert!(matches!(outcome, TipOutcome::Waiting { .. }), "{outcome:?}");
     assert_eq!(fleet.active().phase, Phase::Verifying);
 }
+
+#[test]
+fn a_repeated_listing_failure_survives_a_fresh_verifier_on_the_same_pin() {
+    let fleet = setup(true);
+    let pin = fleet.active().pin;
+    let work = &fleet.world.work;
+    let tip = &pin.head;
+    work.set_checks(tip, vec![check("first", 'a')]);
+    work.repeated_listings
+        .lock()
+        .unwrap()
+        .insert("other".into());
+    work.unlisted.lock().unwrap().insert(
+        tip.clone(),
+        vec![Unlisted {
+            name: name("other:listing"),
+            family: "other".into(),
+            platforms: vec![Os::Linux],
+            reportable: true,
+            message: "panic in inventory".into(),
+        }],
+    );
+    for _ in 0..2 {
+        assert!(matches!(
+            fleet.local().verify(&fleet.linux, tip).unwrap(),
+            TipOutcome::Waiting { .. }
+        ));
+        let saved = journal::evidence(&fleet.db.lock().unwrap(), &pin)
+            .unwrap()
+            .remove(0);
+        assert!(!saved.listing_complete);
+        assert_eq!(saved.failed_listings, [name("other:listing")]);
+        assert_eq!(
+            saved.listing_failures[&name("other:listing")].output,
+            "panic in inventory"
+        );
+        assert!(fleet.world.hub.incomplete_reports().is_empty());
+        work.repeated_listings.lock().unwrap().clear();
+        work.unlisted.lock().unwrap().clear();
+    }
+}

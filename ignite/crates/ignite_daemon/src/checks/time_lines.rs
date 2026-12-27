@@ -269,6 +269,7 @@ impl CheckRun {
             build_spans,
             build_failures,
             listing_build_failures,
+            repeated_listings,
             incomplete_families,
             out_of_scope,
             touched_families,
@@ -307,6 +308,7 @@ impl CheckRun {
             }
         }
         self.listing_build_failures.extend(listing_build_failures);
+        self.repeated_listings.extend(repeated_listings);
         self.incomplete_families.extend(incomplete_families);
         self.out_of_scope.extend(out_of_scope);
         self.touched_families.extend(touched_families);

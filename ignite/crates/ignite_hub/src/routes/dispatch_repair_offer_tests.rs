@@ -126,6 +126,7 @@ fn early_repair(conn: &mut Connection) -> TicketId {
                 attribution: None,
                 infrastructure: None,
                 no_verdict: false,
+                listing_output: None,
             }],
             staging_since: None,
         },

@@ -51,6 +51,7 @@ pub(super) struct FakeWork {
     pub(super) commits: Mutex<Vec<CommitPaths>>,
     pub(super) runs: Mutex<Vec<Run>>,
     /// What each commit's listing could not list.
+    pub(super) repeated_listings: Mutex<HashSet<String>>,
     pub(super) unlisted: Mutex<HashMap<Commit, Vec<Unlisted>>>,
     /// Train witnesses each listing reports as no longer named by its family's complete listing.
     pub(super) dropped_witnesses: Mutex<Vec<CheckName>>,
@@ -307,6 +308,7 @@ impl FakeWork {
             }
         }
         TipSet {
+            repeated_listings: self.repeated_listings.lock().unwrap().clone(),
             partial,
             defer_platforms: self.defer_platforms.lock().unwrap().clone(),
             off,

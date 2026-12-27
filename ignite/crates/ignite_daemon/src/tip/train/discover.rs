@@ -63,6 +63,15 @@ fn joined<T>(thread: thread::ScopedJoinHandle<'_, T>) -> T {
 }
 
 impl TipVerifier {
+    fn skip_failed<'a>(&'a self, filter: &'a FamilyFilter<'a>) -> FamilyFilter<'a> {
+        match &self.train {
+            Some(attempt) if !attempt.stopped.is_empty() => {
+                FamilyFilter::Except(filter, &attempt.stopped)
+            }
+            _ => *filter,
+        }
+    }
+
     pub(in crate::tip) fn candidate_checks_for(
         &self,
         ctx: &Context,
@@ -73,8 +82,14 @@ impl TipVerifier {
         let off = self
             .fleet_notice()
             .map_or_else(BTreeSet::new, |notice| notice.off_platforms);
-        self.work
-            .candidate_checks(ctx, tip, phase, &self.displaced_catches, &off, filter)
+        self.work.candidate_checks(
+            ctx,
+            tip,
+            phase,
+            &self.displaced_catches,
+            &off,
+            self.skip_failed(&filter),
+        )
     }
 
     /// Lists a phase in the round's tree, which other work of the round may be using. The
@@ -91,7 +106,7 @@ impl TipVerifier {
             .fleet_notice()
             .map_or_else(BTreeSet::new, |notice| notice.off_platforms);
         self.work
-            .candidate_checks_at(ctx, target, phase, named, &off, filter)
+            .candidate_checks_at(ctx, target, phase, named, &off, self.skip_failed(&filter))
     }
 
     /// Lists the generation's checks, and runs its build checks meanwhile (see the module
@@ -133,6 +148,19 @@ impl TipVerifier {
             (rest, joined(running))
         });
         listing.append(rest?);
+        // Skipping a command must never turn a missing family into a successful listing.
+        for (name, failure) in &evidence.listing_failures {
+            if failure.repeated {
+                listing.repeated_listings.insert(name.family().to_owned());
+                listing.unlisted.push(super::super::Unlisted {
+                    name: name.clone(),
+                    family: name.family().to_owned(),
+                    message: failure.output.clone(),
+                    reportable: true,
+                    platforms: vec![evidence.platform],
+                });
+            }
+        }
         Ok(Discovered { listing, early })
     }
 
@@ -356,5 +384,45 @@ impl TipVerifier {
         );
         families.extend(self.work.edited_families(ctx, base, &evidence.pin.head));
         families
+    }
+}
+
+impl TipVerifier {
+    pub(super) fn record_missing(
+        &mut self,
+        ctx: &Context,
+        tip: &Commit,
+        evidence: &mut Evidence,
+        unlisted: &[super::super::Unlisted],
+        repeated: &HashSet<String>,
+        waited: bool,
+    ) {
+        // The train repair owns failed listings. Other input errors keep their usual reports.
+        let (failed, other): (Vec<_>, Vec<_>) = unlisted
+            .iter()
+            .filter(|u| u.reportable)
+            .cloned()
+            .partition(|u| u.name.as_str().ends_with(":listing"));
+        evidence.listing_failures = failed
+            .into_iter()
+            .map(|u| {
+                (
+                    u.name,
+                    ignite_core::tipround::shared::train::ListingFailure {
+                        output: u.message,
+                        repeated: repeated.contains(&u.family),
+                    },
+                )
+            })
+            .collect();
+        self.report_unlisted(ctx, tip, &other);
+        self.report_still_unlisted(ctx, tip, unlisted, waited);
+        evidence.listing_complete = unlisted.is_empty();
+        evidence.failed_listings = if !unlisted.is_empty() && unlisted.iter().all(|u| u.reportable)
+        {
+            unlisted.iter().map(|u| u.name.clone()).collect()
+        } else {
+            Vec::new()
+        };
     }
 }

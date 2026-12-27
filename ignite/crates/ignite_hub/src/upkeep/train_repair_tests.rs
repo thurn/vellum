@@ -191,6 +191,7 @@ pub(in crate::upkeep) fn verdicts(
                 deferred: Vec::new(),
                 incomplete: Vec::new(),
                 failed_listings: Vec::new(),
+                listing_failures: std::collections::BTreeMap::new(),
             },
             now,
         )?;
@@ -775,6 +776,18 @@ fn a_failed_listing_files_a_train_repair_and_clears_when_listed() {
                     dropped_witnesses: Vec::new(),
                     deferred: Vec::new(),
                     incomplete: Vec::new(),
+                    listing_failures: failed_listings
+                        .iter()
+                        .map(|name| {
+                            (
+                                name.clone(),
+                                ignite_core::tipround::shared::train::ListingFailure {
+                                    output: "a recorded condition does not hold".into(),
+                                    repeated: true,
+                                },
+                            )
+                        })
+                        .collect(),
                     failed_listings,
                 },
                 clock.now(),
@@ -788,6 +801,11 @@ fn a_failed_listing_files_a_train_repair_and_clears_when_listed() {
     assert_eq!(filed.len(), 1);
     let owner = &filed[0];
     assert!(ticket(&conn, owner).body.contains("other:listing"));
+    assert!(
+        ticket(&conn, owner)
+            .body
+            .contains("a recorded condition does not hold")
+    );
 
     save(&mut conn, true, Vec::new());
     clock.advance(60.0);

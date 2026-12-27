@@ -290,6 +290,7 @@ pub struct CheckRun {
     pub(crate) build_spans: Vec<(i64, i64)>,
     /// Families whose listing was blocked by a failed build, with the product that failed.
     pub(crate) listing_build_failures: Vec<(String, String)>,
+    pub(crate) repeated_listings: HashSet<String>,
     /// Families whose `list` failed every try, with the last output.
     pub incomplete_families: Vec<(String, PathBuf)>,
     /// Families the landing gate left out, because the change touches none of their inputs.

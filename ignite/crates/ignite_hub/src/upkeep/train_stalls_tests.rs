@@ -137,6 +137,7 @@ fn report(conn: &mut Connection, pin: &Pin, verdicts: usize, now: Timestamp) {
         deferred: Vec::new(),
         incomplete: Vec::new(),
         failed_listings: Vec::new(),
+        listing_failures: std::collections::BTreeMap::new(),
     };
     write(conn, |tx| {
         let operation = TrainOp::Verify(Os::Linux);
@@ -446,6 +447,7 @@ fn a_platform_with_only_failed_listings_left_is_not_a_verdict_stall() {
         deferred: Vec::new(),
         incomplete: Vec::new(),
         failed_listings: vec![CheckName::new("other:listing").unwrap()],
+        listing_failures: std::collections::BTreeMap::new(),
     };
     write(&mut conn, |tx| {
         let operation = TrainOp::Verify(Os::Linux);

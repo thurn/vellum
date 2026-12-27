@@ -64,6 +64,7 @@ fn train_repair(conn: &mut Connection, phase: Phase) -> TicketId {
             attribution: None,
             infrastructure: None,
             no_verdict: false,
+            listing_output: None,
         }],
         staging_since: None,
     };

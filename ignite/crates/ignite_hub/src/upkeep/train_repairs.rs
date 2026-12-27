@@ -53,6 +53,7 @@ pub(super) fn file(
         attribution: None,
         infrastructure: None,
         no_verdict: false,
+        listing_output: None,
     };
     let mut group = None;
     match &request.failure {
@@ -93,6 +94,50 @@ pub(super) fn file(
     Ok(filed)
 }
 
+/// A verifier can report a local failure before the last peer listing arrives.
+/// Older verifiers send only the names, once every missing listing has failed.
+fn listing_failures(snapshot: &Evidence) -> impl Iterator<Item = (ResultKey, bool)> {
+    snapshot
+        .failed_listings
+        .iter()
+        .chain(
+            snapshot
+                .listing_failures
+                .keys()
+                .filter(|name| !snapshot.failed_listings.contains(name)),
+        )
+        .map(|check| {
+            (
+                ResultKey {
+                    check: check.clone(),
+                    hash: snapshot.policy_hash.clone(),
+                    platform: Some(snapshot.platform),
+                },
+                true,
+            )
+        })
+}
+
+/// Returns whether the ticket already owned this failure. A newer verifier
+/// can supply output missing from the original report.
+fn record_sighting(repair: &mut Repair, sighting: Sighting) -> bool {
+    if let Some(seen) = repair.evidence.iter_mut().find(|seen| {
+        **seen == sighting
+            || (sighting.attribution.is_none()
+                && sighting.result.is_some()
+                && seen.pin == sighting.pin
+                && seen.platform == sighting.platform
+                && seen.result == sighting.result)
+    }) {
+        if sighting.listing_output.is_some() {
+            seen.listing_output = sighting.listing_output;
+        }
+        return true;
+    }
+    repair.evidence.push(sighting);
+    false
+}
+
 pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> {
     if train::status(conn)?.active.is_none() && repairs::sealed(conn)?.is_empty() {
         return Ok(Vec::new());
@@ -125,20 +170,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             .into_iter()
             .filter(|_| settled)
             .map(|r| (r.clone(), true));
-        let failed_listings = snapshot
-            .failed_listings
-            .iter()
-            .filter(|_| settled)
-            .map(|check| {
-                (
-                    ResultKey {
-                        check: check.clone(),
-                        hash: snapshot.policy_hash.clone(),
-                        platform: Some(snapshot.platform),
-                    },
-                    true,
-                )
-            });
+        let failed_listings = listing_failures(snapshot);
         for (result, no_verdict) in failures.chain(unanswered).chain(failed_listings) {
             if switched_off.contains(&result.check) {
                 continue;
@@ -155,6 +187,10 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             let sighting = Sighting {
                 pin: train.pin.clone(),
                 platform: snapshot.platform,
+                listing_output: snapshot
+                    .listing_failures
+                    .get(&result.check)
+                    .map(|failure| failure.output.clone()),
                 result: Some(result),
                 attribution: None,
                 infrastructure: None,
@@ -192,6 +228,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
                 attribution: None,
                 infrastructure: Some(format!("The canonical verifier {host} is unavailable.")),
                 no_verdict: false,
+                listing_output: None,
             };
             let change = assign(&mut tx, &train, &mut owners, sighting, None, now)?;
             if change.change != Change::Unchanged {
@@ -325,6 +362,7 @@ pub(super) fn clearance(
                 e.platform == sighting.platform
                     && e.listing_complete
                     && !e.failed_listings.contains(&result.check)
+                    && !e.listing_failures.contains_key(&result.check)
             })
         } else {
             !evidence
@@ -464,17 +502,7 @@ fn assign(
             }
         }
     }
-    let duplicate = repair.evidence.iter().any(|seen| {
-        *seen == sighting
-            || (sighting.attribution.is_none()
-                && sighting.result.is_some()
-                && seen.pin == sighting.pin
-                && seen.platform == sighting.platform
-                && seen.result == sighting.result)
-    });
-    if !duplicate {
-        repair.evidence.push(sighting);
-    }
+    let duplicate = record_sighting(&mut repair, sighting);
 
     let ticket = index.and_then(|index| owners.get(index)).map(|(id, _)| id);
     let loaded = ticket
@@ -635,14 +663,23 @@ fn fields(train: &Record, repair: &Repair, hold: Option<settled::Hold>) -> Ticke
         repair
             .evidence
             .iter()
-            .filter(|seen| seen.no_verdict == no_verdict)
+            .filter(|seen| seen.no_verdict == no_verdict && seen.listing_output.is_none())
             .filter_map(|seen| seen.result.as_ref().map(|key| key.check.as_str()))
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect::<Vec<_>>()
             .join(", ")
     };
-    let checks = names(false);
+    let mut checks = names(false);
+    for seen in &repair.evidence {
+        if let (Some(key), Some(output)) = (&seen.result, &seen.listing_output) {
+            let _ = write!(
+                checks,
+                "\n\nListing {} failed on {} at {}. The output ended with\n\n{}",
+                key.check, seen.platform, seen.pin.head, output
+            );
+        }
+    }
     let unanswered = names(true);
     // A cause on the train is often already fixed on staging, and a staging fix never reaches
     // the train: the tickets for release train 3's incomplete checks were closed that way.

@@ -182,6 +182,7 @@ fn repair() -> (World, TicketId, Pin) {
                     attribution: None,
                     infrastructure: None,
                     no_verdict: false,
+                    listing_output: None,
                 }],
                 staging_since: None,
             },

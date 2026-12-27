@@ -173,7 +173,7 @@ impl Held {
             ) => Some(format!(
                 "Held until generation {} of release train {} has every verdict and the hub \
                  accepts the repair, or until {until}, the train's deadline. The hold ends sooner \
-                 if the train moves to another generation or finishes, so the next worker can \
+                 if another failure joins the repair, the train changes generation or finishes, so the next worker can \
                  check whether the saved fix still applies.",
                 pin.generation, pin.train.0
             )),
@@ -426,6 +426,23 @@ fn sweep(
             Ok(1)
         }
     }
+}
+
+/// A saved repair only covers the failures on the ticket when its worker released it.
+pub(super) fn wake_for_failure(ticket: &Ticket, pin: &Pin, check: &str) -> Option<Vec<Operation>> {
+    let mark: TrainMark = serde_json::from_value(ticket.metadata.get(HOLD_TRAIN)?.clone()).ok()?;
+    if mark.pin != *pin || ticket.defer_until != Some(mark.until) {
+        return None;
+    }
+    Some(vec![
+        Operation::Comment {
+            id: ticket.id.to_string(),
+            text: format!(
+                "The hold from `ignite release --hold-until train` ended because {check} joined this repair. Check the saved fix and repair the new failure before landing."
+            ),
+        },
+        unhold(ticket.id.to_string(), true, HOLD_TRAIN),
+    ])
 }
 
 /// Ends or keeps the hold of `ticket` until a release train accepts its repair, adding the

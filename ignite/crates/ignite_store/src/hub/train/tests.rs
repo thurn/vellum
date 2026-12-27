@@ -369,6 +369,7 @@ fn only_new_verdicts_advance_train_progress_even_when_rounds_retry_or_relist() {
         deferred: Vec::new(),
         incomplete: Vec::new(),
         failed_listings: Vec::new(),
+        listing_failures: std::collections::BTreeMap::new(),
     };
     let pass = RoundOutcome {
         started_at: at(2.),
@@ -427,6 +428,7 @@ fn a_repair_invalidates_old_evidence_but_keeps_the_original_deadline() {
         deferred: Vec::new(),
         incomplete: Vec::new(),
         failed_listings: Vec::new(),
+        listing_failures: std::collections::BTreeMap::new(),
     };
     write(&mut conn, |tx| save_evidence(tx, &lease, &report, NOW)).unwrap();
     let incomplete = report.clone();
@@ -678,6 +680,7 @@ fn a_conflicting_exclusion_reopens_its_owner_and_a_nomination_needs_the_original
         deferred: Vec::new(),
         incomplete: Vec::new(),
         failed_listings: Vec::new(),
+        listing_failures: std::collections::BTreeMap::new(),
     };
     let mut other = key();
     other.check = CheckName::new("unit:other").unwrap();

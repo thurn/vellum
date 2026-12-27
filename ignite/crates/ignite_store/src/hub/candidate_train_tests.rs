@@ -180,6 +180,7 @@ fn report(conn: &Connection, lease: &Lease, platform: Os, pass: bool) -> Action 
             deferred: Vec::new(),
             incomplete: Vec::new(),
             failed_listings: Vec::new(),
+            listing_failures: std::collections::BTreeMap::new(),
         },
         relisted: false,
     }

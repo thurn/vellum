@@ -40,6 +40,8 @@ pub struct Narrowed<'a> {
 /// Apply the same partition to the candidate manifest and to tree selection.
 #[derive(Clone, Copy)]
 pub enum FamilyFilter<'a> {
+    /// Keep the phase and deadline, skipping only failures already proved on this pin.
+    Except(&'a FamilyFilter<'a>, &'a BTreeSet<String>),
     All,
     Required(&'a BTreeSet<String>, Option<Narrowed<'a>>),
     Optional {
@@ -52,9 +54,18 @@ pub enum FamilyFilter<'a> {
 }
 
 impl<'a> FamilyFilter<'a> {
+    pub(crate) fn deadline(self) -> Option<Timestamp> {
+        match self {
+            Self::Except(filter, _) => filter.deadline(),
+            Self::Optional { deadline, .. } => Some(deadline),
+            _ => None,
+        }
+    }
+
     /// The families this round lists only in part.
     pub(crate) fn narrowed(self) -> Option<Narrowed<'a>> {
         match self {
+            Self::Except(filter, _) => filter.narrowed(),
             Self::All => None,
             Self::Required(_, narrowed) => narrowed,
             Self::Optional { narrowed, .. } | Self::Edited(narrowed) => Some(narrowed),
@@ -63,6 +74,9 @@ impl<'a> FamilyFilter<'a> {
 
     pub(crate) fn includes(self, name: &str, builds: bool) -> bool {
         match self {
+            Self::Except(filter, stopped) => {
+                !stopped.contains(name) && filter.includes(name, builds)
+            }
             Self::All | Self::Edited(_) => true,
             Self::Required(required, _) => builds || required.contains(name),
             Self::Optional { required, .. } => !builds && !required.contains(name),

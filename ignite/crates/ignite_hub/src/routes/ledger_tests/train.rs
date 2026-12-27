@@ -187,6 +187,7 @@ fn seed_current_train(conn: &mut Connection) {
             deferred: Vec::new(),
             incomplete: Vec::new(),
             failed_listings: Vec::new(),
+            listing_failures: std::collections::BTreeMap::new(),
         },
         changed,
     )

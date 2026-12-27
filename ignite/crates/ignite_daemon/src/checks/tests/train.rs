@@ -719,3 +719,41 @@ fn a_trains_records_say_which_families_run_after_master_moves() {
     assert_eq!(held, [("bench:startup", true), ("unit:a", false)]);
     assert!(world.checks.after_master_families().contains("bench"));
 }
+
+#[test]
+fn a_train_stops_after_two_identical_listing_failures_and_reports_the_tail() {
+    let mut world = world(
+        MANIFEST.split("[family.sweep]").next().unwrap(),
+        &["src/a.py"],
+        FakeHistory::default(),
+    );
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.machine.get_mut("local").unwrap().os = Some(Os::Macos);
+    world.hub.set_open_regressions(Vec::new());
+    *world.launcher.list_exit.lock().unwrap() = 1;
+    *world.launcher.listing.lock().unwrap() =
+        format!("start\n{}panic in inventory\n", "line\n".repeat(50));
+    let tree = TreeId::new("tree-01").unwrap();
+    let failed = world.checks.regression_checks(&world.ctx, &tree).unwrap();
+    assert_eq!(world.launcher.commands("lister").len(), 2);
+    assert!(failed.repeated_listings.contains("unit"));
+    assert!(failed.unlisted[0].message.ends_with("panic in inventory"));
+    assert!(!failed.unlisted[0].message.contains("start"));
+    let skipped = world
+        .checks
+        .regression_with_witnesses_in(
+            &world.ctx,
+            &tree,
+            ListingPhase::All,
+            &std::collections::BTreeSet::new(),
+            &std::collections::BTreeSet::new(),
+            crate::tip::FamilyFilter::Except(
+                &crate::tip::FamilyFilter::All,
+                &["unit".into()].into(),
+            ),
+        )
+        .unwrap();
+    assert!(skipped.unlisted.is_empty());
+    assert_eq!(world.launcher.commands("lister").len(), 2);
+}

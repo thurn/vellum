@@ -108,6 +108,7 @@ fn relist(tx: &Transaction<'_>, pin: &Pin, platform: Os, now: Timestamp) -> Resu
     let report = Evidence {
         listing_complete: false,
         failed_listings: Vec::new(),
+        listing_failures: std::collections::BTreeMap::new(),
         required: old
             .required
             .iter()
