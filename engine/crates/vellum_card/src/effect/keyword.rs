@@ -135,8 +135,8 @@ pub enum KeywordEffect {
     /// each reveal the top card of their library and put it on the top or the bottom, and the
     /// controller wins if their card had the greater mana value, which
     /// [`crate::Condition::WonClash`] reads later in the same resolution. With more than one
-    /// opponent, the controller chooses one. Whirlpool Whelm, Broken Ambitions, Captivating
-    /// Glance.
+    /// opponent, the controller chooses one. [`Objects::Those`] after it are still what the
+    /// instruction before it acted on. Whirlpool Whelm, Broken Ambitions, Captivating Glance.
     ///
     /// [CR 701.30a]: https://yawgatog.com/resources/magic-rules/#R70130a
     Clash { opponent: Players },

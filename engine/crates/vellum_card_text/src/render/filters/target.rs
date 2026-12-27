@@ -79,7 +79,8 @@ impl Ctx {
         let (kind, prefix) = match spec.kind {
             TargetKind::Permanent
             | TargetKind::PermanentOrPlayer
-            | TargetKind::PermanentOrOpponent => (Kind::Permanent, before_planeswalker(spec)),
+            | TargetKind::PermanentOrOpponent
+            | TargetKind::DamagedPermanentOrPlayer => (Kind::Permanent, before_planeswalker(spec)),
             TargetKind::Spell | TargetKind::SpellOrAbility => (Kind::Spell, ""),
             TargetKind::SpellOrPermanent => (Kind::Permanent, "spell or "),
             TargetKind::SpellOrTriggeredAbility => (Kind::Spell, "triggered ability or "),
@@ -235,12 +236,8 @@ impl Ctx {
             format!("{named} from their graveyard")
         } else if let Some(of) = spec.controlled_by_target {
             // After "target player or planeswalker", "that player" does not name them both.
-            let either = (self.targets.get(usize::from(of))).is_some_and(|first| {
-                matches!(
-                    first.kind,
-                    TargetKind::PermanentOrPlayer | TargetKind::PermanentOrOpponent
-                )
-            });
+            let either = (self.targets.get(usize::from(of)))
+                .is_some_and(|first| first.kind.permanent_or_player());
             let who = if either {
                 "that player or that planeswalker's controller"
             } else {
@@ -310,6 +307,9 @@ impl Ctx {
         };
         if spec == TargetSpec::any_target() {
             return Some("any target".to_owned());
+        }
+        if spec == TargetSpec::any_target_dealt_damage() {
+            return Some("any target that was dealt damage this turn".to_owned());
         }
         // "Any target other than that permanent": Toralf, God of Fury's.
         if spec == TargetSpec::any_target().other_than_that() {
@@ -489,7 +489,8 @@ impl Ctx {
             | TargetKind::PermanentOrPlayer
             | TargetKind::PermanentOrGraveyardCard
             | TargetKind::SpellPermanentOrGraveyardCard
-            | TargetKind::PermanentOrOpponent => Kind::Permanent,
+            | TargetKind::PermanentOrOpponent
+            | TargetKind::DamagedPermanentOrPlayer => Kind::Permanent,
         };
         let noun = self.noun(spec.filter, kind);
         noun.singular(kind)

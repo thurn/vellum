@@ -35,6 +35,7 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
         Players::MostLife => "MostLife".to_owned(),
         Players::Who(players, _) => format!("Who {}", players_name(players, shape)),
         Players::SubgameNonwinners => "SubgameNonwinners".to_owned(),
+        Players::ClashOpponent => "ClashOpponent".to_owned(),
         Players::Unable => "Unable".to_owned(),
         Players::OpponentsUnable => "OpponentsUnable".to_owned(),
         Players::SacrificedThisWay => "SacrificedThisWay".to_owned(),

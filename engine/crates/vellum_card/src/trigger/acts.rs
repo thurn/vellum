@@ -341,6 +341,20 @@ crate::bit_kinds! {
         ///
         /// [CR 702.107a]: https://yawgatog.com/resources/magic-rules/#R702107a
         ActivatesOutlast,
+        /// A player clashes ([CR 701.30b]): "“Clash with an opponent” means “Choose an opponent.
+        /// You and that opponent each clash.”" Raised for both of them once the revealed cards are
+        /// where they were put. [`crate::Condition::WonClash`] in the ability it triggers asks
+        /// whether that player won. Entangling Trap's.
+        ///
+        /// [CR 701.30b]: https://yawgatog.com/resources/magic-rules/#R70130b
+        Clashes,
+        /// A player clashes and wins ([CR 701.30d]): "A player wins a clash if that player
+        /// revealed a card with a higher mana value than all other cards revealed in that clash."
+        /// Raised beside [`Act::Clashes`] for the winner, and for nobody after a tie. Sylvan
+        /// Echoes's.
+        ///
+        /// [CR 701.30d]: https://yawgatog.com/resources/magic-rules/#R70130d
+        WinsClash,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -392,7 +406,9 @@ impl Act {
             | Act::Exerts
             | Act::ActivatesMana
             | Act::CountersSpell
-            | Act::ActivatesOutlast => None,
+            | Act::ActivatesOutlast
+            | Act::Clashes
+            | Act::WinsClash => None,
         }
     }
 
@@ -435,6 +451,8 @@ impl Acts {
         .or(Acts::of(Act::Exerts))
         .or(Acts::of(Act::ActivatesMana))
         .or(Acts::of(Act::CountersSpell))
+        .or(Acts::of(Act::Clashes))
+        .or(Acts::of(Act::WinsClash))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -584,6 +602,17 @@ impl Trigger {
     /// Baral, Chief of Compliance's.
     pub const fn counters_a_spell(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::CountersSpell))
+    }
+
+    /// "Whenever [whose] clash" ([`Act::Clashes`]): Entangling Trap's and Rebellion of the
+    /// Flamekin's.
+    pub const fn clashes(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::Clashes))
+    }
+
+    /// "Whenever [whose] clash and win" ([`Act::WinsClash`]): Sylvan Echoes's.
+    pub const fn wins_clash(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::WinsClash))
     }
 
     /// "Whenever you forage" (see CR 701.61a).

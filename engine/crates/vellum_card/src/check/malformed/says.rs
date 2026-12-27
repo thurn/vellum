@@ -205,7 +205,7 @@ impl Malformed {
                 "only \"attacks alone\" names a creature by filter; say \"this creature\" or \"equipped creature\""
             }
             Malformed::Granter => {
-                "`Objects::Granter` works only in an ability the face grants (`.grants(...)`): an activated one whose effect does not also name `Objects::Paid`, or a \"whenever this creature attacks\" one, which names no `Objects::TriggeredOn`"
+                "`Objects::Granter` works only in an ability the face grants (`.grants(...)`): an activated one whose effect does not also name `Objects::Paid`, or a \"whenever this creature attacks\", \"whenever this creature deals combat damage to a player\" or \"at the beginning of [a step]\" one, which names no `Objects::TriggeredOn`"
             }
             Malformed::Creator => {
                 "`Objects::Creator` works only in a token's static ability that defines its power and toughness, as `Amount::Counters(Objects::Creator, _)`"

@@ -202,6 +202,7 @@ impl Capability {
                             vellum_card::TargetKind::Player
                                 | vellum_card::TargetKind::PermanentOrPlayer
                                 | vellum_card::TargetKind::PermanentOrOpponent
+                                | vellum_card::TargetKind::DamagedPermanentOrPlayer
                         )
                     })
             }) {

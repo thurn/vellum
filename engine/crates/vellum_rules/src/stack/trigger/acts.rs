@@ -291,7 +291,9 @@ pub(super) fn acted<L: Layout>(
         | Act::Foretells
         | Act::Investigate
         | Act::Exerts
-        | Act::CountersSpell => true,
+        | Act::CountersSpell
+        | Act::Clashes
+        | Act::WinsClash => true,
         Act::ExploresLand | Act::ExploresNonland | Act::ExploresNoCard => {
             object.is_some_and(|object| subject.matches_explorer(object, player, words))
         }

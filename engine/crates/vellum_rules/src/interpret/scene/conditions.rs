@@ -24,6 +24,7 @@ use crate::state::{AbilityTarget, AttackTarget, Count, State, Tracker};
 use super::Scene;
 
 mod cast_another;
+mod clash;
 mod past_controllers;
 mod share_color;
 
@@ -124,9 +125,8 @@ impl<L: Layout> Scene<'_, L> {
                         >= u64::from(n)
                 }),
             // A coin flip did something when its player won it (`coins::instruction`).
-            Condition::Did | Condition::DidEach | Condition::WonFlip | Condition::WonClash => {
-                self.registers.outcome.did
-            }
+            Condition::Did | Condition::DidEach | Condition::WonFlip => self.registers.outcome.did,
+            Condition::WonClash => self.won_clash(),
             Condition::CycledThisNameAtLeast(n) => {
                 let of = &self.subject.of;
                 self.s.times_cycled(self.t, of.controller.seat(), of.card) >= n

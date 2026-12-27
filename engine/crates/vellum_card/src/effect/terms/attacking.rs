@@ -74,6 +74,7 @@ impl Defenders {
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::SubgameNonwinners
+            | Players::ClashOpponent
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

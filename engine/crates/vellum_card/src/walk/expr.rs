@@ -267,6 +267,7 @@ impl Players {
             | Players::Target(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::ClashOpponent
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

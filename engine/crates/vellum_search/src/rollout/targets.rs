@@ -241,7 +241,9 @@ impl<L: Layout> Policy<'_, L> {
             | TargetKind::SpellOrTriggeredAbility
             | TargetKind::SpellOrAbility => self.weights.counter_min,
             // Damage to an opponent is always worth something, as a player counts 0.
-            TargetKind::Player | TargetKind::PermanentOrPlayer => 0,
+            TargetKind::Player
+            | TargetKind::PermanentOrPlayer
+            | TargetKind::DamagedPermanentOrPlayer => 0,
             _ => self.weights.removal_min,
         };
         // The best target is worth `min` exactly when some target is.
@@ -263,6 +265,11 @@ impl<L: Layout> Policy<'_, L> {
         } else {
             0
         }
+    }
+
+    /// Whether `player` was dealt damage this turn, in a game with a card that asks.
+    fn was_dealt_damage(&self, player: Seat) -> bool {
+        (self.obs.shown()).turn_flagged(vellum_engine::state::TurnFlag::DealtDamage, player)
     }
 
     /// The most valuable object a spec could target on the side it should: the opponent's
@@ -291,6 +298,7 @@ impl<L: Layout> Policy<'_, L> {
             TargetKind::Permanent
                 | TargetKind::SpellOrPermanent
                 | TargetKind::PermanentOrPlayer
+                | TargetKind::DamagedPermanentOrPlayer
                 | TargetKind::PermanentOrGraveyardCard
                 | TargetKind::SpellPermanentOrGraveyardCard
         );
@@ -342,10 +350,13 @@ impl<L: Layout> Policy<'_, L> {
         .into_iter()
         .filter(move |&slot| self.obs.matches(self.t, &spec.filter, slot, printed))
         .map(|slot| self.value(slot));
-        let player = matches!(
-            spec.kind,
-            TargetKind::Player | TargetKind::PermanentOrPlayer
-        )
+        let player = match spec.kind {
+            TargetKind::Player | TargetKind::PermanentOrPlayer => true,
+            // Only a player who was dealt damage this turn.
+            TargetKind::DamagedPermanentOrPlayer => (self.obs.players().in_seat_order())
+                .any(|player| (player == me) == friendly && self.was_dealt_damage(player)),
+            _ => false,
+        }
         .then_some(0);
         on_battlefield
             .chain(on_stack)
@@ -617,7 +628,10 @@ impl<L: Layout> Policy<'_, L> {
         }
         if matches!(
             spec.kind,
-            TargetKind::Permanent | TargetKind::SpellOrPermanent | TargetKind::PermanentOrPlayer
+            TargetKind::Permanent
+                | TargetKind::SpellOrPermanent
+                | TargetKind::PermanentOrPlayer
+                | TargetKind::DamagedPermanentOrPlayer
         ) {
             legal += self
                 .obs
@@ -631,6 +645,11 @@ impl<L: Layout> Policy<'_, L> {
             TargetKind::Player | TargetKind::PermanentOrPlayer
         ) {
             legal += 2;
+        }
+        if spec.kind == TargetKind::DamagedPermanentOrPlayer {
+            legal += (self.obs.players().in_seat_order())
+                .filter(|&player| self.was_dealt_damage(player))
+                .count();
         }
         i32::try_from(legal.saturating_sub(1)).unwrap_or(i32::from(u8::MAX))
     }

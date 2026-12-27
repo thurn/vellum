@@ -322,6 +322,7 @@ const fn names_one_player(spec: &TargetSpec) -> bool {
             | TargetKind::Player
             | TargetKind::PermanentOrPlayer
             | TargetKind::PermanentOrOpponent
+            | TargetKind::DamagedPermanentOrPlayer
     ) && spec.count == 1
         && !spec.optional
 }

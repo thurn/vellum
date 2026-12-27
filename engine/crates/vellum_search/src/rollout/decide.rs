@@ -233,6 +233,15 @@ impl RolloutPolicy {
                         Purpose::KeepByType if obs.shown().controller(slot) != p.me => {
                             -p.value(slot)
                         }
+                        // The next permanent gains the same ability from the Aura that granted this
+                        // one, and is sacrificed in its turn, so the least valuable is chosen.
+                        Purpose::AttachTo
+                            if obs
+                                .resolving_ability(t)
+                                .is_some_and(vellum_engine::card::Ability::names_granter) =>
+                        {
+                            -p.value(slot)
+                        }
                         // KeepByType offers permanents to keep, so use their full board value.
                         _ => p.value(slot),
                     }

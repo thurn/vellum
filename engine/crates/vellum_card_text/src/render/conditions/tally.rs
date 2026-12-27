@@ -210,6 +210,7 @@ impl Ctx {
             | Players::OwnerOf(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::ClashOpponent
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
@@ -494,6 +495,7 @@ impl Ctx {
             | Players::OwnerOf(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::ClashOpponent
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

@@ -2,11 +2,12 @@
 //!
 //! Implements: none. Reads card definitions for the capabilities of a game.
 
-use vellum_card::{Ability, DealtTo, Trigger, TriggerEvent};
+use vellum_card::{Ability, DealtTo, TargetKind, Trigger, TriggerEvent};
 
 use super::{Capabilities, Capability};
 
-/// What a target compared with an amount asks for ([`vellum_card::StatValue::Amount`]), and a
+/// What a target compared with an amount asks for ([`vellum_card::StatValue::Amount`]), one that
+/// may be a player who was dealt damage ([`TargetKind::DamagedPermanentOrPlayer`]), and a
 /// trigger on a spell's only target ([`DealtTo::SoleTarget`]).
 ///
 /// A copy of a permanent with a target bounded by the mana spent to cast it reads what was spent
@@ -14,11 +15,16 @@ use super::{Capabilities, Capability};
 /// it spent.
 pub(super) fn amounts(ability: &Ability) -> Capabilities {
     let modes = ability.modes().into_iter().flat_map(|modal| modal.modes);
-    let mut targets = (ability.targets().iter()).chain(modes.flat_map(|mode| mode.targets));
-    let mut found = Capabilities::when(
-        targets.any(|spec| spec.filter.reads_amount().is_some()),
-        Capability::BoundsTargets,
-    );
+    let mut found = Capabilities::NONE;
+    for spec in (ability.targets().iter()).chain(modes.flat_map(|mode| mode.targets)) {
+        if spec.filter.reads_amount().is_some() {
+            found |= Capability::BoundsTargets.bit();
+        }
+        // Which players were dealt damage this turn.
+        if spec.kind == TargetKind::DamagedPermanentOrPlayer {
+            found |= Capability::DealtDamageThisTurn.bit();
+        }
+    }
     if ability.triggers_as_this_enters()
         && (ability.targets().iter()).any(|spec| spec.filter.reads_mana_spent())
     {

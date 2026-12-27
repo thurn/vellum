@@ -225,7 +225,7 @@ impl Ctx {
             Condition::AnyWasControlledBy(o, p) => self.any_was_controlled(o, p, true),
             Condition::ExiledMatching(filter) => self.exiled_matching(filter, true),
             Condition::WonFlip => "you win the flip".to_owned(),
-            Condition::WonClash => "you win".to_owned(),
+            Condition::WonClash => self.won_clash(true),
             Condition::CycledThisNameAtLeast(n) => self.cycled_this_name(n, true),
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(true),
             Condition::CastAnother(filter) => self.cast_another(filter, true),
@@ -579,7 +579,7 @@ impl Ctx {
             }
             Condition::ExiledMatching(filter) => self.exiled_matching(filter, false),
             Condition::WonFlip => "you lose the flip".to_owned(),
-            Condition::WonClash => "you lose".to_owned(),
+            Condition::WonClash => self.won_clash(false),
             Condition::CycledThisNameAtLeast(n) => self.cycled_this_name(n, false),
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(false),
             Condition::CastAnother(filter) => self.cast_another(filter, false),
@@ -773,6 +773,7 @@ impl Ctx {
                 | Players::Who(..)
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
+                | Players::ClashOpponent
                 | Players::Unable
                 | Players::OpponentsUnable
                 | Players::SacrificedThisWay

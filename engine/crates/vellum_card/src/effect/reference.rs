@@ -468,6 +468,8 @@ pub enum Players {
     /// "Each player who doesn't win the subgame": the nonwinners recorded by the previous
     /// instruction, [`crate::Effect::Subgame`]. Every player is included when it ends in a draw.
     SubgameNonwinners,
+    /// "That player" after "clash with an opponent", won or not (see CR 701.30b).
+    ClashOpponent,
     /// "Each opponent who can't", "each player who can't", after an instruction that has them
     /// sacrifice permanents of their choice ([`crate::Effect::SacrificeChosen`]): the players
     /// among them who controlled none to sacrifice (see [CR 701.21a]): "A player can't
@@ -795,6 +797,7 @@ impl Players {
             Players::Target(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::ClashOpponent
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
@@ -814,42 +817,6 @@ impl Players {
             Players::Who(players, condition) => {
                 players.needs_a_resolution() || condition.needs_a_resolution()
             }
-        }
-    }
-}
-
-impl Players {
-    /// Whether it reads what a cost took ([`Objects::Paid`]).
-    pub const fn names_paid(&self) -> bool {
-        match self {
-            Players::ControllerOf(objects)
-            | Players::OwnerOf(objects)
-            | Players::AttackedByThisTurn(objects) => objects.names_paid(),
-            Players::EachOther(players) => players.names_paid(),
-            Players::Who(players, condition) => players.names_paid() || condition.names_paid(),
-            Players::You
-            | Players::EachOpponent
-            | Players::EachPlayer
-            | Players::Target(_)
-            | Players::ThatPlayer
-            | Players::SubgameNonwinners
-            | Players::Unable
-            | Players::OpponentsUnable
-            | Players::SacrificedThisWay
-            | Players::LostLifeThisTurn
-            | Players::TargetOrController(_)
-            | Players::DamagedThisWay
-            | Players::Unpaid
-            | Players::DidntDiscard(_)
-            | Players::DealtCombatDamageByThisThisTurn
-            | Players::OpponentsWhoAttackedYou
-            | Players::OpponentsWho(_)
-            | Players::OpponentsControllingMore(_)
-            | Players::Enchanted
-            | Players::DefendingPlayer
-            | Players::GiftRecipient
-            | Players::Chosen
-            | Players::MostLife => false,
         }
     }
 }

@@ -58,7 +58,10 @@ fn domain_of_kind<L: Layout>(
     source: Option<ObjectRef<L>>,
 ) -> TargetSet<L> {
     let players = match spec.kind {
-        TargetKind::Player | TargetKind::PermanentOrPlayer | TargetKind::PermanentOrOpponent => {
+        TargetKind::Player
+        | TargetKind::PermanentOrPlayer
+        | TargetKind::PermanentOrOpponent
+        | TargetKind::DamagedPermanentOrPlayer => {
             targetable_players(s, t, spec, you, itself, source)
         }
         TargetKind::Permanent
@@ -79,9 +82,10 @@ fn domain_of_kind<L: Layout>(
     };
     let mut within = match spec.kind {
         TargetKind::Player => Bitboard::EMPTY,
-        TargetKind::Permanent | TargetKind::PermanentOrPlayer | TargetKind::PermanentOrOpponent => {
-            s.in_zone(Zone::Battlefield)
-        }
+        TargetKind::Permanent
+        | TargetKind::PermanentOrPlayer
+        | TargetKind::PermanentOrOpponent
+        | TargetKind::DamagedPermanentOrPlayer => s.in_zone(Zone::Battlefield),
         TargetKind::Spell => s.in_zone(Zone::Stack),
         TargetKind::SpellOrPermanent => s.in_zone(Zone::Stack) | s.in_zone(Zone::Battlefield),
         TargetKind::GraveyardCard => targetable_in_graveyards(s, t, you),

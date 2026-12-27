@@ -421,7 +421,10 @@ fn damaged_this_turn(def: &'static CardDef) -> Option<Opening> {
             spec.filter.walk(&mut |node| {
                 damaged |= matches!(node, Node::Filter(Filter::DealtDamageThisTurn));
             });
-            spec.kind == TargetKind::Permanent && damaged
+            matches!(
+                spec.kind,
+                TargetKind::Permanent | TargetKind::DamagedPermanentOrPlayer
+            ) && damaged
         });
     if !wanted {
         return None;

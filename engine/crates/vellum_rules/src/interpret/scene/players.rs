@@ -303,7 +303,7 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 who
             }
-            Players::SubgameNonwinners => self.registers.outcome.players,
+            Players::SubgameNonwinners | Players::ClashOpponent => self.registers.outcome.players,
             Players::DamagedThisWay => self.registers.damaged_players,
             // "Each opponent who can't": those the sacrifice before found nothing for.
             Players::DealtCombatDamageByThisThisTurn => self.damaged_by_source(),

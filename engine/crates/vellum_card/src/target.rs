@@ -1,5 +1,6 @@
 //! Targets: what one instance of the word "target" may choose.
 
+mod any;
 mod by_another;
 mod elsewhere;
 mod linked;
@@ -68,6 +69,9 @@ pub enum TargetKind {
     ///
     /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
     PermanentOrOpponent,
+    /// A permanent the filter accepts, or a player who was dealt damage this turn
+    /// ([`TargetSpec::any_target_dealt_damage`]).
+    DamagedPermanentOrPlayer,
     /// An activated or triggered ability on the stack: "target activated or triggered
     /// ability". The filter of this and the next two is [`Filter::Any`]. A mana ability is
     /// never on the stack, so never a target ([CR 605.3b]): "An activated mana ability doesn't
@@ -119,7 +123,8 @@ impl TargetKind {
             | TargetKind::AnteCard
             | TargetKind::Player
             | TargetKind::PermanentOrPlayer
-            | TargetKind::PermanentOrOpponent => None,
+            | TargetKind::PermanentOrOpponent
+            | TargetKind::DamagedPermanentOrPlayer => None,
         }
     }
 
@@ -127,7 +132,9 @@ impl TargetKind {
     pub const fn permanent_or_player(self) -> bool {
         matches!(
             self,
-            TargetKind::PermanentOrPlayer | TargetKind::PermanentOrOpponent
+            TargetKind::PermanentOrPlayer
+                | TargetKind::PermanentOrOpponent
+                | TargetKind::DamagedPermanentOrPlayer
         )
     }
 
@@ -696,24 +703,6 @@ impl TargetSpec {
     /// "Target opponent".
     pub const fn opponent() -> TargetSpec {
         TargetSpec::one(TargetKind::Player, Filter::Whose(&Players::EachOpponent))
-    }
-
-    /// "Any target" ([CR 115.4](https://yawgatog.com/resources/magic-rules/#R1154)): "These
-    /// targets may be creatures, players, planeswalkers, or battles."
-    pub const fn any_target() -> TargetSpec {
-        TargetSpec::one(
-            TargetKind::PermanentOrPlayer,
-            Filter::Types(
-                Types::CREATURE
-                    .union(Types::PLANESWALKER)
-                    .union(Types::BATTLE),
-            ),
-        )
-    }
-
-    /// "Target permanent or player".
-    pub const fn permanent_or_player() -> TargetSpec {
-        TargetSpec::one(TargetKind::PermanentOrPlayer, Filter::Any)
     }
 
     /// "Target creature".
