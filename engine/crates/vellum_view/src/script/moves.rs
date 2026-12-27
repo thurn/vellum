@@ -480,6 +480,18 @@ impl Builder<'_> {
         cause: Option<Subject>,
     ) {
         let to = object.zone;
+        // Both halves have already left the battlefield. Only the combined permanent
+        // returns from exile (fHeENCeDvdA 10:41). Keep its other card for a later split
+        // without sending it on a second flight after the ability has resolved.
+        if from == ZoneName::Exile && to == ZoneName::Merged {
+            self.emit(
+                Act::Set {
+                    fact: Fact::Object { object },
+                },
+                cause,
+            );
+            return;
+        }
         let subject = Subject::Object { slot: object.slot };
         let own_spell_back = to == ZoneName::Hand && object.owner == Side::YOU;
         // A permanent put into a library is at the library face up within a frame and

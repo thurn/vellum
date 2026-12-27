@@ -509,7 +509,7 @@ fn show_modes<L: Layout>(
                 })
                 .collect(),
             spree,
-            shared: None,
+            shared: crate::protocol::rules_text::escalate_line(t, obs),
             range: range && !single,
             // A spell that may choose any number may submit none once it was kicked.
             optional: (modal.choose.up_to.is_some() && !modal.any_number_if_kicked())
