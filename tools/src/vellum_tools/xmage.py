@@ -507,7 +507,7 @@ class Exporter:
 
     def act(self, action: Json, p: Position) -> None:
         kind = cast(str, action["action"])
-        if kind not in ("Assert", "Answer"):
+        if kind not in ("Assert", "Answer", "Resolve"):
             self.resolver = None
             self.resolved_spell = None
         if kind == "Assert":

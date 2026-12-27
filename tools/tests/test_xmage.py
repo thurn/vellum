@@ -3452,6 +3452,53 @@ def test_an_unresolved_optional_cast_trigger_at_stop_is_unsupported() -> None:
     xmage_guards.refuse_unresolved_may_trigger(writer)
 
 
+def test_a_resolve_waits_for_the_other_players_resolve() -> None:
+    # Shapesharer's ability resolves over Agate Instigator's offspring trigger, and the other
+    # player resolves the trigger. XMage ran that resolve while the ability was still on the
+    # stack, so the trigger never resolved.
+    trigger: card_facts.Json = {
+        "name": "Agate Instigator",
+        "spell": False,
+        "controller": 0,
+    }
+    copy: card_facts.Json = {"name": "Shapesharer", "spell": False, "controller": 1}
+    position: card_facts.Json = {
+        "turn": 1,
+        "step": "PrecombatMain",
+        "active": 0,
+        "kind": "Priority",
+        "purpose": "priority",
+        "flips": [],
+        "taps": [],
+        "forced": [],
+    }
+    entry: card_facts.Json = {
+        "setup": {
+            "seed": 0,
+            "turn": 1,
+            "active": 0,
+            "step": "Upkeep",
+            "players": [
+                {"battlefield": [], "life": 20, "hand": [], "library": [], "graveyard": [], "exile": []},
+                {"battlefield": [], "life": 20, "hand": [], "library": [], "graveyard": [], "exile": []},
+            ],
+        },
+        "actions": [{"action": "Resolve"}, {"action": "Resolve"}],
+        "trace": [
+            {**position, "decider": 1, "stack": [trigger, copy]},
+            {**position, "decider": 0, "stack": [trigger]},
+        ],
+    }
+    export = xmage_java.Export(card="Agate Instigator", scenario="w", method="w")
+    xmage.Exporter(entry, fixture_faces(), export).run()
+    steps = [line for line in export.body if line.startswith(("resolve", "wait"))]
+    assert [line.split("(")[0] for line in steps[:3]] == [
+        "resolveTop",
+        "waitStack",
+        "resolveTop",
+    ]
+
+
 def test_an_assertion_of_the_other_player_waits_for_the_object_to_resolve() -> None:
     # Ancient Cornucopia's trigger resolves with Icatian Priest still on the stack, and the
     # opponent is the next to decide. XMage ran the opponent's life assertion at the priority
