@@ -4,7 +4,7 @@
 use super::Ctx;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, PutOnto};
 
 impl Ctx {
     /// "Pay {E}{E}. If you can't, return this creature to its owner's hand and you get {E}":
@@ -92,5 +92,51 @@ impl Ctx {
         }
         super::clauses::prefix(&mut clauses, "otherwise, ");
         Some(clauses)
+    }
+
+    /// "You may put it onto the battlefield": the card revealed from the top of a library was
+    /// never on the battlefield, so it is not returned there.
+    pub(super) fn puts_revealed_top(&mut self, onto: &PutOnto, tapped: &str) -> Option<String> {
+        if self.put_of_revealed_top() != Some(onto) {
+            return None;
+        }
+        Some(self.clause(Players::You, ("put", "puts"), |_| {
+            format!("it onto the battlefield{tapped}")
+        }))
+    }
+
+    /// The card a "reveal the top card of your library. If it's ..., you may put it onto the
+    /// battlefield" ability puts there: what its first two instructions say and nothing else,
+    /// so that "it" is the one card revealed.
+    fn put_of_revealed_top(&self) -> Option<&'static PutOnto> {
+        let crate::Behavior::Data(&crate::Effect::Sequence(effects)) = self.ability?.body() else {
+            return None;
+        };
+        let [
+            crate::Effect::Reveal(Objects::LibraryTop {
+                players: &Players::You,
+                count: &crate::Amount::Fixed(1),
+            }),
+            crate::Effect::If {
+                condition: crate::Condition::Is(Objects::Those, _),
+                then:
+                    &crate::Effect::May {
+                        effect: &crate::Effect::PutOntoBattlefield(put),
+                        ..
+                    },
+                otherwise: None,
+            },
+            ..,
+        ] = *effects
+        else {
+            return None;
+        };
+        (put.objects == Objects::Those
+            && put.under.is_none()
+            && !put.linked
+            && put.changed.is_empty()
+            && put.attacking_if.is_none()
+            && put.counters_if.is_none())
+        .then_some(put)
     }
 }

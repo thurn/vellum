@@ -1,9 +1,9 @@
 //! Costs paid with life or the payer's own counters, energy above all: "{E}{E}", "X {E}" and "an
 //! amount of {E} equal to its mana value" (see CR 107.14).
 
-use crate::CounterKind;
+use crate::{CounterKind, Zone};
 use crate::cost::{Cost, CostPart, Removed};
-use crate::effect::Amount;
+use crate::effect::{Amount, Objects};
 use crate::render::Ctx;
 use crate::render::words::{counted, list, mana_text, number};
 
@@ -124,6 +124,21 @@ impl Ctx {
     /// removed this way".
     pub(in crate::render) fn names_number_removed(&self) -> bool {
         (self.counters_removed()).is_some_and(|(_, removed)| removed == Removed::AnyNumber)
+    }
+
+    /// "{E} for each creature you control", of a count of permanents, and "an amount of {E}
+    /// equal to" any other number.
+    pub(in crate::render) fn energy_counted(&mut self, count: Amount) -> String {
+        if let Amount::Count(
+            &objects @ Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            },
+        ) = count
+        {
+            return format!("{{E}} for each {}", self.one_of_counted(objects));
+        }
+        format!("an amount of {{E}} equal to {}", self.amount(count))
     }
 
     /// "An amount of {E} equal to that card's mana value" ([`CostPart::PayCountersFor`]), as the
