@@ -68,6 +68,7 @@ was not found and fixed in the same session. Newest first.
   already illegal, though CR 115.7d lets an illegal target stay unchanged. Only
   a target that is still there now holds the first one back. Guard: the
   Lithoform Engine scenario in `library/target_and_creatures.rs`.
+
 - A player who paid "exile one or more creature cards from your graveyard" with
   cards that were all alike, such as three Grizzly Bears, was not asked for the
   first one. The engine offers one of several interchangeable cards, saw a
@@ -10221,6 +10222,7 @@ was not found and fixed in the same session. Newest first.
   chosen. checks the draw. color is chosen. chosen. draw. color is chosen.
   checks the draw. checks the draw.
   draw. draw.
+  chosen. checks the draw. color is chosen. draw. draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
