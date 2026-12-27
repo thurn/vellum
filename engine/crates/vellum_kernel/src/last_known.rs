@@ -41,6 +41,7 @@ use vellum_card::Keywords;
 use crate::bitboard::Bitboard;
 use crate::counters::KnownCounts;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber as _};
 use crate::object::{Derived, ObjectRef};
@@ -132,16 +133,25 @@ pub(crate) struct KnownReferences<L: Layout> {
     slot: L::Slot,
     host: Option<L::Slot>,
     incarnation: u16,
+    // Without a host slot, this holds the enchanted seat plus one, or zero for no attachment.
     host_incarnation: u16,
 }
 
 impl<L: Layout> KnownReferences<L> {
-    pub(crate) fn new(object: ObjectRef<L>, attached_to: Option<ObjectRef<L>>) -> Self {
+    pub(crate) fn new(
+        object: ObjectRef<L>,
+        attached_to: Option<ObjectRef<L>>,
+        player: Option<Seat>,
+    ) -> Self {
+        debug_assert!(attached_to.is_none() || player.is_none());
         Self {
             slot: object.slot,
             host: attached_to.map(|r| r.slot),
             incarnation: object.incarnation,
-            host_incarnation: attached_to.map_or(0, |r| r.incarnation),
+            host_incarnation: match attached_to {
+                Some(host) => host.incarnation,
+                None => player.map_or(0, |seat| u16::from(seat.get()) + 1),
+            },
         }
     }
 
@@ -185,6 +195,9 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         }
         self.copiable.hash(h);
         self.attached_to().hash(h);
+        if let Some(player) = self.enchanted_player() {
+            player.hash(h);
+        }
         // Hashed only when a creature crewed it, so any other row hashes as it did before.
         if self.helped.crewers() != 0 {
             self.helped.crewers().hash(h);
@@ -213,6 +226,15 @@ impl<L: Layout> LastKnown<L> {
     /// What it was attached to as it left.
     pub fn attached_to(&self) -> Option<ObjectRef<L>> {
         self.references.attached_to()
+    }
+
+    /// The player this Aura enchanted as it left (see CR 608.2h).
+    pub fn enchanted_player(&self) -> Option<Seat> {
+        if self.references.host.is_some() {
+            return None;
+        }
+        let index = self.references.host_incarnation.checked_sub(1)?;
+        Seat::ALL.get(usize::from(index)).copied()
     }
 
     /// Whether it was a token.
@@ -249,6 +271,7 @@ impl<L: Layout> LastKnown<L> {
             && self.modes_chosen == other.modes_chosen
             && self.copiable == other.copiable
             && self.attached_to() == other.attached_to()
+            && self.enchanted_player() == other.enchanted_player()
     }
 }
 
@@ -409,15 +432,16 @@ impl<L: Layout> State<L> {
         };
         // An Aura put into a graveyard because its creature left is attached to nothing by then,
         // and its row names that creature.
+        let player = o.enchanted_player();
         let host = match o.attached_to {
             Some(host) => Some(self.object_ref(host)),
-            None if self.former_host(slot).is_some() => {
+            None if player.is_none() && self.former_host(slot).is_some() => {
                 self.departed_host(object).map(LastKnown::object)
             }
             None => None,
         };
         let row = LastKnown {
-            references: KnownReferences::new(object, host),
+            references: KnownReferences::new(object, host, player),
             derived,
             counters: KnownCounts::capture(self.counters(slot))?,
             flags: KnownFlags::when(o.is_token_permanent(), KnownFlags::TOKEN)

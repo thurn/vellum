@@ -15,6 +15,7 @@ use crate::trackers::Tracker;
 /// ([`State::record_departing_sources`]).
 const DEPARTING_SOURCES: Capabilities = Capabilities::any_of([
     Capability::ReadsFormerAttachments,
+    Capability::PlayerAttachments,
     Capability::ReadsBlocks,
     Capability::ReadsPaid,
     Capability::Lifelink,
@@ -100,7 +101,9 @@ impl<L: Layout> State<L> {
                         Capability::NoncombatDamageByColor,
                     ])
                 },
-            ) {
+            ) || (t.can(Capability::PlayerAttachments)
+                && self.object(slot).enchanted_player().is_some())
+            {
                 self.record_waiting_source(t, slot)?;
             }
             if t.can(Capability::CarriesEntrants) {
@@ -200,9 +203,9 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// Remembers a departing source of an ability that is waiting or on the stack, which may yet
-    /// deal damage: "sources you controlled" asks who controlled it as it last existed (see
-    /// CR 608.2h). An ability is on the stack while its costs are paid, so a source sacrificed for
+    /// A waiting ability can still ask whom its source enchanted or who controlled it as it
+    /// dealt damage (see CR 608.2h): "the effect uses the object’s last known information."
+    /// An ability is on the stack while its costs are paid, so a source sacrificed for
     /// one is remembered too.
     #[cold]
     #[inline(never)]

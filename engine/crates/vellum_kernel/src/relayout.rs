@@ -169,6 +169,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             references: crate::last_known::KnownReferences::new(
                 self.object().relayout(),
                 self.attached_to().map(|r| r.relayout()),
+                self.enchanted_player(),
             ),
             derived: self.derived.relayout(),
             counters: self.counters.relayout(),

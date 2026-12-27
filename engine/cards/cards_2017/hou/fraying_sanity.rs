@@ -28,3 +28,30 @@ pub static CARD: CardDef = Printed::FrayingSanity
             }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Fraying Sanity counts the Disenchant that destroyed it in response")
+                .interaction(&[Card::Disenchant])
+                .battlefield(P0, &[Card::Island; 3])
+                .battlefield(P1, &[Card::Plains; 2])
+                .hand(P0, &[Card::FrayingSanity])
+                .hand(P1, &[Card::Disenchant])
+                .library(P1, &[Card::Forest; 2])
+                .actions(&[
+                    ME.casts(Card::FrayingSanity),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    advance_to(1, TurnStep::End),
+                    ME.passes(),
+                    THEM.casts(Card::Disenchant),
+                    advance_to(2, TurnStep::Upkeep),
+                    ME.has(Zone::Graveyard, Card::FrayingSanity, 1),
+                    THEM.has(Zone::Graveyard, Card::Forest, 1),
+                ]),
+        ];
+}
