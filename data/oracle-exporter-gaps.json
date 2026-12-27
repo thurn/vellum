@@ -10503,5 +10503,11 @@
     "card": "Wolfhunter's Quiver",
     "scenario": "generated 17: equip creature and activate granted ability on the battlefield",
     "gap": "Both granted abilities start with {T}:, and our script cannot tell Forge which of the two to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sphere of the Suns",
+    "scenario": "generated 4: spend White mana on the battlefield",
+    "gap": "The exporter does not read \"enters tapped and with three charge counters\" as counters the card starts with, so XMage's enters-with effect adds three to the scripted ones."
   }
 ]
