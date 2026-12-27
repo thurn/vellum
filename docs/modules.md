@@ -199,6 +199,12 @@ questions and branch on the answers. The author owns the sequence and decides
 what progress to save. The core provides the operations and records the inputs
 needed to replay the resulting game.
 
+Setup is deterministic. Given the same inputs, player choices and random results
+from the kernel, it must produce the same starting position. For example, let a
+player choose a card to put into their opening hand, then shuffle the rest of
+their library. Run that setup twice in memory with the same inputs. Compare the
+assigned decks, starting positions and first decisions.
+
 Keep setup in the session. Both layouts can use these operations. Once the
 module hands the game to the engine, the setup procedure is gone. Choose `Small`
 whenever the position fits and the game needs no hooks. Changing a starting hand
@@ -273,6 +279,11 @@ them once, and says so.
 ## Rules hooks
 
 *Designed, not built. Dandân and Commander use no hooks.*
+
+The `setup` method below initializes rules that remain active during play. A
+module that only prepares the starting position uses the
+[mode setup operations](#modes) in either layout. Even an interactive setup
+needs no hook.
 
 A module with rules of its own implements a trait of hook points. Every method
 but `uses` has an empty default. The signatures are a sketch, which the first
@@ -994,7 +1005,7 @@ run in `Small`.
 | Deck editor            | Screen             | The player's decks, the card store, each mode's `validate`                                  | Yes                  |
 | Booster and cube draft | Screen             | Starts games; the player's decks. Drafting with other people needs messages between players | Yes                  |
 | Sealed deck            | Screen             | As a draft                                                                                  | Yes                  |
-| Adventures             | Screen             | The canvas, progress, downloaded art, games with chosen life and boards                     | Without `setup`      |
+| Adventures             | Screen             | The canvas, progress, downloaded art, games with chosen life and boards                     | Yes, without hooks   |
 | Lobby                  | Screen             | Sockets of its own, and the core's rooms by invite                                          | Yes                  |
 | Achievements           | Background, screen | Views and results, progress, notices                                                        | Yes                  |
 | Tutorial               | Mode               | Games from prepared boards, a panel                                                         | Yes                  |
@@ -1009,8 +1020,9 @@ Two of these are the least certain:
 
 ## Version one
 
-Version one moves Dandân and Commander into modules and builds only what they
-use. The work is in this order. Steps 5 and 6 don't depend on each other.
+Version one moves Dandân and Commander into modules. It also gives authors
+general setup operations and an optional AI policy for module choices. The
+author decides how to combine the operations and what progress to save.
 
 1. **The skeleton.** Add `vellum_module`, `vellum_module_client`, the two
    testing crates, `module.toml`, the registry, `just module new`, `sync` and
@@ -1024,19 +1036,26 @@ use. The work is in this order. Steps 5 and 6 don't depend on each other.
    start screen. Before changing the save schema, retain small examples in the
    old format for Dandân and for Commander with two and four seats. Check the
    migrated ids, seats, decklists and options in memory.
-4. **Module text and table places.** Share the generator, add the `Msg` variant
+4. **Setup and AI choices.** Support deck assignment, direct placement, rules
+   actions and branching on player answers in both layouts. Check repeatability
+   with the [small setup example](#modes). Verify that an eligible game stays in
+   `Small` and retains no setup state. Test the
+   [AI policy and legal fallback](#ai) using only information visible to the
+   deciding player.
+5. **Module text and table places.** Share the generator, add the `Msg` variant
    and load module bundles on demand in `Words`. Check the typed messages and
    the view data supplied to badges and labels.
-5. **`modules/dandan`.** Check its shared deck, free redraw and `Small`
+6. **`modules/dandan`.** Check its shared deck, free redraw and `Small`
    selection. Keep its save example in `saves/`. Remove `Format::SHARED_DECK`.
-6. **`modules/commander`.** Check deck legality, seat counts from two to six,
+7. **`modules/commander`.** Check deck legality, seat counts from two to six,
    commander damage badges and tax labels. Keep its save examples in `saves/`.
    Remove `Format::COMMANDER`.
-7. **Menus and activation.** Add `data/modules.json` and `module-idle`. Check
+8. **Menus and activation.** Add `data/modules.json` and `module-idle`. Check
    that the main list still offers both modes and that the More pages and
    Settings section stay hidden while empty.
-8. **The contribution path.** Add the GitHub Actions job, `just module adopt`
-   and a link to `modules/AGENTS.md` from the README.
+9. **The contribution path.** Add the GitHub Actions job, `just module adopt`
+   and a link to `modules/AGENTS.md` from the README. Add a short `module` skill
+   in `.agents/skills/module/` for creating or contributing to a module.
 
 **What version one does not prove.** Neither module uses a hook, a card of its
 own, the canvas, progress, a background thread or a download. Those sections are
