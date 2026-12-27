@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When a player accepted damage from a "you may have it deal damage" and the
+  damage was then prevented, the engine treated the player as having declined.
+  An opponent who took Risk Factor's damage behind a prevention shield still let
+  its controller draw three cards. The question's code counted accepted damage
+  as done only for the one shape that Combustion Man uses. It now counts any
+  accepted damage, because the clause checks what the player chose "regardless
+  of what events actually occurred" (CR 118.12). Guard: the prevention scenario
+  of Pia's Revolution.
+
+- Declining the damage of Spark of Creativity gave no permission to play the
+  exiled card. The definition named the card with `those()`, which after a "you
+  may" means what that choice did, and so nothing. It now uses
+  `Objects::ExiledThisWay`. Guard: the card's scenario "declining the damage
+  lets the exiled land be played".
+
 - Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
   graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred
   `record_paid` until after the card moved to exile, so `entry.paid()` pointed

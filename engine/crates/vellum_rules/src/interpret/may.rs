@@ -590,16 +590,14 @@ pub(super) fn instruction<L: Layout>(
         // effect replaces every draw.
         //
         // [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-        // See CR 118.12a: "If [that player doesn't], [do something]."
-        // Accepting damage pays the cost even if it is prevented. Searching
-        // with a stated quality can find nothing (see CR 701.23b).
+        // Accepting damage pays the cost even if all of it is prevented (see CR 118.12): the
+        // clause "checks whether the player chose to pay an optional cost or started to pay a
+        // mandatory cost, regardless of what events actually occurred." Searching with a stated
+        // quality can find nothing (see CR 701.23b).
         if matches!(
             effect,
             Effect::Draw { .. }
-                | Effect::DealDamage {
-                    to: vellum_card::Recipients::Players(Players::ControllerOf(_)),
-                    amount: Amount::Power(vellum_card::Objects::This)
-                }
+                | Effect::DealDamage { .. }
                 | Effect::Search {
                     found: vellum_card::Found::OntoBattlefieldTappedWithoutShuffle,
                     ..
