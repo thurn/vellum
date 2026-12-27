@@ -6,6 +6,7 @@
 //! When this creature enters, reveal the top three cards of your library. Put all Island cards
 //! revealed this way into your hand and the rest on the bottom of your library in any order.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

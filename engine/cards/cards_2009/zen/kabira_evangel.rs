@@ -5,6 +5,7 @@
 //! Whenever this creature or another Ally you control enters, you may choose a color. If you do,
 //! Allies you control gain protection from the chosen color until end of turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

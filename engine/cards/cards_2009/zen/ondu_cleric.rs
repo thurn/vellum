@@ -5,6 +5,7 @@
 //! Whenever this creature or another Ally you control enters, you may gain life equal to the number
 //! of Allies you control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

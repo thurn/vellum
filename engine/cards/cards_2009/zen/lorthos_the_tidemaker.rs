@@ -5,6 +5,7 @@
 //! Whenever Lorthos attacks, you may pay {8}. If you do, tap up to eight target permanents. Those
 //! permanents don't untap during their controllers' next untap steps.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

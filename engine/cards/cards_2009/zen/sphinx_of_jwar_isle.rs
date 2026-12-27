@@ -6,6 +6,7 @@
 //! Shroud (This creature can't be the target of spells or abilities.)
 //! You may look at the top card of your library any time.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! land has a blaze counter on it, it has "At the beginning of your upkeep, this land deals 1
 //! damage to you." (The land continues to burn after this creature has left the battlefield.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

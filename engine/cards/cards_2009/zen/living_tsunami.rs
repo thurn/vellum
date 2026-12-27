@@ -6,6 +6,7 @@
 //! At the beginning of your upkeep, sacrifice this creature unless you return a land you control to
 //! its owner's hand.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

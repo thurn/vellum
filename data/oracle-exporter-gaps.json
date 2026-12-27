@@ -10940,5 +10940,23 @@
     "scenario": "generated 22: cast from hand with one creature among the top six cards",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The exporter does not queue the target answer XMage uses to choose a creature from the top seven cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bala Ged Thief",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The exporter gives XMage no target for the enters trigger's target player, so XMage stops at a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bala Ged Thief",
+    "scenario": "generated 13: cast a matching spell on the battlefield",
+    "gap": "The exporter gives XMage no target for the enters trigger's target player, so XMage stops at a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scythe Tiger",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The script's choice to skip sacrificing a land is left unused: XMage does not ask it in this position."
   }
 ]

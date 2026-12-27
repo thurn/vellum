@@ -6,6 +6,7 @@
 //! Whenever this creature attacks, you may pay {5}{R}{R}. If you do, untap all attacking creatures
 //! and after this phase, there is an additional combat phase.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

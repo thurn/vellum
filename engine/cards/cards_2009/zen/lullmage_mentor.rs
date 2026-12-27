@@ -6,6 +6,7 @@
 //! creature token.
 //! Tap seven untapped Merfolk you control: Counter target spell.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};
