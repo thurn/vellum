@@ -31,6 +31,7 @@ mod revealed;
 mod separate;
 mod share;
 
+use put::under_top;
 pub(crate) use put::{battlefield_or_hand, bottom_arrange, place_of, put_rest, put_to};
 
 /// The top `n` cards of a player's library, or all of it if it has fewer.
@@ -566,6 +567,7 @@ pub(crate) fn put_instruction<L: Layout>(
         // CR 401.7: with "fewer than N cards in it, the player puts that card on the bottom
         // of that library."
         LibraryPosition::FromTop(n) => Place::UnderTop(n - 1),
+        LibraryPosition::Below(count) => under_top(run, *count)?,
         LibraryPosition::TopOrBottom => return put_at_owners_choice(run, objects, 1),
         LibraryPosition::FromTopOrBottom(n) => return put_at_owners_choice(run, objects, n),
         LibraryPosition::TopAnyOrder | LibraryPosition::TopOwnerOrder => {

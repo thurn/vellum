@@ -5,7 +5,8 @@
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
 use vellum_card::{
-    Amount, ChoiceEffect, CounterKind, Effect, KeywordEffect, Modification, Place, Players, Zone,
+    Amount, ChoiceEffect, CounterKind, Effect, KeywordEffect, Modification, Objects, Place,
+    Players, Zone,
 };
 use vellum_kernel::Number as _;
 
@@ -442,6 +443,12 @@ pub(super) fn instruction<L: Layout>(
         {
             return run.carry_out_or_nothing(None);
         }
+        // Nor about putting revealed cards into graveyards when nothing was revealed.
+        Effect::PutIntoGraveyard(Objects::Those)
+            if run.scene().objects(Objects::Those).is_empty() =>
+        {
+            return run.carry_out_or_nothing(None);
+        }
         // "The player can’t choose an option that’s illegal or impossible" (see CR 608.2d): with
         // nothing to behold there is no question.
         Effect::Keyword(&KeywordEffect::Behold { filter }) => {
@@ -677,11 +684,13 @@ pub(super) fn instruction<L: Layout>(
         // Accepting damage pays the cost even if all of it is prevented (see CR 118.12): the
         // clause "checks whether the player chose to pay an optional cost or started to pay a
         // mandatory cost, regardless of what events actually occurred." Searching with a stated
-        // quality can find nothing (see CR 701.23b).
+        // quality can find nothing (see CR 701.23b). "If you don't" after moving revealed
+        // cards asks what was chosen, though a replacement effect stops the moves.
         if matches!(
             effect,
             Effect::Draw { .. }
                 | Effect::DealDamage { .. }
+                | Effect::PutIntoGraveyard(Objects::Those)
                 | Effect::Search {
                     found: vellum_card::Found::OntoBattlefieldTappedWithoutShuffle,
                     ..

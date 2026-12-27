@@ -149,6 +149,10 @@ pub enum LibraryPosition {
     /// a player to put a card into a library 'Nth from the top,' and that library has fewer
     /// than N cards in it, the player puts that card on the bottom of that library."
     FromTop(u8),
+    /// "Just beneath the top X cards of" the library, the count read as the instruction applies
+    /// (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)). A library with
+    /// fewer cards takes the card on its bottom (see CR 401.7). Quarry Colossus.
+    Below(&'static Amount),
     /// "On top of, in any order": each owner arranges their own cards, in turn order
     /// ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "If an effect puts two
     /// or more cards in a specific position in a library at the same time, the owner of those

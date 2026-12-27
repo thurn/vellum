@@ -12005,5 +12005,25 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Dakra Mystic",
+    "scenario": "Dakra Mystic reveals nothing from an empty library",
+    "reason": [
+      "resolve lowers numPeek to each library's size inside the loop over ",
+      "players and never restores it, so after a player with an empty library ",
+      "every later player reveals no card, instead of doing as much as ",
+      "possible."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/PeekAndRevealEffect",
+      ".java#resolve"
+    ],
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]

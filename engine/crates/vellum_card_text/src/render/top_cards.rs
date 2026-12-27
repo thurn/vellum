@@ -47,6 +47,56 @@ impl Ctx {
         ])
     }
 
+    /// "Put target creature into its owner's library just beneath the top X cards of that
+    /// library, where X is the number of Plains you control."
+    pub(super) fn beneath_top(&mut self, objects: Objects, library: &str, count: Amount) -> String {
+        let put = |said: String| format!(" into {library} just beneath the top {said}");
+        let said = if let Amount::Fixed(n) = count {
+            put(format!("{} cards of that library", number(n)))
+        } else {
+            let amount = self.amount(count);
+            put(format!("X cards of that library, where X is {amount}"))
+        };
+        self.acts(("put", "puts"), objects, &said)
+    }
+
+    /// "Each player reveals the top card of their library. You may put the revealed cards into
+    /// their owners' graveyards. If you don't, each player draws a card."
+    pub(super) fn each_reveals_group(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::Reveal(Objects::LibraryTop {
+                players: &Players::EachPlayer,
+                count: &Amount::Fixed(1),
+            }),
+            Effect::May {
+                player: Players::You,
+                effect: &Effect::PutIntoGraveyard(Objects::Those),
+            },
+            Effect::If {
+                condition: Condition::Not(&Condition::Did),
+                then,
+                otherwise: None,
+            },
+            ..,
+        ] = effects
+        else {
+            return None;
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        let mut clauses = vec![
+            "each player reveals the top card of their library".to_owned(),
+            "you may put the revealed cards into their owners' graveyards".to_owned(),
+        ];
+        let mut after = self.effect(then);
+        if let Some(first) = after.first_mut() {
+            first.insert_str(0, "if you don't, ");
+        }
+        clauses.extend(after);
+        Some(clauses)
+    }
+
     /// "Look at the top card of your library. If it's an artifact or creature card, you may
     /// reveal it and put it into your hand. If you put a card into your hand this way, ..."
     pub(super) fn look_and_take(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

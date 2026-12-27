@@ -4,8 +4,8 @@
 //! Implements: none. Uses the zone mutators and the library's ordering.
 
 use vellum_card::{
-    Choose, ChooseTotal, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Quality, Taken, Types,
-    prompt,
+    Amount, Choose, ChooseTotal, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Quality,
+    Taken, Types, prompt,
 };
 use vellum_kernel::effects::LayerChange;
 use vellum_kernel::store::Duration;
@@ -15,6 +15,7 @@ use crate::actions::{manifest, reveal};
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose, Stop};
 use crate::casting::targets::different::differ;
+use crate::continuous::layers;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -718,4 +719,17 @@ pub(super) fn up_to_on_top<L: Layout>(
         put_into(game, player, game.state.object_ref(slot), Place::Top)?;
     }
     Ok(())
+}
+
+/// The place beneath the top `count` cards of a library, `count` read now
+/// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the answer is determined
+/// only once, when the effect is applied". A library with fewer cards takes the card on its
+/// bottom (see CR 401.7), so a count past what a place can hold is the largest one.
+#[cold]
+#[inline(never)]
+pub(super) fn under_top<L: Layout>(run: &mut Run<'_, '_, L>, count: Amount) -> Result<Place, Stop> {
+    let (game, _) = run.resolving();
+    layers::refresh(game.state, game.table, game.sink)?;
+    let count = run.scene().count_amount(count)?;
+    Ok(Place::UnderTop(u8::try_from(count).unwrap_or(u8::MAX)))
 }

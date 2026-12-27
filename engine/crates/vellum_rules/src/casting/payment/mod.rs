@@ -524,7 +524,8 @@ fn unless_life_about<L: Layout>(
         | LibraryPosition::BottomAnyOrder => Place::Bottom,
         LibraryPosition::TopOrBottom
         | LibraryPosition::FromTopOrBottom(_)
-        | LibraryPosition::FromTop(_) => {
+        | LibraryPosition::FromTop(_)
+        | LibraryPosition::Below(_) => {
             return (UNLESS_LIFE, Bitboard::EMPTY);
         }
     };
