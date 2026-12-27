@@ -3,9 +3,10 @@
 //!
 //! [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 
+use vellum_card::{Colors, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, P2, Permanent, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use super::multiplayer::{ADELINE, POD, REKI, URZA};
@@ -381,6 +382,233 @@ const LANDS_RETURNED: &[Scenario] = &[
         ]),
 ];
 
+const BRING_LOW: &str = names::BRING_LOW;
+const RITE: &str = names::RITE_OF_THE_SERPENT;
+const VIZIER: &str = names::RAKSHASA_VIZIER;
+const TRAIL: &str = names::TRAIL_OF_MYSTERY;
+const CRUISE: &str = names::TREASURE_CRUISE;
+const OOZE: &str = names::SCAVENGING_OOZE;
+const ORRERY: &str = names::VEDALKEN_ORRERY;
+const SWEEPER: &str = names::RIFTSWEEPER;
+const MYR: &str = names::DARKSTEEL_MYR;
+const GUIDE: &str = names::ABZAN_GUIDE;
+const CAVERN: &str = names::ZOETIC_CAVERN;
+const THASSA: &str = names::THASSA_GOD_OF_THE_SEA;
+const OMNISCIENCE: &str = names::OMNISCIENCE;
+const SAILOR: &str = names::SPECTRAL_SAILOR;
+const BOLT: &str = names::LIGHTNING_BOLT;
+const FOREST: &str = names::FOREST;
+const MOUNTAIN: &str = names::MOUNTAIN;
+const PLAINS: &str = names::PLAINS;
+const SERPENT: &str = "Snake Token";
+
+const AIR_WITH_COUNTER: &[Permanent] =
+    &[Permanent::new(ELEMENTAL).counters(CounterKind::PlusOne, 1)];
+
+const fn bring_low(name: &'static str) -> Scenario {
+    Scenario::new(name)
+        .battlefield(P0, &[MOUNTAIN; 4])
+        .hand(P0, &[BRING_LOW])
+}
+
+const LOWERED: &[Scenario] = &[
+    bring_low("A creature with a +1/+1 counter is dealt 5 damage")
+        .permanents(P1, AIR_WITH_COUNTER)
+        .actions(&[
+            ME.casts(BRING_LOW),
+            Resolve,
+            THEM.has(Zone::Graveyard, ELEMENTAL, 1),
+        ]),
+    bring_low("A creature without one is dealt 3 damage")
+        .battlefield(P1, &[ELEMENTAL])
+        .actions(&[ME.casts(BRING_LOW), Resolve, THEM.controls(ELEMENTAL, 1)]),
+];
+
+const fn rite(name: &'static str) -> Scenario {
+    Scenario::new(name)
+        .battlefield(P0, &[SWAMP; 6])
+        .hand(P0, &[RITE])
+}
+
+const RITES: &[Scenario] = &[
+    rite("A destroyed creature that had two +1/+1 counters leaves its caster one Snake")
+        .permanents(
+            P1,
+            &[Permanent::new(GIANT).counters(CounterKind::PlusOne, 2)],
+        )
+        .actions(&[
+            ME.casts(RITE),
+            Resolve,
+            THEM.has(Zone::Graveyard, GIANT, 1),
+            ME.controls(SERPENT, 1),
+            THEM.controls(SERPENT, 0),
+        ]),
+    rite("A destroyed creature that had no counter leaves no Snake")
+        .battlefield(P1, &[GIANT])
+        .actions(&[
+            ME.casts(RITE),
+            Resolve,
+            THEM.has(Zone::Graveyard, GIANT, 1),
+            ME.controls(SERPENT, 0),
+        ]),
+    rite("An indestructible creature with a +1/+1 counter survives and still gives a Snake")
+        .interaction(&[MYR])
+        .permanents(P1, &[Permanent::new(MYR).counters(CounterKind::PlusOne, 1)])
+        .actions(&[
+            ME.casts(RITE),
+            Resolve,
+            THEM.controls(MYR, 1),
+            ME.controls(SERPENT, 1),
+        ]),
+];
+
+/// Treasure Cruise delves three of the four cards, the five Islands paying the rest.
+const fn delves(name: &'static str) -> Scenario {
+    Scenario::new(name)
+        .hand(P0, &[CRUISE])
+        .graveyard(P0, &[GIANT, OGRE, ELEMENTAL, MOUNTAIN])
+        .library(P0, &[ISLAND; 4])
+}
+
+const VIZIERS: &[Scenario] = &[
+    delves("Three cards delved together give the Vizier three counters at once")
+        .interaction(&[CRUISE])
+        .battlefield(P0, &[VIZIER, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(CRUISE),
+            ME.picks_up_to(MOUNTAIN),
+            ME.picks_up_to(ELEMENTAL),
+            ME.picks_up_to(GIANT),
+            stack(2),
+            Resolve,
+            ME.counters(VIZIER, CounterKind::PlusOne, 3),
+        ]),
+    delves("The Vizier still counts a delved card that has left exile")
+        .interaction(&[CRUISE, ORRERY, SWEEPER])
+        .battlefield(P0, &[VIZIER, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[ORRERY, FOREST, FOREST, FOREST])
+        .hand(P1, &[SWEEPER])
+        .actions(&[
+            ME.casts(CRUISE),
+            ME.picks_up_to(MOUNTAIN),
+            ME.picks_up_to(ELEMENTAL),
+            ME.picks_up_to(GIANT),
+            THEM.casts(SWEEPER),
+            Resolve,
+            THEM.targets(GIANT),
+            Resolve,
+            ME.has(Zone::Exile, GIANT, 0),
+            Resolve,
+            ME.counters(VIZIER, CounterKind::PlusOne, 3),
+        ]),
+    Scenario::new("Cards exiled one at a time each trigger the Vizier")
+        .interaction(&[OOZE])
+        .battlefield(P0, &[VIZIER, OOZE, FOREST, FOREST, FOREST])
+        .graveyard(P0, &[MOUNTAIN, PLAINS, SWAMP])
+        .actions(&[
+            ME.activates(OOZE, 0),
+            ME.targets(MOUNTAIN),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.counters(VIZIER, CounterKind::PlusOne, 1),
+            ME.activates(OOZE, 0),
+            ME.targets(PLAINS),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.counters(VIZIER, CounterKind::PlusOne, 2),
+            ME.activates(OOZE, 0),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.counters(VIZIER, CounterKind::PlusOne, 3),
+        ]),
+    Scenario::new("A card exiled from another player's graveyard gives the Vizier nothing")
+        .interaction(&[OOZE])
+        .battlefield(P0, &[VIZIER, OOZE, FOREST])
+        .graveyard(P1, &[MOUNTAIN])
+        .actions(&[
+            ME.activates(OOZE, 0),
+            Resolve,
+            stack(0),
+            ME.counters(VIZIER, CounterKind::PlusOne, 0),
+        ]),
+];
+
+const TRAILS: &[Scenario] = &[
+    Scenario::new("A face-down creature entering finds a basic land and gets no bonus")
+        .interaction(&[GUIDE])
+        .battlefield(P0, &[TRAIL, FOREST, FOREST, FOREST])
+        .hand(P0, &[GUIDE])
+        .library(P0, &[PLAINS])
+        .actions(&[
+            ME.casts_face(GUIDE, FaceIx::DOWN),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.picks_up_to(PLAINS),
+            ME.has(Zone::Hand, PLAINS, 1),
+            ME.pt(GUIDE, 2, 2),
+        ]),
+    Scenario::new("A creature turned face up gets +2/+2 until end of turn")
+        .permanents(P0, &[Permanent::new(CREATURE).manifested()])
+        .battlefield(P0, &[TRAIL, FOREST, FOREST])
+        .library(P0, &[PLAINS])
+        .actions(&[
+            Action::TurnFaceUp {
+                player: P0,
+                card: CREATURE,
+            },
+            Resolve,
+            ME.pt(CREATURE, 4, 4),
+            ME.has(Zone::Hand, PLAINS, 0),
+        ]),
+    Scenario::new("A land turned face up doesn't trigger the bonus")
+        .interaction(&[CAVERN])
+        .permanents(P0, &[Permanent::new(CAVERN).face_down()])
+        .battlefield(P0, &[TRAIL, FOREST, FOREST])
+        .actions(&[
+            Action::TurnFaceUp {
+                player: P0,
+                card: CAVERN,
+            },
+            stack(0),
+            ME.face_down(CAVERN, 0),
+        ]),
+    Scenario::new("A creature that stops being one before the trigger resolves gets no bonus")
+        .interaction(&[THASSA, OMNISCIENCE, SAILOR, BOLT])
+        .permanents(P0, &[Permanent::new(THASSA).manifested()])
+        .battlefield(
+            P0,
+            &[
+                TRAIL,
+                OMNISCIENCE,
+                SAILOR,
+                MOUNTAIN,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+            ],
+        )
+        .hand(P0, &[BOLT, SAILOR])
+        .actions(&[
+            Action::TurnFaceUp {
+                player: P0,
+                card: THASSA,
+            },
+            ME.casts(BOLT),
+            ME.targets(SAILOR),
+            Resolve,
+            Resolve,
+            ME.casts(SAILOR),
+            Resolve,
+            ME.colored(Zone::Battlefield, THASSA, Colors::BLUE),
+            ME.pt(THASSA, 5, 5),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DEMON, REPEATED_EXILE),
     (PARTING, TWO_FOUND),
@@ -393,4 +621,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (QUESTCALLER, RABBITS_ENTER),
     (MAGE, RETURNED),
     (SCRIBE, BOUNCED_ITSELF),
+    (BRING_LOW, LOWERED),
+    (RITE, RITES),
+    (VIZIER, VIZIERS),
+    (TRAIL, TRAILS),
 ];

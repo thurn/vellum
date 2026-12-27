@@ -10122,5 +10122,29 @@
     "card": "Spelltwine",
     "scenario": "generated 1: cast from hand",
     "gap": "The script cannot answer Forge's choice of which copy to cast next."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rakshasa Vizier",
+    "scenario": "Three cards delved together give the Vizier three counters at once",
+    "gap": "XMage takes each scripted delve card as a delve special action of its own, so the cards are exiled in three events and Rakshasa Vizier triggers three times."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rakshasa Vizier",
+    "scenario": "The Vizier still counts a delved card that has left exile",
+    "gap": "XMage takes each scripted delve card as a delve special action of its own, so the cards are exiled in three events and Rakshasa Vizier triggers three times."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rakshasa Vizier",
+    "scenario": "Three cards delved together give the Vizier three counters at once",
+    "gap": "The exporter puts delve picks on the cast step only for escape and for a cost that forbids mana (`record_payment_pick` in `forge_payment.py`), so Forge is not told which cards an ordinary delve exiles."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rakshasa Vizier",
+    "scenario": "The Vizier still counts a delved card that has left exile",
+    "gap": "The exporter puts delve picks on the cast step only for escape and for a cost that forbids mana (`record_payment_pick` in `forge_payment.py`), so Forge is not told which cards an ordinary delve exiles."
   }
 ]

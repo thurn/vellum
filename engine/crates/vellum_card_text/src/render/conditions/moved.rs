@@ -83,6 +83,41 @@ impl Ctx {
         else {
             return None;
         };
+        let than = match comparison {
+            Comparison::AtLeast => "greater",
+            Comparison::AtMost => "less",
+            Comparison::Equal | Comparison::MoreThan | Comparison::LessThan | Comparison::Prime => {
+                return None;
+            }
+        };
+        let what = self.moved_target(objects, previous)?;
+        Some(format!("that {what} had power {n} or {than}"))
+    }
+
+    /// "If that creature had a +1/+1 counter on it" of a permanent target that the instruction
+    /// before destroyed or otherwise moved: its counters are the ones it last had
+    /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
+    pub(super) fn had_counter(
+        &mut self,
+        condition: Condition,
+        previous: Option<&Effect>,
+    ) -> Option<String> {
+        let Condition::Compare(
+            Amount::Counters(objects, kind),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ) = condition
+        else {
+            return None;
+        };
+        let what = self.moved_target(objects, previous)?;
+        let counter = super::super::arrival::render_counters(kind, 1);
+        Some(format!("that {what} had {counter} on it"))
+    }
+
+    /// The noun for `objects`, if they are the one permanent target that the instruction before
+    /// moved off the battlefield.
+    fn moved_target(&mut self, objects: Objects, previous: Option<&Effect>) -> Option<String> {
         let (Effect::Exile(moved)
         | Effect::ExileUntilThisLeaves(moved)
         | Effect::Destroy { objects: moved, .. }
@@ -94,21 +129,14 @@ impl Ctx {
         let Objects::Target(target) = objects else {
             return None;
         };
-        let than = match comparison {
-            Comparison::AtLeast => "greater",
-            Comparison::AtMost => "less",
-            Comparison::Equal | Comparison::MoreThan | Comparison::LessThan | Comparison::Prime => {
-                return None;
-            }
-        };
         let spec = self.targets.get(target.index()).copied()?;
         if moved != objects || spec.kind != TargetKind::Permanent || spec.several() {
             return None;
         }
-        let what = self
-            .noun(kind_of(spec.filter), Kind::Permanent)
-            .singular(Kind::Permanent);
-        Some(format!("that {what} had power {n} or {than}"))
+        Some(
+            self.noun(kind_of(spec.filter), Kind::Permanent)
+                .singular(Kind::Permanent),
+        )
     }
 
     /// "If that creature is a Bird" of an exiled permanent that the instruction before

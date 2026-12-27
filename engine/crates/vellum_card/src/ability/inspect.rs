@@ -314,6 +314,24 @@ impl Ability {
         self.names(|objects| matches!(objects, Objects::AttachedTo))
     }
 
+    /// "Whenever one or more cards are put into exile from your graveyard, put that many
+    /// +1/+1 counters on this creature": the batch carries how many cards it moved
+    /// ([`crate::Amount::Carried`]), so a card that has left exile since still counts.
+    pub const fn counts_exiled(&self) -> bool {
+        matches!(self.trigger(), Some(trigger) if trigger.is_batched_exile())
+            && self.condition().is_none()
+            && self.targets().is_empty()
+            && self.modes().is_none()
+            && matches!(
+                self.body(),
+                Behavior::Data(Effect::AddCounters {
+                    objects: Objects::This,
+                    count: crate::Amount::Carried,
+                    ..
+                })
+            )
+    }
+
     /// "Whenever one or more ... enter, put that many counters on this creature."
     /// The batch carries one number. Keep this form unconditional so it cannot also
     /// ask how much mana was spent on the entrants.

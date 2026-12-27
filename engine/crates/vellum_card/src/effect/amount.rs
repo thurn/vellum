@@ -96,7 +96,8 @@ pub enum Amount {
     /// characteristics."
     ///
     /// A trigger that [counts entrants](crate::Ability::counts_entrants) carries the number
-    /// of matching permanents as they entered ("that many").
+    /// of matching permanents as they entered ("that many"), and one that
+    /// [counts exiled cards](crate::Ability::counts_exiled) the number of cards exiled.
     ///
     /// [CR 603.7c]: https://yawgatog.com/resources/magic-rules/#R6037c
     Carried,

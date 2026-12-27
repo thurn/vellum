@@ -7,7 +7,7 @@ use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::index::SpecIx;
 use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
-use crate::{Ability, Behavior, Declared, Modification, Trigger, Types};
+use crate::{Ability, Behavior, Declared, Filter, Modification, Trigger, Types};
 
 /// Whether the first thing `effect` does is something this object does or has done to it.
 fn acts_on_this_first(effect: &Effect) -> bool {
@@ -165,6 +165,15 @@ impl Ctx {
                             trigger.event,
                             TriggerEvent::Attacks | TriggerEvent::TurnedFaceUp
                         )
+                    // "... is turned face up, if it's a creature, it gets +2/+2": the
+                    // intervening "if" has just called it "it".
+                    || trigger.event == TriggerEvent::TurnedFaceUp
+                        && self.ability.is_some_and(|ability| {
+                            matches!(
+                                ability.condition(),
+                                Some(Condition::Is(Objects::TriggeredOn, Filter::Types(_)))
+                            )
+                        })
                     // "Whenever you turn a permanent face up, put a +1/+1 counter on it."
                     || trigger.event == TriggerEvent::TurnedFaceUp
                         && trigger.whose != Players::EachPlayer

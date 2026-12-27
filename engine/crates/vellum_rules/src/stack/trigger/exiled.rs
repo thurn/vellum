@@ -32,6 +32,10 @@ use crate::table::{Capability, GameTable};
 /// library" and "your graveyard" are the zones of the cards' owner, whoever exiles them
 /// ([`super::graveyard::owner`]), and in the shared-deck format they are every player's.
 ///
+/// "That many" is how many matching cards that one occurrence exiles (see [CR 603.2c]). It is
+/// counted here, so that the number stands even if one of them leaves exile before the ability
+/// resolves ([`vellum_card::Ability::counts_exiled`]).
+///
 /// An ability whose effect names the batch carries the cards of all of it, as the objects they
 /// become in exile ([`State::carry_arriving`]; see [CR 400.7e]): "Abilities that trigger when an
 /// object moves from one zone to another ... can find the new object that it became in the zone
@@ -106,6 +110,12 @@ pub(super) fn match_batched_exiles<L: Layout>(
                         s.record_last_known(permanent)?;
                     }
                     continue;
+                }
+                if super::ability(t, &of).counts_exiled() {
+                    let cards = (exiled.clone())
+                        .filter(|&(slot, from)| matching(s, slot, from))
+                        .fold(0, |sum, (slot, _)| sum + cards_of(s, slot).count() as u64);
+                    info.amount = L::Count::try_from_u64(cards).ok_or(Full::here())?;
                 }
                 if names_batch {
                     let mut cards = Bitboard::EMPTY;
