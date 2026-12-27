@@ -2559,9 +2559,10 @@ cruel-sadist/lands-tapped
 cruel-sadist/stops-main
 cruel-sadist/stops-their-end
 crush-of-tentacles/cast-first-in-the-turn-it-has-no-surge-offer-and-makes-no-octopus
-crush-of-tentacles/cast-first-in-the-turn-it-has-no-surge-offer-and-makes-no-octopus-ways-0
 crush-of-tentacles/cast-for-its-mana-cost-after-lightning-bolt-it-makes-no-octopus
 crush-of-tentacles/cast-for-its-surge-cost-after-lightning-bolt-it-makes-an-88-octopus
+crush-of-tentacles/surge-returns-a-borrowed-creature-to-its-owner-before-making-the-octopus
+crush-of-tentacles/surge-returns-a-borrowed-creature-to-its-owner-before-making-the-octopus-ways-2
 crypt-feaster/seven-cards-in-the-graveyard-make-the-attacking-feaster-54
 crypt-feaster/six-cards-in-the-graveyard-leave-the-attacking-feaster-34
 cryptolith-rite/a-creature-tapped-for-mana-cannot-attack

@@ -5,7 +5,7 @@ use vellum_card_text::{
     opponents_exiled_counter_card, render_card_filter, render_card_filter_plural,
     render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_counters_among,
     render_divided_recipients, render_materials, render_optional_card_filter,
-    render_optional_target_subject, render_target_subject,
+    render_optional_target_subject, render_tapped_permanents, render_target_subject,
 };
 use vellum_engine::card::{CostAction, Measure, Part, Players, Purpose, TargetKind};
 use vellum_engine::layout::Queue;
@@ -17,7 +17,7 @@ use vellum_engine::{
 };
 use vellum_messages::Msg;
 
-use super::asker::{any_number_what, decision_does, targeting_face};
+use super::asker::{any_number_what, decision_does, several_targets_what, targeting_face};
 use super::candidates::{additional_cost_label, asks_additional_cost};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
@@ -540,25 +540,6 @@ fn settles_x(filter: Filter) -> bool {
         || matches!(filter, Filter::All(parts) if parts.iter().any(not_negative))
 }
 
-/// What a pick of several targets names, with its limit: "up to two creatures you control".
-fn several_targets_what<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    d: &Decision<L>,
-) -> Option<String> {
-    let (mut spec, words) = announced_target(t, obs)?;
-    // "Divided as you choose among any number of targets" has its total as the spec's count,
-    // which is no limit the card prints.
-    if let Pending::Casting(casting) = obs.shown().pending()
-        && let Some(entry) = obs.stack().last()
-        && vellum_engine::divides_among(obs.shown(), t, entry, casting.spec)
-    {
-        spec.count = u8::MAX;
-    }
-    let most = u8::try_from(d.prompt.most).unwrap_or(u8::MAX);
-    Some(render_divided_recipients(spec, most, &words, false))
-}
-
 /// What the asker's filter or target spec says a prompt's candidates are, for `{what}`.
 fn decision_what<L: Layout>(
     t: &GameTable,
@@ -589,11 +570,10 @@ fn decision_what<L: Layout>(
             return paid_what(t, obs, d.prompt, paying?);
         }
     }
-    if d.prompt.purpose == Purpose::TapX {
-        let n = u8::try_from(d.prompt.count).unwrap_or(u8::MAX);
-        return vellum_engine::chosen_cost_being_paid(obs.shown(), t).map(|(_, chosen, words)| {
-            vellum_card_text::render_tapped_permanents(chosen.filter, n, &words)
-        });
+    if matches!(d.prompt.purpose, Purpose::TapCost | Purpose::TapX)
+        && let Some(what) = super::asker::tap_cost_what(t, obs, d)
+    {
+        return Some(what);
     }
     if matches!(
         d.prompt.purpose,
@@ -665,9 +645,7 @@ fn decision_what<L: Layout>(
     {
         let n = u8::try_from(d.prompt.count).unwrap_or(u8::MAX);
         let words = obs.shown().entry_words(e);
-        return Some(vellum_card_text::render_tapped_permanents(
-            filter, n, &words,
-        ));
+        return Some(render_tapped_permanents(filter, n, &words));
     }
     // A choice from exile can name a filter over the entire zone, rather than filtering
     // one player's pile. In that case the decision carries no filter index.

@@ -75,7 +75,7 @@ pub const SEER_DISMEMBER: &[Scenario] =
                 ME.has(Zone::Graveyard, SEER, 1),
                 Resolve,
                 THEM.has(Zone::Hand, ARTIFACT, 1),
-                Resolve,
+                ME.deciding(DecisionKind::ChooseObject, 2),
                 ME.picks(ARTIFACT),
                 THEM.has(Zone::Exile, ARTIFACT, 1),
             ]),

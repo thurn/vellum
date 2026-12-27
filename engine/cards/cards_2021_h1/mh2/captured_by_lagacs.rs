@@ -26,3 +26,49 @@ pub static CARD: CardDef = Printed::CapturedByLagacs
             .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const AURA: &str = Card::CapturedByLagacs;
+
+    const fn support(name: &'static str) -> Scenario {
+        Scenario::new(name)
+            .hand(P0, &[AURA])
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Plains,
+                    Card::Plains,
+                    Prop::Vanilla,
+                    Prop::GreenCreature,
+                ],
+            )
+            .battlefield(P1, &[Prop::Flier])
+    }
+
+    pub const SCENARIOS: &[Scenario] = &[
+        support("Support can leave both creatures unchanged").actions(&[
+            ME.casts(AURA),
+            ME.targets(Prop::Flier),
+            Resolve,
+            ME.target_count(0),
+            Resolve,
+            ME.counters(Prop::Vanilla, CounterKind::PlusOne, 0),
+            THEM.counters(Prop::Flier, CounterKind::PlusOne, 0),
+        ]),
+        support("Support can include the enchanted creature and one of yours").actions(&[
+            ME.casts(AURA),
+            ME.targets(Prop::Flier),
+            Resolve,
+            ME.target_count(2),
+            ME.targets(Prop::Vanilla),
+            ME.targets(Prop::Flier),
+            Resolve,
+            ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
+            THEM.counters(Prop::Flier, CounterKind::PlusOne, 1),
+        ]),
+    ];
+}

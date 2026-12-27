@@ -127,8 +127,10 @@ def tap_cost(ex: Exporter, who: str, p: Position, card: str | None, spell: str) 
         ex.emit(f"setChoice({who}, false);")
         return
     name = java_string(p.object_name(card))
-    if taps_as_cost(ex.cards, spell):
-        # An additional cost to cast: XMage asks which permanent, with no yes or no first.
+    if taps_as_cost(ex.cards, spell) or (
+        p.paying_objects and p.stack and not p.stack[-1]["spell"]
+    ):
+        # A required cost to cast or activate: XMage asks which permanent, with no yes or no first.
         ex.emit(f"setChoice({who}, {name});")
         return
     if ex.conspire_taps_pending:

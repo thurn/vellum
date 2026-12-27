@@ -8,7 +8,7 @@ use vellum_engine::card::Purpose;
 /// sacrifice that an effect asks for is answered by the click (Archon of Cruelty, `SswBO8aOOgc`
 /// 46:37).
 pub(super) fn waits_for_button(purpose: Purpose, cancellable: bool) -> bool {
-    (purpose == Purpose::Sacrifice && cancellable)
+    (matches!(purpose, Purpose::Sacrifice | Purpose::TapCost) && cancellable)
         || matches!(
             purpose,
             Purpose::ReturnToHandCost
@@ -36,6 +36,7 @@ pub(super) fn may_cancel(purpose: Purpose) -> bool {
             | Purpose::Process
             | Purpose::Delve
             | Purpose::Sacrifice
+            | Purpose::TapCost
             | Purpose::Station
     )
 }

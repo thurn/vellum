@@ -22,9 +22,10 @@ use vellum_card_names::names::ISLAND;
 use vellum_engine::TurnStep;
 use vellum_engine::card::{CardDef, Governed, Purpose};
 use vellum_scenario::{Action, P0, Permanent, Scenario};
-use vellum_session::prompt::ShapeBody;
+use vellum_session::prompt::{PartName, ShapeBody};
 use vellum_session::protocol::{
-    Candidate as ViewCandidate, Combat, ObjectView, PlayerView, Status, ViewDigest, ZoneName,
+    Candidate as ViewCandidate, Combat, ObjectView, PlayerView, StackItem, Status, ViewDigest,
+    ZoneName,
 };
 use vellum_session::script::Subject;
 
@@ -273,12 +274,22 @@ fn offers_encoded_copy(view: &PlayerView, def: &'static CardDef) -> bool {
 /// Keep the live decision for a permanent that may stay tapped or limits its
 /// own blockers, and blocks chosen for another player, whose creatures the player then
 /// selects. A second candidate changes what the player can select.
-fn step_choices(view: &PlayerView, def: &CardDef) -> Option<usize> {
+fn step_choices(view: &PlayerView, def: &'static CardDef) -> Option<usize> {
     let Status::Deciding { decision } = &view.status else {
         return None;
     };
     let prompt = &decision.prompt;
     let involved = match prompt.purpose {
+        // An ability asks for its targets and costs before it resolves. Its
+        // source is on the stack, while the marked objects are the choices.
+        Purpose::TapCost | Purpose::Target
+            if prompt.is(Purpose::TapCost)
+                || (prompt.part == PartName::Count
+                    && matches!(prompt.body, ShapeBody::Pick { most: 2.., .. })) =>
+        {
+            matches!(view.stack.last(), Some(StackItem::Ability { name, .. })
+                if face_names(def).any(|face| face == name))
+        }
         Purpose::KeepTapped => view.objects.iter().any(|o| {
             o.name.as_deref() == Some(def.name)
                 && prompt
