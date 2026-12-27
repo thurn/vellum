@@ -263,25 +263,24 @@ pub(super) fn pay_life<L: Layout>(
     player: Seat,
     amount: u8,
 ) -> Result<bool, Full> {
-    let pay = match entry.pay_life {
-        Some(paid) => paid,
-        None => {
-            let Some(n) = super::life_to_enter(s, t, slot, entry)? else {
-                return Ok(false);
-            };
-            if !life::can_pay(s, t, player, n) {
-                return Ok(false);
-            }
-            // Outside a run that can pause the first option is taken. Never spend
-            // life without the controller's consent.
-            let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
-            options.push(Opt::No)?;
-            options.push(Opt::Yes)?;
-            let prompt = Prompt::new(Purpose::PayLife).count(u16::from(n));
-            let d = Decision::options(player, DecisionKind::YesNo, options, prompt)
-                .about(Bitboard::single(slot));
-            d.candidates.option(answer(s, sink, &d)?) == Some(Opt::Yes)
+    let pay = if let Some(paid) = entry.pay_life {
+        paid
+    } else {
+        let Some(n) = super::life_to_enter(s, t, slot, entry)? else {
+            return Ok(false);
+        };
+        if !life::can_pay(s, t, player, n) {
+            return Ok(false);
         }
+        // Outside a run that can pause the first option is taken. Never spend
+        // life without the controller's consent.
+        let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+        options.push(Opt::No)?;
+        options.push(Opt::Yes)?;
+        let prompt = Prompt::new(Purpose::PayLife).count(u16::from(n));
+        let d = Decision::options(player, DecisionKind::YesNo, options, prompt)
+            .about(Bitboard::single(slot));
+        d.candidates.option(answer(s, sink, &d)?) == Some(Opt::Yes)
     };
     if pay {
         // The land's own replacement causes the loss, not the spell that put it here.
