@@ -727,6 +727,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlocksAnyIfAble(_)
         | Governed::Goaded
         | Governed::Alone { .. }
+        | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)

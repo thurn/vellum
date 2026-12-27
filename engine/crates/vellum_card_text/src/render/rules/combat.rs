@@ -88,6 +88,9 @@ impl Ctx {
                 };
                 format!("{} can't {verbs} alone", self.objects(creatures))
             }
+            Governed::OnlyAttacksAlone(creatures) => {
+                format!("{} can only attack alone", self.objects(creatures))
+            }
             Governed::CombatLimit {
                 attackers,
                 blockers,

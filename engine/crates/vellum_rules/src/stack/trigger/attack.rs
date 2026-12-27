@@ -492,7 +492,12 @@ fn attacks_most_life<L: Layout>(s: &State<L>, attacker: L::Slot) -> bool {
 /// creature attacking a planeswalker the player controls or a battle they protect is none.
 #[cold]
 #[inline(never)]
-fn attacks_one_of<L: Layout>(s: &State<L>, attacker: L::Slot, whose: &Players, you: Seat) -> bool {
+pub(super) fn attacks_one_of<L: Layout>(
+    s: &State<L>,
+    attacker: L::Slot,
+    whose: &Players,
+    you: Seat,
+) -> bool {
     matches!(
         s.object(attacker).attack_target(),
         Some(AttackTarget::Player(target)) if is_for(whose, target, you)

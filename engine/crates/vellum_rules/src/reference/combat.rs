@@ -233,6 +233,12 @@ fn enumerate_attacks<L: Layout>(
             .iter()
             .any(|id| matches!(t.rule(id).what, Governed::Alone { attack: true, .. }))
     };
+    let is_solitary = |slot: L::Slot| {
+        combat_rules_on(s, t, slot)
+            .common(t.rules_of(RuleKind::Alone))
+            .iter()
+            .any(|id| matches!(t.rule(id).what, Governed::OnlyAttacksAlone(_)))
+    };
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
         let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| cost.is_zero());
@@ -278,6 +284,9 @@ fn enumerate_attacks<L: Layout>(
             continue;
         }
         if chosen.len() == 1 && is_alone(chosen[0]) {
+            continue;
+        }
+        if chosen.len() > 1 && chosen.iter().any(|&slot| is_solitary(slot)) {
             continue;
         }
         let (paid, required_free) = paid_for(mask, &chosen)?;

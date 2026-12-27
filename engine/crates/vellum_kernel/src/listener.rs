@@ -527,6 +527,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "Whenever this creature attacks a player and isn't blocked": the player it attacks then.
+        Players::EachOpponent
+            if matches!(
+                classified,
+                ClassifiedTrigger::Blocked(BlockedTrigger::Unblocked)
+            ) && !trigger.delayed =>
+        {
+            Ok(())
+        }
         // "When this creature enters from your graveyard" / "Whenever a creature enters from your
         // graveyard": the owner of the zone it entered from (see CR 400.3).
         ref players

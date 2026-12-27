@@ -3,8 +3,8 @@
 //! Implements: none. Validates the spell filters used by rule changes.
 
 use vellum_card::{
-    AbilityCost, AbilitySources, Amount, Comparison, Filter, Governed, Objects, Stat, StatValue,
-    When,
+    AbilityCost, AbilitySources, Amount, Comparison, Filter, Governed, Objects, Players, Stat,
+    StatValue, When,
 };
 
 use super::{RuleKind, Unchecked};
@@ -109,6 +109,24 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     } else {
         Ok(RuleKind::SpellCost)
     }
+}
+
+/// Whether a change to when spells may be cast can be for `players`, besides those that every such
+/// rule can be for. A resolving effect may say it of the player it targets, "Target player can't
+/// cast spells this turn", of the one an event named, or, as a ban, of its target's owner or
+/// controller ("Counter target spell. Its controller can't cast spells this turn."). A static
+/// ability may say a ban of "each opponent who attacked you ... this turn", or of the player its
+/// creature attacks.
+pub(super) fn names_the_casters(players: &Players, when: When) -> bool {
+    matches!(players, Players::Target(_) | Players::ThatPlayer)
+        || when == When::Never
+            && matches!(
+                players,
+                Players::OwnerOf(Objects::Target(_))
+                    | Players::ControllerOf(Objects::Target(_))
+                    | Players::OpponentsWhoAttackedYou
+                    | Players::DefendingPlayer
+            )
 }
 
 /// [`RuleKind::of`] for a change to when the spells `filter` accepts may be cast, for players

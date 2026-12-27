@@ -61,6 +61,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         }
         Governed::Goaded => "with goaded creatures".to_owned(),
         Governed::Alone { .. } => "with creatures that can't attack or block alone".to_owned(),
+        Governed::OnlyAttacksAlone(_) => "with creatures that can only attack alone".to_owned(),
         Governed::CombatLimit {
             attackers,
             blockers,
@@ -665,6 +666,7 @@ impl RuleChange {
                 | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::Goaded
                 | Governed::Alone { .. }
+                | Governed::OnlyAttacksAlone(_)
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)

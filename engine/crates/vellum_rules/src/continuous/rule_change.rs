@@ -348,6 +348,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::MustAttackYouOrPlaneswalkers
         | Governed::Goaded
         | Governed::Alone { .. }
+        | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::BlockedBy { .. }
         | Governed::BlocksOnly { .. }

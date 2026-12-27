@@ -927,6 +927,7 @@ mod keywords;
 mod loyalty_removed;
 mod prevention;
 mod requirements;
+mod solitary;
 mod stacked_damage;
 mod stacks;
 mod trample_over_planeswalkers;

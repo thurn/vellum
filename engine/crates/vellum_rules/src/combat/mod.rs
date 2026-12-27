@@ -58,6 +58,7 @@ pub(crate) use departed::{pass_over, settle_attack, settle_block_payment, settle
 pub(crate) use departed::{settle_block_agreement, settle_choice, settle_payment};
 use finish::finish_attack;
 pub(crate) use prune::prune;
+pub use requirements::only_attacks_alone;
 pub use unattackable::cant_be_attacked;
 pub(crate) use unattackable::room;
 

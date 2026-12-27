@@ -200,6 +200,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             block,
             creatures: Objects::This | Objects::AttachedTo,
         } if attack || block => for_controller(rule, RuleKind::Alone),
+        // Of the same creatures, or of the creature an effect names as it resolves.
+        Governed::OnlyAttacksAlone(Objects::This | Objects::AttachedTo | Objects::Target(_)) => {
+            for_controller(rule, RuleKind::Alone)
+        }
         Governed::CombatLimit {
             attackers,
             blockers,
@@ -256,6 +260,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttacksOthersIfAble(_)
         | Governed::AttacksPermanentIfAble(..)
         | Governed::Alone { .. }
+        | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::BlockCost(_)
         | Governed::AttackCostPart { .. }

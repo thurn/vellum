@@ -51,6 +51,9 @@ pub struct Declare {
     /// Attackers that can take only a limited number of blockers (see CR 509.1b).
     /// The engine checks the declaration on confirmation. Until then the picks live here.
     limits: Vec<(Subject, u16)>,
+    /// Attackers that can only attack alone (see CR 508.1c), so that no other creature can be
+    /// declared beside one.
+    solitary: Vec<ObjectId>,
     /// The creatures declared and aimed, in the order they were.
     pairs: Vec<Pair>,
     /// The creatures declared whose aim the next click gives.
@@ -89,6 +92,7 @@ impl Declare {
             attack_all: HashSet::new(),
             repeatable: Vec::new(),
             limits: Vec::new(),
+            solitary: Vec::new(),
             pairs: Vec::new(),
             aiming: Vec::new(),
             aims: None,
@@ -135,6 +139,15 @@ impl Declare {
             if declare.repeatable.contains(&stands_for) {
                 declare.repeatable.push(slot);
             }
+        }
+        if purpose == Purpose::Attack {
+            declare.solitary = (declare.able.iter().map(|&(slot, _)| slot))
+                .filter(|slot| {
+                    L::Slot::from_num(slot.0).is_some_and(|slot| {
+                        vellum_engine::only_attacks_alone(table.s, table.t, slot)
+                    })
+                })
+                .collect();
         }
         if purpose == Purpose::Block
             && !table
@@ -183,7 +196,17 @@ impl Declare {
     /// Reconsider the remaining blockers after each choice, including a choice taken back.
     fn eligible(&self, slot: ObjectId) -> bool {
         !self.declared(slot)
+            && self.may_join(slot)
             && (self.limits.is_empty() || self.available_aims(slot).next().is_some())
+    }
+
+    /// Whether the creature in `slot` can be declared beside those declared so far: not if it or
+    /// one of them can only attack alone.
+    fn may_join(&self, slot: ObjectId) -> bool {
+        self.solitary.is_empty()
+            || (self.pairs.iter().map(|pair| pair.from))
+                .chain(self.aiming.iter().copied())
+                .all(|other| !self.solitary.contains(&slot) && !self.solitary.contains(&other))
     }
 
     /// What every creature awaiting an aim can be aimed at.
@@ -243,15 +266,19 @@ impl Declare {
             Click::Button {
                 button: ButtonId::Auto,
             } if !self.auto.is_empty() => {
-                // As they lie on the table.
+                // As they lie on the table, those that can only attack alone last: the button
+                // declares one of them only where nothing else can attack.
                 let mut rest: Vec<ObjectId> = (self.able.iter().map(|&(slot, _)| slot))
-                    .filter(|&slot| !self.declared(slot))
+                    .filter(|&slot| !self.declared(slot) && self.may_join(slot))
                     .collect();
-                rest.sort_unstable();
+                rest.sort_unstable_by_key(|slot| (self.solitary.contains(slot), *slot));
                 if rest.is_empty() {
                     return Clicked::Same;
                 }
                 for slot in rest {
+                    if !self.may_join(slot) {
+                        continue;
+                    }
                     if self.attack_all_able.contains(&slot) {
                         self.attack_all.insert(slot);
                     }

@@ -82,7 +82,9 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                     Governed::SpellCap { spells, limit } if rule.players != Players::Enchanted => {
                         out.extend(spell_cap_openings(def, place, rule.players, spells, limit));
                     }
-                    Governed::MustAttack(objects) if objects != Objects::AttachedTo => {
+                    Governed::MustAttack(objects) | Governed::OnlyAttacksAlone(objects)
+                        if objects != Objects::AttachedTo =>
+                    {
                         out.extend(open_recipe(def, place, Recipe::Attack(P0)));
                     }
                     Governed::Alone { .. } => {
@@ -94,14 +96,7 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                     }
                     Governed::Player(rules) => {
                         if rules.contains(PlayerRules::CANT_GAIN_LIFE) {
-                            for player in [P0, P1] {
-                                if let Some(mut opening) =
-                                    open_recipe(def, place, Recipe::GainLifeBeside(player))
-                                {
-                                    opening.stimuli.push(Stimulus::Keep);
-                                    out.push(opening);
-                                }
-                            }
+                            out.extend(life_gain_openings(def, place));
                         }
                         if rules.contains(PlayerRules::NO_MAXIMUM_HAND_SIZE) {
                             out.extend(hand_size_openings(def, place, 7));
@@ -134,6 +129,18 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                     out.extend(triggered_unblockable(def, place, trigger));
                 }
             }
+        }
+    }
+    out
+}
+
+/// Each player gains life, beside a permanent that says a player can't.
+fn life_gain_openings(def: &'static CardDef, place: Place) -> Vec<Opening> {
+    let mut out = Vec::new();
+    for player in [P0, P1] {
+        if let Some(mut opening) = open_recipe(def, place, Recipe::GainLifeBeside(player)) {
+            opening.stimuli.push(Stimulus::Keep);
+            out.push(opening);
         }
     }
     out

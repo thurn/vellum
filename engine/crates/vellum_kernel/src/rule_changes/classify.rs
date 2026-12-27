@@ -49,19 +49,9 @@ impl RuleKind {
             (Governed::SpellCap { spells, limit }, When::Never) => {
                 super::spell_cap::of_spell_cap(rule.players, spells, limit)
             }
-            // A resolving effect may say it of the player it targets, "Target player can't cast
-            // spells this turn", of the one an event named, or of its target's owner. A static ability may say it of
-            // "each opponent who attacked you ... this turn", or of the player its creature attacks.
             (Governed::CastSpells(filter), when) => {
-                let named = matches!(rule.players, Players::Target(_) | Players::ThatPlayer)
-                    || matches!(when, When::Never)
-                        && matches!(rule.players, Players::OwnerOf(Objects::Target(_)));
-                let attackers = matches!(when, When::Never)
-                    && matches!(
-                        rule.players,
-                        Players::OpponentsWhoAttackedYou | Players::DefendingPlayer
-                    );
-                of_casting(filter, when, supported_players || named || attackers)
+                let named = super::spell::names_the_casters(&rule.players, when);
+                of_casting(filter, when, supported_players || named)
             }
             // Each permanent remembers its own use, so once each turn is for "you".
             (
@@ -628,6 +618,7 @@ impl RuleKind {
                 | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::Goaded
                 | Governed::Alone { .. }
+                | Governed::OnlyAttacksAlone(_)
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)

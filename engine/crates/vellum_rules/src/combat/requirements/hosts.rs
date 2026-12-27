@@ -22,6 +22,7 @@
 //!
 //! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
 
+use super::solitary::may_join;
 use super::{
     Aim, AttackBoard, AttackPick, Chosen, attack_limit, cant_attack_alone, free_places,
     must_attack_count_at,
@@ -378,7 +379,7 @@ fn keep_targets_in_force<L: Layout>(
     }
     let mut eligible = Vec::new();
     for slot in eligible_attackers::<L, false>(s, t) {
-        if !attackable::always_pays(s, t, slot)? {
+        if may_join(s, t, declared, slot) && !attackable::always_pays(s, t, slot)? {
             eligible.push(AttackPick::of(s, t, slot, true)?);
         }
     }

@@ -208,6 +208,47 @@ fn a_ban_on_casting_reads_whether_a_mana_value_is_even() {
     assert_eq!(cast(power, When::Never), Err(Unchecked::Filter));
 }
 
+/// "Its controller can't cast spells this turn" is a ban for the player who controls the target, and
+/// so is one for its owner. Neither player gets a change to when they may cast, and the controller
+/// of anything but a target is refused.
+#[test]
+fn a_ban_on_casting_may_be_for_a_targets_controller() {
+    let cast = |players, when| {
+        RuleKind::of(&RuleChange {
+            players,
+            what: Governed::CastSpells(Filter::Any),
+            when,
+        })
+    };
+    let target = Objects::Target(vellum_card::SpecIx::new(0));
+    for players in [Players::ControllerOf(target), Players::OwnerOf(target)] {
+        assert_eq!(cast(players, When::Never), Ok(RuleKind::CantCast));
+        assert_eq!(cast(players, When::AsInstant), Err(Unchecked::Players));
+    }
+    assert_eq!(
+        cast(Players::ControllerOf(Objects::This), When::Never),
+        Err(Unchecked::Players)
+    );
+}
+
+/// "This creature can only attack alone" is checked of the creature with the ability, of the one it
+/// is attached to and of a target. A set of creatures is refused.
+#[test]
+fn a_creature_that_only_attacks_alone_is_one_a_reader_can_find() {
+    let only = |creatures| {
+        RuleKind::of(&RuleChange {
+            players: Players::You,
+            what: Governed::OnlyAttacksAlone(creatures),
+            when: When::AsUsual,
+        })
+    };
+    let target = Objects::Target(vellum_card::SpecIx::new(0));
+    for creature in [Objects::This, Objects::AttachedTo, target] {
+        assert_eq!(only(creature), Ok(RuleKind::Alone));
+    }
+    assert_eq!(only(Objects::Those), Err(Unchecked::Rule));
+}
+
 /// "This creature can't attack" is checked of
 /// the creature with the ability; attacking with other creatures, or a change to when one
 /// attacks, is refused.

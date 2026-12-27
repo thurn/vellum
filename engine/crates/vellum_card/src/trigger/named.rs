@@ -116,6 +116,10 @@ impl Trigger {
     /// "Whenever this creature attacks and isn't blocked."
     pub const ATTACKS_AND_ISNT_BLOCKED: Trigger =
         Trigger::of(TriggerEvent::AttacksAndIsntBlocked, Subject::This);
+    /// "Whenever this creature attacks a player and isn't blocked": not a planeswalker or a battle.
+    /// Every player a creature can attack is an opponent of its controller. Master of Cruelties.
+    pub const ATTACKS_A_PLAYER_AND_ISNT_BLOCKED: Trigger =
+        Trigger::ATTACKS_AND_ISNT_BLOCKED.whose(Players::EachOpponent);
     /// "When this becomes the target of a spell or ability."
     pub const BECOMES_TARGET: Trigger = Trigger::of(TriggerEvent::BecomesTarget, Subject::This);
     /// "Whenever this becomes the target of a spell."

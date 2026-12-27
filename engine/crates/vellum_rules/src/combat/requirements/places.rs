@@ -3,6 +3,8 @@
 //! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
 
 use super::must_attack_count;
+use super::solitary::may_join;
+use crate::bitboard::Bitboard;
 use crate::combat::unattackable::{declared_targets, room};
 use crate::combat::{attack_cost, eligible_attackers};
 use crate::continuous::combat_rules::attack_cost_of;
@@ -53,7 +55,10 @@ pub(in crate::combat) fn leaves_a_requirement<L: Layout>(
     };
     let own = must_attack_count(s, t, chosen)?;
     let mut more = 0;
-    for other in eligible_attackers::<L, false>(s, t).filter(|&slot| slot != chosen) {
+    let alone = Bitboard::single(chosen);
+    for other in eligible_attackers::<L, false>(s, t)
+        .filter(|&slot| slot != chosen && may_join(s, t, alone, slot))
+    {
         more += usize::from(must_attack_count(s, t, other)? > own);
     }
     Ok(more >= places)

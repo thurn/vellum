@@ -155,6 +155,15 @@
 //! is illegal." Made with [`When::AsUsual`]. Sightless Brawler says it of itself and of the
 //! creature it enchants.
 //!
+//! # `OnlyAttacksAlone`
+//!
+//! "[Creatures] can only attack alone": a restriction on each of these creatures as an attacker,
+//! broken when any other creature is declared beside it ([CR 508.1c]). It is not a requirement, so
+//! such a creature may stay home, and another creature that must attack keeps it there. Only
+//! the declaration counts ([CR 506.5]): "A creature attacks alone if it's the only creature
+//! declared as an attacker during the declare attackers step." A creature put onto the
+//! battlefield attacking breaks nothing. Made with [`When::AsUsual`]. Master of Cruelties.
+//!
 //! # `CombatLimit`
 //!
 //! "No more than [n] creatures can attack each combat", and the same of blocking: a
@@ -322,6 +331,7 @@
 //! effect with [`When::Never`] for "you". Sandswirl Wanderglyph.
 //!
 //! [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
+//! [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
 //! [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 //! [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
