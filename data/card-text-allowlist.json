@@ -10249,5 +10249,17 @@
       "player"
     ],
     "order": "deal -> "
+  },
+  "Firemind's Foresight": {
+    "reason": "wording",
+    "note": "\"Repeat this process\" is written out as three searches, each putting its card into the searcher's own hand, followed by one shuffle.",
+    "missing": [
+      "process",
+      "repeat"
+    ],
+    "extra": [
+      "owner"
+    ],
+    "order": "reveal, shuffle -> reveal, reveal, reveal, shuffle"
   }
 }
