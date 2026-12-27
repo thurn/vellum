@@ -394,6 +394,12 @@ impl Ctx {
                 top_optional,
                 rest,
             } => self.dig(player, library, look, take, top, top_optional, rest),
+            // "Fateseal 2" (CR 701.29a).
+            Effect::Fateseal {
+                player,
+                library: Players::EachOpponent,
+                count,
+            } => vec![self.clause(player, ("fateseal", "fateseals"), |c| c.number_or_x(count))],
             Effect::Fateseal {
                 player,
                 library,

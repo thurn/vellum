@@ -272,6 +272,28 @@ fn answer_for(scenario: &Scenario, purpose: Purpose) -> (Option<&'static str>, O
     (live.name_of(&d, c), d.candidates.option(c))
 }
 
+/// A fateseal sends the opponent's best card to the bottom and leaves a land, where a scry of the
+/// policy's own library does the opposite.
+#[test]
+fn a_rollout_fateseal_takes_the_card_worth_drawing() {
+    use names::{GRIZZLY_BEARS, ISLAND, JACE_THE_MIND_SCULPTOR, PLAINS, SPIN_INTO_MYTH};
+    use vellum_scenario::prelude::{ME, Resolve};
+
+    const SPIN: Scenario = Scenario::new("fateseal 2")
+        .hand(P0, &[SPIN_INTO_MYTH])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, GRIZZLY_BEARS])
+        .battlefield(P1, &[PLAINS; 6])
+        .library(P1, &[PLAINS, JACE_THE_MIND_SCULPTOR, PLAINS])
+        .actions(&[ME.casts(SPIN_INTO_MYTH), Resolve]);
+    const KEPT: Scenario = SPIN.actions(&[ME.casts(SPIN_INTO_MYTH), Resolve, ME.done_picking()]);
+    assert_eq!(
+        answer_for(&SPIN, Purpose::Scry).0,
+        Some(JACE_THE_MIND_SCULPTOR)
+    );
+    // Left on top, the land is drawn first.
+    assert_eq!(answer_for(&KEPT, Purpose::Scry).0, Some(PLAINS));
+}
+
 /// When attacking our own Siege, the opposing player protects it. Our untapped
 /// creatures can pay for enlist and only the protector's creatures deter the policy.
 #[test]

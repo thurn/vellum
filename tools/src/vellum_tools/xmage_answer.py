@@ -74,7 +74,7 @@ from .xmage_java import (
     permanent_target,
     return_cost_choice,
 )
-from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom
+from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom, start_scry
 from .xmage_gives_up import emit_choice, queue_exiles_own, queue_gives_up
 from .xmage_stack import ward_triggers
 from .xmage_payment import offered_cast_choices
@@ -482,11 +482,11 @@ def queue_answer(
         or exporter.cards.scries(resolving)
     ):
         if exporter.scry is None:
-            exporter.scry = (who, [], [])
+            exporter.scry = start_scry(exporter, who, resolving)
         if card is not None:
             exporter.scry[1].append(card)
         else:
-            queue_scry_bottom(exporter)
+            queue_scry_bottom(exporter, done=True)
     elif exporter.scry is not None and kind == "ChooseObject" and card is not None:
         exporter.scry[2].append(card)
     elif (

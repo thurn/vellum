@@ -355,6 +355,21 @@ fn elite_spellbinder_looks_at_the_opponents_hand_for_a_card_to_exile() {
     );
 }
 
+/// A fateseal of two cards is a scry's split of the opponent's library, whose words name the
+/// library as theirs.
+#[test]
+fn a_fateseal_of_two_deals_out_the_opponents_cards() {
+    let d = decisions(&library::actions::fateseal::TWO_CARDS[..1])
+        .into_iter()
+        .find(|d| d.prompt.is(Purpose::Scry))
+        .unwrap();
+    assert_eq!(d.prompt.title, Msg::prompt_fateseal_many_title());
+    assert_eq!(
+        crate::common::english(&d.prompt.subtitle),
+        "Drag cards to put them on the top or bottom of their library."
+    );
+}
+
 #[test]
 fn jace_fateseals_and_puts_two_cards_back() {
     let scenarios: Vec<_> = library::actions::fateseal::SCENARIOS

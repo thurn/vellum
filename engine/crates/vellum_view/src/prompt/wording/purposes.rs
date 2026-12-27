@@ -42,6 +42,11 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_copy_target_order_subtitle(),
                 ..Said::arranges(Msg::prompt_copy_target_order_title())
             },
+            // The top cards of another player's library, dealt out as a scry's are.
+            Purpose::Scry if self.others => Said {
+                subtitle: Msg::prompt_fateseal_many_subtitle(),
+                ..Said::arranges(Msg::prompt_fateseal_many_title())
+            },
             Purpose::Scry => Said {
                 subtitle: Msg::prompt_scry_subtitle(),
                 ..Said::arranges(Msg::prompt_scry_title())

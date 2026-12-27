@@ -55,6 +55,11 @@ prompt-repeat =
 prompt-fateseal =
     .title = Top of Library
 
+# Composed: `prompt-scry` for several cards of another player's library. Arena has no such card.
+prompt-fateseal-many =
+    .title = Fateseal
+    .subtitle = Drag cards to put them on the top or bottom of their library.
+
 # Arena: IHPV6yRaFlk 19:58.0, jD7VqaT8VC8 29:41.5 ("TOP"), a scry's pile.
 prompt-answer-top = TOP
 

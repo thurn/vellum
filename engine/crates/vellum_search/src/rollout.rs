@@ -446,6 +446,8 @@ fn up_to<L: Layout>(
             Place::Hand => 1 + value.max(0),
             // Cards exiled by card type, to be cast or put into the hand afterwards.
             Place::Exile if d.prompt.purpose.takes_by_type() => 1 + value.max(0),
+            // A fateseal sends an opponent's cards to the bottom when they are worth drawing.
+            _ if d.prompt.purpose == Purpose::Scry && !obs.holds(p.me, slot) => value - DRAW_MIN,
             _ => DRAW_MIN - value,
         })
     } else if p.rules.waste && zone == Zone::Battlefield && obs.controller(slot) != p.me {

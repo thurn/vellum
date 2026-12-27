@@ -187,6 +187,8 @@ class Exporter:
         self.clashing = False  # the last answer was a clash's top-or-bottom choice
         # A scry in progress: who scries, the cards for the bottom, and those ordered on top.
         self.scry: tuple[str, list[str], list[str]] | None = None
+        # Whether those cards are a fateseal's, which XMage asks as a choice and not a target.
+        self.fateseals = False
         # A dig-choose look in progress: who looks, the cards chosen so far, and the queue they go to.
         self.look_take: tuple[str, list[str], str] | None = None
         self.devour: tuple[str, list[str]] | None = None

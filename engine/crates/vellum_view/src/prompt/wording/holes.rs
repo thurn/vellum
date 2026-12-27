@@ -1,6 +1,7 @@
 //! What the prompt wording's messages are filled from.
 
-use vellum_engine::Zone;
+use vellum_engine::card::Purpose;
+use vellum_engine::{Decision, Layout, Observation, Zone};
 use vellum_messages::Msg;
 
 use super::said::Said;
@@ -26,6 +27,21 @@ pub struct Holes<'a> {
     pub others: bool,
     /// What the spell or ability that asks does, where its prompt is worded after it.
     pub does: Does,
+}
+
+/// [`Holes::others`] for `d`, asked about the card `about`. A scry's prompt is about no one card, so
+/// it reads the first card it shows, `shown`: a fateseal deals out another player's library in it. A
+/// card in a shared library or graveyard has no owner, so it stays "your".
+pub(in crate::prompt) fn others<L: Layout>(
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    about: Option<L::Slot>,
+    shown: Option<L::Slot>,
+) -> bool {
+    about
+        .or(shown.filter(|_| d.prompt.purpose == Purpose::Scry))
+        .and_then(|slot| obs.object(slot).owner())
+        .is_some_and(|owner| owner != d.decider)
 }
 
 /// What the ability that asks does, for the prompts Arena words after it: the discard of

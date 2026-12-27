@@ -63,6 +63,15 @@ def queue_entry_sacrifice(
     return False
 
 
+def start_scry(
+    exporter: Exporter, who: str, resolving: str
+) -> tuple[str, list[str], list[str]]:
+    """The scry, or the fateseal of several cards, that `resolving` has `who` answer, with no
+    card picked yet."""
+    exporter.fateseals = exporter.cards.fateseals(resolving)
+    return who, [], []
+
+
 def end_scry(exporter: Exporter) -> None:
     """Ends a scry and a devour. XMage asks the order of two or more scry cards left on top
     bottom up, first the one Vellum puts in place unasked, so the scenario cannot name that
@@ -76,17 +85,25 @@ def end_scry(exporter: Exporter) -> None:
     queue_devour(exporter)
 
 
-def queue_scry_bottom(exporter: Exporter) -> None:
+def queue_scry_bottom(exporter: Exporter, done: bool = False) -> None:
     """Queues XMage's one answer to the scry's bottom pick: the cards picked, or a skip for
-    none, and forgets them so that a scry is answered once."""
+    none, and forgets them so that a scry is answered once. A fateseal's pick is a choice that
+    goes on until a skip or its last card, so one that ends `done` with cards left has both.
+    """
     assert exporter.scry is not None
     who, picked, _ = exporter.scry
     # XMage also asks the order of two or more cards for the bottom, which Vellum sets unasked.
     if len(picked) > 1:
         raise Unsupported("ordering a scry's cards on the bottom")
     bottom = "^".join(picked)
-    skip = "TestPlayer.TARGET_SKIP"
-    exporter.emit(f"addTarget({who}, {java_string(bottom) if bottom else skip});")
+    command, skip = (
+        ("setChoice", "TestPlayer.CHOICE_SKIP")
+        if exporter.fateseals
+        else ("addTarget", "TestPlayer.TARGET_SKIP")
+    )
+    exporter.emit(f"{command}({who}, {java_string(bottom) if bottom else skip});")
+    if exporter.fateseals and done and picked:
+        exporter.emit(f"{command}({who}, {skip});")
     picked.clear()
 
 

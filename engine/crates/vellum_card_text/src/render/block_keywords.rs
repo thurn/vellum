@@ -1,5 +1,5 @@
-//! The keywords about blocks, flanking, bushido N, rampage N and provoke, as Oracle prints
-//! them.
+//! The keywords about blocks, flanking, bushido N, rampage N, frenzy N and provoke, as Oracle
+//! prints them.
 
 use super::Ctx;
 use crate::ability::{Ability, Behavior};
@@ -8,8 +8,8 @@ use crate::continuous::Modification;
 use crate::definition::Face;
 use crate::effect::{Amount, Effect, Objects};
 
-/// Flanking's, bushido's, rampage's or provoke's whole ability as its keyword, with Oracle's reminder text when
-/// `reminder` is set: "Bushido 2 (Whenever this creature blocks or becomes blocked, it gets
+/// Flanking's, bushido's, rampage's, frenzy's or provoke's whole ability as its keyword, with
+/// Oracle's reminder text when `reminder` is set: "Bushido 2 (Whenever this creature blocks or becomes blocked, it gets
 /// +2/+2 until end of turn.)".
 pub(super) fn block_keyword(ability: &Ability, reminder: bool) -> Option<String> {
     if ability.is_flanking() {
@@ -29,6 +29,16 @@ pub(super) fn block_keyword(ability: &Ability, reminder: bool) -> Option<String>
             )
         } else {
             format!("Rampage {n}")
+        });
+    }
+    if let Some(n) = ability.frenzy_n() {
+        return Some(if reminder {
+            format!(
+                "Frenzy {n} (Whenever this creature attacks and isn't blocked, it gets +{n}/+0 \
+                 until end of turn.)"
+            )
+        } else {
+            format!("Frenzy {n}")
         });
     }
     if ability.is_provoke() {

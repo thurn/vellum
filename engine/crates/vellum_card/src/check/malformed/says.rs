@@ -134,9 +134,6 @@ impl Malformed {
             Malformed::UnlessX => {
                 "an `Effect::Unless` cost with {X} needs {X} in the mana cost of its spell or the activation cost of its ability, which announces the value"
             }
-            Malformed::Fateseal => {
-                "`Effect::Fateseal` takes only `Amount::Fixed(1)`: escalate any other count in `data/card-escalations.json`"
-            }
             Malformed::Dig => {
                 "`Effect::Dig` of a library apart from the looker's works only with `Taken::FaceDown` of one or more cards or `Taken::ChooseRevealed`, with `LibraryRest::Bottom(LibraryOrder::Random)` and nothing kept on top (or in any order for your own library), with `Taken::None` and `LibraryRest::Graveyard` keeping one on top, or with `Taken::None`, `LibraryRest::Top` and nothing kept on top; `Taken::ExiledOneOfEachType` puts nothing on top, `Taken::IntoHand` takes no divided amount, and `PutTo::BattlefieldOrHand` works only in a `Taken::Choose` with a count of 1; `Choose::different` takes power or name, with `up_to` and a count over 1, and `PutTo::BattlefieldFaceDown` only in a look"
             }

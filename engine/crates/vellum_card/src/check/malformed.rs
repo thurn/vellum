@@ -264,8 +264,6 @@ pub enum Malformed {
     /// [`Effect::Unless`] of mana with {X} on a spell or ability with no {X} in its own cost,
     /// so that nobody announces a value for it.
     UnlessX,
-    /// [`Effect::Fateseal`] of a number of cards other than one, which is all the engine fateseals.
-    Fateseal,
     /// [`Effect::Dig`] of another player's library that does more than exile cards face down
     /// ([`crate::Taken::FaceDown`]), or one that exiles none of them, or does not put the rest
     /// on the bottom in a random order, or any order in your own library. Also one that exiles by card type and puts cards on

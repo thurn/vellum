@@ -2,6 +2,7 @@
 
 use vellum_scenario::Scenario;
 
+pub mod absorb;
 pub mod activation_choices;
 pub mod ascend;
 pub mod banding;
@@ -27,6 +28,7 @@ pub mod firebending;
 pub mod flanking;
 pub mod flashback;
 pub mod freerunning;
+pub mod frenzy;
 pub mod gift;
 pub mod given_madness;
 pub mod hexproof;
@@ -56,6 +58,7 @@ pub mod web_slinging;
 /// The keyword modules' scenarios by card, which [`super::by_card`] reads. Each module
 /// lists its own in its `BY_CARD`.
 pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
+    absorb::BY_CARD,
     activation_choices::BY_CARD,
     ascend::BY_CARD,
     banding::BY_CARD,
@@ -81,6 +84,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     flanking::BY_CARD,
     flashback::BY_CARD,
     freerunning::BY_CARD,
+    frenzy::BY_CARD,
     gift::BY_CARD,
     given_madness::BY_CARD,
     hexproof::BY_CARD,

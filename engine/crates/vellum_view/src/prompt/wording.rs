@@ -63,6 +63,7 @@ mod purposes;
 mod said;
 mod ways;
 pub(super) use chooser::zone_tab;
+pub(in crate::prompt) use holes::others;
 pub use holes::{Does, Holes};
 pub use piles::{end_words, pile_word};
 pub use priority::{PassLeads, pass_words};

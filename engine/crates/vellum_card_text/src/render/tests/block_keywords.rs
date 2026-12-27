@@ -90,10 +90,39 @@ fn rampage_and_provoke_are_their_keywords() {
         render_ability(&Ability::PROVOKE),
         "Provoke (Whenever this creature attacks, you may have target creature defending player controls untap and block it if able.)"
     );
+    assert_eq!(
+        render_ability(&Ability::frenzy(1)),
+        "Frenzy 1 (Whenever this creature attacks and isn't blocked, it gets +1/+0 until end of turn.)"
+    );
+    assert_eq!(Ability::frenzy(3).frenzy_n(), Some(3));
+    assert_eq!(Ability::bushido(3).frenzy_n(), None);
     assert_eq!(Ability::rampage(3).rampage_n(), Some(3));
     assert_eq!(Ability::bushido(3).rampage_n(), None);
     assert!(Ability::PROVOKE.is_provoke());
     assert!(!Ability::rampage(1).is_provoke());
+}
+
+#[test]
+fn absorb_is_its_keyword_and_number() {
+    assert_eq!(
+        render_ability(&Ability::absorb(2)),
+        "Absorb 2 (If a source would deal damage to this creature, prevent 2 of that damage.)"
+    );
+    assert_eq!(Ability::absorb(3).absorb_n(), Some(3));
+    assert_eq!(Ability::frenzy(3).absorb_n(), None);
+}
+
+#[test]
+fn a_fateseal_of_an_opponents_library_is_its_keyword() {
+    use crate::effect::build::{fateseal_n, put_into_library, sequence, target, you};
+    static SPIN: Effect = sequence(&[
+        put_into_library(target(), crate::LibraryPosition::Top),
+        fateseal_n(you(), 2),
+    ]);
+    assert!(
+        render_ability(&Ability::spell().targeting(&TARGET).effect(&SPIN))
+            .ends_with("on top of its owner's library, then fateseal 2."),
+    );
 }
 
 static TUSKER_TARGET: [TargetSpec; 1] = [TargetSpec::creature().that_player_controls()];

@@ -261,9 +261,9 @@ pub enum Effect {
         top_optional: bool,
         rest: LibraryRest,
     },
-    /// "[Player] looks at the top [count] cards of [library]'s library and may put them on the
-    /// bottom of that library", as to fateseal (see CR 701.29a), of any player's library. The
-    /// engine fateseals one card ([`crate::Malformed::Fateseal`]).
+    /// "[Player] looks at the top [count] cards of [library]'s library, then puts any number on the
+    /// bottom and the rest on top", in any order. With [`Players::EachOpponent`] it is "fateseal
+    /// [count]" (see CR 701.29a): the player chooses one opponent of the effect's controller.
     Fateseal {
         player: Players,
         library: Players,

@@ -2440,11 +2440,12 @@ recordings do not show them.
   completed: Tomb of Annihilation", so a player can see whether Acererak the
   Archlich will still return to hand. No recording shows a dungeon, a venture or
   Caves of Chaos Adventurer.
-- **A flanking or bushido trigger.** A flanking or bushido trigger goes on the
-  stack as its source's ability card with the plate text of the keyword alone,
-  "Flanking" or "Bushido 1", in the shape of Arena's "Exalted" and "Battle cry"
-  plates. The blocker's -1/-1, or the bushido creature's +N/+N, shows with the
-  existing change of power and toughness as it resolves.
+- **A flanking, bushido or frenzy trigger.** A flanking, bushido or frenzy
+  trigger goes on the stack as its source's ability card with the plate text of
+  the keyword alone, "Flanking", "Bushido 1" or "Frenzy 1", in the shape of
+  Arena's "Exalted" and "Battle cry" plates. The blocker's -1/-1, or the +N/+N
+  or +N/+0 of the creature with bushido or frenzy, shows with the existing
+  change of power and toughness as it resolves.
 - **A free mulligan.** In a shared-deck game, when a player's opening hand
   qualifies before a regular mulligan, the mode mulligan prompt shows "Free
   Mulligan" in place of "Mulligan" above the primary "Keep 7" button. Taking it
@@ -3847,61 +3848,62 @@ recordings do not show them.
   the caption over its cast, "Miracle". The caption over a flashback cast:
   "Flashback". A process its player may repeat: "Repeat?", answered "Repeat" or
   "Stop". A fateseal: "Top of Library", answered "BOTTOM" or "TOP" as a scry's
-  piles are named. A card that goes on top or bottom with no asker to name: "Top
-  or Bottom?". Looked-at cards sent to a graveyard or the battlefield: "Put
-  {most:words} of them into your graveyard.", "Put {most:words} of them onto the
-  battlefield." One card a filter names, looked at and sent somewhere Arena's
-  recordings do not show: "Put {what} into your hand.", "Put {what} into your
-  hand?", "Exile {what}.", "Put {what} on top of your library.", "Put {what} on
-  the bottom of your library.", "Put {what} on top of your library?", "Put
-  {what} on the bottom of your library?", "Put {what} into your graveyard.",
-  "Put {what} into your graveyard?", "Put {what} onto the battlefield." A look
-  at a graveyard that may return a card, where the filter has no words: "Return
-  a card to your hand?" An optional move of a card: "Exile {card}{from}?", "Put
-  {card} into {whose} hand{from}?", "Put {card} into {whose} graveyard{from}?",
-  "Put {card} onto the battlefield{from}?", "Put {card} on top of {whose}
-  library{from}?", "Put {card} on the bottom of {whose} library{from}?", "Move
-  {card}{from}?". In these, {card} is "that card", or "the top card of your
-  library" for a card in a library, {whose} is "your", or "its owner's" for
-  another player's card, and {from} then says the same, or names exile or the
-  stack with no owner. A cost of no mana: "Pay {0}." A companion: "Put {name}
-  into your hand". Optional energy: "Pay {cost}." with "Pay {cost}" and
-  "Decline". Mana and life paid together so that an effect does not happen, as a
-  ward of both asks: "Pay {cost} and {count} life?" answered Auto Pay or
-  Decline. Life paid so that an effect does not happen, as cumulative upkeep
-  asks: the land's question with Decline for its no, "Pay {count} life?"
-  answered "Pay {count} Life". Where the no puts the card the question is about
-  on an end of its library, as Sylvan Library's does, the no says so as the
-  land's "Enters Tapped" does: "Put on Top", "Put on Bottom". The opening
-  choices: "Play or draw?", answered Play or Draw, and "Keep or mulligan?" over
-  Arena's own buttons. Catalogs: "Choose Creature Type", "Choose Planeswalker
-  Type", "Choose Word to Replace", "Choose New Word". A defeated Siege's offer
-  to cast its back face: "Cast it transformed without paying its mana cost?".
-  Convoke: "Tap creatures to Convoke". Improvise: "Tap artifacts to Improvise".
-  An artifact sacrificed for its mana while improvising: "Sacrifice: Add
-  {mana}.". An exile cost counted by card types: "Choose Cards" over "Card types
-  {have}/{need}". A sacrifice whose filter has no name: "Sacrifice a
-  permanent.", "Sacrifice {most} permanents.", and, where it may be declined,
-  "Sacrifice a permanent?" Exploit's pick of at most one creature: "Sacrifice a
-  creature?", and devour's picks: "Sacrifice any number of creatures",
-  "Sacrifice any number of artifacts", "Sacrifice any number of permanents",
-  each ended by Submit 0. A station cost that can tap a creature which stations
-  with its toughness, as Tapestry Warden allows: "Tap a creature to add charge
-  counters." What a declared creature is aimed at: "Choose attack target",
-  "Choose what to block". Piles of a split: "Hand", "Exile", "Battlefield". The
-  pass button's captions for where Arena shows none: "To Untap", "To Upkeep",
-  "To Main 1", "To Main 2", "To Cleanup", "Nothing to play" under a halt "To
-  Opponent's Turn" under the player's own End Turn, "To My Turn" under their own
-  End Turn before an extra turn of theirs, and "Pass" over "To Opponent's Turn"
-  before an opponent's extra turn. The own-target warning (exception 7) asks
-  Arena's question less its end, "Do you want to target {name}?", and a spell
-  picked on the stack reads "Target {name}", or the warning's question where it
-  is the player's own. A number of counters to put on a permanent, as Esper
-  Terra asks for a Saga: "Put {counter} counters on {name}.", with the energy
-  payment's Less and More, and a Submit that says the number, "Submit 2". Only
-  the opponent's manifest dread, fateseal and put-back are seen, and games begin
-  with the first player chosen (pE4XSNi-nZc 28:43.5, pE4XSNi-nZc 34:55.0,
-  pE4XSNi-nZc 27:18.0, 0VsYGs88NXA 16:58.0).
+  piles are named. A fateseal of several cards, in a scry's prompt: "Fateseal"
+  over "Drag cards to put them on the top or bottom of their library." A card
+  that goes on top or bottom with no asker to name: "Top or Bottom?". Looked-at
+  cards sent to a graveyard or the battlefield: "Put {most:words} of them into
+  your graveyard.", "Put {most:words} of them onto the battlefield." One card a
+  filter names, looked at and sent somewhere Arena's recordings do not show:
+  "Put {what} into your hand.", "Put {what} into your hand?", "Exile {what}.",
+  "Put {what} on top of your library.", "Put {what} on the bottom of your
+  library.", "Put {what} on top of your library?", "Put {what} on the bottom of
+  your library?", "Put {what} into your graveyard.", "Put {what} into your
+  graveyard?", "Put {what} onto the battlefield." A look at a graveyard that may
+  return a card, where the filter has no words: "Return a card to your hand?" An
+  optional move of a card: "Exile {card}{from}?", "Put {card} into {whose}
+  hand{from}?", "Put {card} into {whose} graveyard{from}?", "Put {card} onto the
+  battlefield{from}?", "Put {card} on top of {whose} library{from}?", "Put
+  {card} on the bottom of {whose} library{from}?", "Move {card}{from}?". In
+  these, {card} is "that card", or "the top card of your library" for a card in
+  a library, {whose} is "your", or "its owner's" for another player's card, and
+  {from} then says the same, or names exile or the stack with no owner. A cost
+  of no mana: "Pay {0}." A companion: "Put {name} into your hand". Optional
+  energy: "Pay {cost}." with "Pay {cost}" and "Decline". Mana and life paid
+  together so that an effect does not happen, as a ward of both asks: "Pay
+  {cost} and {count} life?" answered Auto Pay or Decline. Life paid so that an
+  effect does not happen, as cumulative upkeep asks: the land's question with
+  Decline for its no, "Pay {count} life?" answered "Pay {count} Life". Where the
+  no puts the card the question is about on an end of its library, as Sylvan
+  Library's does, the no says so as the land's "Enters Tapped" does: "Put on
+  Top", "Put on Bottom". The opening choices: "Play or draw?", answered Play or
+  Draw, and "Keep or mulligan?" over Arena's own buttons. Catalogs: "Choose
+  Creature Type", "Choose Planeswalker Type", "Choose Word to Replace", "Choose
+  New Word". A defeated Siege's offer to cast its back face: "Cast it
+  transformed without paying its mana cost?". Convoke: "Tap creatures to
+  Convoke". Improvise: "Tap artifacts to Improvise". An artifact sacrificed for
+  its mana while improvising: "Sacrifice: Add {mana}.". An exile cost counted by
+  card types: "Choose Cards" over "Card types {have}/{need}". A sacrifice whose
+  filter has no name: "Sacrifice a permanent.", "Sacrifice {most} permanents.",
+  and, where it may be declined, "Sacrifice a permanent?" Exploit's pick of at
+  most one creature: "Sacrifice a creature?", and devour's picks: "Sacrifice any
+  number of creatures", "Sacrifice any number of artifacts", "Sacrifice any
+  number of permanents", each ended by Submit 0. A station cost that can tap a
+  creature which stations with its toughness, as Tapestry Warden allows: "Tap a
+  creature to add charge counters." What a declared creature is aimed at:
+  "Choose attack target", "Choose what to block". Piles of a split: "Hand",
+  "Exile", "Battlefield". The pass button's captions for where Arena shows none:
+  "To Untap", "To Upkeep", "To Main 1", "To Main 2", "To Cleanup", "Nothing to
+  play" under a halt "To Opponent's Turn" under the player's own End Turn, "To
+  My Turn" under their own End Turn before an extra turn of theirs, and "Pass"
+  over "To Opponent's Turn" before an opponent's extra turn. The own-target
+  warning (exception 7) asks Arena's question less its end, "Do you want to
+  target {name}?", and a spell picked on the stack reads "Target {name}", or the
+  warning's question where it is the player's own. A number of counters to put
+  on a permanent, as Esper Terra asks for a Saga: "Put {counter} counters on
+  {name}.", with the energy payment's Less and More, and a Submit that says the
+  number, "Submit 2". Only the opponent's manifest dread, fateseal and put-back
+  are seen, and games begin with the first player chosen (pE4XSNi-nZc 28:43.5,
+  pE4XSNi-nZc 34:55.0, pE4XSNi-nZc 27:18.0, 0VsYGs88NXA 16:58.0).
 - **Words: prompts Vellum folds.** Where Arena asks before a choice, Vellum
   opens the choice (exception 3) and words it from both screens. One discard in
   place of several: "Discard {what} or {most:words} cards." A look that may take

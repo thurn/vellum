@@ -245,6 +245,9 @@ impl RolloutPolicy {
                         {
                             -p.value(slot)
                         }
+                        // The top of an opponent's library after a fateseal: their worst card
+                        // is drawn first.
+                        Purpose::Scry if !obs.holds(p.me, slot) => -p.in_hand(slot),
                         // KeepByType offers permanents to keep, so use their full board value.
                         _ => p.value(slot),
                     }

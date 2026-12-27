@@ -564,6 +564,16 @@ pub const fn fateseal(player: Players, library: Players) -> Effect {
     }
 }
 
+/// "[Player] fateseals [n]" ([`Effect::Fateseal`]), of the library of one opponent
+/// of the effect's controller, whom the player chooses.
+pub const fn fateseal_n(player: Players, n: u8) -> Effect {
+    Effect::Fateseal {
+        player,
+        library: Players::EachOpponent,
+        count: Amount::Fixed(n),
+    }
+}
+
 /// The controller may reveal a matching card they own from outside the game and
 /// put it into their hand.
 pub const fn wish(filter: Filter) -> Effect {

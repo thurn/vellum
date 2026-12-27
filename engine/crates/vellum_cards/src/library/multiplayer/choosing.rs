@@ -66,6 +66,27 @@ pub const PILE_CHOOSER: &[Scenario] = &[STOCKED
         Player(P0).has_cards(Zone::Graveyard, 2),
     ])];
 
+/// "Fateseal 2" looks at the library of one opponent, whom the player who fateseals chooses, and it
+/// "doesn't have to be the player who controlled the target creature": P1's creature goes on top of
+/// P1's library, and P0 looks at P2's.
+pub const FATESEALED_OPPONENT: &[Scenario] = &[STOCKED
+    .titled("Spin into Myth's caster picks the opponent whose library is fatesealed")
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(P0, &[names::ISLAND; 5])
+    .battlefield(P1, &[names::GRIZZLY_BEARS])
+    // A land to play keeps P0 in their main phase, before P1's next draw.
+    .hand(P0, &[names::SPIN_INTO_MYTH, names::PLAINS])
+    .library(P2, &[names::SWAMP, names::MOUNTAIN, names::FOREST])
+    .actions(&[
+        Player(P0).casts(names::SPIN_INTO_MYTH),
+        Resolve,
+        Player(P0).answers(DecisionKind::ChooseObject, Pick::Player { player: P2 }),
+        Player(P0).picks_up_to(names::SWAMP),
+        Player(P0).done_picking(),
+        Player(P1).library_top(&[names::GRIZZLY_BEARS, names::ISLAND]),
+        Player(P2).library_top(&[names::MOUNTAIN, names::FOREST, names::SWAMP]),
+    ])];
+
 /// The token copy chooses whom it attacks, whatever its original attacks.
 pub const RIDER_TOKEN_DEFENDER: &[Scenario] = &[STOCKED
     .titled("Flamerush Rider's token may attack a different opponent")

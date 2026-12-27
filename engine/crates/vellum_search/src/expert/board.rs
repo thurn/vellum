@@ -273,7 +273,11 @@ impl<L: Layout> Expert<'_, L> {
                 let slot = d.about.min(|slot| slot)?;
                 (self.whose(slot), self.obs().object(slot).zone())
             }
-            Purpose::Scry | Purpose::Surveil => (self.me(), Zone::Library),
+            // A scry's cards are ours, and a fateseal's are the opponent's.
+            Purpose::Scry | Purpose::Surveil => {
+                let slot = (0..d.len()).find_map(|i| d.candidates.object(Choice::at(i)))?;
+                (self.whose(slot), Zone::Library)
+            }
             _ => return None,
         };
         // Our library: dying, the answer we can cast now.

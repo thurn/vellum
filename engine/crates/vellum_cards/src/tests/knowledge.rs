@@ -344,6 +344,43 @@ fn a_fatesealed_card_stays_known_once_drawn() {
     varies(&t, s, Seat::P0, &others);
 }
 
+/// Spin into Myth puts a creature on top of its owner's library, where everyone knows it, and its
+/// caster then arranges the top two cards unseen: the caster knows where each is, and the owner no
+/// longer knows which is the creature.
+#[test]
+fn a_fateseal_of_two_hides_a_known_top_card_from_its_owner() {
+    const SPIN: Scenario = Scenario::new("Spin into Myth hides the creature")
+        .battlefield(P0, &[names::ISLAND; 5])
+        // A land to play keeps player 0 in their main phase after the spell.
+        .hand(P0, &[names::SPIN_INTO_MYTH, names::PLAINS])
+        .library(P0, &[names::ISLAND, names::PLAINS])
+        .battlefield(P1, &[names::GRIZZLY_BEARS])
+        .library(
+            P1,
+            &[
+                names::COUNTERSPELL,
+                names::PLAINS,
+                names::MANA_CRYPT,
+                names::OUST,
+            ],
+        )
+        .actions(&[
+            Action::cast(P0, names::SPIN_INTO_MYTH),
+            Action::Resolve,
+            Action::answer(P0, DecisionKind::ChooseUpTo, Pick::Done),
+            Action::choose(P0, DecisionKind::ChooseObject, names::COUNTERSPELL),
+            Action::pass(P0),
+        ]);
+    let (t, s) = at_last_action(&SPIN);
+    let library = slots(&s, Seat::P1, Zone::Library);
+    assert_eq!(s.definition_name(&t, library[1]), names::GRIZZLY_BEARS);
+    for &slot in &library[..2] {
+        kept(&t, &s, Seat::P0, slot);
+    }
+    varies(&t, &s, Seat::P0, &library[2..]);
+    varies(&t, &s, Seat::P1, &library);
+}
+
 /// A card the opponent knows in a hand (seen on top of the library by Jace, the Mind
 /// Sculptor's +2, then drawn) is lost to them once its owner brainstorms: they can't tell which
 /// cards went back, so they know neither what stays in the hand nor what went on top.

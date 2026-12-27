@@ -815,6 +815,11 @@ class Cards:
         down; XMage takes the bottom cards as one target list."""
         return self.instruction(card, "Scry") is not None
 
+    def fateseals(self, card: str) -> bool:
+        """Whether `card` fateseals (CR 701.29a). Vellum asks a fateseal of several cards as it
+        asks a scry; XMage takes the bottom cards as one choice."""
+        return self.instruction(card, "Fateseal") is not None
+
     def puts_any_on_bottom(self, card: str) -> bool:
         """Whether resolving `card` puts any number of hand cards on the library bottom. Vellum
         asks for the cards one at a time, ending with a pick of none unless the hand runs
