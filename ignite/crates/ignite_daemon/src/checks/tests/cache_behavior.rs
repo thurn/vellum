@@ -276,3 +276,27 @@ fn a_recorded_failure_never_queues_for_its_resource_again() {
         "nothing asked for the resource"
     );
 }
+
+#[test]
+fn an_unkeyed_train_pass_reports_incomplete_inputs_for_repair() {
+    let mut world = jsonl_world();
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.launcher.script("unit:a", &[Some("unkeyed-pass")]);
+    let run = world.checks.run(
+        &world.ctx,
+        &TreeId::new("tree-01").unwrap(),
+        &[name("unit:a"), name("unit:b")],
+        &RunOptions {
+            class: Class::Tip,
+            stage: RunStage::TipBefore,
+            ..options(false)
+        },
+    );
+    assert_eq!(outcome(&run, "unit:a"), Outcome::Incomplete);
+    assert_eq!(run.failures[0].reason, Some(IncompleteReason::InvalidEntry));
+    assert_eq!(cached(&world, "unit:a"), None);
+    assert!(!run.input_hashes.contains_key(&name("unit:a")));
+    assert_eq!(outcome(&run, "unit:b"), Outcome::Pass);
+    assert!(run.input_hashes.contains_key(&name("unit:b")));
+}

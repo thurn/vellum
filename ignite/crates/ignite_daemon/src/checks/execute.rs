@@ -518,7 +518,14 @@ impl Checks {
                 Outcome::Incomplete => {}
             }
             let hashed = train || family.builds || family.machine_relative;
-            if hashed && (inputs_moved || unkeyed.contains(&keyed.listed.check)) {
+            let check = &keyed.listed.check;
+            if train && outcome == Outcome::Pass && unkeyed.contains(check) {
+                // A pass without an input hash is indistinguishable from a missed run
+                // during verification. Report the missing inputs so a repair can supply
+                // them. The train still needs a keyed pass before promotion.
+                let error = Error::Invalid("the check read inputs outside its key".into());
+                run.finish(check, Outcome::Incomplete, Some(super::invalid_entry(check, &error)));
+            } else if hashed && (inputs_moved || unkeyed.contains(check)) {
                 // A verdict reported with its input hash must verify that hash.
                 run.finish(&keyed.listed.check, outcome, failure);
             } else {
