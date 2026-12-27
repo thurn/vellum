@@ -384,6 +384,15 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     (r"\bless than or equal to\b", "at most"),
     (r"\bgreater than or equal to\b", "at least"),
     (r"\bpermanent that's one or more colors\b", "colored permanent"),
+    # Both set the base power and toughness, whichever side of the types says them. The renderer
+    # already says a color as Oracle does.
+    (
+        r"\b(becomes?) an? (?!(?:white|blue|black|red|green|colorless)\b)"
+        r"([a-z']+ [a-z' ]+?) with base power and toughness (\d+/\d+)",
+        r"\1 a \3 \2",
+    ),
+    # "Each Aura you control that's attached to a creature" says no more than the participle alone.
+    (r"\b(?:that's|that are) attached to\b", "attached to"),
     # The turn cannot change while a spell is being cast or a trigger of that turn resolves.
     (r"\bif it(?:'s| is) your turn\b", "during your turn"),
     # A counted amount of one chosen color is said either way.

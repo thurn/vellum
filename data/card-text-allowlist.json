@@ -1872,10 +1872,7 @@
     "note": "The renderer writes the base power and toughness as \"4/3\" before the creature type. Both set base power and toughness to 4/3 until end of turn.",
     "missing": [
       "addition",
-      "base",
       "other",
-      "power",
-      "toughness",
       "type"
     ],
     "extra": []
@@ -2318,16 +2315,6 @@
       "greater",
       "most"
     ]
-  },
-  "Frodo, Sauron's Bane": {
-    "reason": "wording",
-    "note": "\"Becomes a 2/3\" sets base power and toughness, as the definition does.",
-    "missing": [
-      "base",
-      "power",
-      "toughness"
-    ],
-    "extra": []
   },
   "Galadriel, Gift-Giver": {
     "reason": "wording",
@@ -3124,12 +3111,9 @@
     ],
     "extra": [
       "addition",
-      "base",
       "locuse",
       "other",
       "permanent",
-      "power",
-      "toughness",
       "type"
     ]
   },
@@ -3869,16 +3853,6 @@
     "extra": [
       "not"
     ]
-  },
-  "Evolved Sleeper": {
-    "reason": "wording",
-    "note": "\"Becomes a 2/2 Human Cleric\" sets the same creature types and base power and toughness as \"becomes a Human Cleric with base power and toughness 2/2\".",
-    "missing": [
-      "base",
-      "power",
-      "toughness"
-    ],
-    "extra": []
   },
   "Vohar, Vodalian Desecrator": {
     "reason": "wording",
@@ -5463,32 +5437,12 @@
     ],
     "extra": []
   },
-  "Mimic": {
-    "reason": "wording",
-    "note": "The renderer writes the set base power and toughness as \"3/3\" before the types.",
-    "missing": [
-      "base",
-      "power",
-      "toughness"
-    ],
-    "extra": []
-  },
   "Sphere of Annihilation": {
     "reason": "wording",
     "note": "The renderer names the graveyard cards as those of each player, which is every graveyard, and says \"each\" for \"all\".",
     "missing": [],
     "extra": [
       "player"
-    ]
-  },
-  "The Blackstaff of Waterdeep": {
-    "reason": "wording",
-    "note": "The renderer says \"an artifact creature with base power and toughness 4/4\" for \"a 4/4 artifact creature\".",
-    "missing": [],
-    "extra": [
-      "base",
-      "power",
-      "toughness"
     ]
   },
   "Asmoranomardicadaistinaculdacar": {
@@ -7293,16 +7247,6 @@
     "extra": [
       "card"
     ]
-  },
-  "Ascendant Spirit": {
-    "reason": "wording",
-    "note": "\"Becomes a 2/3 Spirit Warrior\" sets the same base power and toughness as \"becomes a Spirit Warrior with base power and toughness 2/3\".",
-    "missing": [
-      "base",
-      "power",
-      "toughness"
-    ],
-    "extra": []
   },
   "Blessing of Frost": {
     "reason": "wording",

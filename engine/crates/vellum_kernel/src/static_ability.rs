@@ -39,7 +39,7 @@ mod unlocked_doors;
 
 use crate::filter::foretold_you_own;
 use affected::found_by_the_layers;
-pub use attached::{ATTACHED_TO_IT, attached_to_it};
+pub use attached::{ATTACHED_TO_IT, attached_to_a, attached_to_it};
 pub(crate) use condition::supported_after_layers as supports_condition;
 pub use condition::{
     holds, reads_counters, reads_only_controller, reads_results, shared, state_condition, watched,
@@ -284,8 +284,8 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// Whether the power of a card off the battlefield can be `amount`, one the layers read on it: a
 /// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also
 /// read where the card is no permanent (`crate::query::defined_power`). The counters on the
-/// permanent itself or on its host, its host's colors, its controller's speed and the dungeons its controller has
-/// completed are read only by the layers. The test
+/// permanent itself or on its host, what a host is, its controller's speed and the dungeons its
+/// controller has completed are read only by the layers. The test
 /// `every_amount_the_table_admits_is_read_off_the_battlefield` holds the two lists together.
 ///
 /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
@@ -301,7 +301,7 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
                     | Amount::Speed(_)
                     | Amount::CompletedDungeonsDistinct(_)
             )
-        );
+        ) && !matches!(node, vellum_card::Node::Filter(filter) if attached_to_a(*filter).is_some());
     });
     read
 }
@@ -656,6 +656,10 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasDealtDamage
         | Filter::InZone(_) => true,
         Filter::Chosen(kind) if crate::chosen::layers_read(kind) => true,
+        // "Attached to a creature": the host's characteristics are results of the same layers.
+        Filter::AttachedTo(_) if let Some(host) = attached_to_a(filter) => {
+            read_when(host, settled)
+        }
         // The layers have no resolution X input and do not watch attack history. Reading power in earlier layers requires dependency ordering because
         // layer 7 writes power.
         | Filter::Stat { .. }

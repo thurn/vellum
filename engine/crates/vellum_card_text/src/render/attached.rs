@@ -9,8 +9,24 @@ use super::words::{keywords, list};
 use crate::continuous::{Governed, Modification};
 use crate::effect::{Condition, Objects, Players};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
+    /// What a permanent is attached to: "Aura or Equipment attached to a creature you control" is
+    /// attached to one of those creatures, and never to all of them.
+    pub(super) fn host(&mut self, objects: Objects) -> String {
+        if let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = objects
+        {
+            let kind = Kind::Permanent;
+            self.noun(filter, kind).indefinite(kind)
+        } else {
+            self.objects(objects)
+        }
+    }
+
     /// "Enchanted creature gets -4/-0" of an Aura that can also be attached to a permanent that
     /// isn't a creature, such as a Vehicle: only a creature has power and toughness to change,
     /// so the condition that it is one is said as the noun.

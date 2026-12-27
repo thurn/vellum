@@ -6,6 +6,7 @@ use vellum_card::mana::devotion_symbols;
 use vellum_card::{ChosenKind, Colors, Comparison, Stat, StatValue, Subtype, Types};
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::query::{party_among, party_roles};
+use vellum_kernel::static_ability;
 
 use super::Reader;
 use crate::filter::{self, Filter};
@@ -167,6 +168,9 @@ pub(super) fn passes<L: Layout>(
         Filter::WithToxic => s.row_has_toxic(t, s.battlefield()[i], d),
         // Admitted only in an effect that begins in layer 7.
         Filter::NoAbilities => s.row_has_no_abilities(t, s.battlefield()[i], d),
+        Filter::AttachedTo(_) if let Some(host) = static_ability::attached_to_a(filter) => {
+            is_attached_to(s, t, host, i, by)
+        }
         Filter::AttachedTo(objects) => shares_host(s, *objects, i, by),
         // The permanent with the ability (or what it is attached to) and the one asked about
         // are both on the battlefield, so no last known information is needed.
@@ -270,6 +274,23 @@ fn shares_host<L: Layout>(
         };
         host.is_some() && s.object(s.battlefield()[i]).attached_to() == host
     })
+}
+
+/// Whether the permanent at battlefield position `i` is attached to a permanent that passes `host`,
+/// as "each Aura you control that's attached to a creature" asks. An Aura on a player has no such
+/// host, and the Aura's controller need not be the host's (see CR 303.4e).
+#[cold]
+#[inline(never)]
+fn is_attached_to<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    host: Filter,
+    i: usize,
+    by: Reader,
+) -> bool {
+    (s.object(s.battlefield()[i]).attached_to())
+        .and_then(|slot| s.battlefield_position(slot))
+        .is_some_and(|at| passes(s, t, host, at, by))
 }
 
 /// Whether a permanent with `subtype` in the layer results so far is attached to the permanent
@@ -382,7 +403,6 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
-        | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -449,6 +469,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Equipped
         | Filter::Enchanted { ours: false } => Characteristics::SUBTYPES,
         Filter::EquippedWith(accepted) => Characteristics::SUBTYPES.union(filter_reads(*accepted)),
+        // What it is attached to is no result of a layer, but what that permanent is may be.
+        Filter::AttachedTo(_) => {
+            static_ability::attached_to_a(filter).map_or(Characteristics::NONE, filter_reads)
+        }
         Filter::Modified | Filter::Enchanted { ours: true } | Filter::EnchantedByYou => {
             Characteristics::SUBTYPES.union(Characteristics::CONTROLLER)
         }
@@ -564,7 +588,7 @@ pub(super) fn count_namesakes<L: Layout>(
         .filter(|&i| vellum_kernel::filter::same_name(names, s.names_of(t, s.battlefield()[i])))
         .filter(|&i| {
             (parts.iter())
-                .filter(|&&part| part != vellum_kernel::static_ability::SHARES_ITS_NAME)
+                .filter(|&&part| part != static_ability::SHARES_ITS_NAME)
                 .all(|&part| passes(s, t, part, i, by))
         })
         .map(|i| {
@@ -605,7 +629,7 @@ pub(super) fn count_attached<L: Layout>(
         .filter(|&i| s.object(s.battlefield()[i]).attached_to() == Some(host))
         .filter(|&i| {
             (parts.iter())
-                .filter(|&&part| part != vellum_kernel::static_ability::ATTACHED_TO_IT)
+                .filter(|&&part| part != static_ability::ATTACHED_TO_IT)
                 .all(|&part| passes(s, t, part, i, by))
         })
         .map(|i| usize::try_from(s.multiplicity(s.battlefield()[i])).unwrap_or(usize::MAX))

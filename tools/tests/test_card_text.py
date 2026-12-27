@@ -95,6 +95,14 @@ def compared(oracle: str, rendered: str) -> Diff:
             "Exile target colored permanent.",
         ),
         (
+            "This creature becomes a Human Warrior with base power and toughness 3/3.",
+            "This creature becomes a 3/3 Human Warrior.",
+        ),
+        (
+            "Draw a card for each Aura you control that's attached to a creature.",
+            "Draw a card for each Aura you control attached to a creature.",
+        ),
+        (
             "This spell costs {1} less to cast during your turn.",
             "This spell costs {1} less to cast if it's your turn.",
         ),
