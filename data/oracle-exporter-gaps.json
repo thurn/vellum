@@ -6473,6 +6473,12 @@
     "gap": "XMage asks how much of the mana is black as one number. The exporter answers Vellum's color choices as picks, so it has no answer for that number."
   },
   {
+    "oracle": "xmage",
+    "card": "Culling Ritual",
+    "scenario": "a destroyed mutated creature counts once",
+    "gap": "XMage asks how much of the mana is black as one number. The exporter answers Vellum's color choices as picks, so it has no answer for that number."
+  },
+  {
     "oracle": "forge",
     "card": "Thrilling Discovery",
     "scenario": "generated 1: cast from hand",

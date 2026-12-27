@@ -56,10 +56,10 @@ pub mod scenarios {
                 ME.no(),
                 ME.casts(Card::CullingRitual),
                 Resolve,
-                ME.chooses_color(Colors::GREEN),
+                ME.chooses_color(Colors::BLACK),
                 ME.has(Zone::Graveyard, Card::Gemrazer, 1),
                 ME.has(Zone::Graveyard, Card::GrizzlyBears, 1),
-                ME.mana(ManaColor::Green, 1),
+                ME.mana(ManaColor::Black, 1),
             ]),
     ];
 }
