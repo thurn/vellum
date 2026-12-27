@@ -12157,5 +12157,68 @@
       "permanent. Such abilities won't trigger if a creature is put onto the ",
       "battlefield attacking.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Curse of Misfortunes",
+    "scenario": [
+      "a destroyed Curse of Misfortunes still finds a new Curse for its player"
+    ],
+    "reason": [
+      "After Disenchant destroys the Aura, ",
+      "game.getPermanent(source.getSourceId()) returns null. The guard on ",
+      "enchantment skips the search entirely. The trigger should use the last ",
+      "enchanted player to exclude matching names and attach the new Curse."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/c/CurseOfMisfortunes.java",
+      "#CurseOfMisfortunesEffect.apply"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Fraying Sanity",
+    "scenario": [
+      "Fraying Sanity counts the Disenchant that destroyed it in response"
+    ],
+    "reason": [
+      "The mill effect selects Player.EnchantedBy. That test calls ",
+      "player.isEnchantedBy(source), which checks the current list of ",
+      "attachments. Disenchant has already removed the Aura from that list, ",
+      "so nobody mills. The trigger should use the player the Aura last ",
+      "enchanted."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/player/PlayerProperty.java",
+      "#playerHasProperty"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]

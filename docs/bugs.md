@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Destroying Curse of Misfortunes in response to its trigger let its controller
+  find a duplicate Curse and left the card in the library. The engine remembered
+  only attached objects. It now keeps the enchanted player when an Aura leaves
+  with an ability pending. The Curse of Misfortunes scenario checks the search
+  choices and who takes double damage. Fraying Sanity checks who mills and how
+  many cards they mill.
+  [Fix](https://github.com/thurn/vellum/commit/861c1411731994ba1c1081ee9c29a6b1c21d5689).
+
 - Restricted mana "to cast spells with flashback" (Altar of the Lost) counted
   toward a spell given flashback that was then cast by a graveyard cost of its
   own, and the payment refused it. The check before casting read any grant of

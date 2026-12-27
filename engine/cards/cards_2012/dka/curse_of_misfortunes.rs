@@ -57,6 +57,55 @@ pub mod scenarios {
                 ME.chooses(DecisionKind::ChooseUpTo, OTHER),
                 ME.has(Zone::Battlefield, OTHER, 1),
             ]),
+        Scenario::new("a destroyed Curse of Misfortunes still finds a new Curse for its player")
+            .interaction(&[
+                OTHER,
+                Card::CurseOfShakenFaith,
+                Card::Disenchant,
+                Card::FlameRift,
+            ])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .battlefield(P1, &[Card::Plains; 2])
+            .hand(P0, &[CURSE, Card::CurseOfShakenFaith, Card::FlameRift])
+            .hand(P1, &[Card::Disenchant])
+            .library(P0, &[OTHER, Card::CurseOfShakenFaith, Card::Swamp])
+            .library(P1, &[Card::Forest; 4])
+            .actions(&[
+                ME.casts(Card::CurseOfShakenFaith),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.casts(CURSE),
+                ME.targets_player(THEM),
+                Resolve,
+                advance_to(3, TurnStep::Upkeep),
+                ME.passes(),
+                THEM.casts(Card::Disenchant),
+                THEM.targets(CURSE),
+                Resolve,
+                ME.has(Zone::Graveyard, CURSE, 1),
+                Resolve,
+                ME.yes(),
+                // Only Curse of Bloodletting and the option to find nothing remain.
+                ME.deciding(DecisionKind::ChooseUpTo, 2),
+                ME.picks_up_to(OTHER),
+                ME.controls(OTHER, 1),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.casts(Card::FlameRift),
+                Resolve,
+                ME.life(16),
+                THEM.life(12),
+            ]),
         // The only Curse in the library shares its name with one already on that player.
         Scenario::new("it finds no Curse the enchanted player already has")
             .interaction(&[OTHER])
