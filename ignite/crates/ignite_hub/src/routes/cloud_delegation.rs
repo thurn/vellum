@@ -112,13 +112,7 @@ pub fn private(
                     Ok(name) => name,
                     Err(error) => return Some(store_failure(&error)),
                 };
-                let job = delegations.ask(
-                    &ask.names,
-                    delegates,
-                    machine,
-                    hostname.as_deref(),
-                    now,
-                );
+                let job = delegations.ask(&ask.names, delegates, machine, hostname.as_deref(), now);
                 Response::json(200, &json!(job))
             }
             Err(error) => failure(400, &format!("invalid ask: {error}")),
