@@ -32,18 +32,19 @@ Never copy core code into a module to get around the boundary.
   any other change, with `ignite start` and `ignite land`. An outside
   contributor runs `just module check <id>`, which doesn't need Ignite, and
   opens a pull request.
-- From this repository, depend only on the API crates and the modules you list
-  in `needs`, and in tests on `vellum_module_testing` and
-  `vellum_module_client_testing`. They link the core as its own tests build it.
-  A direct dependency on a core crate can make Cargo compile the core again. Any
-  third-party crate is fine if its license is compatible with Apache 2.0. Say
-  what it is for in a comment in `Cargo.toml`. If `module-boundary` says that it
-  changes a dependency of the core, land that change to the core first.
+- Use the API crates for your crate's role. Only tests may depend on
+  `vellum_module_testing` and `vellum_module_client_testing`. Leave `needs`
+  empty. A dependency on another module would rebuild yours when it changed.
+  Each new rules dependency needs a separate review. A third-party crate needs a
+  license compatible with Apache 2.0 and a comment in `Cargo.toml` explaining
+  its purpose. If it changes a core dependency, land the change to the core
+  first.
 - The `rules` crate is deterministic. It reads no clock, file, socket or global,
   and takes random numbers only from the kernel. The `client` crate may use the
   file system and the network.
-- Change the game only through the rules library's functions, so that triggers
-  and replacement effects see what you did.
+- During setup you can arrange a position directly. Use the rules library for
+  actions that should produce events and for all changes during play, so
+  triggers and replacement effects see them.
 - A card in the core's card pool belongs in `engine/cards/`, not here. Modules
   hold what the pool leaves out: un-cards, Alchemy cards, planes, schemes,
   conspiracies and invented cards.
@@ -62,7 +63,7 @@ Never copy core code into a module to get around the boundary.
 - Save the player's progress only through the module's context, never in a file
   of your own. A change to what you save brings a new version, a migration and a
   frozen sample (`just module freeze <id>`) in the same commit. Never edit or
-  remove a file in `saves/`.
+  remove a frozen sample in `saves/`.
 - Save cards by name, and everything else by an id, never by its position in a
   list.
 - Keep files in the repository under 256 KiB in total. List larger ones in
@@ -97,14 +98,14 @@ core game, and their tests block a landing.
 
 Dandân must stay in the `Small` layout, where the AI's search is fastest. Never
 give its mode a rules hook, or a `Format` value that the search would have to
-read from memory. The champion benchmark plays its own copy of Dandân's format
-and deck, and a test here compares the two. If a change to the mode fails that
-test, the benchmark needs a change of its own.
+read from memory. Check the layout selector with the mode's format and deck.
 
 ## When the core breaks a module
 
-A core change must keep every module compiling, and says so in its commit body
-with an `Adapts-Modules:` line. A failing test in a module that isn't a core
-module doesn't block it. The failure gets a ticket, and a module that still
-fails 14 days later is added to `switched_off` in `data/modules.json`. Never
-delete a module to make a change land.
+A core change must keep every affected module compiling. If it edits a module
+too, name the module and explain the adaptation in `Adapts-Modules:` in the
+commit body. The normal core gate and the edited module's fast tests both apply.
+Tests of an affected outside module the change leaves untouched run at the tip.
+A failure gets a ticket. A module that still fails 14 days later is added to
+`switched_off` in `data/modules.json`. Never delete a module to make a change
+land.

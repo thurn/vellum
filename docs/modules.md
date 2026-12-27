@@ -22,12 +22,11 @@ that no code has tested yet, and the first module that needs one may change it.
    Landing a change to a module recompiles none of the core and runs no check
    that belongs to anything else. This holds for the project's own modules as
    much as for a contributor's, and is a reason to move a feature into a module.
-3. **A module needs no change outside its directory.** The API is small, and
-   where it can't express something it has an escape hatch, which may be more
-   work to use but is always there.
-4. **A module that is not in use costs nothing.** The engine's instruction
-   count, the size of the state the AI copies, and the work of drawing a frame
-   are the same as if the module did not exist.
+3. **A module needs no change outside its directory.** The API exposes existing
+   engine operations. A module can supply code for behavior the ordinary
+   vocabulary cannot express.
+4. **An inactive module does no work during play.** The engine keeps no state
+   for it. Neither the search nor the renderer looks it up or calls it.
 5. **Players never manage modules.** They pick something to play, and the
    modules it needs are active for as long as they play it.
 
@@ -67,23 +66,23 @@ draft screen.
 
 ## Decisions
 
-| #   | Decision                                                                                                                                                                                          | Reason                                                                                                                                                                                                      |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M1  | Module rules code runs at fixed hook points that exist only in `Large`. They are compiled out of `Small`.                                                                                         | Ordinary duels and Dandân pay nothing, not even a test of a bit. The tests for shared zones cost a game without them 0.01% to 0.03% of its instructions, and every hook point in `Small` would add another. |
-| M2  | A mode that uses no hooks runs in `Small` whenever its decks fit. Dandân does, and always must.                                                                                                   | Dandân is a flagship format, and its AI is as strong as its search is fast.                                                                                                                                 |
-| M3  | The kernel keeps "a shared library and graveyard" and "a command zone with commanders" as general mechanisms. The Dandân and Commander modules own everything else.                               | More than 35 kernel and rules files handle shared zones or commanders. Moving those rules into hooks would push Dandân into `Large` and rewrite working code for no gain to the player.                     |
-| M4  | A game has one mode and any number of add-ons. An add-on names the modes it supports.                                                                                                             | Commander with Planechase is a normal way to play. Declared pairs are the only ones that need testing.                                                                                                      |
-| M5  | A module's cards use custom Rust code where the card vocabulary can't express them. A module never adds a vocabulary entry.                                                                       | An entry is compiled into every game's interpreter and read by the AI, the renderer and the scenario generator. A joke card must not cost them anything.                                                    |
-| M6  | In a module's game the AI must play legally and finish. Card knowledge is optional. Core modules keep the core's bar.                                                                             | The AI can't read Rust code as it reads effect data. Requiring strong play would mean that every contributor has to understand the search.                                                                  |
-| M7  | A module draws with the toolkit, fills named places on the table, and may draw freely on a canvas in its own screens. It never sees `wgpu`.                                                       | The headless tests depend on a frame being plain data. A canvas gives an adventure map its freedom without tying modules to the renderer.                                                                   |
-| M8  | Modes and add-ons are enabled by choosing them. Background modules are enabled in Settings.                                                                                                       | The player decides what to play, not what to install. Achievements must already be on before the game they count.                                                                                           |
-| M9  | The API is changed by a change of its own, reviewed apart from the module that wants it.                                                                                                          | The API is the one part of a module that every other part of the repository pays for.                                                                                                                       |
-| M10 | A core change must keep every module compiling. A module's failing test does not block it.                                                                                                        | Compiling against a small API is cheap to keep up. Dozens of module test suites in every landing are not.                                                                                                   |
-| M11 | Outside contributors send GitHub pull requests, and nothing from one runs on the project's machines until someone has read it. The project's own modules go through Ignite like any other change. | Outside contributors have no access to Ignite, and a pull request can contain anything. Neither is true of the project's own sessions.                                                                      |
-| M12 | Large assets are downloaded when a module is first opened, from an address the contributor provides, and checked against a hash in the repository.                                                | The app stays small, and the project is not a hosting service. The owner may host a small set of files for a module he especially wants.                                                                    |
-| M13 | Every save a module makes goes through one service, with a version, a chain of migrations and frozen samples. Every module keeps its old saves working.                                           | A player may put weeks into an adventure. Saves written by hand in each module would each lose data in their own way.                                                                                       |
-| M14 | A module's text is in its own Fluent files, with ids of its own.                                                                                                                                  | A contributor can translate a module without touching `data/words/`, and two modules can't clash.                                                                                                           |
-| M15 | No core package depends on a module, tests and benchmarks included. Only the app links them.                                                                                                      | Cargo rebuilds every package above a changed one, and Ignite reruns its checks. A card is cheap to write and slow to land for this reason.                                                                  |
+| #   | Decision                                                                                                                                                                                          | Reason                                                                                                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1  | Only `Large` has rules hooks during play. Both layouts support setup.                                                                                                                             | A game in `Small` needs no hook storage or dispatch. Setup ends before ordinary play begins.                                                                                            |
+| M2  | A mode without hooks uses `Small` whenever the resulting position fits. Dandân always does.                                                                                                       | The AI copies the state for each playout. A module that only arranges the position has no reason to change that state layout.                                                           |
+| M3  | The kernel keeps "a shared library and graveyard" and "a command zone with commanders" as general mechanisms. The Dandân and Commander modules own everything else.                               | More than 35 kernel and rules files handle shared zones or commanders. Moving those rules into hooks would push Dandân into `Large` and rewrite working code for no gain to the player. |
+| M4  | A game has one mode and any number of add-ons. An add-on names the modes it supports.                                                                                                             | Commander with Planechase is a normal way to play. Declared pairs are the only ones that need testing.                                                                                  |
+| M5  | A module's cards use custom Rust code where the card vocabulary can't express them. A module never adds a vocabulary entry.                                                                       | An entry is compiled into every game's interpreter and read by the AI, the renderer and the scenario generator. A joke card must not cost them anything.                                |
+| M6  | In a module's game the AI must play legally and finish. Card knowledge is optional. Core modules keep the core's bar.                                                                             | The AI can't read Rust code as it reads effect data. Requiring strong play would mean that every contributor has to understand the search.                                              |
+| M7  | A module draws with the toolkit, fills named places on the table, and may draw freely on a canvas in its own screens. It never sees `wgpu`.                                                       | The headless tests depend on a frame being plain data. A canvas gives an adventure map its freedom without tying modules to the renderer.                                               |
+| M8  | Modes and add-ons are enabled by choosing them. Background modules are enabled in Settings.                                                                                                       | The player decides what to play, not what to install. Achievements must already be on before the game they count.                                                                       |
+| M9  | The API is changed by a change of its own, reviewed apart from the module that wants it.                                                                                                          | The API is the one part of a module that every other part of the repository pays for.                                                                                                   |
+| M10 | A core change must compile every affected module. It runs the fast tests of affected core modules and any modules it edits.                                                                       | An incompatible API change breaks the build. Unedited outside modules run their tests at the tip.                                                                                       |
+| M11 | Outside contributors send GitHub pull requests, and nothing from one runs on the project's machines until someone has read it. The project's own modules go through Ignite like any other change. | Outside contributors have no access to Ignite, and a pull request can contain anything. Neither is true of the project's own sessions.                                                  |
+| M12 | Large assets are downloaded when a module is first opened, from an address the contributor provides, and checked against a hash in the repository.                                                | The app stays small, and the project is not a hosting service. The owner may host a small set of files for a module he especially wants.                                                |
+| M13 | Every save a module makes goes through one service, with a version, a chain of migrations and frozen samples. Every module keeps its old saves working.                                           | A player may put weeks into an adventure. Saves written by hand in each module would each lose data in their own way.                                                                   |
+| M14 | A module's text is in its own Fluent files, with ids of its own.                                                                                                                                  | A contributor can translate a module without touching `data/words/`, and two modules can't clash.                                                                                       |
+| M15 | Only the app links the registry. Core libraries, tools and tests have no module dependencies.                                                                                                     | Cargo rebuilds every package above a changed one, and Ignite reruns its checks.                                                                                                         |
 
 ## What a module looks like
 
@@ -96,7 +95,7 @@ modules/
     rules/             a crate: the mode, its decks, its cards, its hooks
     client/            a crate: screens, setup options, places on the table
     words/en-US/       Fluent files of the text the player sees; one folder a language
-    saves/             frozen samples of every save it has ever written
+    saves/             small examples of each save format
     stories/           UI states to check and draw
     assets.json        files to download, if any
 ```
@@ -114,7 +113,7 @@ authors = ["A Contributor"]
 kind = ["add-on"]            # mode, add-on, screen, background
 modes = ["constructed", "commander"]   # for an add-on: the modes it supports
 menu = "game-setup"          # which More page lists it
-needs = []                   # other modules it uses
+needs = []                   # must be empty in version one
 platforms = []               # empty means all five
 ```
 
@@ -138,20 +137,20 @@ A module is written against these crates and no others from this repository:
   a game, read and write the module's progress, download its assets and read the
   player's decks.
 
-A module's tests also use `vellum_module_testing`, which plays scenarios, seeded
-games and frozen saves, and `vellum_module_client_testing`, which draws stories
-through the UI checks.
+`vellum_module_testing` supplies small positions and save samples.
+`vellum_module_client_testing` supplies examples of player views and UI data. A
+test can check the result of one decision or one view in memory.
 
-Nothing is re-exported with a glob, so these crates are the complete list of
-what modules can reach, and an addition always shows in a diff of one of them.
+Re-export existing engine operations by name. Narrow an interface when it
+protects a specific invariant, such as a player's hidden information. A glob
+would publish new items without a change to the API crate.
 
-A module may also use the standard library and any third-party crate, including
-one that is new to the repository. It needs a license that is compatible with
-Apache 2.0, and a comment in `Cargo.toml` that says what it is for. A new
-crate's build script and macros run on every machine that compiles Vellum, so
-the reviewer checks that the crate is well known or reads it. A crate that would
-change how the core's own dependencies are built needs
-[one more step](#what-this-needs).
+In version one, modules are independent. A module may name a mode by id, but
+`needs` must be empty. The `rules` crate may use only reviewed dependencies.
+Adding one requires a separate review of its features and dependencies. The
+`client` crate may use other third-party crates. Each needs a license compatible
+with Apache 2.0 and a comment in `Cargo.toml` explaining its purpose. A crate
+that would change a core dependency needs [one more step](#what-this-needs).
 
 ### The registry
 
@@ -162,18 +161,11 @@ list can't be made at build time. A check holds it current, as the `card-crates`
 check does for the set crates. The workspace takes its members from
 `modules/*/rules` and `modules/*/client`.
 
-Only the app links the registry. The session, the search and the client core
-take a list of modules as an argument and depend on `vellum_module` alone. The
-command line, `vellum_cli`, links no module, because the checks of cards build
-it. A module's games are played from the command line by its own test program,
-through `just module check`.
-
-No core package names a module, and that includes tests and benchmarks. The
-core's tests of shared zones and commanders build the `Format` they need, and
-take their decklists from `docs/sample-decks/`. The champion benchmark and
-`just tournament` keep their own copy of Dandân's format and deck, because a
-benchmark's input must not move when the product does. A test in
-`modules/dandan` compares the two, so they can't drift apart unnoticed.
+Only the app links the registry. It supplies menu metadata to the client and
+passes the selected mode to the session. The search receives an ordinary game
+position. The command line, `vellum_cli`, links no module because the card
+checks build it. Core tests of shared zones and commanders build their own
+`Format` and use the lists in `docs/sample-decks/`.
 
 ## Modes
 
@@ -193,12 +185,24 @@ pub const DANDAN: Mode = Mode::new("dandan")
 
 - **`format`** is the kernel's `Format` ([below](#the-kernels-format)).
 - **`decks`** are the ones the mode offers without the player building one.
-- **`validate`** takes a decklist and returns every rule it breaks, as messages.
-  The setup page, a deck editor and the room of a multiplayer game all call it,
-  so deck legality has one definition.
-- **`hooks`** and **`setup options`** are optional. An option is a value the
-  player picks on the setup page, such as whether to play for ante. It is saved
-  with the game.
+- **`validate`** takes a decklist and read-only card facts. It returns all
+  violations as typed messages. The setup page, deck editor and room share it.
+- **Setup** may replace deck choices and assign decks from the seed. The core
+  checks that the resulting position is structurally valid. The module decides
+  which choices its format permits. The setup page saves the player's selected
+  options with the game.
+
+A module can arrange a position directly or perform an action through the rules.
+For example, placing a creature on the battlefield generates no event. Having it
+enter through the rules allows its abilities to trigger. A module can ask
+questions and branch on the answers. The author owns the sequence and decides
+what progress to save. The core provides the operations and records the inputs
+needed to replay the resulting game.
+
+Keep setup in the session. Both layouts can use these operations. Once the
+module hands the game to the engine, the setup procedure is gone. Choose `Small`
+whenever the position fits and the game needs no hooks. Changing a starting hand
+this way leaves the ordinary opening hand rule unchanged.
 
 A game is requested by the mode's id. Today a format has a different name in
 each layer: `Format::SHARED_DECK` in the kernel, `"sharedDeck"` in a replay,
@@ -257,15 +261,10 @@ Partner, background and companion cards stay in the core card pool. They are
 ordinary cards whose text names commanders, and the vocabulary already covers
 them.
 
-**What must not change.** Each of the two moves leaves the player's experience
-as it was, and Dandân and Commander stay in the main list of Single Player and
-Host Game. For Dandân in particular:
-
-- The champion benchmark's pinned decisions
-  (`lucca::tests::decisions_never_change` today) pass unedited, so the AI makes
-  the same choices and spends the same steps.
-- The benchmark's Dandân count is within 0.1% of the commit before.
-- A test deals the Dandân mode and asserts that the game starts in `Small`.
+**What must not change.** Dandân and Commander stay in the main list of Single
+Player and Host Game. Check the seat limits, deck roles and menu entries
+directly. A test passes Dandân's deck and format to the layout selector and
+expects `Small`. Its mode cannot register hooks.
 
 A table's hash covers its format. The change that replaces `Format`'s byte
 either keeps the hashes of today's three formats or updates the pins that hold
@@ -297,16 +296,16 @@ pub trait RulesHooks: Sync {
 }
 ```
 
-| Hook              | When it runs                                         | Who needs it                                                               |
-| ----------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| `setup`           | Decks are shuffled, opening hands are not yet drawn  | Planechase's first plane, an adventure's starting permanents, conspiracies |
-| `turn`            | A turn's steps are being laid out                    | Two-Headed Giant's shared turn, the scheme an archenemy sets in motion     |
-| `before`, `after` | Around each event of the pipeline (§8.2)             | Shared life, "whenever chaos ensues"                                       |
-| `actions`, `act`  | A player has priority, and when they take the action | Rolling the planar die                                                     |
-| `state_based`     | State-based actions are checked                      | A team at 0 life                                                           |
-| `combat`          | Attackers or blockers are declared                   | Team blocks                                                                |
-| `characteristics` | The layers are computed                              | Alchemy's perpetual changes                                                |
-| `outcome`         | A player would lose or the game would end            | A team losing together, one against many                                   |
+| Hook              | When it runs                                         | Who needs it                                                           |
+| ----------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| `setup`           | Decks are shuffled, opening hands are not yet drawn  | A plane or conspiracy whose rules continue during play                 |
+| `turn`            | A turn's steps are being laid out                    | Two-Headed Giant's shared turn, the scheme an archenemy sets in motion |
+| `before`, `after` | Around each event of the pipeline (§8.2)             | Shared life, "whenever chaos ensues"                                   |
+| `actions`, `act`  | A player has priority, and when they take the action | Rolling the planar die                                                 |
+| `state_based`     | State-based actions are checked                      | A team at 0 life                                                       |
+| `combat`          | Attackers or blockers are declared                   | Team blocks                                                            |
+| `characteristics` | The layers are computed                              | Alchemy's perpetual changes                                            |
+| `outcome`         | A player would lose or the game would end            | A team losing together, one against many                               |
 
 **How it costs nothing.** `Layout` gains one more type that is `()` in `Small`
 and a real store in `Large`, as `Seating`, `Command` and `Ante` are today. A
@@ -406,11 +405,16 @@ uses the face that `vellum_assets` composes.
 
 ## AI
 
-The search runs a module's rules because they are part of the state it plays
-forward, so the AI plays legally with no work from the module. The requirement
-is that it finishes: `just module check` plays seeded games between agents in
-each mode the module defines or supports, and a stall, a panic or an illegal
-answer fails it.
+The AI must be able to finish a game and make only legal choices. For a module's
+own questions the author may supply a policy. Both that policy and the generic
+fallback receive only the deciding player's information and legal options. The
+core checks the answer and uses a legal fallback if the policy is absent or
+returns an invalid choice.
+
+Check one decision at a time. Give the policy two positions that differ only in
+an unseen card and check that its inputs agree. Exercise a missing policy, an
+invalid answer and a single legal option. These examples check the choice
+contract. They cannot guarantee that every game ends.
 
 A module may help the AI play better. *Designed, not built.* All of it is
 optional:
@@ -426,9 +430,8 @@ optional:
 - **An answer for playouts** to a question the module asks. Without one, the
   playout policy answers as it does an unknown question.
 
-Module cards and games are left out of the ladder, the champion benchmarks and
-the AI incident reports. Dandân and Commander, as core modules, are not: their
-AI is held to the bar that `AGENTS.md` sets for the core.
+Core modules keep the core's standard of AI play. The ladder and AI incident
+reports include Dandân and Commander and leave out other modules.
 
 ## User interface
 
@@ -476,18 +479,16 @@ as plain data. `vellum_render` draws the list. This is the escape hatch for an
 overworld map or a minigame. It is not available on the table, where a module
 could slow or cover the game.
 
-Shaders are WGSL files in the module. They are compiled for every backend by
-`just module check`, so a shader that only works on one platform fails before
-review. If one fails on a player's device all the same, the screen closes with
-an error.
+Shaders are WGSL files in the module. If a shader fails on a player's device,
+the screen closes with an error.
 
 ### Look and wording
 
 What a module puts on the table follows the core's UI rules, including Arena's
 wording and the numbered exceptions in [UI Conventions](ui-conventions.md). A
 module's own screens use the Amethyst controls and typography, and need not
-match anything in Arena. Both are held to the generic UI checks (overlap,
-off-screen, reachability) through the module's stories.
+match anything in Arena. Each screen and table place has a story. The module
+check verifies that the registration names an existing story.
 
 ### Text and languages
 
@@ -531,9 +532,8 @@ its own module, so rewording the core never breaks a module.
 
 **Checks.** `just module check` fails on a translation with an id or a variable
 that the English files lack, and on player-facing text written in Rust, as the
-`literals` check does for the client. The module's stories are also laid out in
-the two test languages, `doubled` and `japanese`, which are generated from its
-English files.
+`literals` check does for the client. Check the variables and references in the
+Fluent source.
 
 Card names and rules text are data, not messages, as they are in the core.
 
@@ -714,27 +714,19 @@ The result says who won, on which turn, and whether the game was edited from the
 console. A game that can't be resumed or rebuilt gives the result `Abandoned`,
 which is not a loss. The module lets the player play the duel again.
 
-### How saves are tested
+### Checking save compatibility
 
-Each module keeps `saves/`, a folder of real files that its earlier versions
-wrote: games in progress and every version of each kind of progress. Files are
-added to it and never changed or removed. `just module freeze <id>` adds the
-current ones, from seeded games and from sample values the module supplies.
-`just module check` then:
+Keep small examples of earlier save formats in `saves/`. The author supplies a
+sample to `just module freeze <id>`. The boundary check rejects edits and
+deletions of old samples. It checks that each supported version has a sample and
+that the declared migrations reach the current version without a gap. A change
+to the saved types needs a migration or a sample demonstrating compatibility
+with the existing version.
 
-- replays every frozen game to its end and compares each turn's board, under the
-  same changes of seed, candidate order and slots that the core's corpus is
-  tested with (`vellum_session::perturb`);
-- loads every frozen progress file through its migrations into the current type,
-  saves it, loads it again and compares the two;
-- stops a write at each step (partial file, rotation, rename) and checks that a
-  complete save remains;
-- closes the app after each step of a game started by a module, and checks that
-  its result is applied exactly once;
-- compares a fingerprint of the source files that define the saved types with
-  the one recorded for the current version, using the code that makes
-  `WIRE_HASH`. A type that changed needs either a new version with a migration,
-  or a fresh frozen sample that shows the old files still load.
+A focused test decodes the affected sample, applies the migration in memory and
+checks the resulting fields. For example, a legacy `sharedDeck` save must name
+`dandan` and keep the same decklist. This checks the file format without playing
+the game.
 
 A game that no migration can carry, because a rules fix changes what happens in
 it, is listed in the module's `saves/breaks.json` with where it stops matching
@@ -816,151 +808,125 @@ be told apart from one in the core.
 
 ## Building and landing a module
 
-In the week to December 27, 2026, 1,145 landings passed their gate. The median
-gate took 14.2 minutes, and one in ten took over 45. Being small doesn't help
-much: the 61 landings known to have changed only card files took 17.6 minutes at
-the median. A card's own crate builds quickly, but `vellum_cards` links every
-card, and the session, the command line, the app and their tests are built on
-top of that. The last rebuild count of a one-line edit to a card compiled 79
-crates.
+A change to one card can rebuild all the packages above the card pool. A module
+should cost about as much to land as its own code costs to build. **The target
+is a median gate under two minutes for a module-only change.** Use the times
+Ignite already records. The result of a check must never depend on the speed of
+the machine.
 
-A module has nothing built on top of it. **The target is a median gate under two
-minutes for a landing that changes only a module.**
-
-| Before it lands                                                        | Compiles                               |
-| ---------------------------------------------------------------------- | -------------------------------------- |
-| Formatting, the commit subject, the source rules and `module-boundary` | Nothing                                |
-| Clippy on the module's crates                                          | The module                             |
-| The module's tests, frozen saves and a few seeded games of each mode   | The module, linked to the built core   |
-| The module's stories through the UI checks                             | The module, linked to the built client |
-
-That is the whole gate. The first row reads only the files that changed, and no
-Python test runs. The app with every module linked, its start-up test,
-`module-idle` and the core's own suites run afterwards, in tip verification and
-the release train, as they do for any landing. A failure there gets a ticket or
-a revert as usual.
+For an ordinary source edit, Ignite checks the diff and commit, formats and
+lints the module, and runs its fast tests. Examples include a deck validator, a
+setup choice, a save migration or the data for a badge. The gate skips unrelated
+check families before listing them. A change to one function requires no fresh
+resolution of the whole workspace.
 
 ### What this needs
 
-Each of these was checked against the repository as it is. Any one of the first
-seven left out brings the core back into a module's landing. The last two are
-about checks that compile nothing and still take most of two minutes.
+1. **Only the app links modules.** Move the `vellum` program out of the client
+   library's package, as `vellum_cli_main` is separate from the command line
+   library. Keep the registry in the final app entry points, including the
+   libraries the desktop and phone hosts load. `vellum_cli`, `vellum_inspect`
+   and `record` stay independent.
+2. **Reuse the core build.** The two testing crates use the same core features
+   as the core's own tests. Exclude modules from `just workspace-hack`. If a
+   dependency would change a core package's version or features, make that
+   change separately in the core first.
+3. **Track the inputs a package uses.** Add `modules/*/rules` and
+   `modules/*/client` to the workspace once. Hash the lock entries reachable
+   from each check's packages. In `vellum_card_build/src/generate.rs`, have
+   `vellum_cards` watch the list of set crates instead of `Cargo.lock`.
+4. **Generate module data inside the module.** Keep its messages, actions, cards
+   and modes out of generated core types and tables.
+5. **Select module checks by path.** Give modules their own families in
+   `ignite/checks/`. Exclude their packages from the core Rust, Clippy and
+   client families. Use `landing_changes` in
+   `tools/src/vellum_tools/ignite/rules.py` for rules that judge individual
+   files. Skip unrelated engine, card, Phase and Python checks before discovery,
+   including the `pytest` listing.
 
-1. **No core package depends on a module** ([The registry](#the-registry)). The
-   app's `vellum` program is in the same package as the client library today, so
-   linking the registry there would rebuild the library with every module. The
-   program moves to a package of its own, as `vellum_cli_main` already is for
-   the command line. The programs that the core's checks run (`vellum_cli`,
-   `vellum_inspect`, `record`) link no module.
-2. **A module's tests build the core with the same features as the core's own
-   tests do.** Cargo compiles a package again for each different set of
-   features. An experimental module whose test program linked `vellum_session`
-   without them compiled nine core crates again, in 101 seconds. With the same
-   features, it compiled only itself, in one second. `vellum_module_testing` and
-   its client counterpart turn on the right features, so no module has to know
-   them.
-3. **A module's dependencies leave the core's alone.** The same module, given
-   one more feature of `serde_json`, compiled eight core crates and the
-   workspace-hack crate again, in 95 seconds. Every other build in the workspace
-   would do the same once `just workspace-hack` had copied that feature into its
-   tables. So modules are left out of the tables that `just workspace-hack`
-   writes, and `module-boundary` compares the versions and features of the
-   core's dependencies before and after the change. If a crate would alter one,
-   the alteration goes into the core first, as a change of its own that is
-   checked as a core change. Most crates alter nothing.
-4. **Ignite reads only the part of `Cargo.lock` that a check depends on.** Today
-   the whole file is an input of every Rust check, so adding a module or a
-   dependency would bring all of them into the gate. Each check should hash only
-   the entries that its packages reach. The root `Cargo.toml` is also an input
-   of every Rust check, but it changes only once, to add `modules/*/rules` and
-   `modules/*/client` to its members.
-5. **`vellum_cards` stops watching `Cargo.lock`.** Its build script does so to
-   notice a new set crate, which makes any change to the lock file rebuild it
-   and everything above it. It should watch something that only a new set crate
-   changes.
-6. **Nothing a module declares is generated into a core crate.** Modes, messages
-   and actions are ids in text, and a module's cards are in its own table. A
-   core enum with an entry for each would rebuild the engine whenever a module
-   changed.
-7. **Module checks are families of their own** in `ignite/checks/`, always run
-   for a change under `modules/<id>/`. The core's families (`rust`, `clippy` and
-   the `client-` ones) never select a package under `modules/`.
-8. **The source rules read only the module's files.** The first version of this
-   document compiled no Rust, and its landing still took 205 seconds. The
-   `source` family spent 90 of them, against a budget of 30, because most of its
-   22 rules read far more than the files that changed. For a one-file change
-   under `modules/`, run one after another, the rules took 38 seconds with the
-   files already in memory. The four that judge only changed files
-   (`landing_changes` in `tools/src/vellum_tools/ignite/rules.py`) took half a
-   second or less each, and `card-names` took nine seconds. Every rule that
-   judges each file by itself should use `landing_changes`. A rule about the
-   engine, the card pool or Phase drafts should not run for a module at all. The
-   full scan still runs at the tip.
-9. **The Python tests stay out of a module's landing.** They test the tools, not
-   modules. Listing them took 29 seconds of that same landing, before any of
-   them ran. For a change that touches only `modules/`, the registry and
-   `Cargo.lock`, the gate should leave out the `pytest` family before listing
-   it. The few tests that read the whole workspace, such as
-   `test_workspace_hack.py` and `test_shared_units.py`, run at the tip. In the
-   landing, `module-boundary` makes the comparison of dependencies that matters
-   to a module.
-
-### When the core is still compiled
-
-- **In a new build tree.** Ignite copies one that is already built when it can.
-  An outside contributor's first build compiles everything.
-- **When a ticket is over 12 hours behind `staging`.** A landing is checked on
-  the commit its ticket started from, so what landed since isn't compiled. Past
-  12 hours (`max_base_age_hours`) the ticket is moved to the tip, and the tree
-  compiles what changed.
-- **When a module is listed in another's `needs`.** The change compiles both.
-  The other module's tests run at the tip.
+An empty build tree still has to build the core. When a ticket moves to a newer
+base, Cargo may also need to compile changes made since the previous build.
+Neither case changes which checks the module itself requires.
 
 ### What modules cost a core change
 
-A core change must keep every module compiling, so its gate runs Clippy on the
-modules whose API crates it reaches, and runs no module's tests except those of
-the core modules. Splitting the API crates keeps that number down: a rules edit
-reaches only the modules with custom code.
-
-### Proving it
-
-- `module-boundary` reads the dependency graph and refuses a core package that
-  depends on a module.
-- Two named edits, `module-rules-body` and `module-client-body`, join the
-  rebuild counts in `ignite.toml`. `ignite rebuild` names every crate that an
-  edit compiled, and for these it may name only the module's own.
-- The efficiency dashboard shows the median gate of landings that change only
-  modules, beside the median of the rest.
+Run Clippy on every module affected through its API crates. Run the fast tests
+of affected core modules and every module the change edits. Other affected
+modules run their tests at the tip. A mixed change always takes the normal core
+gate, even if the commit explains every adaptation.
 
 ## Keeping the boundary
 
-Three checks hold what this document promises. They are declared with the other
-checks in `ignite/checks/`, and `just module check` runs the first for a
-contributor.
+Use source analysis, package metadata, type checks and small fixtures. Run each
+check when its inputs change. The checks below are part of the design.
+`just module check <id>` shares the module checks with Ignite.
 
-**`module-boundary`.** A module change touches `modules/<id>/` and the files
-that tools generate from it, and nothing else: the registry and `Cargo.lock`. No
-core package may depend on a module, and a module's dependencies may not change
-the version or features of one the core uses. A core change that edits a module
-to keep it compiling says so with an `Adapts-Modules:` line in its commit body,
-and the check refuses a mixed change without one. The check also refuses, in a
-module's directory:
+### Ownership and dependencies
 
-- a dependency on any workspace crate but the API crates and the modules named
-  in `needs`;
-- a `build.rs` that differs from the one `just module new` writes, since it
-  would run on the machine of anyone who compiled it;
-- an `AGENTS.md`, a `CLAUDE.md` or a skill, which an agent reviewing the module
-  would read as instructions.
+`module-boundary` compares the entire diff with the landing base, including both
+paths of a rename. Only one `modules/<id>/` directory and its generated outputs
+qualify for the module gate. Compare the registry with the output of
+`just module sync` and reject unrelated changes to `Cargo.lock`. A generated
+path alone is no evidence that the change was generated.
 
-**`module-idle`.** With every module compiled in and none active, the size of
-`State<Small>` is unchanged and a frame of the client does the same counted work
-(`data/client/budgets.json`) as with an empty registry. The count gate covers
-the engine, and its benchmark programs link no module at all.
+A core change that adapts modules names them in `Adapts-Modules:` and explains
+why. Check that each named module uses an API or core dependency that changed.
+Reviewers judge whether the adaptation was necessary. No second build is needed.
+Recheck the classification if Ignite replays the change on a new base.
 
-**`module-build`.** Compiles every module on each platform it supports, and the
-app with all of them linked. It runs at the tip, not in a landing.
+The same check enforces three rules.
+
+- Each crate uses only the workspace APIs for its role. Check aliases, features
+  and target conditions. Only tests may use the testing APIs. Only the generated
+  build script may use the shared generators.
+- Reject a nonempty `needs`, a dependency on another module or an unreviewed
+  rules dependency. Check resolved package identities, including transitive
+  dependencies, and the features used by core packages. Cache these facts by the
+  manifests, lock entries, target, features and policy that determine them.
+- Reject a custom or modified build script, a local source path that escapes the
+  module, an `AGENTS.md`, a `CLAUDE.md` or a skill.
+
+Lint the rules crate for access to the clock, files, the network and random
+numbers outside the kernel. Review new dependencies separately. A lint on a
+caller cannot establish what arbitrary library code does.
+
+### Work during play
+
+`module-idle` checks where the code can run. Only the app entry points can reach
+the registry. Resolve the chosen mode and its active callbacks once at setup.
+Pass the table only its active contributions. Load a module's text when it is
+first used. A small fixture registers an inactive module whose callbacks fail if
+called. Selecting a different mode must leave those callbacks out of the game
+and its table view.
+
+Keep the kernel's existing compile-time assertion on the size of `State<Small>`.
+Keep setup state out of both engine layouts. If hooks are added, the hook store
+for `Small` must be `()` and dispatch must exist only for `Large`. Check the
+dependency graph for paths from search, rules or frames to the registry. Keep
+the registry type private to the app. The session receives only the selected
+mode and the active contributions. A source check rejects a registry field on a
+game or frame. These checks catch access to inactive modules. They cannot rule
+out extra work inside a permitted call.
+
+### Testing the checks
+
+Use a small package graph and fake check adapters in Ignite's existing gate
+tests. Assert which families it **lists**, which packages it **builds** and
+which tests it **runs**. A check skipped after listing can still make a landing
+expensive.
+
+| Change in the fixture                                           | Expected result                                                |
+| --------------------------------------------------------------- | -------------------------------------------------------------- |
+| Add a module or edit its source                                 | Only that module's checks and packages are selected.           |
+| Change a dependency that alters a core feature                  | The boundary check rejects the change.                         |
+| Edit a generated file by hand or move a file outside the module | The change fails the module boundary.                          |
+| Change an API used by a core module and an outside module       | Both compile. Only the core module's tests run in the landing. |
+| Adapt an outside module alongside its API                       | The core gate and the edited module's checks run.              |
+| Add an unrelated adaptation trailer                             | The boundary check rejects it.                                 |
+
+Pair each rejection with a valid case. Assert the reason for the rejection. Run
+these fixtures when the checks or their inputs change. The tests use the real
+selection code with no application build.
 
 ### Changing the API
 
@@ -969,18 +935,19 @@ and its reviewer looks only at the API. Its description answers three questions:
 
 1. What can't be built without it, and why does no escape hatch do?
 2. Which two plausible modules would use it?
-3. What does it cost a game that doesn't use it? The answer must be nothing,
-   shown by the count gate and `module-idle`.
+3. Which types or dependency boundaries keep this work out of games that don't
+   use it, and which check would catch a violation?
 
-Removing or changing an item needs the same change to update every module.
+When removing or changing an API item, update every affected module in the same
+change.
 
 ### Breakage
 
-| What broke                           | Core module           | Any other module                                                            |
-| ------------------------------------ | --------------------- | --------------------------------------------------------------------------- |
-| A core change stops it compiling     | The change can't land | The change can't land. Its author fixes the module, which sees only the API |
-| A core change fails one of its tests | The change can't land | It lands. Verification at the tip of `staging` files a ticket               |
-| The module's own change fails        | The change can't land | The change can't land                                                       |
+| What broke                       | Core module           | Any other module                                                            |
+| -------------------------------- | --------------------- | --------------------------------------------------------------------------- |
+| A core change stops it compiling | The change can't land | The change can't land. Its author fixes the module, which sees only the API |
+| An unedited module fails a test  | The change can't land | The core change lands. Verification at the tip of `staging` files a ticket  |
+| The module's own change fails    | The change can't land | The change can't land                                                       |
 
 If that ticket is still open 14 days after it was filed, the module's id is
 added to `switched_off`. The app stops offering it, and its saves and its code
@@ -994,9 +961,9 @@ repository: `ignite start`, a build tree, and `ignite land`. They use
 
 **An outside contributor** has no access to Ignite and sends a pull request:
 
-1. `just module new <id>` writes the directory. `just module check <id>` builds
-   it, runs its tests, draws its stories through the UI checks and plays its
-   seeded games. Both need only Rust, `uv` and `just`, with no access to Ignite.
+1. `just module new <id>` writes the directory. `just module check <id>` checks
+   the boundary, lints the crates and runs the module's fast tests. Both
+   commands need only Rust, `uv` and `just`.
 2. The contributor opens a pull request. A GitHub Actions job runs the same
    `check` on GitHub's machines. It uses the `pull_request` event with a
    read-only token and no secrets, since it runs code nobody has read.
@@ -1045,35 +1012,31 @@ Two of these are the least certain:
 Version one moves Dandân and Commander into modules and builds only what they
 use. The work is in this order. Steps 5 and 6 don't depend on each other.
 
-1. **The skeleton.** `vellum_module`, `vellum_module_client` and the two testing
-   crates, `module.toml`, the registry, `just module new`, `sync` and `check`,
-   and the `module-boundary` and `module-build` checks. Also everything in
-   [What this needs](#what-this-needs): the app's program in its own package,
-   the module check families, the two changes to how `Cargo.lock` is read, and
-   keeping the source rules and the Python tests to what a module's landing
-   needs. Done when a change to an empty module made by `new` lands in under two
-   minutes without compiling a core crate or running a check outside it. Adding
-   the module must also compile no core crate.
-2. **`Format` as a value** in the kernel, with today's three formats built from
-   it. Done when no pinned decision has moved and Dandân's count is within 0.1%.
-3. **Modes by id** in the protocol, the session, replays, rooms and the start
-   screen. The replay file gains the mode and the list of modules, with a
-   migration for older files. The core's frozen corpus holds only two-player
-   games from before saves named a format, so this step starts by freezing
-   Dandân games and Commander games, at two and at four seats, on the build
-   before the change. Done when those and the whole corpus still replay.
-4. **Module text**: the shared generator, the new `Msg` variant and a bundle for
-   each module in `Words`. **Badges and labels** as places on the table.
-5. **`modules/dandan`.** Done when "What must not change" holds, the saves
-   frozen in step 3 are in the module's `saves/` and replay there, an edit to
-   the module compiles no core crate, and `Format::SHARED_DECK` is gone.
-6. **`modules/commander`.** Done when a four-player game plays to its end from
-   the app, by the same screens as before, its frozen saves replay and its edits
-   stay as cheap as Dandân's do, and `Format::COMMANDER` is gone.
-7. **The More pages** and the Settings section, each with a story, hidden while
-   empty; `data/modules.json`; and the `module-idle` check.
-8. **The contribution path**: the GitHub Actions job, `just module adopt`, and a
-   link to `modules/AGENTS.md` from the README.
+1. **The skeleton.** Add `vellum_module`, `vellum_module_client`, the two
+   testing crates, `module.toml`, the registry, `just module new`, `sync` and
+   `check`. Implement [the build changes](#what-this-needs) and the boundary and
+   selection checks. The gate fixtures must cover adding and editing a module,
+   including a change that tries to pass itself off as generated.
+2. **`Format` as a value.** Build the three current formats from the same
+   choices. Check the getters and layout selection against their current values.
+   Keep the kernel's assertion on the size of `State<Small>`.
+3. **Modes by id.** Use the id in the protocol, session, replays, rooms and
+   start screen. Before changing the save schema, retain small examples in the
+   old format for Dandân and for Commander with two and four seats. Check the
+   migrated ids, seats, decklists and options in memory.
+4. **Module text and table places.** Share the generator, add the `Msg` variant
+   and load module bundles on demand in `Words`. Check the typed messages and
+   the view data supplied to badges and labels.
+5. **`modules/dandan`.** Check its shared deck, free redraw and `Small`
+   selection. Keep its save example in `saves/`. Remove `Format::SHARED_DECK`.
+6. **`modules/commander`.** Check deck legality, seat counts from two to six,
+   commander damage badges and tax labels. Keep its save examples in `saves/`.
+   Remove `Format::COMMANDER`.
+7. **Menus and activation.** Add `data/modules.json` and `module-idle`. Check
+   that the main list still offers both modes and that the More pages and
+   Settings section stay hidden while empty.
+8. **The contribution path.** Add the GitHub Actions job, `just module adopt`
+   and a link to `modules/AGENTS.md` from the README.
 
 **What version one does not prove.** Neither module uses a hook, a card of its
 own, the canvas, progress, a background thread or a download. Those sections are
