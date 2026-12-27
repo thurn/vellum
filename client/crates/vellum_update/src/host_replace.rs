@@ -185,11 +185,7 @@ impl RunningHost {
 
     /// `<host name><suffix>`, a sibling of the host, such as `Vellum.app.old`.
     fn sibling(&self, suffix: &str) -> PathBuf {
-        let mut name = self
-            .path
-            .file_name()
-            .map(OsString::from)
-            .unwrap_or_default();
+        let mut name = self.path.file_name().map_or_default(OsString::from);
         name.push(suffix);
         self.parent().join(name)
     }

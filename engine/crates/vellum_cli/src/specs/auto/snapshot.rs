@@ -22,7 +22,7 @@ pub fn snapshot(view: &PlayerView, def: &'static CardDef) -> Vec<String> {
             .find(|o| o.slot == slot)
             .and_then(|o| o.name.clone())
     };
-    let protocol = |v: serde_json::Value| v.as_str().map(str::to_owned).unwrap_or_default();
+    let protocol = |v: serde_json::Value| v.as_str().map_or_default(str::to_owned);
     out.push(format!("turn {}", view.turn.number));
     out.push(
         if view.turn.active == Side::YOU {

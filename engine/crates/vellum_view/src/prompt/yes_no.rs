@@ -70,8 +70,7 @@ impl YesNo {
             places,
             buttons: vec![answer(yes, &prompt.words.yes), answer(no, &prompt.words.no)],
             taps: (decision.candidates[usize::from(yes)].payments.first())
-                .map(|payment| payment.taps.clone())
-                .unwrap_or_default(),
+                .map_or_default(|payment| payment.taps.clone()),
         })
     }
 

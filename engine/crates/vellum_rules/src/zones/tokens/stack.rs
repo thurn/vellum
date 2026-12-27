@@ -81,13 +81,9 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
             return false;
         }
     }
-    if what
+    !what
         .given_abilities(t)
         .any(|(card, face, grant)| blocks_stack(&t.def(card).face(face).grants[grant.index()]))
-    {
-        return false;
-    }
-    true
 }
 
 /// How an existing battlefield token with copiable values `what` may coalesce with another

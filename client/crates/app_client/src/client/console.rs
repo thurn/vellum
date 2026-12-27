@@ -210,8 +210,7 @@ impl Client {
             .console()
             .editor
             .completion_menu()
-            .map(|menu| menu.items.iter().map(|item| item.text.clone()).collect())
-            .unwrap_or_default()
+            .map_or_default(|menu| menu.items.iter().map(|item| item.text.clone()).collect())
     }
 
     /// Index of the currently selected item in the completion menu, if any.

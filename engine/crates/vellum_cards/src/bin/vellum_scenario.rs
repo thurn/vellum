@@ -528,7 +528,7 @@ fn sources_of(
     let plan = derive::plan(def);
     let generated = match &plan {
         Some(_) => Vec::new(),
-        None => derive_card(def).map(|d| d.scenarios).unwrap_or_default(),
+        None => derive_card(def).map_or_default(|d| d.scenarios),
     };
     let mut interaction: Vec<&str> = vellum_cards::written_scenarios_for(def.name)
         .iter()

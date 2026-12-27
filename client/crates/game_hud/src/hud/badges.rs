@@ -305,11 +305,7 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
         let ring = input
             .played
             .map_or(0, |view| view.players.at(side).ring_level);
-        for (name, count) in input
-            .played
-            .map(|view| emblems(view, side))
-            .unwrap_or_default()
-        {
+        for (name, count) in input.played.map_or_default(|view| emblems(view, side)) {
             let shows = if name == RING && ring > 0 {
                 Shows::Ring(ring)
             } else {
@@ -339,8 +335,7 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
         let pager = input.profile.data().hud.floating_prompt.is_some() && side != Side::YOU;
         for hit in (input.played)
             .filter(|_| !pager)
-            .map(|view| commander_hits(view, side))
-            .unwrap_or_default()
+            .map_or_default(|view| commander_hits(view, side))
         {
             badges.extend(badge(input, Shows::Commander(hit), side, along)?);
             along += 1;

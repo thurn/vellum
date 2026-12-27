@@ -628,11 +628,7 @@ impl Sessions {
     /// The agent's latest decisions in the game in progress, or the one that ended last,
     /// oldest first, each with its search.
     pub fn agent_moves(&self) -> Vec<AgentMove> {
-        self.lock()
-            .moves
-            .as_ref()
-            .map(ai::latest)
-            .unwrap_or_default()
+        self.lock().moves.as_ref().map_or_default(ai::latest)
     }
 
     /// Ends the game in progress and every game whose thread still runs, and waits for their

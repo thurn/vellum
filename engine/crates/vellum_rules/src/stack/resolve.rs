@@ -81,14 +81,11 @@ pub(crate) fn resolve<L: Layout>(
         && s.stack()
             .last()
             .is_some_and(|entry| entry.batch.count() > 1);
-    let again_beneath = if yielded {
-        match s.stack() {
+    let again_beneath = yielded
+        && match s.stack() {
             [.., beneath, top] => trigger::same_trigger_again(s, t, top, beneath),
             _ => false,
-        }
-    } else {
-        false
-    };
+        };
     resolve_top(s, t, x, a)?;
     if yielded {
         let same_top_remains = top_batched && s.stack().len() >= stack_before;

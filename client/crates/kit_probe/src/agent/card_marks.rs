@@ -190,19 +190,15 @@ fn drawn_over_front(
         Band::Opaque => {
             if draw_band >= Band::MovingOpaque {
                 true
-            } else if draw_band > Band::Opaque {
-                z_mark <= z_front
             } else {
-                false
+                draw_band > Band::Opaque && z_mark <= z_front
             }
         }
         Band::MovingOpaque => {
             if draw_band >= Band::Layer {
                 true
-            } else if draw_band == Band::Moving {
-                z_mark <= z_front
             } else {
-                false
+                draw_band == Band::Moving && z_mark <= z_front
             }
         }
         _ => match draw_band.cmp(&front_band) {

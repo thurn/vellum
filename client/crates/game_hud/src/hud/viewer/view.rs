@@ -209,8 +209,8 @@ pub fn seen_cards(
 ) -> Option<Element> {
     let window = profile.window();
     let slot = profile.slot(SlotName::Viewer)?.rect;
-    let area = profile.fitted_stage().map_or_else(
-        || Rect {
+    let area = profile.fitted_stage().map_or(
+        Rect {
             x: slot.x + window.safe_area.left,
             y: slot.y + window.safe_area.top,
             width: slot.width - window.safe_area.left - window.safe_area.right,

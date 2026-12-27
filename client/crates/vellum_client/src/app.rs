@@ -529,26 +529,22 @@ impl Feed for AppFeed {
             socket.drain_into(&mut self.console_ops);
         }
         self.console_ops.trees(client, ticked.clock);
-        let client_commands: Vec<_> = self
-            .console
-            .as_ref()
-            .map(|console| {
-                let screen = client.screen();
-                if self.last_screen != Some(screen) {
-                    self.last_screen = Some(screen);
-                    console.set_screen(format!("{screen:?}").to_lowercase());
-                }
-                let scenes = crate::console::TableSceneStatus {
-                    active: client.table_scene(),
-                    drawn: client.drawn_table_scene(),
-                };
-                if self.last_table_scene != Some(scenes) {
-                    self.last_table_scene = Some(scenes);
-                    console.set_table_scene(scenes);
-                }
-                std::iter::from_fn(|| console.poll_client_command()).collect()
-            })
-            .unwrap_or_default();
+        let client_commands: Vec<_> = self.console.as_ref().map_or_default(|console| {
+            let screen = client.screen();
+            if self.last_screen != Some(screen) {
+                self.last_screen = Some(screen);
+                console.set_screen(format!("{screen:?}").to_lowercase());
+            }
+            let scenes = crate::console::TableSceneStatus {
+                active: client.table_scene(),
+                drawn: client.drawn_table_scene(),
+            };
+            if self.last_table_scene != Some(scenes) {
+                self.last_table_scene = Some(scenes);
+                console.set_table_scene(scenes);
+            }
+            std::iter::from_fn(|| console.poll_client_command()).collect()
+        });
         for cmd in client_commands {
             self.handle_console_client_command(client, ticked.clock, cmd);
         }

@@ -280,9 +280,8 @@ impl Forage {
             .iter()
             .map(|&slot| Subject::Object { slot })
             .collect();
-        let mut cards = (self.graveyard.as_ref())
-            .map(|(_, _, pile)| pile.asked(&picked))
-            .unwrap_or_default();
+        let mut cards =
+            (self.graveyard.as_ref()).map_or_default(|(_, _, pile)| pile.asked(&picked));
         // A mana ability's cost asks for the first card in the place of the way.
         let first = if self.purpose == Purpose::ForageCost {
             let first = cards.pop_front().into_iter().collect();

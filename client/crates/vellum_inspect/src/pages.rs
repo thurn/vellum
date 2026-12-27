@@ -421,7 +421,7 @@ pub(crate) fn opened_with_messages(
     locale: Locale,
     opening: Opening,
 ) -> Result<Page, String> {
-    let drive = Board::parse(name).map(Board::drive).unwrap_or_default();
+    let drive = Board::parse(name).map_or_default(Board::drive);
     let delay = drive
         .rest_before_last
         .map(|frames| {

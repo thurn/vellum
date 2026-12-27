@@ -103,7 +103,7 @@ impl Level {
     /// How many mipmap levels a layer `width` by `height` has, down to 1 by 1.
     #[must_use]
     pub fn count((width, height): (u32, u32)) -> u32 {
-        u32::BITS - width.max(height).leading_zeros()
+        width.max(height).bit_width()
     }
 
     #[must_use]

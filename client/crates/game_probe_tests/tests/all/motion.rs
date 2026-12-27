@@ -1,10 +1,5 @@
 //! Script timing and beats laid out in time.
 
-#![expect(
-    clippy::float_cmp,
-    reason = "a beat's times are sums of whole milliseconds, which are exact"
-)]
-
 use game_play::beat::{Laid, Opens, beat};
 use game_play::named_curve;
 use kit_base::pose::Curve;

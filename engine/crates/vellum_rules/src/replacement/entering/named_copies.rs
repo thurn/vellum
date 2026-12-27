@@ -286,8 +286,7 @@ fn last<L: Layout>(
     )
     .about(Bitboard::single(slot));
     let chosen = d.candidates.option(answer(s, sink, &d)?);
-    Ok((shown.as_slice().iter())
-        .find_map(|&(card, effect)| (chosen == Some(card)).then_some(effect)))
+    Ok((shown.iter()).find_map(|&(card, effect)| (chosen == Some(card)).then_some(effect)))
 }
 
 /// What the permanent that `at` has objects enter as copies of gives them.

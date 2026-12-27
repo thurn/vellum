@@ -204,7 +204,7 @@ pub(super) fn markdown(m: &Markdown<'_>) -> String {
         .expect("writes");
     }
     if g.seed.is_some() {
-        let turn = g.turn.map(|t| format!(" --turn {t}")).unwrap_or_default();
+        let turn = g.turn.map_or_default(|t| format!(" --turn {t}"));
         writeln!(
             out,
             "- The game, as a transcript to the reported turn:\n  \
@@ -213,7 +213,7 @@ pub(super) fn markdown(m: &Markdown<'_>) -> String {
         .expect("writes");
     }
     if m.report.ai && g.seed.is_some() {
-        let turn = g.turn.map(|t| format!(" --turn {t}")).unwrap_or_default();
+        let turn = g.turn.map_or_default(|t| format!(" --turn {t}"));
         writeln!(
             out,
             "- The agent's searches again, a fresh sample (slow: at low priority):\n  \

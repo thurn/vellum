@@ -125,7 +125,7 @@ impl<L: Layout> Hash for PlayerMarks<L> {
 
 impl<L: Layout> PlayerMarks<L> {
     /// The bits that name a designation's holder: enough for nobody or any seat.
-    const HOLDER_BITS: u32 = usize::BITS - L::Slot::PLAYERS.leading_zeros();
+    const HOLDER_BITS: u32 = L::Slot::PLAYERS.bit_width();
     const HOLDER_MASK: u64 = (1 << Self::HOLDER_BITS) - 1;
     const BLESSING_SHIFT: u32 = 2 * Self::HOLDER_BITS;
     const DAY_NIGHT_MASK: u64 = 0b11;

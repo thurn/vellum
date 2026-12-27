@@ -30,7 +30,7 @@ impl Options {
         let mut options = Self {
             reinstall: false,
             args: Vec::new(),
-            home: env::var_os("HOME").map(PathBuf::from).unwrap_or_default(),
+            home: env::var_os("HOME").map_or_default(PathBuf::from),
             config: config::default_dir(
                 env::var_os("XDG_CONFIG_HOME").map(PathBuf::from),
                 env::var_os("HOME").map(PathBuf::from),

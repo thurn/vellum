@@ -17,7 +17,7 @@ use vellum_update::host_replace::{HOST_VERSION, Kind, MARKER, RunningHost};
 ///
 /// Returns an error if the host cannot identify or remove the installation.
 pub fn uninstall(data: &Path) -> io::Result<()> {
-    let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let home = env::var_os("HOME").map_or_default(PathBuf::from);
     let config = default_dir(
         env::var_os("XDG_CONFIG_HOME").map(PathBuf::from),
         Some(home.clone()),

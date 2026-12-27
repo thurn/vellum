@@ -158,9 +158,7 @@ impl Client {
                 .as_ref()
                 .map_or_else(Vec::new, PlacementScene::take_attempts);
         }
-        self.frame.clearances = placement_scene
-            .map(PlacementScene::into_clearances)
-            .unwrap_or_default();
+        self.frame.clearances = placement_scene.map_or_default(PlacementScene::into_clearances);
         self.mount_screen(shown, exchange);
         self.show.set_speed_spots(speed_spots);
         self.features.opening.coin_element = (opening || self.bug_open())

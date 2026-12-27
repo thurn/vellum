@@ -466,9 +466,7 @@ pub(super) fn keywords(keywords: Keywords) -> Vec<String> {
 
 /// The name of a keyword an effect offers as a choice, as a button says it: "Double strike".
 pub fn render_keyword(keyword: Keywords) -> String {
-    (keywords(keyword).first())
-        .map(|name| capitalized(name))
-        .unwrap_or_default()
+    (keywords(keyword).first()).map_or_default(|name| capitalized(name))
 }
 
 /// The names of the keywords in `flags`, each capitalized, in Oracle order: `["Trample"]`.

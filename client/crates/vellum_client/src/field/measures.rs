@@ -479,10 +479,6 @@ impl Measures {
 }
 
 #[cfg(test)]
-#[expect(
-    clippy::float_cmp,
-    reason = "each percentile is a whole number of milliseconds or of tenths, made exactly"
-)]
 mod tests {
     use super::*;
     use std::alloc::{GlobalAlloc, Layout, System};

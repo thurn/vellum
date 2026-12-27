@@ -191,8 +191,7 @@ fn a_null_fault_spools_and_uploads_a_minidump_with_only_symbolication_fields() {
         .headers
         .iter()
         .find(|(name, _)| name == "content-type")
-        .map(|(_, value)| value.as_str())
-        .unwrap_or_default();
+        .map_or_default(|(_, value)| value.as_str());
     let boundary = content_type
         .strip_prefix("multipart/form-data; boundary=")
         .unwrap();

@@ -11,7 +11,7 @@ impl SessionIds {
     pub fn allocate(&self) -> SessionId {
         let previous = self
             .0
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |last| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |last| {
                 last.checked_add(1)
             })
             .expect("session numbers exhausted");

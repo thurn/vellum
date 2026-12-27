@@ -401,8 +401,7 @@ fn timings(update: &vellum_protocol::GameUpdate) -> Vec<vellum_protocol::script:
         .view
         .script
         .as_ref()
-        .map(|script| script.timing.clone())
-        .unwrap_or_default()
+        .map_or_default(|script| script.timing.clone())
 }
 
 /// Every line of the tree printout, pasted back as a locator, finds the element it was printed

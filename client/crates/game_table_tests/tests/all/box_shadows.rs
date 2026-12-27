@@ -2,11 +2,6 @@
 //! inset ones after it, as CSS paints them, each quad the box moved by the offset and grown by
 //! the spread and three deviations of its blur.
 
-#![expect(
-    clippy::float_cmp,
-    reason = "the record copies the box's size and the shadow's numbers, so they are exact"
-)]
-
 use game_table::table::Table;
 use kit_frame::frame::{Frame, FrameBuilder, Material};
 use kit_ui::element::{Position, Shadow, holder, row};

@@ -302,7 +302,7 @@ pub(super) fn openings<L: Layout>(
                         || targets_abilities
                         || !out.iter().any(|(l, _)| *l == label) =>
                 {
-                    let lead = lead.as_ref().map(|&(name, _)| name).unwrap_or_default();
+                    let lead = lead.as_ref().map_or_default(|&(name, _)| name);
                     let mut stimuli: Vec<Stimulus> =
                         cast.iter().map(|&a| Stimulus::Act(a)).collect();
                     stimuli.push(Stimulus::Respond(action));

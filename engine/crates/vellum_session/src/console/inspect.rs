@@ -159,8 +159,7 @@ fn explain<L: Layout>(
                 let text = s
                     .abilities(t, slot)
                     .find(|&(key, _)| key == id)
-                    .map(|(_, a)| render_ability_read(a, &s.ability_words(t, slot, id)))
-                    .unwrap_or_default();
+                    .map_or_default(|(_, a)| render_ability_read(a, &s.ability_words(t, slot, id)));
                 ability_number += 1;
                 format!("activate #{ability_number} {text}")
             }

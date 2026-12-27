@@ -59,10 +59,10 @@ impl Node {
         let icon_margin = INFO_MARGIN_FRACTION * points;
         let icon_x = x + (style.size * WORD_SPACE_RATIO - icon_margin).max(0.0);
         let line_top = label.content.y + text_top(label, block.height);
-        let center_y = cap_height(style).map_or_else(
-            || line_top + line.rect.y + line.rect.height / 2.0,
-            |cap| line_top + line.baseline - cap / 2.0,
-        );
+        let center_y = cap_height(style)
+            .map_or(line_top + line.rect.y + line.rect.height / 2.0, |cap| {
+                line_top + line.baseline - cap / 2.0
+            });
         // A target taller than the last line of a wrapped caption would reach up over the words
         // of the line above, so it starts at the last line's top instead.
         let highest = if block.lines.len() > 1 {

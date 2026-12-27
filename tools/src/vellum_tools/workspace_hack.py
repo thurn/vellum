@@ -28,7 +28,7 @@ a member that the build selects. The reference includes the iroh transport so it
 separately and share the other artifacts. When a package is used on both the host and the target, its
 features are made the same too, so Cargo can reuse a single artifact when both use the same
 compiler settings.
-Cargo 1.98's `resolver.feature-unification = "workspace"` does the same, but needs nightly.
+Cargo 1.101's `resolver.feature-unification = "workspace"` does the same, but needs nightly.
 
 macOS, Windows and Linux each have their own pair of tables because `cargo tree` resolves for
 one platform. `just workspace-hack` writes all of them from any machine: for a platform other than
@@ -98,8 +98,10 @@ test = false
 bench = false
 doctest = false
 
-[lints]
-workspace = true
+# No code here uses a dependency, by design, so Cargo would warn about every one. A package that
+# inherits the workspace's lints cannot set one of its own.
+[lints.cargo]
+unused_dependencies = "allow"
 """
 HEADER: str = HEADER_TEMPLATE.format(name=HACK)
 CLIENT_HEADER: str = HEADER_TEMPLATE.format(name=CLIENT_HACK)

@@ -145,9 +145,7 @@ impl Client {
             ) => return false,
             _ => {}
         }
-        let offers = (self.open_decision())
-            .map(|decision| decision.shortcuts.clone())
-            .unwrap_or_default();
+        let offers = (self.open_decision()).map_or_default(|decision| decision.shortcuts.clone());
         let (changed, request) = self.features.prompts.shortcut(message, &offers);
         if let Some(request) = request {
             self.note_bug_hint_action();

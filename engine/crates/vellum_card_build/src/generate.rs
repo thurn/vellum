@@ -647,8 +647,7 @@ pub fn set_crate() {
     let from_out = relative(&out_dir, &crate_dir);
     let name = crate_dir
         .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
+        .map_or_default(|n| n.to_string_lossy().into_owned());
     let source = store.and_then(|store| {
         let subtypes = subtypes(&root)?;
         let groups = root.join("data/set-groups.json");

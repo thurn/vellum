@@ -303,7 +303,7 @@ pub fn use_version_for_launch(
     target: &str,
 ) {
     if let Some((files, _)) = guarded {
-        let seed = seed.map(crate::library::seed_facts).unwrap_or_default();
+        let seed = seed.map_or_default(crate::library::seed_facts);
         if let Err(error) = use_version(files, &seed, target) {
             eprintln!("vellum: version use {target}: {error}");
         }

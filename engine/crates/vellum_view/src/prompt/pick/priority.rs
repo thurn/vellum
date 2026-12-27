@@ -176,8 +176,7 @@ impl Priority {
                 card.name = (table.view.objects.iter())
                     .find(|object| object.slot == card.slot)
                     .and_then(|object| object.name.as_deref())
-                    .map(Msg::literal)
-                    .unwrap_or_default();
+                    .map_or_default(Msg::literal);
             }
         }
         // Either of two interchangeable cards uses the one the engine offers for both.

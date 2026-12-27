@@ -64,7 +64,7 @@ fn the_engine_panics_on_a_broken_invariant() {
     let message = |run: &mut dyn FnMut(&mut State)| {
         let mut bad = s;
         let err = catch_unwind(AssertUnwindSafe(|| run(&mut bad))).unwrap_err();
-        err.downcast::<String>().map(|m| *m).unwrap_or_default()
+        err.downcast::<String>().map_or_default(|m| *m)
     };
     let broke = "an engine invariant broke";
     let by_next = message(&mut |s| {

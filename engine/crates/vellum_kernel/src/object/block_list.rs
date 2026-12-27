@@ -54,7 +54,7 @@ impl<S: SlotId> BlockList<S> for Vec<S> {
     }
 
     fn get(&self, index: usize) -> Option<S> {
-        self.as_slice().get(index).copied()
+        <[S]>::get(self, index).copied()
     }
 
     fn push(&mut self, slot: S) -> Result<(), Full> {

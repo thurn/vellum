@@ -53,8 +53,7 @@ pub fn push(link: &str) {
 pub fn take() -> Vec<String> {
     QUEUE
         .lock()
-        .map(|mut queue| std::mem::take(&mut *queue))
-        .unwrap_or_default()
+        .map_or_default(|mut queue| std::mem::take(&mut *queue))
 }
 
 /// The first launch argument that is a link, and the other arguments.

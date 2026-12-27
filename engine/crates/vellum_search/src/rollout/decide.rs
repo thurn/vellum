@@ -479,7 +479,7 @@ fn life_for_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, player: Seat) -
     } else {
         entry.ability_in(t)?.cost().pays_x_life()
     };
-    pays_x_life.then(|| (obs.player(player).life().quantity() - 1).max(0) / 2)
+    pays_x_life.then_some((obs.player(player).life().quantity() - 1).max(0) / 2)
 }
 
 /// Whether `slot` is a token that is no creature, or has power 1 or less: what a rollout gives

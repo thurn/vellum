@@ -322,8 +322,8 @@ fn completion_strip(menu: &CompletionMenu, max_width: f32, compact: bool) -> Ele
     let start = selected.min(total.saturating_sub(1));
     // First include from `start` forward, then if room remains, prepend earlier items.
     let mut indices = Vec::new();
-    for idx in start..total {
-        let est = estimate_chip_width(&menu.items[idx].text);
+    for (idx, item) in menu.items.iter().enumerate().skip(start) {
+        let est = estimate_chip_width(&item.text);
         let needed = if indices.is_empty() { est } else { gap + est };
         if !indices.is_empty() && used + needed > max_width {
             break;

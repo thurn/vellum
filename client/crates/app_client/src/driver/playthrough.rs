@@ -135,19 +135,17 @@ impl Page {
                 .get(number)
                 .and_then(|update| update.view.script.as_ref());
             // Timing entries run through every step of the first beat, then of the second.
-            let first: Vec<usize> = timing
-                .map(|script| {
-                    script
-                        .beats
-                        .iter()
-                        .scan(0, |sum, beat| {
-                            let at = *sum;
-                            *sum += beat.len();
-                            Some(at)
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
+            let first: Vec<usize> = timing.map_or_default(|script| {
+                script
+                    .beats
+                    .iter()
+                    .scan(0, |sum, beat| {
+                        let at = *sum;
+                        *sum += beat.len();
+                        Some(at)
+                    })
+                    .collect()
+            });
             for step in &script.steps {
                 let entry = first
                     .get(step.beat)

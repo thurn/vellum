@@ -242,7 +242,7 @@ fn a_drawn_island_shows_its_blue_frame_s_pale_name_bar() {
 /// An uncompressed layer of `size` filled with `value`, every mipmap level included.
 fn plain_layer(size: FaceSize, value: u8) -> Layer {
     let (width, height) = dimensions(size);
-    let levels = (0..u32::BITS - width.max(height).leading_zeros())
+    let levels = (0..width.max(height).bit_width())
         .map(|level| vec![value; ((width >> level).max(1) * (height >> level).max(1) * 4) as usize])
         .collect();
     Layer {
