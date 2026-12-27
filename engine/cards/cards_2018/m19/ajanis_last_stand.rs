@@ -30,10 +30,7 @@ pub static CARD: CardDef = Printed::AjanisLastStand
         Ability::triggered(&YOURS_DIES).effect(&sequence(&[
             // Only if it is still yours: an opponent may have taken it in response
             // (CR 701.21a).
-            may(
-                you(),
-                &sacrifice(this()),
-            ),
+            may(you(), &sacrifice(this())),
             if_then(Condition::Did, &create_tokens(you(), &AVATAR, 1)),
         ])),
         Ability::triggered(&Trigger::DISCARDED_BY_OPPONENT)

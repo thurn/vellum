@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   the engine applies the layers and checks the state-based actions before it
   goes on. Guard: the debug assertion in `State::rules_for`, which the tests in
   `library_top_condition.rs` reach.
+
 - "You may sacrifice it" sacrificed the triggering permanent even when another
   player had gained control of it in response, so Gorbag of Minas Morgul's
   controller got a card for a creature an opponent then controlled. The
