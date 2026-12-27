@@ -8770,5 +8770,17 @@
     "card": "Tempest Efreet",
     "scenario": "Every card of an Efreet that something mutated onto is given away",
     "gap": "Forge gives the other player one card of a merged Efreet and leaves the other with its owner. `forge-gui/res/cardsfolder/t/tempest_efreet.txt#SVar:ExchangeOwn2` names one card, where an effect that finds what a merged permanent became finds all of its cards (CR 731.3c). XMage has no Tempest Efreet, so `card diverge` can't record it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kari Zev's Expertise",
+    "scenario": "generated 43: cast and on to the next upkeep from hand with exclusive partners",
+    "gap": "XMage casts from hand for free by asking which card to cast when two or more are castable, and asks nothing when at most one is. The exporter writes a yes-or-no refusal for the declined cast, so XMage stops with 'Found wrong choice command'. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Yahenni's Expertise",
+    "scenario": "generated 14: cast and on to the next upkeep from hand with a large creature against -3 toughness",
+    "gap": "XMage casts from hand for free by asking which card to cast when two or more are castable, and asks nothing when at most one is. The exporter writes a yes-or-no refusal for the declined cast, so XMage stops with 'Found wrong choice command'. Forge passes the scenario."
   }
 ]

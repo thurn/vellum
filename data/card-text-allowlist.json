@@ -9498,5 +9498,26 @@
       "total"
     ],
     "extra": []
+  },
+  "Ajani's Aid": {
+    "reason": "wording",
+    "note": "The renderer says the creature is chosen as the ability resolves and then prevents all combat damage dealt by it, which is what \"a creature of your choice would deal\" means.",
+    "missing": [
+      "choice",
+      "deal",
+      "your"
+    ],
+    "extra": [
+      "dealt"
+    ],
+    "order": "sacrifice, deal -> sacrifice"
+  },
+  "Scrap Trawler": {
+    "reason": "wording",
+    "note": "Dies means is put into a graveyard from the battlefield (CR 700.4), for a noncreature artifact too.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
   }
 }
