@@ -314,6 +314,17 @@ pub enum KeywordEffect {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     LinkExiled { cards: Objects, to: Objects },
+    /// "`opponent` reveals the top `look` cards of their library, may put a `filter` card from
+    /// among them onto the battlefield, then puts the rest into their graveyard. You do the same
+    /// with the top `look` cards of your library. If two creatures are put onto the battlefield
+    /// this way, those creatures fight each other" ([CR 701.14a]). Guild Feud.
+    ///
+    /// [CR 701.14a]: https://yawgatog.com/resources/magic-rules/#R70114a
+    DigBothAndFight {
+        opponent: Players,
+        look: u8,
+        filter: Filter,
+    },
     /// "The next spell [player] casts this turn can't be countered": a mark on the player until
     /// end of turn, which the next spell they cast takes with it as it becomes cast
     /// ([CR 601.2i]), so that the spell is under [`crate::CANT_BE_COUNTERED`]. A copy of a spell
@@ -439,7 +450,8 @@ impl KeywordEffect {
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::CollectEvidenceX(_)
-            | KeywordEffect::ExileAndCollectEvidence { .. } => true,
+            | KeywordEffect::ExileAndCollectEvidence { .. }
+            | KeywordEffect::DigBothAndFight { .. } => true,
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
@@ -547,6 +559,10 @@ impl KeywordEffect {
             KeywordEffect::LinkExiled { cards, to } => Operands {
                 objects: Some(cards),
                 to: Some(to),
+                ..Operands::NONE
+            },
+            KeywordEffect::DigBothAndFight { opponent, .. } => Operands {
+                players: Some(opponent),
                 ..Operands::NONE
             },
             KeywordEffect::Connive { objects, count }
@@ -684,6 +700,7 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
@@ -746,6 +763,7 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }

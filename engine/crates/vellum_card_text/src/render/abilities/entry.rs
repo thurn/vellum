@@ -91,6 +91,7 @@ impl Ctx {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)

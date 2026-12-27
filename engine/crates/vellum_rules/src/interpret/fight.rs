@@ -69,6 +69,42 @@ pub(crate) fn instruction<L: Layout>(
     let (Some(a), Some(b)) = (fighter(run, first), fighter(run, second)) else {
         return Ok(Outcome::NOTHING);
     };
+    fight_slots(run, a, b, stat)
+}
+
+/// Has two creatures already identified on the battlefield fight each other ([CR 701.14a]).
+/// Used by instructions that put both creatures onto the battlefield and then make them fight
+/// without targeting either one. Refreshes layers first so static type-changing effects apply
+/// before checking whether both objects are still creatures ([CR 701.14b]).
+///
+/// [CR 701.14a]: https://yawgatog.com/resources/magic-rules/#R70114a
+/// [CR 701.14b]: https://yawgatog.com/resources/magic-rules/#R70114b
+pub(crate) fn fight_pair<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    a: ObjectRef<L>,
+    b: ObjectRef<L>,
+) -> Result<Outcome<L>, Full> {
+    let game = run.game();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let (s, t) = (&*game.state, game.table);
+    if !s.is_current(a)
+        || !s.is_current(b)
+        || s.permanent_at(a.slot).is_none()
+        || s.permanent_at(b.slot).is_none()
+        || !s.types(t, a.slot).contains(Types::CREATURE)
+        || !s.types(t, b.slot).contains(Types::CREATURE)
+    {
+        return Ok(Outcome::NOTHING);
+    }
+    fight_slots(run, a.slot, b.slot, None)
+}
+
+fn fight_slots<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    a: L::Slot,
+    b: L::Slot,
+    stat: Option<Stat>,
+) -> Result<Outcome<L>, Full> {
     // One creature fights, not every token of the stack it is in.
     let game = run.game();
     let one = split_one(game.state, game.sink, a)?;

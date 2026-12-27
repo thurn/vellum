@@ -100,16 +100,16 @@ impl Ctx {
             return self.dig_alternate(player, look);
         }
         if let Taken::FaceDownPile { chooser } = take {
-            return self.dig_piles(player, look, *chooser, false);
+            return self.dig_piles(player, look, *chooser, false, rest);
         }
         if let Taken::RevealedPiles { chooser } = take {
-            return self.dig_piles(player, look, *chooser, true);
+            return self.dig_piles(player, look, *chooser, true, rest);
         }
         if let Taken::OpponentSeparatesPiles = take {
-            return self.dig_opponent_separates(player, look);
+            return self.dig_opponent_separates(player, look, rest);
         }
         if let Taken::SeparatedBy { separator } = take {
-            return self.dig_separated_by(look, *separator);
+            return self.dig_separated_by(look, *separator, rest);
         }
         if let Taken::ExiledPiles { chooser } = take {
             return self.dig_exiled_piles(player, look, *chooser);
@@ -601,6 +601,7 @@ impl Ctx {
         look: Amount,
         chooser: Players,
         revealed: bool,
+        rest: LibraryRest,
     ) -> Vec<String> {
         let separates = if revealed {
             self.clause(player, ("reveal", "reveals"), |c| {
@@ -622,10 +623,15 @@ impl Ctx {
         } else {
             "an opponent chooses one of those piles"
         };
+        let other_to = if matches!(rest, LibraryRest::Bottom(vellum_card::LibraryOrder::Any)) {
+            "on the bottom of your library in any order"
+        } else {
+            "into your graveyard"
+        };
         vec![
             separates,
             picks.to_owned(),
-            "put that pile into your hand and the other into your graveyard".to_owned(),
+            format!("put that pile into your hand and the other {other_to}"),
         ]
     }
 
@@ -656,11 +662,21 @@ impl Ctx {
     /// "Choose an opponent. They look at the top four cards of your library and separate them
     /// into a face-down pile and a face-up pile. Put one pile into your hand and the other into
     /// your graveyard."
-    fn dig_separated_by(&mut self, look: Amount, separator: Players) -> Vec<String> {
+    fn dig_separated_by(
+        &mut self,
+        look: Amount,
+        separator: Players,
+        rest: LibraryRest,
+    ) -> Vec<String> {
         let chosen = if separator == Players::EachOpponent {
             "choose an opponent"
         } else {
             "choose a player"
+        };
+        let other_to = if matches!(rest, LibraryRest::Bottom(vellum_card::LibraryOrder::Any)) {
+            "on the bottom of your library in any order"
+        } else {
+            "into your graveyard"
         };
         let cards = self.top_cards(Players::You, look);
         vec![
@@ -668,18 +684,29 @@ impl Ctx {
             format!(
                 "they look at {cards} and separate them into a face-down pile and a face-up pile"
             ),
-            "put one pile into your hand and the other into your graveyard".to_owned(),
+            format!("put one pile into your hand and the other {other_to}"),
         ]
     }
 
     /// "Reveal the top X cards of your library. An opponent separates those cards into two
-    /// piles. Put one pile into your hand and the other into your graveyard."
-    fn dig_opponent_separates(&mut self, player: Players, look: Amount) -> Vec<String> {
+    /// piles. Put one pile into your hand and the other into your graveyard" (or on the bottom
+    /// of your library in any order).
+    fn dig_opponent_separates(
+        &mut self,
+        player: Players,
+        look: Amount,
+        rest: LibraryRest,
+    ) -> Vec<String> {
         let reveals = self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look));
+        let other_to = if matches!(rest, LibraryRest::Bottom(vellum_card::LibraryOrder::Any)) {
+            "on the bottom of your library in any order"
+        } else {
+            "into your graveyard"
+        };
         vec![
             reveals,
             "an opponent separates those cards into two piles".to_owned(),
-            "put one pile into your hand and the other into your graveyard".to_owned(),
+            format!("put one pile into your hand and the other {other_to}"),
         ]
     }
 

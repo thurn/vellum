@@ -33,6 +33,7 @@ mod share;
 
 use put::under_top;
 pub(crate) use put::{battlefield_or_hand, bottom_arrange, place_of, put_rest, put_to};
+pub(crate) use revealed::{rest_to_graveyard, reveal_dig};
 
 /// The top `n` cards of a player's library, or all of it if it has fewer.
 /// Uses the same card order as a draw ([`State::library_cards_from_top`]).
@@ -816,13 +817,13 @@ pub(crate) fn dig_instruction<L: Layout>(
         return separate::instruction_exiled(run, players, look, *chooser);
     }
     if let Taken::SeparatedBy { separator } = take {
-        return separate::instruction_separated_by(run, players, look, *separator);
+        return separate::instruction_separated_by(run, players, look, *separator, rest);
     }
     if let Taken::OpponentSeparatesPiles = take {
-        return separate::instruction_opponent_separates(run, players, look);
+        return separate::instruction_opponent_separates(run, players, look, rest);
     }
     if let Taken::RevealedPiles { chooser } = take {
-        return separate::instruction_revealed(run, players, look, *chooser);
+        return separate::instruction_revealed(run, players, look, *chooser, rest);
     }
     if let Taken::ExileThenShare {
         filter,

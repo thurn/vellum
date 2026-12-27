@@ -593,6 +593,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             // It compares a spell with the name its source chose too.
             || filter == Filter::Chosen(ChosenKind::CardName)
             || filter.compares_with_cards()
+                && !(kind == EventKind::Played
+                    && matches!(
+                        filter,
+                        Filter::SameNameAs(vellum_card::Objects::ExiledWithThis)
+                    ))
             // Only the matcher of declared attackers finds what the source is attached to.
             || trigger.subject.is_this_or_host()
                 && !matches!(classified, ClassifiedTrigger::Attack(AttackTrigger::Attacks))

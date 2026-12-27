@@ -95,6 +95,13 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::LinkExiled { .. } => {
             add(Kind::Keyword, "no link".to_owned(), Effect::NOTHING);
         }
+        KeywordEffect::DigBothAndFight { .. } => {
+            add(
+                Kind::Keyword,
+                "no dig and fight".to_owned(),
+                Effect::NOTHING,
+            );
+        }
         KeywordEffect::NextSpellCantBeCountered(player) => protection(player, add),
         KeywordEffect::NextSpellHas(player, keyword) => next_spell(player, keyword, add),
         KeywordEffect::NextSpellCostsLess(player, less) => next_spell_cost(player, less, add),
