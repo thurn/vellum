@@ -1,5 +1,5 @@
 //! `script-check`: the script checks as checks of their own, one per moment, seat and
-//! recording, as agreed with the CI track (epic by-w8gv.21). It plays every card's every spec
+//! recording. It plays every card's every spec
 //! candidate from both seats to its first live decision (each kept moment is one) and records
 //! every UI fixture, in a debug build, where each script the session builds is held to the
 //! replay check and the rule invariants. A panic there fails the one check it happened in and
@@ -20,15 +20,14 @@ use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::Path;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 use vellum_session::GameUpdate;
 use vellum_session::ipc::{FixtureMessage, GAME_UPDATE};
 
-use crate::Catalog;
 use crate::fixture::{self, Definition};
 use crate::specs::{self, View};
+use crate::{Catalog, workers};
 
 /// The run-log id's prefix for these checks.
 const LANE: &str = "script";
@@ -137,8 +136,7 @@ pub fn moments(chosen: &[&specs::Spec], filters: &[&str], checks: &mut BTreeMap<
     }
 }
 
-/// Each fixture recorded, on as many threads as the machine has cores: the scripts of each
-/// that could be, as text, by its name.
+/// Records the selected fixtures within the core grant and returns the scripts by name.
 fn recordings(
     catalog: &'static Catalog,
     definitions: &[Definition],
@@ -159,25 +157,15 @@ fn recordings(
         .filter(|(id, _)| wanted(filters, id))
         .collect();
     let done = Mutex::new(Vec::new());
-    let next = AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism()
-        .map_or(1, std::num::NonZero::get)
-        .min(chosen.len());
-    std::thread::scope(|scope| {
-        for _ in 0..threads {
-            scope.spawn(|| {
-                while let Some((id, def)) = chosen.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let started = Instant::now();
-                    let recorded = fixture::record(catalog, def);
-                    let seconds = started.elapsed().as_secs_f64();
-                    let scripts = recorded.as_deref().ok().map(scripts);
-                    let mut done = done
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    done.push((id.clone(), def.name(), seconds, recorded.err(), scripts));
-                }
-            });
-        }
+    workers::for_each(&chosen, workers::granted(), |(id, def)| {
+        let started = Instant::now();
+        let recorded = fixture::record(catalog, def);
+        let seconds = started.elapsed().as_secs_f64();
+        let scripts = recorded.as_deref().ok().map(scripts);
+        let mut done = done
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        done.push((id.clone(), def.name(), seconds, recorded.err(), scripts));
     });
     let mut texts = Vec::new();
     for (id, name, seconds, failure, scripts) in done
