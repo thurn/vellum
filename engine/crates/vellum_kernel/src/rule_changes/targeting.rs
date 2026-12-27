@@ -13,7 +13,7 @@ pub(super) fn of_opponent_restriction(what: Governed, when: When) -> Result<Rule
         (Governed::CantSearchLibraryByOpponents, When::Never) => {
             Ok(RuleKind::CantSearchLibraryByOpponents)
         }
-        (Governed::CantCauseDiscardOrSacrifice, When::Never) => {
+        (Governed::CantCauseDiscardOrSacrifice | Governed::CantCauseSacrifice, When::Never) => {
             Ok(RuleKind::CantCauseDiscardOrSacrifice)
         }
         _ => Err(Unchecked::Rule),

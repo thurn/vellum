@@ -10,6 +10,7 @@ use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
+use crate::continuous::rule_change;
 use crate::continuous::rule_change::cant_be_sacrificed;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate as _;
@@ -72,10 +73,16 @@ pub(super) fn may_forage<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
 ) -> Result<Outcome<L>, Stop> {
+    let kept = rule_change::cant_cause_sacrifice(run.state(), run.scene().t, player, run.you());
     let (game, resolution) = run.resolving();
     let words = resolution.words(game);
     let ways = ways();
-    let able = forage_objects(game.state, game.table, player, &words);
+    let mut able = forage_objects(game.state, game.table, player, &words);
+    for (&(action, ..), objects) in ways.iter().zip(&mut able) {
+        if kept && action == CostAction::Sacrifice {
+            *objects = Bitboard::EMPTY;
+        }
+    }
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for ((index, &(.., n)), &objects) in (0u8..).zip(&ways).zip(&able) {
         if game.state.count_objects(objects) >= u64::from(n) {

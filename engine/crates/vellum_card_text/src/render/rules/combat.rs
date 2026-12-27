@@ -169,6 +169,7 @@ impl Ctx {
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
             | Governed::CantCauseDiscardOrSacrifice
+            | Governed::CantCauseSacrifice
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
             | Governed::TargetedBySource(..)
@@ -191,6 +192,7 @@ impl Ctx {
             | Governed::LifeForLess { .. }
             | Governed::PayLifeToCastOrActivate
             | Governed::ForbidManaLifeAndNonlandSacrifice
+            | Governed::ForbidLifeAndCreatureSacrifice
             | Governed::ManaAbilitiesCostLife { .. }
             | Governed::GrantEmerge { .. }
             | Governed::GrantMadness(_)

@@ -223,6 +223,8 @@ enum Change {
     PreventEach(u32),
     /// Prevents all but N of it, or of what each token of a stack deals of it.
     PreventAllBut(u8),
+    /// Prevents half of it, rounded up, or half of what each token of a stack deals of it.
+    PreventHalf,
     /// Multiplies it by N.
     Multiply(u8),
     /// Adds N to it, or to what each token of a stack deals of it: "it deals that much damage plus
@@ -273,11 +275,13 @@ enum Change {
     PreventForTrigger { then: AbilityIx },
     /// Prevents or replaces all of it, and these players each mill that many cards
     /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and the cards are
-    /// milled all the same (see CR 615.12).
+    /// milled all the same (see CR 615.12). With `exiles` set the cards are exiled from the top of
+    /// the library instead.
     PreventForMill {
         /// Who mills, and how many cards for each damage.
         mills: (crate::PlayerSet, u8),
         prevents: bool,
+        exiles: bool,
     },
     /// Prevents all of it, and the controller of the permanent with the ability and the player it
     /// would be dealt to each draw half that many cards, rounded down ([`prevented`]). With
@@ -362,6 +366,7 @@ fn replaced<L: Layout>(
                 .ok_or_else(Full::here)?
             }
             Change::PreventAllBut(n) => shields::all_but::<L>(p.amount, n, sources)?,
+            Change::PreventHalf => shields::half::<L>(p.amount, sources)?,
             Change::Multiply(n) => {
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?
             }
@@ -406,11 +411,15 @@ fn replaced<L: Layout>(
                 }
                 L::Count::default()
             }
-            Change::PreventForMill { mills, prevents } => {
+            Change::PreventForMill {
+                mills,
+                prevents,
+                exiles,
+            } => {
                 if let Key::Ability(by, ability) = c.key {
                     let s = game.state();
                     let by = (s.object_ref(by), s.controller(by));
-                    counters.mill(by, ability, mills, p.amount)?;
+                    counters.mill(by, ability, (mills, exiles), p.amount)?;
                 }
                 left(prevents)
             }

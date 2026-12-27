@@ -92,7 +92,9 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::InsteadDamagedPlayerMills
-                | Rewrite::PreventAndBothDrawHalf),
+                | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::PreventHalfRoundedUp
+                | Rewrite::PreventAndExileTop),
         } if a.kind() == AbilityKind::Replacement
             && (preventable
                 || !matches!(
@@ -101,6 +103,7 @@ pub(super) fn changed<L: Layout>(
                         | Rewrite::Prevent(_)
                         | Rewrite::PreventCounted(_)
                         | Rewrite::PreventAllBut(_)
+                        | Rewrite::PreventHalfRoundedUp
                 )) =>
         {
             Some((matching, change))
@@ -131,6 +134,8 @@ pub(super) fn changed<L: Layout>(
                 Change::AtLeast(n)
             } else if let Rewrite::AsCounters(kind) = rewrite {
                 Change::AsCounters { kind }
+            } else if rewrite == Rewrite::PreventHalfRoundedUp {
+                Change::PreventHalf
             } else if rewrite == Rewrite::PreventAll {
                 Change::PreventAll
             } else if let Rewrite::PreventAndPutCounter(kind) = rewrite {
@@ -524,6 +529,8 @@ fn shown_by_its_card<L: Layout>(
 /// own: before a shield of an amount it spares the shield, and after a multiplier or an addition it
 /// leaves less. Two of them leave the lesser amount in either order.
 ///
+/// An ability that halves the damage ([`Change::PreventHalf`]) is also a kind of its own.
+///
 /// What is left are shields of an amount, multipliers, additions, minimums ([`Change::AtLeast`])
 /// and redirections. Effects of one of those kinds give the same damage in any order, so shields
 /// are applied in the order they began, after an ability that prevents some of each damage
@@ -657,6 +664,7 @@ pub(super) fn choose<L: Layout>(
             return Ok(for_counter);
         }
     }
+    let half = found().find(|c| c.change == Change::PreventHalf);
     let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
     let least = found().find(|c| matches!(c.change, Change::AtLeast(_)));
@@ -664,6 +672,7 @@ pub(super) fn choose<L: Layout>(
         prevention,
         all_but,
         shield,
+        half,
         as_counters,
         for_mill,
         other_mill,

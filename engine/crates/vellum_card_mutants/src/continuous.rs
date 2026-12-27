@@ -695,6 +695,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::PayLifeFromLibrary
         | G::PayLifeToCastOrActivate
         | G::ForbidManaLifeAndNonlandSacrifice
+        | G::ForbidLifeAndCreatureSacrifice
         | G::ManaAbilitiesCostLife { .. } => life_neighbours(what),
         G::GrantEmerge { spells } => granted_emerge_neighbours(spells),
         G::GrantMadness(cards) => filters_of(cards, G::GrantMadness),
@@ -716,6 +717,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::CantSearchLibraryByOpponents
         | G::SpendAsAnyColorForAnything
         | G::CantCauseDiscardOrSacrifice
+        | G::CantCauseSacrifice
         | G::IgnoreOpponentHexproof
         | G::MustAttackYouOrPlaneswalkers
         | G::BeAttackedWithPlaneswalkers => Vec::new(),

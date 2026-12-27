@@ -1,0 +1,129 @@
+//! What happens at once after damage is prevented: cards exiled, or damage a spell deals.
+//!
+//! Implements: none. Part of the prevention effects that its parent module applies.
+
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::replacement::event::Reason;
+use crate::replacement::event::Recipient;
+use crate::state::ObjectRef;
+use crate::state::Zone;
+use vellum_kernel::Number as _;
+use vellum_kernel::UnsignedNumber as _;
+
+use super::{Cards, On, Prevented};
+use crate::bitboard::Bitboard;
+use crate::layout::Queue as _;
+use crate::state::State;
+
+/// `player` exiles `amount` cards from the top of their library, or all of it where it holds
+/// fewer (see CR 615.12).
+pub(super) fn exile_top<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let held = u32::try_from(game.state.library(player).len()).unwrap_or(u32::MAX);
+    let count = u32::try_from(amount.to_u64()).unwrap_or(u32::MAX).min(held);
+    let top = crate::zones::library::top(game.state, player, count);
+    crate::zones::move_all_by(game, player, top, Zone::Exile, Reason::Effect)
+}
+
+/// The spell deals new damage immediately after the prevention (CR 615.5), and is itself the
+/// source of that damage (see CR 120.7). The target was checked on resolution (see CR 608.2b).
+/// A zone change makes it a new object (see CR 400.7), even if the same card is back.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the shield identifies its printed rider"
+)]
+pub(super) fn offer_damage<L: Layout>(
+    game: &mut Game<'_, L>,
+    row: &Cards<L>,
+    on: On<L>,
+    target: ObjectRef<L>,
+) -> Result<(), Full> {
+    use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+    use vellum_card::{Prompt, Purpose};
+    let Some(spell) = row.by else { return Ok(()) };
+    if row.amount.is_zero() || !can_be_dealt(game.state, target) {
+        return Ok(());
+    }
+    crate::coverage::hit(&game.table.def(on.card).face(on.face).abilities[on.ability.index()]);
+    let mut options = L::Queue::<Opt<L>, OPTIONS>::default();
+    options.push(Opt::Yes)?;
+    options.push(Opt::No)?;
+    let count = u16::try_from(row.amount.to_u64()).unwrap_or(u16::MAX);
+    let choice = Decision::options(
+        row.you,
+        DecisionKind::YesNo,
+        options,
+        Prompt::new(Purpose::MayDamage).count(count),
+    )
+    .about(Bitboard::single(target.slot));
+    let answer = crate::replacement::answer(game.state, game.sink, &choice)?;
+    if choice.candidates.option(answer) == Some(Opt::Yes) {
+        spell_deals(game, spell, Recipient::Permanent(target), row.amount)?;
+    }
+    Ok(())
+}
+
+/// Whether damage can be dealt to `target`: it is on the battlefield as the object it was, and a
+/// creature, a planeswalker or a battle now (see CR 120.1).
+fn can_be_dealt<L: Layout>(s: &State<L>, target: ObjectRef<L>) -> bool {
+    use vellum_card::Types;
+    let dealt = Types::CREATURE.union(Types::PLANESWALKER);
+    s.permanent(target).is_some()
+        && s.derived(target.slot)
+            .types
+            .intersects(dealt.union(Types::BATTLE))
+}
+
+/// Has `spell` deal its damage after the original event (CR 615.5). Even when several sources
+/// dealt that damage, this hit triggers on its own.
+fn spell_deals<L: Layout>(
+    game: &mut Game<'_, L>,
+    spell: ObjectRef<L>,
+    to: Recipient<L>,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let together = game.state.deals_at_once();
+    game.state.set_dealing_at_once(false);
+    game.sink.enter_source(|| spell);
+    // Another shield may prevent part of this, and what it does comes after the rest is dealt.
+    let mut prevented = Prevented::while_replacing(game.state);
+    let kept = prevented.as_mut();
+    let result = crate::combat::damage::dealt(game, spell, to, amount, false, false, kept);
+    game.sink.leave();
+    game.state.set_dealing_at_once(together);
+    result?;
+    prevented.map_or(Ok(()), |prevented| prevented.put(game))
+}
+
+/// "If damage is prevented this way, [this] deals that much damage to any target", or "to that source's
+/// controller": the spell deals it to its second target or that player with no choice for anyone (see CR 615.5). The target was checked as the
+/// spell resolved, so protection from being targeted gained since changes nothing. A permanent that
+/// has left, or a player who has left the game, is dealt none.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the shield identifies its printed rider"
+)]
+pub(super) fn deal_prevented<L: Layout>(
+    game: &mut Game<'_, L>,
+    row: &Cards<L>,
+    on: Option<On<L>>,
+    to: Recipient<L>,
+) -> Result<(), Full> {
+    let dealt = match to {
+        Recipient::Permanent(target) => can_be_dealt(game.state, target),
+        Recipient::Player(player) => game.state.players().contains(player),
+    };
+    let Some(spell) = row.by.filter(|_| dealt) else {
+        return Ok(());
+    };
+    if let Some(on) = on {
+        crate::coverage::hit(&game.table.def(on.card).face(on.face).abilities[on.ability.index()]);
+    }
+    spell_deals(game, spell, to, row.amount)
+}

@@ -29,14 +29,16 @@ was not found and fixed in the same session. Newest first.
   in response leaves the creature alive". No lint covers other reads of a
   permanent's host.
 
-- A player who chose a source of damage was not offered a spell that had left the
-  stack and that a waiting prevention shield still made deal damage, such as
+- A player who chose a source of damage was not offered a spell that had left
+  the stack and that a waiting prevention shield still made deal damage, such as
+
 - A player who chose a source of damage was not offered a spell that had left
   the stack and that a waiting prevention shield still made deal damage, such as
   Acolyte's Reward. CR 609.7a allows any object that a waiting prevention effect
   refers to. `State::replacement_references` listed only the shield's chosen
   source or target. It now lists the spell too. Guard: the scenario "Deflecting
   Palm can be chosen as a source by another Deflecting Palm".
+
 - A shield on "permanents you control" against "sources of the color of your
   choice" passed the card check, and would have prevented nothing. Such a shield
   reads its filter again as damage would be dealt, and keeps no chosen color.
@@ -10900,3 +10902,12 @@ was not found and fixed in the same session. Newest first.
   boards of `attack_cost/own.rs` in
   `engine/crates/vellum_rules_tests/tests/all/combat/`, which follow every order
   of picks against the enumerating reference. The fault came with 41354347f8.
+
+- With `Tamiyo, Collector of Tales` on the battlefield, an opponent's ability
+  that let several players each sacrifice a permanent to stop it ("unless that
+  player sacrifices a creature") still asked Tamiyo's controller, and so did an
+  opponent's optional sacrifice or forage. The rule was checked where one player
+  was asked and not on these paths. The check is now where the sacrifice is
+  chosen. Guard: the two `Acererak the Archlich` scenarios in
+  `engine/cards/cards_2012/avr/sigarda_host_of_herons.rs`. No lint covers a new
+  path that offers a sacrifice without asking the rule.

@@ -10550,5 +10550,21 @@
       "otherwise"
     ],
     "order": "reveal, exile, exile, shuffle -> reveal, exile, exile, shuffle, shuffle"
+  },
+  "Descent into Madness": {
+    "reason": "wording",
+    "note": "The renderer says each player chooses that many cards from among their permanents and hand and then exiles them; each exiles one object for each despair counter, all at the same time.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Gisela, Blade of Goldnight": {
+    "reason": "wording",
+    "note": "The renderer says \"it\" for \"that source\" and leaves out \"to that player or permanent\"; the doubled damage goes to the same recipient.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }

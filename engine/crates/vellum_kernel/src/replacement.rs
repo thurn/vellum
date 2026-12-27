@@ -504,6 +504,8 @@ fn kinds(
                 | Rewrite::PreventCounted(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
+                | Rewrite::PreventHalfRoundedUp
+                | Rewrite::PreventAndExileTop
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
@@ -780,6 +782,8 @@ fn kinds(
                 | Rewrite::CreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::PreventHalfRoundedUp
+                | Rewrite::PreventAndExileTop
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)

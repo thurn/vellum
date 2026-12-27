@@ -29,6 +29,13 @@
 //! sacrifices a permanent that isn't a land as the cost is paid. A land creature can be
 //! sacrificed. Both can apply at once. Made with [`When::Never`]. Yasharn, Implacable Earth.
 //!
+//! # `ForbidLifeAndCreatureSacrifice`
+//!
+//! "Players can't pay life or sacrifice creatures to cast spells or activate abilities.": as
+//! [`Governed::ForbidManaLifeAndNonlandSacrifice`], but it forbids sacrificing a permanent that
+//! is a creature as the cost is paid, so a noncreature artifact or a land that isn't a creature
+//! can still be sacrificed. Made with [`When::Never`]. Angel of Jubilation.
+//!
 //! [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 //! [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
 //! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f

@@ -223,6 +223,7 @@ impl Governed {
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
             | Governed::CantCauseDiscardOrSacrifice
+            | Governed::CantCauseSacrifice
             | Governed::IgnoreOpponentHexproof
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::PreventDamage { .. }
@@ -241,6 +242,7 @@ impl Governed {
             | Governed::LifeForLess { .. }
             | Governed::PayLifeToCastOrActivate
             | Governed::ForbidManaLifeAndNonlandSacrifice
+            | Governed::ForbidLifeAndCreatureSacrifice
             | Governed::GrantEmerge { .. }
             | Governed::GrantMadness(_)
             | Governed::Player(_)

@@ -19,6 +19,12 @@
 //! spells or abilities, cleanup discards, or state-based actions. Tamiyo, Collector of Tales says
 //! it.
 //!
+//! # `CantCauseSacrifice`
+//!
+//! "Spells and abilities your opponents control can't cause you to sacrifice permanents."
+//! ([CR 701.21], [CR 101.2]): as [`super::Governed::CantCauseDiscardOrSacrifice`], but discards are
+//! not stopped. Sigarda, Host of Herons.
+//!
 //! # `TargetGraveyardCards`
 //!
 //! "Cards in graveyards can't be the targets of spells or abilities." ([CR 115.1]): "The targets

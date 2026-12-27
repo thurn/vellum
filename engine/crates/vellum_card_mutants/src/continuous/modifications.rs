@@ -518,6 +518,8 @@ pub(super) fn other_rewrites(
             Rewrite::MayCreateInstead(&tokens[..1]),
         ),
         Rewrite::PreventAndBothDrawHalf => ("drawing nothing", Rewrite::PreventAll),
+        Rewrite::PreventHalfRoundedUp => ("all of it", Rewrite::PreventAll),
+        Rewrite::PreventAndExileTop => ("exiling nothing", Rewrite::PreventAll),
         Rewrite::ExileAndTakeTurn => ("no extra turn", Rewrite::ToZone(Zone::Exile)),
         Rewrite::HalveRoundedDown => ("twice as many", Rewrite::Multiply(2)),
         Rewrite::PreventAllBut(n) => (

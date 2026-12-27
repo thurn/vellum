@@ -27,16 +27,14 @@ pub(crate) fn cant_search_own_library<L: Layout>(
     !of_kind.is_empty() && has_rule(s, of_kind, controller)
 }
 
-/// Whether spells and abilities `source_controller` controls can't cause `affected` to discard
-/// cards or sacrifice permanents (see [CR 101.2], see [CR 701.9], see [CR 701.21]). Does not
-/// apply to costs, `affected`'s own spells or abilities, cleanup discards, or state-based actions.
-/// One test while no card of the game says it.
+/// Whether spells and abilities `source_controller` controls can't cause `affected` to
+/// sacrifice permanents (see [CR 101.2], see [CR 701.21]). Does not apply to costs, `affected`'s
+/// own spells or abilities, or state-based actions. One test while no card of the game says it.
 ///
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
-/// [CR 701.9]: https://yawgatog.com/resources/magic-rules/#R7019
 /// [CR 701.21]: https://yawgatog.com/resources/magic-rules/#R70121
 #[inline]
-pub(crate) fn cant_cause_discard_or_sacrifice<L: Layout>(
+pub(crate) fn cant_cause_sacrifice<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     affected: Seat,
@@ -46,6 +44,31 @@ pub(crate) fn cant_cause_discard_or_sacrifice<L: Layout>(
     !of_kind.is_empty()
         && s.opponents_of(affected).contains(source_controller)
         && has_rule(s, of_kind, affected)
+}
+
+/// Whether spells and abilities `source_controller` controls can't cause `affected` to discard
+/// cards (see [CR 101.2], see [CR 701.9]): as [`cant_cause_sacrifice`], but a rule about
+/// sacrifices alone ([`Governed::CantCauseSacrifice`]) stops no discard. Nor does it apply to
+/// cleanup discards.
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+/// [CR 701.9]: https://yawgatog.com/resources/magic-rules/#R7019
+#[inline]
+pub(crate) fn cant_cause_discard<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    affected: Seat,
+    source_controller: Seat,
+) -> bool {
+    cant_cause_sacrifice(s, t, affected, source_controller) && says_discard(s, t, affected)
+}
+
+#[cold]
+#[inline(never)]
+fn says_discard<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantCauseDiscardOrSacrifice);
+    (s.rules_for(player).common(of_kind).iter())
+        .any(|id| matches!(t.rule(id).what, Governed::CantCauseDiscardOrSacrifice))
 }
 
 /// What is choosing or checking targets, as a rule about what can't be targeted asks of it.

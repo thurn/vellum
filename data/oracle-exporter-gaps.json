@@ -10050,5 +10050,23 @@
     "card": "Reap Intellect",
     "scenario": "Reap Intellect searches for the name of each card it exiled",
     "gap": "XMage asks for a choice that the harness has no answer for while Reap Intellect picks and exiles cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Descent into Madness",
+    "scenario": "each player exiles a permanent or a card from their hand",
+    "gap": "XMage asks for a permanent first and then for a card from hand. Our script does not answer the first question with no permanent, so it cannot choose the hand card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigarda, Host of Herons",
+    "scenario": "Sigarda stops each opponent's optional sacrifice",
+    "gap": "XMage still asks the protected player which creature to sacrifice and then refuses the sacrifice. Our script has no answer for that question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigarda, Host of Herons",
+    "scenario": "Tamiyo stops each opponent's optional sacrifice",
+    "gap": "XMage still asks the protected player which creature to sacrifice and then refuses the sacrifice. Our script has no answer for that question."
   }
 ]

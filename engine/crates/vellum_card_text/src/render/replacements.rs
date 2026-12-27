@@ -440,6 +440,12 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::PreventAllBut(n)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::AllButPrevented(n))]
             }
+            (Replaced::Damage(matching), Rewrite::PreventHalfRoundedUp) => {
+                vec![self.half_prevented(*matching)]
+            }
+            (Replaced::Damage(matching), Rewrite::PreventAndExileTop) => {
+                vec![self.prevented_to_exile(*matching)]
+            }
             (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
                 vec![self.prevented_to_mill(*matching, players, 1)]
             }
@@ -649,6 +655,8 @@ impl Ctx {
                 | Rewrite::CreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::PreventHalfRoundedUp
+                | Rewrite::PreventAndExileTop
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)
