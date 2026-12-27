@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A condition that compares two numbers raised each negative one to 0 first, so
+  a creature with 0 power counted as no more powerful than a card with -1 power.
+  CR 107.1b has a comparison use the negative value. Guard: the scenario of
+  Titan's Presence revealing Spinal Parasite.
+
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.
   An opponent who took Risk Factor's damage behind a prevention shield still let

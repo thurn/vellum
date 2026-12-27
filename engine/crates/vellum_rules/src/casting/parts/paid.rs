@@ -114,9 +114,10 @@ pub(super) fn discarded_mana_value<L: Layout>(
 /// (`vellum_kernel`'s `payable::keeps_paid_object`). Every spell keeps the permanent it
 /// returned to its owner's hand, since the permanent it becomes may enter as a copy of a card
 /// that reads it. It keeps what its cost chose too ([`CostAction::Choose`]), and the permanent
-/// its own additional cost `part` sacrificed, or the card it discarded or exiled, where its effect
-/// reads it, as "If the sacrificed permanent was a Vehicle", "If the discarded card wasn't a land
-/// card" and "damage equal to the exiled card's power" do. The part of a keyword, such as bargain's
+/// its own additional cost `part` sacrificed, or the card it discarded, exiled or revealed, where
+/// its effect reads it, as "If the sacrificed permanent was a Vehicle", "If the discarded card
+/// wasn't a land card", "damage equal to the exiled card's power" and "less than or equal to the
+/// revealed card's power" do. The part of a keyword, such as bargain's
 /// sacrifice, is none that an effect names, but casualty X's, whose copy reads the power of what
 /// it sacrificed ([`casualty_x`]). Of any number of permanents that a spell sacrificed it keeps
 /// the total power ([`sacrificed_power`]), and of the X cards that it discarded the total mana
@@ -140,6 +141,7 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
                             | CostAction::Discard
                             | CostAction::Exile
                             | CostAction::Tap
+                            | CostAction::Reveal
                     ) && {
                         let face = t.def(card).face(face);
                         (face.additional_cost.iter())

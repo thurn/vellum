@@ -9310,5 +9310,11 @@
     "card": "Bow of Nylea",
     "scenario": "generated 61: observable 2 damage on Ornithopter",
     "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Titan's Presence",
+    "scenario": "Titan's Presence uses the power of a revealed card that was then discarded",
+    "gap": "The script finds no ability to cast Lightning Axe, with its discard-or-pay cost, while Titan's Presence is on the stack."
   }
 ]

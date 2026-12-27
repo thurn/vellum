@@ -282,6 +282,7 @@ mod reveal_all_matching;
 mod reveal_or_pay;
 mod revealed_copies;
 mod revealed_names;
+mod revealed_power;
 pub mod ring_triggers;
 pub mod roles;
 pub mod rooms;
@@ -622,6 +623,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     discards_and_named_casts::BY_CARD,
     names_and_origins::BY_CARD,
     revealed_names::BY_CARD,
+    revealed_power::BY_CARD,
     no_abilities::BY_CARD,
     nonmana_abilities::BY_CARD,
     throws::BY_CARD,
