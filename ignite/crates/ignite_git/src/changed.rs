@@ -12,6 +12,22 @@ use ignite_core::traits::Result;
 
 use crate::cmd;
 
+/// Tracked paths that differ from a commit, including uncommitted edits.
+pub fn tracked_since(repo: &Path, from: &Commit) -> Result<Vec<String>> {
+    let diff = cmd::run(
+        repo,
+        [
+            "diff",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            from.as_str(),
+            "--",
+        ],
+    )?;
+    Ok(diff.split_terminator('\0').map(str::to_owned).collect())
+}
+
 /// The paths that differ between `from` and `to`, sorted. A renamed file appears under both
 /// its old and its new path.
 pub fn between(repo: &Path, from: &Commit, to: &Commit) -> Result<Vec<String>> {

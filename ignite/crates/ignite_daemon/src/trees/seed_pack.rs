@@ -58,6 +58,11 @@ use std::time::Duration;
 use ignite_core::ids::{Commit, TreeId};
 use serde::Deserialize;
 
+#[path = "seed_products.rs"]
+mod products;
+pub use products::Product;
+pub(crate) use products::rebuild_reason;
+
 use super::Trees;
 use super::seed::{path_pair, rewrite_target};
 use super::slots::try_exclusive;
@@ -92,6 +97,8 @@ struct Manifest {
     /// whole.
     #[serde(default)]
     sizes: Vec<(String, u64)>,
+    #[serde(default)]
+    products: Option<Vec<Product>>,
 }
 
 /// A folder of the pack that goes under the home directory rather than into the checkout.
@@ -119,6 +126,8 @@ pub enum Outcome {
     Unpacked {
         commit: Commit,
         behind: usize,
+        products: Option<Vec<Product>>,
+        age_seconds: Option<u64>,
         bytes: u64,
         /// The target directories replaced, relative to the checkout.
         dirs: Vec<String>,
@@ -182,7 +191,11 @@ impl Trees {
         checkout: &Path,
         outcome: &Outcome,
     ) -> Result<(), String> {
-        if let Outcome::Unpacked { commit, .. } = outcome {
+        if let Outcome::Unpacked {
+            commit, products, ..
+        } = outcome
+        {
+            products::remember(checkout, commit, products.as_deref());
             self.record_seed(tree, "pack", commit);
             self.measure_build(tree, None);
             self.record_build(tree, commit)
@@ -513,7 +526,10 @@ fn unpack_in(
         let _ = fs::remove_file(&root_record);
     }
     outside::save_deferred(checkout, &found.commit, &outside::deferred(&manifest))?;
+    let products = products::restored(checkout, manifest.products, shortfall.as_ref());
     Ok(Outcome::Unpacked {
+        products,
+        age_seconds: products::age(checkout, &found.commit),
         commit: found.commit.clone(),
         behind: found.behind,
         bytes,

@@ -207,7 +207,7 @@ pub(crate) fn merge_base(repo: &Path, a: &Commit, b: &Commit) -> Result<Commit> 
 }
 
 /// When `commit` was committed: its committer date, to the second.
-pub(crate) fn committed_at(repo: &Path, commit: &Commit) -> Result<Timestamp> {
+pub fn committed_at(repo: &Path, commit: &Commit) -> Result<Timestamp> {
     let text = cmd::run(repo, ["show", "-s", "--format=%ct", commit.as_str()])?;
     let seconds = text
         .trim()

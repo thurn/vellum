@@ -247,6 +247,18 @@ impl Checks {
                 }
                 BuildResult::Built { usage, units } => {
                     run.build_ran(ctx, &usage);
+                    if crate::land::publish::is_cloud(ctx)
+                        && let Some(declared) = self.settings.manifest.products.get(product)
+                        && let Some(reason) = crate::trees::rebuild_reason(
+                            &tree.path,
+                            product,
+                            &declared.inputs,
+                            &tree.graph,
+                            &units,
+                        )
+                    {
+                        eprintln!("ignite: {product} recompiled after unpacking: {reason}");
+                    }
                     run.builds.push(Built {
                         product: product.clone(),
                         wall_s: usage.wall_s,

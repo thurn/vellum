@@ -27,6 +27,7 @@ pub mod words;
 pub mod worktree;
 
 pub use cmd::run;
+pub use objects::committed_at;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

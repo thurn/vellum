@@ -280,6 +280,8 @@ fn unpack_outside_in(
     let placed_dirs: HashSet<String> = wanted_dirs.into_iter().map(str::to_owned).collect();
     mark_placed(pack.checkout, &placed_dirs);
     Ok(Outcome::Unpacked {
+        products: None,
+        age_seconds: None,
         commit: found.commit.clone(),
         behind: found.behind,
         bytes,

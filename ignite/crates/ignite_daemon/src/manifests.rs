@@ -196,7 +196,7 @@ pub fn parse_config(file: &str, text: &str) -> Result<Config, String> {
 }
 
 /// The `ignite.toml` at `root`, or `None` when there is no such file.
-fn read_config(root: &Path) -> Result<Option<Config>, String> {
+pub(crate) fn read_config(root: &Path) -> Result<Option<Config>, String> {
     let path = root.join("ignite.toml");
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,

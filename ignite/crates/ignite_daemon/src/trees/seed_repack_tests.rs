@@ -214,6 +214,7 @@ fn local_pack_of(source: &Path, commit: &Commit, checkout: &Path, holds: &str) -
         "rustc": rustc_version(checkout).unwrap(),
         "times": [],
         "sizes": [[holds, 4096]],
+        "products": [{"name":"viewer", "state":"built", "reason":""}],
     });
     fs::write(source.join(MANIFEST), manifest.to_string()).unwrap();
 
@@ -528,6 +529,18 @@ fn a_nearer_packs_outputs_are_older_than_every_edited_file() {
         matches!(&outcome, Outcome::Unpacked { commit, .. } if *commit == packed),
         "{outcome:?}"
     );
+    let Outcome::Unpacked {
+        products,
+        age_seconds,
+        ..
+    } = outcome
+    else {
+        unreachable!()
+    };
+    let summary = crate::cloud_trees::pack_summary(true, age_seconds, products.as_deref());
+    assert!(summary.starts_with("gate refresh"));
+    assert!(summary.contains("viewer built"));
+    check_rebuild(checkout, &packed);
     let modified = |path: &str| {
         let meta = fs::metadata(checkout.join(path)).unwrap();
         meta.modified().unwrap()
@@ -537,4 +550,41 @@ fn a_nearer_packs_outputs_are_older_than_every_edited_file() {
             assert!(modified(edited) > modified(output), "{edited} {output}");
         }
     }
+}
+
+fn check_rebuild(checkout: &Path, packed: &Commit) {
+    use ignite_core::inputs::CrateGraph;
+    use ignite_core::manifest::InputPattern;
+    use ignite_core::protocol::hub::CompileUnit;
+    let mut unit = CompileUnit {
+        crate_name: "view".into(),
+        mode: "build".into(),
+        instructions: None,
+        cpu_s: 1.0,
+        rebuilt: true,
+        hash_changed: Some(false),
+    };
+    let reason = |name: &str, path: &str, units: &[CompileUnit]| {
+        super::super::rebuild_reason(
+            checkout,
+            name,
+            &[InputPattern::Path(path.into())],
+            &CrateGraph::default(),
+            units,
+        )
+    };
+    let units = std::slice::from_ref(&unit);
+    assert_eq!(
+        reason("viewer", "committed.rs", units),
+        Some(format!("input committed.rs changed since pack {packed}"))
+    );
+    assert_eq!(reason("viewer", "other.rs", units), None);
+    assert_eq!(reason("viewer", "committed.rs", &[]), None);
+    assert_eq!(reason("absent", "committed.rs", units), None);
+    unit.hash_changed = Some(true);
+    assert!(
+        reason("viewer", "other.rs", &[unit])
+            .unwrap()
+            .contains("different build hash")
+    );
 }

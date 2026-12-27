@@ -2,7 +2,6 @@
 //! a mirror from a temporary directory through a `file://` address, and unpacks it into a clone.
 
 use std::fmt::Write as _;
-
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use ignite_git::refs;
@@ -191,12 +190,20 @@ fn unpacking_aliases_the_packs_cargo_home_and_rewrites_the_checkout() {
     let Outcome::Unpacked {
         commit,
         behind,
+        products,
+        age_seconds,
         dirs,
         ..
     } = outcome
     else {
         panic!("not unpacked: {outcome:?}");
     };
+    assert!(age_seconds.is_some());
+    assert!(products.is_none());
+    assert_eq!(
+        crate::cloud_trees::pack_summary(false, Some(3661), products.as_deref()),
+        "lease start, pack commit age 1h 1m 1s, products: not recorded"
+    );
     assert_eq!((commit, behind), (f.packed.clone(), 1));
     assert_eq!(dirs, DIRS.map(str::to_owned).to_vec());
     let data = fs::read(
@@ -548,14 +555,44 @@ fn a_short_disk_leaves_out_client_target_and_outside_folder_for_fresh_checkout()
     let dir = f.clone.parent().unwrap().to_path_buf();
     make_pack_with_client(&donor, &dir, &f.mirror, &f.packed, RUSTC);
 
+    write(
+        &f.clone.join("ignite.toml"),
+        r#"[repository]
+remote = "origin"
+staging = "staging"
+master = "master"
+trees = ".trees"
+checks = "checks"
+[hub]
+url = "http://127.0.0.1:1"
+project = "demo"
+[gate]
+threshold = 0.004
+seconds = 60
+"#,
+    );
+    write(
+        &f.clone.join("checks/products.toml"),
+        r#"[product.client-view]
+build = "cargo build"
+inputs = ["src/**"]
+outputs = ["client/target/debug"]
+[product.client-check]
+build = "cargo check"
+inputs = ["src/**"]
+outputs = ["client/target/check"]
+[product.client-shared]
+build = "cargo test"
+inputs = ["src/**"]
+outputs = ["engine/target", "client/target/debug"]
+"#,
+    );
     // Fresh checkout: neither `client/target` nor `engine/target` exists yet.
     assert!(!f.clone.join("client/target").exists());
     assert!(!f.clone.join("engine/target").exists());
 
-    // Pack holds `engine/target` (10 GB), `client/target` (20 GB), and active top-level `outside`
-    // folder `gate` (4 GB) — 38 GB with the 4 GB margin. Even when `pack.dirs` omits
-    // `client/target`, both `client/target` and `gate` are dropped so `engine/target` fits in
-    // 15 GB free.
+    // Only the engine and the 4 GB margin fit, even when the checkout's
+    // target list omits the client directory.
     let url = format!("file://{}", f.mirror.display());
     let dirs = vec!["engine/target".to_owned()];
     let required: Vec<String> = REQUIRED.iter().map(|d| (*d).to_owned()).collect();
@@ -576,6 +613,7 @@ fn a_short_disk_leaves_out_client_target_and_outside_folder_for_fresh_checkout()
         dirs,
         outside,
         shortfall,
+        products: Some(products),
         ..
     } = outcome
     else {
@@ -584,6 +622,18 @@ fn a_short_disk_leaves_out_client_target_and_outside_folder_for_fresh_checkout()
     assert_eq!(dirs, vec!["engine/target".to_owned()]);
     assert!(outside.is_empty());
     let shortfall = shortfall.expect("a shortfall");
+    let summary = crate::cloud_trees::pack_summary(false, Some(30), Some(&products));
+    assert!(
+        summary
+            .contains("client-view omitted (left out client/target/debug for lack of disk space)")
+    );
+    assert!(
+        summary.contains(
+            "client-shared partial (left out client/target/debug for lack of disk space)"
+        )
+    );
+    assert!(summary.contains("client-check omitted (build failed)"));
+    assert!(summary.contains("client-test partial (missing tests)"));
     assert_eq!(
         shortfall.to_string(),
         "left out client/target (20.0 GB), gate (4.0 GB) for lack of space: 15.0 GB free, 38.0 GB needed"
@@ -624,6 +674,12 @@ fn make_pack_with_client(donor: &Path, dir: &Path, mirror: &Path, packed: &Commi
             "built_at": built_at.display().to_string(),
             "stamps": [".owner"],
         }],
+        "products": [
+            {"name":"client-shared", "state":"built", "reason":""},
+            {"name":"client-view", "state":"built", "reason":""},
+            {"name":"client-check", "state":"omitted", "reason":"build failed"},
+            {"name":"client-test", "state":"partial", "reason":"missing tests"}
+        ],
         "sizes": [
             ["engine/target", 10 * GB],
             ["client/target", 20 * GB],
