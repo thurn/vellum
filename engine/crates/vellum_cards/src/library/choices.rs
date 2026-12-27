@@ -3,7 +3,6 @@
 
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::prelude::{Player, advance_to};
 use vellum_scenario::{Action, Assertion, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Counters, ME, Player, Resolve, THEM, advance_to};
 
