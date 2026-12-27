@@ -327,16 +327,18 @@ pub(crate) fn draw<L: Layout>(
 ) -> Result<Option<DrawnInstead<L>>, Full> {
     let chosen = loop {
         match next_replacement(game, player, cycled) {
-            Ok(Some(DrawnInstead::Static(r))) if r.is_optional() => match r.accepted(game, player) {
-                Ok(true) => break Ok(Some(DrawnInstead::Static(r))),
-                Ok(false) => {
-                    if let Err(full) = game.sink.applied.push(r.applied()) {
-                        break Err(full);
+            Ok(Some(DrawnInstead::Static(r))) if r.is_optional() => {
+                match r.accepted(game, player) {
+                    Ok(true) => break Ok(Some(DrawnInstead::Static(r))),
+                    Ok(false) => {
+                        if let Err(full) = game.sink.applied.push(r.applied()) {
+                            break Err(full);
+                        }
+                        *declined += 1;
                     }
-                    *declined += 1;
+                    Err(full) => break Err(full),
                 }
-                Err(full) => break Err(full),
-            },
+            }
             other => break other,
         }
     };

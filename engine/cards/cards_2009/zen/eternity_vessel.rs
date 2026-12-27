@@ -24,9 +24,10 @@ pub static CARD: CardDef = Printed::EternityVessel
             &Amount::Life(Players::You),
         )),
         Ability::triggered(&TRIGGER_0).landfall().effect(&may(
-        you(),
-        &set_life(you(), Amount::Counters(Objects::This, CounterKind::Charge)),
-    ))])
+            you(),
+            &set_life(you(), Amount::Counters(Objects::This, CounterKind::Charge)),
+        )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -1,12 +1,12 @@
 //! The words of a replacement of draws: "if you would draw a card while your library has no
 //! cards in it, you win the game instead", and of how many cards are drawn.
 
-use vellum_card::Rewrite;
 use super::Ctx;
 use super::words::{number, ordinal};
 use crate::ability::Ability;
 use crate::continuous::Draws;
 use crate::effect::{Effect, Players};
+use vellum_card::Rewrite;
 
 impl Ctx {
     /// "If [player] would draw one or more cards, they draw that many cards plus N instead."
