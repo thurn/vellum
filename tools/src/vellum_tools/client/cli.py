@@ -231,33 +231,43 @@ def run_record(args: argparse.Namespace) -> int:
 
 
 def linked(name: str) -> Path:
-    """The binary `name` as the linker wrote it, in `debug/deps` of the build directory that
-    the client's and the engine's builds share (`repo_paths.BUILD_DIR`). Cargo copies it to
-    `client/target/debug/<name>` as a new file on every build, even one that changed nothing,
-    and macOS checks each new executable before its first run. Reusing the linker's own file
-    pays that check once per link. Its name uses `_` for each `-` in the crate name."""
-    debug = paths.WORKSPACE / "target" / "debug"
-    units = repo_paths.BUILD_DIR / "debug"
+    """Reuse the linker's binary so macOS checks it once per link.
+
+    Cargo can refresh the published binary on a build that did not link. Use that
+    binary when the shared build directory only has older artifacts.
+    """
+    published = program(name)
     if system.WINDOWS:
-        # Only macOS checks a new executable before its first run, so Windows gains nothing
-        # from the linker's file. `target/debug/<name>.exe` is always the program, whereas a
-        # file in `deps` may be a newer test harness of the crate (`cargo test`).
-        return system.exe(debug / name)
+        return published
+
+    units = repo_paths.BUILD_DIR / "debug"
+    published_mtime = published.stat().st_mtime_ns if published.is_file() else -1
+    current = [
+        path
+        for path in (units / "build").glob(f"*/*/out/{name}")
+        if path.is_file() and path.stat().st_mtime_ns >= published_mtime
+    ]
+    if current:
+        return max(current, key=lambda path: path.stat().st_mtime_ns)
+
+    # Older Cargo versions put the program and test harnesses in debug/deps.
     stem = name.replace("-", "_")
     pattern = re.compile(rf"{re.escape(stem)}-[0-9a-f]{{16}}")
-    found = [p for p in (units / "deps").glob(f"{stem}-*") if pattern.fullmatch(p.name)]
-    if not found:
-        return system.exe(debug / name)
-    # A test harness built for the same crate (`cargo test`) has the same file name pattern
-    # and may be newer. Cargo records the program's build as `bin-<name>` in its
-    # fingerprint directory and a harness's as `test-bin-<name>`.
-    fingerprints = units / ".fingerprint"
-    program = [
-        p
-        for p in found
-        if any(fingerprints.glob(f"*-{p.stem.rsplit('-', 1)[1]}/bin-{name}"))
+    legacy = [
+        path
+        for path in (units / "deps").glob(f"{stem}-*")
+        if pattern.fullmatch(path.name)
+        and path.is_file()
+        and path.stat().st_mtime_ns >= published_mtime
     ]
-    return max(program or found, key=lambda p: p.stat().st_mtime)
+    fingerprints = units / ".fingerprint"
+    programs = [
+        path
+        for path in legacy
+        if any(fingerprints.glob(f"*-{path.stem.rsplit('-', 1)[1]}/bin-{name}"))
+    ]
+    candidates = programs or (legacy if published_mtime == -1 else [])
+    return max(candidates, key=lambda path: path.stat().st_mtime_ns, default=published)
 
 
 def launch_program(

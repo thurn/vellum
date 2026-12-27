@@ -478,6 +478,35 @@ def test_the_linkers_newest_binary_is_run(
     assert cli.linked("client-render") == render
 
 
+@pytest.mark.parametrize(
+    "crate, name",
+    [
+        ("vellum_inspect", "client"),
+        ("vellum_record", "record"),
+        ("vellum_pictures", "client-render"),
+    ],
+)
+def test_linked_prefers_the_current_cargo_output(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, crate: str, name: str
+) -> None:
+    monkeypatch.setattr(cli.paths, "WORKSPACE", tmp_path / "client")
+    monkeypatch.setattr(cli.repo_paths, "BUILD_DIR", tmp_path / "target")
+    monkeypatch.setattr(cli.system, "WINDOWS", False)
+    debug = tmp_path / "target" / "debug"
+    stale = debug / "deps" / f"{name.replace('-', '_')}-0000000000000000"
+    current = debug / "build" / crate / "1111111111111111" / "out" / name
+    published = cli.program(name)
+    for path, mtime in ((stale, 1), (current, 2), (published, 2)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+        os.utime(path, (mtime, mtime))
+
+    assert cli.linked(name) == current
+
+    os.utime(published, (3, 3))
+    assert cli.linked(name) == published
+
+
 def test_a_newer_test_harness_of_the_crate_is_not_run_as_the_program(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
