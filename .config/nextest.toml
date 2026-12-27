@@ -57,3 +57,15 @@ test(=differential::the_check_times_find_every_planted_fault) |
 test(=stories::a_written_story_replays_a_moment_of_every_fixture)
 """
 slow-timeout = { period = "60s", terminate-after = 20 }
+
+# Engine tests that do a share of the work for every card, so they grow with the card pool. With
+# about 24,000 cards, one part of `every_scenario` took 53 to 140 s in most recent runs and up to
+# 253 s on a loaded machine, and the 180 s limit above, which was measured on client tests, killed
+# parts that pass when they are left to finish. They get 20 minutes, which still ends a hang well
+# before the 2,400 s outer command watchdog.
+[[profile.ignite.overrides]]
+filter = """
+test(/^exhaust::every_scenario::part_/) |
+test(=playground::every_prepared_example_reaches_its_interaction)
+"""
+slow-timeout = { period = "60s", terminate-after = 20 }
