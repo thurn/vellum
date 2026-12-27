@@ -528,6 +528,7 @@ impl Scope<'_> {
             | Amount::NotedLifeTotal(objects)
             | Amount::ManaValue(objects)
             | Amount::ColorsOf(objects)
+            | Amount::ChosenColorsOf(objects)
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)

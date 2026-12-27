@@ -14,7 +14,7 @@
 //!
 //! Implements: none. Asks the choice the parent module's rule makes.
 
-use vellum_card::{ChosenKind, Face, Filter, Prompt, Purpose, Rewrite, Words};
+use vellum_card::{ChosenKind, Colors, Face, Filter, Prompt, Purpose, Rewrite, Words};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::memos::{LinkKind, Memo};
 
@@ -52,6 +52,33 @@ pub(crate) fn player<L: Layout>(
     };
     let chosen = d.candidates.option(answer(s, sink, &d)?);
     Ok(Some(catalog::player_value(chosen)))
+}
+
+/// The two colors `chooser` chooses for the permanent in `slot` as it enters
+/// ([`ChosenKind::TwoColors`]): one color question, then another that leaves out the first
+/// answer.
+///
+/// Out of line: only a game with a card that chooses two colors comes here.
+#[cold]
+#[inline(never)]
+pub(crate) fn two_colors<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    chooser: Seat,
+) -> Result<ChosenValue<L>, Full> {
+    let mut chosen = Colors::NONE;
+    for _ in 0..2 {
+        let asked = (Prompt::new(Purpose::Color), Bitboard::single(slot));
+        let keep = |n| !chosen.intersects(Colors::EACH[usize::from(n)]);
+        let (d, _) = catalog::page(t, chooser, ChosenKind::Color, asked, &keep, 0)?;
+        let answered = d.candidates.option(answer(s, sink, &d)?);
+        if let ChosenValue::Color(color) = catalog::value(ChosenKind::Color, answered) {
+            chosen = chosen.union(color);
+        }
+    }
+    Ok(ChosenValue::Color(chosen))
 }
 
 /// The anchor word of `face`, the face the permanent in `slot` enters with, that `player`

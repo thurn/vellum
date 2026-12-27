@@ -82,6 +82,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
+            | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)

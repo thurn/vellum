@@ -369,6 +369,7 @@ impl Ctx {
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
+            | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)
             | Amount::BasePower(_)

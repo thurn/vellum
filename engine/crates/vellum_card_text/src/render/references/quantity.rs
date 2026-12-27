@@ -65,6 +65,7 @@ impl Ctx {
                 format!("1 {unit} for each creature that crewed it this turn")
             }
             Amount::TimesKicked => format!("1 {unit} for each time it was kicked"),
+            Amount::ChosenColorsOf(_) => format!("1 {unit} for each of the chosen colors it is"),
             // Ancient Cornucopia's "gain 1 life for each of that spell's colors".
             Amount::Times(n, Amount::ColorsOf(objects)) => {
                 format!(

@@ -732,6 +732,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CombatLimit { .. }
         | Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
+        | Governed::AttackCostWithPlaneswalkersBy(_)
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
         | Governed::CombatCostOn(_, _)

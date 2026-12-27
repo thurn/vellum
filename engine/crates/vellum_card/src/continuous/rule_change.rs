@@ -450,6 +450,9 @@ pub enum Governed {
     /// "Creatures can't attack you or planeswalkers you control unless their controller pays
     /// [cost] for each of those creatures". [Rules](combat_docs#attackcostwithplaneswalkers).
     AttackCostWithPlaneswalkers(ManaCost),
+    /// [`Governed::AttackCostWithPlaneswalkers`] of {X} generic mana, X the amount as it is when
+    /// the cost is found: "unless their controller pays {X} for each of those creatures".
+    AttackCostWithPlaneswalkersBy(&'static Amount),
     /// "[Creatures] can't attack unless you [pay `cost`]". [Rules](combat_docs#attackcostpart).
     AttackCostPart {
         creatures: Objects,

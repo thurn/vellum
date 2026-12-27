@@ -485,6 +485,8 @@ pub enum Amount {
     ///
     /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
     ColorsOf(Objects),
+    /// "For each of the chosen colors it is": [`Amount::ColorsOf`] of the chosen ones alone.
+    ChosenColorsOf(Objects),
     /// "[Object]'s total toxic value" ([CR 702.164b]): "A creature’s total toxic value is the sum
     /// of all N values of toxic abilities that creature has." Zero without toxic, and of several
     /// objects it is their total. It is read as the effect applies, of the permanents that an
@@ -750,6 +752,7 @@ impl Amount {
             | Amount::DamageBySourceThisTurn(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
+            | Amount::ChosenColorsOf(objects)
             | Amount::AttacksThisTurn(objects)
             | Amount::CreatureTypesOf(objects) => objects.needs_a_resolution(),
         }
@@ -847,6 +850,7 @@ impl Amount {
             | Amount::ExcessDamage(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
+            | Amount::ChosenColorsOf(objects)
             | Amount::AttacksThisTurn(objects)
             | Amount::CreatureTypesOf(objects) => objects.names_paid(),
         }

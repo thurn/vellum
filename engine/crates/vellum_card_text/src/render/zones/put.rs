@@ -760,6 +760,24 @@ impl Ctx {
                 "it's {kind} with {granted} and it loses all other card types"
             ));
         }
+        // "That creature is a black Zombie in addition to its other colors and types."
+        if let [
+            Modification::AddColorWords(colors),
+            Modification::AddSubtypeWord(word),
+        ] = changed
+            && !plural
+        {
+            let colors = colors.read(&self.words);
+            let colors: Vec<String> = (crate::Colors::EACH.iter().zip(crate::Colors::NAMES))
+                .filter(|&(&color, _)| colors.intersects(color))
+                .map(|(_, name)| name.to_lowercase())
+                .collect();
+            let word = word.read(&self.words).name();
+            return Some(format!(
+                "that creature is a {} {word} in addition to its other colors and types",
+                list(&colors, "and")
+            ));
+        }
         // Only the first part names the permanent: "it has flying and is an Angel in addition
         // to its other types".
         let mut parts: Vec<String> = Vec::new();

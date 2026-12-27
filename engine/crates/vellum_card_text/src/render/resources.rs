@@ -203,6 +203,7 @@ impl Ctx {
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
+            | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
@@ -294,6 +295,7 @@ impl Ctx {
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
+            | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
@@ -392,8 +394,7 @@ impl Ctx {
     pub(super) fn add_product(&mut self, player: Players) -> Vec<String> {
         let terms = self.ability.map_or(&[][..], |a| a.product());
         // A product whose amounts say "instead" ([`Amount::If`]): what it makes without the
-        // condition, then what it makes with it, as "Add {C}. If a card is exiled with Ugin's
-        // Labyrinth, add {C}{C} instead."
+        // condition, then with it, as "Add {C}. If ..., add {C}{C} instead."
         if let Some(condition) = instead_condition(terms) {
             let pick = |take_then: bool| {
                 terms.iter().filter_map(move |term| {
@@ -444,6 +445,7 @@ impl Ctx {
                         | Amount::ManaValue(_)
                         | Amount::TotalToxic(_)
                         | Amount::ColorsOf(_)
+                        | Amount::ChosenColorsOf(_)
                         | Amount::CreatureTypesOf(_)
                         | Amount::AtMost(..)
                         | Amount::Counters(..)
@@ -494,9 +496,8 @@ impl Ctx {
             let with = self.product_text(pick(true));
             let first = self.clause(player, ("add", "adds"), |_| without.clone());
             let condition = self.condition(condition);
-            // Oracle text puts "instead" after the mana when the kinds stay the same, as
-            // "add two mana of any one color instead", and before it when they change, as
-            // "instead add one mana of any color".
+            // "Add two mana of any one color instead" where the kinds stay the same, but "instead
+            // add one mana of any color" where they change.
             let kinds = |take_then: bool| pick(take_then).map(|t| t.kinds).collect::<Vec<_>>();
             let second = if let Some(n) = more_of_that_type(terms) {
                 // The type is chosen once: "add three mana of that type instead".
@@ -783,6 +784,7 @@ impl Ctx {
                 | Amount::ManaValue(_)
                 | Amount::TotalToxic(_)
                 | Amount::ColorsOf(_)
+                | Amount::ChosenColorsOf(_)
                 | Amount::CreatureTypesOf(_)
                 | Amount::AtMost(..)
                 | Amount::Counters(..)

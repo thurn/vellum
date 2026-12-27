@@ -395,6 +395,7 @@ impl Amount {
             | Amount::ManaValue(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
+            | Amount::ChosenColorsOf(objects)
             | Amount::AttacksThisTurn(objects)
             | Amount::CreatureTypesOf(objects)
             | Amount::ExcessDamage(objects)

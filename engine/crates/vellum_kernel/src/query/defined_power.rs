@@ -425,6 +425,7 @@ impl<L: Layout> State<L> {
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
+            | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::Counters(..)
             | Amount::AllCounters(_)

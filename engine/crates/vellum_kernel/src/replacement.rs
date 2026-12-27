@@ -69,6 +69,7 @@ fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
             matches!(*among, Filter::Types(_) | Filter::Not(&Filter::Types(_)))
         }
         ChosenKind::Color
+        | ChosenKind::TwoColors
         | ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::Word

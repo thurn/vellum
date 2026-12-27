@@ -573,8 +573,9 @@ impl<L: Layout> Scene<'_, L> {
             // stack, as one countered before Ancient Cornucopia's trigger resolves, is read
             // from the row the kernel kept as it left; a permanent from its last-known row.
             Amount::ColorsOf(Objects::TriggeredOn) if self.triggered_on().is_none() => {
-                self.departed_triggered_on_colors()
+                color_count(self.departed_triggered_on_colors())
             }
+            Amount::ChosenColorsOf(objects) => self.chosen_colors_of(objects),
             Amount::ColorsOf(objects) => self.total(
                 objects,
                 |scene, slot| color_count(scene.s.colors(scene.t, slot)),

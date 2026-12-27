@@ -474,9 +474,12 @@ pub(crate) fn attack_cost<L: Layout>(
 /// ([`Governed::AttackCostWithPlaneswalkers`]).
 #[inline]
 pub(crate) fn planeswalkers_may_cost(t: &GameTable) -> bool {
-    t.rules_of(RuleKind::AttackCost)
-        .iter()
-        .any(|id| matches!(t.rule(id).what, Governed::AttackCostWithPlaneswalkers(_)))
+    t.rules_of(RuleKind::AttackCost).iter().any(|id| {
+        matches!(
+            t.rule(id).what,
+            Governed::AttackCostWithPlaneswalkers(_) | Governed::AttackCostWithPlaneswalkersBy(_)
+        )
+    })
 }
 
 /// What one creature attacking a planeswalker that `defending` controls costs its controller:
@@ -531,11 +534,11 @@ pub(crate) fn block_cost<L: Layout>(
     if in_force.is_empty() {
         return Ok(ManaCost::NONE);
     }
-    cost_of_makers(s, t, in_force, |_, what| {
+    cost_of_makers(s, t, in_force, |_, _, what| {
         let Governed::BlockCost(cost) = what else {
             unreachable!("a rule change of the kind that makes blocking cost mana");
         };
-        cost
+        Ok(cost)
     })
 }
 
@@ -625,19 +628,22 @@ fn attack_cost_of_makers<L: Layout>(
     in_force: Rules,
     planeswalkers: bool,
 ) -> Result<ManaCost, Full> {
-    cost_of_makers(s, t, in_force, |controller, what| {
+    cost_of_makers(s, t, in_force, |maker, controller, what| {
         // The card table accepts attack costs only for the controller of the ability.
-        if controller != defending {
+        Ok(if controller != defending {
             ManaCost::NONE
         } else if let Governed::AttackCostWithPlaneswalkers(cost) = what {
             cost
+        } else if let Governed::AttackCostWithPlaneswalkersBy(&amount) = what {
+            let n = crate::interpret::amount_for_chosen(s, t, maker, controller, amount, None)?;
+            times::<u8>(ManaCost::generic(1), n.into())?
         } else if let Governed::AttackCost(cost) = what
             && !planeswalkers
         {
             cost
         } else {
             ManaCost::NONE
-        }
+        })
     })
 }
 
@@ -647,13 +653,13 @@ fn cost_of_makers<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     in_force: Rules,
-    cost: impl Fn(Seat, Governed) -> ManaCost,
+    cost: impl Fn(L::Slot, Seat, Governed) -> Result<ManaCost, Full>,
 ) -> Result<ManaCost, Full> {
     let lost = s.any_abilities_lost();
     let mut total = ManaCost::NONE;
     for (maker, d) in s.permanents_with_derived() {
         for id in object_rules(s, t, maker).common(in_force).iter() {
-            let cost = cost(d.controller, t.rule(id).what);
+            let cost = cost(maker, d.controller, t.rule(id).what)?;
             if cost.is_zero() {
                 continue;
             }

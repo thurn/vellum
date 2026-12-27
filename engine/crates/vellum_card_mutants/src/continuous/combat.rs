@@ -510,6 +510,13 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             })
             .chain([("planeswalkers free".to_owned(), G::AttackCost(cost))])
             .collect(),
+        // A cost that leaves planeswalkers out, of one mana.
+        G::AttackCostWithPlaneswalkersBy(_) => {
+            vec![(
+                "fixed attack cost 1".to_owned(),
+                G::AttackCostWithPlaneswalkers(ManaCost::generic(1)),
+            )]
+        }
         // A cost of the other kind of permanent payment, and other permanents to pay with.
         G::AttackCostPart { creatures, cost } => {
             let Some((action, chosen)) = cost.paid_to_attack() else {

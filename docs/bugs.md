@@ -29,14 +29,16 @@ was not found and fixed in the same session. Newest first.
   in response leaves the creature alive". No lint covers other reads of a
   permanent's host.
 
-- A player who chose a source of damage was not offered a spell that had left the
-  stack and that a waiting prevention shield still made deal damage, such as
+- A player who chose a source of damage was not offered a spell that had left
+  the stack and that a waiting prevention shield still made deal damage, such as
+
 - A player who chose a source of damage was not offered a spell that had left
   the stack and that a waiting prevention shield still made deal damage, such as
   Acolyte's Reward. CR 609.7a allows any object that a waiting prevention effect
   refers to. `State::replacement_references` listed only the shield's chosen
   source or target. It now lists the spell too. Guard: the scenario "Deflecting
   Palm can be chosen as a source by another Deflecting Palm".
+
 - A shield on "permanents you control" against "sources of the color of your
   choice" passed the card check, and would have prevented nothing. Such a shield
   reads its filter again as damage would be dealt, and keeps no chosen color.
@@ -10900,3 +10902,10 @@ was not found and fixed in the same session. Newest first.
   boards of `attack_cost/own.rs` in
   `engine/crates/vellum_rules_tests/tests/all/combat/`, which follow every order
   of picks against the enumerating reference. The fault came with 41354347f8.
+
+- An Aura that said "that player sacrifices it" about the enchanted permanent,
+  as `sacrifice(Objects::AttachedTo)`, sacrificed nothing when an opponent
+  controlled that permanent: the reference names only a permanent that the
+  ability's controller controls. `Soul Tithe` now names it through `matching`,
+  under a condition that "that player" still controls it. Guard: its scenario on
+  an opponent's creature. The fault was found before it landed.

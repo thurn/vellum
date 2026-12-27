@@ -2,12 +2,35 @@
 //! triggered abilities (see the rules on the individual queries).
 //! Implements: none. Reads the snapshots kept for resolving abilities.
 
-use vellum_card::Objects;
+use vellum_card::{Colors, Objects};
 use vellum_kernel::Number as _;
+use vellum_kernel::chosen::ChosenValue;
 
 use super::{Layout, Scene, color_count, known_mana_value};
 
 impl<L: Layout> Scene<'_, L> {
+    /// [`vellum_card::Amount::ChosenColorsOf`]: how many of the two colors the source chose as
+    /// it entered `objects` are, a spell that has left the stack as it last was there
+    /// (see CR 608.2h). Zero once the source has left, as for any chosen value.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn chosen_colors_of(&self, objects: Objects) -> i64 {
+        let Some(ChosenValue::Color(chosen)) =
+            (self.source()).and_then(|source| self.s.chosen(source.slot))
+        else {
+            return 0;
+        };
+        let count = |colors: Colors| color_count(Colors(colors.0 & chosen.0));
+        if matches!(objects, Objects::TriggeredOn) && self.triggered_on().is_none() {
+            return count(self.departed_triggered_on_colors());
+        }
+        self.total(
+            objects,
+            |scene, slot| count(scene.s.colors(scene.t, slot)),
+            |known| known.copiable.map_or(0, |c| count(c.colors(self.t))),
+        )
+    }
+
     /// While the source remains, count at resolution. Once it leaves, even an Aura
     /// already in the graveyard counts (see CR 608.2h): "the effect uses the object's
     /// last known information."
@@ -95,16 +118,16 @@ impl<L: Layout> Scene<'_, L> {
     /// its last-known row, and zero with neither.
     #[cold]
     #[inline(never)]
-    pub(super) fn departed_triggered_on_colors(&self) -> i64 {
+    pub(super) fn departed_triggered_on_colors(&self) -> Colors {
         let Some(object) = self.subject.info.object else {
-            return 0;
+            return Colors::NONE;
         };
         if let Some(spell) = self.s.departed_spell(object) {
-            return color_count(spell.colors_and_gift.colors());
+            return spell.colors_and_gift.colors();
         }
         self.s
             .last_known(object)
-            .map_or(0, |row| color_count(row.derived.colors))
+            .map_or(Colors::NONE, |row| row.derived.colors)
     }
 
     /// Whether the one object the ability carries is a spell that has left the stack.

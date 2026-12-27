@@ -4576,7 +4576,8 @@ public final class VellumForgeHarness {
 
         /**
          * Vellum's answer to a choice of a color (its purpose "color") where Forge asks for a set,
-         * as "As this creature enters, choose a color" does: the one color it names.
+         * as "As this creature enters, choose a color" does: the one color it names, or for
+         * "choose two colors", which Vellum asks a color at a time, the colors of that many answers.
          */
         @Override
         public forge.card.ColorSet chooseColors(String message, SpellAbility sa, int min, int max, forge.card.ColorSet options) {
@@ -4584,7 +4585,15 @@ public final class VellumForgeHarness {
             if (pick == null) {
                 return super.chooseColors(message, sa, min, max, options);
             }
-            forge.card.ColorSet chosen = forge.card.ColorSet.fromNames(COLORS[pick.get("n").getAsInt()]);
+            List<String> names = new ArrayList<>(List.of(COLORS[pick.get("n").getAsInt()]));
+            while (names.size() < min) {
+                JsonObject next = run.takeFollowingFor(player, "color");
+                if (next == null) {
+                    throw new StepFailed("one color of " + min + " answered");
+                }
+                names.add(COLORS[next.get("n").getAsInt()]);
+            }
+            forge.card.ColorSet chosen = forge.card.ColorSet.fromNames(names);
             if (!options.hasAllColors(chosen.getColor())) {
                 throw new StepFailed("color " + chosen + " among " + options);
             }

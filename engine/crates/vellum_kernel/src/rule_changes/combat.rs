@@ -229,9 +229,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         {
             Ok(RuleKind::CombatLimit)
         }
-        Governed::AttackCost(_) | Governed::AttackCostWithPlaneswalkers(_) => {
-            for_controller(rule, RuleKind::AttackCost)
-        }
+        Governed::AttackCost(_)
+        | Governed::AttackCostWithPlaneswalkers(_)
+        | Governed::AttackCostWithPlaneswalkersBy(_) => for_controller(rule, RuleKind::AttackCost),
         // Of the creature with the ability, whose controller pays with permanents a filter accepts
         // as attackers are declared.
         Governed::AttackCostPart {
