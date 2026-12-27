@@ -476,7 +476,7 @@ fn kinds(
                 Replaced::Enters {
                     not_cast: false, ..
                 },
-                Rewrite::EnterAsCopyOf(Objects::AttachedTo),
+                Rewrite::EnterAsCopyOf(Objects::AttachedTo | Objects::This),
             ) => mask = mask | ReplacementKind::Entry,
             // "Lands you control enter untapped": applied after the other effects of how a
             // permanent enters.

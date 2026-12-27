@@ -1,8 +1,9 @@
 //! "The next time one or more creatures or planeswalkers enter this turn, they enter as copies of
 //! the chosen creature": a copy that an effect of a resolved spell or ability gives a permanent as
 //! it enters ([`Rewrite::EnterAsCopyOf`]), or "nontoken creatures you control enter as a copy of
-//! enchanted creature", which a static ability of an Aura gives it, where its own ability would give it one its controller
-//! chooses ([`super::copying`]).
+//! enchanted creature" or "creatures you control enter as a copy of this creature", which a static
+//! ability gives it, where its own ability would give it one its controller chooses
+//! ([`super::copying`]).
 //!
 //! Implements: none. The parent module declares the rules of entering replacements (CR 614.12).
 
@@ -44,7 +45,7 @@ pub(crate) fn tokens_enter_as_named_copy<L: Layout>(s: &State<L>, t: &GameTable)
     t.can(Capability::CopiesToEnter)
         && ((s.lasting_replacements())
             .filter_map(|at| copies(t, &at))
-            .chain(statics(s, t).map(|(.., objects)| objects)))
+            .chain(statics(s, t).map(|(.., (objects, _))| objects)))
         .any(|objects| !refuses_tokens(objects))
 }
 
@@ -65,14 +66,19 @@ fn copies<L: Layout>(t: &GameTable, at: &LastingReplacementAt<L>) -> Option<&'st
     }
 }
 
+/// The filter of the objects that a static ability has enter as copies, and what they copy: what its
+/// permanent is attached to ([`Objects::AttachedTo`]) or that permanent ([`Objects::This`]).
+type StaticCopy = (&'static Filter, Objects);
+
 /// The static abilities in force that have objects enter as copies of what their permanent is
-/// attached to ([`Replacement::enter_as_copies_of_host`]): each permanent, the place of the
-/// ability, the ability and its filter. Only a permanent already on the battlefield has one, so
+/// attached to ([`Replacement::enter_as_copies_of_host`]) or of that permanent
+/// ([`Replacement::enter_as_copies_of_this`]): each permanent, the place of the ability, the
+/// ability, and its filter with what it names. Only a permanent already on the battlefield has one, so
 /// none applies to its own permanent or to what enters with it (see CR 614.12).
 fn statics<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
-) -> impl Iterator<Item = (L::Slot, ObjectAbility, &'static Ability, &'static Filter)> + 'a {
+) -> impl Iterator<Item = (L::Slot, ObjectAbility, &'static Ability, StaticCopy)> + 'a {
     let enters = |_, a: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces:
@@ -80,8 +86,8 @@ fn statics<'a, L: Layout>(
                     objects,
                     not_cast: false,
                 },
-            rewrite: Rewrite::EnterAsCopyOf(Objects::AttachedTo),
-        } if a.kind() == AbilityKind::Replacement => Some(objects),
+            rewrite: Rewrite::EnterAsCopyOf(of @ (Objects::AttachedTo | Objects::This)),
+        } if a.kind() == AbilityKind::Replacement => Some((objects, of)),
         _ => None,
     };
     let any = (s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::Entry));
@@ -146,7 +152,8 @@ enum Shown<L: Layout> {
 /// CR 614.12). Where several do, its controller chooses their order (see [CR 616.1c]): "If any of the
 /// replacement and/or prevention effects would cause an object to become a copy of another object
 /// as it enters the battlefield, one of them must be chosen." The one applied last says what it is a
-/// copy of, so that is what they are asked. One about the next objects to enter ends once the batch
+/// copy of, so that is what they are asked, unless every order gives the same values, as two of the
+/// same creature that each have others enter as copies of themselves do. One about the next objects to enter ends once the batch
 /// that it applied to is ready to enter ([`lasting::use_up`]), and a static ability applies for as
 /// long as its permanent has it.
 ///
@@ -196,22 +203,28 @@ pub(super) fn next<L: Layout>(
             });
         }
     }
-    for (p, place, ability, objects) in statics(s, t) {
+    for (p, place, ability, (objects, of)) in statics(s, t) {
         let which = Which::Static(p, place);
+        let original = if let Objects::This = of {
+            Some(p)
+        } else {
+            s.object(p).attached_to()
+        };
         if !applied.done.contains(&which)
-            && let Some(host) = s.object(p).attached_to()
+            && let Some(original) = original
             && accepts(objects, s.controller(p), &s.words_of(p))?
         {
             found.push(Found {
                 which,
-                about: Some(s.object_ref(host)),
+                about: Some(s.object_ref(original)),
                 by: Shown::Permanent(p),
-                values: entering_values_of(t, s.copiable(host), s.inherited(host)),
+                values: entering_values_of(t, s.copiable(original), s.inherited(original)),
                 ability: Some(ability),
             });
         }
     }
-    if applied.last.is_none() && !(found.windows(2)).all(|two| two[0].about == two[1].about) {
+    let alike = |a: &Found<L>, b: &Found<L>| a.about == b.about || a.values == b.values;
+    if applied.last.is_none() && !(found.windows(2)).all(|two| alike(&two[0], &two[1])) {
         applied.last = last(s, t, sink, slot, controller, &found)?;
     }
     let next = (found.iter().find(|each| applied.last != Some(each.which))).or(found.first());

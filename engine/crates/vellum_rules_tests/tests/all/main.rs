@@ -109,6 +109,7 @@ mod consumed_price_mana;
 mod control_changes;
 mod controlled_apart;
 mod convoke;
+mod copies_of_this;
 mod copy_changeling;
 mod copy_durations;
 mod cost_slots;

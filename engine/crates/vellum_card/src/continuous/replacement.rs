@@ -687,7 +687,8 @@ pub enum Rewrite {
     HalveRoundedDown,
     /// They enter as copies of the permanent these name ([`Replaced::NextEnter`],
     /// [`Replacement::next_enter_as_copies_of`]), or the one that the Aura with the ability enchants
-    /// ([`Replaced::Enters`], [`Replacement::enter_as_copies_of_host`]).
+    /// or the one with the ability itself ([`Replaced::Enters`],
+    /// [`Replacement::enter_as_copies_of_host`], [`Replacement::enter_as_copies_of_this`]).
     EnterAsCopyOf(Objects),
     /// Keeps the damage from reducing a life total below this ([`Replacement::damage_life_floor`]).
     DamageLifeFloor(u8),

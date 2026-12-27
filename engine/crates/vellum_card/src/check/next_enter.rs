@@ -7,8 +7,9 @@ use super::{Amount, Checked, Filter, Malformed, Objects, Rewrite, Scope};
 use crate::continuous::{Duration, Replaced};
 
 /// "Nontoken creatures you control enter as a copy of enchanted creature", of a static ability
-/// ([`crate::Replacement::enter_as_copies_of_host`]): of what its own permanent is attached to, and
-/// of every such object that enters.
+/// ([`crate::Replacement::enter_as_copies_of_host`]), or "creatures you control enter as a copy of
+/// this creature" ([`crate::Replacement::enter_as_copies_of_this`]): of what its own permanent is
+/// attached to or of that permanent, and of every such object that enters.
 pub(super) const fn static_copies(replaces: Replaced, of: Objects) -> Checked {
     if matches!(
         (replaces, of),
@@ -17,7 +18,7 @@ pub(super) const fn static_copies(replaces: Replaced, of: Objects) -> Checked {
                 not_cast: false,
                 ..
             },
-            Objects::AttachedTo
+            Objects::AttachedTo | Objects::This
         )
     ) {
         Ok(())
