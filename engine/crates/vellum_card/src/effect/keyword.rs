@@ -72,6 +72,15 @@ pub enum KeywordEffect {
     ///
     /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
     CloakShuffledTapped(Objects),
+    /// "Exile these objects face down, shuffle that pile and manifest its cards": as
+    /// [`KeywordEffect::CloakShuffled`], but the cards are manifested, so they have no ward
+    /// ([CR 701.40a]): "It becomes a 2/2 face-down creature card with no text, no name, no
+    /// subtypes, and no mana cost." A card exiled this way is one that reached exile, so a token
+    /// and a card a replacement effect put elsewhere stay where they are. The outcome is the
+    /// permanents manifested. Ghastly Conscription.
+    ///
+    /// [CR 701.40a]: https://yawgatog.com/resources/magic-rules/#R70140a
+    ManifestShuffled(Objects),
     /// "Detain [permanents]" ([CR 701.35a]): "Certain spells and abilities can detain a
     /// permanent. Until the next turn of the controller of that spell or ability, that permanent
     /// can’t attack or block and its activated abilities can’t be activated." One that attacks or
@@ -433,6 +442,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
@@ -506,6 +516,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinked(objects)
             | KeywordEffect::CloakShuffled(objects)
             | KeywordEffect::CloakShuffledTapped(objects)
+            | KeywordEffect::ManifestShuffled(objects)
             | KeywordEffect::Detain(objects)
             | KeywordEffect::NextTime(NextTime::AdaptAsBare(objects))
             | KeywordEffect::ReturnFaceDown(objects)
@@ -642,6 +653,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
@@ -690,6 +702,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)

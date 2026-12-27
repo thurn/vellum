@@ -296,8 +296,8 @@ pub fn dig<L: Layout>(
         LibraryRest::Graveyard => prompt::Place::Graveyard,
         LibraryRest::Exile => prompt::Place::Exile,
         LibraryRest::Hand => prompt::Place::Hand,
-        // They stay where they are.
-        LibraryRest::Shuffled => prompt::Place::None,
+        // They stay where they are, or are asked about one at a time.
+        LibraryRest::Shuffled | LibraryRest::TopOrBottom => prompt::Place::None,
     };
     let arrange = Prompt::new(Purpose::Arrange).places(prompt::Place::Hand, rest_place);
     let cards = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);

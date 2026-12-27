@@ -397,7 +397,8 @@ impl Ctx {
                 | LibraryRest::Top
                 | LibraryRest::Exile
                 | LibraryRest::Hand
-                | LibraryRest::Shuffled) => {
+                | LibraryRest::Shuffled
+                | LibraryRest::TopOrBottom) => {
                     format!("the rest {}", dig_rest_place(rest, &library))
                 }
             };

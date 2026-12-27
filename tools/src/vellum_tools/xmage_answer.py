@@ -33,7 +33,12 @@ from . import (
     xmage_waterbend,
 )
 from .given_costs import refuse_madness_choice
-from .xmage_choices import choose_player, color_choice, named_choice
+from .xmage_choices import (
+    choose_player,
+    color_choice,
+    named_choice,
+    top_or_bottom_answered,
+)
 from .xmage_optional import (
     discard_or_another,
     emit_move_any_counters,
@@ -380,26 +385,7 @@ def queue_answer(
         return
     if xmage_evidence.answered(exporter, who, action, p, card, source, purpose):
         return
-    # Only a clash's top-or-bottom choice goes through XMage's `ClashEffect`. Another card's,
-    # such as Subtlety's "its owner puts it on the top or bottom of their library", is a plain
-    # yes or no, answered below with no opponent chosen first.
-    clash = (
-        purpose == "top-or-bottom"
-        and "clash" in exporter.faces.oracle.get(resolving, "").lower()
-    )
-    clashing, exporter.clashing = exporter.clashing, clash
-    if kind == "YesNo" and clash:
-        if not clashing and p.stack:
-            # XMage's `ClashEffect` first has the controller choose an opponent, by name,
-            # from the choice queue, though it has only one.
-            variable = exporter.opponent(cast(int, p.stack[-1]["controller"]))
-            name = variable[0].upper() + variable[1:]
-            exporter.emit(
-                f"setChoice({exporter.player(p.stack[-1]['controller'])}, {java_string(name)});"
-            )
-        # A clash: XMage asks each clashing player "Put the card back on top of your library?"
-        # in turn order, a yes for the top as Vellum's prompt is.
-        exporter.emit(f"setChoice({who}, {'true' if what == 'Yes' else 'false'});")
+    if top_or_bottom_answered(exporter, who, kind, what, p, purpose, resolving):
         return
     if (
         kind == "YesNo"

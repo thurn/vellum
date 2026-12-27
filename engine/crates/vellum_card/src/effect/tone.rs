@@ -517,6 +517,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::ExileFaceDownLinkedSeenBy { cards: objects, .. }
         | KeywordEffect::CloakShuffled(objects)
         | KeywordEffect::CloakShuffledTapped(objects)
+        | KeywordEffect::ManifestShuffled(objects)
         | KeywordEffect::Detain(objects)
         | KeywordEffect::Ante(&AnteEffect::Ante(objects))
         | KeywordEffect::Suspect(objects) => {

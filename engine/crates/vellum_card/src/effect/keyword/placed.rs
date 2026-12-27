@@ -20,6 +20,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }

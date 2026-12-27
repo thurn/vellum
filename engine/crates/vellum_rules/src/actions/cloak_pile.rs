@@ -1,11 +1,14 @@
-//! Cloaking a shuffled pile of permanents: "Exile any number of face-up creatures you control
-//! with disguise in a face-down pile, shuffle that pile, then cloak them."
+//! Cloaking or manifesting a shuffled pile: "Exile any number of face-up creatures you control
+//! with disguise in a face-down pile, shuffle that pile, then cloak them", and "exile it and the
+//! top card of your library in a face-down pile, shuffle that pile, then manifest those cards."
 //!
 //! Implements: none. The shuffle module declares shuffling a pile (see CR 701.24).
 //!
-//! The pile leaves the battlefield with the replacements and triggers of any exile, the kernel
-//! deals its cards anew among the places they are kept in ([`State::rebind_at_random`]), and they
-//! are cloaked as any other card is ([`super::manifest`]).
+//! The pile leaves its zones with the replacements and triggers of any exile, the kernel deals its
+//! cards anew among the places they are kept in ([`State::rebind_at_random`]), which unlinks any
+//! order known before, and they are turned face down as any other card is ([`super::manifest`]).
+//! A card face down in exile has no face any player may look at (see CR 406.3), and its owner
+//! stays public: a slot belongs to the player whose deck its card is from.
 //!
 //! [`State::rebind_at_random`]: crate::state::State::rebind_at_random
 
@@ -18,22 +21,26 @@ use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Reason;
-use crate::state::{State, Zone};
+use crate::state::{Memo, State, Zone};
 use crate::table::GameTable;
 use crate::zones;
 
-/// [`vellum_card::KeywordEffect::CloakShuffled`]: exiles the permanents `objects` names in a
-/// face-down pile, shuffles the pile and cloaks its cards for the ability's controller, all at
-/// once. A token is exiled and stays there until it ceases to exist (see [CR 111.8]): "A token
-/// that has left the battlefield can't move to another zone or come back onto the battlefield."
-/// So does a card that a replacement effect put elsewhere. With `tapped` the permanents enter
-/// tapped ([`vellum_card::KeywordEffect::CloakShuffledTapped`]). The outcome is the permanents
-/// cloaked.
+/// [`vellum_card::KeywordEffect::CloakShuffled`] and
+/// [`vellum_card::KeywordEffect::ManifestShuffled`]: exiles the cards `objects` names in a
+/// face-down pile, shuffles the pile and turns its cards face down `way` for the ability's
+/// controller, all at once. A token is exiled and stays there until it ceases to exist (see
+/// [CR 111.8]): "A token that has left the battlefield can't move to another zone or come back
+/// onto the battlefield." So does a card that a replacement effect put elsewhere. With `tapped`
+/// the permanents enter tapped ([`vellum_card::KeywordEffect::CloakShuffledTapped`]). A
+/// manifested permanent remembers that it was ([`Memo::Manifested`]), so it can be turned face
+/// up for its mana cost (see CR 701.40b). Its controller may look at it (see CR 708.5). The
+/// outcome is the permanents put onto the battlefield.
 ///
 /// [CR 111.8]: https://yawgatog.com/resources/magic-rules/#R1118
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
+    way: FaceDownWay,
     tapped: bool,
 ) -> Result<Outcome<L>, Stop> {
     let named = run.elsewhere_than(objects, Zone::Exile);
@@ -51,8 +58,16 @@ pub(crate) fn instruction<L: Layout>(
         object.zone() == Zone::Exile && !object.is_token()
     });
     shuffle(game.state, game.table, cards)?;
-    let cards = manifest::allowed(game, cards, player, FaceDownWay::Cloak.face())?;
-    manifest::manifest_together(game, cards, player, FaceDownWay::Cloak, tapped)?;
+    let cards = manifest::allowed(game, cards, player, way.face())?;
+    manifest::manifest_together(game, cards, player, way, tapped)?;
+    if way == FaceDownWay::Manifest {
+        for &card in game.state.in_game_order(game.table, cards)?.iter() {
+            let object = game.state.object(card);
+            if object.zone() == Zone::Battlefield && object.face().is_face_down() {
+                game.state.remember(card, Memo::Manifested)?;
+            }
+        }
+    }
     Ok(run.now_in(cards, Zone::Battlefield))
 }
 

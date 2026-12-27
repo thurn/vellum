@@ -645,6 +645,7 @@ fn exiles_face_down(instruction: &Effect) -> bool {
                 | vellum_card::KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
                 | vellum_card::KeywordEffect::CloakShuffled(_)
                 | vellum_card::KeywordEffect::CloakShuffledTapped(_)
+                | vellum_card::KeywordEffect::ManifestShuffled(_)
         ) | Effect::Dig {
             take: vellum_card::Taken::FaceDown(_),
             ..

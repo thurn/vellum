@@ -119,6 +119,20 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             );
             exile_face_down(objects, KeywordEffect::CloakShuffled, Effect::Exile, add);
         }
+        KeywordEffect::ManifestShuffled(objects) => {
+            // Manifested with no shuffle, so that every player still knows which is which.
+            let manifest = vellum_card::Manifest {
+                player: Players::You,
+                cards: objects,
+                way: vellum_card::FaceDownWay::Manifest,
+            };
+            add(
+                Kind::Keyword,
+                "manifest in place".to_owned(),
+                Effect::Manifest(manifest),
+            );
+            exile_face_down(objects, KeywordEffect::ManifestShuffled, Effect::Exile, add);
+        }
         KeywordEffect::CloakShuffledTapped(objects) => {
             add(
                 Kind::Keyword,

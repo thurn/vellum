@@ -16,6 +16,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
@@ -71,6 +72,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }

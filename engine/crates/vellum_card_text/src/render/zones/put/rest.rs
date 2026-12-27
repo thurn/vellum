@@ -11,9 +11,11 @@ pub(in crate::render::zones) fn other_place(rest: LibraryRest, library: &str) ->
     match rest {
         LibraryRest::Bottom(_) => format!("on the bottom of {library} library"),
         LibraryRest::Top => format!("on top of {library} library"),
-        LibraryRest::Graveyard | LibraryRest::Exile | LibraryRest::Hand | LibraryRest::Shuffled => {
-            dig_rest_place(rest, library)
-        }
+        LibraryRest::Graveyard
+        | LibraryRest::Exile
+        | LibraryRest::Hand
+        | LibraryRest::Shuffled
+        | LibraryRest::TopOrBottom => dig_rest_place(rest, library),
     }
 }
 

@@ -38,7 +38,7 @@ pub(super) use behold::candidates as beholdable;
 pub(crate) use next_spell::protect as protect_next_spell;
 pub(super) use pair::with_soulbond;
 pub(super) use suspect::changing as changing_suspicion;
-use vellum_card::{KeywordEffect, Objects, Players};
+use vellum_card::{FaceDownWay, KeywordEffect, Objects, Players};
 use vellum_kernel::memos::LinkKind;
 
 use crate::bitboard::Bitboard;
@@ -94,10 +94,13 @@ pub(crate) fn keyword<L: Layout>(
             Ok(exile_face_down_seen_by(run, cards, viewer, true)?)
         }
         KeywordEffect::CloakShuffled(objects) => {
-            crate::actions::cloak_pile::instruction(run, objects, false)
+            crate::actions::cloak_pile::instruction(run, objects, FaceDownWay::Cloak, false)
         }
         KeywordEffect::CloakShuffledTapped(objects) => {
-            crate::actions::cloak_pile::instruction(run, objects, true)
+            crate::actions::cloak_pile::instruction(run, objects, FaceDownWay::Cloak, true)
+        }
+        KeywordEffect::ManifestShuffled(objects) => {
+            crate::actions::cloak_pile::instruction(run, objects, FaceDownWay::Manifest, false)
         }
         KeywordEffect::DestroyThenDamageByPower { objects, player } => {
             Ok(destroy_then_damage::instruction(run, objects, player)?)

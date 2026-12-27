@@ -213,6 +213,7 @@ mod mana_riders;
 mod mana_sources;
 pub mod mana_triggers;
 mod mana_value_parity;
+pub mod manifested_piles;
 pub mod memory;
 pub mod met_this_turn;
 mod modal_rules;
@@ -713,6 +714,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     turn_records::BY_CARD,
     zone_moves::BY_CARD,
     turned_and_cloaked::BY_CARD,
+    manifested_piles::BY_CARD,
     detain_and_piles::BY_CARD,
     turned_up::BY_CARD,
     odd_costs::BY_CARD,

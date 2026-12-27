@@ -97,3 +97,45 @@ def color_choice(
         exporter.emit(f"setManaColorChoice({who}, {color});")
     else:
         combination(exporter, who, p, offered or list(range(len(COLORS))), color)
+
+
+def top_or_bottom_answered(
+    exporter: Exporter,
+    who: str,
+    kind: str,
+    what: str,
+    p: Position,
+    purpose: object,
+    resolving: str,
+) -> bool:
+    """Answers a top-or-bottom choice that XMage doesn't ask as a plain yes for the top: a
+    clash's, and a card whose class asks about the bottom. Returns whether it did. Every answer
+    passes here, so that `exporter.clashing` says whether the last one was a clash's."""
+    # Only a clash's top-or-bottom choice goes through XMage's `ClashEffect`. Another card's,
+    # such as Subtlety's "its owner puts it on the top or bottom of their library", is a plain
+    # yes or no, answered with no opponent chosen first.
+    clash = (
+        purpose == "top-or-bottom"
+        and "clash" in exporter.faces.oracle.get(resolving, "").lower()
+    )
+    clashing, exporter.clashing = exporter.clashing, clash
+    if kind != "YesNo" or purpose != "top-or-bottom":
+        return False
+    if clash:
+        if not clashing and p.stack:
+            # XMage's `ClashEffect` first has the controller choose an opponent, by name,
+            # from the choice queue, though it has only one.
+            variable = exporter.opponent(cast(int, p.stack[-1]["controller"]))
+            name = variable[0].upper() + variable[1:]
+            exporter.emit(
+                f"setChoice({exporter.player(p.stack[-1]['controller'])}, {java_string(name)});"
+            )
+        # A clash: XMage asks each clashing player "Put the card back on top of your library?"
+        # in turn order, a yes for the top as Vellum's prompt is.
+        yes = what == "Yes"
+    elif xmage_classes.asks_to_bottom(resolving):
+        yes = what != "Yes"
+    else:
+        return False
+    exporter.emit(f"setChoice({who}, {'true' if yes else 'false'});")
+    return True
