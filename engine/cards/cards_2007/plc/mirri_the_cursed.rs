@@ -5,7 +5,7 @@
 //! Flying, first strike, haste
 //! Whenever Mirri deals combat damage to a creature, put a +1/+1 counter on Mirri.
 // End of the generated card header.
-// Provisional (unread c7f455b76f20, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
