@@ -36,7 +36,7 @@ pub(super) fn for_card(def: &'static CardDef) -> Vec<Scenario> {
         .front()
         .abilities
         .iter()
-        .any(|a| a.suspend_time().is_some())
+        .any(|a| a.suspend_time().is_some() || a.is_suspend_x())
     {
         const ACTIONS: &[Action] = &[advance_to(3, TurnStep::Upkeep), stack(0)];
         out.push(

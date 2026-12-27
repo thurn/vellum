@@ -1,4 +1,4 @@
-//! Suspend's three abilities: the special action [`Ability::suspend`], then
+//! Suspend's three abilities: the special action [`Ability::suspend`] or [`Ability::suspend_x`], then
 //! [`crate::SUSPEND_UPKEEP`] and [`crate::SUSPEND_CAST`]. The renderer says all three in the
 //! special action's keyword line, so a face that lists the special action lists the other two
 //! right after it.
@@ -56,4 +56,35 @@ const fn is_last_counter(ability: &Ability) -> bool {
             ability.trigger(),
             Some(trigger) if matches!(trigger.event, TriggerEvent::LastCounterRemoved(CounterKind::Time))
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Malformed, face};
+    use crate::mana::mana;
+    use crate::{Ability, Face, SUSPEND_CAST, SUSPEND_UPKEEP};
+
+    /// A face that suspends for X says both triggered abilities in the same line, so it lists them
+    /// right after the special action, as one with a fixed number does.
+    #[test]
+    fn suspend_x_needs_its_two_triggered_abilities() {
+        const SUSPEND: Ability = Ability::suspend_x(mana("{X}{3}{U}"));
+        let checked = |abilities| face(&Face::EMPTY.abilities(abilities));
+        assert_eq!(checked(&[SUSPEND, SUSPEND_UPKEEP, SUSPEND_CAST]), Ok(()));
+        assert_eq!(checked(&[SUSPEND]), Err(Malformed::Suspend));
+        assert_eq!(checked(&[SUSPEND, SUSPEND_UPKEEP]), Err(Malformed::Suspend));
+        assert_eq!(
+            checked(&[SUSPEND, SUSPEND_CAST, SUSPEND_UPKEEP]),
+            Err(Malformed::Suspend)
+        );
+    }
+
+    #[test]
+    fn suspend_x_refuses_zero_and_has_no_fixed_number() {
+        const SUSPEND: Ability = Ability::suspend_x(mana("{X}{W}{W}"));
+        assert!(SUSPEND.is_suspend_x());
+        assert_eq!(SUSPEND.suspend_time(), None);
+        assert_eq!(SUSPEND.least_x(), 1);
+        assert!(!Ability::suspend(2, mana("{W}")).is_suspend_x());
+    }
 }

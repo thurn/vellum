@@ -11,6 +11,7 @@ use super::opening::{Opening, open_recipe, source_name};
 use super::{Recipe, trigger};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN, preamble, with_filter_partners};
+use crate::derive::witness::followed;
 use crate::names;
 
 /// The activations that take a Class from its initial level to `level`. The runner
@@ -170,11 +171,11 @@ fn special_action_then_cast(def: &'static CardDef, place: Place) -> Option<Openi
     let abilities = def.front().abilities;
     let index = abilities.iter().position(Ability::is_special_action)?;
     let mut opening = Opening::new(def, place, "take its special action, then cast it later");
-    if let Some(time) = abilities[index].suspend_time() {
+    if let Some(time) = followed::time_counters(&abilities[index]) {
         let start_turn = TURN;
         let end_turn = start_turn + 2 * u16::from(time);
         opening.start = opening.start.at(start_turn, P0, TurnStep::PrecombatMain);
-        let cost = abilities[index].cost().mana;
+        let cost = followed::suspend_mana(&abilities[index]);
         let lands = [
             names::PLAINS,
             names::ISLAND,
@@ -215,10 +216,10 @@ fn special_action_then_cast(def: &'static CardDef, place: Place) -> Option<Openi
                 *lib = Vec::leak(padded);
             }
         }
-        opening.stimuli = vec![
-            Stimulus::Try(Action::activate(P0, def.name, u8::try_from(index).ok()?)),
-            Stimulus::PassUntil(end_turn, TurnStep::PrecombatMain),
-        ];
+        opening.stimuli.clear();
+        let ability = &abilities[index];
+        followed::take_suspend(&mut opening, def, u8::try_from(index).ok()?, ability);
+        (opening.stimuli).push(Stimulus::PassUntil(end_turn, TurnStep::PrecombatMain));
         return Some(opening);
     }
     opening.start = opening.start.at(TURN - 2, P0, TurnStep::PrecombatMain);

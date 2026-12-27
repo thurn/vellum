@@ -297,6 +297,9 @@ fn keeps_found(effect: &Effect) -> bool {
         Effect::Search {
             found: Found::KeepWithoutShuffle,
             ..
+        } | Effect::SearchZones {
+            found: Found::KeepWithoutShuffle,
+            ..
         }
     )
 }

@@ -41,6 +41,11 @@ impl Ctx {
             {
                 return "a card in their graveyard".to_owned();
             }
+            // "For each tapped nonland permanent target opponent controls, search that player's
+            // library for a card with the same name as that permanent."
+            if objects == Objects::Each && self.each.as_ref().is_some_and(|e| e.reference == "it") {
+                return "that permanent".to_owned();
+            }
             return self.objects(objects);
         };
         if let Some(phrase) = self.target(n) {

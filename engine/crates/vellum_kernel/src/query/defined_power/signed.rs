@@ -23,9 +23,11 @@ const fn highest_life(amount: &Amount) -> Option<Players> {
 }
 
 /// Whether `amount` is a definition [`State::signed_definition`] reads: the highest life total
-/// among players, half of it, or a number minus it.
+/// among players, half of it, or a number or your life total minus it.
 pub(crate) const fn reads(amount: &Amount) -> bool {
-    let highest = if let Amount::Half { of, .. } | Amount::Difference(Amount::Fixed(_), of) = amount
+    let highest = if let Amount::Half { of, .. }
+    | Amount::Difference(Amount::Fixed(_) | Amount::Life(Players::You), of) =
+        amount
     {
         *of
     } else {
@@ -35,7 +37,7 @@ pub(crate) const fn reads(amount: &Amount) -> bool {
 }
 
 /// Whether `amount` depends on who "you" are: Malignus's "the highest life total among your
-/// opponents" does.
+/// opponents" does, and so does "your life total" minus it.
 pub const fn reads_opponents_life(amount: &Amount) -> bool {
     let highest = if let Amount::Half { of, .. } | Amount::Difference(_, of) = amount {
         *of
@@ -49,8 +51,9 @@ impl<L: Layout> State<L> {
     /// `amount` as a definition of power or toughness reads it for `you` where the result can be
     /// below zero: Scourge of the Skyclaves's "20 minus the highest life total among players" is
     /// -5 while a player has 25 life, and Malignus's "half the highest life total among your
-    /// opponents, rounded up" is -1 while the only opponent has -3 (see CR 107.1b). `None` for
-    /// any other amount, which is never negative.
+    /// opponents, rounded up" is -1 while the only opponent has -3 (see CR 107.1b). Roiling Horror's
+    /// "your life total minus the life total of an opponent with the most life" is -5 while you have
+    /// 15 life and an opponent has 20. `None` for any other amount, which is never negative.
     pub fn signed_definition(&self, amount: &Amount, you: Option<Seat>) -> Option<i64> {
         if let Amount::Half { of, round_up } = *amount {
             let whole = self.highest_life(of, you)?;
@@ -58,6 +61,13 @@ impl<L: Layout> State<L> {
         }
         if let Amount::Difference(&Amount::Fixed(from), highest) = *amount {
             return Some(i64::from(from).saturating_sub(self.highest_life(highest, you)?));
+        }
+        if let Amount::Difference(&Amount::Life(Players::You), highest) = *amount {
+            let highest = self.highest_life(highest, you)?;
+            // see CR 108.4a: nobody's life total is read for a card that nobody owns.
+            return Some(you.map_or(0, |you| {
+                (self.player(you).life().to_i64()).saturating_sub(highest)
+            }));
         }
         self.highest_life(amount, you)
     }

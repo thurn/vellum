@@ -12,7 +12,8 @@
 //! vanishing is. The first says the keyword line with its reminder text, and the renderer says
 //! nothing of the two triggered abilities that follow it. Each N has its own entry in a static
 //! table, because a `const fn` cannot make a static from its argument; the renderer recognizes
-//! suspend by the address of its table entry, and reads N from the entry's index.
+//! suspend by the address of its table entry, and reads N from the entry's index. "Suspend X" has
+//! one effect of its own, whose X is the {X} paid.
 
 use crate::Ability;
 use crate::characteristics::{Keywords, Types};
@@ -110,6 +111,21 @@ pub(crate) static SUSPEND_EFFECTS: [Effect; SUSPENDS] = {
     }
     effects
 };
+
+/// What "suspend X" does, as [`SUSPEND_EFFECTS`] do: the card is exiled, then it gets a time counter
+/// for each {1} that its player chose to pay for {X} ([CR 107.3d]): "If a cost associated with a
+/// special action, such as a suspend cost or a morph cost, has an {X} or an X in it, the value of X
+/// is chosen by the player taking the special action immediately before they pay that cost."
+///
+/// [CR 107.3d]: https://yawgatog.com/resources/magic-rules/#R1073d
+static SUSPEND_X_EFFECT: Effect = sequence(&[
+    exile(Objects::This),
+    Effect::AddCounters {
+        objects: Objects::Those,
+        kind: CounterKind::Time,
+        count: Amount::X,
+    },
+]);
 
 /// Suspend's "if this card is suspended": it has a time counter on it, and the ability works
 /// only in exile ([CR 702.62b]): "A card is “suspended” if it's in the exile zone, has suspend,
@@ -223,13 +239,24 @@ impl Ability {
             time >= 1 && time <= SUSPEND_MOST,
             "suspend runs from 1 to 10"
         );
+        Self::suspends(cost, &SUSPEND_EFFECTS[time as usize])
+    }
+
+    /// "Suspend X—[cost]. X can't be 0.": as [`Ability::suspend`], with as many time counters as
+    /// the {X} that the player pays ([CR 107.3d]): "the value of X is chosen by the player taking
+    /// the special action immediately before they pay that cost." The face lists [`SUSPEND_UPKEEP`]
+    /// and [`SUSPEND_CAST`] right after it. Aeon Chronicler.
+    ///
+    /// [CR 107.3d]: https://yawgatog.com/resources/magic-rules/#R1073d
+    pub const fn suspend_x(cost: ManaCost) -> Ability {
+        assert!(cost.x > 0, "the cost of suspend X has an X");
+        Self::suspends(cost, &SUSPEND_X_EFFECT).x_not_zero()
+    }
+
+    const fn suspends(cost: ManaCost, effect: &'static Effect) -> Ability {
         Ability {
             timing: Timing::AsCastable,
-            ..Self::special_action(
-                Zone::Hand,
-                Cost::mana(cost),
-                &SUSPEND_EFFECTS[time as usize],
-            )
+            ..Self::special_action(Zone::Hand, Cost::mana(cost), effect)
         }
     }
 
@@ -279,7 +306,8 @@ impl Ability {
             && matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const FORETELL_FOR_LESS_EFFECT))
     }
 
-    /// The N of suspend's special action ([`Ability::suspend`]), if this ability is one.
+    /// The N of suspend's special action ([`Ability::suspend`]), if this ability is one whose N is
+    /// a number ([`Ability::is_suspend_x`] is the other).
     pub fn suspend_time(&self) -> Option<u8> {
         if !self.is_special_action() {
             return None;
@@ -291,6 +319,12 @@ impl Ability {
             .iter()
             .position(|entry| std::ptr::eq(entry, effect))
             .and_then(|n| u8::try_from(n).ok())
+    }
+
+    /// Whether this ability is the special action of [`Ability::suspend_x`].
+    pub fn is_suspend_x(&self) -> bool {
+        self.is_special_action()
+            && matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const SUSPEND_X_EFFECT))
     }
 
     /// Whether this ability is one of the two triggered abilities that follow suspend's special

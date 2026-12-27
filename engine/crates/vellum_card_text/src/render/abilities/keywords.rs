@@ -302,13 +302,24 @@ impl Ctx {
     /// Suspend's keyword line (CR 702.62a), which says its three abilities, with Oracle's
     /// reminder text. A creature card's reminder adds the haste its cast gets.
     fn suspend(&self, ability: &Ability, reminder: bool) -> Option<String> {
-        let n = ability.suspend_time()?;
         let cost = mana_text(ability.cost().mana);
-        let line = format!("Suspend {n}\u{2014}{cost}");
+        // The number paid for {X} is how many counters it gets ([`Ability::suspend_x`]).
+        let (line, counters) = if ability.is_suspend_x() {
+            let line = format!("Suspend X\u{2014}{cost}");
+            (line, "X time counters".to_owned())
+        } else {
+            let n = ability.suspend_time()?;
+            let line = format!("Suspend {n}\u{2014}{cost}");
+            (line, counted(n, "time counter", "time counters"))
+        };
         if !reminder {
             return Some(line);
         }
-        let counters = counted(n, "time counter", "time counters");
+        let line = if ability.is_suspend_x() {
+            line + ". X can't be 0."
+        } else {
+            line
+        };
         let creature = self
             .face
             .is_some_and(|face| face.types.contains(crate::Types::CREATURE));

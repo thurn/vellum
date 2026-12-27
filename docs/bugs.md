@@ -22,6 +22,14 @@ was not found and fixed in the same session. Newest first.
   against Doomsday rollouts must allocate nothing. No type stops a new list in
   `Registers` from being filled in a game that never reads it. The list was
   added in 152241a884.
+- `Dichotomancy` would have put one Grizzly Bears onto the battlefield for two
+  tapped ones, because its second search of the opponent's library could find
+  the same card again. A search inside "for each" that leaves its card in the
+  library skips what the earlier ones found, but only a search of your own
+  library (`Effect::Search`) did so. A search of several zones, or of another
+  player's library (`Effect::SearchZones`), now does too. It was found before
+  the card landed. Guard: the card's scenario with two tapped creatures of one
+  name. No type makes the two search instructions share the rule.
 
 - While `Agonizing Memories` was being written, its caster was asked to order
   two cards the engine thought they no longer knew. A card put from a hand into

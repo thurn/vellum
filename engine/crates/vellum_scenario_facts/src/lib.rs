@@ -729,6 +729,8 @@ fn special_action(ability: &Ability) -> Option<&'static str> {
         Some("Plot")
     } else if ability.is_foretell() {
         Some("Foretell")
+    } else if ability.is_suspend_x() {
+        Some("Suspend")
     } else {
         ability.suspend_time().map(|_| "Suspend")
     }

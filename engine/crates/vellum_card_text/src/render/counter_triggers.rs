@@ -7,6 +7,7 @@ use super::filters::Kind;
 use super::words::{ordinal, with_article};
 use crate::counter::CounterKind;
 use crate::effect::Players;
+use crate::ids::ZoneSet;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
@@ -30,6 +31,15 @@ impl Ctx {
             | Subject::Carried(_)
             | Subject::AttackingYouOrYourPlaneswalkers
             | Subject::ThisOr(_) => self.this.clone(),
+        };
+        // An ability that works only in exile says so, and calls its card "this card": "whenever a
+        // time counter is removed from this card while it's exiled".
+        let object = if matches!(trigger.subject, Subject::This)
+            && (self.ability).is_some_and(|ability| ability.zones() == ZoneSet::EXILE)
+        {
+            "this card while it's exiled".to_owned()
+        } else {
+            object
         };
         let kind = kind.name();
         if last {

@@ -28,7 +28,7 @@ impl WayKeyword {
             Some(WayKeyword::Plot)
         } else if ability.is_foretell() {
             Some(WayKeyword::Foretell)
-        } else if ability.suspend_time().is_some() {
+        } else if ability.suspend_time().is_some() || ability.is_suspend_x() {
             Some(WayKeyword::Suspend)
         } else if ability.is_reconfigure_unattach() {
             Some(WayKeyword::Unattach)

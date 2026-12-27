@@ -5,12 +5,13 @@
 
 use vellum_card::effect::build::gain_life;
 use vellum_card::{
-    Governed, Keywords, Malformed, Players, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, When,
+    Governed, Keywords, Malformed, Players, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, Subject,
+    When, ZoneSet,
 };
 
 use super::LAND;
 use super::cast::Game;
-use crate::facade::card::{Ability, CardDef, Face, FaceIx, ManaCost, Types};
+use crate::facade::card::{Ability, CardDef, Face, FaceIx, ManaCost, Trigger, Types};
 use crate::facade::decision::{Choice, Decision, DecisionKind, Opt};
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
@@ -54,6 +55,30 @@ static SUSPENDED_BEAR: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// A 2/2 creature with "Suspend X—{X}{W}. X can't be 0." and "Whenever a time counter is removed
+/// from this card while it's exiled, you gain 1 life.", as Aeon Chronicler has.
+static SUSPENDED_FOR_X: CardDef = vellum_card::definition::card(
+    "Test Suspended For X",
+    &[Face {
+        types: Types::CREATURE,
+        cost: EXPENSIVE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[
+            Ability::suspend_x(ManaCost { x: 1, ..W }),
+            SUSPEND_UPKEEP,
+            SUSPEND_CAST,
+            Ability::triggered(
+                &const { Trigger::each_counter_removed(CounterKind::Time, Subject::This) },
+            )
+            .in_zones(ZoneSet::of(Zone::Exile))
+            .effect(&gain_life(Players::You, 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// "Players can't cast sorcery spells."
 static NO_SORCERIES_RULE: RuleChange = RuleChange {
     players: Players::EachPlayer,
@@ -70,12 +95,18 @@ static NO_SORCERIES: CardDef = vellum_card::definition::card(
     }],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &SUSPENDED_SORCERY, &SUSPENDED_BEAR, &NO_SORCERIES]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &SUSPENDED_SORCERY,
+    &SUSPENDED_BEAR,
+    &SUSPENDED_FOR_X,
+    &NO_SORCERIES,
+]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Suspended Sorcery"),
     (2, "Test Suspended Bear"),
+    (2, "Test Suspended For X"),
     (2, "Test No Sorceries"),
 ];
 
@@ -265,6 +296,76 @@ fn a_creature_cast_this_way_has_haste_until_its_controller_loses_control_of_it()
     assert!(!g.s.derived(slot).keywords.contains(Keywords::HASTE));
 }
 
+/// A game whose player suspends a card for X = 2, the most that their three lands pay for.
+fn suspended_for_two() -> (Game, Slot) {
+    let (mut g, slot) = holding(SUSPENDED_FOR_X.name);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    suspend(&mut g, slot);
+    let d = g.current();
+    assert_eq!(
+        (d.kind, d.len()),
+        (DecisionKind::X, 2),
+        "X is 1 or 2: {d:?}"
+    );
+    g.choose(Choice(1));
+    (g, slot)
+}
+
+#[test]
+fn a_card_suspended_for_x_gets_x_counters_and_triggers_as_each_comes_off() {
+    let (mut g, slot) = suspended_for_two();
+    assert_eq!(g.s.object(slot).zone(), Zone::Exile);
+    assert_eq!(time_counters(&g, slot), 2, "CR 107.3d");
+    assert!(g.s.stack().is_empty());
+    let before = life(&g);
+    until_a_counter_comes_off(&mut g, slot);
+    play_until(&mut g, |g, _| {
+        g.s.stack().is_empty() && g.s.triggers().is_empty()
+    });
+    assert_eq!((time_counters(&g, slot), life(&g)), (1, before + 1));
+
+    let d = until_the_cast_is_offered(&mut g);
+    g.choose(cast_choice(&d, slot));
+    play_until(&mut g, |g, _| {
+        g.s.object(slot).zone() == Zone::Battlefield && g.s.stack().is_empty()
+    });
+    assert_eq!(life(&g), before + 2, "the last counter triggers it too");
+    let _ = g.current();
+    assert!(g.s.derived(slot).keywords.contains(Keywords::HASTE));
+}
+
+#[test]
+fn two_counters_removed_at_once_trigger_twice_in_exile() {
+    let (mut g, slot) = suspended_for_two();
+    let object = g.s.current(g.s.object_ref(slot)).unwrap();
+    let e = g.s.remove_counters(object, CounterKind::Time, 2, false);
+    event::settle(&mut g.s, &g.t, &mut g.x.events, e).unwrap();
+    assert_eq!(
+        g.s.triggers().len(),
+        3,
+        "once for each counter, and suspend's cast for the last (CR 603.2c)"
+    );
+    let before = life(&g);
+    play_until(&mut g, |g, _| {
+        g.s.stack().is_empty() && g.s.triggers().is_empty()
+    });
+    assert_eq!(life(&g), before + 2);
+}
+
+#[test]
+fn suspend_x_is_offered_only_when_one_can_be_paid() {
+    let (mut g, slot) = holding(SUSPENDED_FOR_X.name);
+    assert!(!offers_suspend(&mut g, slot), "X can't be 0");
+    let (mut g, slot) = holding(SUSPENDED_FOR_X.name);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    assert!(offers_suspend(&mut g, slot));
+    // Two lands pay for X = 1 alone, so nothing is asked.
+    suspend(&mut g, slot);
+    assert_eq!(g.s.object(slot).zone(), Zone::Exile);
+    assert_eq!(time_counters(&g, slot), 1);
+}
+
 /// Suspend's special action without its cast trigger after its upkeep trigger.
 static ALONE: CardDef = CardDef {
     name: "Test Suspend Alone",
@@ -294,6 +395,14 @@ fn suspend_renders_its_keyword_line_and_needs_its_two_triggers() {
          exile it with a time counter on it. At the beginning of your upkeep, remove a time \
          counter. When the last is removed, you may cast it without paying its mana cost. It \
          has haste.)"
+    );
+    assert_eq!(
+        render(&SUSPENDED_FOR_X),
+        "Suspend X\u{2014}{X}{W}. X can't be 0. (Rather than cast this card from your hand, you \
+         may pay {X}{W} and exile it with X time counters on it. At the beginning of your upkeep, \
+         remove a time counter. When the last is removed, you may cast it without paying its mana \
+         cost. It has haste.)\nWhenever a time counter is removed from this card while it's \
+         exiled, you gain 1 life."
     );
     assert_eq!(ALONE.check(), Err(Malformed::Suspend));
 }

@@ -229,8 +229,8 @@ pub(in crate::derive) fn sequence_openings(def: &'static CardDef) -> Vec<Opening
             opening.aim(P0, def.name);
             out.push(opening);
         }
-        if let Some(turns) = ability.suspend_time() {
-            followed::suspend(def, index, turns, &mut out);
+        if let Some(turns) = followed::time_counters(ability) {
+            followed::suspend(def, (index, ability), turns, &mut out);
         }
         if ability.is_reconfigure_unattach()
             && let Some(attach) = super::equip_ability(def.front())

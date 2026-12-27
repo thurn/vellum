@@ -136,12 +136,15 @@ pub fn reconfigure_choices(words: &str) -> [String; 2] {
 /// the hand: "Plot {1}{R}", "Foretell {W}" or "Suspend 3—{R}"
 /// ([CR 116.2](https://yawgatog.com/resources/magic-rules/#R1162): "There are twelve special
 /// actions"). The choice of ways to use a card shows them alone, as Arena shows plot's
-/// (`KjeB9GiU-3c` 1:21:23.33).
+/// (`KjeB9GiU-3c` 1:21:23.33). "Suspend X—{X}{3}{U}. X can't be 0." is shown without its second
+/// sentence, since the question for X offers no 0.
 #[must_use]
 pub fn special_action_words(paragraph: &str) -> Option<&str> {
     let words = paragraph
         .split_once('(')
-        .map_or(paragraph, |(words, _)| words);
+        .map_or(paragraph, |(words, _)| words)
+        .trim_end();
+    let words = words.strip_suffix(". X can't be 0.").unwrap_or(words);
     let costs = |rest: &str| {
         rest.starts_with([' ', '—'])
             && (rest.contains('{') || rest.contains('—'))
@@ -149,7 +152,7 @@ pub fn special_action_words(paragraph: &str) -> Option<&str> {
     };
     (["Plot", "Foretell", "Suspend"].iter())
         .any(|keyword| words.strip_prefix(keyword).is_some_and(costs))
-        .then(|| words.trim_end())
+        .then_some(words)
 }
 
 /// Whether a printed paragraph says a triggered ability, for a protocol ability reference.
@@ -236,4 +239,31 @@ fn has_word(text: &str, word: &str) -> bool {
 /// Whether the text after a word, `rest`, ends that word.
 fn word_ends(rest: &str) -> bool {
     rest.chars().next().is_none_or(|c| !c.is_alphanumeric())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::special_action_words;
+
+    #[test]
+    fn a_special_action_is_shown_by_its_keyword_and_cost() {
+        for (paragraph, words) in [
+            (
+                "Suspend 1—{R} (Rather than cast this card from your hand, you may pay {R}.)",
+                Some("Suspend 1—{R}"),
+            ),
+            (
+                "Suspend X—{X}{3}{U}. X can't be 0.",
+                Some("Suspend X—{X}{3}{U}"),
+            ),
+            (
+                "Suspend X—{X}{G}{G}. X can't be 0. (Rather than cast this card from your hand, \
+                 you may pay {X}{G}{G}.)",
+                Some("Suspend X—{X}{G}{G}"),
+            ),
+            ("Suspend target creature. It loses flying.", None),
+        ] {
+            assert_eq!(special_action_words(paragraph), words, "{paragraph}");
+        }
+    }
 }

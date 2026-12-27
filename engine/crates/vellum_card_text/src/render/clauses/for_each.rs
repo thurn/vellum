@@ -4,7 +4,7 @@ use super::super::filters::Kind;
 use super::super::{Ctx, EachObject};
 use super::prefix;
 use crate::effect::{Effect, Objects, Players};
-use crate::{Filter, TargetKind, Types};
+use crate::{Filter, TargetKind, Types, Zone};
 
 impl Ctx {
     /// "For each of those cards, [effect]", where the effect names the card it is being done
@@ -124,6 +124,16 @@ impl Ctx {
             (named, "it")
         } else if let Objects::All { zone, filter } = objects {
             (self.every_object(zone, filter, false), "it")
+        } else if let Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: &whose @ Players::Target(_),
+            filter,
+        } = objects
+        {
+            // "For each tapped nonland permanent target opponent controls".
+            let kind = Kind::Permanent;
+            let each = self.noun(filter, kind).each_one(kind);
+            (format!("{each} {} controls", self.player(whose)), "it")
         } else if objects == Objects::Those {
             ("of those cards".to_owned(), "the card")
         } else {

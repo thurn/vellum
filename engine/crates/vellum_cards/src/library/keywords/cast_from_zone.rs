@@ -21,6 +21,7 @@ use crate::{names, props};
 const BEAR: &str = props::VANILLA.card;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const END: &str = names::LIVING_END;
+const CHRONICLER: &str = names::AEON_CHRONICLER;
 const TEMPER: &str = names::FIERY_TEMPER;
 const THIRST: &str = names::THIRST_FOR_DISCOVERY;
 const SHOW_OFF: &str = names::SLICKSHOT_SHOW_OFF;
@@ -82,6 +83,40 @@ pub const SUSPEND_SCENARIOS: &[Scenario] = &[Scenario::new(
     ME.has(Zone::Graveyard, END, 1),
     ME.has(Zone::Exile, END, 0),
 ])];
+
+/// "Suspend X" gives the card as many time counters as the {X} paid
+/// ([CR 107.3d](https://yawgatog.com/resources/magic-rules/#R1073d)): "the value of X is chosen by
+/// the player taking the special action immediately before they pay that cost." Aeon Chronicler
+/// draws a card as each of its two counters comes off, then is cast free and attacks at once.
+pub const SUSPEND_X_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Aeon Chronicler suspended for two draws twice, is cast free and has haste")
+            .hand(P0, &[CHRONICLER])
+            .battlefield(P0, &[names::ISLAND; 6])
+            .library(P0, &[names::ISLAND; 10])
+            .library(P1, &[names::ISLAND; 10])
+            .actions(&[
+                ME.activates(CHRONICLER, 1),
+                ME.x(2),
+                ME.has(Zone::Exile, CHRONICLER, 1),
+                ME.has_cards(Zone::Hand, 0),
+                advance_to(3, TurnStep::Upkeep),
+                Resolve,
+                ME.has_cards(Zone::Hand, 0),
+                Resolve,
+                ME.has_cards(Zone::Hand, 1),
+                advance_to(5, TurnStep::Upkeep),
+                Resolve,
+                Action::order_trigger(P0, CHRONICLER, 4),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, CHRONICLER),
+                Resolve,
+                ME.controls(CHRONICLER, 1),
+                Resolve,
+                ME.has_cards(Zone::Hand, 3),
+                ME.pt(CHRONICLER, 3, 3),
+            ]),
+    ];
 
 /// Madness ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)):
 /// Fiery Temper discarded to Thirst for Discovery is exiled, cast for its madness cost {R},
@@ -301,6 +336,7 @@ pub const DISTURB_SCENARIOS: &[Scenario] = &[Scenario::new(
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::LIVING_END, SUSPEND_SCENARIOS),
+    (names::AEON_CHRONICLER, SUSPEND_X_SCENARIOS),
     (names::FIERY_TEMPER, MADNESS_SCENARIOS),
     (names::SLICKSHOT_SHOW_OFF, PLOT_SCENARIOS),
     (names::KAYAS_ONSLAUGHT, FORETELL_SCENARIOS),

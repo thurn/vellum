@@ -4,11 +4,41 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{capitalized, list};
+use crate::Behavior;
 use crate::continuous::Modification;
-use crate::effect::{Objects, Players, PutOnto};
+use crate::effect::build::onto_battlefield_under;
+use crate::effect::{Effect, Found, Objects, Players, PutOnto};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "Put those cards onto the battlefield under your control": every card that the searches of
+    /// another player's library, one for each of some objects, found and left there. None was on
+    /// the battlefield before, so none returns.
+    pub(in crate::render) fn puts_what_searches_found(
+        &mut self,
+        onto: &PutOnto,
+    ) -> Option<Vec<String>> {
+        let searches = |effect: &Effect| {
+            matches!(
+                effect,
+                Effect::ForEachObject {
+                    effect: Effect::SearchZones {
+                        found: Found::KeepWithoutShuffle,
+                        ..
+                    },
+                    ..
+                }
+            )
+        };
+        let found = *onto == onto_battlefield_under(Objects::Those, Players::You)
+            && matches!(self.ability?.body(), Behavior::Data(effect) if effect.any(&searches));
+        found.then(|| {
+            vec![self.clause(Players::You, ("put", "puts"), |_| {
+                "those cards onto the battlefield under your control".to_owned()
+            })]
+        })
+    }
+
     /// "That creature is a black Zombie in addition to its other colors and types."
     pub(super) fn colored_as_entering(&self, changed: &[Modification]) -> Option<String> {
         let [

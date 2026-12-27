@@ -293,3 +293,31 @@ fn half_the_highest_life_among_opponents_may_be_negative() {
     // The other player's opponent still has 20 life.
     assert_eq!(s.signed_definition(&half(true), Some(Seat::P1)), Some(10));
 }
+
+/// "Your life total minus the life total of an opponent with the most life" changes with either
+/// player's life total and may be negative, each player reading their own (see CR 107.1b).
+#[test]
+fn your_life_minus_the_highest_among_opponents_may_be_negative() {
+    const LEAD: Amount = Amount::Difference(
+        &Amount::Life(Players::You),
+        &Amount::Most(Players::EachOpponent, &Amount::Life(Players::You)),
+    );
+    let card = creature_with_power(&LEAD);
+    let table: &'static CardTable =
+        Box::leak(Box::new(CardTable::new(Box::leak(Box::new([card])))));
+    let deck: &[(u8, &str)] = &[(60, card.name)];
+    let t = GameTable::new(Format::CONSTRUCTED, table, [deck, deck]).unwrap();
+    let mut s = State::<Small>::new(&t, 1, Profile::EXACT).unwrap().widen();
+    let mine = s.library(Seat::P0)[0];
+    s.board().place(mine, Zone::Graveyard).unwrap();
+    for (yours, theirs, power) in [(20, 20, 0), (27, 20, 7), (15, 20, -5), (15, -3, 18)] {
+        s.board().set_life(Seat::P0, yours.into());
+        s.board().set_life(Seat::P1, theirs.into());
+        assert_eq!(s.power(&t, mine), power, "{yours} life against {theirs}");
+        assert_eq!(
+            s.signed_definition(&LEAD, Some(Seat::P1)),
+            Some(-power),
+            "the other player reads the difference the other way round"
+        );
+    }
+}

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The enclosing module implements the rule on searching.
 
-use vellum_card::{Amount, Found, Players, prompt};
+use vellum_card::{Amount, Found, Objects, Players, prompt};
 
 use super::found::{attach_to_target, exile_face_down_with_source, exile_with_source};
 use super::placed::{exile_counting, shuffle_then_put_on_top, split};
@@ -90,6 +90,13 @@ pub(crate) fn zones_instruction<L: Layout>(
     let candidates = run
         .scene()
         .passing(run.state().only_cards(looked_through), filter);
+    // A card that an earlier search of the same instruction found and left there is not found again:
+    // "for each tapped nonland permanent target opponent controls, search that player's library".
+    let candidates = if found == Found::KeepWithoutShuffle {
+        candidates & !run.scene().objects(Objects::Those)
+    } else {
+        candidates
+    };
     let (game, resolution) = run.resolving();
     let s = &*game.state;
     let hidden = looked_through.filter(|slot| !s.object(slot).zone().is_public());

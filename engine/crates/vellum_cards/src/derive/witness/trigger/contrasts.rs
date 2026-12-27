@@ -13,6 +13,7 @@ use super::{add_mana_for, attached, attack_lower_life, cycle_cards, has_subtype}
 use crate::derive::play::{Stimulus, step_stops};
 use crate::derive::position::{LAST_TURN, Place, TURN, partners};
 use crate::derive::recipe::{self, Opening, players};
+use crate::derive::witness::followed;
 use crate::{names, props};
 
 pub(super) fn append(def: &'static CardDef, out: &mut Vec<Opening>) {
@@ -92,7 +93,7 @@ fn repeated_draws(def: &'static CardDef, place: Place, player: Seat, n: u8) -> O
 /// Wait through the last upkeep to distinguish one remaining counter from two.
 fn suspend(def: &'static CardDef, out: &mut Vec<Opening>) {
     for (index, a) in def.front().abilities.iter().enumerate() {
-        let Some(time) = a.suspend_time() else {
+        let Some(time) = followed::time_counters(a) else {
             continue;
         };
         let mut bare = Opening::new(def, Place::Exile, "reach upkeep with no time counters");
@@ -107,12 +108,10 @@ fn suspend(def: &'static CardDef, out: &mut Vec<Opening>) {
                 Place::Hand,
                 format!("reach upkeep {n} while suspended"),
             );
+            followed::fund_suspend(&mut opening, def, a);
+            let index = u8::try_from(index).expect("ability index");
+            followed::take_suspend(&mut opening, def, index, a);
             opening.stimuli.extend([
-                Stimulus::Try(Action::activate(
-                    P0,
-                    def.name,
-                    u8::try_from(index).expect("ability index"),
-                )),
                 Stimulus::PassUntil(TURN + 2 * u16::from(n), TurnStep::Upkeep),
                 Stimulus::Keep,
             ]);

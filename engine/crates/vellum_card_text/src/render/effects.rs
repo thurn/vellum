@@ -303,6 +303,7 @@ impl Ctx {
             // Moves by where an object goes, and looks at hidden cards.
             Effect::PutOntoBattlefield(onto) => self
                 .additional_counters_if(onto)
+                .or_else(|| self.puts_what_searches_found(onto))
                 .unwrap_or_else(|| vec![self.put_onto(onto)]),
             Effect::PutOntoAttached { put, host } => self.attached_to_chosen(put, host),
             Effect::PutIntoLibrary { objects, position } => {

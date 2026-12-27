@@ -3,8 +3,8 @@
 
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN};
-use crate::derive::recipe::Opening;
-use vellum_card::{Ability, FaceIx, TriggerEvent, TurnStep, Zone};
+use crate::derive::recipe::{Opening, lands_for_mana_spent};
+use vellum_card::{Ability, FaceIx, ManaCost, TriggerEvent, TurnStep, Zone};
 use vellum_engine::card::{AbilityKind, Behavior, CardDef, Effect};
 use vellum_scenario::{Action, P0, P1};
 use vellum_scenario_types::ME;
@@ -158,9 +158,62 @@ pub(super) fn combat_sequence(
     out.push(opening);
 }
 
+/// The X that a generated run pays for a card with "Suspend X".
+const SUSPENDED_X: u8 = 2;
+
+/// How many time counters a generated run suspends a card with, if `ability` is suspend's special
+/// action: its N, or two where the card says X.
+pub(in crate::derive) fn time_counters(ability: &Ability) -> Option<u8> {
+    (ability.suspend_time()).or_else(|| ability.is_suspend_x().then_some(SUSPENDED_X))
+}
+
+/// What suspend's special action costs in a generated run: its cost, with the X of the run as
+/// generic mana.
+pub(in crate::derive) fn suspend_mana(ability: &Ability) -> ManaCost {
+    let mana = ability.cost().mana;
+    ManaCost {
+        generic: mana.generic + mana.x * SUSPENDED_X,
+        x: 0,
+        ..mana
+    }
+}
+
+/// Takes suspend's special action `ability`, number `index` of the card. Where the card says X,
+/// the player chooses the X of the run.
+pub(in crate::derive) fn take_suspend(
+    opening: &mut Opening,
+    def: &'static CardDef,
+    index: u8,
+    ability: &Ability,
+) {
+    (opening.stimuli).push(Stimulus::Try(Action::activate(P0, def.name, index)));
+    if ability.is_suspend_x() {
+        opening.stimuli.push(Stimulus::Aim(ME.x(SUSPENDED_X)));
+    }
+}
+
+/// Gives player 0 the lands that pay for `ability`, a suspend with X, which the usual lands may not
+/// pay for with the X of the run.
+pub(in crate::derive) fn fund_suspend(
+    opening: &mut Opening,
+    def: &'static CardDef,
+    ability: &Ability,
+) {
+    if ability.is_suspend_x()
+        && let Some(lands) = lands_for_mana_spent(suspend_mana(ability), ManaCost::NONE)
+    {
+        opening.fund(def, &lands);
+    }
+}
+
 /// The counters on a suspended card in exile aren't in the final snapshot. Wait
 /// for the last one, then give a creature cast this way the chance to attack.
-pub(super) fn suspend(def: &'static CardDef, index: u8, turns: u8, out: &mut Vec<Opening>) {
+pub(super) fn suspend(
+    def: &'static CardDef,
+    (index, ability): (u8, &Ability),
+    turns: u8,
+    out: &mut Vec<Opening>,
+) {
     let mut opening = Opening::new(
         def,
         Place::Hand,
@@ -175,9 +228,8 @@ pub(super) fn suspend(def: &'static CardDef, index: u8, turns: u8, out: &mut Vec
         player.library = &[names::ISLAND; 12];
     }
     opening.start.setup.players[P1.index()].permanents = &[];
-    opening
-        .stimuli
-        .push(Stimulus::Try(Action::activate(P0, def.name, index)));
+    fund_suspend(&mut opening, def, ability);
+    take_suspend(&mut opening, def, index, ability);
     let last = 1 + u16::from(turns) * 2;
     opening
         .stimuli
