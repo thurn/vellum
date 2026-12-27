@@ -7,7 +7,7 @@
 use super::super::filters::Kind;
 use super::super::{Ctx, words};
 use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, PickLimit, Players};
-use crate::{Duration, Filter, Modification, Zone};
+use crate::{ChosenKind, Duration, Filter, Modification, Zone};
 
 /// What an ability's choice of any number of objects ([`Effect::ChooseCards`] with
 /// [`PickLimit::UpTo`]) picks
@@ -510,6 +510,82 @@ impl Ctx {
             "you may put {cards} from among them onto the battlefield"
         ));
         Some(clauses)
+    }
+
+    /// "Return a nonland card of an opponent's choice from your graveyard to your hand": the
+    /// controller chooses the opponent, and that player chooses the card, as the instruction is
+    /// followed.
+    pub(super) fn opponents_choice_returned(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            mill @ Effect::Mill {
+                player: Players::You,
+                ..
+            },
+            Effect::ChooseValue {
+                player: Players::You,
+                kind: ChosenKind::Opponent,
+                among: None,
+            },
+            Effect::Choose {
+                player: Players::Chosen,
+                among:
+                    Objects::InZoneOf {
+                        zone: Zone::Graveyard,
+                        players: &Players::You,
+                        filter,
+                    },
+                optional: false,
+                hidden: false,
+                ..
+            },
+            Effect::ReturnToHand(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(&mill);
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).indefinite(kind);
+        clauses.push(format!(
+            "return {card} of an opponent's choice from your graveyard to your hand"
+        ));
+        Some(clauses)
+    }
+
+    /// "Return a creature card and a land card from your graveyard to your hand": one card of
+    /// each kind, as many as there are, chosen as the instruction is followed.
+    pub(super) fn most_of_each_returned(
+        &mut self,
+        choose: &Effect,
+        act: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::ChooseCards {
+                player: Players::You,
+                among:
+                    Objects::Matching(
+                        &Objects::InZoneOf {
+                            zone: Zone::Graveyard,
+                            players: &Players::You,
+                            filter: Filter::Any,
+                        },
+                        Filter::AnyOf(kinds),
+                    ),
+                limit: PickLimit::MostOfEach,
+                ..
+            },
+            Effect::ReturnToHand(Objects::Those),
+        ) = (choose, act)
+        else {
+            return None;
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = true;
+        Some(self.clause(Players::You, ("return", "returns"), |c| {
+            let cards = c.one_of_each_kind(kinds, "and");
+            format!("{cards} from your graveyard to your hand")
+        }))
     }
 
     /// "Return up to two creature cards with total mana value 4 or less from your graveyard to the

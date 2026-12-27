@@ -4,7 +4,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::super::words::{list, types as type_words, with_article};
+use super::super::words::{list, number, types as type_words, with_article};
 use crate::characteristics::Types;
 use crate::effect::{Amount, Effect, Objects, PickLimit, Players};
 use crate::filter::Filter;
@@ -13,12 +13,49 @@ use crate::filter::Filter;
 pub(in crate::render) const YOU_CHOOSE: &str = "you choose the permanents for each player";
 
 impl Ctx {
-    pub(super) fn keep_by_power(&mut self, players: Players, among: Filter, limit: u8) -> String {
+    /// A keep bounded by total power or by number.
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "the caller's arm names the two instructions"
+    )]
+    pub(super) fn keep_bounded(&mut self, keep: &Effect) -> String {
+        match *keep {
+            Effect::KeepByPowerSacrificeRest {
+                players,
+                among,
+                limit,
+            } => self.keep_by_power(players, among, limit),
+            Effect::KeepUpToSacrificeRest {
+                player,
+                filter,
+                count,
+            } => self.keep_up_to(player, filter, count),
+            _ => unreachable!("only the bounded keeps come here"),
+        }
+    }
+
+    fn keep_by_power(&mut self, players: Players, among: Filter, limit: u8) -> String {
         self.clause(players, ("choose", "chooses"), |ctx| {
             let pool = ctx.noun(among, Kind::Permanent).plural(Kind::Permanent);
             let control = if players == Players::You { "you control" } else { "they control" };
             let sacrifice = ctx.verb("sacrifice", "sacrifices");
             format!("any number of {pool} {control} with total power {limit} or less, then {sacrifice} all other {pool} {control}")
+        })
+    }
+
+    /// "That player chooses up to two creatures they control, then sacrifices the rest."
+    fn keep_up_to(&mut self, players: Players, among: Filter, count: u8) -> String {
+        self.clause(players, ("choose", "chooses"), |ctx| {
+            let kind = Kind::Permanent;
+            let pool = ctx.noun(among, kind).plural(kind);
+            let control = if players == Players::You {
+                "you control"
+            } else {
+                "they control"
+            };
+            let sacrifice = ctx.verb("sacrifice", "sacrifices");
+            let count = number(count);
+            format!("up to {count} {pool} {control}, then {sacrifice} the rest")
         })
     }
 
@@ -87,8 +124,10 @@ impl Ctx {
         (limit, prompt): (PickLimit, crate::prompt::Prompt),
     ) -> Vec<String> {
         self.those_yours = own_cards(among);
-        if let (PickLimit::OneOfEachInOrder, Objects::Matching(&from, Filter::AnyOf(kinds))) =
-            (limit, among)
+        if let (
+            PickLimit::OneOfEachInOrder | PickLimit::MostOfEach,
+            Objects::Matching(&from, Filter::AnyOf(kinds)),
+        ) = (limit, among)
         {
             self.plural = true;
             return vec![self.clause(player, ("choose", "chooses"), |c| {

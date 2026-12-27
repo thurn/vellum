@@ -18,6 +18,7 @@ mod costs;
 mod mana_colors;
 mod names;
 mod parts;
+mod pick_limit;
 mod targets;
 use names::{amount_value, announced_amount, objects_name, players_name, rule_fact, variant};
 use parts::{
@@ -53,8 +54,7 @@ pub struct FaceFacts {
     pub grants: Vec<AbilityFacts>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub casting: Vec<CastingFacts>,
-    /// The keyword costs its rule changes give spells ("each legendary spell you cast ... has
-    /// web-slinging {G}{W}{U}").
+    /// The keyword costs its rule changes give spells, as "has web-slinging {G}{W}{U}".
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gives_keyed: Vec<KeyedFacts>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -100,8 +100,7 @@ pub struct AbilityFacts {
     /// A spell with this static ability can only be cast without spending mana.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub forbids_spending_mana: bool,
-    /// Split second: while the spell is on the stack, players may only activate mana
-    /// abilities and take special actions.
+    /// Split second: meanwhile players may only activate mana abilities and take special actions.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub split_second: bool,
     /// A triggered ability's event.
@@ -178,8 +177,7 @@ pub struct AbilityFacts {
     /// Whether it has a spell become plotted as it resolves, which the next cast says.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub plots_spells: bool,
-    /// Whether it is craft's ability (CR 702.167a), which an oracle names by its keyword
-    /// line, "Craft with creature {4}{B}".
+    /// Whether it is craft's ability (CR 702.167a), which an oracle names by its keyword line.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub craft: bool,
 }
@@ -239,6 +237,9 @@ pub struct Instruction {
     /// How many categories a permanent keep effect asks about.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub keep_categories: Option<usize>,
+    /// The limit of a choice of one card of each kind, as many as there are: `MostOfEach`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pick_limit: Option<String>,
     /// The fixed number or X divided among the targets announced during casting.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub divided: Option<Value>,
@@ -747,6 +748,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         kind,
         may: shape.may,
         arrival: arrival::fact(effect),
+        pick_limit: pick_limit::fact(effect),
         colors: mana_colors::fact(effect),
         ..Instruction::default()
     };

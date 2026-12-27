@@ -199,7 +199,7 @@ impl Effect {
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
-            | Effect::KeepByPowerSacrificeRest { .. }
+            | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }

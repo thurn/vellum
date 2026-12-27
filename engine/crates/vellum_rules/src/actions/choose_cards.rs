@@ -95,6 +95,13 @@ pub(crate) fn cards_instruction<L: Layout>(
     {
         return one_of_each_in_order(run, player, candidates, kinds, prompt);
     }
+    if let (PickLimit::MostOfEach, Objects::Matching(_, Filter::AnyOf(kinds))) = (limit, among) {
+        let outcome = most_of_each(run, player, candidates, kinds, prompt)?;
+        if from_shared {
+            run.shared_picks().push((player, outcome.objects));
+        }
+        return Ok(outcome);
+    }
     if limit.is_up_to() {
         let kinds = match (limit, among) {
             (PickLimit::OneOfEach, Objects::Matching(_, Filter::AnyOf(kinds))) => kinds,
@@ -156,6 +163,46 @@ fn one_of_each_in_order<L: Layout>(
         }
         let (game, resolution) = run.resolving();
         let slot = choices::pick(game, resolution, player, left, prompt.most(1))?;
+        chosen.insert(slot);
+        picked.push(slot);
+    }
+    run.picked(picked);
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// A card for each of `kinds`, as many as can be filled at once, no card for two: one set,
+/// picked a card at a time with no end offered. Each pick offers only the cards that leave
+/// every card picked a kind of its own. Every such set extends to a largest one, since the sets
+/// of cards that fill different kinds are a matroid, so the picks cannot fall short (see
+/// [CR 609.3]): "it does only as much as possible."
+///
+/// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+#[cold]
+#[inline(never)]
+fn most_of_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    candidates: Bitboard<L::Slot>,
+    kinds: &[Filter],
+    prompt: Prompt,
+) -> Result<Outcome<L>, Stop> {
+    let groups: Vec<Bitboard<L::Slot>> = (kinds.iter())
+        .map(|&kind| run.scene().passing(candidates, kind))
+        .collect();
+    let mut most = Bitboard::EMPTY;
+    for slot in candidates.sorted(|slot| slot) {
+        if each_fills_a_place(&groups, most, slot) {
+            most.insert(slot);
+        }
+    }
+    let (game, resolution) = run.resolving();
+    let mut chosen = Bitboard::EMPTY;
+    let mut picked = Vec::new();
+    while chosen.count() < most.count() {
+        let offered = candidates
+            .filter(|more| !chosen.contains(more) && each_fills_a_place(&groups, chosen, more));
+        let left = u16::try_from(most.count() - chosen.count()).unwrap_or(u16::MAX);
+        let slot = choices::pick(game, resolution, player, offered, prompt.most(left))?;
         chosen.insert(slot);
         picked.push(slot);
     }
@@ -231,7 +278,8 @@ fn any_number<L: Layout>(
             | PickLimit::UpTo
             | PickLimit::UpToTotal(..)
             | PickLimit::OneOfEach
-            | PickLimit::OneOfEachInOrder => None,
+            | PickLimit::OneOfEachInOrder
+            | PickLimit::MostOfEach => None,
         };
         if let Some(quality) = distinct {
             let (s, t) = (&*game.state, game.table);

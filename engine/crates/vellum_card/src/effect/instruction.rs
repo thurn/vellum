@@ -82,9 +82,8 @@ pub enum Effect {
         optional: bool,
         hidden: bool,
     },
-    /// "[Player] searches [zones] for [count] cards": `count` of `among`, or as few as the
-    /// [`PickLimit`] allows. The next instruction acts on
-    /// [`Objects::Those`]. A hidden zone's cards are looked at, not revealed (CR 701.23e).
+    /// "[Player] searches [zones] for [count] cards": `count` of `among`, or fewer as [`PickLimit`]
+    /// allows, then [`Objects::Those`]. A hidden zone's cards aren't revealed (CR 701.23e).
     ChooseCards {
         player: Players,
         among: Objects,
@@ -120,9 +119,8 @@ pub enum Effect {
     /// into exile or on top of its owner's library (`Zone::Exile` or `Zone::Library`) and
     /// nowhere else ([`crate::Malformed::Countered`]).
     CounterInto { spells: Objects, zone: Zone },
-    /// "Copy [spells][ [count] times][, except ...]".
-    /// Its rules and rulings are on the docs of `build::copy_spell_except`. `controller` puts the
-    /// copies on the stack: you, or demonstrate's opponent (`build::copy_spell_for`).
+    /// "Copy [spells][ [count] times][, except ...]" (`build::copy_spell_except`). `controller` puts
+    /// the copies on the stack: you, or demonstrate's opponent (`build::copy_spell_for`).
     CopySpell {
         spells: Objects,
         count: Amount,
@@ -306,9 +304,8 @@ pub enum Effect {
     /// card by putting the top card of their library into their hand", one at a time
     /// ([CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)).
     Draw { player: Players, count: Amount },
-    /// "[Player] discards [count] cards" of their choice (see CR 701.9b). Several players all
-    /// choose before any card moves (see CR 101.4). In the count of a group
-    /// ([`Players::is_each`]), each of them is "that player".
+    /// "[Player] discards [count] cards" (see CR 701.9b). Several players all choose before any card
+    /// moves (see CR 101.4). Each of a group is "that player" in its count ([`Players::is_each`]).
     Discard { player: Players, count: Amount },
     /// "[Player] mills [count] cards", from the top of their library (see CR 701.17a).
     Mill { player: Players, count: Amount },
@@ -785,6 +782,12 @@ pub enum Effect {
         players: Players,
         among: Filter,
         limit: u8,
+    },
+    /// "Chooses up to two creatures, then sacrifices the rest" (`keep_up_to_sacrifice_rest`).
+    KeepUpToSacrificeRest {
+        player: Players,
+        filter: Filter,
+        count: u8,
     },
     /// Each player keeps one permanent of `among` per type in `types`, then sacrifices the rest.
     KeepByTypeSacrificeRest {

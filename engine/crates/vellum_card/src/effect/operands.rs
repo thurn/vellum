@@ -665,7 +665,8 @@ impl Effect {
                 ..Operands::of_objects(objects)
             },
             Effect::Discover { player, value, .. } => Operands::of_players(player).amount(value),
-            Effect::RevealUntil { player, filter, .. } => {
+            Effect::KeepUpToSacrificeRest { player, filter, .. }
+            | Effect::RevealUntil { player, filter, .. } => {
                 Operands::of_players(player).filter(Some(filter))
             }
             Effect::ExileUntil {

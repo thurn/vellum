@@ -495,6 +495,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Choose { .. }
         | Effect::ChooseCards { .. }
         | Effect::KeepByPowerSacrificeRest { .. }
+        | Effect::KeepUpToSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::ChooseAtRandom(_)
         | Effect::ChooseRandomUpTo { .. }

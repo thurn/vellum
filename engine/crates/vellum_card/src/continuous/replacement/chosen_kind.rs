@@ -170,6 +170,7 @@ impl ChosenKind {
             | Purpose::SearchDifferentNames
             | Purpose::SearchDifferentPowers
             | Purpose::KeepByPower
+            | Purpose::KeepUpTo
             | Purpose::Untap
             | Purpose::ManifestDread
             | Purpose::ExileCost

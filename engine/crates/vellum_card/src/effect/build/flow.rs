@@ -301,6 +301,13 @@ pub const fn choose_one_of_each_in_order(
     choose_each_kind(player, among, prompt, PickLimit::OneOfEachInOrder)
 }
 
+/// [`Effect::ChooseCards`] of a card of `among` for each kind of its [`Filter::AnyOf`], as
+/// many as can be filled with no card for two ([`PickLimit::MostOfEach`]): "a creature card and
+/// a land card". The cards chosen are [`Objects::Those`] to the next instruction.
+pub const fn choose_most_of_each(player: Players, among: Objects, prompt: Prompt) -> Effect {
+    choose_each_kind(player, among, prompt, PickLimit::MostOfEach)
+}
+
 #[allow(
     clippy::cast_possible_truncation,
     reason = "the length is asserted to fit"

@@ -53,6 +53,13 @@ pub enum PickLimit {
     /// that quality from each one picked is offered (and for [`Quality::Name`], only a named one,
     /// see CR 201.2b). For targets the same words are [`crate::TargetSpec::different`].
     Distinct(Quality),
+    /// One card for each kind of the set's [`crate::Filter::AnyOf`], as many as can be filled
+    /// at once and no card for two: "return a creature card and a land card from your
+    /// graveyard", as Sudden Reclamation says. A card of two kinds fills only one of them
+    /// (see [CR 609.3]): "it does only as much as possible."
+    ///
+    /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+    MostOfEach,
 }
 
 impl PickLimit {
@@ -71,6 +78,9 @@ impl PickLimit {
 
     /// Whether the player may pick fewer than the count, and none.
     pub const fn is_up_to(self) -> bool {
-        !matches!(self, PickLimit::Exactly | PickLimit::OneOfEachInOrder)
+        !matches!(
+            self,
+            PickLimit::Exactly | PickLimit::OneOfEachInOrder | PickLimit::MostOfEach
+        )
     }
 }

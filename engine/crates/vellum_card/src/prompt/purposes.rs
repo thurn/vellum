@@ -532,6 +532,9 @@ purposes! {
     Enlist = "enlist" => Pick,
     /// Keep any number of creatures with total power up to the prompt count.
     KeepByPower = "keep-by-power" => Pick,
+    /// Keep up to [`Prompt::count`] permanents before the rest are sacrificed. One pick at a
+    /// time, and the end is always offered.
+    KeepUpTo = "keep-up-to" => Pick,
     /// Find up to one card from each of the filter's two alternatives.
     SearchPair = "search-pair" => Pick,
     /// Find cards that do not share a name with any previous pick.

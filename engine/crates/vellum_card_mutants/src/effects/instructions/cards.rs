@@ -26,7 +26,7 @@ pub(super) fn chosen(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
         limit,
         prompt,
     };
-    if limit == PickLimit::OneOfEachInOrder {
+    if matches!(limit, PickLimit::OneOfEachInOrder | PickLimit::MostOfEach) {
         add(
             Kind::Amount,
             "up to one of each kind".to_owned(),

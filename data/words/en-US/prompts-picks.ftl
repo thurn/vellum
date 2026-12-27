@@ -971,6 +971,9 @@ prompt-zones-browser =
 # Composed: from the power instruction on pE4XSNi-nZc 28:21.5. Submit is `prompt-submit-total`.
 prompt-keep-power = Choose creatures to keep with total power { $limit } or less.
 
+# Composed: for a choice of up to a number of creatures to keep. Submit is `prompt-submit-total`.
+prompt-keep-up-to = Choose up to { $count } creatures to keep.
+
 # Composed: for a search with two different kinds or different names.
 prompt-search-pair = Search for { $first } and { $second }.
 # Composed: as `prompt-search-pair`, for three kinds.

@@ -464,6 +464,7 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::Choose { .. }
             | Effect::KeepByPowerSacrificeRest { .. }
+            | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }
