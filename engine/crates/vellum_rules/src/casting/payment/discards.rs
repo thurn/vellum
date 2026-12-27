@@ -181,6 +181,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::NoteLifeTotal(_)
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeLifeAndPower { .. }
+        | Effect::ExchangeLifeAndToughness { .. }
         | Effect::ExchangeLifeBetween(_)
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }

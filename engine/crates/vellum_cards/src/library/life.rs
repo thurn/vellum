@@ -3,9 +3,9 @@
 use vellum_card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
 
-use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, wins};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack, wins};
 
 use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use crate::{names, props};
@@ -407,6 +407,177 @@ pub const POWER_AT_LEAST_YOUR_LIFE: &[Scenario] = &[
         ]),
 ];
 
+const TREE: &str = names::TREE_OF_PERDITION;
+const FRAGMENT: &str = names::CRYPTOLITH_FRAGMENT;
+const LUPINE: &str = names::LUPINE_PROTOTYPE;
+const FEROCIDON: &str = names::RAMPAGING_FEROCIDON;
+const UNSUMMON: &str = names::UNSUMMON;
+const GROWTH: &str = names::GIANT_GROWTH;
+
+/// "Exchange target opponent's life total with this creature's toughness"
+/// ([CR 701.12g](https://yawgatog.com/resources/magic-rules/#R70112g)). Both values are read
+/// before either changes, the toughness is set in layer 7b so that counters and pumps apply after
+/// it, and "if the entire exchange can't be completed, no part of the exchange occurs"
+/// ([CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a)).
+pub const LIFE_AND_TOUGHNESS: &[Scenario] = &[
+    Scenario::new("Tree of Perdition trades its toughness for the life of one opponent of two")
+        .seats(3)
+        .battlefield(P0, &[TREE])
+        .life(P2, 30)
+        .actions(&[
+            ME.activates(TREE, 0),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(13),
+            Player(P2).life(30),
+            ME.life(20),
+            ME.pt(TREE, 0, 20),
+        ]),
+    Scenario::new("Counters and a later pump apply to the toughness an exchange sets")
+        .interaction(&[GROWTH])
+        .permanents(
+            P0,
+            &[Permanent::new(TREE).counters(CounterKind::PlusOne, 2)],
+        )
+        .battlefield(P0, &[names::FOREST])
+        .hand(P0, &[GROWTH])
+        .actions(&[
+            ME.activates(TREE, 0),
+            Resolve,
+            THEM.life(15),
+            ME.pt(TREE, 2, 22),
+            ME.casts(GROWTH),
+            Resolve,
+            ME.pt(TREE, 5, 25),
+        ]),
+    Scenario::new("No life changes once Tree of Perdition has left the battlefield")
+        .interaction(&[UNSUMMON])
+        .battlefield(P0, &[TREE, names::ISLAND])
+        .hand(P0, &[UNSUMMON])
+        .actions(&[
+            ME.activates(TREE, 0),
+            ME.casts(UNSUMMON),
+            Resolve,
+            Resolve,
+            THEM.life(20),
+            ME.has(Zone::Hand, TREE, 1),
+        ]),
+    Scenario::new("No toughness changes while the opponent can't gain the life to reach it")
+        .interaction(&[FEROCIDON])
+        .battlefield(P0, &[TREE])
+        .battlefield(P1, &[FEROCIDON])
+        .life(P1, 5)
+        .actions(&[
+            ME.activates(TREE, 0),
+            Resolve,
+            THEM.life(5),
+            ME.pt(TREE, 0, 13),
+        ]),
+];
+
+/// Cryptolith Fragment's mana ability makes every player lose life at once, with no response (see
+/// [CR 405.6c](https://yawgatog.com/resources/magic-rules/#R4056c)), and it transforms only if
+/// each player has 10 or less life as its trigger would go on the stack and as it resolves (see
+/// [CR 603.4](https://yawgatog.com/resources/magic-rules/#R6034)).
+pub const EVERY_LIFE_TOTAL: &[Scenario] = &[
+    Scenario::new("Cryptolith Fragment's mana costs each of three players 1 life")
+        .seats(3)
+        .interaction(&[UNSUMMON])
+        .battlefield(P0, &[FRAGMENT, BEARS])
+        .hand(P0, &[UNSUMMON])
+        .actions(&[
+            ME.casts(UNSUMMON),
+            ME.life(19),
+            THEM.life(19),
+            Player(P2).life(19),
+        ]),
+    Scenario::new("Cryptolith Fragment transforms once all three players have 10 or less life")
+        .seats(3)
+        .at(3, P2, TurnStep::End)
+        .battlefield(P0, &[FRAGMENT])
+        .life(P0, 10)
+        .life(P1, 3)
+        .life(P2, 10)
+        .actions(&[
+            advance_to(4, TurnStep::Upkeep),
+            Resolve,
+            ME.pt(names::AURORA_OF_EMRAKUL, 1, 4),
+        ]),
+    Scenario::new("A third player at 11 life keeps Cryptolith Fragment from triggering")
+        .seats(3)
+        .at(3, P2, TurnStep::End)
+        .battlefield(P0, &[FRAGMENT])
+        .life(P0, 10)
+        .life(P1, 3)
+        .life(P2, 11)
+        .actions(&[
+            advance_to(4, TurnStep::Upkeep),
+            stack(0),
+            ME.controls(FRAGMENT, 1),
+        ]),
+    Scenario::new("Cryptolith Fragment stays if a player is above 10 life as it resolves")
+        .interaction(&[names::REVITALIZE])
+        .seats(3)
+        .at(3, P2, TurnStep::End)
+        .battlefield(P0, &[FRAGMENT, names::PLAINS, names::PLAINS])
+        .hand(P0, &[names::REVITALIZE])
+        .life(P0, 10)
+        .life(P1, 3)
+        .life(P2, 10)
+        .actions(&[
+            advance_to(4, TurnStep::Upkeep),
+            ME.casts(names::REVITALIZE),
+            Resolve,
+            ME.life(13),
+            Resolve,
+            ME.controls(FRAGMENT, 1),
+        ]),
+];
+
+/// "This creature can't attack or block unless a player has no cards in hand." The restriction is
+/// read as attackers and blockers are chosen ([CR 508.1c], [CR 509.1b]), and any one player's
+/// empty hand lifts it.
+///
+/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+pub const AN_EMPTY_HAND: &[Scenario] = &[
+    Scenario::new("Lupine Prototype attacks while a third player has no cards in hand")
+        .seats(3)
+        .battlefield(P0, &[LUPINE])
+        .hand(P0, &[props::ARTIFACT.card])
+        .hand(P1, &[props::ARTIFACT.card])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(LUPINE),
+            ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P1 }),
+        ]),
+    Scenario::new("Lupine Prototype can't attack while every player holds a card")
+        .seats(3)
+        .battlefield(P0, &[LUPINE, BEARS])
+        .hand(P0, &[props::ARTIFACT.card])
+        .hand(P1, &[props::ARTIFACT.card])
+        .hand(P2, &[props::ARTIFACT.card])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.deciding(DecisionKind::Attacker, 2),
+        ]),
+    Scenario::new("Lupine Prototype can't block once the empty hand has drawn a card")
+        .battlefield(P0, &[LUPINE, BEARS])
+        .hand(P0, &[props::ARTIFACT.card])
+        .battlefield(P1, &[GIANT])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(GIANT),
+            ME.deciding(DecisionKind::Blocker, 2),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -417,4 +588,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::EXQUISITE_BLOOD, LOSES_LIFE),
     (names::THE_ENDSTONE, LIFE_BECOMES),
     (HOPE, POWER_AT_LEAST_YOUR_LIFE),
+    (TREE, LIFE_AND_TOUGHNESS),
+    (FRAGMENT, EVERY_LIFE_TOTAL),
+    (LUPINE, AN_EMPTY_HAND),
 ];

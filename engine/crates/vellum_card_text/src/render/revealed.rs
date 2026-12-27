@@ -241,12 +241,18 @@ impl Ctx {
         })
     }
 
-    /// [`Effect::ExchangeLifeAndPower`]: "exchange your life total with this creature's power".
-    pub(super) fn life_and_power_exchange(&mut self, player: Players, object: Objects) -> String {
+    /// [`Effect::ExchangeLifeAndPower`]: "exchange your life total with this creature's power",
+    /// and [`Effect::ExchangeLifeAndToughness`] with its toughness.
+    pub(super) fn life_and_stat_exchange(
+        &mut self,
+        player: Players,
+        object: Objects,
+        stat: &str,
+    ) -> String {
         self.clause(Players::You, ("exchange", "exchanges"), |c| {
             let whose = c.possessive(player);
             format!(
-                "{whose} life total with {} power",
+                "{whose} life total with {} {stat}",
                 c.objects_possessive(object)
             )
         })

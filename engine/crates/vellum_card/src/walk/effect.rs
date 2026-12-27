@@ -209,6 +209,7 @@ impl Effect {
                 | Effect::NoteLifeTotal(_)
                 | Effect::ExchangeLife { .. }
                 | Effect::ExchangeLifeAndPower { .. }
+                | Effect::ExchangeLifeAndToughness { .. }
                 | Effect::ExchangeLifeBetween(_)
                 | Effect::ExchangeControl(..)
                 | Effect::DealDamageSplit { .. }
@@ -445,6 +446,7 @@ impl Effect {
             | Effect::NoteLifeTotal(_)
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }
+            | Effect::ExchangeLifeAndToughness { .. }
             | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }

@@ -589,8 +589,8 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExchangeLife { .. } | Effect::ExchangeLifeBetween(_) => {
                 life::exchange_instruction(self, effect)?
             }
-            Effect::ExchangeLifeAndPower { player, object } => {
-                life::exchange_power_instruction(self, player, object)?
+            Effect::ExchangeLifeAndPower { .. } | Effect::ExchangeLifeAndToughness { .. } => {
+                life::exchange_stat_instruction(self, effect)?
             }
             Effect::DealDamageSplit { from, parts } => {
                 let lost = self.sum_life_lost();

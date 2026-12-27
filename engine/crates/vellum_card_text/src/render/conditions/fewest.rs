@@ -130,6 +130,13 @@ pub(super) fn most_has(
                 Some(format!("{who} has {many} cards in their graveyard"))
             }
         }
+        // The greatest total is that low only when every total is: "each player has 10 or less
+        // life".
+        Amount::Life(Players::You)
+            if players == Players::EachPlayer && comparison == Comparison::AtMost && n > 0 =>
+        {
+            Some(format!("each player has {n} or less life"))
+        }
         Amount::PlayerCounters(Players::You, kind)
             if comparison == Comparison::AtLeast && n > 1 =>
         {

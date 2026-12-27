@@ -219,6 +219,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::NoteLifeTotal(_)
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeLifeAndPower { .. }
+        | Effect::ExchangeLifeAndToughness { .. }
         | Effect::ExchangeLifeBetween(_)
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
