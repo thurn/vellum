@@ -55,6 +55,16 @@ was not found and fixed in the same session. Newest first.
   keeps the Squirrels X counts from Phyrexian Altar" for the planner. No lint
   covers other costs that keep more permanents from the mana than they must.
 
+- A creature that had lost its abilities before a card with cipher was encoded
+  on it, such as one enchanted by Witness Protection, did not let its controller
+  copy the card when it dealt combat damage. The trigger was matched directly
+  from the encoded card and was skipped for any creature that had lost its
+  abilities, whichever happened first. Layer 6 now grants the ability at the
+  timestamp the card got as it was encoded, like every other granted ability.
+  Guard: "encoding on a creature that already lost its abilities still grants
+  the trigger" in `engine/crates/vellum_cards/src/library/cipher.rs`, and the
+  reference calculation of grants, which now includes encoded cards.
+
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a
   Forest destroyed with it made no Insect. The count of arrivals held the

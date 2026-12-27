@@ -436,6 +436,34 @@ impl<L: Layout> PartialEq for MemosOf<'_, L> {
 impl<L: Layout> Eq for MemosOf<'_, L> {}
 
 impl<L: Layout> State<L> {
+    /// The cards in exile currently encoded on a permanent on the battlefield, with their host
+    /// and the timestamp at which they were encoded (see [CR 702.99a]
+    /// and see [CR 613.7a]). With no card exiled with another, one AND.
+    ///
+    /// [CR 702.99a]: https://yawgatog.com/resources/magic-rules/#R70299a
+    /// [CR 613.7a]: https://yawgatog.com/resources/magic-rules/#R6137a
+    #[inline]
+    pub fn encoded(&self) -> impl Iterator<Item = (L::Slot, L::Slot, u16)> + '_ {
+        self.memos.of(Kinds::EXILED_WITH).iter().filter_map(|e| {
+            let Memo::EncodedOn(link) = e.memo else {
+                return None;
+            };
+            (link.is(self.object_ref(link.slot)) && self.object(link.slot).on_battlefield())
+                .then(|| (e.slot, link.slot, self.object(e.slot).timestamp))
+        })
+    }
+
+    /// The cards in exile currently encoded on a battlefield permanent, whose timestamps layer 6
+    /// compares ([`State::encoded`]).
+    #[inline]
+    pub(crate) fn encoded_cards(&self) -> Bitboard<L::Slot> {
+        let mut cards = Bitboard::EMPTY;
+        for (card, _, _) in self.encoded() {
+            cards.insert(card);
+        }
+        cards
+    }
+
     /// Has the object in `slot` keep `memo` until it leaves its zone (see
     /// [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)). Each [`Memo`] defines
     /// duplicates. The layer results are stale if the layers read the memo.
@@ -446,14 +474,18 @@ impl<L: Layout> State<L> {
         self.memos.entries.push(Remembered { slot, memo })?;
         self.memos.kinds.0 |= memo.kinds();
         self.keyed.insert(slot);
-        if memo.layer_input()
-            || (matches!(
-                memo,
-                Memo::ExiledWith(_)
-                    | Memo::ExiledUntil(_)
-                    | Memo::LastChosenBy(_)
-                    | Memo::ExiledFor(_)
-            ) && self.layers_read_linked())
+        if memo.layer_input() {
+            if matches!(memo, Memo::EncodedOn(_)) {
+                // The effect that grants cipher's ability to the host takes its timestamp as
+                // the card is encoded (see CR 613.7a).
+                let timestamp = self.take_timestamp();
+                self.object_mut(slot).timestamp = timestamp;
+            }
+            self.flags.derived_dirty = true;
+        } else if matches!(
+            memo,
+            Memo::ExiledWith(_) | Memo::ExiledUntil(_) | Memo::LastChosenBy(_) | Memo::ExiledFor(_)
+        ) && self.layers_read_linked()
         {
             self.flags.derived_dirty = true;
         }

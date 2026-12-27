@@ -54,6 +54,7 @@ pub mod choices;
 pub mod chosen;
 mod chosen_blocks;
 mod chosen_counters_and_x_sacrifices;
+mod cipher;
 pub mod cloaks_and_exiles;
 mod clues_and_found;
 pub mod coins;
@@ -755,6 +756,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     spark_clauses::BY_CARD,
     scry_and_triggers::BY_CARD,
     cycling_and_planeswalkers::BY_CARD,
+    cipher::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

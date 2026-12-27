@@ -1,8 +1,9 @@
 //! Cipher ([CR 702.99]): encoding the card of a resolving spell on a creature.
 //!
 //! The exiled card remembers the creature ([`Memo::EncodedOn`](vellum_kernel::memos::Memo::EncodedOn)).
-//! The ability the creature has for it is in [`vellum_card::designations::CIPHER`], and trigger
-//! matching finds it as the creature deals combat damage (`stack::trigger`).
+//! The ability the creature has for it is in [`vellum_card::designations::CIPHER`]; layer 6
+//! grants it to the host at the encode timestamp (`continuous::layers::stored`), and granted
+//! trigger matching finds it as the creature deals combat damage (`stack::trigger`).
 //!
 //! [CR 702.99]: https://yawgatog.com/resources/magic-rules/#R70299
 

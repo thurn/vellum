@@ -5047,8 +5047,12 @@ public final class VellumForgeHarness {
                 return true;
             }
             // The copy of an encoded card: Vellum asks once whether to cast it, taken as Forge
-            // plays it.
+            // plays it, or declined at Pass.
             if (run.isAnswerFor(run.peekPastAsserts(), player, "cast-encoded-copy")) {
+                if (run.peekPastAsserts().getAsJsonObject("pick").get("pick").getAsString().equals("Pass")) {
+                    run.takeFor(player, "cast-encoded-copy");
+                    return false;
+                }
                 return true;
             }
             return yes(YES_NO, "optional trigger " + wrapper, true);

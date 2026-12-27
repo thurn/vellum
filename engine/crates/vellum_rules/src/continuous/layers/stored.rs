@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Lists resolved continuous effects and keyword counter grants for CR 613.
 
-use vellum_card::{Keywords, Words};
+use vellum_card::{GrantIx, Keywords, Words};
 use vellum_kernel::derive::Rederive;
 
 use super::{Apply, Applying, Target};
@@ -22,8 +22,13 @@ pub(super) fn list<L: Layout>(
     list: &mut Option<Applying<L>>,
 ) -> Result<(), Full> {
     let listed = list_resolved(s, list);
-    if t.can(Capability::KeywordCounters) {
+    let listed = if t.can(Capability::KeywordCounters) {
         listed.and(list_counters(s, t, list))
+    } else {
+        listed
+    };
+    if t.can(Capability::HasCipher) {
+        listed.and(list_encoded(s, t, list))
     } else {
         listed
     }
@@ -99,6 +104,37 @@ fn list_counters<L: Layout>(
             let from = Some(GrantSource::Counter);
             push::<L>(list, timestamp, on, ability.card, change, from)?;
         }
+    }
+    Ok(())
+}
+
+/// Lists each exiled cipher card encoded on a permanent on the battlefield (see [CR 702.99a]):
+/// "For as long as this card is encoded on that creature, that creature has ‘Whenever this creature
+/// deals combat damage to a player, you may copy the encoded card and you may cast the copy
+/// without paying its mana cost.’" Layer 6 applies the grant at the timestamp when the card was
+/// encoded (see CR 613.1f and see CR 613.7a), so an ability-removing effect applied before encoding
+/// leaves the cipher trigger intact, while one applied after removes it without unencoding the
+/// card.
+///
+/// [CR 702.99a]: https://yawgatog.com/resources/magic-rules/#R70299a
+#[cold]
+#[inline(never)]
+fn list_encoded<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    list: &mut Option<Applying<L>>,
+) -> Result<(), Full> {
+    let Some(cipher) = t.cipher_card() else {
+        return Ok(());
+    };
+    for (card, host, timestamp) in s.encoded() {
+        let Some(position) = s.battlefield_position(host) else {
+            continue;
+        };
+        let on = Target::Position(index::<L>(position));
+        let change = LayerChange::Grant(GrantIx::new(0), Words::NONE);
+        let from = Some(GrantSource::Permanent(card));
+        push::<L>(list, timestamp, on, cipher, change, from)?;
     }
     Ok(())
 }

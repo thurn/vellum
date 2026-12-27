@@ -27,13 +27,13 @@ impl<L: Layout> Memo<L> {
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)
             | Memo::CreatedBy(_)
-            | Memo::RingBearer(_) => true,
+            | Memo::RingBearer(_)
+            | Memo::EncodedOn(_) => true,
             Memo::Marks(marks) => marks.intersects(ObjectMarks::LAYER_INPUTS),
             Memo::X(_)
             | Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)
-            | Memo::EncodedOn(_)
             | Memo::ExiledUntil(_)
             | Memo::Chosen(_)
             | Memo::SecretChoice { .. }

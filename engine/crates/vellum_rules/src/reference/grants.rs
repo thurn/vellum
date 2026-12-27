@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Checks the layers' table of grants against a reference calculation.
 
-use vellum_card::{LayerSpec, Words};
+use vellum_card::{FaceIx, GrantIx, LayerSpec, Words};
 
 use crate::card::{Ability, Modification, ObjectAbility, Objects};
 use crate::filter::{Evaluate, Filter};
@@ -81,6 +81,18 @@ fn granted_by_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
 /// the layers read as layer 6 applies and not as they finally are.
 fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<Grants<L>> {
     let mut grants = granted_by_counters(s, t, slot);
+    if t.can(Capability::HasCipher)
+        && let Some(cipher) = t.cipher_card()
+    {
+        for (_, host, _) in s.encoded() {
+            if host == slot {
+                grants.push((
+                    GrantRef::<L>::on_face(t, cipher, FaceIx::FRONT, GrantIx::new(0)),
+                    Words::NONE,
+                ));
+            }
+        }
+    }
     if s.object(slot).flags().has(Flag::Copy) {
         for grant in s.copy_grants(t, slot) {
             grants.push((grant, s.words_of(slot)));

@@ -229,6 +229,7 @@ impl State<Large> {
             .collect();
         let emblems = self.emblem_slots();
         let buried = self.timestamped_in_graveyards();
+        let encoded = self.encoded_cards();
         let mut live: Vec<u16> = self
             .battlefield
             .iter()
@@ -244,6 +245,11 @@ impl State<Large> {
                     .iter()
                     .map(|slot| self.objects[slot.index()].timestamp),
             )
+            .chain(
+                encoded
+                    .iter()
+                    .map(|slot| self.objects[slot.index()].timestamp),
+            )
             .collect();
         crate::sorting::sort(&mut live);
         live.dedup();
@@ -251,9 +257,10 @@ impl State<Large> {
         let mut h = WordHasher::new();
         self.hash_position(&mut h, false);
         // An emblem's own hash feeds no timestamp, as a commander's beside it in the command zone
-        // is stale, and neither does a card's in a graveyard, whose timestamp counts only in a game
-        // with static abilities that work there. Any other game feeds nothing here.
-        for slot in emblems.iter().chain(buried.iter()) {
+        // is stale, and neither does a card's in a graveyard or exile, whose timestamp counts
+        // only in a game with static abilities that work there or encoded cipher cards. Any other
+        // game feeds nothing here.
+        for slot in emblems.iter().chain(buried.iter()).chain(encoded.iter()) {
             timestamp(self.objects[slot.index()].timestamp, true).hash(&mut h);
         }
         h.finish()

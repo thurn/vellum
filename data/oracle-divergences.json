@@ -11716,5 +11716,29 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hidden Strings",
+    "scenario": "a copy of a spell with cipher on the stack cannot be encoded",
+    "reason": [
+      "XMage's CipherEffect.apply calls controller.chooseUse before checking ",
+      "whether game.getCard(source.getSourceId()) is non-null, so a spell ",
+      "copy on the stack wrongly prompts to encode and consumes the choice ",
+      "meant for the resolving card."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/CipherEffect.java",
+      "#apply"
+    ],
+    "cr": [
+      "CR 702.99a (https://yawgatog.com/resources/magic-rules/#R70299a): ",
+      "\"'Cipher' means 'If this spell is represented by a card, you may ",
+      "exile this card encoded on a creature you control' and 'For as long as ",
+      "this card is encoded on that creature, that creature has \"Whenever ",
+      "this creature deals combat damage to a player, you may copy the ",
+      "encoded card and you may cast the copy without paying its mana ",
+      "cost.\"'\""
+    ]
   }
 ]

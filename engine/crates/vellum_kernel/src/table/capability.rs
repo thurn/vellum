@@ -632,8 +632,9 @@ with_first_capabilities! {
     /// ([`vellum_card::Amount::DamageBySourceThisTurn`]), so all damage dealt is added up for its
     /// source ([`crate::State::note_damage_by`]).
     DamageBySource = 283,
-    /// A card has cipher ([`vellum_card::KeywordEffect::Cipher`]), so combat damage dealt to a player
-    /// looks for cards in exile that are encoded on its source ([`crate::Memo::EncodedOn`]).
+    /// A card has cipher ([`vellum_card::KeywordEffect::Cipher`]), so layer 6 looks for
+    /// cards in exile that are encoded on a permanent and grants it cipher's triggered ability for
+    /// each ([`crate::Memo::EncodedOn`]).
     HasCipher = 284,
     /// An ability that triggers as its permanent enters carries the counters on it
     /// ([`vellum_card::TriggerEvent::EntersCounting`]), which are counted again as the ability is

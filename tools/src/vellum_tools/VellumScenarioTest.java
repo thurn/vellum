@@ -736,14 +736,17 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                                     && ability.getSourceObject(game) instanceof Permanent source
                                     && source.getName().equals(attacker.getName())
                                     && one.toString().equals(ability.toString()));
-            // The same ability of identically named permanents (two Sagas' first chapters):
-            // either order does the same, and Vellum does not ask it.
+            // The same ability of identically named permanents (two Sagas' first chapters, or two
+            // copies of the same cipher card whose rule embeds each card's log tag and id): either
+            // order does the same, and Vellum does not ask it.
+            String oneRule = one == null ? "" : one.getRule().replaceAll("<[^>]+>| \\[[0-9a-f]+\\]", "");
             alike = alike || one != null && one.getSourceObject(game) != null
                     && abilities.stream().allMatch(ability ->
                             ability.getSourceObject(game) != null
                                     && ability.getSourceObject(game).getName()
                                             .equals(one.getSourceObject(game).getName())
-                                    && ability.getRule().equals(one.getRule()));
+                                    && ability.getRule().replaceAll("<[^>]+>| \\[[0-9a-f]+\\]", "")
+                                            .equals(oneRule));
             if (!abilities.isEmpty()
                     && (alike || matchingProvoke || matchingSquadCopies(one, abilities, game)
                             || abilities.stream().allMatch(ProwessAbility.class::isInstance))) {

@@ -64,6 +64,7 @@ impl<L: Layout> State<L> {
         let objects: Vec<L::Slot> = (self.battlefield.iter().copied())
             .chain(emblems.iter())
             .chain(self.timestamped_in_graveyards().iter())
+            .chain(self.encoded_cards().iter())
             .collect();
         let mut live: Vec<u16> = (objects.iter())
             .map(|&slot| self.object(slot).timestamp)

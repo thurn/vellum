@@ -119,8 +119,8 @@ static CAST_ENCODED: Effect = may_cast_copy_free(you(), Objects::Granter);
 /// The triggered ability that a creature has for each card encoded on it ([CR 702.99a]): "For as
 /// long as this card is encoded on that creature, that creature has ‘Whenever this creature deals
 /// combat damage to a player, you may copy the encoded card and you may cast the copy without paying
-/// its mana cost.’" It is among the face's granted abilities, since the exiled card grants it. The
-/// rules match it for each such card (`vellum_rules`' trigger matching): the creature is its source,
+/// its mana cost.’" It is among the face's granted abilities, since the exiled card grants it. Layer 6
+/// grants it once for each such card (`vellum_rules`' `continuous::layers`): the creature is its source,
 /// that creature's controller is "you", and the exiled card is what granted it
 /// ([`Objects::Granter`]). A game's table adds this definition by itself when one of its cards has
 /// cipher (`vellum_kernel`'s `Capability::HasCipher`).
