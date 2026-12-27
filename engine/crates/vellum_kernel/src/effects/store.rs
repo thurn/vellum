@@ -39,13 +39,18 @@ impl<L: Layout> Store<L> for Effects<L> {
         objects | self.sets.all()
     }
 
-    /// Sources chosen for prevention shields, and the objects a rule change for another is
+    /// Sources chosen for prevention shields and redirections of damage, and the objects a rule change for another is
     /// about ([`Payload::RuleWith`]), and the sources of this turn's damage
     /// ([`Payload::DamageSource`], [`Payload::DamageToPlayer`], [`Payload::DamageBy`]). Such an entry distinguishes the object it names from an
     /// otherwise interchangeable object, even when both have the same characteristics.
     #[inline]
     fn names(&self) -> Bitboard<L::Slot> {
-        self.of(Kinds::PREVENTION | Kinds::EXTRA_TURN | Kinds::RULE | Kinds::DAMAGE_SOURCE)
+        const NAMING: u32 = Kinds::PREVENTION
+            | Kinds::DAMAGE
+            | Kinds::EXTRA_TURN
+            | Kinds::RULE
+            | Kinds::DAMAGE_SOURCE;
+        self.of(NAMING)
             .iter()
             .filter_map(|entry| {
                 if let Payload::ExtraTurn(Some(trigger), _) = entry.payload {

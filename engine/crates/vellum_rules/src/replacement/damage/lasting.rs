@@ -11,12 +11,13 @@ use vellum_card::{
 use vellum_kernel::filter::Evaluate as _;
 
 use super::modifiers::redirected_to;
-use super::{Candidate, Change, Damage, Key, ability_of, accepts_source, shown};
+use super::{Candidate, Change, Damage, Key, ability_of, accepts_source, redirect_next, shown};
+use crate::card::Stop;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, UnsignedNumber as _};
 use crate::replacement::event::Recipient;
-use crate::state::{Continuous, DamageEffect, DamageEffectAt, State};
+use crate::state::{Continuous, DamageEffect, DamageEffectAt, State, Subject};
 use crate::table::GameTable;
 use crate::{bitboard::Bitboard, continuous};
 
@@ -35,9 +36,18 @@ pub(crate) fn instruction<L: Layout>(
     matching: &'static DamageMatch,
     rewrite: Rewrite,
     duration: vellum_card::Duration,
-) -> Result<Outcome<L>, Full> {
+) -> Result<Outcome<L>, Stop> {
     if let Rewrite::DealtTo(to) = rewrite {
-        return redirection(run, matching, to, duration);
+        return Ok(redirection(run, matching, to, duration)?);
+    }
+    if let Rewrite::RedirectNext {
+        amount,
+        to,
+        choose_source,
+    } = rewrite
+    {
+        let next = (amount.into(), to, choose_source);
+        return redirect_next::instruction(run, matching, next, duration);
     }
     let players = match matching.to {
         _ if matching.players_and_kind().is_some() => Players::You,
@@ -75,17 +85,17 @@ pub(crate) fn instruction<L: Layout>(
             duration,
         )?;
     }
-    Outcome::of(Bitboard::EMPTY, 1)
+    Ok(Outcome::of(Bitboard::EMPTY, 1)?)
 }
 
 /// What the store keeps of the resolving instruction about `matching`, its color words aside,
-/// and how long it lasts.
-fn stored<L: Layout>(
+/// and how long it lasts. `amount` is what it counts ([`DamageEffect::amount`]).
+pub(super) fn stored<L: Layout>(
     run: &mut Run<'_, '_, L>,
     matching: &'static DamageMatch,
     duration: vellum_card::Duration,
-    plus: u16,
-) -> (DamageEffect, crate::state::Duration) {
+    amount: u16,
+) -> (DamageEffect<L>, crate::state::Duration) {
     let entry = &run.resolution().entry;
     let (controller, card) = (entry.controller(), entry.card());
     let (face, ability) = (entry.face(), entry.ability());
@@ -96,9 +106,11 @@ fn stored<L: Layout>(
         face,
         ability,
         part,
-        plus,
+        amount,
+        used_up: false,
         controller,
         colors: ColorChanges::NONE,
+        from: None,
     };
     (effect, continuous::lasting(duration, controller))
 }
@@ -129,7 +141,7 @@ fn redirection<L: Layout>(
     continuous::start(
         game,
         resolution,
-        Continuous::DamageTo(chosen, effect),
+        Continuous::DamageTo(Subject::Object(chosen), effect),
         duration,
     )?;
     Outcome::of(Bitboard::EMPTY, 1)
@@ -158,8 +170,17 @@ pub(super) fn candidates<L: Layout>(
         let change = match rewrite {
             Rewrite::Multiply(n) => Change::Multiply(n),
             Rewrite::Plus(n) => Change::Plus(u32::from(n)),
-            Rewrite::PlusAmount(_) => Change::Plus(u32::from(at.effect.plus)),
+            Rewrite::PlusAmount(_) => Change::Plus(u32::from(at.effect.amount)),
             Rewrite::DealtTo(_) => Change::RedirectToChosen,
+            Rewrite::RedirectNext { .. } => {
+                if at.effect.from.is_none_or(|from| from == p.source)
+                    && accepts(s, t, &at, (matching, true), p)
+                    && let Some(candidate) = redirect_next::candidate(s, t, &at)?
+                {
+                    add(candidate)?;
+                }
+                continue;
+            }
             _ => continue,
         };
         // See CR 614.9. A permanent that left or can't be dealt damage gets none.
@@ -178,7 +199,7 @@ pub(super) fn candidates<L: Layout>(
         } else {
             None
         };
-        if accepts(s, t, &at, matching, p) {
+        if accepts(s, t, &at, (matching, at.to.is_some()), p) {
             add(Candidate {
                 key: match chosen {
                     Some(slot) => Key::Redirect(at.timestamp, slot),
@@ -195,12 +216,12 @@ pub(super) fn candidates<L: Layout>(
 
 /// Whether the effect applies to `p`: damage of its kind, from a source its filter accepts, to
 /// its player or, where it says so, to a permanent that player controls now, or to anything where
-/// it names no recipient.
+/// it names no recipient. With `redirects` the effect deals the damage to something else.
 fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     at: &DamageEffectAt<L>,
-    matching: &DamageMatch,
+    (matching, redirects): (&DamageMatch, bool),
     p: &Damage<L>,
 ) -> bool {
     let words = || Words::of_color_changes(at.effect.colors);
@@ -208,7 +229,7 @@ fn accepts<L: Layout>(
         // A redirection: "all damage that would be dealt to creatures you control", or "to you
         // and permanents you control": whichever are of that kind, under the control of the
         // effect's controller, as they would be dealt it.
-        to if at.to.is_some() => match (to, matching.to) {
+        to if redirects => match (to, matching.to) {
             (Recipient::Player(player), Some(Recipients::Both(Players::You, _))) => {
                 player == at.effect.controller
             }

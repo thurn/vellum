@@ -25,6 +25,7 @@ use vellum_kernel::UnsignedNumber as _;
 pub(crate) mod lasting;
 mod modifiers;
 mod prevented;
+mod redirect_next;
 mod shields;
 pub(crate) use shields::but_one;
 
@@ -200,6 +201,8 @@ enum Key<S> {
     Shield(u16),
     /// A redirection by its timestamp and the permanent chosen as it resolved.
     Redirect(u16, S),
+    /// A redirection to a player, by its timestamp.
+    RedirectToPlayer(u16, Seat),
     /// A static ability of a permanent, which may be one of a card under it.
     Ability(S, ObjectAbility),
 }
@@ -243,6 +246,9 @@ enum Change {
     RedirectTo { to_this: bool },
     /// Deals the damage to the permanent chosen as the effect began (see CR 614.9).
     RedirectToChosen,
+    /// Deals as much of it as is left of the effect to what was chosen as the effect began, and
+    /// uses that much up ([`redirect_next`]).
+    RedirectNext,
     /// The prevention effect of shield counters ([CR 122.1c]): "If damage would be dealt to
     /// this permanent, prevent that damage and remove a shield counter from it." It removes
     /// one counter however many the permanent has, unless [`Damage::shielded`] says one was
@@ -304,6 +310,9 @@ struct Candidate<S> {
 /// The scratch lists in [`replaced`] hold this many effects in `Small` and grow in `Large`.
 const MOST: usize = 16;
 
+/// The effects that have applied to one damage.
+type Applied<L> = <L as Layout>::Queue<Option<Key<<L as Layout>::Slot>>, MOST>;
+
 type Candidates<L> = <L as Layout>::Queue<Option<Candidate<<L as Layout>::Slot>>, MOST>;
 
 /// [`damage`] once some effect may apply: the loop of [CR 616.1]: "If two or more replacement
@@ -323,13 +332,9 @@ type Candidates<L> = <L as Layout>::Queue<Option<Candidate<<L as Layout>::Slot>>
 /// [CR 616.1e]: https://yawgatog.com/resources/magic-rules/#R6161e
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "each change to the damage is applied in one match"
-)]
 fn replaced<L: Layout>(
     game: &mut Game<'_, L>,
-    mut p: Damage<L>,
+    p: Damage<L>,
     together: Option<&mut Prevented<L>>,
 ) -> Result<Damage<L>, Full> {
     let mut own = None;
@@ -337,7 +342,24 @@ fn replaced<L: Layout>(
         Some(together) => together,
         None => own.insert(Prevented::new()),
     };
-    let mut applied = L::Queue::<Option<Key<L::Slot>>, MOST>::default();
+    let p = rewritten(game, p, counters, Applied::<L>::default())?;
+    if let Some(own) = own {
+        own.put(game)?;
+    }
+    Ok(p)
+}
+
+/// The loop of [`replaced`] for `p`, to which the effects of `applied` have applied already.
+#[allow(
+    clippy::too_many_lines,
+    reason = "each change to the damage is applied in one match"
+)]
+fn rewritten<L: Layout>(
+    game: &mut Game<'_, L>,
+    mut p: Damage<L>,
+    counters: &mut Prevented<L>,
+    mut applied: Applied<L>,
+) -> Result<Damage<L>, Full> {
     while p.amount > L::Count::default() {
         let (s, t, sources) = (game.state(), game.table(), counters.sources());
         let found = candidates(s, t, &p, sources, applied.as_slice())?;
@@ -436,6 +458,7 @@ fn replaced<L: Layout>(
                 modifiers::redirect(game, &mut p, c, counters)?;
                 p.amount
             }
+            Change::RedirectNext => redirect_next::apply(game, &mut p, c, counters, &applied)?,
             Change::ShieldCounter { prevents } => {
                 if !p.shielded
                     && let Recipient::Permanent(r) = p.to
@@ -448,9 +471,6 @@ fn replaced<L: Layout>(
                 left(prevents)
             }
         };
-    }
-    if let Some(own) = own {
-        own.put(game)?;
     }
     Ok(p)
 }

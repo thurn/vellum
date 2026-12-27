@@ -6,7 +6,7 @@ use crate::characteristics::{Keywords, Subtype};
 use crate::continuous::Duration;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;
-use crate::effect::{Objects, Players};
+use crate::effect::{Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::{AbilityIx, ExceptIx};
@@ -474,6 +474,20 @@ pub enum Rewrite {
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     DealtTo(Objects),
+    /// Deals only the next `amount` damage to `to` instead ([CR 614.9]), of a resolved
+    /// [`crate::Effect::ReplaceDamage`]: "The next 2 damage that a source of your choice would
+    /// deal to you and/or permanents you control this turn is dealt to any target instead." The
+    /// same source deals it, and deals any damage beyond the amount as it would have. With
+    /// `choose_source` the controller chooses that source as the effect begins, among those
+    /// [`DamageMatch::source`] accepts. While damage can't be dealt to `to`, all of it is dealt as
+    /// it would have been. Harm's Way.
+    ///
+    /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+    RedirectNext {
+        amount: u8,
+        to: Recipients,
+        choose_source: bool,
+    },
     /// Madness's discard ([`Replaced::Discarded`]): the card is discarded but put into exile
     /// rather than its owner's graveyard, and madness's triggered ability triggers
     /// ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "that player

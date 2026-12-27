@@ -225,6 +225,11 @@ impl Effect {
                 Some(_) => !prevention.covers_each_source(),
                 None => false,
             },
+            // So is the source of damage that is dealt to something else.
+            Effect::ReplaceDamage {
+                rewrite: crate::Rewrite::RedirectNext { choose_source, .. },
+                ..
+            } => choose_source,
             Effect::Modify { modifications, .. } => Modification::any_asks(modifications),
             Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }

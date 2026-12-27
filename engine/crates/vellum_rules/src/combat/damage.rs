@@ -46,7 +46,7 @@ use as_counters::deals_counters;
 pub(crate) use as_counters::{
     keep as keep_counters, put_kept as put_kept_counters, source_controller,
 };
-pub(crate) use gathered::Gathered;
+pub(crate) use gathered::{Gathered, deal_replaced};
 pub(crate) use in_combat::dealt_in_combat;
 use life_floor::LifeLoss;
 pub(super) use one_gain::counts_life_gains;
@@ -126,7 +126,7 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
     }
     let mut together = together;
     if !combat && preventable {
-        shared_shield::deal_each(game, to, &mut |game, one| {
+        shared_shield::deal_each(game, (source, true), to, &mut |game, one| {
             let together = together.as_deref_mut();
             dealt(game, source, one, amount, false, false, together).map(|_| ())
         })?;
@@ -210,7 +210,9 @@ fn replaced_stacked<L: Layout>(
     shielded: bool,
     together: Option<&mut Prevented<L>>,
 ) -> Result<replacement::Damage<L>, Full> {
+    // A redirection of the next damage counts that of every token too.
     let whole = game.state().has_prevention_shields()
+        || (mult > 1 && game.state().has_damage_effects())
         || replacement::puts_counters(game.state(), game.table(), to, combat, preventable);
     let proposal = replacement::Damage {
         source,
@@ -724,6 +726,7 @@ pub(crate) fn instruction<L: Layout>(
                 .ok_or(Full::here())?;
         }
     }
+    gain.note_parted(&mut damaged, &mut to_players);
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
     // "If a player is dealt damage this way": what it did is damage to a player, not to a
@@ -844,6 +847,7 @@ fn divided<L: Layout>(
             .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
             .ok_or(Full::here())?;
     }
+    gain.note_parted(&mut damaged, &mut to_players);
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
     run.dealt_to_players(to_players);

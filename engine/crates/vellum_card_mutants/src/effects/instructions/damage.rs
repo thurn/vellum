@@ -418,6 +418,15 @@ pub(super) fn lasting(
     let more = match rewrite {
         Rewrite::Multiply(n) => Rewrite::Multiply(n + 1),
         Rewrite::Plus(n) => Rewrite::Plus(n + 1),
+        Rewrite::RedirectNext {
+            amount,
+            to,
+            choose_source,
+        } => Rewrite::RedirectNext {
+            amount: amount + 1,
+            to,
+            choose_source,
+        },
         other => other,
     };
     if more != rewrite {

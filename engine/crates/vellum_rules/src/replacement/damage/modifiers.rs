@@ -505,7 +505,9 @@ fn shown_by_its_card<L: Layout>(
             }
         }
         Key::Protection => super::protection_shown(s, t, p)?,
-        Key::ShieldCounter | Key::Ability(..) | Key::Redirect(..) => None,
+        Key::ShieldCounter | Key::Ability(..) | Key::Redirect(..) | Key::RedirectToPlayer(..) => {
+            None
+        }
     };
     Ok(Candidate { shown, ..c })
 }
@@ -617,7 +619,7 @@ pub(super) fn choose<L: Layout>(
         )
     });
     let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
-    let [redirect, other_redirect] = redirections(found());
+    let [redirect, other_redirect] = super::redirect_next::redirections(found());
     let all_of_it =
         |change| matches!(change, Change::PreventEach(n) if p.amount.to_u64() <= n.into());
     let prevention = found()
@@ -805,25 +807,6 @@ pub(super) fn redirect<L: Layout>(
         super::turn_up_before_damage(game, p)?;
     }
     Ok(())
-}
-
-/// The first two redirections that give the player different choices (see CR 616.1).
-fn redirections<S: Copy + Eq>(
-    found: impl Iterator<Item = Candidate<S>>,
-) -> [Option<Candidate<S>>; 2] {
-    let mut redirects = found.filter(|c| {
-        matches!(
-            c.change,
-            Change::RedirectTo { .. } | Change::RedirectToChosen
-        )
-    });
-    let redirect = redirects.next();
-    // Two effects that send the damage to the same creature give its controller the same choice.
-    let other_redirect = redirects.find(|candidate| {
-        !matches!((redirect.map(|first| first.key), candidate.key),
-            (Some(Key::Redirect(_, a)), Key::Redirect(_, b)) if a == b)
-    });
-    [redirect, other_redirect]
 }
 
 /// Each object in the ordering decision can represent only one effect.

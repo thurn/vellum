@@ -1,5 +1,6 @@
 //! Builders for dealing and preventing damage, and for gaining and losing life.
 
+use crate::continuous::{DamageMatch, Duration, Rewrite};
 use crate::effect::{
     Amount, DividedTotal, Effect, Objects, Players, PreventSide, Prevention, Recipients,
 };
@@ -270,6 +271,38 @@ pub const fn deals_prevented_damage_to_target() -> Effect {
     Effect::DealDamage {
         to: Recipients::target(SpecIx::new(0)),
         amount: Amount::Carried,
+    }
+}
+
+/// "The next [amount] damage that a source of your choice would deal to you and/or permanents you
+/// control this turn is dealt to any target instead" ([`Rewrite::RedirectNext`]), as Harm's Way
+/// says. The spell has one target, the "any target" ([`crate::TargetSpec::any_target`]). The source
+/// is chosen as the spell resolves and is no target ([CR 609.7a]): "The source is chosen when the
+/// effect is created." You and your permanents share the amount, and it covers a permanent that
+/// you come to control after it begins (see CR 611.2c). It prevents nothing, so damage that can't
+/// be prevented is dealt to the target too.
+///
+/// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+pub const fn redirect_next_to_any_target(amount: u8) -> Effect {
+    const TO_YOURS: &DamageMatch = &DamageMatch {
+        source: Filter::Any,
+        to: Some(Recipients::Both(
+            Players::You,
+            Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter: Filter::Whose(&Players::You),
+            },
+        )),
+        combat: None,
+    };
+    Effect::ReplaceDamage {
+        matching: TO_YOURS,
+        rewrite: Rewrite::RedirectNext {
+            amount,
+            to: Recipients::target(SpecIx::new(0)),
+            choose_source: true,
+        },
+        duration: Duration::EndOfTurn,
     }
 }
 

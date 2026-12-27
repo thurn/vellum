@@ -395,7 +395,7 @@ impl<L: Layout> Relayout for Payload<L> {
                 Payload::ExtraTurn(trigger.map(|of| of.relayout()), rule)
             }
             Payload::Mana(effect) => Payload::Mana(effect),
-            Payload::Damage(effect) => Payload::Damage(effect),
+            Payload::Damage(effect) => Payload::Damage(effect.relayout()),
             Payload::Replacing(effect) => Payload::Replacing(effect),
             Payload::ReplacingAbout(effect, about, x) => Payload::ReplacingAbout(
                 effect,
@@ -459,7 +459,8 @@ impl<L: Layout> State<L> {
     /// A shield can still name its chosen source after it has left, as can a linked
     /// shield that makes the resolving spell deal damage (see CR 609.7a).
     pub(crate) fn shield_names_source(&self, object: ObjectRef<L>) -> bool {
-        self.effects.of(Kinds::PREVENTION).iter().any(|entry| {
+        let watching = Kinds::PREVENTION | Kinds::DAMAGE;
+        self.effects.of(watching).iter().any(|entry| {
             entry.chosen_shield_source() == Some(object)
                 || matches!(entry.payload,
                     Payload::Prevent(Shield { filter, .. })
@@ -471,7 +472,7 @@ impl<L: Layout> State<L> {
     /// deal damage because of what its shield prevents.
     pub fn replacement_references(&self) -> impl Iterator<Item = ObjectRef<L>> + '_ {
         self.effects
-            .of(Kinds::MOVE | Kinds::PREVENTION)
+            .of(Kinds::MOVE | Kinds::PREVENTION | Kinds::DAMAGE)
             .iter()
             .flat_map(|effect| {
                 if let Payload::Move(_) = effect.payload {
@@ -479,6 +480,8 @@ impl<L: Layout> State<L> {
                 } else if let Payload::Prevent(shield) = effect.payload {
                     let spell = shield.filter.dealing().map(|(spell, _)| spell);
                     [effect.chosen_shield_source(), spell]
+                } else if let Payload::Damage(damage) = effect.payload {
+                    [damage.from, effect.affected.as_object()]
                 } else {
                     [None, None]
                 }
@@ -522,7 +525,8 @@ impl<L: Layout> State<L> {
     /// Changes the source of each shield that named `spell` to `permanent`, if `permanent`
     /// is what the spell became as it resolved, its slot's next object ([CR 400.7c]):
     /// "Prevention effects that apply to damage from a permanent spell on the stack continue
-    /// to apply to damage from the permanent that spell becomes."
+    /// to apply to damage from the permanent that spell becomes." The same is done for a
+    /// redirection of the damage of a chosen source ([`super::DamageEffect::from`]).
     ///
     /// [CR 400.7c]: https://yawgatog.com/resources/magic-rules/#R4007c
     #[cold]
@@ -535,6 +539,11 @@ impl<L: Layout> State<L> {
             return;
         }
         for effect in self.effects.entries.as_mut_slice() {
+            if let Payload::Damage(damage) = &mut effect.payload
+                && damage.from == Some(spell)
+            {
+                damage.from = Some(permanent);
+            }
             let Payload::Prevent(shield) = &mut effect.payload else {
                 continue;
             };
@@ -564,11 +573,18 @@ impl<L: Layout> State<L> {
         !self.effects.of(Kinds::PREVENTION).is_empty()
     }
 
-    /// Whether `player` has a shield that they share with their permanents
-    /// ([`ShieldScope::ToYours`]).
-    pub fn shares_a_shield(&self, player: Seat) -> bool {
-        (self.effects.of(Kinds::PREVENTION).iter()).any(|e| {
-            e.affected == Affects::Player(player)
+    /// Whether damage from `source` to a permanent of `player` uses up a shield that they share with
+    /// their permanents ([`ShieldScope::ToYours`]), if it is `preventable`, or a redirection of the
+    /// next damage to any of them ([`vellum_card::Rewrite::RedirectNext`]).
+    pub fn shares_a_shield(&self, player: Seat, source: ObjectRef<L>, preventable: bool) -> bool {
+        (self.effects.of(Kinds::PREVENTION | Kinds::DAMAGE).iter()).any(|e| {
+            if let Payload::Damage(effect) = e.payload {
+                return effect.used_up
+                    && effect.controller == player
+                    && effect.from.is_none_or(|from| from == source);
+            }
+            preventable
+                && e.affected == Affects::Player(player)
                 && matches!(e.payload, Payload::Prevent(shield) if shield.scope == ShieldScope::ToYours)
         })
     }
@@ -677,6 +693,12 @@ impl<L: Layout> State<L> {
             shield.limit = ShieldLimit::Next(left);
             return prevented;
         }
+        self.end_entry(at);
+        prevented
+    }
+
+    /// Ends the entry at `at` in the store.
+    pub(super) fn end_entry(&mut self, at: usize) {
         // `end` visits the entries in order, so counting them finds this one.
         let seen = std::cell::Cell::new(0);
         let done = self.effects.end(|_: &ContinuousEffect<L>| {
@@ -684,7 +706,6 @@ impl<L: Layout> State<L> {
             i != at
         });
         self.settle_ended(done);
-        prevented
     }
 }
 
@@ -710,6 +731,8 @@ impl<L: Layout> ContinuousEffect<L> {
             Some(rider.source)
         } else if let Payload::Prevent(Shield { filter, .. }) = self.payload {
             filter.dealing().and_then(|(_, target)| target)
+        } else if let Payload::Damage(damage) = self.payload {
+            damage.from
         } else {
             None
         }

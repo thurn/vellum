@@ -25,13 +25,15 @@ use vellum_kernel::Number as _;
 use super::excess::Excess;
 use super::life_floor::{self, LifeLoss};
 use super::{Recipient, apply, replaced_stacked};
+use crate::PlayerSet;
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::{self, Prevented};
-use crate::stack::trigger::damage::AtOnce;
+use crate::stack::trigger::damage::{AtOnce, SourceTotal};
 use crate::state::ObjectRef;
 use crate::table::Capability;
 
@@ -46,8 +48,23 @@ pub(crate) struct Row<L: Layout> {
 /// The damage of one time, replaced and not yet dealt.
 pub(crate) struct Gathered<L: Layout> {
     rows: Vec<Row<L>>,
+    /// What was dealt to another recipient than the rest of the damage it was part of
+    /// ([`vellum_card::Rewrite::RedirectNext`]), which `rows` has too, and how many of them there
+    /// were before the last damage was added.
+    parted: Vec<Row<L>>,
+    before_last: usize,
     prevented: Prevented<L>,
     combat: bool,
+}
+
+/// Deals `damage`, to which every replacement and prevention effect has applied, for a caller that
+/// gathers none: part of the damage of one source that goes to another recipient than the rest.
+pub(crate) fn deal_replaced<L: Layout>(
+    game: &mut Game<'_, L>,
+    damage: &replacement::Damage<L>,
+) -> Result<(), Full> {
+    let (source, to, amount) = (damage.source, damage.to, damage.amount);
+    apply::<L, true>(game, source, to, amount, damage.combat, None, None).map(|_| ())
 }
 
 impl<L: Layout> Gathered<L> {
@@ -70,6 +87,8 @@ impl<L: Layout> Gathered<L> {
         (t.can(Capability::GatherDamage) || replacement::redirects(s, t)).then(|| {
             Box::new(Self {
                 rows: Vec::new(),
+                parted: Vec::new(),
+                before_last: 0,
                 prevented: Prevented::new(),
                 combat,
             })
@@ -78,7 +97,8 @@ impl<L: Layout> Gathered<L> {
 
     /// Replaces the damage `source` would deal to `to`, `per_token` for each of the `mult`
     /// tokens of a stack, and keeps what is left of it to deal ([`Gathered::deal`]). Returns
-    /// how much that is, and to what.
+    /// how much that is, and to what: all of it with what most of it is dealt to, where part of it
+    /// goes to another recipient ([`Gathered::note_total`]).
     #[cold]
     #[inline(never)]
     pub(crate) fn add(
@@ -90,9 +110,9 @@ impl<L: Layout> Gathered<L> {
         mult: u64,
         preventable: bool,
     ) -> Result<(L::Count, Recipient<L>), Full> {
-        if !self.combat && preventable {
-            super::shared_shield::deal_each(game, to, &mut |game, one| {
-                self.add(game, source, one, per_token, mult, true)
+        if !self.combat {
+            super::shared_shield::deal_each(game, (source, preventable), to, &mut |game, one| {
+                self.add(game, source, one, per_token, mult, preventable)
                     .map(|_| ())
             })?;
         }
@@ -109,17 +129,66 @@ impl<L: Layout> Gathered<L> {
             shielded,
             together,
         )?;
-        let (to, amount) = (replaced.to, replaced.amount);
-        if amount.is_zero() {
-            return Ok((amount, to));
-        }
-        let mut rows = self.rows.iter_mut();
-        if let Some(row) = rows.find(|row| row.source == source && row.to == to) {
-            row.amount = row.amount.checked_add(amount).ok_or_else(Full::here)?;
-        } else {
-            self.rows.push(Row { source, to, amount });
+        let (mut to, mut amount) = (replaced.to, replaced.amount);
+        self.keep(Row { source, to, amount })?;
+        self.before_last = self.parted.len();
+        for part in self.prevented.take_parted() {
+            let row = Row {
+                source: part.source,
+                to: part.to,
+                amount: part.amount,
+            };
+            self.keep(row)?;
+            self.parted.push(row);
+            if amount.is_zero() {
+                to = row.to;
+            }
+            amount = amount.checked_add(row.amount).ok_or_else(Full::here)?;
         }
         Ok((amount, to))
+    }
+
+    /// Keeps `row` to deal, with what the same source deals to the same recipient.
+    fn keep(&mut self, new: Row<L>) -> Result<(), Full> {
+        if new.amount.is_zero() {
+            return Ok(());
+        }
+        let mut rows = self.rows.iter_mut();
+        if let Some(row) = rows.find(|row| row.source == new.source && row.to == new.to) {
+            row.amount = row.amount.checked_add(new.amount).ok_or_else(Full::here)?;
+        } else {
+            self.rows.push(new);
+        }
+        Ok(())
+    }
+
+    /// Notes in `total` the `dealt` damage of one source that was added last, `to` being what
+    /// most of it is dealt to ([`Gathered::add`]).
+    pub(crate) fn note_total(
+        &self,
+        total: &mut SourceTotal<L>,
+        to: Recipient<L>,
+        dealt: L::Count,
+    ) -> Result<(), Full> {
+        let mut rest = dealt;
+        for row in &self.parted[self.before_last..] {
+            if row.to != to {
+                total.add(row.to, row.amount)?;
+                rest -= row.amount;
+            }
+        }
+        total.add(to, rest)
+    }
+
+    /// Notes the players and the permanents dealt part of some damage while the rest of it was
+    /// dealt to another recipient.
+    pub(crate) fn note_parted(&self, damaged: &mut Bitboard<L::Slot>, players: &mut PlayerSet) {
+        for row in &self.parted {
+            match row.to {
+                Recipient::Player(player) => players.insert(player),
+                Recipient::Permanent(permanent) => damaged.insert(permanent.slot),
+            }
+        }
     }
 
     /// See [CR 510.2](https://yawgatog.com/resources/magic-rules/#R5102): "all combat damage that's been assigned is dealt simultaneously."

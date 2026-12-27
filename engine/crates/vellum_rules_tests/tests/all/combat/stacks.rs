@@ -27,6 +27,7 @@ mod all_block;
 mod all_but;
 mod one_counter;
 mod owing;
+mod redirected;
 mod sources;
 
 mod dealt;
@@ -335,7 +336,11 @@ struct LargeGame {
 
 impl LargeGame {
     fn new(seed: u64) -> Self {
-        let t = GameTable::new(Format::CONSTRUCTED, &TABLE, [DECK, DECK]).unwrap();
+        Self::with(&TABLE, DECK, seed)
+    }
+
+    fn with(cards: &'static CardTable, deck: &Decklist, seed: u64) -> Self {
+        let t = GameTable::new(Format::CONSTRUCTED, cards, [deck, deck]).unwrap();
         let mut s = State::<Large>::deal(&t, seed, Profile::EXACT).unwrap();
         let mut x = Scratch::<Large>::new();
         loop {

@@ -128,41 +128,48 @@ fn fight_slots<L: Layout>(
     let mut gathered = gathered(run);
     // Counters that an ability puts or removes for the damage it prevents wait for both halves.
     let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
-    let mut deal = |source, to, amount| -> Result<(Recipient<L>, L::Count), Full> {
+    let mut deal = |source, to, amount| -> Result<DealtOnce<L>, Full> {
         let game = run.game();
         let to = Recipient::Permanent(to);
+        let mut total = SourceTotal::new(source);
         if let Some(gathered) = &mut gathered {
             let (dealt, to) = gathered.add(game, source, to, amount, 1, true)?;
-            return Ok((to, dealt));
+            gathered.note_total(&mut total, to, dealt)?;
+            return Ok((to, dealt, total));
         }
         let lethal = excess.lethal(game.state, game.table, source, to);
         let (dealt, to, _) =
             damage::dealt(game, source, to, amount, false, false, prevented.as_mut())?;
         excess.note(lethal, dealt, to)?;
-        Ok((to, dealt))
+        total.add(to, dealt)?;
+        Ok((to, dealt, total))
     };
     let mut to_players = PlayerSet::NOBODY;
+    // The outcome names the two that fight, whatever else is dealt part of their damage.
+    let mut elsewhere = Bitboard::EMPTY;
     let dealt = if a == b {
         let dealt = deal(first, first, count::<L>(from_first.saturating_mul(2))?)?;
         if let Some(mut gathered) = gathered {
+            gathered.note_parted(&mut elsewhere, &mut to_players);
             gathered.deal_of_several(run.game(), &mut excess, None)?;
         }
         damage::note_player::<L>(&mut to_players, dealt.1, dealt.0);
-        deal_total(run, first, dealt)?;
+        damage::dealt_in_all(run.game(), dealt.2)?;
         dealt.1.to_u64()
     } else {
         let (to_second, to_first) = (count::<L>(from_first)?, count::<L>(from_second)?);
         let one = deal(first, second, to_second)?;
         let other = deal(second, first, to_first)?;
+        let (to_other, to_one) = (one.1.to_u64(), other.1.to_u64());
         if let Some(mut gathered) = gathered {
+            gathered.note_parted(&mut elsewhere, &mut to_players);
             gathered.deal_of_several(run.game(), &mut excess, None)?;
         }
-        for (to, dealt) in [one, other] {
+        for (to, dealt, total) in [one, other] {
             damage::note_player::<L>(&mut to_players, dealt, to);
+            damage::dealt_in_all(run.game(), total)?;
         }
-        deal_total(run, first, one)?;
-        deal_total(run, second, other)?;
-        (one.1.to_u64()).saturating_add(other.1.to_u64())
+        to_other.saturating_add(to_one)
     };
     if let Some(prevented) = prevented {
         prevented.put(run.game())?;
@@ -174,6 +181,9 @@ fn fight_slots<L: Layout>(
     run.dealt_to_players(to_players);
     Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)
 }
+
+/// What one source dealt, how much of it, and all of it for the triggers that count it.
+type DealtOnce<L> = (Recipient<L>, <L as Layout>::Count, SourceTotal<L>);
 
 /// Offers the fight to the abilities that trigger as a creature fights: once for each creature in
 /// `fought`, so once for one that fought itself. A creature fights even if it dealt no damage or
@@ -320,10 +330,13 @@ fn deal_each_to_itself<L: Layout>(
     let mut gains = Vec::new();
     for &(source, n) in hits.as_slice() {
         let itself = Recipient::Permanent(source);
+        let mut of_source = SourceTotal::new(source);
         let game = run.game();
         let (dealt, to) = if let Some(gathered) = &mut gathered {
             // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
-            gathered.add(game, source, itself, n, 1, true)?
+            let (dealt, to) = gathered.add(game, source, itself, n, 1, true)?;
+            gathered.note_total(&mut of_source, to, dealt)?;
+            (dealt, to)
         } else {
             at_once.before(game.state, game.table, source, itself);
             let together = prevented.as_mut();
@@ -333,12 +346,12 @@ fn deal_each_to_itself<L: Layout>(
             let game = run.game();
             at_once.add(game.state, game.table, source, to, dealt)?;
             if let Some(controller) = lifelink {
-                gains.push((controller, dealt, damage::tokens_of(game.state, source)));
+                let tokens = damage::tokens_of(game.state, source);
+                gains.push((source, controller, dealt, tokens));
             }
+            of_source.add(to, dealt)?;
             (dealt, to)
         };
-        let mut of_source = SourceTotal::new(source);
-        of_source.add(to, dealt)?;
         totals.push(of_source);
         total = total.checked_add(dealt).ok_or_else(Full::here)?;
         damage::note_player::<L>(&mut to_players, dealt, to);
@@ -349,6 +362,7 @@ fn deal_each_to_itself<L: Layout>(
         }
     }
     if let Some(mut gathered) = gathered {
+        gathered.note_parted(&mut damaged, &mut to_players);
         let noted = std::cell::RefCell::new(&mut at_once);
         gathered.deal(
             run.game(),
@@ -358,8 +372,14 @@ fn deal_each_to_itself<L: Layout>(
             |game, row, lifelink, ()| {
                 (noted.borrow_mut()).add(game.state, game.table, row.source, row.to, row.amount)?;
                 if let Some(controller) = lifelink {
-                    let tokens = damage::tokens_of(game.state, row.source);
-                    gains.push((controller, row.amount, tokens));
+                    // One source may have dealt part of its damage to another recipient.
+                    let mut same = gains.iter_mut();
+                    if let Some((.., total, _)) = same.find(|(from, ..)| *from == row.source) {
+                        *total = total.checked_add(row.amount).ok_or_else(Full::here)?;
+                    } else {
+                        let tokens = damage::tokens_of(game.state, row.source);
+                        gains.push((row.source, controller, row.amount, tokens));
+                    }
                 }
                 Ok(())
             },
@@ -370,7 +390,7 @@ fn deal_each_to_itself<L: Layout>(
     }
     // See CR 702.15e: each source with lifelink, and each token of a stack, is a life gain event of
     // its own.
-    for (controller, dealt, tokens) in gains {
+    for (_, controller, dealt, tokens) in gains {
         let events = L::Count::try_from_u64(tokens).ok_or_else(Full::here)?;
         let life = vellum_kernel::Number::checked_mul(dealt, events)
             .and_then(L::Count::to_layout)
@@ -475,7 +495,7 @@ fn deal_from_each<L: Layout>(
             damage::note_player::<L>(&mut to_players, dealt, to);
             total = total.checked_add(dealt).ok_or_else(Full::here)?;
             let mut of_source = SourceTotal::new(source.into());
-            of_source.add(to, dealt)?;
+            gathered.note_total(&mut of_source, to, dealt)?;
             totals.push(of_source);
             continue;
         }
@@ -495,7 +515,9 @@ fn deal_from_each<L: Layout>(
         at_once.add(game.state, game.table, source.into(), to, dealt)?;
         deal_total(run, source.into(), (to, dealt))?;
     }
+    let mut damaged = Bitboard::single(target.slot());
     if let Some(mut gathered) = gathered {
+        gathered.note_parted(&mut damaged, &mut to_players);
         deal_gathered(run, &mut gathered, totals, &mut at_once)?;
     }
     if let Some(prevented) = prevented {
@@ -503,7 +525,7 @@ fn deal_from_each<L: Layout>(
     }
     offer_at_once(run, at_once)?;
     run.dealt_to_players(to_players);
-    Ok(Outcome::of_count(Bitboard::single(target.slot()), total))
+    Ok(Outcome::of_count(damaged, total))
 }
 
 /// The damage that a stack of `tokens` identical tokens deals, `each` of them a source of its
@@ -622,6 +644,7 @@ fn deal_from_to_any<L: Layout>(
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;
             }
         }
+        gain.note_parted(&mut damaged, &mut to_players);
         prevented = gain.take_prevented();
         gathered = gain.take_gathered(run.game().table);
         if gathered.is_some() {

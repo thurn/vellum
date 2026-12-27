@@ -2,6 +2,7 @@
 //! returns to the battlefield attached to.
 
 use super::Operands;
+use crate::continuous::{DamageMatch, Rewrite};
 use crate::effect::{Objects, Players, Recipients, TransformedAttached};
 use crate::index::SpecIx;
 
@@ -23,6 +24,29 @@ pub(super) const fn target_and_creatures<'a>(spec: SpecIx) -> Operands<'a> {
 const fn either_target(spec: u8) -> (Players, Objects) {
     let spec = SpecIx::new(spec);
     (Players::Target(spec), Objects::Target(spec))
+}
+
+/// The operands of an [`crate::Effect::ReplaceDamage`]: whom the damage it changes is dealt to, or
+/// what is dealt it instead by a [`Rewrite::RedirectNext`], whose damage is to "you", and the
+/// filter of its sources. The permanents of the former are the same player's, or of a kind that
+/// asks only what they are, as the definition check requires, so no filter of theirs is listed.
+pub(super) const fn replaced_damage<'a>(
+    matching: &'a DamageMatch,
+    rewrite: &'a Rewrite,
+) -> Operands<'a> {
+    let dealt = if let Rewrite::RedirectNext { to, .. } = rewrite {
+        to.operands()
+    } else if let Some(
+        Recipients::Players(players)
+        | Recipients::Both(players, _)
+        | Recipients::PlayersWho(players, _),
+    ) = &matching.to
+    {
+        Operands::of_players(players)
+    } else {
+        Operands::NONE
+    };
+    dealt.filter(Some(&matching.source))
 }
 
 impl Recipients {

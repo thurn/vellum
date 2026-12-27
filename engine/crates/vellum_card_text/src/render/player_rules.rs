@@ -87,6 +87,7 @@ impl Ctx {
                 "draw more than one card each turn".to_owned()
             }));
         }
+        self.hand_revealed(players, changes, &mut clauses);
         self.exhausts_again(players, changes, &mut clauses);
         if changes.contains(PlayerRules::FORETELL_ANY_TURN) {
             clauses.push(super::ability_costs::foretells_any_turn(players));
@@ -186,6 +187,23 @@ impl Ctx {
             self.stated(players, ("don't", "doesn't"), |_| LOSE.to_owned())
         } else {
             format!("don't {LOSE}")
+        });
+    }
+
+    /// "Your opponents play with their hands revealed" ([`PlayerRules::HAND_REVEALED`]).
+    fn hand_revealed(&mut self, players: Players, changes: PlayerRules, clauses: &mut Vec<String>) {
+        if !changes.contains(PlayerRules::HAND_REVEALED) {
+            return;
+        }
+        clauses.push(if players == Players::You {
+            "play with your hand revealed".to_owned()
+        } else if players == Players::EachPlayer {
+            "players play with their hands revealed".to_owned()
+        } else if players == Players::EachOpponent {
+            "your opponents play with their hands revealed".to_owned()
+        } else {
+            let who = self.player(players);
+            format!("{who} plays with their hand revealed")
         });
     }
 

@@ -24,11 +24,11 @@ impl<L: Layout> Continuous<L> {
             | Continuous::Cast(object, _)
             | Continuous::Copy(object, _)
             | Continuous::Text(object, _)
-            | Continuous::DamageTo(object, _)
             | Continuous::CardAbility(object, _)
             | Continuous::RuleWith(object, ..) => Affects::object(object),
             Continuous::Rule(subject, _)
             | Continuous::RuleBy(subject, ..)
+            | Continuous::DamageTo(subject, _)
             | Continuous::Prevent(subject, _) => subject.stored(),
             Continuous::Control { controlled, .. } => Affects::Player(controlled),
             Continuous::ExtraTurn(player, ..)

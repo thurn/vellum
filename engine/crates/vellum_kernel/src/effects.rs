@@ -174,10 +174,10 @@ pub enum Continuous<L: Layout = Small> {
     InPhase(Seat, RuleId, u32),
     /// Replaces damage that would be dealt to the player, or to them and the permanents they
     /// control ([`damage`]).
-    Damage(Seat, DamageEffect),
-    /// Deals damage to this permanent instead of what it would be dealt to ([`damage`]). It ends
-    /// as the permanent leaves.
-    DamageTo(ObjectRef<L>, DamageEffect),
+    Damage(Seat, DamageEffect<L>),
+    /// Deals damage to this permanent or player instead of what it would be dealt to ([`damage`]).
+    /// It ends as the permanent leaves.
+    DamageTo(Subject<L>, DamageEffect<L>),
     /// The permanent the spell becomes enters with this many additional counters
     /// ([`State::entry_counters`]).
     EntersWith(Spell<L>, CounterKind, L::Count),
@@ -342,7 +342,7 @@ pub enum Payload<L: Layout = Small> {
     /// ([`Continuous::InPhase`]).
     InPhase(RuleId, u32),
     /// Replaces damage about the affected player ([`Continuous::Damage`]).
-    Damage(DamageEffect),
+    Damage(DamageEffect<L>),
     /// Gives the permanent the affected spell becomes additional counters.
     EntersWith(CounterKind, L::Count),
     /// Replaces zone changes or counters for the affected player ([`Continuous::Replacing`]).

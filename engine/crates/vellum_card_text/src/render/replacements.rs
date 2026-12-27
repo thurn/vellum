@@ -654,6 +654,7 @@ impl Ctx {
                 | Rewrite::ScryFirst(_)
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
+                | Rewrite::RedirectNext { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)

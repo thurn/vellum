@@ -147,6 +147,9 @@ pub(crate) struct Prevented<L: Layout> {
     /// The permanents whose shield counters' prevention effect removed a counter for this damage
     /// ([`super::Damage::shielded`]), which a redirection may send more of it to.
     shielded: Bitboard<L::Slot>,
+    /// Parts of the damage that go to another recipient than the rest of it does, once every
+    /// effect applied to them ([`super::redirect_next`]).
+    parted: Vec<super::Damage<L>>,
     /// The tokens of the stack that is dealing the damage now, each of which would deal the
     /// amount being replaced, or 1.
     tokens: u64,
@@ -160,6 +163,7 @@ impl<L: Layout> Prevented<L> {
             rows: Default::default(),
             cards: Default::default(),
             shielded: Bitboard::EMPTY,
+            parted: Vec::new(),
             tokens: 1,
             together: 1,
         }
@@ -195,6 +199,20 @@ impl<L: Layout> Prevented<L> {
     /// Notes that the shield counters of `on` prevented some of the damage.
     pub(super) fn shield(&mut self, on: ObjectRef<L>) {
         self.shielded.insert(on.slot);
+    }
+
+    /// Keeps `part` of the damage, which goes to a recipient of its own, for it to be dealt at the
+    /// same time as the rest.
+    pub(super) fn part(&mut self, part: super::Damage<L>) {
+        if !part.amount.is_zero() {
+            self.parted.push(part);
+        }
+    }
+
+    /// The parts kept since this was last asked, for a caller that deals them with the rest. Any
+    /// left are dealt by [`Prevented::put`].
+    pub(crate) fn take_parted(&mut self) -> Vec<super::Damage<L>> {
+        std::mem::take(&mut self.parted)
     }
 
     /// Whether the shield counters of `to` already prevented some of the damage.
@@ -505,10 +523,14 @@ impl<L: Layout> Prevented<L> {
     /// Puts each ability's counters on its permanent or removes them from it, if it is still on
     /// the battlefield, and has the players of each ability that mills or draws cards do so, in
     /// turn order (see CR 101.4).
-    /// A player who is both of the two who draw draws twice.
+    /// A player who is both of the two who draw draws twice. Damage that was parted from the rest
+    /// and not dealt with it is dealt first.
     #[cold]
     #[inline(never)]
     pub(crate) fn put(self, game: &mut Game<'_, L>) -> Result<(), Full> {
+        for part in &self.parted {
+            crate::combat::damage::deal_replaced(game, part)?;
+        }
         for row in self.rows.iter().flatten() {
             let Some(permanent) = game.state.permanent(row.on) else {
                 continue;

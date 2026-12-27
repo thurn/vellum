@@ -1,0 +1,168 @@
+//! The next few damage that is dealt to something else ([`Rewrite::RedirectNext`]): "The next 2
+//! damage that a source of your choice would deal to you and/or permanents you control this turn is
+//! dealt to any target instead."
+//!
+//! Implements: none. The damage module declares the rule of redirection effects.
+//!
+//! [`Rewrite::RedirectNext`]: vellum_card::Rewrite::RedirectNext
+
+use vellum_card::{ColorChanges, DamageMatch, Recipients};
+
+use super::lasting::stored;
+use super::modifiers::redirected_to;
+use super::{Applied, Candidate, Change, Damage, Key, Prevented, shown, turn_up_before_damage};
+use crate::bitboard::Bitboard;
+use crate::card::Stop;
+use crate::continuous;
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::interpret::{Outcome, Run};
+use crate::layout::{Layout, UnsignedNumber as _};
+use crate::replacement::event::Recipient;
+use crate::state::{Continuous, DamageEffect, DamageEffectAt, State, Subject};
+use crate::table::{Capability, GameTable};
+
+/// Starts the redirection of the next `amount` damage about `matching` to the one permanent or
+/// player that `to` names now. With `choose_source` its controller chooses the source of the
+/// damage first (see [CR 609.7a]): "The source is chosen when the effect is created." What `to` names
+/// is not checked again (see CR 608.2b), and only whether damage can be dealt to it matters as the
+/// source would deal its damage ([`candidate`]).
+///
+/// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+pub(super) fn instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    matching: &'static DamageMatch,
+    (amount, to, choose_source): (u16, Recipients, bool),
+    duration: vellum_card::Duration,
+) -> Result<Outcome<L>, Stop> {
+    let operands = to.operands();
+    let object = (operands.objects).and_then(|&objects| run.scene().objects(objects).sole());
+    let player =
+        (operands.players).and_then(|&players| run.scene().players(players).in_seat_order().next());
+    let to = match (object, player) {
+        (Some(slot), _) => Subject::Object(run.state().object_ref(slot)),
+        (None, Some(player)) => Subject::Player(player),
+        (None, None) => return Ok(Outcome::NOTHING),
+    };
+    let from = if choose_source {
+        let source = crate::combat::damage::shields::choose_source(run, &matching.source)?;
+        if source.is_none() {
+            return Ok(Outcome::NOTHING);
+        }
+        source
+    } else {
+        None
+    };
+    let (stored, duration) = stored(run, matching, duration, amount);
+    let (game, resolution) = run.resolving();
+    let colors: ColorChanges = resolution.words(game).color_changes();
+    let effect = DamageEffect {
+        colors,
+        from,
+        used_up: true,
+        ..stored
+    };
+    continuous::start(game, resolution, Continuous::DamageTo(to, effect), duration)?;
+    Ok(Outcome::of(Bitboard::EMPTY, 1)?)
+}
+
+/// The redirection `at`, which applies to some damage, or none while damage can't be dealt to what
+/// it names (see [CR 614.9]): "If one of those permanents is no longer on the battlefield when the
+/// damage would be redirected, or is no longer a battle, creature, or planeswalker when the damage
+/// would be redirected, the effect does nothing. If damage would be redirected to or from a player
+/// who has left the game, the effect does nothing." Nothing of it is used up then.
+///
+/// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+pub(super) fn candidate<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    at: &DamageEffectAt<L>,
+) -> Result<Option<Candidate<L::Slot>>, Full> {
+    let (key, chosen) = if let Some(object) = at.to {
+        let slot = (s.is_current(object).then_some(object.slot))
+            .and_then(|slot| redirected_to(s, slot, true));
+        let Some(slot) = slot else {
+            return Ok(None);
+        };
+        (Key::Redirect(at.timestamp, slot), Some(slot))
+    } else if s.players().contains(at.player) {
+        (Key::RedirectToPlayer(at.timestamp, at.player), None)
+    } else {
+        return Ok(None);
+    };
+    Ok(Some(Candidate {
+        key,
+        change: Change::RedirectNext,
+        at: at.at,
+        shown: shown(s, t, at.source)?.or(chosen),
+    }))
+}
+
+/// Has the redirection `candidate` deal as much of `p` as is left of it to what it names, and
+/// returns how much `p` still is. The same source deals both parts at the same time. The part that
+/// is redirected meets the other effects that would apply to it, among them those of its new
+/// recipient, and no effect of `applied` again (see CR 614.5). `counters` keeps it for whoever
+/// deals the damage ([`Prevented::take_parted`]). When all of the damage is redirected, `p` is
+/// that damage. Damage that would be dealt to the named recipient already stays as it is, and uses
+/// the redirection up.
+pub(super) fn apply<L: Layout>(
+    game: &mut Game<'_, L>,
+    p: &mut Damage<L>,
+    candidate: Candidate<L::Slot>,
+    counters: &mut Prevented<L>,
+    applied: &Applied<L>,
+) -> Result<L::Count, Full> {
+    let to = match candidate.key {
+        Key::Redirect(_, slot) => Recipient::Permanent(game.state().object_ref(slot)),
+        Key::RedirectToPlayer(_, player) => Recipient::Player(player),
+        Key::Protection | Key::ShieldCounter | Key::Shield(_) | Key::Ability(..) => {
+            unreachable!("only a redirection changes the recipient")
+        }
+    };
+    let amount = game.state.redirect_with(candidate.at, p.amount);
+    if p.to == to {
+        return Ok(p.amount);
+    }
+    let part = Damage {
+        to,
+        amount,
+        shielded: counters.shielded(to),
+        ..*p
+    };
+    if game.table().can(Capability::Morph) {
+        turn_up_before_damage(game, &part)?;
+    }
+    if amount == p.amount {
+        *p = part;
+        return Ok(amount);
+    }
+    // Tokens of a stack that deal the damage together: the first of them deal what is redirected,
+    // and an effect that adds to what each source deals counts only those that deal some of a part.
+    let tokens = counters.sources();
+    let each = p.amount.to_u64().div_ceil(tokens).max(1);
+    let rest = p.amount - amount;
+    counters.of_stack(amount.to_u64().div_ceil(each));
+    let part = super::rewritten(game, part, counters, applied.clone())?;
+    counters.part(part);
+    counters.of_stack(rest.to_u64().div_ceil(each));
+    Ok(rest)
+}
+
+/// The first two redirections that give the player different choices (see CR 616.1).
+pub(super) fn redirections<S: Copy + Eq>(
+    found: impl Iterator<Item = Candidate<S>>,
+) -> [Option<Candidate<S>>; 2] {
+    let mut redirects = found.filter(|c| {
+        matches!(
+            c.change,
+            Change::RedirectTo { .. } | Change::RedirectToChosen | Change::RedirectNext
+        )
+    });
+    let redirect = redirects.next();
+    // Two effects that send the damage to the same creature give its controller the same choice.
+    let other_redirect = redirects.find(|candidate| {
+        !matches!((redirect.map(|first| first.key), candidate.key),
+            (Some(Key::Redirect(_, a)), Key::Redirect(_, b)) if a == b)
+    });
+    [redirect, other_redirect]
+}

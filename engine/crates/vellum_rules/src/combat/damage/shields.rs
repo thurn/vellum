@@ -433,7 +433,7 @@ fn limit_of<L: Layout>(
 /// or a face-up object in the command zone."
 ///
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
-fn choose_source<L: Layout>(
+pub(crate) fn choose_source<L: Layout>(
     run: &mut Run<'_, '_, L>,
     filter: &Filter,
 ) -> Result<Option<ObjectRef<L>>, Stop> {

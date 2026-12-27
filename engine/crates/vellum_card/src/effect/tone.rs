@@ -135,6 +135,10 @@ impl Effect {
                 is_target_recipient(Recipients::TargetAndCreatures(index), target),
                 TargetTone::Harmful,
             ),
+            Effect::ReplaceDamage {
+                rewrite: crate::Rewrite::RedirectNext { to, .. },
+                ..
+            } => tone_if(is_target_recipient(to, target), TargetTone::Harmful),
             Effect::PreventDamage {
                 to,
                 prevention,

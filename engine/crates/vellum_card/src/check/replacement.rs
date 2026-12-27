@@ -188,6 +188,7 @@ impl Scope<'_> {
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
                 | Rewrite::DealtTo(_)
+                | Rewrite::RedirectNext { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)

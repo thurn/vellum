@@ -10800,5 +10800,11 @@
     "card": "Narset, Enlightened Master",
     "scenario": "only noncreature spells are cast, at their usual times, until end of turn",
     "gap": "The script casts an exiled sorcery in the second main phase of the turn Narset attacked, and Forge offers no castable spell for it. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Harm's Way",
+    "scenario": "Damage to two creatures at once is redirected only up to two in all",
+    "gap": "Forge asks the player how to divide the 2 redirected damage between the two creatures. The script does not answer that question, so none is redirected."
   }
 ]

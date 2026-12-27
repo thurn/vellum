@@ -188,15 +188,30 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
         }
 }
 
+/// Whether `instruction` has its controller choose a source, whose damage is dealt to something else.
+fn redirects_a_chosen_source(instruction: &Effect) -> bool {
+    matches!(
+        instruction,
+        Effect::ReplaceDamage {
+            rewrite: vellum_card::Rewrite::RedirectNext {
+                choose_source: true,
+                ..
+            },
+            ..
+        }
+    )
+}
+
 /// The capability that `instruction` needs by being in the game at all: a card given an ability or
-/// suspend, a creature type noted for its source, or a prevention shield that asks what a source of
-/// damage is, a permanent that has left included. Even an unrestricted choice needs a departed token's
+/// suspend, a creature type noted for its source, or a prevention shield or redirection that asks
+/// what a source of damage is, a permanent that has left included. Even an unrestricted choice needs a departed token's
 /// last known name once its slot is empty.
 fn named_capabilities(instruction: &Effect) -> Capabilities {
     let prevents_by = matches!(
         instruction,
         Effect::PreventDamage { prevention, .. } if prevention.covers_each_source()
     ) || matches!(instruction, Effect::PreventDamage { from: Some(_), .. })
+        || redirects_a_chosen_source(instruction)
         || matches!(
             // The spell that made the shield is a source of damage after it has left the stack.
             instruction,
@@ -317,7 +332,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         ) {
             walked.set(walked.get() | Capability::SkipsUntap.bit());
         } else if let Effect::ReplaceDamage {
-            rewrite: vellum_card::Rewrite::DealtTo(_),
+            rewrite: vellum_card::Rewrite::DealtTo(_) | vellum_card::Rewrite::RedirectNext { .. },
             ..
         } = instruction
         {
