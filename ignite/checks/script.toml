@@ -14,12 +14,11 @@
 # too, to learn the moments' names, so the digest costs only the hashing. The family's inputs
 # hold the adapter alone.
 #
-# The listing's play of a moment is the very play its check judges, in the same build, so the
-# listing keeps each play's result beside the binary and `run` answers a moment's check from it
-# while the binary and the data files it reads are unchanged. Before that, every moment whose
-# digest changed was played a second time by `script-check` to reach the verdict its listing had
-# already seen. A candidate whose play panicked is listed as a check of its own, which fails:
-# before, a panic dropped the candidate from the moments, so its check left the listing instead.
+# Ignite can give another verifier the listing's check names and digests. Each machine keeps
+# the actual plays across batches and checkouts for identical CLI contents and runtime data.
+# A verifier missing the listing's plays asks script-check for whole cards. It generates all
+# their candidates even for one seat, so later batches can use the other results. A candidate
+# that panicked is a failing check of its own, even when it produced no moment.
 #
 # Before, the checks inherited every card crate and engine crate through the `engine-cli`
 # product, so any edit to `engine/` gave all 8,606 checks new keys. In the 24 hours to
@@ -143,6 +142,7 @@ list_cpu_seconds = 16100
 # family input, so declaring it here adds no paths to the family's scope.
 check_inputs = ["tools/src/vellum_tools/ignite/script.py"]
 
+# Fixture replays also key each result by the selected definition and seat.
 # A fixture listing reads the checkout. It can key cached results and narrow replay checks
 # before Ignite requests the executable. Both families share the same executable when they run.
 [family.script-fixtures]

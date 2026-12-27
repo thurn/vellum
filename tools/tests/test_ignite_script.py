@@ -412,6 +412,8 @@ def test_an_engine_edit_that_changes_no_play_keeps_every_checks_line(
     beta.write_text(beta.read_text() + "const X: u8 = 1;\n")
     assert adapter.script_checks(repo, []) == before
 
+    # The checker models the changed build with an environment variable.
+    adapter.binary(repo).write_text(CHECKER + "\n# changed build\n")
     monkeypatch.setenv("PLAYED_BETA", "1")
     after = adapter.script_checks(repo, [])
     changed = [c["check"] for c, b in zip(after, before, strict=True) if c != b]
@@ -556,7 +558,10 @@ def test_a_listing_kept_with_another_build_or_data_answers_nothing(
     """A rebuilt `vellum_cli`, or a changed data file it reads at run time, may play
     differently, so the checks run `script-check` again."""
     adapter.script_checks(repo, ["beta"])
-    assert adapter.answered(["script:beta/start/yours"], repo)[1] == []
+    results = repo / "results.jsonl"
+    names = ["script:beta/start/yours"]
+    adapter.run_script(names, repo, results)
+    assert results_of(results)[0]["outcome"] == "pass"
     if change == "binary":
         built = adapter.binary(repo)
         built.write_text(built.read_text() + "\n")
@@ -564,17 +569,13 @@ def test_a_listing_kept_with_another_build_or_data_answers_nothing(
         words = repo / "data/words/en-US/game.ftl"
         words.parent.mkdir(parents=True)
         words.write_text("pass = Pass\n")
-    assert adapter.answered(["script:beta/start/yours"], repo) == (
-        [],
-        ["script:beta/start/yours"],
-    )
+    adapter.run_script(names, repo, results)
+    assert results_of(results)[-1]["outcome"] == "fail"
 
 
-def test_a_check_plays_with_ignites_copy_and_keeps_its_listing_in_the_checkout(
+def test_a_check_plays_with_ignites_copy_and_keeps_its_listing_afterwards(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A build may replace the checkout's `vellum_cli` while a check runs, and the copy is
-    deleted after it."""
     live = adapter.binary(repo)
     copy = tmp_path / "snapshot" / live.relative_to(repo)
     monkeypatch.setenv("IGNITE_PROGRAMS", str(tmp_path / "snapshot"))
@@ -582,17 +583,15 @@ def test_a_check_plays_with_ignites_copy_and_keeps_its_listing_in_the_checkout(
     copy.parent.mkdir(parents=True)
     copy.write_text(live.read_text())
     assert adapter.binary(repo) == copy
-    assert adapter.kept_listing(repo).parent == live.parent
-
-
-def test_listing_one_card_keeps_the_plays_of_the_others(repo: Path) -> None:
+    monkeypatch.delenv("IGNITE_PROGRAMS")
     adapter.script_checks(repo, [])
     adapter.script_checks(repo, ["alpha"])
-    assert sorted(adapter.load_listing(repo)) == [
-        "alpha/start/theirs",
-        "alpha/start/yours",
-        "beta/start/theirs",
-        "beta/start/yours",
+    monkeypatch.setenv("IGNITE_PROGRAMS", str(tmp_path / "snapshot"))
+    live.write_text("replaced")
+    results = repo / "results.jsonl"
+    adapter.run_script(["script:beta/start/yours"], repo, results)
+    assert results_of(results) == [
+        {"check": "script:beta/start/yours", "outcome": "pass"}
     ]
 
 

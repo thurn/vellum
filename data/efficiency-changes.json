@@ -1,5 +1,10 @@
 [
   {
+    "label": "Script verifiers keep every moment and seat of a card they play and reuse unchanged fixture replays across train batches.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "The dashboard retries a failed iPhone or iPad install or launch without rebuilding the signed app.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
