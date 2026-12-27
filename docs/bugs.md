@@ -28,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   `Run::remember` now keeps it for what the resolving ability triggered on.
   Guard: `departed_toughness.rs` in the same directory, and the card check,
   which refuses any other number read of what an instruction has moved.
+
 - Siren Stormtamer's "counter target spell or ability that targets you or a
   creature you control" could counter an ability that targeted anything at all.
   The targets of a "spell or ability" filtered the spells and took every ability
