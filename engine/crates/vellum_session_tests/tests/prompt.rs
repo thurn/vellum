@@ -81,6 +81,7 @@ fn prompt(
         marks,
         unmarked_clicks: Vec::new(),
         previews: Vec::new(),
+        combat_shares: Vec::new(),
         buttons,
         body: shape,
     }

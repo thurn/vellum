@@ -60,6 +60,10 @@ pub struct PromptView {
     /// (`iRr-GeSF0lI 20:34.4`). A card that needs no permanent tapped has none.
     #[serde(default)]
     pub previews: Vec<TapPreview>,
+    /// Combat damage each creature would receive on confirmation, including zero.
+    /// Empty until the current picks permit confirmation.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub combat_shares: Vec<Share>,
     /// The buttons, in the order they are laid out.
     pub buttons: Vec<PromptButton>,
     /// What the player has put together so far, by the prompt's shape; or that the session
@@ -93,6 +97,7 @@ impl PromptView {
             marks: Vec::new(),
             unmarked_clicks: Vec::new(),
             previews: Vec::new(),
+            combat_shares: Vec::new(),
             buttons,
             body,
         }

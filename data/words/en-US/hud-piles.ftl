@@ -73,3 +73,10 @@ hud-control-more = More
 # Arena: vh8OpGnYC1U 35:15.5 (the label on the creature the Ring tempted its controller to
 # choose).
 hud-control-ring-bearer = Ring-Bearer
+
+# Composed: combat picks assign lethal damage by tapping a highlighted creature.
+hud-damage-pick = Tap a highlighted creature to assign lethal damage.
+# Composed: the current split can stand without a lethal pick.
+hud-damage-optional = Tap for lethal damage or keep this split with Done.
+# Composed: tapping a selected creature again removes the lethal pick.
+hud-damage-revise = Tap again to undo or choose Done to confirm.

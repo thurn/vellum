@@ -42,6 +42,10 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
         single = prompt.clone();
         single.title = std::mem::take(&mut single.subtitle);
         &single
+    } else if let Some(instruction) = crate::prompts::pick::instruction(prompt) {
+        single = prompt.clone();
+        single.subtitle = instruction;
+        &single
     } else if let Some(heading) = super::title::attack_target(input) {
         single = prompt.clone();
         single.title = heading;

@@ -76,6 +76,7 @@ fn carried_taps(shown: Shown<'_>) -> impl Iterator<Item = Subject> + '_ {
 }
 
 mod view;
+pub(super) use view::instruction;
 
 prompt_feature!(Pick, view::view, own);
 

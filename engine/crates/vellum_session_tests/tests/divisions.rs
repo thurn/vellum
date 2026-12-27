@@ -104,6 +104,16 @@ fn combat_damage_is_divided_by_picking_the_blockers_that_die() {
     let beza = play.named(BEZA_THE_BOUNDING_SPRING, ZoneName::Battlefield, Side::YOU)[0];
     let mage = play.named(TRINKET_MAGE, ZoneName::Battlefield, Side::OPPONENT)[0];
     let jace = play.named(JACE_VRYNS_PRODIGY, ZoneName::Battlefield, Side::OPPONENT)[0];
+    let amounts = |play: &Play| {
+        let shares = &play.decision().prompt.combat_shares;
+        [mage, jace].map(|slot| {
+            shares
+                .iter()
+                .find(|share| share.on == card(slot))
+                .map(|share| share.amount)
+        })
+    };
+    assert_eq!(amounts(&play), [None, None]);
     // Four damage cannot all go on one blocker without killing it, so the division cannot
     // end before a pick. Each takes two; the session would take the Mage, which hits back.
     let open = format!(
@@ -125,6 +135,7 @@ fn combat_damage_is_divided_by_picking_the_blockers_that_die() {
          confirm[Done]*\n"
     );
     assert_eq!(play.on(mage).as_deref(), Some(one.as_str()));
+    assert_eq!(amounts(&play), [Some(4), Some(0)]);
     let mut both = [mage, jace];
     both.sort_unstable();
     assert_eq!(
@@ -137,6 +148,7 @@ fn combat_damage_is_divided_by_picking_the_blockers_that_die() {
             both[0], both[1],
         )
     );
+    assert_eq!(amounts(&play), [Some(2), Some(2)]);
     // A second click takes a pick back.
     assert_eq!(
         play.on(mage).unwrap(),
@@ -148,7 +160,9 @@ fn combat_damage_is_divided_by_picking_the_blockers_that_die() {
              confirm[Done]*\n"
         )
     );
+    assert_eq!(amounts(&play), [Some(0), Some(4)]);
     assert_eq!(play.on(jace).as_deref(), Some(open.as_str()));
+    assert_eq!(amounts(&play), [None, None]);
 
     // Both picked, the button ends the division where the two lethal picks do: the engine
     // asks for no end once nothing is left to pick.

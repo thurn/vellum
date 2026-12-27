@@ -8,14 +8,15 @@ use std::collections::BTreeMap;
 
 use vellum_engine::card::{Part, Purpose};
 use vellum_engine::{
-    Choice, Decision, Layout, Opt, SlotId as _, State, interchangeable, preferred_damage,
+    Choice, Decision, Layout, Opt, SlotId as _, State, UnsignedNumber as _, interchangeable,
+    preferred_damage,
 };
 
 use vellum_messages::Msg;
 
 use crate::prompt::ahead;
 use crate::prompt::held::{Clicked, Run, Step, Table, Want, labelled, options};
-use crate::prompt::{ButtonId, Click, Marked, PromptView, ShapeBody};
+use crate::prompt::{ButtonId, Click, Marked, PromptView, ShapeBody, Share};
 use crate::protocol::DecisionView;
 use crate::protocol::ObjectId;
 use crate::script::{Mark, Subject};
@@ -44,6 +45,8 @@ struct Left {
     lone: bool,
     /// The kind the session would pick next.
     suggested: Option<usize>,
+    /// The same division the engine would deal if the player stopped here.
+    shares: Vec<Share>,
 }
 
 impl Damage {
@@ -104,9 +107,26 @@ impl Damage {
         let suggested = preferred_damage(s, table.t, d)
             .and_then(|(choice, _)| d.candidates.option(choice))
             .and_then(&mut kind);
+        let ends = options.contains(&Opt::Done);
+        let shares = if ends
+            && let Some((_, amounts)) = vellum_engine::inspect::combat_damage_shares(s, table.t)
+        {
+            amounts
+                .into_iter()
+                .map(|(slot, amount)| Share {
+                    on: Subject::Object {
+                        slot: ObjectId(slot.num()),
+                    },
+                    amount: amount.to_u64(),
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         let left = Left {
             offered: offered.iter().map(|&(_, kind)| kind).collect(),
-            ends: options.contains(&Opt::Done),
+            ends,
+            shares,
             lone: options.len() == 1,
             suggested,
         };
@@ -185,6 +205,7 @@ impl Damage {
     pub fn show(&self, view: &mut PromptView) {
         let none = Left::default();
         let left = self.left().unwrap_or(&none);
+        view.combat_shares.clone_from(&left.shares);
         let suggested = (left.suggested).and_then(|kind| self.unpicked(kind).next());
         let marked = |mark: Mark| {
             move |slot: ObjectId| Marked {

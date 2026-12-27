@@ -99,3 +99,51 @@ fn the_share_controls_overlap_nothing_and_can_be_pressed() {
         assert!(!less.interactive, "#{slot} must keep at least one damage");
     }
 }
+
+/// The two phone captures straddle a tap on It That Heralds the End.
+#[test]
+fn combat_damage_explains_the_tap_and_previews_what_done_will_assign() {
+    use kit_frame::frame::StateBits;
+    use vellum_inspect::scene::Scene;
+
+    let phone = Size {
+        width: 393.0,
+        height: 852.0,
+    };
+    for (name, hint, disabled) in [
+        (
+            "tap",
+            "Tap a highlighted creature to assign lethal damage.",
+            true,
+        ),
+        (
+            "selected",
+            "Tap again to undo or choose Done to confirm.",
+            false,
+        ),
+    ] {
+        let Scene::Recording(mut page) = Scene::open(
+            &format!("story/game_table/combat-damage-{name}"),
+            Side::YOU,
+            None,
+            phone,
+            3.0,
+        )
+        .expect("the phone capture opens") else {
+            panic!("expected a recording");
+        };
+        page.find(&format!("text \"{hint}\""));
+        assert_eq!(
+            page.find("button \"Done\"").state.has(StateBits::DISABLED),
+            disabled
+        );
+        for (slot, amount) in [(307, 0), (308, 4)] {
+            let card = page.find(&format!("card #{slot}"));
+            if !disabled {
+                let label = page.find(&format!("region \"prompt\" > text \"{amount}\""));
+                assert!(card.rect.contains(label.rect.centre()));
+                assert!(!label.interactive);
+            }
+        }
+    }
+}

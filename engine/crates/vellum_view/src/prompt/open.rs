@@ -831,6 +831,7 @@ fn worded(prompt: &Prompt, zone: Option<Zone>, holes: &Holes) -> PromptView {
         marks: Vec::new(),
         unmarked_clicks: Vec::new(),
         previews: Vec::new(),
+        combat_shares: Vec::new(),
         buttons: Vec::new(),
         body: ShapeBody::Candidates,
     }

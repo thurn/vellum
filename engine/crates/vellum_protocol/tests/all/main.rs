@@ -66,6 +66,7 @@ fn each_prompt_purpose_round_trips_as_its_name() {
             marks: Vec::new(),
             unmarked_clicks: Vec::new(),
             previews: Vec::new(),
+            combat_shares: Vec::new(),
             buttons: Vec::new(),
             body: ShapeBody::Candidates,
         };
