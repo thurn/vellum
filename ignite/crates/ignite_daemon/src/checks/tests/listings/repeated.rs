@@ -59,7 +59,9 @@ fn repeated_passes_of_a_landing_read_the_discovery_signals_and_listing_once() {
 
     // The tip moved within the family's inputs, so the signals and the listing are read anew.
     // A request that fails then is made again by the next pass.
-    fs::write(world.dir.join("src/a.py"), "changed").unwrap();
+    world
+        .git
+        .set_object("src", Oid::new("b".repeat(40)).unwrap());
     *signals.lock().unwrap() = None;
     assert_eq!(pass(), (2, 2));
     *signals.lock().unwrap() = Some(StageHistory::default());
