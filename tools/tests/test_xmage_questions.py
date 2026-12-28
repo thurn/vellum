@@ -56,6 +56,29 @@ def test_declining_kicker_queues_a_required_or_optional_answer() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("costs", "queued"),
+    [
+        (1, 'setChoice(playerA, "Yes");'),
+        # XMage skips the question when there is no creature to blight.
+        (0, 'setOptionalChoice(playerA, 1, "No");'),
+    ],
+)
+def test_an_optional_blight_is_asked_only_when_it_can_be_paid(
+    costs: int, queued: str
+) -> None:
+    card = "Pyrrhic Strike"
+    option: Json = {
+        "bit": 0,
+        "keyword": "Additional",
+        "alternative": False,
+        "cost": {"parts": [{"action": "PutCounters", "counter": "MinusOne"}]},
+    }
+    cards = Cards({card: {"faces": [{"name": card, "casting": [option]}]}})
+    lines = cast_choices(cards, "playerA", card, costs, 0, at="1", asks_replicate=False)
+    assert lines == [queued]
+
+
 def test_a_dragon_card_to_reveal_is_a_pick_with_no_yes_or_no(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

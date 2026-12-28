@@ -145,17 +145,14 @@ impl Ctx {
             extra.condition,
             crate::Condition::Compare(Amount::Tally(_, crate::Tally::Descended, _), _, _)
         );
-        // "Cast using teamwork" says that it is the cast.
-        let teamwork = matches!(
-            extra.condition,
-            crate::Condition::Paid(crate::CastingKind::Teamwork)
-        );
-        let when =
-            if self.trigger.is_some() || descended || teamwork || modal.any_number_if_kicked() {
-                ""
-            } else {
-                " as you cast this spell"
-            };
+        // A cost is paid only as the spell is cast, so "if this spell's additional cost was paid"
+        // and "if this spell was cast using teamwork" don't say when.
+        let paid = matches!(extra.condition, crate::Condition::Paid(_));
+        let when = if self.trigger.is_some() || descended || paid {
+            ""
+        } else {
+            " as you cast this spell"
+        };
         format!("Choose {count}. If {condition}{when}, {choose}.")
     }
 

@@ -132,8 +132,50 @@ const CREATURE_FORAGER_FACE: Face = Face {
     ..creature(1, 1)
 };
 
+/// A 3/3 artifact creature, which both modes of [`STRIKE`] can target.
+static GOLEM: CardDef = card(
+    "Test Blight Golem",
+    &[Face {
+        types: Types::ARTIFACT.union(Types::CREATURE),
+        ..creature(3, 3)
+    }],
+);
+
+/// {W} sorcery: "As an additional cost to cast this spell, you may blight 2. Choose one. If this
+/// spell's additional cost was paid, choose both instead. • Destroy target artifact. • Destroy
+/// target creature.", as Pyrrhic Strike.
+static STRIKE: CardDef = card(
+    "Test Blight Strike",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::new(0, [1, 0, 0, 0, 0, 0]),
+        casting: &[CastingOption::Additional {
+            cost: ManaCost::NONE,
+            parts: &[CostPart::blight(2)],
+        }],
+        abilities: &[Ability::modal(
+            &Modal::choose_one(&[
+                Mode::new(
+                    &destroy(target()),
+                    &[TargetSpec::permanent(Filter::Types(Types::ARTIFACT))],
+                ),
+                Mode::new(&destroy(target()), &[TargetSpec::creature()]),
+            ])
+            .with_extra(&ExtraModes {
+                condition: Condition::Paid(CastingKind::Additional),
+                max: 2,
+                optional: false,
+            }),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
+    &GOLEM,
+    &STRIKE,
     &SMALL,
     &LARGE,
     &DRAW,
@@ -146,6 +188,8 @@ static CARDS: CardTable = CardTable::new(&[
 ]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
+    (2, "Test Blight Golem"),
+    (1, "Test Blight Strike"),
     (2, "Test Blight One One"),
     (2, "Test Blight Three Three"),
     (1, "Test Blight Draw"),
@@ -398,4 +442,156 @@ fn a_blight_is_not_offered_when_its_mana_sacrifices_the_creature() {
     assert_eq!(g.s.object(spell).zone(), Zone::Stack);
     assert_eq!(g.s.object(spawn).zone(), Zone::Battlefield);
     assert_eq!((minus_ones(&g, spawn), untapped_lands(&g)), (1, 0));
+}
+
+const fn strike(slot: Slot, blighting: bool) -> Opt {
+    Opt::Cast {
+        slot,
+        face: FaceIx::FRONT,
+        costs: if blighting {
+            Castings::only(0)
+        } else {
+            Castings::NONE
+        },
+    }
+}
+
+/// Whether the player may begin to cast [`STRIKE`] without its blight, and with it.
+fn strike_offers(g: &mut Game, slot: Slot) -> [bool; 2] {
+    let d = g.current();
+    [false, true].map(|blighting| super::cast::index_of(&d, strike(slot, blighting)).is_some())
+}
+
+/// Answers the questions of a [`STRIKE`] being cast: its modes with `modes` in order, its
+/// targets with `targets` in order, and its blight with `payer`. A question with one answer is
+/// not asked. Returns how many modes the player was asked to choose in all.
+fn announce(g: &mut Game, modes: &[u8], targets: &[Slot], payer: Option<Slot>) -> Option<u16> {
+    let (mut modes, mut targets) = (modes.iter(), targets.iter());
+    let mut asked = None;
+    loop {
+        let d = g.current();
+        match (d.kind, d.prompt.purpose) {
+            (DecisionKind::Priority, _) => return asked,
+            (DecisionKind::Mode, Purpose::Modes) => {
+                assert!(super::cast::index_of(&d, Opt::Pass).is_none(), "{d:?}");
+                asked = asked.or(Some(d.prompt.count));
+                g.pick(Opt::Number(*modes.next().expect("a mode")));
+            }
+            (DecisionKind::Target, _) => g.pick_object(*targets.next().expect("a target")),
+            (DecisionKind::ChooseObject, Purpose::Blight) => g.pick_object(payer.expect("a payer")),
+            _ => panic!("{d:?}"),
+        }
+    }
+}
+
+/// Passes priority until the spell on the stack has resolved.
+fn resolve(g: &mut Game) {
+    g.decide();
+    while !g.s.stack().is_empty() {
+        g.pick(Opt::Pass);
+        g.decide();
+    }
+}
+
+/// Without the blight the player chooses exactly one mode, either of them, and no creature gets
+/// a counter.
+#[test]
+fn a_declined_blight_chooses_either_one_mode() {
+    for mode in 0..=1u8 {
+        let mut g = game(1);
+        let small = g.give(g.me, SMALL.name, Zone::Battlefield);
+        let artifact = g.give(g.them, FORAGER.name, Zone::Battlefield);
+        let large = g.give(g.them, LARGE.name, Zone::Battlefield);
+        let spell = g.give(g.me, STRIKE.name, Zone::Hand);
+        g.pick(strike(spell, false));
+        let target = [artifact, large][usize::from(mode)];
+        assert_eq!(announce(&mut g, &[mode], &[target], None), Some(1));
+        assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+        resolve(&mut g);
+        let left = |slot| g.s.object(slot).zone() == Zone::Battlefield;
+        assert_eq!((left(artifact), left(large)), (mode == 1, mode == 0));
+        assert!(left(small));
+        assert_eq!(minus_ones(&g, small), 0);
+    }
+}
+
+/// With the blight the player chooses both modes ([CR 700.2]) and one creature gets both
+/// counters. A 1/1 can pay, and dies once the spell is cast.
+///
+/// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
+#[test]
+fn a_paid_blight_chooses_both_modes() {
+    let mut g = game(1);
+    let small = g.give(g.me, SMALL.name, Zone::Battlefield);
+    let mine = g.give(g.me, LARGE.name, Zone::Battlefield);
+    let artifact = g.give(g.them, FORAGER.name, Zone::Battlefield);
+    let large = g.give(g.them, LARGE.name, Zone::Battlefield);
+    let spell = g.give(g.me, STRIKE.name, Zone::Hand);
+    g.pick(strike(spell, true));
+    let asked = announce(&mut g, &[0, 1], &[large], Some(small));
+    assert_eq!(asked, Some(2));
+    // The opponent may activate the artifact, so they are asked before the spell resolves.
+    g.decide();
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    assert_eq!(g.s.object(small).zone(), Zone::Graveyard);
+    assert_eq!(minus_ones(&g, mine), 0);
+    resolve(&mut g);
+    assert_eq!(g.s.object(artifact).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(large).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(mine).zone(), Zone::Battlefield);
+}
+
+/// One permanent may be the target of both modes, which are two instances of the word "target"
+/// ([CR 115.3]).
+///
+/// [CR 115.3]: https://yawgatog.com/resources/magic-rules/#R1153
+#[test]
+fn both_modes_may_target_the_same_permanent() {
+    let mut g = game(1);
+    let large = g.give(g.me, LARGE.name, Zone::Battlefield);
+    let golem = g.give(g.them, GOLEM.name, Zone::Battlefield);
+    let spell = g.give(g.me, STRIKE.name, Zone::Hand);
+    assert_eq!(strike_offers(&mut g, spell), [true, true]);
+    g.pick(strike(spell, true));
+    announce(&mut g, &[0, 1], &[golem, golem], Some(large));
+    assert_eq!(minus_ones(&g, large), 2);
+    resolve(&mut g);
+    assert_eq!(g.s.object(golem).zone(), Zone::Graveyard);
+}
+
+/// The creature that pays the blight isn't a target for it, but may be the target of a mode. If
+/// the counters kill it, that target is illegal, and the other mode is still carried out
+/// (see CR 608.2b).
+#[test]
+fn a_mode_whose_target_paid_the_blight_does_not_stop_the_other() {
+    let mut g = game(1);
+    let small = g.give(g.me, SMALL.name, Zone::Battlefield);
+    let artifact = g.give(g.them, FORAGER.name, Zone::Battlefield);
+    let spell = g.give(g.me, STRIKE.name, Zone::Hand);
+    g.pick(strike(spell, true));
+    announce(&mut g, &[0, 1], &[], None);
+    g.decide();
+    assert_eq!(g.s.object(small).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    resolve(&mut g);
+    assert_eq!(g.s.object(artifact).zone(), Zone::Graveyard);
+}
+
+/// The blight is offered only to a player who controls a creature (CR 701.68b) and only where
+/// both modes have a target (see CR 700.2a). The spell can still be cast for one mode.
+#[test]
+fn a_blight_that_cannot_be_paid_or_used_is_not_offered() {
+    // The opponent's creature is a target, and can't be blighted.
+    let mut g = game(1);
+    g.give(g.them, FORAGER.name, Zone::Battlefield);
+    g.give(g.them, LARGE.name, Zone::Battlefield);
+    let spell = g.give(g.me, STRIKE.name, Zone::Hand);
+    assert_eq!(strike_offers(&mut g, spell), [true, false]);
+
+    // No artifact, so only one mode is legal.
+    let mut g = game(1);
+    g.give(g.me, LARGE.name, Zone::Battlefield);
+    g.give(g.them, LARGE.name, Zone::Battlefield);
+    let spell = g.give(g.me, STRIKE.name, Zone::Hand);
+    assert_eq!(strike_offers(&mut g, spell), [true, false]);
 }

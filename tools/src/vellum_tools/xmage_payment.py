@@ -35,7 +35,7 @@ from .mana_symbols import (
     tap_text,
     untapped_taps,
 )
-from .xmage_behold import beholds, reveals_up_to_one, sacrifices_to_kick
+from .xmage_behold import beholds, blights, reveals_up_to_one, sacrifices_to_kick
 from .xmage_guards import refuse_exhaust_mana
 from .xmage_java import REPEATED, java_string
 from .xmage_mana_choice import combination_amounts
@@ -757,6 +757,7 @@ def cast_choices(
                 keyword in ASKED_ONLY_IF_PAYABLE
                 or sacrifices_to_kick(option)
                 or beholds(option)
+                or blights(option)
             ):
                 # XMage asks "Bargain?" only when some permanent can be sacrificed, and
                 # Vellum offers the cost only then too, so an unpaid answer may go unasked.

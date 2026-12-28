@@ -2086,12 +2086,16 @@ public final class VellumForgeHarness {
          */
         SpellAbility withAdditionalCostChoice(SpellAbility spell, JsonObject step) {
             List<SpellAbility> alternatives = forge.game.GameActionUtil.getAdditionalCostSpell(spell);
-            if (alternatives.size() == 1 && alternatives.get(0) == spell) {
+            boolean only = alternatives.size() == 1 && alternatives.get(0) == spell;
+            if (only && !step.has("blight-cost")) {
                 return spell;
             }
             ArrayDeque<JsonObject> blight = step.has("blight-cost") ? costPicks(step, "blight-cost") : null;
             SpellAbility chosen;
-            if (step.has("cost-choice")) {
+            if (only) {
+                // The blight is the spell's one such cost, as "you may blight 2" is.
+                chosen = spell.copy();
+            } else if (step.has("cost-choice")) {
                 int index = step.get("cost-choice").getAsInt();
                 if (index >= alternatives.size()) {
                     throw new StepFailed("alternative " + index + " of " + alternatives);

@@ -24,6 +24,17 @@ def beholds(option: Json) -> bool:
     )
 
 
+def blights(option: Json) -> bool:
+    """Whether `option` is an optional cost of blighting (CR 701.68a), as Pyrrhic Strike's "you
+    may blight 2", which XMage's `BlightAbility` asks about only when a creature can take the
+    counters."""
+    cost = option.get("cost")
+    return isinstance(cost, dict) and any(
+        part["action"] == "PutCounters" and part.get("counter") == "MinusOne"
+        for part in cast("list[Json]", cast("Json", cost).get("parts", []))
+    )
+
+
 def sacrifices_to_kick(option: Json) -> bool:
     """Whether `option` is a kicker with a cost other than mana, as Vicious Offering's
     "Kicker—Sacrifice a creature": XMage asks it, as it asks bargain, only when it can be
