@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::GrandMelee
         }),
         Ability::rule_change(&RuleChange {
             players: Players::You,
-            what: Governed::MustBlock(permanents(Filter::Types(Types::CREATURE))),
+            what: Governed::BlocksAnyIfAble(permanents(Filter::Types(Types::CREATURE))),
             when: When::AsUsual,
         }),
     ])

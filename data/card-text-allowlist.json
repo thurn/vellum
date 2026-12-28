@@ -14567,5 +14567,24 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Decree of Annihilation": {
+    "reason": "wording",
+    "note": "\"Each player's graveyard and each player's hand\" are all cards in all graveyards and hands, and a permanent can only be exiled from the battlefield.",
+    "missing": [
+      "battlefield",
+      "card"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Lethal Vapors": {
+    "reason": "wording",
+    "note": "The one who skips the turn is the player who activated the ability, which \"skip your next turn\" still says to that player.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

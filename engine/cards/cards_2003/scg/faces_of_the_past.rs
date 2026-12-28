@@ -8,8 +8,15 @@
 
 use crate::prelude::*;
 
-const KIN: Objects = permanents(Filter::All(&[
+const UNTAPPED_KIN: Objects = permanents(Filter::All(&[
     Filter::Types(Types::CREATURE),
+    Filter::Not(&Filter::Tapped),
+    Filter::SharesCreatureTypeWithObjects(&Objects::TriggeredOn),
+]));
+
+const TAPPED_KIN: Objects = permanents(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Tapped,
     Filter::SharesCreatureTypeWithObjects(&Objects::TriggeredOn),
 ]));
 
@@ -18,5 +25,5 @@ pub static CARD: CardDef = Printed::FacesOfThePast
         vellum_card::TriggerEvent::Dies,
         vellum_card::Subject::A(Filter::Types(Types::CREATURE)),
     ))
-    .effect(&one_of(&[Effect::Tap(KIN), Effect::Untap(KIN)]))])
+    .effect(&one_of(&[Effect::Tap(UNTAPPED_KIN), Effect::Untap(TAPPED_KIN)]))])
     .card();
