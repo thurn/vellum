@@ -748,7 +748,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Warped
         | Filter::Foretold
         | Filter::Suspended
-        | Filter::Renowned
+        | Filter::Goaded | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn

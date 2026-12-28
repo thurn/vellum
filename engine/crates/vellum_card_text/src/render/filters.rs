@@ -559,6 +559,7 @@ impl Ctx {
             }
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
+            Filter::Goaded => noun.adjectives.push("goaded".to_owned()),
             Filter::Suspected => noun.adjectives.push("suspected".to_owned()),
             Filter::Warped | Filter::Foretold | Filter::Suspended | Filter::WasKicked => {
                 keyword::done(noun, filter);

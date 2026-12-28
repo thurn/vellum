@@ -41,6 +41,7 @@ impl Governed {
     pub const fn group(&self) -> Option<Group> {
         let (Governed::Block(objects)
         | Governed::BeBlocked(objects)
+        | Governed::GoadedMatching(objects)
         | Governed::MustAttack(objects)
         | Governed::BlocksAnyIfAble(objects)
         | Governed::BlockAdditional(objects, _)
@@ -188,6 +189,7 @@ impl Governed {
             | Governed::BlocksShadow(objects)
             | Governed::BlockDespiteLandwalk(objects)
             | Governed::AttackDespiteDefender(objects)
+            | Governed::GoadedMatching(objects)
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)
             | Governed::AttacksPlayerIfAble(objects)

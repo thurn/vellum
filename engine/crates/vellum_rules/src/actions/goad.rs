@@ -4,7 +4,8 @@
 //!
 //! A goad is an Effects entry on the creature that starts [`vellum_card::GOADED`] until the next
 //! turn of the goading player, so the entry's duration names the player
-//! ([`State::goaders`]). Every function the declaration calls is out of line and asked only
+//! ([`State::goaders`]). A creature may also be goaded for as long as something else says
+//! ([`vellum_card::Governed::GoadedMatching`]), and [`State::goaders_of`] reads both. Every function the declaration calls is out of line and asked only
 //! in a game with a card that goads ([`RuleKind::Goaded`]).
 //!
 //! Implements: CR 701.15
@@ -31,7 +32,9 @@ use vellum_kernel::reference::Permanent;
 /// goad a creature. Until the next turn of the controller of that spell or ability, that
 /// creature is goaded." Nothing happens if `player` goaded it already ([CR 701.15d]): "Once a
 /// player has goaded a creature, the same player goading it again has no effect. Doing so
-/// doesn't create additional combat requirements." Whether it did.
+/// doesn't create additional combat requirements." A static ability
+/// of theirs that goads it is no reason to refuse, since this goad may outlast it, and
+/// [`State::goaders_of`] counts the player once. Whether it did.
 ///
 /// [CR 701.15a]: https://yawgatog.com/resources/magic-rules/#R70115a
 /// [CR 701.15d]: https://yawgatog.com/resources/magic-rules/#R70115d
@@ -77,26 +80,6 @@ pub(crate) fn instruction<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), goaded))
-}
-
-/// The players who goaded the creature in `slot` and whose goading lasts now. Empty, after one
-/// test, in a game with no card that goads.
-#[inline]
-pub(crate) fn goaders_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> PlayerSet {
-    match t.rules_of(RuleKind::Goaded).iter().next() {
-        None => PlayerSet::default(),
-        Some(goaded) => goaders_by(s, slot, goaded),
-    }
-}
-
-#[cold]
-#[inline(never)]
-fn goaders_by<L: Layout>(s: &State<L>, slot: L::Slot, goaded: crate::state::RuleId) -> PlayerSet {
-    let object = s.object_ref(slot);
-    if !s.effect_rules_on(object).contains(goaded) {
-        return PlayerSet::default();
-    }
-    s.goaders(object, goaded)
 }
 
 /// How many of the combat requirements of a creature `goaders` goaded it can obey by
@@ -170,7 +153,7 @@ pub(crate) fn keep_targets<L: Layout>(
     attacker: L::Slot,
     targets: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
-    let goaders = goaders_of(s, t, attacker);
+    let goaders = s.goaders_of(t, attacker);
     let rules = attacks_player::aimed_rules(t, combat_rules_on(s, t, attacker));
     let toward = |player| {
         attacks_player::obeyed_by(s, t, attacker, rules, player)

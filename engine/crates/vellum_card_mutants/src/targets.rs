@@ -339,8 +339,7 @@ pub(super) fn filters_in(filter: Filter, scope: Scope) -> Neighbours<Filter> {
     filters_matching(filter, scope, &|_| true)
 }
 
-/// [`filters_in`], keeping and counting only substitutions whose rebuilt outer filter passes
-/// `valid`.
+/// [`filters_in`], keeping and counting only what makes an outer filter that passes `valid`.
 pub(super) fn filters_matching(
     filter: Filter,
     scope: Scope,
@@ -602,6 +601,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::Warped
         | Filter::Foretold
         | Filter::Suspended
+        | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Saddled

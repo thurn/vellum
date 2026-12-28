@@ -3,6 +3,16 @@
 use super::{Objects, Players, Recipients};
 use crate::index::SpecIx;
 
+/// The second of two sets of objects, as the target is in "Kang and that creature are goaded", or
+/// the one set.
+pub(super) const fn last_of(objects: Objects) -> Objects {
+    if let Objects::And(_, last) = objects {
+        *last
+    } else {
+        objects
+    }
+}
+
 pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
     match objects {
         Objects::Target(n) => n.get() == target.get(),

@@ -5,7 +5,7 @@
 pub(crate) mod day_night;
 mod draw_step;
 mod end;
-pub(crate) use end::end_the_turn;
+pub(crate) use end::{end_the_combat_phase, end_the_turn};
 
 pub mod paused_step;
 pub(crate) mod second_main;

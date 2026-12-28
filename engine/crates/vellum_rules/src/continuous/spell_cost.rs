@@ -491,6 +491,7 @@ fn last_drop_in_filter(
         | Filter::Warped
         | Filter::Foretold
         | Filter::Suspended
+        | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

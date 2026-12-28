@@ -32,6 +32,27 @@ pub(super) fn all_attack_if_any_does() -> &'static str {
 }
 
 impl Ctx {
+    /// "Choose up to two target attacking creatures. For each of them, you may reselect which
+    /// player or permanent that creature is attacking" (see CR 508.7).
+    pub(in crate::render) fn reselects(&mut self, attackers: Objects, optional: bool) -> String {
+        let attackers = self.objects(attackers);
+        let may = if optional { "you may " } else { "" };
+        format!(
+            "choose {attackers}. For each of them, {may}reselect which player or permanent that \
+             creature is attacking"
+        )
+    }
+
+    /// "All Tribbles are goaded", and "Kang and that creature are goaded" of a resolving effect.
+    pub(super) fn goaded(&mut self, objects: Objects) -> String {
+        if let Some(group) = Governed::GoadedMatching(objects).group() {
+            let all = if group.other { "" } else { "all " };
+            return format!("{all}{} are goaded", self.banned_creatures(objects));
+        }
+        let verb = if self.is_plural(objects) { "are" } else { "is" };
+        format!("{} {verb} goaded", self.objects(objects))
+    }
+
     /// "You choose how those creatures block".
     pub(super) fn chooses_blocks(&mut self, chooser: Players) -> String {
         let verb = self.chooser_verb(chooser);

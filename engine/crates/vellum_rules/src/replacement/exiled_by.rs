@@ -156,7 +156,7 @@ pub(super) fn carry_out<L: Layout>(
         // Only a finished game stops an instruction that asks nothing.
         Ok(()) | Err(Stop::Pause) => Ok(()),
         Err(Stop::Full(full)) => Err(full),
-        Err(Stop::EndTurn | Stop::RestartGame) => {
+        Err(Stop::EndTurn | Stop::EndCombatPhase | Stop::RestartGame) => {
             unreachable!("the card table refuses such an instruction after a replacement")
         }
     }

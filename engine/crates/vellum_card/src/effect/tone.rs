@@ -21,7 +21,7 @@ mod targeted;
 pub(crate) use attached::{attached_face_tone, attaches_this_to};
 use keyword::keyword_tone;
 use modifications::modifications_tone;
-use targeted::{is_target_obj, is_target_player, is_target_recipient};
+use targeted::{is_target_obj, is_target_player, is_target_recipient, last_of};
 
 impl Effect {
     /// Whether it helps or harms the `target`th "target" (`kind`); `None` if mixed or unknown.
@@ -555,6 +555,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         {
             harmful
         }
+        // "Kang and that creature are goaded": it has to attack somebody.
+        Governed::GoadedMatching(o) => tone_if(matches_obj(last_of(o)), TargetTone::Harmful),
         // "Creatures target opponent controls attack this turn if able."
         Governed::MustAttack(_) if matches_player(rule.players) => harmful,
         Governed::Block(_)

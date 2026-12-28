@@ -110,6 +110,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Suspended
         | Filter::ManaCostHasX
         | Filter::HasPhyrexianMana
+        | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

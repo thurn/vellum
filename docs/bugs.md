@@ -21,6 +21,13 @@ was not found and fixed in the same session. Newest first.
   its name the same way. No type stops this class: guards are the scenarios "A
   Cylian Sunsinger that has left still pumps its namesakes" and "Ripple still
   finds the spell's name after the spell is countered".
+- `Merciful Mandate`, cast in the beginning of combat step, offered to end the
+  combat phase and then did nothing. The effect asked `combat::in_combat`, which
+  is true only once attackers may have been declared. It now asks which phase
+  the step belongs to, and ends the effects that last until end of combat itself
+  when the turn plan would not. Guard:
+  `ending_the_combat_phase_before_attackers_skips_the_declaration` in
+  `vellum_rules_tests`. No type tells the two meanings of combat apart.
 
 - A card that can be cast only from its owner's graveyard, as Haakon, Stromgald
   Scourge, was offered to another player that an effect let cast it from there,

@@ -13,6 +13,8 @@ use crate::rule_changes::{RuleId, Rules};
 use crate::state::State;
 use crate::store::SeatBoundKind;
 
+mod goaded;
+
 impl<L: Layout> State<L> {
     /// The objects the rule change the game numbered `rule` is about for `object`, of the
     /// effects that started it for that pair ([`Continuous::RuleWith`]), each once for each
@@ -242,7 +244,8 @@ impl<L: Layout> State<L> {
         self.settle_ended(done);
     }
 
-    /// The players who have goaded the creature `object` and whose goading lasts now
+    /// The players whose spells and abilities goaded the creature `object` until their next turn
+    /// ([`vellum_card::Effect::Goad`]), leaving out whatever else goads it ([`State::goaders_of`])
     /// (see [CR 701.15a]): "Until the next turn of the controller of that spell or ability,
     /// that creature is goaded." Each is the player of an effect on it that started `goaded`,
     /// the game's number for [`vellum_card::GOADED`], and lasts until that player's next turn.

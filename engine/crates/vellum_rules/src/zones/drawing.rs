@@ -403,8 +403,8 @@ pub(crate) fn instructions<L: Layout>(
     }
     match flow {
         Ok(()) => Ok(()),
-        Err(Stop::EndTurn | Stop::RestartGame) => {
-            unreachable!("a replacement cannot end the turn or restart the game")
+        Err(Stop::EndTurn | Stop::EndCombatPhase | Stop::RestartGame) => {
+            unreachable!("a replacement cannot end the turn or combat or restart the game")
         }
         Err(Stop::Full(full)) => Err(full),
         // A question the record could not answer stops the run, to be asked; with no question

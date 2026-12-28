@@ -409,6 +409,18 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             }
             out
         }
+        // Only required to attack, and not somebody else, or other creatures goaded.
+        G::GoadedMatching(o) => {
+            let mut out = Vec::new();
+            if what.group().is_some() {
+                out.push(("must attack".to_owned(), G::MustAttack(o)));
+                out.extend(other_groups(o, G::GoadedMatching));
+            } else if let Objects::And(&one, &other) = o {
+                out.push(("only the first".to_owned(), G::GoadedMatching(one)));
+                out.push(("only the second".to_owned(), G::GoadedMatching(other)));
+            }
+            out
+        }
         // Of a set of creatures, another rule of the same set, and the same rule of other sets.
         G::MustAttack(o) if what.group().is_some() => {
             let mut out = vec![("can't be blocked".to_owned(), G::BeBlocked(o))];

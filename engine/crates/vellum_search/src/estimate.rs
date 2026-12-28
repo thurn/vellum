@@ -285,6 +285,7 @@ impl Effects {
             Effect::Counter(_)
             | Effect::CounterInto { .. }
             | Effect::OnStack(StackEffect::CounterThenMayCopy { .. })
+            | Effect::Keyword(KeywordEffect::EndCombatPhase)
             | Effect::EndTurn => e.counters = 1,
             Effect::ExtraTurn(Players::You, _) => e.turns = 2,
             Effect::Keyword(KeywordEffect::ExtraTurn(extra))

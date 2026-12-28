@@ -43,6 +43,8 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
+            | KeywordEffect::EndCombatPhase
+            | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
@@ -112,6 +114,8 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
+            | KeywordEffect::EndCombatPhase
+            | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness

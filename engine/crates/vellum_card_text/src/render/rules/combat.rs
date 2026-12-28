@@ -105,6 +105,7 @@ impl Ctx {
             Governed::MustAttackYouOrPlaneswalkers => requirements::must_attack_you(who),
             Governed::AllAttackIfAnyDoes => requirements::all_attack_if_any_does().to_owned(),
             // Only "goad [objects]" starts it, which says it so ([`Self::goad`]).
+            Governed::GoadedMatching(objects) => self.goaded(objects),
             Governed::Goaded => "goaded creatures attack each combat if able and attack a player \
                                  other than the goading player if able"
                 .to_owned(),

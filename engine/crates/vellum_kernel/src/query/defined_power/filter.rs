@@ -79,6 +79,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::Warped
         | Filter::Foretold
         | Filter::Suspended
+        | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

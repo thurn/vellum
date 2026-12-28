@@ -347,6 +347,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
         | Governed::AllAttackIfAnyDoes
+        | Governed::GoadedMatching(_)
         | Governed::Goaded
         | Governed::Alone { .. }
         | Governed::UnlessGreaterPower { .. }
@@ -470,6 +471,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Warped
         | Filter::Foretold
         | Filter::Suspended
+        | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

@@ -312,6 +312,17 @@ pub enum KeywordEffect {
     /// Remove a blocking creature from combat, unblocking attackers no other creature blocked
     /// this combat, then have it block an attacking creature of your choice (see CR 509.1h, 509.3c).
     MoveBlocker { blocker: Objects },
+    /// "End the combat phase" ([CR 725.2]): exile every spell and ability on the stack, this one
+    /// too, remove all creatures from combat and go straight to the next phase, so nothing after
+    /// it happens and no "at end of combat" ability triggers. Outside a combat phase it does
+    /// nothing ([CR 725.2g]). Merciful Mandate.
+    ///
+    /// [CR 725.2]: https://yawgatog.com/resources/magic-rules/#R7252
+    /// [CR 725.2g]: https://yawgatog.com/resources/magic-rules/#R7252g
+    EndCombatPhase,
+    /// "Reselect which player or permanent [attackers] is attacking", one by one (see CR 508.7),
+    /// or "you may reselect" if `optional`. Tuvok, Chief Tactical Officer.
+    ReselectAttackTarget { attackers: Objects, optional: bool },
     /// Repeat the indexed delayed trigger for this object this turn. As with
     /// [`Effect::Delay`], the trigger carries the object. Each hit supplies its own amount.
     RepeatDamageWatch(Objects, u8),
@@ -528,6 +539,7 @@ impl KeywordEffect {
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::DigBothAndFight { .. }
+            | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::MoveBlocker { .. } => true,
             KeywordEffect::Players(effect) => effect.asks(),
             KeywordEffect::ExileFaceDown(_)
@@ -550,6 +562,7 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
+            | KeywordEffect::EndCombatPhase
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::Haunt
@@ -646,6 +659,9 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(objects)
             | KeywordEffect::RepeatDamageWatch(objects, _)
             | KeywordEffect::RemoveFromCombat(objects)
+            | KeywordEffect::ReselectAttackTarget {
+                attackers: objects, ..
+            }
             | KeywordEffect::MoveBlocker { blocker: objects }
             | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::GainInExile(super::CardGrant { cards: objects, .. })
@@ -690,6 +706,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Cipher
             | KeywordEffect::DelayForCountersPut(_)
+            | KeywordEffect::EndCombatPhase
             | KeywordEffect::Haunt => Operands::NONE,
             KeywordEffect::AuraSwap => Operands {
                 players: Some(&Players::You),
@@ -765,6 +782,7 @@ impl KeywordEffect {
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::AuraSwap
+            | KeywordEffect::EndCombatPhase
             | KeywordEffect::ExileAndCollectEvidence { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
@@ -792,6 +810,7 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
+            | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness

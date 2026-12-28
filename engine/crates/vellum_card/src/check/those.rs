@@ -97,6 +97,7 @@ const fn asks_status(filter: &Filter) -> bool {
         | Filter::BlockedThisTurn
         | Filter::Saddled
         | Filter::Suspected
+        | Filter::Goaded
         | Filter::Renowned => true,
         Filter::Not(filter) => asks_status(filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {

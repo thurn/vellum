@@ -700,6 +700,7 @@ impl Ctx {
             | Governed::AttacksOthersIfAble(_)
             | Governed::MustAttackYouOrPlaneswalkers
             | Governed::AllAttackIfAnyDoes
+            | Governed::GoadedMatching(_)
             | Governed::Goaded
             | Governed::Alone { .. }
             | Governed::UnlessGreaterPower { .. }

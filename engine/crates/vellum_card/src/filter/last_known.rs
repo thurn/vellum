@@ -120,6 +120,7 @@ impl Filter {
             | Filter::OneOf(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
+            | Filter::Goaded
             | Filter::Renowned
             | Filter::Suspected
             | Filter::RingBearer(_)

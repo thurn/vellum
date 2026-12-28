@@ -126,7 +126,7 @@ impl Malformed {
                 "`Effect::RestartGame` and `Effect::Subgame` belong in a spell or an activated or triggered ability: move them out of the replacement or mana ability"
             }
             Malformed::EndTurn => {
-                "`Effect::EndTurn` cannot be in a replacement ability: move it to a spell, or an activated or triggered ability"
+                "`Effect::EndTurn` and `KeywordEffect::EndCombatPhase` cannot be in a replacement ability: move it to a spell, or an activated or triggered ability"
             }
             Malformed::Countered => {
                 "`Effect::CounterInto` takes only `Zone::Exile` or `Zone::Library`: escalate any other zone in `data/card-escalations.json`"

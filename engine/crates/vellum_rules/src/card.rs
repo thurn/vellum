@@ -48,6 +48,11 @@ pub enum Stop {
     ///
     /// [CR 725.1]: https://yawgatog.com/resources/magic-rules/#R7251
     EndTurn,
+    /// The effect ended the combat phase (see [CR 725.2]). It already exiled the resolving
+    /// spell or ability and began the next phase.
+    ///
+    /// [CR 725.2]: https://yawgatog.com/resources/magic-rules/#R7252
+    EndCombatPhase,
     /// The resolving ability restarted the game. The old resolution and its stack are gone.
     RestartGame,
 }

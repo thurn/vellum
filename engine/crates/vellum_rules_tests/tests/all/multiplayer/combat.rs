@@ -36,6 +36,7 @@ mod chooser;
 mod defending;
 mod hosted;
 mod one_attacker;
+mod reselected;
 mod toll;
 
 type Slot = <Large as crate::facade::Layout>::Slot;
@@ -191,6 +192,8 @@ static CARDS: CardTable = CardTable::new(&[
     &hosted::ENEMY,
     &one_attacker::TROVE,
     &one_attacker::NARROWS,
+    &reselected::TACTICIAN,
+    &reselected::HUNTER,
     &attack_chooser::WARLORD,
     &attack_chooser::PAYER,
     &attack_chooser::RELIC,

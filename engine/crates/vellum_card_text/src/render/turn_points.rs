@@ -234,6 +234,12 @@ impl Ctx {
         }
     }
 
+    /// "A combat phase", or "your combat phase".
+    pub(super) fn combat_phase(&mut self, turn: Option<Players>) -> String {
+        let whose = turn.map_or_else(|| "a".to_owned(), |players| self.possessive(players));
+        format!("{whose} combat phase")
+    }
+
     /// "Whenever you cast an instant spell during your main phase": `lead`, the trigger event
     /// as said, followed by when in the turn it counts (`Ability::triggers_while`).
     pub(super) fn during_event(

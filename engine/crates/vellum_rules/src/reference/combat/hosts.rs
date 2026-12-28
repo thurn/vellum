@@ -9,7 +9,7 @@ use super::{creature_requirements, goad_requirements};
 use crate::PlayerSet;
 use crate::card::{ManaCost, Types};
 use crate::combat;
-use crate::continuous::combat_rules::{attack_cost, attack_cost_of, combat_rules_on};
+use crate::continuous::combat_rules::{attack_cost, attack_cost_of};
 use crate::continuous::rule_change::makers;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -99,10 +99,9 @@ fn at_host<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, host: Seat) ->
     } else {
         return None;
     };
-    let on = combat_rules_on(s, t, slot);
     Some(
         creature_requirements(s, t, slot, RuleKind::MustAttack)
             + all_attack_if_any_does(s, t)
-            + goad_requirements(s, t, slot, on, attacking, PlayerSet::only(host)),
+            + goad_requirements(s, t, slot, attacking, PlayerSet::only(host)),
     )
 }

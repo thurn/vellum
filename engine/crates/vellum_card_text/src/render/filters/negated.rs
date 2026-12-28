@@ -290,6 +290,7 @@ impl Ctx {
             | Filter::Warped
             | Filter::Foretold
             | Filter::Suspended
+            | Filter::Goaded
             | Filter::Renowned
             | Filter::Suspected
             | Filter::Greatest(..)
