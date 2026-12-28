@@ -14350,5 +14350,17 @@
     "card": "Desert Were-Worm",
     "scenario": "An earlier attack with less power doesn't use up the first time",
     "gap": "The scenario starts with the Worm on the battlefield in the first turn. Forge's card arms the ability only as the Worm enters or a turn begins (its variable TrigSwitch), and the harness does neither, so the ability never triggers. XMage's exporter refuses a scenario that repeats a phase in one turn."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Northampton Farm",
+    "scenario": "generated 11: tap ability 0 for mana on the battlefield with two exiled creatures",
+    "gap": "The scenario starts with cards already exiled with a permanent, which the XMage script cannot set up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Northampton Farm",
+    "scenario": "generated 11: tap ability 0 for mana on the battlefield with two exiled creatures",
+    "gap": "The scenario starts with cards already exiled with a permanent, which the Forge script cannot set up."
   }
 ]

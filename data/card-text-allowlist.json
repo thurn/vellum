@@ -17755,5 +17755,22 @@
     "extra": [
       "many"
     ]
+  },
+  "Northampton Farm": {
+    "reason": "wording",
+    "note": "The chosen creature card leaves exile first, so returning every card still exiled with the land returns exactly each other card.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
+  },
+  "Krang & Shredder": {
+    "reason": "wording",
+    "note": "Each opponent reveals the run up to its first nonland card and exiles all of it, which exiles the same cards, and \"the cards exiled with\" offers one cast as \"a card exiled with\" does.",
+    "missing": [],
+    "extra": [
+      "reveal"
+    ],
+    "order": "exile, exile -> reveal, reveal, exile"
   }
 }
