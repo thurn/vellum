@@ -10,7 +10,9 @@
 //!
 //! Implements: none. It repeats instructions that other modules carry out.
 
-use vellum_card::{ChoiceEffect, Condition, Effect, Objects, Players, Prompt, Purpose, Stop as Until};
+use vellum_card::{
+    ChoiceEffect, Condition, Effect, Objects, Players, Prompt, Purpose, Stop as Until,
+};
 
 use vellum_kernel::reference::Hand;
 

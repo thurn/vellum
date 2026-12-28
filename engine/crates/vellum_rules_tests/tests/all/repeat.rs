@@ -4,8 +4,8 @@
 use vellum_card::ManaCost;
 use vellum_card::prelude::{
     Ability, Amount, CardDef, Condition, Effect, Face, Filter, Players, Types, cards_in,
-    choose_at_random, discard_at_random, may_repeat, put_into_graveyard, repeat_while, return_to_hand, reveal, those,
-    top_of_library, you,
+    choose_at_random, discard_at_random, may_repeat, put_into_graveyard, repeat_while,
+    return_to_hand, reveal, those, top_of_library, you,
 };
 
 use super::LAND;
@@ -92,7 +92,8 @@ static CHOICE: Effect = choose_at_random(cards_in(Zone::Graveyard, &Players::You
 static FOREVER: Effect = repeat_while(you(), &CHOICE, &Condition::Did);
 static CHOOSER: CardDef = spell!("Test Chooser", 0, FOREVER);
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &REPEATER, &DIGGER, &CHOOSER, &SHEDDER, &TWO, &THREE]);
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &REPEATER, &DIGGER, &CHOOSER, &SHEDDER, &TWO, &THREE]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),

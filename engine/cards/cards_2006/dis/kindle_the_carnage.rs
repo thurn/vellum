@@ -70,7 +70,13 @@ pub mod scenarios {
             .hand(P0, &[KINDLE, BEARS, BEARS])
             .battlefield(
                 P0,
-                &[Card::Mountain, Card::Mountain, Card::Mountain, Card::Swamp, DRUDGE],
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Swamp,
+                    DRUDGE,
+                ],
             )
             .actions(&[
                 ME.activates(DRUDGE, 0),
