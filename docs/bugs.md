@@ -66,12 +66,14 @@ was not found and fixed in the same session. Newest first.
   own permanent is now offered. Guard:
   `one_of_three_enchantments_takes_all_the_damage`. A new kind of replacement
   whose copies differ needs a test with three copies.
+
 - In a combat with banding, an attacker with trample blocked by a stack of
   identical tokens could send all but one damage past them. The exact division
   of damage counted lethal damage to the stack as that to one token. It now
   counts each token, as the ordinary division does. No type stops this class: a
   slot that stands for several creatures looks like one that stands for a single
   creature, so a sum over combatants has to ask for its multiplicity.
+
 - While `Chorus of the Conclave` and `Djinn Illuminatus` were being written, the
   prompt for how much to pay offered the wrong greatest number. After a
   Phyrexian payment that needed no question it offered only 0, it ignored cost
