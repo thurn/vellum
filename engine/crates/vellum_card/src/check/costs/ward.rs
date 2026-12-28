@@ -37,9 +37,9 @@ pub(in crate::check) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
                 ),
             ] => no_mana,
             // A sacrifice, or "Ward—Get five poison counters."
-            [CostPart::GetPoison(n)]
-            | [
-                CostPart::Chosen(
+            [
+                CostPart::GetPoison(n)
+                | CostPart::Chosen(
                     CostAction::Sacrifice,
                     Chosen {
                         zone: Zone::Battlefield,
