@@ -6,6 +6,7 @@
 //! Flashback—{1}{U/R}{U/R}, Discard a card. (You may cast this card from your graveyard for its
 //! flashback cost. Then exile it.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

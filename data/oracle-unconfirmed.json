@@ -2934,5 +2934,22 @@
       "or started to pay a mandatory cost, regardless of what events actually ",
       "occurred.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hexhaven Dueling Arena",
+    "scenario": "generated 23: one mana short for ability 2 on the battlefield",
+    "kind": "harmless",
+    "reason": [
+      "XMage lists the {4}, {T} ability as playable when it cannot be paid."
+    ],
+    "cr": [
+      "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The ",
+      "remainder of the process for activating an ability is identical to the ",
+      "process for casting a spell listed in rules 601.2b-i. Those rules ",
+      "apply to activating an ability just as they apply to casting a spell. ",
+      "An activated ability's analog to a spell's mana cost (as referenced in ",
+      "rule 601.2f) is its activation cost.\""
+    ]
   }
 ]

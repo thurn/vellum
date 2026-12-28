@@ -5,6 +5,7 @@
 //! As an additional cost to cast this spell, sacrifice a creature or planeswalker or pay {3}.
 //! Destroy target creature or planeswalker.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! Stinging Vitriol deals 2 damage to target opponent. That player reveals their hand. You choose a
 //! nonland card from it. They discard that card.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

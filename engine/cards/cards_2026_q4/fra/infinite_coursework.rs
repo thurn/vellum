@@ -6,6 +6,7 @@
 //! When this Aura enters, tap enchanted creature. It becomes unprepared.
 //! Enchanted creature loses all abilities and doesn't untap during its controller's untap step.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

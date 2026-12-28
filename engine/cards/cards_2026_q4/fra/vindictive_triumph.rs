@@ -5,6 +5,7 @@
 //! Exile target creature or planeswalker. If that permanent's mana value was 3 or less, return it
 //! to the battlefield tapped under your control. Exile it at the beginning of the next end step.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! ({T}: Add {W} or {U}.)
 //! This land enters tapped unless your opponents control eight or more lands.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -8,6 +8,7 @@
 //! • Put a +1/+1 counter on target creature you control. Then it fights target creature an opponent
 //! controls. (Each deals damage equal to its power to the other.)
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

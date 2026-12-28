@@ -6,6 +6,7 @@
 //! top of your library until you reveal that many creature cards, put all creature cards revealed
 //! this way onto the battlefield, then shuffle the rest of the revealed cards into your library.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

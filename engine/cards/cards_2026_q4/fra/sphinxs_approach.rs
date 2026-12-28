@@ -7,6 +7,7 @@
 //! battlefield, then shuffle.
 //! A deck can have any number of cards named Sphinx's Approach.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

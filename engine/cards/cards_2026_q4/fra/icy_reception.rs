@@ -6,6 +6,7 @@
 //! • Counter target creature or legendary spell unless its controller pays {3}.
 //! • Target creature gets -5/-0 until end of turn.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
