@@ -92,6 +92,7 @@ const fn asks_status(filter: &Filter) -> bool {
         Filter::Tapped
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::AttackedThisTurn

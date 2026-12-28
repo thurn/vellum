@@ -727,12 +727,13 @@ pub(crate) fn fire_on_leaving<L: Layout>(
                 let buried = trigger.event.to_graveyard_from_battlefield();
                 let whose = if buried { owner } else { controller };
                 (d.info.object == Some(object) || grouped.contains(d))
-                    && is_for(&trigger.whose, whose, d.of.controller.seat())
                     && (trigger.event == TriggerEvent::Leaves
                         || (matches!(to, Zone::Graveyard | Zone::Exile)
                             && trigger.event == TriggerEvent::DiesOrExiled)
                         || (to == Zone::Graveyard
                             && (buried || trigger.event == TriggerEvent::Dies)))
+                    // Last: of an ability that watches the object attack, it names who is attacked.
+                    && is_for(&trigger.whose, whose, d.of.controller.seat())
             } else {
                 d.of.source == Some(object) && trigger.is_this(TriggerEvent::Leaves)
             }

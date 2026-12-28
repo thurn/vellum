@@ -25,9 +25,21 @@ pub enum Stat {
     /// "Total power and toughness": the sum of the two, as "creature with total power and
     /// toughness 5 or less" compares it.
     PowerPlusToughness,
+    /// Base power, "creatures you control with base power 0": the object's own, as
+    /// [`StatValue::BasePower`] defines it (see CR 208.4b). A creature whose power counters or
+    /// other effects raise still has the base power it had. It is read of a permanent as it is
+    /// now, so only what may name a [`StatValue::BasePower`] says it
+    /// ([`Filter::reads_base_power`]), and no amount does ([`Stat::is_of_a_filter_alone`]).
+    BasePower,
 }
 
 impl Stat {
+    /// Whether only a [`Filter::Stat`] compares it: nothing evaluates the greatest or the total
+    /// base power of several objects, or keeps the base power of one that has left.
+    pub const fn is_of_a_filter_alone(self) -> bool {
+        matches!(self, Stat::BasePower)
+    }
+
     /// The number's name: "power", "mana value".
     pub const fn name(self) -> &'static str {
         match self {
@@ -35,6 +47,7 @@ impl Stat {
             Stat::Toughness => "toughness",
             Stat::ManaValue => "mana value",
             Stat::PowerPlusToughness => "total power and toughness",
+            Stat::BasePower => "base power",
         }
     }
 }
@@ -249,6 +262,7 @@ impl Filter {
             | Filter::InZone(_)
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingAlone
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)
             | Filter::Unblocked
@@ -457,6 +471,11 @@ pub const fn power_above_base() -> Filter {
     Filter::stat(Stat::Power, Comparison::MoreThan, StatValue::BasePower)
 }
 
+/// "With base power N".
+pub const fn base_power_is(n: i8) -> Filter {
+    Filter::stat(Stat::BasePower, Comparison::Equal, StatValue::Number(n))
+}
+
 /// "With toughness N or less".
 pub const fn toughness_at_most(n: i8) -> Filter {
     Filter::stat(Stat::Toughness, Comparison::AtMost, StatValue::Number(n))
@@ -477,11 +496,11 @@ pub const fn toughness_at_least(n: i8) -> Filter {
 }
 
 impl Filter {
-    /// Whether this compares with the base power of the object it tests
-    /// ([`StatValue::BasePower`]), itself or through a filter it is made of.
+    /// Whether this compares the base power of the object it tests ([`Stat::BasePower`],
+    /// [`StatValue::BasePower`]), itself or through a filter it is made of.
     pub const fn reads_base_power(&self) -> bool {
-        if let Filter::Stat { value, .. } = self {
-            return matches!(value, StatValue::BasePower);
+        if let Filter::Stat { stat, value, .. } = self {
+            return matches!(stat, Stat::BasePower) || matches!(value, StatValue::BasePower);
         }
         if let Filter::Not(filter) = self {
             return filter.reads_base_power();
@@ -533,6 +552,7 @@ impl Filter {
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingAlone
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)
             | Filter::Unblocked

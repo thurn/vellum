@@ -5,7 +5,7 @@
 //!
 //! Implements: CR 506.5, CR 508.3b, CR 508.3d, CR 508.3e, CR 702.83b, CR 702.105a, CR 702.121a, CR 702.149a
 
-use crate::card::{Ability, Comparison, Filter, Players, Subject, Trigger, TriggerEvent, Words};
+use crate::card::{Comparison, Filter, Players, Subject, Trigger, TriggerEvent, Words};
 use vellum_card::{Declared, Node, Objects, Stat, StatValue};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
@@ -30,7 +30,7 @@ use crate::table::GameTable;
 #[allow(clippy::too_many_arguments)]
 pub(super) fn attack_trigger<L: Layout>(
     subject: &MatchSubject<L>,
-    ability: &Ability,
+    of: &AbilityRef<L, TriggeredAbility>,
     trigger: &Trigger,
     kind: AttackTrigger,
     you: Seat,
@@ -65,12 +65,7 @@ pub(super) fn attack_trigger<L: Layout>(
             let Some(slot) = host.filter(|&slot| attackers.contains(slot)) else {
                 return Ok(None);
             };
-            if matches!(kind, AttackTrigger::AttacksBattle) && !attacks_a_battle(s, slot) {
-                return Ok(None);
-            }
-            if trigger.whose != Players::EachPlayer
-                && !attacks_whom_it_names(s, slot, &trigger.whose, you)
-            {
+            if !attacks_what_it_names(s, subject.table, (trigger, kind), of, slot) {
                 return Ok(None);
             }
             // The player the creature attacks, or the controller of the planeswalker it attacks,
@@ -80,7 +75,7 @@ pub(super) fn attack_trigger<L: Layout>(
             let defending = defending(s, slot, you);
             // CR 702.121a: "'Melee' means 'Whenever this creature attacks, it gets +1/+1 until
             // end of turn for each opponent you attacked with a creature this combat.'"
-            let amount = if ability.is_melee() {
+            let amount = if super::ability(subject.table, of).is_melee() {
                 players_attacked(s, you, attackers)?
             } else {
                 L::Count::ZERO
@@ -105,6 +100,7 @@ pub(super) fn attack_trigger<L: Layout>(
                 let count = (i64::try_from(attacking).ok())
                     .and_then(L::Count::try_from_i64)
                     .ok_or(Full::here())?;
+                let ability = super::ability(subject.table, of);
                 let about = player_it_is_about(s, ability, player, attackers);
                 Some(TriggerInfo::new(None, about, count))
             } else {
@@ -181,7 +177,7 @@ pub(super) fn attack_trigger<L: Layout>(
 /// one. An ability that names no such player triggers alike for each player attacked.
 fn player_it_is_about<L: Layout>(
     s: &State<L>,
-    ability: &Ability,
+    ability: &vellum_card::Ability,
     player: Seat,
     attackers: Bitboard<L::Slot>,
 ) -> Seat {
@@ -575,22 +571,63 @@ fn attacks_a_battle<L: Layout>(s: &State<L>, attacker: L::Slot) -> bool {
     )
 }
 
-/// Whether `attacker` is attacking a player that `whose` names, for an attack trigger of `you` that
+/// Whether `attacker` is attacking what `trigger`, of the ability `of`, says it attacks: a battle, a
+/// player it names, or with neither said anything.
+#[inline]
+pub(super) fn attacks_what_it_names<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (trigger, kind): (&Trigger, AttackTrigger),
+    of: &AbilityRef<L, TriggeredAbility>,
+    attacker: L::Slot,
+) -> bool {
+    (!matches!(kind, AttackTrigger::AttacksBattle) || attacks_a_battle(s, attacker))
+        && (trigger.whose == Players::EachPlayer
+            || attacks_whom_it_names(s, t, attacker, &trigger.whose, of))
+}
+
+/// Whether `attacker` is attacking a player that `whose` names, for the attack trigger `of` that
 /// names one. CR 702.105a: "'Dethrone' means 'Whenever this creature attacks the player with the
 /// most life or tied for most life, put a +1/+1 counter on this creature.'" Attacking a planeswalker
 /// or battle never matches.
 #[inline]
 fn attacks_whom_it_names<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     attacker: L::Slot,
     whose: &Players,
-    you: Seat,
+    of: &AbilityRef<L, TriggeredAbility>,
 ) -> bool {
     if *whose == Players::MostLife {
         attacks_most_life(s, attacker)
+    } else if matches!(whose, Players::Who(..)) {
+        attacks_a_player_who(s, t, attacker, whose, of)
     } else {
-        attacks_one_of(s, attacker, whose, you)
+        attacks_one_of(s, attacker, whose, of.controller.seat())
     }
+}
+
+/// Whether `attacker` is attacking a player that `whose`, a [`Players::Who`], describes as attackers
+/// are declared: "Whenever equipped creature attacks the monarch". A player who becomes the monarch
+/// once the attack is declared was not attacked as the monarch (see [CR 603.2]): "Whenever a game
+/// event or game state matches a triggered ability's trigger event, that ability automatically
+/// triggers."
+///
+/// [CR 603.2]: https://yawgatog.com/resources/magic-rules/#R6032
+#[cold]
+#[inline(never)]
+fn attacks_a_player_who<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attacker: L::Slot,
+    whose: &Players,
+    of: &AbilityRef<L, TriggeredAbility>,
+) -> bool {
+    matches!(
+        s.object(attacker).attack_target(),
+        Some(AttackTarget::Player(target))
+            if crate::interpret::players_named(s, t, of, *whose).contains(target)
+    )
 }
 
 /// Whether `attacker` is attacking a player (not a planeswalker or battle) who has the most

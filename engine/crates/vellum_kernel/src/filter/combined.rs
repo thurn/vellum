@@ -37,6 +37,7 @@ impl<L: Layout> State<L> {
             Stat::ManaValue => i64::try_from(self.mana_value(t, slot)).unwrap_or(i64::MAX),
             Stat::Power => crate::layout::Number::to_i64(self.power(t, slot)),
             Stat::Toughness => crate::layout::Number::to_i64(self.toughness(t, slot)),
+            Stat::BasePower => crate::layout::Number::to_i64(self.base_power(t, slot)),
             Stat::PowerPlusToughness => self
                 .filter_stat(t, slot, Stat::Power)
                 .saturating_add(self.filter_stat(t, slot, Stat::Toughness)),
@@ -163,6 +164,8 @@ pub(super) fn combined<L: Layout>(
             s.object(slot).zone == Zone::Stack && s.cast_from(slot) == Some(zone)
         }
         Filter::SpellCastOrdinalThisTurn(number) => s.was_nth_cast(slot, number),
+        // See CR 506.5: "A creature is attacking alone if it's attacking but no other creatures are."
+        Filter::AttackingAlone => s.is_attacking_alone(slot),
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
         // See CR 310.9e: "the player who protects a battle ... means the player who is that
         // battle's protector." The memo ends with its permanent.
@@ -250,7 +253,7 @@ pub(super) fn combined<L: Layout>(
             };
             stats.iter().any(|&stat| match stat {
                 Stat::ManaValue => s.filter_stat(t, slot, Stat::ManaValue) == target,
-                Stat::Power | Stat::Toughness | Stat::PowerPlusToughness => {
+                Stat::Power | Stat::Toughness | Stat::PowerPlusToughness | Stat::BasePower => {
                     has_pt() && s.filter_stat(t, slot, stat) == target
                 }
             })

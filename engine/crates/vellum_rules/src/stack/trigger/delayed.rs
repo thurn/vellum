@@ -122,7 +122,9 @@ pub(super) fn match_delayed<L: Layout>(
         let mut of = d.of;
         let mut fired = false;
         if let (
-            ClassifiedTrigger::Attack(AttackTrigger::Attacks | AttackTrigger::AttacksBattle),
+            ClassifiedTrigger::Attack(
+                kind @ (AttackTrigger::Attacks | AttackTrigger::AttacksBattle),
+            ),
             &MatchedEvent::Attack { attackers, .. },
         ) = (classified, e)
             && !matches!(trigger.subject, Subject::This | Subject::AttachedTo)
@@ -146,7 +148,14 @@ pub(super) fn match_delayed<L: Layout>(
                     of.source
                         .map_or(crate::card::Words::NONE, |r| s.words_of(r.slot))
                 };
-                if !subject.matches(object, words) {
+                // "Whenever that creature attacks the monarch this turn" watches one creature.
+                let watched = if matches!(trigger.subject, Subject::Carried(_)) {
+                    carries(s, d.info, object)
+                } else {
+                    subject.matches(object, words)
+                };
+                if !watched || !attack::attacks_what_it_names(s, t, (trigger, kind), &of, attacker)
+                {
                     continue;
                 }
                 let info = if carried {
@@ -306,6 +315,15 @@ const fn watches_damage<L: Layout>(trigger: &Trigger, e: &MatchedEvent<L>) -> bo
         )
 }
 
+/// Whether `object` is the one that `carried` holds, or one of the several it does. A permanent that
+/// left the battlefield and returned is a new object, so it is none of them (see CR 400.7).
+fn carries<L: Layout>(s: &State<L>, carried: TriggerInfo<L>, object: ObjectRef<L>) -> bool {
+    carried.object == Some(object)
+        || carried.carries_group()
+            && s.is_current(object)
+            && s.carried_group(carried).contains(object.slot)
+}
+
 /// `trigger` as it is matched against `e`, or `None` if `e` is damage from another source than
 /// the object the ability carries, as "whenever that creature deals combat damage this turn"
 /// watches one creature. No subject filter reads a carried object, so once the source is that
@@ -352,12 +370,7 @@ fn watching<L: Layout>(
     if !matches!(trigger.subject, Subject::Carried(_)) {
         return Some(*trigger);
     }
-    let is_among = |object: ObjectRef<L>| {
-        carried.object == Some(object)
-            || carried.carries_group()
-                && s.is_current(object)
-                && s.carried_group(carried).contains(object.slot)
-    };
+    let is_among = |object| carries(s, carried, object);
     let watched = if let MatchedEvent::Damage { source, .. } = *e {
         is_among(source)
     } else if let MatchedEvent::DealtTotal { source, .. } = *e {

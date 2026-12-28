@@ -21,15 +21,15 @@ use crate::state::State;
 use crate::table::GameTable;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-/// The value of `amount`, a count of kicks or a multiple of it, for a permanent kicked `kicks`
-/// times, which it does not remember yet.
-pub(super) fn per_kick<L: Layout>(amount: Amount, kicks: L::Count) -> Result<L::Count, Full> {
+/// The value of `amount`, a number or a multiple of it, where `counted` is that number for the
+/// permanent entering, which does not remember it yet: how many times it was kicked, or its X.
+pub(super) fn multiple<L: Layout>(amount: Amount, counted: L::Count) -> Result<L::Count, Full> {
     let each = if let Amount::Times(each, _) = amount {
         each
     } else {
         1
     };
-    let product = u64::from(each).saturating_mul(kicks.to_u64());
+    let product = u64::from(each).saturating_mul(counted.to_u64());
     L::Count::try_from_u64(product).ok_or_else(Full::here)
 }
 
@@ -56,7 +56,7 @@ pub(super) fn also<L: Layout>(
         crate::coverage::hit(effect);
         // A count of kicks is not yet the permanent's to remember.
         let n = if let Amount::TimesKicked | Amount::Times(_, &Amount::TimesKicked) = count {
-            per_kick::<L>(count, kicks)?
+            multiple::<L>(count, kicks)?
         } else {
             let n = crate::interpret::amount_for(s, t, slot, controller, count)?;
             super::others::count::<L>(n)?

@@ -4,7 +4,7 @@
 
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Condition, CostKeyword, CostPart, CostedAbilities,
-    EquipRule, Filter, Governed, Limit, Node, Objects, Players, Replacement, Span, StatValue,
+    EquipRule, Filter, Governed, Limit, Node, Objects, Players, Replacement, Span, Stat, StatValue,
     Subject, Tally, TargetSpec, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
@@ -366,10 +366,16 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             value: StatValue::SourcePower,
             ..
         }) => Capability::ReadsSourceStats.bit() | Capability::ComparesSourcePower.bit(),
-        Node::Filter(Filter::Stat {
-            value: StatValue::BasePower,
-            ..
-        })
+        Node::Filter(
+            Filter::Stat {
+                value: StatValue::BasePower,
+                ..
+            }
+            | Filter::Stat {
+                stat: Stat::BasePower,
+                ..
+            },
+        )
         | Node::Amount(Amount::BasePower(_)) => Capability::ReadsBasePower.bit(),
         Node::Amount(
             Amount::Power(Objects::This)

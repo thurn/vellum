@@ -173,6 +173,8 @@ impl Scope<'_> {
                         _,
                         // "Two +1/+1 counters for each creature that convoked it" (CR 702.51a).
                         Amount::Count(Objects::Convoked)
+                        // "Twice X +1/+1 counters".
+                        | Amount::X
                         | Amount::ColorsSpent
                         | Amount::DividedBy {
                             of: Amount::ColorSpent(Objects::This, _),

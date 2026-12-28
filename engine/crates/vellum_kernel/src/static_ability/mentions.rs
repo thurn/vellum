@@ -61,6 +61,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::OwnedByController
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked
@@ -191,6 +192,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
     match filter {
         Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::AttackingPlayer(_) => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_attacking(*filter),
         Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_attacking),
@@ -392,6 +394,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked

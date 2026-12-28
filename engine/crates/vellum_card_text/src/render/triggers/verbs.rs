@@ -84,6 +84,16 @@ impl Ctx {
             {
                 "attacks you or a planeswalker you control".to_owned()
             }
+            // Any player's creature may attack: "whenever a creature attacks one of your opponents".
+            TriggerEvent::Attacks
+                if trigger.whose == Players::EachOpponent
+                    && matches!(
+                        trigger.subject,
+                        Subject::A(crate::Filter::Types(crate::Types::CREATURE))
+                    ) =>
+            {
+                "attacks one of your opponents".to_owned()
+            }
             TriggerEvent::Attacks if trigger.whose == Players::EachOpponent => {
                 "attacks an opponent".to_owned()
             }

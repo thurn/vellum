@@ -190,16 +190,7 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::Attack(kind) = classified else {
                 return Ok(None);
             };
-            attack::attack_trigger(
-                &subject,
-                super::ability(t, of),
-                trigger,
-                kind,
-                you,
-                player,
-                attackers,
-                words,
-            )?
+            attack::attack_trigger(&subject, of, trigger, kind, you, player, attackers, words)?
         }
         MatchedEvent::Block { blocker } => {
             let ClassifiedTrigger::Block = classified else {

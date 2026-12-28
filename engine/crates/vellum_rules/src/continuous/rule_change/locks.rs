@@ -596,6 +596,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => false,

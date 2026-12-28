@@ -5,6 +5,14 @@ use super::{Comparison, Condition};
 use crate::effect::{Amount, Objects, Players, Span, Tally};
 
 impl Condition {
+    /// "If there is no monarch" ([CR 726.1](https://yawgatog.com/resources/magic-rules/#R7261)):
+    /// "There is no monarch in a game until an effect instructs a player to become the monarch."
+    #[allow(non_upper_case_globals, reason = "card files name it as a variant")]
+    pub const NoMonarch: Condition = Condition::Not(&Condition::Holds(
+        Players::Monarch,
+        crate::PlayerDesignation::Monarch,
+    ));
+
     /// "You discarded this card this turn", as mayhem asks ([`crate::CostKeyword::Mayhem`]).
     pub const DISCARDED_THIS_TURN: Condition = Condition::YouDiscarded(Objects::This);
 

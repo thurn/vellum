@@ -17421,5 +17421,12 @@
     "diff": [
       "Peer Review: create a 2/2 colorless {+Soldier+} Wizard [-Soldier-] creature token named Cadet . surveil 1 ."
     ]
+  },
+  "Primo, the Unbounded": {
+    "reason": "wording",
+    "note": "\"That many\" is the damage dealt: the number the trigger carries is the combat damage that those creatures dealt to that player.",
+    "diff": [
+      "Primo, the Unbounded: whenever one or more creatures you control with base power 0 deal combat damage to a player , create a 0/0 green and blue Fractal creature token . put [-a number of-] {+that many+} +1/+1 counters on it [-equal to the damage dealt-] ."
+    ]
   }
 }

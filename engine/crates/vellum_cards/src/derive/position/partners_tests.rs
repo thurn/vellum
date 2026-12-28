@@ -125,6 +125,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         Filter::Token
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked

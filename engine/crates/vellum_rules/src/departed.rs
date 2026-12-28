@@ -157,6 +157,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked
@@ -222,14 +223,14 @@ pub(crate) fn departed_matches_x<L: Layout>(
 }
 
 /// The power, the toughness or their sum that a permanent had as `known` says it last was. A row
-/// keeps no mana value.
+/// keeps no mana value and no base power.
 fn stat_of<L: Layout>(known: &Derived<L>, stat: Stat) -> Option<i64> {
     let (power, toughness) = (known.power.to_i64(), known.toughness.to_i64());
     match stat {
         Stat::Power => Some(power),
         Stat::Toughness => Some(toughness),
         Stat::PowerPlusToughness => Some(power.saturating_add(toughness)),
-        Stat::ManaValue => None,
+        Stat::ManaValue | Stat::BasePower => None,
     }
 }
 

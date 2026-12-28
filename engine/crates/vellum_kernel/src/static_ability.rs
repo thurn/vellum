@@ -775,6 +775,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // Who controls an attacked planeswalker or protects a battle is no input of the layers.
         | Filter::ProtectedBy(_)
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::Blocked
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }

@@ -15163,5 +15163,27 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Viper, Cruel Conspirator",
+    "scenario": [
+      "Viper finds no target while two creatures attack, until one has left"
+    ],
+    "reason": [
+      "XMage keeps the combat group of an attacker that has left, and ",
+      "attacksAlone asks for exactly one group, so the creature still ",
+      "attacking never counts as attacking alone once two were declared."
+    ],
+    "code": "Mage/src/main/java/mage/game/combat/Combat.java#attacksAlone",
+    "cr": [
+      "CR 506.5 (https://yawgatog.com/resources/magic-rules/#R5065): \"A ",
+      "creature attacks alone if it's the only creature declared as an ",
+      "attacker during the declare attackers step. A creature is attacking ",
+      "alone if it's attacking but no other creatures are. A creature blocks ",
+      "alone if it's the only creature declared as a blocker during the ",
+      "declare blockers step. A creature is blocking alone if it's blocking ",
+      "but no other creatures are.\""
+    ]
   }
 ]

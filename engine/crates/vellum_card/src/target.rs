@@ -806,6 +806,7 @@ impl TargetSpec {
     /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
     #[must_use]
     pub const fn total_at_most(self, stat: Stat, amount: &'static Amount) -> TargetSpec {
+        assert!(!stat.is_of_a_filter_alone(), "no reader totals it");
         TargetSpec {
             total: Some((stat, amount)),
             ..self
