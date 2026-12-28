@@ -347,6 +347,23 @@ def test_a_landed_draft_leaves_every_tier() -> None:
     assert plan.mechanisms == {}
 
 
+@pytest.mark.parametrize(
+    ("layout", "files", "written"),
+    [
+        ("flip", {"Front"}, True),
+        ("flip", set[str](), False),
+        ("split", {"Front // Back"}, True),
+        ("split", {"Front"}, False),
+    ],
+)
+def test_a_card_has_a_file_under_the_name_its_layout_is_known_by(
+    layout: str, files: set[str], written: bool
+) -> None:
+    faces: list[Json] = [{"name": "Front"}, {"name": "Back"}]
+    record: Json = {"name": "Front // Back", "layout": layout, "faces": faces}
+    assert set_plan.has_file(record, files) is written
+
+
 def test_a_blocker_that_a_written_card_has_does_not_block(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

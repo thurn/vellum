@@ -359,11 +359,9 @@ def vocabulary_groups(
 
 def has_file(record: Json, files: Container[str]) -> bool:
     """Whether `files`, keyed by the name each card file is known by, holds the card. A
-    double-faced or adventure card's file is known by its front face's name."""
-    return str(record["name"]) in files or (
-        record.get("layout") in draft.FACE_LAYOUTS
-        and set_groups.file_name(record) in files
-    )
+    split or preparation card's file is known by both names, and any other card's by its
+    front face's name (`set_groups.file_name`)."""
+    return str(record["name"]) in files or set_groups.file_name(record) in files
 
 
 def classify(
