@@ -9896,6 +9896,33 @@
       ]
     }
   ],
+  "Kindle the Carnage": [
+    {
+      "published_at": "2006-05-01",
+      "hash": "8992d65a32d6",
+      "scenario": ["one regeneration shield saves a creature from every pass of Kindle"]
+    },
+    {
+      "published_at": "2006-05-01",
+      "hash": "b20b50fb136f",
+      "scenario": ["Kindle the Carnage adds up damage over the passes its caster chooses"]
+    },
+    {
+      "published_at": "2006-05-01",
+      "hash": "4a3a2451f38f",
+      "scenario": ["one regeneration shield saves a creature from every pass of Kindle"]
+    },
+    {
+      "published_at": "2006-05-01",
+      "hash": "13d3fafee834",
+      "scenario": ["Kindle the Carnage adds up damage over the passes its caster chooses"]
+    },
+    {
+      "published_at": "2006-05-01",
+      "hash": "723e79ed346d",
+      "scenario": ["a next-time shield prevents only one pass of Kindle's damage"]
+    }
+  ],
   "Knight of Grace": [
     {
       "published_at": "2018-04-27",

@@ -14096,5 +14096,17 @@
     "card": "Parallel Thoughts",
     "scenario": "Parallel Thoughts draws from its pile and then skips draws",
     "gap": "The script's passes and answers across several turns don't line up with XMage's priority in the draw step, so XMage ends with queued actions left."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kindle the Carnage",
+    "scenario": "generated 2: cast from hand",
+    "gap": "Kindle the Carnage discards a card at random. Vellum and Forge use independent random number generators, so Vellum discarded a card with a mana value above 0 and Forge discarded another card, and the damage differs."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kindle the Carnage",
+    "scenario": "generated 2: cast from hand",
+    "gap": "Kindle the Carnage discards a card at random, and Vellum and XMage use independent random number generators, so this hand of different cards can't be compared. XMage also asks before the first discard, a fault recorded in the divergences of the hand-written scenarios."
   }
 ]

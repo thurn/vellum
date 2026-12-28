@@ -14305,5 +14305,101 @@
       "merged permanent contains a token, the resulting permanent is a token ",
       "only if the topmost component is a token.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kindle the Carnage",
+    "scenario": [
+      "Kindle the Carnage adds up damage over the passes its caster chooses"
+    ],
+    "reason": [
+      "XMage asks whether to discard before every pass, the first included, ",
+      "so the script's answers and the discards do not line up. The card's ",
+      "first discard is mandatory and only the repeat is optional."
+    ],
+    "code": "Mage.Sets/src/mage/cards/k/KindleTheCarnage.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kindle the Carnage",
+    "scenario": "Kindle the Carnage asks nothing once the hand is empty",
+    "reason": [
+      "XMage asks whether to discard before every pass, the first included, ",
+      "so the script's answers and the discards do not line up. The card's ",
+      "first discard is mandatory and only the repeat is optional."
+    ],
+    "code": "Mage.Sets/src/mage/cards/k/KindleTheCarnage.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kindle the Carnage",
+    "scenario": "a next-time shield prevents only one pass of Kindle's damage",
+    "reason": [
+      "XMage asks whether to discard before every pass, the first included, ",
+      "so the script's answers and the discards do not line up. The card's ",
+      "first discard is mandatory and only the repeat is optional."
+    ],
+    "code": "Mage.Sets/src/mage/cards/k/KindleTheCarnage.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kindle the Carnage",
+    "scenario": [
+      "one regeneration shield saves a creature from every pass of Kindle"
+    ],
+    "reason": [
+      "XMage asks whether to discard before every pass, the first included, ",
+      "so the script's answers and the discards do not line up. The card's ",
+      "first discard is mandatory and only the repeat is optional."
+    ],
+    "code": "Mage.Sets/src/mage/cards/k/KindleTheCarnage.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]
