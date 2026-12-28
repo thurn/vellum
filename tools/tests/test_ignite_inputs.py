@@ -708,7 +708,7 @@ def test_the_lightweight_client_check_is_a_cargo_product_for_only_the_public_int
         for output in map(Path, product["outputs"]):
             assert not own.is_relative_to(output) and not output.is_relative_to(own)
     assert "crate-lib:vellum_client" in build["inputs"]
-    protocol = {"vellum_protocol", "vellum_messages"}
+    protocol = {"vellum_protocol", "vellum_messages", "vellum_messages_build"}
     # The narrowed trigger lists only files the boundary build compiles; the test below holds
     # its exact contents.
     assert all(
@@ -742,6 +742,7 @@ def test_boundary_check_skips_only_files_the_boundary_build_never_compiles() -> 
 
     protocol = REPO / "engine/crates/vellum_protocol"
     messages = REPO / "engine/crates/vellum_messages"
+    message_builder = REPO / "engine/crates/vellum_messages_build"
     test_only = {
         "engine/crates/vellum_protocol/src/script/timing/rules.rs",
         "engine/crates/vellum_protocol/src/script/timing/tests.rs",
@@ -751,7 +752,7 @@ def test_boundary_check_skips_only_files_the_boundary_build_never_compiles() -> 
     timing = (protocol / "src/script/timing.rs").read_text()
     for module in ("rules", "tests"):
         assert f"#[cfg(test)]\nmod {module};" in timing
-    for crate in (protocol, messages):
+    for crate in (protocol, messages, message_builder):
         for file in sorted(crate.rglob("*")):
             if not file.is_file():
                 continue
@@ -771,7 +772,7 @@ def test_boundary_check_skips_only_files_the_boundary_build_never_compiles() -> 
         "engine/crates/vellum_protocol/src/script/timing.rs",
         "engine/crates/vellum_protocol/src/script/timing/acts.rs",
         "engine/crates/vellum_messages/src/lib.rs",
-        "engine/crates/vellum_messages/build/generate.rs",
+        "engine/crates/vellum_messages_build/src/generate.rs",
         "engine/crates/vellum_protocol/Cargo.toml",
     ):
         assert triggers(path), path
@@ -780,6 +781,7 @@ def test_boundary_check_skips_only_files_the_boundary_build_never_compiles() -> 
     assert {
         "engine/crates/vellum_protocol/**",
         "engine/crates/vellum_messages/**",
+        "engine/crates/vellum_messages_build/**",
     } <= set(inputs)
 
 

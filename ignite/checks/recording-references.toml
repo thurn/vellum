@@ -80,6 +80,7 @@ inputs = [
   "engine/crates/vellum_engine_large/**",
   "engine/crates/vellum_kernel/**",
   "engine/crates/vellum_messages/**",
+  "engine/crates/vellum_messages_build/**",
   "engine/crates/vellum_words/**",
   "engine/crates/vellum_protocol/**",
   "engine/crates/vellum_rules/**",

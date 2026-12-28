@@ -477,6 +477,7 @@
     "tools/tests/test_ignite_inputs.py": [
       "data/pytest-reads.json",
       "engine/crates/vellum_messages",
+      "engine/crates/vellum_messages_build",
       "engine/crates/vellum_protocol",
       "ignite.toml",
       "ignite/checks",

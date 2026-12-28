@@ -244,6 +244,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/client_build.py",
   "engine/crates/vellum_protocol/**",
   "engine/crates/vellum_messages/**",
+  "engine/crates/vellum_messages_build/**",
 ]
 
 # The test binaries of the client packages named, in the `test` profile. With no packages named,
@@ -1796,6 +1797,7 @@ inputs = [
   "engine/crates/vellum_kernel/**",
   "engine/crates/vellum_protocol/**",
   "engine/crates/vellum_messages/**",
+  "engine/crates/vellum_messages_build/**",
   "engine/crates/vellum_words/**",
   "engine/crates/vellum_rules/**",
   "engine/crates/vellum_scenario/**",
@@ -2410,6 +2412,7 @@ inputs = [
   "engine/crates/vellum_kernel/**",
   "engine/crates/vellum_protocol/**",
   "engine/crates/vellum_messages/**",
+  "engine/crates/vellum_messages_build/**",
   "engine/crates/vellum_words/**",
   "engine/crates/vellum_rules/**",
   "engine/crates/vellum_scenario/**",
