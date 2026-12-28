@@ -337,6 +337,58 @@ fn a_test_name_selects_no_package_outside_a_familys_workspace() {
     );
 }
 
+/// A name with a family's prefix that the family lacks is refused without listing another
+/// family for it. One `ignite test` with such a name made 50 fresh listings in 2,634 seconds.
+#[test]
+fn a_missing_prefixed_name_lists_no_unrelated_family() {
+    let (world, verb) = three_workspaces();
+    *world.launcher.listing.lock().unwrap() = r#"{"rust-suites": {"core": {"binary-id": "core", "binary-name": "core", "package-name": "core", "testcases": {"a_game_test": {"ignored": false, "filter-match": {"status": "matches"}}}}}}"#.to_owned();
+
+    let reply = verb.run(
+        &world.ctx,
+        &test_request(&world, &["a_game_test", "tool:missing_test"]),
+    );
+
+    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+    assert!(
+        reply.text.contains("no check matches tool:missing_test"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(world.launcher.commands("lister").len(), 0);
+    let requests = world.builds.requests();
+    assert!(
+        requests.iter().all(|(_, product, _)| product != "app"),
+        "{requests:?}"
+    );
+}
+
+/// A bare name that no cheap family holds is still looked for in a family whose listing needs
+/// a build, though a prefixed name beside it matches nothing.
+#[test]
+fn a_bare_new_name_is_found_beside_a_missing_prefixed_name() {
+    let (world, verb) = three_workspaces();
+    *world.launcher.listing.lock().unwrap() = concat!(
+        "{\"check\": \"screens:draws_anew\"}\n",
+        r#"{"rust-suites": {"kit": {"binary-id": "kit", "binary-name": "kit", "package-name": "kit", "testcases": {"a_tool_test": {"ignored": false, "filter-match": {"status": "matches"}}}}}}"#,
+    )
+    .to_owned();
+
+    let reply = verb.run(
+        &world.ctx,
+        &test_request(&world, &["draws_anew", "tool:missing_test"]),
+    );
+
+    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+    assert!(
+        reply.text.contains("no check matches tool:missing_test"),
+        "{}",
+        reply.text
+    );
+    assert!(!reply.text.contains("draws_anew,"), "{}", reply.text);
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+}
+
 /// When the build that listing a test's family needs fails, `ignite test` reports it and builds
 /// nothing more to look for the name in the families whose listing needs a build of their own.
 /// Between 2026-12-09 and 2026-12-11, after a compile error in the game's Rust tests, such runs

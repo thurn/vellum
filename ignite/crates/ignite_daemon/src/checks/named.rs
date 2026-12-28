@@ -82,6 +82,13 @@ fn qualified_prefix(word: &str) -> Option<&str> {
     (!rest.starts_with(':')).then_some(prefix)
 }
 
+/// The family of `checks` that `word` names by its `<family>:` prefix. Only that family can
+/// hold a check such a word names, so it is never looked for in another.
+pub(super) fn family_named<'a>(checks: &'a Checks, word: &str) -> Option<&'a str> {
+    let prefix = qualified_prefix(word)?;
+    checks.families().map(|(n, _)| n).find(|n| *n == prefix)
+}
+
 /// Why a Rust or Python test name that no listing holds cannot name a check added since.
 /// The last part of the name must appear in the tree (see [`ignite_git::tracked::mentions`]).
 fn absent(tree: &OpenTree, word: &str) -> Option<String> {
@@ -115,8 +122,11 @@ pub(crate) struct TestFamilies<'a> {
 impl<'a> TestFamilies<'a> {
     /// The deferred families to list once the cheap families are listed, or `None`.
     ///
-    /// They are listed only when some word still matches no check (`all_matched` is false),
-    /// and no product that a family listed first needs failed to build (`failed_build`). A
+    /// They are listed only when some bare word, one that names no family by its prefix, still
+    /// matches no check (`bare_matched` is false). A prefixed word's family is listed first, so
+    /// listing another cannot match it: an `ignite test` with one missing prefixed name used to
+    /// list every deferred family for it. They are also listed only when
+    /// no product that a family listed first needs failed to build (`failed_build`). A
     /// failed build leaves its family unlisted, so the words it would have matched match
     /// nothing, and listing every deferred family to look for them built the client, its test
     /// binaries and the scenario dump for a word that named a Rust test. On jarvis and multivac
@@ -126,12 +136,12 @@ impl<'a> TestFamilies<'a> {
     /// left out, and a word with a family's prefix lists that family at once.
     pub(crate) fn second_round(
         &mut self,
-        all_matched: bool,
+        bare_matched: bool,
         failed_build: bool,
     ) -> Option<Vec<&'a str>> {
         if self.deferred.is_empty() {
             None
-        } else if all_matched {
+        } else if bare_matched {
             self.skip_deferred();
             None
         } else if failed_build {
@@ -278,11 +288,7 @@ pub(crate) fn test_families<'a>(
     all_matches: bool,
     run: &mut CheckRun,
 ) -> Result<TestFamilies<'a>, Reply> {
-    let prefixed = |w: &str| {
-        qualified_prefix(w)
-            .and_then(|f| checks.families().find(|(n, _)| *n == f))
-            .map(|(n, _)| n)
-    };
+    let prefixed = |w: &str| family_named(checks, w);
     let mut families: Vec<&str> = words.iter().filter_map(|w| prefixed(w)).collect();
     let bare: Vec<&str> = words
         .iter()

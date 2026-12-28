@@ -12,7 +12,9 @@ use super::{
     TreeVerb, built_lines, failure_lines, listed_line, options, ran_line, render, reply, split_args,
 };
 use crate::checks::express::{Asked, express_reply};
-use crate::checks::named::{selection_lines, selectors, test_families, unlisted_lines};
+use crate::checks::named::{
+    family_named, selection_lines, selectors, test_families, unlisted_lines,
+};
 use crate::checks::test_limit;
 use crate::checks::time_lines::{Stopwatch, slow_line, took_line};
 use crate::checks::{CheckRun, Checks, Failure, Prepared};
@@ -93,7 +95,8 @@ impl Verb for TestVerb {
         let mut prepared = checks.prepare_scoped(ctx, &tree, families, scopes, &options, &mut run);
         let mut unmatched = unmatched_words(&words, &prepared);
         let failed_build = !run.listing_build_failures.is_empty();
-        if let Some(deferred) = found.second_round(unmatched.is_empty(), failed_build) {
+        let bare_matched = unmatched.iter().all(|w| family_named(&checks, w).is_some());
+        if let Some(deferred) = found.second_round(bare_matched, failed_build) {
             let none = BTreeMap::new();
             prepared
                 .extend(checks.prepare_scoped(ctx, &tree, &deferred, &none, &options, &mut run));

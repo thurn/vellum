@@ -2,6 +2,7 @@
 //! It used to list every package that had changed since the family's newest listing, which after
 //! a tree moved to a newer base compiled the test programs of the whole workspace.
 
+use super::named::test_request;
 use super::package_listings::{
     PACKAGES, both_packages, gate_listing, list_commands, workspace_trees, workspace_world,
     workspace_world_in, write_workspace,
@@ -507,4 +508,55 @@ fn repair_gate_scopes_nextest_build_to_regressed_and_edited_packages() {
         .map(|(_, _, packages)| packages.clone())
         .collect();
     assert_only_cards(&built);
+}
+
+/// [`PACKAGES`] with a family whose listing needs a product build of its own.
+fn costly_family_world() -> (World, TestVerb) {
+    let manifest = format!(
+        r#"{PACKAGES}
+[product.app]
+build = "make app"
+inputs = ["game"]
+outputs = ["app-out"]
+
+[family.screens]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["app"]
+list = "lister"
+run = "runner {{checks}}"
+inputs = ["game"]
+"#
+    );
+    let (world, checks) = workspace_world_in(&manifest, |_| {});
+    init_git(&world);
+    change_both(&world, "#[test]\nfn a() {}\n");
+    let verb = TestVerb {
+        checks,
+        express: None,
+    };
+    (world, verb)
+}
+
+#[test]
+fn a_missing_prefixed_name_on_a_cold_tree_builds_nothing_for_other_families() {
+    let (world, verb) = costly_family_world();
+
+    let reply = verb.run(
+        &world.ctx,
+        &test_request(&world, &["exiles_it", "rs:no_such_test"]),
+    );
+
+    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+    assert!(
+        reply.text.contains("no check matches rs:no_such_test"),
+        "{}",
+        reply.text
+    );
+    let requests = world.builds.requests();
+    assert!(
+        requests.iter().all(|(_, product, _)| product != "app"),
+        "{requests:?}"
+    );
 }

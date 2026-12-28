@@ -405,6 +405,10 @@ The verbs an agent uses while working:
   eight or more packages took 36 of the 56 core-hours of the agents' Rust test
   builds.
 
+  A name with a family's prefix is looked for in that family alone. When such a
+  name matches nothing there, it is refused without listing the families whose
+  listing needs a build, unless a name without a prefix still needs them.
+
   A name that matches no listed check is refused only when every family it
   needed was listed. When a family could not be listed, because its `list`
   failed or a product its `list` needs failed to build, the reply names the
