@@ -6,6 +6,7 @@ from vellum_tools.xmage_combat_costs import (
     attached_combat_costs,
     attack_costs,
     block_costs,
+    granted_combat_costs,
     next_return,
     own_combat_costs,
     returns_to_attack,
@@ -94,3 +95,22 @@ def test_a_creature_can_owe_mana_of_its_own_to_attack_or_block() -> None:
     oracle = {"Ogre": "This creature can't attack or block unless you pay {2}."}
     assert own_combat_costs(oracle, "Ogre") == 1
     assert own_combat_costs(ORACLE, "Angel") == 0
+
+
+def test_a_granted_cost_is_owed_only_on_the_turn_it_was_given() -> None:
+    oracle = {
+        "Entangler": "{1}{W}: Until end of turn, target creature gains \"This creature can't "
+        'attack or block unless its controller pays {1} for each Cleric on the battlefield."'
+    }
+    give: Json = {"action": "Activate", "card": "Entangler"}
+    target: Json = {
+        "action": "Answer",
+        "kind": "Target",
+        "pick": {"pick": "Card", "card": "Bear"},
+    }
+    actions = [give, target, give, target]
+    forced: list[list[Json]] = [[], [], [], []]
+    turns = [3, 3, 3, 3]
+    assert granted_combat_costs(oracle, actions, forced, turns, 3, "Bear") == 2
+    assert granted_combat_costs(oracle, actions, forced, turns, 4, "Bear") == 0
+    assert granted_combat_costs(oracle, actions, forced, turns, 3, "Lion") == 0

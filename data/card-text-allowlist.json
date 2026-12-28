@@ -10893,6 +10893,18 @@
       "entered"
     ]
   },
+  "Whipgrass Entangler": {
+    "reason": "wording",
+    "note": "In the granted ability \"you\" is the creature's controller, and {X}, where X is the number of Clerics, is {1} for each Cleric.",
+    "missing": [
+      "controller",
+      "{1}"
+    ],
+    "extra": [
+      "you",
+      "{x}"
+    ]
+  },
   "Baloth Cage Trap": {
     "reason": "wording",
     "note": "An artifact entering under an opponent's control this turn is an opponent having had it enter.",

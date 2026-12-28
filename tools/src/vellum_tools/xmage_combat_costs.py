@@ -36,6 +36,11 @@ BLOCK_COST: re.Pattern[str] = re.compile(
 COMBAT_COST_ON: re.Pattern[str] = re.compile(
     r"enchanted creature can't attack or block unless its controller pays", re.I
 )
+GRANTED_COMBAT_COST: re.Pattern[str] = re.compile(
+    r'target creature gains "This creature can\'t attack or block unless its '
+    r"controller pays",
+    re.I,
+)
 OWN_COMBAT_COST: re.Pattern[str] = re.compile(
     r"^[^.\n]* can't attack or block unless you pay \{", re.I | re.M
 )
@@ -138,7 +143,7 @@ def return_to_attack(
 def enchanted_by(
     actions: Sequence[Json], forced: Sequence[Sequence[Json]], cast_at: int
 ) -> str:
-    """The card that the Aura cast at `cast_at` of `actions` targets, whether the scenario
+    """The card that the Aura cast, or ability activated, at `cast_at` of `actions` targets, whether the scenario
     answered or Vellum chose the only target. `forced` has the unasked answers that came before
     each of `actions`."""
     for i in range(cast_at + 1, len(forced)):
@@ -169,13 +174,40 @@ def attached_combat_costs(
     )
 
 
+def granted_combat_costs(
+    oracle: Mapping[str, str],
+    actions: Sequence[Json],
+    forced: Sequence[Sequence[Json]],
+    turns: Sequence[int],
+    turn: int,
+    creature: str,
+) -> int:
+    """How many abilities activated on `turn` give `creature` a cost to attack or block until
+    the turn ends, as Whipgrass Entangler's does. `turns` has the turn of each of `actions`."""
+    return sum(
+        1
+        for i, action in enumerate(actions)
+        if action.get("action") == "Activate"
+        and turns[i] == turn
+        and GRANTED_COMBAT_COST.search(
+            oracle.get(cast(str, action.get("card", "")), "")
+        )
+        and enchanted_by(actions, forced, i) == creature
+    )
+
+
 def costs_on(export: Exporter, oracle: Mapping[str, str], creature: str) -> int:
-    """How many Auras cast so far, and abilities of its own, make attacking or blocking with
-    `creature` cost something."""
-    forced = [t.forced for t in export.trace[: export.index + 1]]
+    """How many Auras cast so far, abilities activated this turn and abilities of its own make
+    attacking or blocking with `creature` cost something."""
+    seen = export.trace[: export.index + 1]
+    forced = [t.forced for t in seen]
+    before = export.actions[: export.index]
     own = own_combat_costs(oracle, creature)
-    return own + attached_combat_costs(
-        oracle, export.actions[: export.index], forced, creature
+    granted = granted_combat_costs(
+        oracle, before, forced, [t.turn for t in seen], seen[-1].turn, creature
+    )
+    return (
+        own + granted + attached_combat_costs(oracle, before, forced, creature)
     )
 
 
