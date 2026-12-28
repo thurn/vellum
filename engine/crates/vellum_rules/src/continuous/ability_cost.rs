@@ -157,7 +157,9 @@ fn raised_among(t: &GameTable, rules: Rules) -> bool {
 /// ([`any_aimed`]) or by its own words ([`Ability::aimed_cost_reduction`]).
 #[inline]
 pub(crate) fn may_be_aimed(t: &GameTable, ability: &Ability) -> bool {
-    ability.aimed_cost_reduction().is_some() || (any_aimed(t) && !ability.is_special_action())
+    ability.aimed_cost_reduction().is_some()
+        || ability.target_reduction().is_some()
+        || (any_aimed(t) && !ability.is_special_action())
 }
 
 /// The generic mana that reductions read from the targets ([`vellum_card::AbilityCost::targeting`])
@@ -184,6 +186,14 @@ pub(crate) fn aimed_reduction<L: Layout>(
             sum.saturating_add(of.unwrap_or(u32::MAX))
         })
     });
+    // "This ability costs {1} less to activate if it targets a creature with power 3 or less."
+    let own = own.saturating_add(ability.target_reduction().map_or(0, |(generic, filter)| {
+        let accepted = targets.iter().any(|&target| {
+            s.object(target).on_battlefield()
+                && filter.matches(s, t, target, player, &Words::NONE)
+        });
+        if accepted { u32::from(generic) } else { 0 }
+    }));
     if targets.is_empty() || ability.is_special_action() || !any_aimed(t) {
         return own;
     }

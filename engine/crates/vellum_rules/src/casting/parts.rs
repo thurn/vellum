@@ -388,6 +388,7 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::PayCountersX(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand
+            | CostPart::GetPoison(_)
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
             | CostPart::Materials(_)
@@ -742,7 +743,10 @@ pub(super) fn pay<L: Layout>(
             // Hammer", "Unattach Toralf's Hammer": the permanent that granted the ability, kept as it was activated ([`CostPart::Granter`]).
             CostPart::Granter(action) => pay_with_granter(s, t, sink, action)?,
             // Only an effect asks for an amount of mana or counters that it works out.
-            CostPart::OneOf(_) | CostPart::GenericFor(_) | CostPart::PayCountersFor(..) => {
+            CostPart::OneOf(_)
+            | CostPart::GenericFor(_)
+            | CostPart::PayCountersFor(..)
+            | CostPart::GetPoison(_) => {
                 unreachable!("the card table refuses a cost the engine cannot pay")
             }
         }

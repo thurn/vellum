@@ -20,6 +20,7 @@ impl CostPart {
             | Self::GenericFor(_)
             | Self::ManaForOthersInGraveyard(_)
             | Self::DiscardHand
+            | Self::GetPoison(_)
             | Self::RevealHand
             | Self::PayCounters(..)
             | Self::PayCountersFor(..)

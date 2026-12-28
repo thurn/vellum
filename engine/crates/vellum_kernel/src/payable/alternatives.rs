@@ -78,6 +78,7 @@ pub(super) fn one_of_supported(costs: &[Cost], context: CostContext) -> bool {
                         | CostPart::PayCountersX(_)
                         | CostPart::DiscardHand
                         | CostPart::RevealHand
+                        | CostPart::GetPoison(_)
                         | CostPart::This(
                             CostAction::RemoveCounter(None)
                             | CostAction::RemoveCounters(None, _)

@@ -257,6 +257,10 @@ pub(super) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
         && match cost.parts() {
             [] => !no_mana,
             [CostPart::Life(n)] => *n > 0,
+            // "Ward—Get five poison counters."
+            [CostPart::GetPoison(n)] => no_mana && *n > 0,
+            // "Ward—Discard a card or pay {2}."
+            [CostPart::OneOf(_)] => cost.discard_or_mana().is_some(),
             // "Ward—Pay life equal to Raubahn's power", or a discard.
             [
                 CostPart::LifeFor(_)
@@ -493,6 +497,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand
+            | CostPart::GetPoison(_)
             | CostPart::PayCounters(..)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)

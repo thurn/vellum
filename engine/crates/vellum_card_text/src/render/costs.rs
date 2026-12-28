@@ -472,6 +472,8 @@ impl Ctx {
             CostPart::PayCountersX(kind) => format!("pay {}", x_counter_payment(kind)),
             CostPart::DiscardHand => "discard your hand".to_owned(),
             CostPart::RevealHand => "reveal your hand".to_owned(),
+            CostPart::GetPoison(1) => "get a poison counter".to_owned(),
+            CostPart::GetPoison(n) => format!("get {} poison counters", number(n)),
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
             CostPart::DiscardAtRandomX => "discard X cards at random".to_owned(),

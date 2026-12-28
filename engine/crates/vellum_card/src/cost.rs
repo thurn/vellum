@@ -146,6 +146,11 @@ pub enum CostPart {
     /// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)). No card is chosen, and
     /// an empty hand pays it. Sasaya, Orochi Ascendant.
     RevealHand,
+    /// "Get five poison counters": the player paying gets that many
+    /// ([CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221)): "A counter is a marker
+    /// placed on an object or player". A player who can't get poison counters can't pay it.
+    /// Only ward asks for it. The Serpent Society.
+    GetPoison(u8),
     /// Pay by removing this many counters of the given kind from the payer.
     PayCounters(CounterKind, u8),
     /// "Pay an amount of {E} equal to [amount]": as many of the payer's own counters of the kind
@@ -389,6 +394,7 @@ impl Cost {
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
                 | CostPart::RevealHand
+                | CostPart::GetPoison(_)
                 | CostPart::Behold(_)
                 | CostPart::BeholdAndExile(_) => kinds::OTHER,
                 CostPart::DiscardHand => kinds::HAND,
@@ -655,6 +661,7 @@ impl Cost {
                 | CostPart::PayCountersX(_)
                 | CostPart::DiscardHand
                 | CostPart::RevealHand
+                | CostPart::GetPoison(_)
                 | CostPart::Mill(_)
                 | CostPart::ExileTop(_)
                 | CostPart::LifeFor(_)
@@ -742,6 +749,7 @@ impl Cost {
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand
+            | CostPart::GetPoison(_)
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
             | CostPart::Choose(_)
@@ -787,6 +795,7 @@ impl Cost {
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand
+            | CostPart::GetPoison(_)
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
             | CostPart::Choose(_)
@@ -830,6 +839,7 @@ impl Cost {
             | CostPart::ExileTop(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand
+            | CostPart::GetPoison(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX
             | CostPart::SpendOnlyOnX(_)

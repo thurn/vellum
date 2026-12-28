@@ -90,6 +90,9 @@ impl Ability {
         if let Some(play) = self.graveyard_play() {
             play.spells.walk(visit);
         }
+        if let Some((_, filter)) = self.target_reduction() {
+            filter.walk(visit);
+        }
         if let Some(reduction) = self.mana_reduction() {
             reduction.condition.walk(visit);
         }

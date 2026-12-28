@@ -230,6 +230,11 @@ prompt-pay-cost =
 prompt-pay-counters =
     .title = Pay { $cost }?
 
+# Composed: no recording shows poison counters taken as a cost. The words follow the card's own
+# ("Ward—Get five poison counters.").
+prompt-get-counters =
+    .title = Get { $cost }?
+
 # Composed: no recording shows a counter removed as a cost while an ability resolves. The
 # words follow the card's own ("you may remove two oil counters from it").
 prompt-remove-counters =

@@ -24,6 +24,9 @@ pub(in crate::ability) enum OfKind {
     /// Activated abilities: mana their cost is reduced by on a condition
     /// ([`Ability::costs_less_mana_if`]).
     CostLessIf(&'static super::ActivationReduction),
+    /// Activated abilities: the generic mana their cost is reduced by if a target is one the
+    /// filter accepts ([`Ability::costs_less_if_targets`]).
+    CostLessIfTarget(u8, &'static Filter),
     /// A Channel ability, with its optional reduction.
     Channel(Option<&'static Amount>),
     /// Triggered abilities: what they trigger on.

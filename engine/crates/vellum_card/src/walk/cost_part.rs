@@ -20,6 +20,7 @@ impl CostPart {
             | CostPart::ExileTop(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand
+            | CostPart::GetPoison(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::PaidCardManaCost

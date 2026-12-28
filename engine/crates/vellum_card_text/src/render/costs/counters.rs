@@ -102,6 +102,7 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand
+            | CostPart::GetPoison(_)
             | CostPart::Mill(_)
             | CostPart::ExileTop(_)
             | CostPart::Choose(_)

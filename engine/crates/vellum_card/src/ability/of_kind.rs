@@ -46,6 +46,7 @@ impl OfKind {
             OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -132,6 +133,7 @@ impl Ability {
             | OfKind::PlaySelfFrom(_)
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -219,6 +221,34 @@ impl Ability {
         }
     }
 
+    /// "This ability costs {1} less to activate if it targets a creature with power 3 or
+    /// less": `generic` mana less if one of its targets is a permanent that `filter` accepts.
+    /// The targets are chosen before the total cost is found
+    /// ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)): "The player determines
+    /// the total cost of the spell."
+    #[must_use]
+    pub const fn costs_less_if_targets(self, generic: u8, filter: &'static Filter) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated) && matches!(self.of_kind, OfKind::None),
+            "an activated ability that uses no other kind-specific data"
+        );
+        let ability = Ability {
+            of_kind: OfKind::CostLessIfTarget(generic, filter),
+            ..self
+        };
+        ability.flagged(super::AIMED_REDUCTION, true)
+    }
+
+    /// The generic mana and the filter of [`Ability::costs_less_if_targets`].
+    #[inline]
+    pub const fn target_reduction(&self) -> Option<(u8, &'static Filter)> {
+        if let OfKind::CostLessIfTarget(generic, filter) = self.of_kind {
+            Some((generic, filter))
+        } else {
+            None
+        }
+    }
+
     /// Reduces the generic mana in this activation's cost by the given amount.
     #[must_use]
     pub const fn costs_less_by(self, amount: &'static Amount) -> Ability {
@@ -244,6 +274,7 @@ impl Ability {
             OfKind::Channel(amount) => amount,
             OfKind::None
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Cycling
             | OfKind::Keyword(_)
             | OfKind::Trigger(_)
@@ -350,6 +381,7 @@ impl Ability {
             | OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -442,6 +474,7 @@ impl Ability {
             | OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -514,6 +547,7 @@ impl Ability {
             OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -636,6 +670,7 @@ impl Ability {
             OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -684,6 +719,7 @@ impl Ability {
             OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -737,6 +773,7 @@ impl Ability {
             OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -790,6 +827,7 @@ impl Ability {
             OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
+            | OfKind::CostLessIfTarget(..)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)

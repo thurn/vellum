@@ -448,6 +448,14 @@ fn offer_unless<L: Layout>(
         (Some(player), _) if let Some((ways, _)) = cost.sacrifice_or_life() => {
             optional::one_of::may_pay_either(run, player, ways)?.did
         }
+        // "Ward—Discard a card or pay {2}."
+        (Some(player), [CostPart::OneOf(ways)]) if cost.discard_or_mana().is_some() => {
+            optional::one_of::may_pay_either(run, player, ways)?.did
+        }
+        // "Ward—Get five poison counters."
+        (Some(player), [CostPart::GetPoison(n)]) if cost.mana.is_zero() => {
+            unless_amounts::unless_poison(run, effect, player, *n)?
+        }
         // "Unless they sacrifice a nonland permanent of their choice or discard a card."
         (Some(player), [CostPart::OneOf(alternatives)]) if cost.mana.is_zero() => {
             either::unless_either(run, effect, player, alternatives)?

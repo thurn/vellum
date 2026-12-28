@@ -34,7 +34,7 @@ pub fn offered_costs(ability: &'static Ability) -> &'static [Cost] {
             {
                 Some(*costs)
             } else if let Effect::Unless { cost, .. } = instruction {
-                cost.sacrifice_or_life().map(|(ways, _)| ways)
+                discard_or_mana_ways(cost).or_else(|| cost.sacrifice_or_life().map(|(ways, _)| ways))
             } else {
                 None
             };
@@ -45,7 +45,22 @@ pub fn offered_costs(ability: &'static Ability) -> &'static [Cost] {
             false
         });
     }
+    // Ward's cost is the ability's own, which its effect reads ([`StackEffect::Ward`]).
+    //
+    // [`StackEffect::Ward`]: vellum_card::StackEffect::Ward
+    if offered.get().is_empty() {
+        return discard_or_mana_ways(ability.cost()).unwrap_or(&[]);
+    }
     offered.get()
+}
+
+/// The two ways of "discard a card or pay {2}", where `cost` is that choice.
+fn discard_or_mana_ways(cost: &Cost) -> Option<&'static [Cost]> {
+    cost.discard_or_mana()?;
+    match cost.parts() {
+        [CostPart::OneOf(ways)] => Some(ways),
+        _ => None,
+    }
 }
 
 /// The objects of `player` that pay `cost`: cards in hand to discard, or permanents to sacrifice.

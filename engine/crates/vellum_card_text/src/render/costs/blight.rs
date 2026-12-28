@@ -19,6 +19,7 @@ pub(super) fn blight_chosen() -> Chosen {
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::RevealHand
+        | CostPart::GetPoison(_)
         | CostPart::PayCounters(..)
         | CostPart::PayCountersFor(..)
         | CostPart::PayCountersX(_)
@@ -67,6 +68,7 @@ pub(in crate::render) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::DiscardHand
         | CostPart::RevealHand
+        | CostPart::GetPoison(_)
         | CostPart::PayCounters(..)
         | CostPart::PayCountersFor(..)
         | CostPart::PayCountersX(_)

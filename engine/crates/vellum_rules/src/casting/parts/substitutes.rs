@@ -62,6 +62,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::RevealHand
+        | CostPart::GetPoison(_)
         | CostPart::Mill(_)
         | CostPart::ExileTop(_)
         | CostPart::Choose(_)
