@@ -10,6 +10,7 @@ outputs = ["tools/.venv"]
 # Formatting: one check per project, since black cannot check a part of one.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.black]
+check_inputs = ["tools/src", "tools/tests", "efficiency/src", "efficiency/tests"]
 stage = "gate"
 cpu_minutes = 0.05
 # Project names and the input patterns for each check are constants.
@@ -44,6 +45,7 @@ inputs = [
 # 2026-11-30 to 2026-12-15 it failed none of 3,832 runs on Linux hosts and 3,604 on the Macs.
 # Before, it was listed per system and tied tip verification to cygnus.
 [family.pyre]
+check_inputs = ["tools/src", "tools/tests", "efficiency/src", "efficiency/tests", "tools/.pyre_configuration", "efficiency/.pyre_configuration"]
 stage = "gate"
 cpu_minutes = 0.2
 # Project names and the input patterns for each check are constants.
@@ -90,6 +92,7 @@ inputs = [
 # entry changes the inputs of the tests it belongs to.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.pytest]
+gate_skip_under = ["modules"]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.
 severity = 10

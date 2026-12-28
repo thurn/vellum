@@ -61,12 +61,22 @@ def lint_reported(output: str, crate: Path) -> bool:
     return artifact and finished
 
 
-def check(root: Path, module_id: str, runner: Runner = run_cargo) -> None:
+def check(
+    root: Path,
+    module_id: str,
+    runner: Runner = run_cargo,
+    *,
+    role_only: str | None = None,
+    run_tests: bool = True,
+) -> None:
     """Check one module before compiling any of its code."""
     root = root.resolve()
     module = validate(root, module_id)
     env = dict(os.environ)
-    if "rules" in module.roles:
+    if role_only is not None and role_only not in module.roles:
+        raise ValueError(f"{module_id}: no {role_only} crate")
+    roles = (role_only,) if role_only is not None else module.roles
+    if "rules" in roles:
         config = root / "modules" / "clippy.toml"
         if not config.is_file():
             raise ValueError(f"{config}: missing rules Clippy configuration")
@@ -74,7 +84,7 @@ def check(root: Path, module_id: str, runner: Runner = run_cargo) -> None:
             root, module_id, manifest.package_name(module_id, "rules")
         )
 
-    for role in module.roles:
+    for role in roles:
         crate = root / "modules" / module_id / role
         package = manifest.package_name(module_id, role)
         options = ["--locked", "--all-features", "-p", package]
@@ -101,6 +111,8 @@ def check(root: Path, module_id: str, runner: Runner = run_cargo) -> None:
                 f"{package}: Clippy reported no successful build for the crate"
             )
 
+        if not run_tests:
+            continue
         tests = runner(["cargo", "test", *options], root, env)
         if tests.returncode:
             raise ValueError(f"{package}: tests failed\n{tests.stderr}\n{tests.stdout}")

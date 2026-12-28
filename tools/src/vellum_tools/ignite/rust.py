@@ -104,8 +104,8 @@ _CLIPPY_PREFIX: list[str] = _clippy_prefix()
 # workspace's members, so a constant here made every card file an input of every test that
 # reaches this module (see `vellum_tools.workspace`).
 def engine_scope() -> list[str]:
-    """Cargo's arguments that select the engine's packages for the checks of this module."""
-    return workspace.side_scope(paths.ENGINE, exclude=LEFT_OUT)
+    """Core engine roots only. Module roles and registries have separate checks."""
+    return workspace.side_scope(paths.ENGINE, exclude=LEFT_OUT, include_apps=False)
 
 
 # Clippy checks workspace targets without codegen, but Cargo still compiles proc-macros,

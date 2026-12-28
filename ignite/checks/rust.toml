@@ -340,6 +340,7 @@ inputs = [
 # says why), one check per card file and `card-text:allowlist` for allowlist entries that name
 # no card file. Changes to the shared renderer invalidate every check.
 [family.card-text]
+gate_skip_under = ["modules"]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.
 severity = 10
@@ -434,6 +435,7 @@ inputs = [
 # number. The bits took it from 27 CPU-seconds to 12 with 26,900 cards on a cloud container
 # (2026-12-28).
 [family.card-scenarios]
+gate_skip_under = ["modules"]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.
 severity = 10

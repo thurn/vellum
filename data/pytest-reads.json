@@ -559,7 +559,13 @@
       "data/catalogs.json",
       "engine/cards",
       "engine/crates",
-      "rust-toolchain.toml"
+      "rust-toolchain.toml",
+      "tools/src/vellum_tools/ignite/client_build.py",
+      "tools/src/vellum_tools/ignite/modules.py",
+      "tools/src/vellum_tools/modules/commands.py",
+      "tools/src/vellum_tools/modules/graph.py",
+      "tools/src/vellum_tools/modules/manifest.py",
+      "tools/src/vellum_tools/modules/sync.py"
     ],
     "tools/tests/test_ignite_script.py": [
       "Cargo.toml",
