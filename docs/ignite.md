@@ -1731,17 +1731,17 @@ Rules for trees:
   adds when the crates are there. The products share a directory of compiled
   crates, so its size says little about one of them: on 2026-12-28 cloud
   landings waited for a scenario runner build that reserved 10 GB and a Clippy
-  build that reserved 7 GB to take turns, with 11 GB free, though such builds had
-  added at most 3.5 GB and 4.4 GB. On 2026-12-25 cloud landings waited 7.4 hours for disk
-  space. A build pack without `client/target` still held the crates that the
-  client's builds reuse, but those builds counted as cold because their own
-  programs were missing. Ignite's own test builds, which no pack holds, are cold
-  in every new container. Each of these reserved 20 GB of about 34 GB free.
-  Until 2026-12-23 it always used the quarter, so a landing's two Clippy builds
-  needed 20 GB free to run together, though they added 5.4 GB in all in a
-  container where they compiled 214 crates. A cloud container starts with no
-  measurements, and its gates build several products at once, so none of its
-  builds is ever measured. On 2026-12-10 and 2026-12-11 its gates waited for
+  build that reserved 7 GB to take turns, with 11 GB free, though such builds
+  had added at most 3.5 GB and 4.4 GB. On 2026-12-25 cloud landings waited 7.4
+  hours for disk space. A build pack without `client/target` still held the
+  crates that the client's builds reuse, but those builds counted as cold
+  because their own programs were missing. Ignite's own test builds, which no
+  pack holds, are cold in every new container. Each of these reserved 20 GB of
+  about 34 GB free. Until 2026-12-23 it always used the quarter, so a landing's
+  two Clippy builds needed 20 GB free to run together, though they added 5.4 GB
+  in all in a container where they compiled 214 crates. A cloud container starts
+  with no measurements, and its gates build several products at once, so none of
+  its builds is ever measured. On 2026-12-10 and 2026-12-11 its gates waited for
   disk space with 30 to 40 GB free, because two warm builds each reserved half
   the 40 GB ceiling, while the lowest free space any cloud gate reached was 8
   GB. The local database's `build_growth` table keeps eight measurements per
