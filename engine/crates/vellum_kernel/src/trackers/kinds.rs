@@ -480,18 +480,29 @@ kinds! {
         ///
         /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
         CreaturesDealingDamage = "creatures that dealt them damage this turn" => None,
+        /// The dilemmas the player faced this turn (see [CR 700.17]): "An effect that refers to
+        /// the number of dilemmas a player has faced in a turn counts the number of spells and/or
+        /// abilities the player has chosen one or more modes for that turn." Captain Benjamin
+        /// Sisko's "for each dilemma you've faced this turn" reads it (`vellum_card`'s
+        /// `Tally::DilemmasFaced`).
+        ///
+        /// [CR 700.17]: https://yawgatog.com/resources/magic-rules/#R70017
+        DilemmasFaced = "dilemmas they faced this turn" => None,
     }
 }
 
 impl Count {
     /// The count of the times a player performed `act` this turn, for an act whose "for the first
-    /// time each turn" (`vellum_card`'s `Trigger::takes_first_time`) is that player's first.
+    /// time each turn" (`vellum_card`'s `Trigger::takes_first_time`) is that player's first, or
+    /// that a card counts (`vellum_card`'s `Tally::DilemmasFaced`).
     #[inline]
     pub const fn of_act(act: vellum_card::Act) -> Option<Count> {
         if matches!(act, vellum_card::Act::Investigate) {
             Some(Count::Investigations)
         } else if matches!(act, vellum_card::Act::Surveil) {
             Some(Count::Surveils)
+        } else if matches!(act, vellum_card::Act::FacesDilemma) {
+            Some(Count::DilemmasFaced)
         } else {
             None
         }

@@ -181,6 +181,7 @@ mod dice;
 mod dies_keywords;
 mod different_colors;
 mod different_names;
+mod dilemmas;
 mod discard;
 mod discard_batches;
 mod discarded_by;

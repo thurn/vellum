@@ -545,6 +545,7 @@ fn turn_trackers() {
         Count::NoncreaturesDestroyedByOpponents,
         Count::CreatureSpellsCounteredByOpponents,
         Count::CreaturesDealingDamage,
+        Count::DilemmasFaced,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

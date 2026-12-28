@@ -25,6 +25,7 @@ mod counters_for_mana;
 mod cycled;
 mod delve;
 mod departed;
+mod dilemma;
 mod disturb;
 mod divide;
 mod exile_return;

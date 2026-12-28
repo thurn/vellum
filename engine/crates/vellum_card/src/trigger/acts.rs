@@ -367,6 +367,13 @@ crate::bit_kinds! {
         ///
         /// [CR 702.30a]: https://yawgatog.com/resources/magic-rules/#R70230a
         PaysEcho,
+        /// A player faces a dilemma ([CR 700.17]): "A player faces a dilemma whenever they choose
+        /// one or more modes for a spell or ability." Raised once for each spell or ability,
+        /// however many modes were chosen, and never for a copy, whose modes nobody chooses.
+        /// Seven of Nine's.
+        ///
+        /// [CR 700.17]: https://yawgatog.com/resources/magic-rules/#R70017
+        FacesDilemma,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -422,7 +429,8 @@ impl Act {
             | Act::Champions
             | Act::Clashes
             | Act::WinsClash
-            | Act::PaysEcho => None,
+            | Act::PaysEcho
+            | Act::FacesDilemma => None,
         }
     }
 
@@ -467,6 +475,7 @@ impl Acts {
         .or(Acts::of(Act::CountersSpell))
         .or(Acts::of(Act::Clashes))
         .or(Acts::of(Act::WinsClash))
+        .or(Acts::of(Act::FacesDilemma))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -559,6 +568,11 @@ impl Trigger {
     /// "Whenever [whose] give a gift" ([`Act::GivesGift`]): Jolly Gerbils'.
     pub const fn gives_gift(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::GivesGift))
+    }
+
+    /// "Whenever [whose] face a dilemma" ([`Act::FacesDilemma`]): Seven of Nine's.
+    pub const fn faces_dilemma(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::FacesDilemma))
     }
 
     /// "Whenever [whose] manifest dread" ([`Act::ManifestsDread`]): Paranormal Analyst's.

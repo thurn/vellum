@@ -522,3 +522,33 @@ fn one_attacking_permanent_of_a_kind_is_said_to_be_attacking() {
         "If a white creature is attacking, draw a card."
     );
 }
+
+/// Captain Benjamin Sisko's count, The Caretaker's condition and a comparison with two.
+#[test]
+fn dilemmas_faced_render_as_oracle_clauses() {
+    const FACED: Amount = Amount::Tally(Players::You, Tally::DilemmasFaced, Span::ThisTurn);
+    static EACH: Effect = Effect::Draw {
+        player: you(),
+        count: FACED,
+    };
+    static ONE: Effect = if_then(
+        Condition::Compare(FACED, Comparison::AtLeast, Amount::Fixed(1)),
+        &draw(you(), 1),
+    );
+    static TWO: Effect = if_then(
+        Condition::Compare(FACED, Comparison::AtLeast, Amount::Fixed(2)),
+        &draw(you(), 1),
+    );
+    assert_eq!(
+        render(&EACH),
+        "Draw a card for each dilemma you've faced this turn."
+    );
+    assert_eq!(
+        render(&ONE),
+        "If you faced a dilemma this turn, draw a card."
+    );
+    assert_eq!(
+        render(&TWO),
+        "If you faced two or more dilemmas this turn, draw a card."
+    );
+}

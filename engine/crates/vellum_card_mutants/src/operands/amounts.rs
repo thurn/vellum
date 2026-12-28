@@ -560,12 +560,13 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                     Some(Tally::PutCounterOnCreature(CounterKind::PlusOne))
                 }
                 // A land that left, and a spell cast for its mana cost, from anywhere or of
-                // any kind.
+                // any kind, one with no modes included.
                 Tally::NonlandsLeft => Some(Tally::PermanentsLeft),
                 Tally::SpellsWarped
                 | Tally::SpellsCastFromHand
                 | Tally::InstantsAndSorceriesCast
-                | Tally::SpellsCastMatching(_) => Some(Tally::SpellsCast),
+                | Tally::SpellsCastMatching(_)
+                | Tally::DilemmasFaced => Some(Tally::SpellsCast),
                 // A permanent of another kind.
                 Tally::SacrificedMatching(_) => Some(Tally::PermanentsSacrificed),
                 // A permanent card that arrived in the graveyard, and one that left it.
