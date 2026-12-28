@@ -5355,5 +5355,10 @@
     "label": "A `just efficiency` query runs at normal priority instead of the low priority that left it about a tenth of a core on a loaded Mac, and ingest reads the tool calls once for all waiting core leases. `cpu --no-ingest` took 11 s instead of 159 s.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The landing gate lints each package that compiles an edited file through a target path in another package's directory, such as `vellum_kernel_tests`. Warnings in those packages used to fail on staging, where finished landings waited for a verdict and a repair. It adds 4 to 6 CPU-seconds to a landing.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

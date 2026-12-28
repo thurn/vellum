@@ -301,7 +301,7 @@ impl Prices {
                 && !repair
                 && family.gate_edited_packages
                 && let Some((product, selected)) =
-                    scoped_always_product(checks, ctx, tree, name, family, &edited, changes.paths)
+                    scoped_always_product(checks, ctx, tree, name, family, changes.paths)
             {
                 whole.extend(all.filter(|need| **need != product).cloned());
                 merge_packages(&mut packages, product, selected);

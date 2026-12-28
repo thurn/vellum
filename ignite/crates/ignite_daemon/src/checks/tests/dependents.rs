@@ -536,6 +536,11 @@ cpu_minutes = 1.0
 "#;
 
 fn lint_workspace(changed: &[&str], regressions: &[(&str, &str)]) -> World {
+    lint_workspace_of(METADATA, changed, regressions)
+}
+
+/// [`lint_workspace`] over the packages that `metadata` describes.
+fn lint_workspace_of(metadata: &str, changed: &[&str], regressions: &[(&str, &str)]) -> World {
     let mut world = world(LINT_MANIFEST, &[], FakeHistory::default());
     world.ctx.config.gate.zero_extra_builds = true;
     world.ctx.config.gate.threshold = 0.0;
@@ -558,6 +563,7 @@ fn lint_workspace(changed: &[&str], regressions: &[(&str, &str)]) -> World {
         "rust/Cargo.lock",
         "rust/Cargo.toml",
         "rust/crates",
+        "rust/crates/menu/src",
         "tools/lint.py",
     ] {
         world
@@ -589,7 +595,7 @@ fn lint_workspace(changed: &[&str], regressions: &[(&str, &str)]) -> World {
     .into_iter()
     .map(str::to_owned)
     .collect();
-    trees.graph.add_workspace(METADATA, "/repo").unwrap();
+    trees.graph.add_workspace(metadata, "/repo").unwrap();
     world.checks = daemon(
         &world,
         ignite_store::local::open_in_memory().unwrap(),
@@ -658,7 +664,17 @@ fn gate_edited_packages_builds_whole_when_repairing_regression() {
 /// The packages that the replay of a change to `change` lints and builds when `landed` holds the
 /// paths of the commits landed since its gated base.
 fn lint_replayed(change: &[&str], landed: &[&str], named: &[&str]) -> Vec<String> {
-    let world = lint_workspace(change, &[]);
+    lint_replayed_in(METADATA, change, landed, named)
+}
+
+/// [`lint_replayed`] over the packages that `metadata` describes.
+fn lint_replayed_in(
+    metadata: &str,
+    change: &[&str],
+    landed: &[&str],
+    named: &[&str],
+) -> Vec<String> {
+    let world = lint_workspace_of(metadata, change, &[]);
     let gate = ChecksGate {
         checks: world.checks.clone(),
     };
@@ -734,6 +750,48 @@ fn a_replay_keeps_named_checks_and_the_whole_family_for_a_workspace_input() {
     let every = lint_replayed(&[MENU, manifest], &[MENU], &[]);
     assert!(every.contains(&"inspect".to_owned()), "{every:?}");
     assert_eq!(lint_replayed(&[MENU], &[MENU, manifest], &[]), ["menu"]);
+}
+
+/// [`METADATA`] in which `cards_tests` compiles the library of `menu` with its unit tests, through
+/// the path of one of its targets. It does not depend on `menu`.
+fn compiles_menu() -> String {
+    let name = r#""name": "cards_tests","#;
+    assert!(METADATA.contains(name));
+    let source = "/repo/rust/crates/cards_tests/../menu/src/lib.rs";
+    let targets = format!(r#"{name} "targets": [{{"src_path": "{source}", "test": true}}],"#);
+    METADATA.replace(name, &targets)
+}
+
+/// A lint in a library's unit tests is reported for the package whose target compiles them. The
+/// gate linted only the package that holds the edited file, so the warning failed at the tip.
+#[test]
+fn a_gate_lints_every_package_that_compiles_the_edited_file() {
+    let world = lint_workspace_of(&compiles_menu(), &[ROOM], &[]);
+    let gated = land(&world);
+
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(ran(&gated), ["lint:menu", "lint:cards_tests"], "{gated:?}");
+    assert_eq!(lint_built(&world), [["cards_tests", "menu"]]);
+
+    // A file of `menu` outside the directory of the target's root file is not compiled there.
+    let world = lint_workspace_of(&compiles_menu(), &["rust/crates/menu/build.rs"], &[]);
+    let gated = land(&world);
+    assert_eq!(ran(&gated), ["lint:menu"], "{gated:?}");
+}
+
+/// The replay of that change lints the same packages as its gate, and neither lints a package
+/// that does not compile the file, although a landed commit edits it.
+#[test]
+fn a_replay_lints_every_package_that_compiles_the_edited_file() {
+    let metadata = compiles_menu();
+    assert_eq!(
+        lint_replayed_in(&metadata, &[ROOM], &[MENU, INSPECT], &[]),
+        ["cards_tests", "menu"]
+    );
+    assert_eq!(
+        lint_replayed_in(&metadata, &[INSPECT], &[MENU, INSPECT], &[]),
+        ["inspect"]
+    );
 }
 
 mod module_gate;

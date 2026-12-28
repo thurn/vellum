@@ -2973,12 +2973,18 @@ The fields:
 - `gate_edited_packages = true` scopes an `always = true` family whose compiled
   product accepts `{packages}` to the packages the change directly edits (plus
   `scope_dependents`) under `[gate] zero_extra_builds = true`, leaving unedited
-  downstream packages to tip and train verification. Changes that edit no member
+  downstream packages to tip and train verification. A package also counts as
+  edited when one of its Cargo targets has its root file (`src_path` in
+  `cargo metadata`) in another package's directory, and the edited file is in
+  the directory of that root file or below it. For example,
+  `vellum_kernel_tests` compiles `vellum_kernel/src/lib.rs` with its unit tests,
+  so an edit under `vellum_kernel/src/` lints both packages. Changes that edit
+  no member
   package, touch a non-crate input of the family or its product, or repair a
   regression of the family still build the whole product. A replay under
   `[land] recheck_builds` follows the same rule for the change: of the family's
   checks whose inputs both sides touch, it runs those of the packages that the
-  change edits, plus `scope_dependents`, leaving downstream packages edited only
+  change edits, counted in the same way, plus `scope_dependents`, leaving downstream packages edited only
   by landed commits to tip and train verification. If the change itself touches
   a non-crate input, the replay runs every check whose inputs both sides touch.
   Until December 25, 2026, replays first ignored the setting and then included

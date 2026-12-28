@@ -24,6 +24,28 @@ pub(super) fn edited_packages<'a>(
         .collect()
 }
 
+/// The packages that compile a source file among `paths`: those that hold one
+/// ([`edited_packages`]), and those with a target whose root file is in another package's source
+/// directory at or above one ([`inputs::Package::target_dirs`]).
+///
+/// A family with `gate_edited_packages = true` is scoped to these. A library's private unit tests
+/// can be a target of a separate package, which lints them with `cfg(test)` set. Scoped to
+/// the package that holds the file, the gate never saw those warnings: nine of the eleven lint
+/// failures that cloud landings left on the tip from December 26 to 12:55 PM Pacific on
+/// December 28, 2026 were in such packages alone. Test families keep to [`edited_packages`],
+/// because they would link each of those packages' test programs too.
+pub(super) fn compiling_packages(paths: &[String], graph: &CrateGraph) -> BTreeSet<String> {
+    let mut packages = edited_packages(paths, graph);
+    packages.extend(
+        graph
+            .packages
+            .iter()
+            .filter(|p| !p.target_dirs.is_empty() && paths.iter().any(|path| p.contains_path(path)))
+            .map(|p| p.name.clone()),
+    );
+    packages
+}
+
 /// The members a gate that builds only edited packages builds for `family`: the edited ones, and
 /// each member that matches the family's `scope_dependents` and depends on an edited member,
 /// directly or through others. On 2026-12-16 a change to the main menu's library packages
@@ -204,24 +226,24 @@ pub(super) fn scoped_repair_packages(
 }
 
 /// For an `always` family with `gate_edited_packages = true`, finds the single `{packages}`
-/// product in `family.needs` and the edited (plus `scope_dependents`) packages to build and check
-/// in the gate. Returns `None` when the gate must build the whole product instead: when the family
+/// product in `family.needs` and the packages to build and check in the gate: those that compile
+/// an edited file ([`compiling_packages`]), plus `scope_dependents`. Returns `None` when the gate must build the whole product instead: when the family
 /// has no unique `{packages}` product, when a non-crate input of the family or product changed,
-/// when no member package was edited, or when the build manager falls back to a whole build.
+/// when no member package compiles an edited file, or when the build manager falls back to a whole build.
 pub(super) fn scoped_always_product(
     checks: &Checks,
     ctx: &Context,
     tree: &OpenTree,
     name: &str,
     family: &Family,
-    edited: &BTreeSet<String>,
     changed: &[String],
 ) -> Option<(String, Vec<String>)> {
     let (product, declared) = package_product(checks, family)?;
     if touches_non_crate_inputs(checks, ctx, name, family, declared, changed) {
         return None;
     }
-    let touched = touched_members(tree, declared, edited, family);
+    let edited = compiling_packages(changed, &tree.graph);
+    let touched = touched_members(tree, declared, &edited, family);
     if touched.is_empty() {
         return None;
     }
@@ -234,7 +256,8 @@ pub(super) fn scoped_always_product(
 
 impl Checks {
     /// Narrows a replay's checks of each `whole` family with `gate_edited_packages = true` to the
-    /// packages that the change itself edits, plus the family's `scope_dependents`. `prepared`
+    /// packages that compile a file the change edits ([`compiling_packages`]), plus the family's
+    /// `scope_dependents`. `prepared`
     /// already holds only the checks whose inputs both sides touch ([`Sides::narrow`]). The checks
     /// in `named` stay.
     ///
@@ -261,7 +284,7 @@ impl Checks {
         if !ctx.config.gate.zero_extra_builds {
             return;
         }
-        let edited = edited_packages(&sides.change, &tree.graph);
+        let edited = compiling_packages(&sides.change, &tree.graph);
         for listed in prepared {
             let name = listed.family.as_str();
             let Some(family) = self.settings.manifest.families.get(name).map(|d| &d.family) else {

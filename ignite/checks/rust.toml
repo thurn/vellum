@@ -249,7 +249,8 @@ always = true
 # input changed. Unedited downstream packages (notably `vellum_cards` and the 44 `cards_*` crates
 # when an engine crate or card file changes) wait for tip and train verification, cutting landing
 # clippy CPU by 70-95% while keeping full `--all-targets` lint coverage on edited packages and on
-# every package in tip/train verification.
+# every package in tip/train verification. A package whose target compiles another package's
+# source counts as edited with it, such as `vellum_kernel_tests` for an edit to `vellum_kernel`.
 gate_edited_packages = true
 # Clippy's builds pass `--cfg=lint_only` (`CLIPPY_FLAGS` in tools/src/vellum_tools/ignite/rust.py),
 # with which `vellum_cards` compiles without the set crates its registry lists. So a card that
