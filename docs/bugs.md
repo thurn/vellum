@@ -11798,3 +11798,13 @@ was not found and fixed in the same session. Newest first.
   Guard:
   `rust:vellum_cards::cards::dump::scoped_dump_preserves_witnesses_and_generated_seeds_in_order`
   runs all hand-written card scenarios including `New Way Forward`.
+
+- **Emerge sacrificed every token of a stack.** In a game in the `Large` layout,
+  which keeps like tokens in one slot, choosing one token of a stack for a
+  spell's emerge cost remembered the whole slot, and paying the cost sacrificed
+  them all. Harmonize takes the same step, so it tapped them all.
+  `casting::reduced::choose` now splits one token off the stack, as the choice
+  of any number of objects already did. Guard:
+  `one_token_of_a_stack_is_sacrificed` in
+  `vellum_rules_tests/tests/all/reducing_costs/offering.rs`, for emerge and
+  offering.

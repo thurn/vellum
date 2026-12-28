@@ -102,8 +102,9 @@ OPTION_KEYWORDS: tuple[str, ...] = (
     # `OptionKind::Rewritten` is named by its `RewritingKeyword`: overload above, cleave here.
     "Cleave",
     "Squad",
-    # `OptionKind::Reduced` is named by its `ReducingKeyword`: emerge above, harmonize here.
+    # `OptionKind::Reduced` is named by its `ReducingKeyword`: emerge above, the others here.
     "Harmonize",
+    "Offering",
     "Conspire",
     "Evidence",
     "Additional",

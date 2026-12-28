@@ -203,10 +203,11 @@ pub enum CastingOption {
         cost: ManaCost,
         parts: &'static [CostPart],
     },
-    /// A way whose cost an object chosen as it is proposed reduces: emerge's sacrifice or
-    /// harmonize's tap ([`ReducingKeyword`], which holds the rules of each). `parts` is the one
-    /// chosen object's part, built by [`CastingOption::emerge`] or
-    /// [`CastingOption::harmonize`].
+    /// A way whose cost an object chosen as it is proposed reduces: emerge's or offering's
+    /// sacrifice or harmonize's tap ([`ReducingKeyword`], which holds the rules of each). `parts`
+    /// is the one chosen object's part, built by [`CastingOption::emerge`],
+    /// [`CastingOption::harmonize`] or [`CastingOption::offering`]. `cost` is paid rather than the
+    /// mana cost, but for offering, which adds nothing to the mana cost.
     Reduced {
         keyword: ReducingKeyword,
         cost: ManaCost,
@@ -804,12 +805,12 @@ impl CastingOption {
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
-                | CastingOption::Reduced { .. }
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::FromGraveyardAlt { .. }
                 | CastingOption::FromGraveyardAltExiled { .. }
-        ) || self.cost_keyword().is_some_and(CostKeyword::alternative)
+        ) || matches!(self, CastingOption::Reduced { keyword, .. } if keyword.alternative())
+            || self.cost_keyword().is_some_and(CostKeyword::alternative)
     }
 
     /// Whether it is a way printed on a face to cast the card from a graveyard: escape (see

@@ -3,7 +3,7 @@
 //! Implements: none. Reads the rule changes of card definitions.
 
 use vellum_card::cost::{CONSPIRE_PARTS, COPY_ON_CAST};
-use vellum_card::{Ability, CostPart, GIVEN_MADNESS_CAST, Governed, RuleChange};
+use vellum_card::{Ability, CostPart, GIVEN_MADNESS_CAST, Governed, RuleChange, Zone};
 
 use super::{Capabilities, Capability};
 
@@ -127,4 +127,18 @@ fn mana_instead(rule: &RuleChange) -> Capabilities {
             parts.iter().any(super::facts::is_counter_payment),
             Capability::PlayerCounters,
         )
+}
+
+/// The capabilities of a cost that a chosen object reduces: emerge and offering sacrifice a
+/// permanent as part of the spell's cost, and harmonize taps one. Harmonize casts its card from a
+/// graveyard, and whether offering's cost can be paid says whether the spell may be cast now.
+pub(super) fn reduced(keyword: vellum_card::ReducingKeyword) -> Capabilities {
+    let mut found = Capability::UsesPermanentToCast.bit();
+    if keyword.zone() == Zone::Graveyard {
+        found |= Capability::GraveyardCasts.bit();
+    }
+    if keyword.as_instant() {
+        found |= Capability::FlashConditions.bit();
+    }
+    found
 }

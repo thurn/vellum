@@ -426,6 +426,7 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Reduced { keyword, .. } => match keyword {
             vellum_engine::card::ReducingKeyword::Emerge => " for emerge",
             vellum_engine::card::ReducingKeyword::Harmonize => " with harmonize",
+            vellum_engine::card::ReducingKeyword::Offering => " with offering",
         },
         CastingOption::Bestow { .. } => " bestowed",
         CastingOption::Disturb(_) => " for disturb",

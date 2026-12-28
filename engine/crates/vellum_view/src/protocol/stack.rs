@@ -97,7 +97,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }
             | CastingOption::Reduced {
-                keyword: ReducingKeyword::Emerge,
+                keyword: ReducingKeyword::Emerge | ReducingKeyword::Offering,
                 ..
             }
             | CastingOption::Bestow { .. }

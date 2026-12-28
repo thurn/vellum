@@ -62,6 +62,7 @@ pub enum CastingName {
     Cleave,
     Squad,
     Harmonize,
+    Offering,
     Conspire,
     /// Collecting evidence as an optional additional cost. Its [`CastingCost::mana`] is what the
     /// whole spell then costs, where that differs from its mana cost, as Bite Down on Crime's
@@ -153,6 +154,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Reduced { keyword, .. } => match keyword {
                 ReducingKeyword::Emerge => CastingName::Emerge,
                 ReducingKeyword::Harmonize => CastingName::Harmonize,
+                ReducingKeyword::Offering => CastingName::Offering,
             },
             CastingOption::Bestow { .. } => CastingName::Bestow,
             CastingOption::Disturb(_) => CastingName::Disturb,

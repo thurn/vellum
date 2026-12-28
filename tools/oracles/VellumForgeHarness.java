@@ -6117,8 +6117,8 @@ public final class VellumForgeHarness {
             if (min == 1 && max == 1 && valid.size() == 1) {
                 run.takeForcedSacrifice(player, valid.get(0));
             }
-            if (sa.isEmerge() && run.sacrificePayment != null && !run.sacrificePayment.isEmpty()) {
-                // Emerge's sacrifice is chosen as the cost is adjusted, which the script
+            if ((sa.isEmerge() || sa.isOffering()) && run.sacrificePayment != null && !run.sacrificePayment.isEmpty()) {
+                // Emerge's or offering's sacrifice is chosen as the cost is adjusted, which the script
                 // recorded among the cast's cost picks.
                 Card chosen = (Card) run.resolvePick(run.sacrificePayment.poll(), List.copyOf(valid));
                 return new CardCollection(chosen);

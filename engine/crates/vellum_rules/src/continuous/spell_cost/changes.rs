@@ -32,6 +32,35 @@ pub(super) struct CostChanges {
     floor: u8,
 }
 
+/// What the caster's own choices take off a spell's total cost, beside what the rule changes do.
+#[derive(Clone, Copy)]
+pub(crate) struct Less {
+    pub(crate) generic: u64,
+    /// The mana cost of a permanent sacrificed for the spell (see CR 702.48a), whose colored and
+    /// colorless symbols reduce mana of their own type.
+    pub(crate) mana: Option<ManaCost>,
+}
+
+impl Less {
+    pub(crate) const NONE: Less = Less::generic(0);
+
+    pub(crate) const fn generic(generic: u64) -> Less {
+        Less {
+            generic,
+            mana: None,
+        }
+    }
+
+    /// This and `generic` more generic mana.
+    #[must_use]
+    pub(crate) const fn and(self, generic: u64) -> Less {
+        Less {
+            generic: self.generic.saturating_add(generic),
+            ..self
+        }
+    }
+}
+
 /// The bits of one count of [`CostChanges::less_symbols`].
 const SYMBOL_BITS: usize = 20;
 
@@ -92,6 +121,22 @@ impl CostChanges {
             }
             SpellCost::MorePerTarget(n) => self.more += u64::from(n) * u64::from(by),
         }
+    }
+
+    /// The changes of a spell of the total cost `cost` that only `less`, if anything, reduces so far.
+    #[inline]
+    pub(super) fn of<S: SymbolCount>(less: Option<&Less>, cost: &ManaCost<u64, S>) -> CostChanges {
+        let Some(less) = less else {
+            return CostChanges::default();
+        };
+        let mut changes = CostChanges {
+            less: less.generic,
+            ..CostChanges::default()
+        };
+        if let Some(mana) = &less.mana {
+            changes.add_mana(&mana.halves_reducing(cost), 1);
+        }
+        changes
     }
 
     /// Adds a reduction by `mana`, `times` times.

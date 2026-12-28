@@ -13925,5 +13925,13 @@
       "among"
     ],
     "extra": []
+  },
+  "Patron of the Nezumi": {
+    "reason": "wording",
+    "note": "A permanent exists only on the battlefield (CR 110.1), so one put into a graveyard always comes from there.",
+    "missing": [],
+    "extra": [
+      "battlefield"
+    ]
   }
 }

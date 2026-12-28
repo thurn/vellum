@@ -9,6 +9,8 @@ use crate::facade::ids::Slot;
 use crate::facade::{CardTable, Decklist, Opt, Payment, Profile};
 use vellum_card::{Castings, FaceIx};
 
+mod offering;
+
 static ISLAND: CardDef = card(
     "Test Island",
     &[Face::EMPTY

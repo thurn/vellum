@@ -201,7 +201,8 @@ pub(super) fn casting_line(
             ),
         ),
         CastingOption::Blitz { cost, parts } => (false, blitz_line(ctx, cost, parts)),
-        // Harmonize's line is the last of the text, as jump-start's, and emerge's the first.
+        // Harmonize's line is the last of the text, as jump-start's, and emerge's and offering's
+        // the first.
         CastingOption::Reduced {
             keyword,
             cost,
@@ -390,7 +391,8 @@ pub(in crate::render) fn dashed_cost(
 
 /// A reduced way's line ([`ReducingKeyword`]): harmonize's "Harmonize {5}{G}{U}{R}" with its
 /// reminder text, emerge's "Emerge {5}{U}{U}" when it sacrifices a creature, and "Emerge from
-/// artifact {5}{B}{B}" when it sacrifices a permanent of another quality ([CR 702.119b]):
+/// artifact {5}{B}{B}" when it sacrifices a permanent of another quality, and offering's "Goblin
+/// offering" ([CR 702.119b]):
 /// "'Emerge from [quality] [cost]' means 'You may cast this spell by paying [cost] and
 /// sacrificing a [quality] permanent rather than paying its mana cost'".
 ///
@@ -406,6 +408,12 @@ fn reduced_line(
         return format!("{name} {} ({reminder})", mana_text(cost));
     }
     match parts {
+        [CostPart::Chosen(_, chosen)] if keyword == ReducingKeyword::Offering => {
+            let quality = ctx
+                .noun(chosen.filter, Kind::Permanent)
+                .singular(Kind::Permanent);
+            format!("{} {name}", capitalized(&quality))
+        }
         [CostPart::Chosen(_, chosen)] if chosen.filter != Filter::Types(Types::CREATURE) => {
             let quality = ctx
                 .noun(chosen.filter, Kind::Permanent)

@@ -1,14 +1,16 @@
-//! Whether a card can be cast for its emerge or harmonize cost: whether some permanent it could
-//! sacrifice or tap, or for harmonize none, leaves the reduced total cost payable.
+//! Whether a card can be cast for its emerge or harmonize cost or with offering: whether some
+//! permanent it could sacrifice or tap, or for harmonize none, leaves the reduced total cost
+//! payable.
 //!
-//! Implements: none. Checks the legality of emerge and harmonize for the priority options.
+//! Implements: none. Checks the legality of those keywords for the priority options.
 //!
-//! The reduced-cost module (`casting::reduced`) owns emerge and harmonize (see CR 702.119 and
-//! see CR 702.180). This check is kept apart so that the check of every other cast is
+//! The reduced-cost module (`casting::reduced`) owns emerge, harmonize and offering (see CR
+//! 702.119, see CR 702.180 and see CR 702.48). This check is kept apart so that the check of every other cast is
 //! unchanged.
 
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, CostAction, Face, FaceIx, ManaCost};
+use crate::continuous::rule_change::Less;
 use crate::continuous::spell_cost::Raise;
 use crate::decision::Refusal;
 use crate::layout::Layout;
@@ -38,7 +40,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     now: &Situation<L, TARGETS>,
     funds: &Funds<L>,
     (slot, face_index, face, costs): (L::Slot, FaceIx, &'static Face, Castings),
-    (base, less): (ManaCost<u64>, u64),
+    (base, less): (ManaCost<u64>, Less),
     cost: PaymentCost<L>,
     x: u64,
     kept: Bitboard<L::Slot>,
@@ -95,7 +97,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     false
 }
 
-/// What reduces the cost checked: the object emerge or harmonize takes, or the objects its
+/// What reduces the cost checked: the object emerge, harmonize or offering takes, or the objects its
 /// caster may give up any number of.
 #[derive(Clone, Copy)]
 pub(super) enum Reduction {
@@ -114,7 +116,7 @@ impl Reduction {
     }
 }
 
-/// Why the card in `slot` can't be cast as `face` for its emerge or harmonize cost `chosen`,
+/// Why the card in `slot` can't be cast as `face` for its emerge, harmonize or offering cost `chosen`,
 /// whose part takes the permanent to sacrifice or tap, with the total cost `base` before that
 /// permanent's reduction (see CR 702.119a): "its total cost is reduced by an amount of generic
 /// mana equal to the sacrificed creature's mana value." An emerge permanent's own mana counts,
@@ -147,7 +149,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
         .for_costs(t, face, costs, free);
     let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
     let pays_left = |(x, base): (u64, ManaCost<u64>),
-                     by: u64,
+                     by: Less,
                      mut kept: Bitboard<L::Slot>,
                      cost: PaymentCost<L>,
                      life: u16,
@@ -211,46 +213,47 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             }
         }
     };
-    let try_choice = |(x, base): (u64, ManaCost<u64>), by: u64, kept: Bitboard<L::Slot>, choice| {
-        let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by);
-        let Ok(cost) = cost.and_then(fit_cost::<L>) else {
-            now.probe.mark_incomplete();
-            return Some(Refusal::Mana);
+    let try_choice =
+        |(x, base): (u64, ManaCost<u64>), by: Less, kept: Bitboard<L::Slot>, choice| {
+            let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by);
+            let Ok(cost) = cost.and_then(fit_cost::<L>) else {
+                now.probe.mark_incomplete();
+                return Some(Refusal::Mana);
+            };
+            let refusal = pays_left((x, base), by, kept, cost, 0, choice);
+            if refusal.is_none() || !color_for_life::possible(t) {
+                return refusal;
+            }
+            let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
+            let payable = life_for_less::offers(s, t, player, face).any(
+                base,
+                &|base, color| base.symbols_of(color),
+                &|base, color, n| base.less_symbols_of(color, n),
+                &mut |base, less| {
+                    let paid = 2 * u16::from(less);
+                    let beside = beside + u64::from(paid);
+                    if less > 0 && !life_for_less::has_life(s, t, player, beside) {
+                        return Ok(false);
+                    }
+                    let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by)?;
+                    let cost = fit_cost::<L>(cost)?.paying_life(0);
+                    let pays = |cost, life: u16| {
+                        let life = life.saturating_add(paid);
+                        Ok(pays_left((x, base), by, kept, cost, life, choice).is_none())
+                    };
+                    color_for_life::payable_to_cast(s, t, player, cost, beside, pays)
+                },
+            );
+            match payable {
+                Ok(true) => None,
+                Ok(false) | Err(_) => refusal,
+            }
         };
-        let refusal = pays_left((x, base), by, kept, cost, 0, choice);
-        if refusal.is_none() || !color_for_life::possible(t) {
-            return refusal;
-        }
-        let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
-        let payable = life_for_less::offers(s, t, player, face).any(
-            base,
-            &|base, color| base.symbols_of(color),
-            &|base, color, n| base.less_symbols_of(color, n),
-            &mut |base, less| {
-                let paid = 2 * u16::from(less);
-                let beside = beside + u64::from(paid);
-                if less > 0 && !life_for_less::has_life(s, t, player, beside) {
-                    return Ok(false);
-                }
-                let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by)?;
-                let cost = fit_cost::<L>(cost)?.paying_life(0);
-                let pays = |cost, life: u16| {
-                    let life = life.saturating_add(paid);
-                    Ok(pays_left((x, base), by, kept, cost, life, choice).is_none())
-                };
-                color_for_life::payable_to_cast(s, t, player, cost, beside, pays)
-            },
-        );
-        match payable {
-            Ok(true) => None,
-            Ok(false) | Err(_) => refusal,
-        }
-    };
     // Why the cost with this X can't be paid, with what the targets being tried add to it.
     let refusal_at = |x: u64, raise: Raise| {
         let base = target_costs::raised(base(x), raise.mana.max(0));
         let less = raise.mana.min(0).unsigned_abs();
-        let tries = |by: u64, kept| {
+        let tries = |by: Less, kept| {
             super::super::cost_choice::spell_refusal(
                 s,
                 t,
@@ -260,7 +263,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                 base,
                 x,
                 raise.life,
-                &|base, choice| try_choice((x, base), by.saturating_add(less), kept, choice),
+                &|base, choice| try_choice((x, base), by.and(less), kept, choice),
             )
         };
         now.target_life.set(raise.life);

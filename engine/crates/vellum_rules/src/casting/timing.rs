@@ -162,6 +162,8 @@ fn pays_for_flash<L: Layout>(
             true
         } else if let CastingOption::AlternativeAsInstant { condition, .. } = option {
             condition.is_none_or(|c| crate::interpret::holds_for(s, t, slot, player, c))
+        } else if let CastingOption::Reduced { keyword, .. } = option {
+            keyword.as_instant() && super::reduced::has_candidate(s, t, player, slot, *option)
         } else {
             false
         };
@@ -172,10 +174,17 @@ fn pays_for_flash<L: Layout>(
     })
 }
 
-/// Whether a cast with `costs` pays a cost for flash ([`CastingOption::AdditionalForFlash`] or
-/// [`CastingOption::AlternativeAsInstant`]) as required: an additional cost for flash is paid
-/// exactly when needed, and an alternative cost that grants flash is required outside sorcery
-/// timing when nothing else lets the spell be cast now. Out of line: only a game with a
+/// Whether a cast with `costs` pays a cost for flash ([`CastingOption::AdditionalForFlash`],
+/// [`CastingOption::AlternativeAsInstant`] or offering) as required: an additional cost for flash
+/// is paid exactly when needed, and an alternative cost that grants flash is required outside
+/// sorcery timing when nothing else lets the spell be cast now. Offering may be paid at any time
+/// and is required then too (see [CR 702.48a]): "If you chose to pay the additional cost, this
+/// spell’s total cost is reduced by the sacrificed permanent’s mana cost, and you may cast this
+/// spell any time you could cast an instant."
+///
+/// [CR 702.48a]: https://yawgatog.com/resources/magic-rules/#R70248a
+///
+/// Out of line: only a game with a
 /// condition or a cost for flash comes here.
 #[cold]
 #[inline(never)]
@@ -189,8 +198,10 @@ pub(super) fn flash_cost_fits<L: Layout>(
     otherwise: impl FnOnce() -> bool,
 ) -> bool {
     let buys = |option: &CastingOption| matches!(option, CastingOption::AdditionalForFlash { .. });
-    let alt_flash =
-        |option: &CastingOption| matches!(option, CastingOption::AlternativeAsInstant { .. });
+    let alt_flash = |option: &CastingOption| {
+        matches!(option, CastingOption::AlternativeAsInstant { .. })
+            || matches!(option, CastingOption::Reduced { keyword, .. } if keyword.as_instant())
+    };
     let has_buys = face.casting.iter().any(buys);
     let has_alt_flash = face.casting.iter().any(alt_flash);
     if !has_buys && !has_alt_flash {

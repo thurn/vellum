@@ -1,6 +1,6 @@
-//! Emerge (CR 702.119) and harmonize (CR 702.180): the object a spell's reduced cost
-//! sacrifices or taps is chosen before the total cost is found, its mana value or power
-//! reduces that cost, and it is sacrificed or tapped with the rest of the cost once the mana is
+//! Emerge (CR 702.119), harmonize (CR 702.180) and offering (see CR 702.48): the object a spell's
+//! reduced cost sacrifices or taps is chosen before the total cost is found, its mana value, power
+//! or mana cost reduces that cost, and it is sacrificed or tapped with the rest of the cost once the mana is
 //! paid.
 //!
 //! Implements: CR 702.119, CR 702.180
@@ -34,6 +34,8 @@
 //! of great power reduces only the generic part, and one of 0 or less power reduces nothing.
 //! The exile is started as the spell is put on the stack (`stack::begin_graveyard_cast`).
 //!
+//! Offering (see CR 702.48) follows emerge's steps for the spell's own mana cost ([`offering`]).
+//!
 //! A spell with "you may sacrifice any number of [permanents]", which costs less for each
 //! ([`CastingOption::ReducingSacrifice`]), takes the same steps for any way it is cast: the
 //! permanents are chosen one at a time as the intention to pay is announced (see CR 601.2b),
@@ -54,6 +56,7 @@ use crate::card::{
     Ability, AbilityKind, CastingOption, Castings, Chosen, CostAction, CostPart, Face, Filter,
     KeyedGrants, Prompt, Purpose, ReducedBy, ReducingKeyword, Types,
 };
+use crate::continuous::rule_change::Less;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -71,12 +74,18 @@ use super::outlets::simulate;
 use super::parts;
 use super::steps::top;
 
+mod offering;
+
+pub(super) use offering::{chosen_less, has_candidate, reduces_twice};
+use offering::{less, power};
+
 /// A reduced cost: its keyword and the part that chooses its object.
 pub(super) type Reduced = (ReducingKeyword, &'static Chosen);
 
 /// The reduced cost among `costs`: its keyword, and the part that sacrifices or taps with one
 /// object its filter accepts, a creature or, for "emerge from [quality]", one of that quality.
-/// None without emerge or harmonize, which a face prints or an effect gives.
+/// None without emerge or harmonize, which a face prints or an effect gives, or offering, which
+/// a face prints.
 #[inline]
 pub(super) fn reduced(face: &Face, costs: Castings) -> Option<Reduced> {
     if costs.is_empty() {
@@ -411,12 +420,12 @@ pub(super) fn giving_refusal<L: Layout>(
     player: Seat,
     slot: L::Slot,
     gives: Gives,
-    tries: impl Fn(u64, Bitboard<L::Slot>) -> Option<Refusal<L>>,
+    tries: impl Fn(Less, Bitboard<L::Slot>) -> Option<Refusal<L>>,
 ) -> Option<Refusal<L>> {
     let all = gives.candidates(s, t, player, slot);
     let with = |chosen: Bitboard<L::Slot>| {
         tries(
-            u64::from(gives.what.less).saturating_mul(s.count_objects(chosen)),
+            Less::generic(u64::from(gives.what.less).saturating_mul(s.count_objects(chosen))),
             gives.held(s, t, player, chosen),
         )
     };
@@ -428,15 +437,6 @@ pub(super) fn giving_refusal<L: Layout>(
         refused = with(set)?;
     }
     Some(refused)
-}
-
-/// How much the object in `slot` reduces a cost of `keyword`: its mana value for emerge, its
-/// power for harmonize, where a power less than 0 reduces nothing.
-fn amount<L: Layout>(s: &State<L>, t: &GameTable, keyword: ReducingKeyword, slot: L::Slot) -> u64 {
-    match keyword.measure() {
-        ReducedBy::ManaValue => s.mana_value(t, slot),
-        ReducedBy::Power => s.derived(slot).power.to_i64().max(0).unsigned_abs(),
-    }
 }
 
 /// Whether a mana ability of the permanent in `slot` would move it as its cost: a Treasure's
@@ -527,12 +527,12 @@ pub(super) fn refusal<L: Layout>(
     player: Seat,
     slot: L::Slot,
     reduced: Reduced,
-    tries: impl Fn(u64, Bitboard<L::Slot>) -> Option<Refusal<L>>,
+    tries: impl Fn(Less, Bitboard<L::Slot>) -> Option<Refusal<L>>,
 ) -> Option<Refusal<L>> {
     let (keyword, _) = reduced;
     let mut refused = Refusal::Cost;
     if keyword.up_to() {
-        refused = tries(0, Bitboard::EMPTY)?;
+        refused = tries(Less::NONE, Bitboard::EMPTY)?;
     }
     let candidates = candidates(s, t, player, slot, reduced);
     if candidates.is_empty() {
@@ -540,9 +540,9 @@ pub(super) fn refusal<L: Layout>(
     }
     // The reduction is read with the spell on the stack (see CR 601.2a and see CR 601.2f). A
     // creature whose power counts the cards of graveyards can be smaller then than while the
-    // card is still in one. A mana value doesn't change so.
+    // card is still in one. A mana value or a mana cost doesn't change so.
     let announced = match keyword.measure() {
-        ReducedBy::ManaValue => None,
+        ReducedBy::ManaValue | ReducedBy::ManaCost => None,
         ReducedBy::Power => {
             let moved = simulate(s, t, |after, sink| {
                 event::move_one_by(after, t, sink, player, slot, Zone::Stack, Reason::Cast)
@@ -554,7 +554,7 @@ pub(super) fn refusal<L: Layout>(
     let announced = announced.as_ref().unwrap_or(s);
     for candidate in candidates.sorted(|slot| slot) {
         // A candidate whose reduction pays leaves nothing refused.
-        let by = amount(announced, t, keyword, candidate);
+        let by = less(announced, t, keyword, candidate);
         refused = tries(by, kept_slot(s, t, player, keyword, candidate))?;
     }
     Some(refused)
@@ -569,8 +569,12 @@ fn reduced_by<L: Layout>(
     slot: L::Slot,
 ) -> Result<Casting<L>, Full> {
     let mut reduced = *c;
-    reduced.activation_reduction =
-        L::Mana::try_from_u64(amount(s, t, keyword, slot)).ok_or(Full::here())?;
+    if keyword.measure() == ReducedBy::ManaCost {
+        reduced.reduce_by_mana_cost_of(slot)?;
+    } else {
+        let by = less(s, t, keyword, slot).generic;
+        reduced.activation_reduction = L::Mana::try_from_u64(by).ok_or(Full::here())?;
+    }
     Ok(reduced)
 }
 
@@ -669,7 +673,7 @@ pub(super) fn decision<L: Layout>(
     let mut by_power: Vec<(u64, L::Slot)> = able
         .sorted(|slot| slot)
         .into_iter()
-        .map(|slot| (amount(s, t, keyword, slot), slot))
+        .map(|slot| (power(s, slot), slot))
         .collect();
     vellum_kernel::sorting::by_key(&mut by_power, |&(power, _)| std::cmp::Reverse(power));
     for (_, slot) in by_power {
@@ -724,7 +728,7 @@ pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable, c: &Casting<L>) ->
 }
 
 /// Chooses the object answered for the reduced cost, if one was: it remembers the spell, and
-/// its mana value or power becomes the spell's cost reduction. Nothing moves or taps yet.
+/// its mana value, power or mana cost becomes the spell's cost reduction. Nothing moves or taps yet.
 /// Harmonize's end ([`Opt::Done`]) chooses none, and the full cost is paid. Returns whether
 /// the answer was one of any number of objects to give up, after which another may be asked for.
 #[cold]
@@ -750,6 +754,8 @@ pub(super) fn choose<L: Layout>(
         return Ok(true);
     }
     let (keyword, _) = of_entry(t, entry).expect("a spell cast for its reduced cost");
+    // One token of a stack is sacrificed or tapped, not all of them.
+    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     *c = reduced_by(s, t, c, keyword, slot)?;
     s.remember(slot, Memo::ReducedWith(Link::to(spell)))?;
     Ok(false)
@@ -800,7 +806,7 @@ pub(super) fn pay<L: Layout>(
     let Some(slot) = s.chosen_for_reduction(spell) else {
         debug_assert!(
             keyword.up_to(),
-            "the permanent chosen for the emerge cost left"
+            "the permanent chosen for the emerge or offering cost left"
         );
         return Ok(());
     };

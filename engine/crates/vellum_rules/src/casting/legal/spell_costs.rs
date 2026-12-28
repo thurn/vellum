@@ -4,7 +4,7 @@
 
 use super::Situation;
 use crate::card::{Castings, Face, ManaCost};
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, Less};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::{RuleKind, State};
@@ -42,7 +42,7 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
         ))
     }
 
-    /// [`Situation::apply_spell_cost`] with `less` generic mana off for what the caster would
+    /// [`Situation::apply_spell_cost`] with `less` off for what the caster would
     /// choose to sacrifice or tap ([`rule_change::reduced_spell_cost`]). Out of line: only a cast
     /// that gives something up for a lower cost comes here.
     #[cold]
@@ -57,10 +57,10 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
         costs: Castings,
         x: u64,
         cost: ManaCost<u64>,
-        less: u64,
+        less: Less,
     ) -> Result<ManaCost<u64>, Full> {
         let cost =
-            rule_change::reduced_spell_cost(s, t, self.player, spell, face, costs, x, cost, less)?;
+            rule_change::reduced_spell_cost(s, t, self.player, spell, face, costs, x, cost, &less)?;
         Ok(crate::casting::any_mana::as_paid(
             s,
             t,

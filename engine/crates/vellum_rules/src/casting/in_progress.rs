@@ -60,5 +60,7 @@ pub(crate) fn is_casting_with<L: Layout>(
                 costs.has_granted_emerge() || given_emerge(s, t, player, object.slot, face)
             }
             ReducingKeyword::Harmonize => costs.has_granted_harmonize(),
+            // No effect gives a spell offering.
+            ReducingKeyword::Offering => false,
         }
 }

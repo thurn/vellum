@@ -389,6 +389,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         let cost = if less == 0 {
             now.apply_spell_cost(s, t, slot, face, costs, x, base)
         } else {
+            let less = rule_change::Less::generic(less);
             now.reduce_spell_cost(s, t, slot, face, costs, x, base, less)
         };
         let Ok(cost) = cost.and_then(super::costs::fit_cost::<L>) else {
@@ -426,8 +427,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         refusal
     };
     let raised_refusal = |x, raise| raised_base_refusal(x, base(x), raise);
-    // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
-    // and see CR 702.180a).
+    // An emerge, harmonize or offering cost is paid with some permanent's reduction (see CR
+    // 702.119a, see CR 702.180a and see CR 702.48a).
     // So is a spell whose caster may give up any number of objects for a lower cost.
     if t.can(Capability::UsesPermanentToCast)
         && let Some(reduces) = super::reduced::reduced(face, costs)
@@ -437,6 +438,10 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                     .map(reduced_cost::Reduction::AnyNumber)
             })
     {
+        // The cast remembers one object that reduces its cost.
+        if super::reduced::reduces_twice(face, costs, t.keyed_grants()) {
+            return Some(Refusal::Cost);
+        }
         let at = (slot, face_index, face, costs);
         return reduced_cost::refused(s, t, now, at, &base, increase, free, least, reduces);
     }

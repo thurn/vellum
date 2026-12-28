@@ -147,6 +147,18 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
             return Err(Malformed::Copy);
         }
         reduced |= matches!(face.casting[i], CastingOption::Reduced { .. });
+        // Offering is one sacrifice, which reduces the spell's own mana cost and adds no mana.
+        if let CastingOption::Reduced {
+            keyword: crate::ReducingKeyword::Offering,
+            cost,
+            parts,
+        } = face.casting[i]
+            && (!cost.is_empty()
+                || !face.has_mana_cost
+                || !matches!(parts, [CostPart::Chosen(crate::CostAction::Sacrifice, _)]))
+        {
+            return Err(Malformed::Cost);
+        }
         if reduced && any_number > 0 {
             return Err(Malformed::Cost);
         }

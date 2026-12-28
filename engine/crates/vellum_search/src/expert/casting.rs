@@ -139,6 +139,8 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
                 | CastingOption::Aftermath => {}
+                // Offering reduces the mana cost by what its caster sacrifices.
+                CastingOption::Reduced { keyword, .. } if !keyword.alternative() => {}
                 // An alternative cost, instead of the mana cost.
                 CastingOption::Impending { cost: c, .. }
                 | CastingOption::Awaken { cost: c, .. }

@@ -101,6 +101,19 @@ const CREATURE_TO_TAP: Witness = Witness {
     prelude: &[],
 };
 
+/// Offering with a creature of every type to sacrifice (CR 702.48a), whatever quality the card
+/// asks for. Its mana cost reduces the spell's.
+const CREATURE_TO_OFFER: Witness = Witness {
+    words: "with a changeling to sacrifice",
+    mine: &[Permanent::new(names::GHOSTLY_CHANGELING)],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
 /// The paying witness for conspire (CR 702.78a) uses two creatures that share the spell's
 /// color. They have distinct names so a script can pick either one even when targeting one
 /// makes it distinguishable from the other. The other witness pairs one matching creature
@@ -189,7 +202,7 @@ fn conspire_witnesses(def: &CardDef) -> Vec<&'static Witness> {
 /// The witnesses of `def`'s keyed ways: after Lightning Bolt to the opponent for spectacle
 /// (an opponent lost life) and surge (a spell was cast this turn), a tapped creature for
 /// web-slinging, a creature to return for beam me up, a card to discard for jump-start, a
-/// discarded hand for mayhem, a creature to tap for harmonize, squad's
+/// discarded hand for mayhem, a creature to tap for harmonize, one to sacrifice for offering, squad's
 /// mana and conspire's creatures.
 pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let mut found: Vec<&'static Witness> = conspire_witnesses(def);
@@ -201,21 +214,16 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     {
         found.push(&SQUAD_MANA);
     }
-    let harmonizes = def
-        .faces
-        .iter()
-        .flat_map(|face| face.casting)
-        .any(|option| {
-            matches!(
-                option,
-                CastingOption::Reduced {
-                    keyword: ReducingKeyword::Harmonize,
-                    ..
-                }
-            )
-        });
-    if harmonizes {
-        found.push(&CREATURE_TO_TAP);
+    let reducing = (def.faces.iter()).flat_map(|face| face.casting);
+    for option in reducing {
+        let CastingOption::Reduced { keyword, .. } = option else {
+            continue;
+        };
+        match keyword {
+            ReducingKeyword::Harmonize => found.push(&CREATURE_TO_TAP),
+            ReducingKeyword::Offering => found.push(&CREATURE_TO_OFFER),
+            ReducingKeyword::Emerge => {}
+        }
     }
     // Mayhem without a cost: the discarded land is played from the graveyard (CR 702.187c).
     if (def.faces.iter())

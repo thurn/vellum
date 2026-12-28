@@ -18,8 +18,8 @@ use crate::state::{Casting, State};
 use crate::table::GameTable;
 use vellum_kernel::layout::PaymentCost;
 
-/// Include replicate's additional cost, and an emerge or harmonize cost's reduction by the mana
-/// value or power of the permanent chosen for it ([`crate::casting::reduced`]), before applying
+/// Include replicate's additional cost, and an emerge, harmonize or offering cost's reduction by
+/// the mana value, power or mana cost of the permanent chosen for it ([`crate::casting::reduced`]), before applying
 /// spell cost changes (see CR 601.2f). `less` is what targets not chosen yet would take off.
 #[cold]
 #[inline(never)]
@@ -39,16 +39,16 @@ pub(super) fn optional_spell_cost<L: Layout>(
     let cost = crate::casting::phyrexian::paying_life(cost, c);
     let cost = crate::casting::pay_more_for_counters::add_cost(s, t, spell, cost);
     let cost = crate::casting::given_replicate::add_cost(s, t, spell, face, x, cost)?;
-    let less = less.saturating_add(c.activation_reduction.to_u64());
+    let less = crate::casting::reduced::chosen_less(s, t, spell, face, costs, c).and(less);
     if c.replicates.is_zero() {
         let cost =
-            rule_change::reduced_spell_cost(s, t, player, spell, face, costs, x, cost, less)?;
+            rule_change::reduced_spell_cost(s, t, player, spell, face, costs, x, cost, &less)?;
         return fit_cost::<L>(cost);
     }
 
     let cost = crate::casting::replicate::add_cost::<L::Mana>(face, cost, c.replicates.to_u64())?;
     let costs = crate::casting::replicate::announced(t, face, costs);
-    let cost = rule_change::reduced_spell_cost(s, t, player, spell, face, costs, x, cost, less)?;
+    let cost = rule_change::reduced_spell_cost(s, t, player, spell, face, costs, x, cost, &less)?;
     let generic = fit_generic::<L>(&cost)?;
     Ok(cost.map_generic(|_| generic))
 }

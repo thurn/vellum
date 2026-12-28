@@ -827,7 +827,7 @@ pub(super) fn merged_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot
 }
 
 pub use super::spell_cost::spell_cost;
-pub(crate) use super::spell_cost::{SpellCosts, reduced_spell_cost};
+pub(crate) use super::spell_cost::{Less, SpellCosts, reduced_spell_cost};
 
 /// The first permanent with a static ability that has a rule change of `kind` govern
 /// `player`'s casting the spell `face` would be, if one does and not a resolved effect
