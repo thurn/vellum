@@ -109,9 +109,8 @@ read from memory. Check the layout selector with the mode's format and deck.
 A core change must keep every affected module compiling. If it edits modules
 too, list their IDs and the reason in a commit trailer such as
 `Adapts-Modules: dandan, commander: update calls to the setup API`. Use one ID
-or a comma-separated list, then a colon and the reason. The normal core gate
-and the edited module's fast tests both apply.
-Tests of an affected outside module the change leaves untouched run at the tip.
-A failure gets a ticket. A module that still fails 14 days later is added to
-`switched_off` in `data/modules.json`. Never delete a module to make a change
-land.
+or a comma-separated list, then a colon and the reason. The normal core gate and
+the edited module's fast tests both apply. Tests of an affected outside module
+the change leaves untouched run at the tip. A failure gets a ticket. A module
+that still fails 14 days later is added to `switched_off` in
+`data/modules.json`. Never delete a module to make a change land.
