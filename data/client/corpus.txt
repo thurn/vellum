@@ -14,6 +14,7 @@ aangs-iceberg/ability-1
 aangs-iceberg/an-exiled-aura-stays-in-exile-when-its-only-creature-is-gone
 aangs-iceberg/an-exiled-aura-stays-in-exile-when-its-only-creature-is-gone-ask-6
 aangs-iceberg/an-exiled-aura-stays-in-exile-when-its-only-creature-is-gone-pass
+aangs-iceberg/an-exiled-creature-leaves-its-aura-in-the-graveyard-and-equipment-in-play
 aangs-iceberg/bounced
 aangs-iceberg/destroying-the-iceberg-in-response-to-waterbend-prevents-the-scry
 aangs-iceberg/exiles-a-permanent-until-it-leaves-waterbend-taps-a-creature-to-pay
@@ -29,6 +30,7 @@ aangs-iceberg/sacrificing-the-iceberg-before-its-enters-trigger-resolves-prevent
 aangs-iceberg/sacrificing-the-iceberg-before-its-enters-trigger-resolves-prevents-exile-pass
 aangs-iceberg/stops-main
 aangs-iceberg/stops-their-end
+aangs-iceberg/the-returning-aura-can-enchant-an-opposing-creature-with-hexproof
 aangs-iceberg/the-returning-aura-can-enchant-an-opposing-creature-with-hexproof-ask-6
 aangs-iceberg/waterbend-taps-a-creature-and-an-artifact-scry-reorders-the-top
 aangs-iceberg/waterbend-taps-a-creature-and-an-artifact-scry-reorders-the-top-ask-3
@@ -539,6 +541,7 @@ ancient-cornucopia/declining-the-first-colored-spell-lets-the-second-trigger-ask
 ancient-cornucopia/declining-the-first-colored-spell-lets-the-second-trigger-no-3
 ancient-cornucopia/declining-the-first-colored-spell-lets-the-second-trigger-yes-1
 ancient-cornucopia/two-color-spell-gives-2-life-and-a-second-colored-spell-that-turn-does-not-trigger
+ancient-cornucopia/two-color-spell-gives-2-life-and-a-second-colored-spell-that-turn-does-not-trigger-ask-1
 ancient-cornucopia/two-color-spell-gives-2-life-and-a-second-colored-spell-that-turn-does-not-trigger-no-1
 ancient-tomb/an-automatic-payment-taps-it-for-a-spell-and-it-deals-2-damage
 ancient-tomb/s-two-mana-completes-a-payment-of-four-under-yavimaya
@@ -2823,6 +2826,7 @@ dauthi-voidwalker/a-discarded-land-still-triggers-megrim-and-voidwalker-can-play
 dauthi-voidwalker/a-flying-copy-of-voidwalker-evades-blockers-with-only-one-evasion-ability
 dauthi-voidwalker/a-flying-copy-of-voidwalker-evades-blockers-with-only-one-evasion-ability-pass
 dauthi-voidwalker/ability-1
+dauthi-voidwalker/an-opposing-orc-army-still-dies-under-voidwalker
 dauthi-voidwalker/an-opposing-token-still-dies-under-voidwalker
 dauthi-voidwalker/an-opposing-token-still-dies-under-voidwalker-pass
 dauthi-voidwalker/nothing-to-do
@@ -7285,6 +7289,8 @@ portable-hole/exiles-until-it-leaves-the-battlefield-0
 portable-hole/gone-before-its-trigger-resolves
 possibility-storm/declining-returns-the-original-and-matching-card-to-the-library
 possibility-storm/declining-returns-the-original-and-matching-card-to-the-library-ask-2
+possibility-storm/looks-for-a-creature-after-a-face-down-lumithread-field
+possibility-storm/looks-for-a-creature-after-a-face-down-lumithread-field-ask-1
 possibility-storm/shares-one-card-type-and-the-cast-is-from-exile
 possibility-storm/shares-one-card-type-and-the-cast-is-from-exile-ask-1
 possibility-storm/the-storm-bottoms-the-original-spell-when-no-card-matches
