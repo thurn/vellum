@@ -43,6 +43,7 @@ was not found and fixed in the same session. Newest first.
   Guard: the scenario on `Floating Shield`, in which no other card reads a
   choice. No type ties a read of a departed permanent to the capability that
   keeps it.
+
 - Once a card in a graveyard could give permanents an ability, the card table
   accepted any ability there, also a static one, which the layers would apply
   only from their next run, and a mana ability with restricted mana. The check
