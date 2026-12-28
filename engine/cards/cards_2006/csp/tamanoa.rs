@@ -27,18 +27,19 @@ pub static CARD: CardDef = Printed::Tamanoa
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Tamanoa gains life for damage from a noncreature spell you control",
-    )
-    .interaction(&[Card::LightningBolt])
-    .battlefield(P0, &[Card::Tamanoa, Card::Mountain])
-    .hand(P0, &[Card::LightningBolt])
-    .actions(&[
-        ME.casts(Card::LightningBolt),
-        ME.targets_player(THEM),
-        Resolve,
-        Resolve,
-        THEM.life(17),
-        ME.life(23),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Tamanoa gains life for damage from a noncreature spell you control")
+                .interaction(&[Card::LightningBolt])
+                .battlefield(P0, &[Card::Tamanoa, Card::Mountain])
+                .hand(P0, &[Card::LightningBolt])
+                .actions(&[
+                    ME.casts(Card::LightningBolt),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    Resolve,
+                    THEM.life(17),
+                    ME.life(23),
+                ]),
+        ];
 }
