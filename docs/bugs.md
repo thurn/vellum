@@ -46,6 +46,7 @@ was not found and fixed in the same session. Newest first.
   dropped. Activations from one object are now offered as their targets. Guard:
   the scenarios of `Words of War` with two activations. No type makes two
   choices that look alike an error.
+
 - A delayed ability that remembered only the creature sacrificed to pay a cost
   lost track of its card. The delay looked for the original permanent, even
   though the sacrifice had already moved it. It now finds the new object with

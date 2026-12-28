@@ -46,6 +46,43 @@ fn exalted_and_battle_cry_are_their_keywords() {
     assert!(Ability::battle_cry().is_battle_cry() && !Ability::battle_cry().is_exalted());
 }
 
+/// Myriad's line, and its keyword alone in a copy exception that gives it (Muddle, the
+/// Ever-Changing).
+#[test]
+fn myriad_is_its_keyword() {
+    use crate::effect::build::{become_copy_except, target, this};
+    use crate::{CopyChange, CopyException, ExceptIx, GrantIx, TargetSpec};
+    static LEGION: CardDef = card(
+        "Test Legion",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::myriad()])
+            .power_toughness(2, 2)],
+    );
+    static MIMIC: CardDef = card(
+        "Test Mimic",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::triggered(&Trigger::ATTACKS)
+                .target(&TargetSpec::creature())
+                .effect(&become_copy_except(this(), target(), ExceptIx::new(0)))])
+            .grants(&[Ability::myriad()])
+            .excepts(&[CopyException(&[CopyChange::Has(GrantIx::new(0))])])
+            .power_toughness(2, 2)],
+    );
+    assert_eq!(
+        render(&LEGION),
+        "Myriad (Whenever this creature attacks, for each opponent other than defending player, you \
+         may create a token that's a copy of this creature that's tapped and attacking that player \
+         or a planeswalker they control. Exile the tokens at end of combat.)"
+    );
+    assert_eq!(
+        render(&MIMIC),
+        "Whenever this creature attacks, this creature becomes a copy of target creature, except it has myriad."
+    );
+    assert!(Ability::myriad().is_myriad() && !Ability::battle_cry().is_myriad());
+}
+
 #[test]
 fn a_plain_attacks_alone_trigger_says_so() {
     assert_eq!(

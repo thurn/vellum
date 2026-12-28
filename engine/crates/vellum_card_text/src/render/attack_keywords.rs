@@ -1,5 +1,5 @@
-//! The keywords that trigger on a declaration of attackers, exalted and battle cry, as Oracle
-//! prints them.
+//! The keywords that trigger on a declaration of attackers, exalted, battle cry and
+//! myriad among them, as Oracle prints them.
 
 use crate::ability::Ability;
 
@@ -18,6 +18,13 @@ pub(super) fn attack_keyword(ability: &Ability, reminder: bool) -> Option<String
             "Battle cry",
             "Whenever this creature attacks, each other attacking creature gets +1/+0 until end \
              of turn.",
+        )
+    } else if ability.is_myriad() {
+        (
+            "Myriad",
+            "Whenever this creature attacks, for each opponent other than defending player, you \
+             may create a token that's a copy of this creature that's tapped and attacking that \
+             player or a planeswalker they control. Exile the tokens at end of combat.",
         )
     } else if ability.is_decayed_trigger() {
         (

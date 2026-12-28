@@ -522,6 +522,13 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.99a]: https://yawgatog.com/resources/magic-rules/#R70299a
     Cipher,
+    /// Myriad's instruction ([CR 702.116a]): "for each opponent other than defending player, you
+    /// may create a token that’s a copy of this creature that’s tapped and attacking that player
+    /// or a planeswalker they control. If one or more tokens are created this way, exile the
+    /// tokens at end of combat." The outcome is the tokens. Muddle, the Ever-Changing.
+    ///
+    /// [CR 702.116a]: https://yawgatog.com/resources/magic-rules/#R702116a
+    Myriad,
     /// Aura swap's instruction ([CR 702.65a]): "You may exchange this permanent with an Aura card
     /// in your hand." The Aura card enters attached to what this permanent was attached to as this
     /// permanent returns to its owner's hand. "If either half of the exchange can’t be completed,
@@ -692,6 +699,7 @@ impl KeywordEffect {
             | KeywordEffect::NoteManaSpent
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Cipher
+            | KeywordEffect::Myriad
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::Haunt => Operands::NONE,
@@ -816,6 +824,7 @@ impl KeywordEffect {
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
             | KeywordEffect::Cipher
+            | KeywordEffect::Myriad
             | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)

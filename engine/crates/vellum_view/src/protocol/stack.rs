@@ -623,6 +623,10 @@ fn warp_trigger_text<L: Layout>(
                 .to_owned(),
         );
     }
+    if of.ability.is_myriad_exile() {
+        // The words of myriad's reminder text. The card that has it may print none.
+        return Some("Exile the tokens at end of combat.".to_owned());
+    }
     if of.ability.is_given_madness() {
         // The words of madness's reminder text, since the card's own text has no madness.
         return Some(

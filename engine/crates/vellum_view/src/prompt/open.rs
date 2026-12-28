@@ -265,6 +265,9 @@ fn word_selection<L: Layout>(
             view.title = Msg::prompt_may_copy_tokens_title(copied.name(t));
             view.words.yes = Msg::prompt_may_copy_tokens_yes();
         }
+        Purpose::May if super::attacked::names_attacked(&d.prompt) => {
+            super::attacked::word(view, obs, d);
+        }
         Purpose::MayPrevent => super::prevention::word(view, t, obs, d),
         Purpose::GuessCardInHand => super::named_guess::word(view, t, d),
         Purpose::ChoosePlayer => super::redistribution::word(view, obs, d),

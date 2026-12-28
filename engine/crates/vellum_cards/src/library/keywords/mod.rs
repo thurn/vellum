@@ -40,6 +40,7 @@ pub mod lifelink;
 pub mod madness;
 pub mod mayhem;
 pub mod morph;
+pub mod myriad;
 pub mod permanent_costs;
 pub mod provoke;
 pub mod rampage;
@@ -99,6 +100,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     madness::BY_CARD,
     mayhem::BY_CARD,
     morph::BY_CARD,
+    myriad::BY_CARD,
     permanent_costs::BY_CARD,
     provoke::BY_CARD,
     rampage::BY_CARD,

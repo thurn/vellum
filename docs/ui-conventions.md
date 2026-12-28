@@ -3262,6 +3262,15 @@ recordings do not show them.
   and UNDER, beside the creature and the spell. The recordings show only the
   opponent mutating, never the choice. The creature merges, and takes its new
   power and toughness, before an ability that triggers on it goes on the stack.
+- **Myriad.** As the trigger resolves, its controller is asked "Create a token
+  copy?" once for each opponent other than the defending player, in turn order,
+  with that opponent below the title: "Attacking Opponent 2". Decline is the
+  default answer. The tokens then enter together, tapped and attacking. A token
+  whose opponent controls a planeswalker is aimed with the prompt of any token
+  that enters attacking, which offers that player and their planeswalkers alone.
+  The trigger's plate reads "Myriad", and the one that ends it "Exile the tokens
+  at end of combat." With one opponent nothing is asked. No recording shows
+  myriad.
 - **Opening a dropdown.** A dropdown's list on the menu card, such as a deck on
   a format's deck screen or a setting in Settings, appears in the frame that
   answers the press, with no entrance, so that it never lags the click. It
@@ -3998,11 +4007,11 @@ recordings do not show them.
   (UrGalw_f35w 21:13.5, 5UHzpVvUkfI 27:36.5, IHPV6yRaFlk 28:19.5, 0VsYGs88NXA
   56:48.5).
 - **Words: ripple.** As the ability resolves, the player is asked "Reveal the
-  top four cards?" with "Take Action" and "Decline", even when no revealed card
-  could be cast, because the reveal also changes the order of the library. The
-  revealed cards are shown to every player. Those with the spell's name are then
-  offered one after another in the usual offer to cast a card, and the rest go
-  to the bottom of the library through "Order Cards".
+  top {most:words} cards?" with "Take Action" and "Decline", even when no
+  revealed card could be cast, because the reveal also changes the order of the
+  library. The revealed cards are shown to every player. Those with the spell's
+  name are then offered one after another in the usual offer to cast a card, and
+  the rest go to the bottom of the library through "Order Cards".
 - **Words: what a card's text would say.** Arena words many prompts from the
   text of the card that asks, which a prompt's record does not carry. A look, a
   search or an optional search whose cards a filter of the asking spell or

@@ -1,11 +1,11 @@
 //! Keyword abilities that trigger or ask a choice on a declaration of attackers: exalted,
-//! battle cry, decayed and enlist.
+//! battle cry, myriad, decayed and enlist.
 
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Modification};
 use crate::cost::CostAction;
-use crate::effect::build::{delay_with, sacrifice};
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::build::{delay_with, exile, sacrifice};
+use crate::effect::{Amount, Effect, KeywordEffect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone};
 use crate::phrases::creature_you_control;
@@ -37,6 +37,18 @@ static BATTLE_CRY_BONUS: Effect = Effect::Modify {
     modifications: &[Modification::ModifyPt(1, 0)],
     duration: Duration::EndOfTurn,
 };
+
+/// Myriad's effect (CR 702.116a).
+static MYRIAD_COPIES: Effect = Effect::Keyword(&KeywordEffect::Myriad);
+
+/// The delayed triggered ability that myriad creates (see CR 702.116a): "exile the tokens at end
+/// of combat." No face lists it, because a creature may have myriad from a copy effect or another
+/// card. A game names it with its own number (`vellum_kernel::state::TriggeredAbility::myriad_exile`),
+/// and it carries the tokens that one resolution of myriad made ([`Objects::Carried`]), whoever
+/// controls them by then.
+pub static MYRIAD_EXILE: Ability =
+    Ability::triggered(&Trigger::step(TurnStep::EndOfCombat, Players::EachPlayer).next())
+        .effect(&exile(Objects::Carried));
 
 /// The largest ability index [`Ability::decayed`] accepts for its delayed end-of-combat
 /// sacrifice.
@@ -98,6 +110,23 @@ impl Ability {
     /// [CR 702.91b]: https://yawgatog.com/resources/magic-rules/#R70291b
     pub const fn battle_cry() -> Ability {
         Ability::triggered(&Trigger::ATTACKS).effect(&BATTLE_CRY_BONUS)
+    }
+
+    /// Whenever this creature attacks, offer a tapped attacking copy for each opponent other than
+    /// the defending player.
+    ///
+    /// This is myriad ([CR 702.116a]): "“Myriad” means “Whenever this creature attacks, for each
+    /// opponent other than defending player, you may create a token that’s a copy of this creature
+    /// that’s tapped and attacking that player or a planeswalker they control. If one or more tokens
+    /// are created this way, exile the tokens at end of combat.”" Each instance triggers separately
+    /// ([CR 702.116b]). In a face's [`crate::Face::grants`] it is what a copy exception gives
+    /// ([`crate::CopyChange::Has`]), which copies of the permanent copy too, or what
+    /// [`Modification::grant`] gives for a while, which they do not. Muddle, the Ever-Changing.
+    ///
+    /// [CR 702.116a]: https://yawgatog.com/resources/magic-rules/#R702116a
+    /// [CR 702.116b]: https://yawgatog.com/resources/magic-rules/#R702116b
+    pub const fn myriad() -> Ability {
+        Ability::triggered(&Trigger::ATTACKS).effect(&MYRIAD_COPIES)
     }
 
     /// The triggered half of decayed ([CR 702.147a]): "'Decayed' means 'This creature can't
@@ -176,6 +205,18 @@ impl Ability {
                 .is_some_and(|trigger| trigger.is_this(TriggerEvent::Attacks))
             && matches!(self.body(), Behavior::Data(effect)
                 if std::ptr::eq(effect, &raw const BATTLE_CRY_BONUS))
+    }
+
+    /// Whether this is [`Ability::myriad`]: "whenever this creature attacks" with myriad's effect.
+    pub fn is_myriad(&self) -> bool {
+        matches!(self.kind(), AbilityKind::Triggered)
+            && self
+                .trigger()
+                .is_some_and(|trigger| trigger.is_this(TriggerEvent::Attacks))
+            && matches!(
+                self.body(),
+                Behavior::Data(Effect::Keyword(KeywordEffect::Myriad))
+            )
     }
 
     /// Whether this is decayed's attack trigger ([`Ability::decayed`]).

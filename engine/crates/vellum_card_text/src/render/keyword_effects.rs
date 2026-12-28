@@ -167,6 +167,13 @@ impl Ctx {
             KeywordEffect::Ante(ante) => vec![self.ante_effect(ante)],
             KeywordEffect::Players(effect) => self.players_effect(effect),
             KeywordEffect::NoteManaSpent => vec![super::dealt::NOTES_MANA.to_owned()],
+            KeywordEffect::Myriad => vec![
+                "for each opponent other than defending player, you may create a token that's a \
+                 copy of this creature that's tapped and attacking that player or a planeswalker \
+                 they control"
+                    .to_owned(),
+                "exile the tokens at end of combat".to_owned(),
+            ],
             KeywordEffect::Cipher => vec!["cipher".to_owned()],
             KeywordEffect::AuraSwap => vec![format!(
                 "you may exchange {} with an Aura card in your hand",

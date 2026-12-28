@@ -4,11 +4,13 @@
 //!
 //! Implements: CR 111, CR 701.7a, CR 707.8a
 
+mod attacking_each;
 mod reading;
 mod sized_both;
 pub(crate) mod stack;
 mod together;
 
+pub(crate) use attacking_each::create_copy_attacking_each;
 pub(crate) use reading::ReadToken;
 use reading::defined;
 pub use reading::predefined;

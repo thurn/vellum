@@ -2,7 +2,7 @@
 //! ([`KeywordEffect`]), reached from the interpreter's one arm for
 //! [`vellum_card::Effect::Keyword`]. Each has its own module here.
 //!
-//! Implements: CR 407.4, CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 701.70, CR 701.71, CR 702.55, CR 702.65, CR 702.72, CR 702.95, CR 702.99, CR 702.110, CR 702.112, CR 702.123, CR 702.171
+//! Implements: CR 407.4, CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 701.70, CR 701.71, CR 702.55, CR 702.65, CR 702.72, CR 702.95, CR 702.99, CR 702.110, CR 702.112, CR 702.116, CR 702.123, CR 702.171
 
 mod ante;
 mod attached;
@@ -34,6 +34,7 @@ mod learn;
 mod link_exiled;
 mod lose_mana;
 mod move_blocker;
+mod myriad;
 mod next_spell;
 mod next_time;
 mod note_mana;
@@ -231,6 +232,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::NoteManaSpent => Ok(note_mana::instruction(run)?),
         KeywordEffect::Cipher => cipher::instruction(run),
+        KeywordEffect::Myriad => myriad::instruction(run),
         KeywordEffect::AuraSwap => aura_swap::instruction(run),
         KeywordEffect::Haunt => haunt::instruction(run),
         KeywordEffect::DiscardSharingNames { player, filter } => {

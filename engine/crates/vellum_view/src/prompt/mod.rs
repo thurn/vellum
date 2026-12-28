@@ -68,6 +68,7 @@
 //! expectations of tests.
 
 mod ahead;
+mod attacked;
 mod catalog;
 mod declare;
 mod divide;

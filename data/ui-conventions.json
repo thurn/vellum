@@ -5948,6 +5948,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Myriad",
+      "rule": "As the trigger resolves, its controller is asked \"Create a token copy?\" once for each opponent other than the defending player, in turn order, with that opponent below the title: \"Attacking Opponent 2\". Decline is the default answer. The tokens then enter together, tapped and attacking. A token whose opponent controls a planeswalker is aimed with the prompt of any token that enters attacking, which offers that player and their planeswalkers alone. The trigger's plate reads \"Myriad\", and the one that ends it \"Exile the tokens at end of combat.\" With one opponent nothing is asked. No recording shows myriad."
+    },
+    {
+      "kind": "not-seen",
       "name": "Opening a dropdown",
       "rule": "A dropdown's list on the menu card, such as a deck on a format's deck screen or a setting in Settings, appears in the frame that answers the press, with no entrance, so that it never lags the click. It closes in 110 ms, fading as it slides 6 points back into the field, down from a field above it or up from a field below it, and takes no presses while it closes. The field's arrow fades from pointing down to pointing up as the list opens, and back as it closes. Nothing else moves. With reduced motion the list goes at once. Arena's menus have no such lists in the recordings."
     },
@@ -6581,7 +6586,7 @@
     {
       "kind": "not-seen",
       "name": "Words: ripple",
-      "rule": "As the ability resolves, the player is asked \"Reveal the top four cards?\" with \"Take Action\" and \"Decline\", even when no revealed card could be cast, because the reveal also changes the order of the library. The revealed cards are shown to every player. Those with the spell's name are then offered one after another in the usual offer to cast a card, and the rest go to the bottom of the library through \"Order Cards\"."
+      "rule": "As the ability resolves, the player is asked \"Reveal the top {most:words} cards?\" with \"Take Action\" and \"Decline\", even when no revealed card could be cast, because the reveal also changes the order of the library. The revealed cards are shown to every player. Those with the spell's name are then offered one after another in the usual offer to cast a card, and the rest go to the bottom of the library through \"Order Cards\"."
     },
     {
       "kind": "not-seen",

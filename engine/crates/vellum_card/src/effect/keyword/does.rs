@@ -26,6 +26,7 @@ impl KeywordEffect {
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
+            | KeywordEffect::Myriad
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::EmpowerJace(_)
@@ -132,6 +133,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
             | KeywordEffect::Cipher
+            | KeywordEffect::Myriad
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)

@@ -15,6 +15,7 @@ impl KeywordEffect {
             // keep. Behold: which card or permanent. A wish: which card, if any.
             // Aura swap: which Aura card, if any. Empower Jace: which Jace token.
             // Choose a sector: which one.
+            // Myriad: whether to make each token, and what it attacks.
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::Connive { .. }
@@ -25,6 +26,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Cipher
+            | KeywordEffect::Myriad
             | KeywordEffect::AuraSwap
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::ChooseSector
