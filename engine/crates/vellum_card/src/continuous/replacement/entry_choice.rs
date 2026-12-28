@@ -120,6 +120,15 @@ impl Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::Color, Some(among)))
     }
 
+    /// "As this enters, choose Elemental, Elf, or Goblin": a creature type, offered only among the
+    /// words `types` lists, a [`Filter::AnyOf`] of [`Filter::Subtype`]s in the printed order. Each
+    /// is offered whether or not a card of the game has it, and no other type is. The permanent
+    /// remembers the type for as long as it stays ([`Replacement::choose_as_enters`]).
+    /// Eclipsed Realms.
+    pub const fn creature_type_from(types: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::Choose(ChosenKind::CreatureType, Some(types)))
+    }
+
     /// "As this enters, an opponent chooses a [kind]" ([`Rewrite::ChooseByOpponent`]). The
     /// permanent remembers the value as one its controller chose would be
     /// ([`Replacement::choose_as_enters`]). Callous Oppressor.

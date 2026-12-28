@@ -376,6 +376,7 @@ impl Ctx {
                 | Modification::AddProtection(_)
                 | Modification::GrantEscape
                 | Modification::HexproofFromChosenColor
+                | Modification::ColorOfManaProduced
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
                 | Modification::GrantBeamMeUp { .. }
@@ -614,6 +615,9 @@ impl Ctx {
             // Only a static ability says it, in the same words.
             Modification::ReadColorWordsAsChosen => {
                 return Said::Clause(super::chosen::COLOR_WORDS.to_owned());
+            }
+            Modification::ColorOfManaProduced => {
+                format!("{} that color", verb("becomes", "become"))
             }
             Modification::HexproofFromChosenColor => {
                 let color = if self.chose == Some(crate::ChosenKind::Color) {

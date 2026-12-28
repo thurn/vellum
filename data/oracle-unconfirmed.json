@@ -3028,5 +3028,47 @@
       "player to cast it and no rule or effect prohibits that player from ",
       "casting it.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eclipsed Realms",
+    "scenario": [
+      "Eclipsed Realms pays for a Goblin's ability and not for a Shade's"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "XMage's playable check counts Eclipsed Realms' mana without its ",
+      "spending restriction, so it offers Frozen Shade's ability, which that ",
+      "mana cannot pay for with Goblin chosen. Forge and Vellum do not."
+    ],
+    "cr": [
+      "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some ",
+      "spells or abilities that produce mana restrict how that mana can be ",
+      "spent, have an additional effect that affects the spell or ability ",
+      "that mana is spent on, or create a delayed triggered ability (see rule ",
+      "603.7a) that triggers when that mana is spent. This doesn't affect the ",
+      "mana's type.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eclipsed Realms",
+    "scenario": [
+      "Mana for a spell of the chosen type casts a Goblin kindred instant"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "XMage's playable check counts Eclipsed Realms' mana without its ",
+      "spending restriction, so it offers Lightning Bolt, which that mana ",
+      "cannot pay for with Goblin chosen. Forge and Vellum do not."
+    ],
+    "cr": [
+      "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some ",
+      "spells or abilities that produce mana restrict how that mana can be ",
+      "spent, have an additional effect that affects the spell or ability ",
+      "that mana is spent on, or create a delayed triggered ability (see rule ",
+      "603.7a) that triggers when that mana is spent. This doesn't affect the ",
+      "mana's type.\""
+    ]
   }
 ]

@@ -614,7 +614,9 @@ impl Ctx {
             Modification::ModifyPtLarge(power, toughness) => {
                 format!("{} {}", verb("gets", "get"), pt_change(power, toughness))
             }
-            Modification::MultiplyPt { .. } => unreachable!("only a resolving effect says it"),
+            Modification::MultiplyPt { .. } | Modification::ColorOfManaProduced => {
+                unreachable!("only a resolving effect says it")
+            }
             Modification::ModifyPtBy {
                 power,
                 toughness,

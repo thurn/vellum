@@ -2,12 +2,16 @@
 //!
 //! Implements: none. Resolves the products of the mana abilities that `mana::pay` implements.
 
-use crate::card::{Ability, AbilityIx, Amount, ChosenKind, CostAction, ManaColor, ObjectAbility};
+use crate::bitboard::Bitboard;
+use crate::card::{
+    Ability, AbilityIx, Amount, ChosenKind, CostAction, ManaColor, ObjectAbility, Prompt, Purpose,
+};
 use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::objects::linked::exiled_colors;
+use crate::replacement::answer;
 use crate::replacement::event::{self, Sink};
 use crate::state::{
     AbilityRef, CounterKind, ManaProduction, ManaType, ObjectRef, Pending, PendingTrigger, State,
@@ -167,26 +171,30 @@ pub(super) fn activate_product<L: Layout>(
         )?;
         (&[][..], mana.colors)
     } else if printed.after_mana().is_empty()
-        || (terms.iter()).any(|term| certain_kinds(std::slice::from_ref(term)) == 0)
+        || (!printed.reads_color_of_mana()
+            && (terms.iter()).any(|term| certain_kinds(std::slice::from_ref(term)) == 0))
     {
         // A term that leaves its kind to the player is asked for by `continue_product`, below the
-        // instructions after the mana. They run first then, and none of them asks anything. "An
-        // activated mana ability doesn't go on the stack, so it can't be targeted, countered, or
-        // otherwise responded to." (see CR 605.3b), so no player acts between the two.
+        // instructions after the mana. They run first then, and none of them asks anything or reads
+        // the color. "An activated mana ability doesn't go on the stack, so it can't be targeted,
+        // countered, or otherwise responded to." (see CR 605.3b), so no player acts between the two.
         (terms, 0)
     } else {
-        // Every term is a fixed number of one kind ([`Ability::mana_of_then`]), so the mana is added
-        // whole before the instructions after it.
+        // Every term is a fixed number of one kind ([`Ability::mana_of_then`]), or of a kind chosen
+        // here because an instruction after the mana reads it, so the mana is added whole before
+        // those instructions.
+        let mut produced = 0;
         for term in terms {
             let amount = term_amount(s, t, (source, player), term.amount, (x, removed), words)?;
             let amount = (amount.to_u64())
                 .checked_mul(product.multiplier)
                 .ok_or(Full::here())?;
-            let kind = ManaColor::ALL[lowest_kind(certain_kinds(std::slice::from_ref(term)))];
+            let kind = kind_of_term(s, t, sink, player, slot, term)?;
             let amount = L::Mana::try_from_u64(amount).ok_or(Full::here())?;
             add(s, sink, source, player, kind, amount, (restricted, marks))?;
+            produced |= 1 << kind.index();
         }
-        (&[][..], certain_kinds(terms))
+        (&[][..], produced)
     };
     if !printed.after_mana().is_empty() {
         let index = match ability {
@@ -205,7 +213,8 @@ pub(super) fn activate_product<L: Layout>(
             },
             ..PendingTrigger::default()
         };
-        crate::interpret::after_mana(s, t, sink, activation, printed, Some(words))?;
+        let made = (produced.is_power_of_two()).then(|| ManaColor::ALL[lowest_kind(produced)]);
+        crate::interpret::after_mana(s, t, sink, activation, printed, made, Some(words))?;
     }
     continue_product(
         s,
@@ -230,6 +239,41 @@ pub(super) fn activate_product<L: Layout>(
         },
         removed,
     )
+}
+
+/// The kind of mana that `term` adds, of a mana ability of the permanent in `slot` that does more
+/// than add mana: its one kind, or the one of its kinds that `player` chooses, through the record of
+/// answers ([`answer`]). It is asked before the instructions after the mana, which may read the
+/// color ([`vellum_card::Modification::ColorOfManaProduced`]).
+fn kind_of_term<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    slot: L::Slot,
+    term: &vellum_card::Term,
+) -> Result<ManaColor, Full> {
+    let Kinds::Fixed(kinds) = term.kinds else {
+        unreachable!("the kinds that the ability itself names")
+    };
+    if kinds.is_power_of_two() {
+        return Ok(ManaColor::ALL[lowest_kind(kinds)]);
+    }
+    let d = crate::interpret::catalog::decision_among(
+        t,
+        player,
+        ChosenKind::Color,
+        Prompt::new(Purpose::ManaColor),
+        Bitboard::single(slot),
+        |n| kinds & (1 << n) != 0,
+    )?;
+    let choice = d.candidates.option(answer(s, sink, &d)?);
+    let ChosenValue::Color(color) =
+        crate::interpret::catalog::value::<L>(ChosenKind::Color, choice)
+    else {
+        unreachable!("a color among the colors offered")
+    };
+    Ok(ManaColor::ALL[lowest_kind(color.0)])
 }
 
 /// Adds the mana of `printed`, a mana ability of `source` that `player` activated with no {T} in

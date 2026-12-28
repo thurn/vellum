@@ -342,6 +342,10 @@ pub(crate) fn instruction<L: Layout>(
                     None => continue,
                 }
             }
+            Modification::ColorOfManaProduced => match chosen::color_of_mana(run) {
+                Some(change) => change,
+                None => continue,
+            },
             // The card table refuses an effect that sets a power alone to an amount.
             modification @ (Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
@@ -520,6 +524,7 @@ fn on_spells<L: Layout>(
                     | Modification::MultiplyPt { .. }
                     | Modification::Chosen { .. }
                     | Modification::HexproofFromChosenColor
+                    | Modification::ColorOfManaProduced
             ) && !matches!(
                 modification,
                 Modification::AddProtection(from) if settled_protection::is_settled(from)

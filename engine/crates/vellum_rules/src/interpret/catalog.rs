@@ -37,7 +37,8 @@ use crate::table::GameTable;
 /// accepts, as "choose a card type other than creature" says, or the names of cards
 /// it accepts, as "choose a nonland card name" says
 /// ([`crate::interpret::named::card_kind_passes`]), with the purpose a resolution's choice of
-/// such a name has.
+/// such a name has. Of creature types, only those it lists are offered, as "choose Elf or Goblin"
+/// says ([`is_listed_type`]).
 pub(crate) fn entering_page<L: Layout>(
     t: &GameTable,
     player: Seat,
@@ -65,6 +66,11 @@ pub(crate) fn entering_page<L: Layout>(
             let keep = |n| color_passes(filter, Colors::EACH[usize::from(n)]);
             page(t, player, kind, (prompt, about), &keep, start)
         }
+        Some(filter) if kind == ChosenKind::CreatureType => {
+            let prompt = Prompt::new(kind.purpose());
+            let keep = |n| is_listed_type(t, filter, n);
+            page(t, player, kind, (prompt, about), &keep, start)
+        }
         Some(&filter) => {
             let prompt = Prompt::new(Purpose::CardNameOfKind);
             let keep = |n| crate::interpret::named::card_kind_passes(t, filter, n, player);
@@ -81,6 +87,19 @@ fn color_passes(filter: Filter, color: Colors) -> bool {
         unreachable!("a choice of a color other than printed ones")
     };
     !words.printed().intersects(color)
+}
+
+/// Whether the creature type numbered `n` is one that `types` lists: "choose Elemental, Elf, or
+/// Goblin". [`ANOTHER`] stands for types the list does not name, so it is never offered.
+fn is_listed_type(t: &GameTable, types: &Filter, n: u8) -> bool {
+    let Filter::AnyOf(words) = types else {
+        unreachable!("a choice of a creature type among a list of them")
+    };
+    n != ANOTHER
+        && words.iter().any(|word| {
+            matches!(word, Filter::SubtypeWord(word)
+                if t.subtypes().subtype(n) == Some(word.printed()))
+        })
 }
 
 /// Whether a choice of a card type among those `filter` accepts offers `card_type`, as "choose a

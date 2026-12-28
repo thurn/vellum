@@ -585,7 +585,12 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         watched.finish_with_total(s, t, sink, source, total.saturating_sub(act.added()), kinds)?;
     }
     if let Some((trigger, ability, words)) = follow_up {
-        crate::interpret::after_mana(s, t, sink, trigger, ability, Some(words))
+        // What the ability itself made, if that was mana of one kind alone.
+        let own = act.own_made(made);
+        let mut kinds = (0..KINDS).filter(|&k| !own[k].is_zero() || !restricted_made[k].is_zero());
+        let kind = kinds.next().filter(|_| kinds.next().is_none());
+        let kind = kind.map(|k| ManaColor::ALL[k]);
+        crate::interpret::after_mana(s, t, sink, trigger, ability, kind, Some(words))
     } else {
         crate::continuous::layers::refresh(s, t, sink)
     }

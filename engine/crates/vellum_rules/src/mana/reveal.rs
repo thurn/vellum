@@ -219,7 +219,8 @@ fn pick<L: Layout>(
 /// objects that `s` waits for, activates an ability that asks as it runs: which cards to reveal ([`activate`]),
 /// which permanents to tap ([`super::tapped_x`]), how many
 /// counters to remove ([`super::counted::ask`]), which colors to add
-/// ([`vellum_card::Term::asks_color_as_paid`]), which player gets its mana
+/// ([`vellum_card::Term::asks_color_as_paid`]) or which color an instruction after the mana reads
+/// ([`Ability::reads_color_of_mana`]), which player gets its mana
 /// ([`Ability::is_for_chosen_player`]), or for its X ([`super::announced`]).
 pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>>) -> bool {
     if super::announced::asks(s, t, option) {
@@ -244,6 +245,7 @@ pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>
                 || tap_x_mana(a).is_some()
                 || counted_removal(a).is_some()
                 || a.is_for_chosen_player()
+                || a.reads_color_of_mana()
                 || a.product().iter().any(|term| term.asks_color_as_paid()))
     })
 }

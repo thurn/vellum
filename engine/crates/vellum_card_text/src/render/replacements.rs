@@ -26,7 +26,7 @@ mod counters;
 mod happening;
 mod unless;
 pub(super) use count::Count;
-use happening::{card_type_among, shuffled_instead, would_die};
+use happening::{card_type_among, creature_type_among, shuffled_instead, would_die};
 pub(super) use happening::{lasting_tokens, replacement_destination};
 
 impl Ctx {
@@ -306,6 +306,13 @@ impl Ctx {
                 vec![format!(
                     "as {this} enters, choose {}",
                     card_type_among(among)
+                )]
+            }
+            // "As this land enters, choose Elemental, Elf, or Goblin".
+            (_, Rewrite::Choose(ChosenKind::CreatureType, Some(among))) => {
+                vec![format!(
+                    "as {this} enters, choose {}",
+                    creature_type_among(among)
                 )]
             }
             // "Choose a card name other than a basic land card name": no adjective says it.

@@ -580,7 +580,7 @@ pub(super) fn matching_lands(zone: Zone, lands: Filter) -> Neighbours<Governed> 
 }
 
 /// The neighbour of a value a permanent chooses as it enters: of a player, an opponent; of an
-/// opponent, a player; of a card type among some, any card type at all; or a narrower range.
+/// opponent, a player; of a card type or creature type among some, any at all; or a narrower range.
 pub(super) fn chosen_rewrite(rewrite: Rewrite) -> Option<(&'static str, Rewrite)> {
     match rewrite {
         Rewrite::Choose(ChosenKind::Player, among) => {
@@ -592,6 +592,10 @@ pub(super) fn chosen_rewrite(rewrite: Rewrite) -> Option<(&'static str, Rewrite)
         Rewrite::Choose(ChosenKind::CardType, Some(_)) => {
             Some(("any card type", Rewrite::Choose(ChosenKind::CardType, None)))
         }
+        Rewrite::Choose(ChosenKind::CreatureType, Some(_)) => Some((
+            "any creature type",
+            Rewrite::Choose(ChosenKind::CreatureType, None),
+        )),
         Rewrite::Choose(ChosenKind::Number { min, max }, None) if max > min => Some((
             "narrower number range",
             Rewrite::Choose(ChosenKind::Number { min, max: max - 1 }, None),

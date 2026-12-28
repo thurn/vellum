@@ -8,7 +8,7 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::effects::Resolved;
 use vellum_kernel::reference::{Permanent, Permanents};
 
-use crate::card::Stop;
+use crate::card::{ManaColor, Stop};
 use crate::fixed::Full;
 use crate::interpret::{Run, choices, no_primitive};
 use crate::layout::Layout;
@@ -50,6 +50,20 @@ pub(super) fn settled<L: Layout>(
         Resolved::Skip => Ok(None),
         Resolved::ReadInLayers => no_primitive(&modification),
     }
+}
+
+/// The change [`Modification::ColorOfManaProduced`] makes: the color of the mana that the resolving
+/// mana ability added replaces the others (see [CR 105.3]): "If an effect gives an object a new
+/// color, the new color replaces all previous colors the object had". `None` for colorless mana,
+/// which has no color to give.
+///
+/// [CR 105.3]: https://yawgatog.com/resources/magic-rules/#R1053
+#[cold]
+#[inline(never)]
+pub(super) fn color_of_mana<L: Layout>(run: &Run<'_, '_, L>) -> Option<LayerChange<L>> {
+    let mana = run.resolution().mana;
+    (mana != ManaColor::Colorless)
+        .then(|| LayerChange::SetColors(vellum_card::Colors(1 << mana.index())))
 }
 
 /// Starts "it can't be blocked by creatures of that color this turn" or "by creatures that player
