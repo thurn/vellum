@@ -23,6 +23,7 @@
 //! Implements: CR 702.47
 
 use vellum_card::{Ability, AbilityKind, ManaCost, Prompt, Purpose, SpecIx, TargetSpec};
+use vellum_kernel::filter::Names;
 use vellum_kernel::memos::Memo;
 
 use crate::bitboard::Bitboard;
@@ -81,6 +82,22 @@ fn text_of<L: Layout>(t: &GameTable, card: L::Card) -> Option<(&'static Ability,
 #[inline]
 pub(crate) fn has_spliced<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     t.can(Capability::Splice) && spliced(s, slot).next().is_some()
+}
+
+/// Whether an object with the names `names` has the same name as a card spliced onto the spell in
+/// `slot` (see CR 201.2a).
+pub(crate) fn has_name_of_spliced<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    names: Names,
+) -> bool {
+    spliced(s, slot).any(|card| is_named_as::<L>(t, card, names))
+}
+
+/// Whether an object with the names `names` has the same name as the printed card `card`.
+pub(crate) fn is_named_as<L: Layout>(t: &GameTable, card: L::Card, names: Names) -> bool {
+    names.contains(&Some(t.def(card).name))
 }
 
 /// Whether the text of a card spliced onto the spell `entry` may ask its controller a question

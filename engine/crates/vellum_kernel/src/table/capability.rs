@@ -732,4 +732,12 @@ with_first_capabilities! {
     /// A card has a player reveal each card they draw, or triggers on a card with a chosen name
     /// being drawn, so each draw is looked at as it is made.
     WatchesDraws = 308,
+    /// A static ability changes the color words of every spell and permanent
+    /// ([`vellum_card::Modification::ReadColorWordsAsChosen`]), so each recompute of the layers
+    /// first starts and ends those changes ([`crate::State::settle_words_of_all`]).
+    ChangesWordsOfAll = 309,
+    /// A filter asks for the name of a card spliced onto a spell
+    /// ([`vellum_card::Filter::SameNameAsSplicedOnto`]), so a resolution keeps the cards spliced
+    /// onto a target as it moves that spell.
+    ReadsSplicedCards = 310,
 }

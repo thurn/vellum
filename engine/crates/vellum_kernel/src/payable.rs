@@ -192,6 +192,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::Mill(_)
         | CostPart::PayCountersX(_)
         | CostPart::DiscardHand
+        | CostPart::RevealHand
         // "Put a card from your hand on top of your library" as an activation cost.
         | CostPart::Chosen(
             CostAction::PutOnTop,
@@ -597,6 +598,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::OneOf(_)
         | CostPart::Mill(_)
         | CostPart::DiscardHand
+        | CostPart::RevealHand
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost

@@ -109,6 +109,21 @@ impl ManaChange {
         }
     }
 
+    /// The filter of the other permanents that an [`Added::TypeProducedPerNamesake`] counts.
+    pub const fn namesakes(&self) -> Option<&'static Filter> {
+        match self {
+            ManaChange::Adds {
+                added: Added::TypeProducedPerNamesake(filter),
+                ..
+            } => Some(filter),
+            ManaChange::Adds { .. }
+            | ManaChange::AddsChosenColor { .. }
+            | ManaChange::AddsWhenTappedForChosenColor { .. }
+            | ManaChange::Multiplies { .. }
+            | ManaChange::ReplaceIfAtLeast { .. } => None,
+        }
+    }
+
     /// Whether an addition that asks for a type of mana produced adds mana of that type alone,
     /// the only kind the mana solver reads.
     pub const fn adds_what_it_asks(&self) -> bool {
@@ -135,6 +150,13 @@ pub enum Added {
     /// One mana of any type that tap produced, chosen by the player when it produced more than
     /// one type (Mana Flare).
     TypeProduced,
+    /// "An additional one mana of any type that land produced for each other [filter] with the same
+    /// name as it": one mana of any type that tap produced for each permanent but the one tapped
+    /// that the filter accepts and that has a name in common with it ([CR 201.2a]), the type
+    /// chosen for each when the tap produced more than one. Sasaya's Essence.
+    ///
+    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+    TypeProducedPerNamesake(&'static Filter),
     /// One mana of the color chosen for the mana change's source as it entered
     /// (Utopia Sprawl, Shimmerwilds Growth).
     ChosenColor,

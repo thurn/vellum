@@ -5,6 +5,8 @@
 //!
 //! [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
 
+mod mana;
+
 use vellum_card::prelude::*;
 use vellum_kernel::memos::{LinkKind, Memo};
 

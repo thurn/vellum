@@ -296,6 +296,10 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             action: "Behold".to_owned(),
             ..PartFacts::default()
         },
+        CostPart::RevealHand => PartFacts {
+            action: "RevealHand".to_owned(),
+            ..PartFacts::default()
+        },
         CostPart::DiscardHand => PartFacts {
             action: "DiscardHand".to_owned(),
             ..PartFacts::default()

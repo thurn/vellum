@@ -403,6 +403,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
+            | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::SharesColorWithObjects(_)

@@ -61,6 +61,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesColorWithObjects(_)
@@ -230,6 +231,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesColorWithObjects(_)

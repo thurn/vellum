@@ -16,6 +16,10 @@ pub struct TextChange([u8; 3]);
 /// The code of the first color word. Every subtype's index is below it.
 const COLORS: usize = 0xf00;
 
+/// The code of every color word at once, as a word to replace
+/// ([`crate::Modification::ReadColorWordsAsChosen`]).
+const EVERY_COLOR: usize = 0xfff;
+
 const _: () = assert!(Subtype::ALL.len() <= COLORS);
 
 /// The two words of a [`TextChange`], the replaced one first.
@@ -25,6 +29,8 @@ pub(super) enum Replaced {
     Color(Colors, Colors),
     LandType(BasicLandWord, BasicLandWord),
     CreatureType(Subtype, Subtype),
+    /// Whichever color a word named, replaced with this one.
+    EveryColor(Colors),
 }
 
 impl TextChange {
@@ -44,6 +50,12 @@ impl TextChange {
         Self::pack(code(from), code(to))
     }
 
+    /// "All instances of color words ... are changed to the chosen color word": whichever color a
+    /// word named, it names `to`, a single color.
+    pub fn of_every_color(to: Colors) -> Self {
+        Self::pack(EVERY_COLOR, COLORS + to.0.trailing_zeros() as usize)
+    }
+
     /// The subtype word `from` replaced with `to`: both basic land types or both creature types.
     pub fn of_subtypes(from: Subtype, to: Subtype) -> Self {
         Self::pack(from.index(), to.index())
@@ -52,6 +64,9 @@ impl TextChange {
     /// The two words.
     pub(super) fn replaced(self) -> Replaced {
         let (from, to) = self.codes();
+        if from == EVERY_COLOR {
+            return Replaced::EveryColor(Colors::EACH[to - COLORS]);
+        }
         if from >= COLORS {
             return Replaced::Color(Colors::EACH[from - COLORS], Colors::EACH[to - COLORS]);
         }

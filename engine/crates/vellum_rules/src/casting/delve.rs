@@ -295,6 +295,7 @@ pub(super) fn delve_most<L: Layout>(
             | CostPart::PayCountersX(_)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
+            | CostPart::RevealHand
             | CostPart::Mill(_)
             | CostPart::Choose(_)
             | CostPart::Materials(_)

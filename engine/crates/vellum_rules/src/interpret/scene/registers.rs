@@ -9,7 +9,7 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Table, TargetRow};
-use crate::state::{ObjectRef, TARGETS, TargetPlaces};
+use crate::state::{ObjectRef, TARGETS, TargetPlace, TargetPlaces};
 
 /// What a resolution keeps between its instructions.
 #[derive(Clone, Debug)]
@@ -64,6 +64,10 @@ pub(crate) struct Registers<L: Layout> {
     /// What the last instruction to sacrifice anything sacrificed, until the resolution ends:
     /// kept in a game with a card that reads it.
     pub(crate) sacrificed: Option<Box<Sacrificed<L>>>,
+    /// Each card spliced onto a target spell that an instruction moved off the stack, with that
+    /// target's place, kept in a game with a card that reads it
+    /// ([`vellum_card::Filter::SameNameAsSplicedOnto`]).
+    pub(crate) spliced: Vec<(TargetPlace, L::Card)>,
     /// The players the last instruction to sacrifice permanents of their choice found nothing for
     /// ([`vellum_card::Players::Unable`]).
     pub(crate) unable: PlayerSet,
@@ -163,6 +167,7 @@ impl<L: Layout> Default for Registers<L> {
             chosen: None,
             revealed: Vec::new(),
             named: Vec::new(),
+            spliced: Vec::new(),
             sacrificed: None,
             unable: PlayerSet::NOBODY,
             unpaid: PlayerSet::NOBODY,

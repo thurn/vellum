@@ -22,16 +22,17 @@ use super::super::sources::Sources;
 use super::super::{KINDS, hand};
 use super::carry::{Op, Slots, activate_extra_step, order};
 use super::payability::exact_concrete_spend;
-use super::terms::total_now;
+use super::terms::{RichActivation, total_now};
 use super::{Sequence, each_plan, pays_from_state};
 
 /// Whether a plan of `sources` may sacrifice a permanent that a priced source counts, between
-/// that price's payment and the mana it makes.
+/// that price's payment and the mana it makes, or one that shares a name with a source whose mana
+/// counts those.
 pub(super) fn applies<L: Layout>(sources: &Sources<L>) -> bool {
     sources.has_consumed
         && (sources.extras.iter())
             .flat_map(|extra| &extra.activations)
-            .any(|act| act.counted && !act.price.is_zero())
+            .any(|act| act.counts_namesakes || act.counted && !act.price.is_zero())
 }
 
 /// [`super::pays`] with `sources` already built.
@@ -148,23 +149,27 @@ pub(super) fn settle<L: Layout>(
                     {
                         return Ok(false);
                     }
-                    if act.counted {
+                    if act.counted || act.counts_namesakes {
                         let planned = (step.made.iter().chain(&step.restricted_made))
                             .map(|n| n.to_u64())
                             .sum::<u64>();
                         let now = total_now(s, t, slot, act)?;
                         let mut less = planned.saturating_sub(now);
                         let mut more = now.saturating_sub(planned);
+                        let kept = kept(act);
                         for (k, made) in step.made.iter_mut().enumerate() {
                             let was = made.to_u64();
                             if was == 0 {
                                 continue;
                             }
-                            let cut = less.min(was);
+                            let cut = less.min(was.saturating_sub(kept[k]));
                             less -= cut;
                             let is = was - cut + std::mem::take(&mut more);
                             *made = L::Mana::try_from_u64(is).ok_or(Full::here())?;
                             pool[k] = (pool[k] + is).saturating_sub(was);
+                        }
+                        if !act.counted && less > 0 {
+                            return Ok(false);
                         }
                     }
                     activate_extra_step(
@@ -199,6 +204,25 @@ pub(super) fn settle<L: Layout>(
     plan.left = left;
     seq.final_spend = spend;
     Ok(true)
+}
+
+/// By kind, the mana `act` makes however few permanents share its source's name: what each term of
+/// one kind makes. A sacrifice of another of them takes away only what was added for it
+/// ([`vellum_card::Added::TypeProducedPerNamesake`]). Nothing where a term of the ability itself is
+/// counted.
+fn kept<M: UnsignedNumber>(act: &RichActivation<M>) -> [u64; KINDS] {
+    let mut kept = [0; KINDS];
+    if act.counts_namesakes && !act.counted {
+        let terms = if act.restricted {
+            act.extra_terms()
+        } else {
+            act.terms()
+        };
+        for term in terms.iter().filter(|term| term.kinds.is_power_of_two()) {
+            kept[term.kinds.trailing_zeros() as usize] += term.amount.to_u64();
+        }
+    }
+    kept
 }
 
 /// Whether `plan`, which pays `cost` with no restricted or remembered mana, still pays it with

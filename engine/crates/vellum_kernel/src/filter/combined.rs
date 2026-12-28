@@ -3,6 +3,8 @@
 //!
 //! Implements: CR 115.9b, CR 115.9c, CR 700.6
 
+mod so_far;
+
 use core::cmp::Ordering;
 use vellum_card::{
     Amount, CastingOption, CostKeyword, Face, GraveyardCopy, Objects, Players, Recipients, Stat,
@@ -16,11 +18,12 @@ use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::memos::{LinkKind, Met};
 use crate::object::{AbilityMask as _, AttackTarget, Object};
-use crate::query::zone_characteristics::SoFar;
 use crate::state::State;
 use crate::table::GameTable;
 
 use super::shared::{compared, land_types, share_creature_type, shares_creature_type};
+pub(crate) use so_far::passes_so_far;
+
 pub use super::shared::{creature_types, subtypes_share_creature_type};
 
 impl<L: Layout> State<L> {
@@ -344,6 +347,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::OneOf(_)
@@ -564,170 +568,6 @@ fn targeted_is<L: Layout>(
             s.players().contains(player) && is_for(players, player, you)
         }
         _ => false,
-    }
-}
-
-/// Whether the object in `slot`, which is not a permanent, passes `filter` read for `you`
-/// through `words`, its characteristics being `so_far`: what the effects that reach other
-/// zones applied before the one whose filter this is made of it ([`crate::query::zone_characteristics`]). A
-/// filter that reads a characteristic an earlier effect changed sees the change, as the
-/// layers find a static ability's set against the layers before it (see CR 613.1). Out of line,
-/// apart from [`Evaluate::matches_x`]: only a game with such an effect comes here.
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, a line per filter"
-)]
-pub(crate) fn passes_so_far<L: Layout>(
-    filter: &Filter,
-    s: &State<L>,
-    t: &GameTable,
-    at: (L::Slot, Zone),
-    you: Seat,
-    words: &Words,
-    so_far: &SoFar,
-) -> bool {
-    let (slot, zone) = at;
-    let passes = |f: &Filter| passes_so_far(f, s, t, at, you, words, so_far);
-    match *filter {
-        Filter::Types(types) => so_far.types.intersects(types),
-        Filter::Supertypes(supertypes) => so_far.supertypes.intersects(supertypes),
-        Filter::SubtypeWord(word) => so_far.subtypes.contains(t.subtypes(), word.read(words)),
-        Filter::ColorWords(colors) => so_far.colors.intersects(colors.read(words)),
-        Filter::Colorless => so_far.colors.is_empty(),
-        Filter::Colored => !so_far.colors.is_empty(),
-        Filter::Multicolored => so_far.colors.is_multicolored(),
-        Filter::ColorCount(n) => so_far.colors.0.count_ones() == u32::from(n),
-        Filter::Historic => Filter::is_historic(so_far.types, so_far.supertypes, || {
-            so_far.subtypes.contains(t.subtypes(), Subtype::Saga)
-        }),
-        Filter::Keywords(keys) => so_far.keywords.matches(keys),
-        Filter::NoAbilities => s.has_no_abilities_so_far(t, slot, so_far),
-        Filter::HasActivatedAbility => s.has_activated_ability_so_far(t, slot),
-        Filter::HasNonManaActivatedAbility => s.has_non_mana_activated_ability(t, slot),
-        Filter::HasTapAbility => s.has_tap_ability_so_far(t, slot),
-        Filter::HasManaAbility => s.has_mana_ability_so_far(t, slot),
-        // Only a permanent could produce mana (see CR 106.7).
-        Filter::CouldProduceColorless => false,
-        Filter::InZone(expected) => zone == expected,
-        Filter::Not(f) => !passes(f),
-        Filter::All(fs) => fs.iter().all(passes),
-        Filter::AnyOf(fs) => fs.iter().any(passes),
-        // The rest read no characteristic an effect here changes.
-        Filter::Any
-        | Filter::Whose(_)
-        | Filter::Owned(_)
-        | Filter::OwnedByController
-        | Filter::Attacking
-        | Filter::AttackingYouOrYourPlaneswalkers
-        | Filter::AttackingPlayer(_)
-        | Filter::ProtectedBy(_)
-        | Filter::Unblocked
-        | Filter::Blocking
-        | Filter::Blocked
-        | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisCombat
-        | Filter::PutIntoGraveyardThisTurn { .. }
-        | Filter::DiscardedByYouThisTurn
-        | Filter::DealtDamageThisTurn
-        | Filter::DealtNoncombatDamageThisTurn
-        | Filter::WasCast
-        | Filter::RepresentedByCard
-        | Filter::SpellCastOrdinalThisTurn(_)
-        | Filter::HasDealtDamage
-        | Filter::DealtDamageAsSourceThisTurn
-        | Filter::DealtDamageByMatchingThisTurn(_)
-        | Filter::ControlledByDealtCombatDamageBy { .. }
-        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
-        | Filter::DealtCombatDamageToYouThisTurn
-        | Filter::DealtDamageToYouThisTurn
-        | Filter::EnteredSinceYourLastTurnEnded
-        | Filter::EnteredUnderYouThisTurn
-        | Filter::AttackedThisCombat
-        | Filter::ActivatedThisTurn
-        | Filter::BlockedThisTurn
-        | Filter::AttackedThisTurn
-        | Filter::AttackedOrBlockedSinceYourLastUpkeep
-        | Filter::WithCounter(_)
-        | Filter::CountersAtLeast(..)
-        | Filter::Tapped
-        | Filter::Token
-        | Filter::Commander
-        | Filter::Named(_)
-        | Filter::Stat { .. }
-        | Filter::ManaCostIs(_)
-        | Filter::HasWarp
-        | Filter::HasForetell
-        | Filter::WasKicked
-        | Filter::Warped
-        | Filter::Foretold
-        | Filter::Suspended
-        | Filter::ManaCostHasX
-        | Filter::HasPhyrexianMana
-        | Filter::Renowned
-        | Filter::Suspected
-        | Filter::Greatest(..)
-        | Filter::SameNameAsSpellCastThisTurn
-        | Filter::GreatestOfController(..)
-        | Filter::LeastOfController(..)
-        | Filter::Least(..)
-        | Filter::SharesNameWithAnother(_)
-        | Filter::SharesCreatureTypeWith(_)
-        | Filter::SharesColorWith(_)
-        | Filter::SharesColorWithLibraryTop
-        | Filter::SharesLandTypeWith(_)
-        | Filter::Unpaired
-        | Filter::RingBearer(_)
-        | Filter::FaceDown
-        | Filter::Transformed
-        | Filter::Nameless
-        | Filter::Saddled
-        | Filter::HasFlashback
-        | Filter::HasFreerunning
-        | Filter::HasDisguise
-        | Filter::HasMorph
-        | Filter::HasAwaken
-        | Filter::HasMutate
-        | Filter::HasDisturb
-        | Filter::HasEmbalm
-        | Filter::HasEternalize
-        | Filter::HasKicker
-        | Filter::HasCycling
-        | Filter::HasUnearth
-        | Filter::HasLevelUp
-        | Filter::HasModular
-        | Filter::WithToxic
-        | Filter::HasAdventure
-        | Filter::DoubleFaced
-        | Filter::Modal
-        | Filter::CastFromOwnersHand
-        | Filter::CrewedByThisThisTurn
-        | Filter::CrewedOrSaddledThisThisTurn
-        | Filter::DealtDamageByThisThisTurn
-        | Filter::Modified
-        | Filter::Equipped
-        | Filter::EquippedWith(_)
-        | Filter::Enchanted { .. }
-        | Filter::EnchantedByYou
-        | Filter::EnchantedByAnother
-        | Filter::SharesCreatureTypeWithThis
-        | Filter::Targets { .. }
-        | Filter::SameNameAs(_)
-        | Filter::SharesCardTypeWith(_)
-        | Filter::SharesCreatureTypeWithObjects(_)
-        | Filter::SharesColorWithObjects(_)
-        | Filter::SharesOneOf(..)
-        | Filter::CouldBeTargetedBy(_)
-        | Filter::EnchantableByAll(_)
-        | Filter::CouldEnchant(_)
-        | Filter::AttachedTo(_)
-        | Filter::AttachedToPlayer(_)
-        | Filter::InCombatWith(..)
-        | Filter::OneOf(_)
-        | Filter::Chosen(_)
-        | Filter::ChosenNumberIs(_)
-        | Filter::SharesColorWithThis => filter.matches(s, t, slot, you, words),
     }
 }
 

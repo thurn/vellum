@@ -387,6 +387,7 @@ impl Ctx {
                 | Modification::GrantToCards(_)
                 | Modification::SetName(_)
                 | Modification::CopyEntryChoice
+                | Modification::ReadColorWordsAsChosen
                 | Modification::ControlBy(_)
                 | Modification::SetBasePower(_)
                 | Modification::SetBaseToughness(_)
@@ -604,6 +605,10 @@ impl Ctx {
                 verb("becomes", "become"),
                 list(&colors(set.read(&self.words)), "and")
             ),
+            // Only a static ability says it, in the same words.
+            Modification::ReadColorWordsAsChosen => {
+                return Said::Clause(super::chosen::COLOR_WORDS.to_owned());
+            }
             Modification::HexproofFromChosenColor => {
                 let color = if self.chose == Some(crate::ChosenKind::Color) {
                     "that color"

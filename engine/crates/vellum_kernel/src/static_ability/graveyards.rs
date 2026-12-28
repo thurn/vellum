@@ -413,6 +413,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesColorWithObjects(_)

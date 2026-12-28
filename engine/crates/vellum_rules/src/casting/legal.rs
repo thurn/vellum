@@ -293,7 +293,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             slot,
             face,
             costs,
-            s.words_of(slot),
+            s.words_as_spell(slot),
             u64::from(least),
         )
     {

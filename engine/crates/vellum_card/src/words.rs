@@ -110,7 +110,7 @@ impl Words {
     /// words, as many as the four copies of a card a deck may have can make.
     pub fn has_room_for(&self, change: TextChange) -> bool {
         match change.replaced() {
-            Replaced::Color(..) | Replaced::LandType(..) => true,
+            Replaced::Color(..) | Replaced::LandType(..) | Replaced::EveryColor(_) => true,
             Replaced::CreatureType(from, _) => self.creature_types.has_room_for(from),
         }
     }
@@ -151,6 +151,9 @@ impl Words {
             Replaced::Color(from, to) => self.changing_color(from, to),
             Replaced::LandType(from, to) => self.changing_land_type(from, to),
             Replaced::CreatureType(from, to) => self.changing_creature_type(from, to),
+            Replaced::EveryColor(to) => {
+                (Colors::EACH.into_iter()).fold(self, |words, from| words.changing_color(from, to))
+            }
         }
     }
 

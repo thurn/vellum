@@ -35,6 +35,7 @@ pub(super) fn removes<L: Layout>(t: &GameTable, entry: &StackEntry<L>, index: u8
         | CostPart::PayCountersX(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
+        | CostPart::RevealHand
         | CostPart::Mill(_)
         | CostPart::Choose(_)
         | CostPart::Materials(_)

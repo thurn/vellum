@@ -192,6 +192,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SharesColorWithLibraryTop
         | Filter::SharesLandTypeWith(_)
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesColorWithObjects(_)

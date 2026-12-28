@@ -139,14 +139,14 @@ pub enum Filter {
     /// Has a name in common with one of these objects, as Surgical Extraction's "cards with the
     /// same name as that card" and Maelstrom Pulse's "all other permanents with the same name
     /// as that permanent" ([CR 201.2a]): "Two or more objects have the same name if they have
-    /// at least one name in common, even if one or more of those objects have additional names."
-    /// Names are copiable values, which no text-changing effect touches, and a split card off
-    /// the stack has both its names. An object with no name, such as a face-down permanent,
-    /// shares none. Only a resolution reads it ([`Filter::compares_names`]), or the matcher of a
+    /// at least one name in common". Names are copiable values, which no text-changing effect
+    /// touches, and a split card off the stack has both. An object with no name shares none. Only a resolution reads it ([`Filter::compares_names`]), or the matcher of a
     /// cast ([`Filter::compares_with_cards`]) or an entry ([`Filter::is_named_as_exiled`]).
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     SameNameAs(&'static crate::Objects),
+    /// [`Filter::SameNameAs`] of the cards spliced onto these spells, even once countered.
+    SameNameAsSplicedOnto(&'static crate::Objects),
     /// Some other permanent that the inner filter accepts has a name in common with it. Under
     /// [`Filter::Not`] it is Yenna, Redtooth Regent's "that doesn't have the same name as another
     /// permanent you control" and The Apprentice's Folly's "that doesn't have the same name as a

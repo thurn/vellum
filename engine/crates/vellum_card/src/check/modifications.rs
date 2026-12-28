@@ -51,6 +51,10 @@ impl Scope<'_> {
                     added: crate::Added::AnyColor(0),
                     ..
                 } => Err(Malformed::ManaChange),
+                ManaChange::Adds {
+                    added: crate::Added::TypeProducedPerNamesake(filter),
+                    ..
+                } => self.filter(filter),
                 ManaChange::Adds { .. } | ManaChange::Multiplies { .. } => Ok(()),
             };
         }
@@ -378,6 +382,7 @@ impl Scope<'_> {
                 }
                 Modification::GrantOthers => Err(Malformed::GrantOthers),
                 Modification::CopyEntryChoice => Err(Malformed::EntryChoice),
+                Modification::ReadColorWordsAsChosen => Err(Malformed::ColorWordsAsChosen),
                 // "Double" and "triple" of the power, the toughness or both.
                 Modification::MultiplyPt {
                     factor: 2 | 3,
@@ -513,6 +518,7 @@ impl Scope<'_> {
             // `layer` admits it where it belongs.
             Modification::CopyEntryChoice => Err(Malformed::EntryChoice),
             Modification::MultiplyPt { .. } => Err(Malformed::MultiplyPt),
+            Modification::ReadColorWordsAsChosen => Err(Malformed::ColorWordsAsChosen),
             // A definition of neither number does nothing.
             Modification::DefinePt {
                 power: None,
@@ -692,6 +698,8 @@ impl Scope<'_> {
 
 mod damage;
 mod loans;
+mod words;
+pub(super) use words::reads_words_as_chosen;
 
 /// Whether `filter` is of permanents, "a creature an opponent controls would die": every part of it
 /// must hold, one is that the object is on the battlefield, where it has a controller, and the

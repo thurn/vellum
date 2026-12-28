@@ -378,16 +378,16 @@ pub(super) fn enough_candidates<L: Layout>(
 }
 
 /// The text changes of the object the target spec is printed on: the ability's source, or
-/// the spell being cast ([`State::words_of`]).
+/// the spell being cast, before it is on the stack too ([`State::words_as_spell`]).
 pub(super) fn printed_on<L: Layout>(
     s: &State<L>,
     itself: Itself<L>,
     source: Option<ObjectRef<L>>,
 ) -> Words {
-    source
-        .map(|r| r.slot)
-        .or(itself.spell)
-        .map_or(Words::NONE, |slot| s.words_of(slot))
+    if let Some(source) = source {
+        return s.words_of(source.slot);
+    }
+    (itself.spell).map_or(Words::NONE, |slot| s.words_as_spell(slot))
 }
 
 impl<L: Layout> TargetSet<L> {

@@ -16,6 +16,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         Filter::Chosen(_)
         | Filter::ChosenNumberIs(_)
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesColorWithObjects(_)
@@ -318,6 +319,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesColorWithObjects(_)

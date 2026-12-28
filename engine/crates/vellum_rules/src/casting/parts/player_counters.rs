@@ -12,7 +12,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana;
 use crate::replacement::event::{Event, Sink};
-use crate::state::{Count, CounterKind, State};
+use crate::state::{Count, CounterKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
 /// Whether the player can cover the parts payable in this kind of counter.
@@ -125,6 +125,12 @@ pub(super) fn pay_with_player<L: Layout>(
             return pay_player_counter_count(s, t, sink, player, kind, count);
         }
         CostPart::DiscardHand => return mana::discard_hand(s, t, sink, player),
+        // Every card in it, and none of an empty hand (see CR 701.20a).
+        CostPart::RevealHand => {
+            let hand = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)));
+            super::choose::reveal_chosen(s, sink, player, hand);
+            return Ok(());
+        }
         CostPart::Life(n) => L::Life::from(n),
         // X was announced as the ability was activated or the spell cast, and is no more than
         // its controller's life ([`crate::casting::x_options`]).

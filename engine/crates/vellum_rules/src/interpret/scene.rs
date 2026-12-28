@@ -367,6 +367,14 @@ impl<L: Layout> Scene<'_, L> {
     /// One an instruction set out to move and could not, as when what would have exiled it
     /// had left first (see CR 610.3b), is still what [`Scene::objects`] names, and is not here.
     pub(crate) fn moved(&self, objects: Objects) -> impl Iterator<Item = &Known<L>> + '_ {
+        OneAtATime(
+            (self.moved_places(objects))
+                .map(|place| &self.registers.known.as_slice()[place.index()]),
+        )
+    }
+
+    /// The places of [`Scene::moved`]'s targets in the entry's list.
+    pub(crate) fn moved_places(&self, objects: Objects) -> impl Iterator<Item = TargetPlace> + '_ {
         let spec = if let Objects::Target(spec) = objects {
             Some(spec)
         } else {
@@ -381,7 +389,7 @@ impl<L: Layout> Scene<'_, L> {
                         .as_object()
                         .is_some_and(|object| !self.s.is_current(object))
             })
-            .map(|(place, _)| &self.registers.known.as_slice()[place.index()]);
+            .map(|(place, _)| place);
         OneAtATime(moved)
     }
 

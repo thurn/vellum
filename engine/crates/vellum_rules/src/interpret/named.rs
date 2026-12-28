@@ -21,6 +21,7 @@ use vellum_card::{ChosenKind, CombatSide, Filter, Objects, Players, Words};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
+use crate::casting::splice;
 use crate::filter::Evaluate as _;
 use crate::ids::Seat;
 use crate::interpret::catalog::card_type_passes;
@@ -260,6 +261,7 @@ impl<L: Layout> Scene<'_, L> {
     fn passes_by_name(&self, filter: Filter, slot: L::Slot, words: &Words) -> bool {
         match filter {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
+            Filter::SameNameAsSplicedOnto(spells) => self.is_named_as_spliced(slot, *spells),
             Filter::OneOf(objects) => self.objects(*objects).contains(slot),
             Filter::SharesCardTypeWith(others) => {
                 let x = u32::from(self.types_among(*others).0);
@@ -578,6 +580,21 @@ impl<L: Layout> Scene<'_, L> {
             || self
                 .moved(others)
                 .any(|known| same_name(names, known.names(self.t)))
+    }
+
+    /// Whether the object in `slot` has the same name as a card spliced onto one of `spells`: one
+    /// still on the stack, or a target the effect has moved, with the cards it had there (see CR
+    /// 608.2h). A spell loses its splice changes as it leaves the stack (see CR 702.47e).
+    #[cold]
+    #[inline(never)]
+    fn is_named_as_spliced(&self, slot: L::Slot, spells: Objects) -> bool {
+        let names = self.s.names_of(self.t, slot);
+        let on_stack = self.objects(spells) & self.s.in_zone(Zone::Stack);
+        on_stack.any(|spell| splice::has_name_of_spliced(self.s, self.t, spell, names))
+            || (self.moved_places(spells)).any(|place| {
+                (self.registers.spliced.iter())
+                    .any(|&(of, card)| of == place && splice::is_named_as::<L>(self.t, card, names))
+            })
     }
 
     /// Whether the object in `slot` has a creature type in common with one of the objects `others`

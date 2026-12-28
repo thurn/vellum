@@ -58,6 +58,7 @@ pub(super) fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext
                         | CostPart::LifeX
                         | CostPart::PayCountersX(_)
                         | CostPart::DiscardHand
+                        | CostPart::RevealHand
                         | CostPart::This(
                             CostAction::RemoveCounter(None)
                             | CostAction::RemoveCounters(None, _)

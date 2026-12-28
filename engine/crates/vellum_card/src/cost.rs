@@ -135,6 +135,10 @@ pub enum CostPart {
     /// "To discard a card, move it from its owner's hand to that player's graveyard." No card
     /// is chosen, and an empty hand pays it.
     DiscardHand,
+    /// "Reveal your hand": every card in the hand of the player paying is shown to all players
+    /// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)). No card is chosen, and
+    /// an empty hand pays it. Sasaya, Orochi Ascendant.
+    RevealHand,
     /// Pay by removing this many counters of the given kind from the payer.
     PayCounters(CounterKind, u8),
     /// "Pay an amount of {E} equal to [amount]": as many of the payer's own counters of the kind
@@ -348,6 +352,7 @@ impl Cost {
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
+                | CostPart::RevealHand
                 | CostPart::Behold(_) => kinds::OTHER,
                 CostPart::DiscardHand => kinds::HAND,
             };
@@ -623,6 +628,7 @@ impl Cost {
                 | CostPart::PayCountersFor(..)
                 | CostPart::PayCountersX(_)
                 | CostPart::DiscardHand
+                | CostPart::RevealHand
                 | CostPart::Mill(_)
                 | CostPart::LifeFor(_)
                 | CostPart::LifeX
@@ -706,6 +712,7 @@ impl Cost {
             | CostPart::PayCountersX(_)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
+            | CostPart::RevealHand
             | CostPart::Mill(_)
             | CostPart::Choose(_)
             | CostPart::Materials(_)
@@ -746,6 +753,7 @@ impl Cost {
             | CostPart::PayCountersX(_)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
+            | CostPart::RevealHand
             | CostPart::Mill(_)
             | CostPart::Choose(_)
             | CostPart::Materials(_)
@@ -783,6 +791,7 @@ impl Cost {
             | CostPart::PayCountersX(_)
             | CostPart::Mill(_)
             | CostPart::DiscardHand
+            | CostPart::RevealHand
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost

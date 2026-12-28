@@ -1,6 +1,8 @@
 //! The const queries that list every [`Filter`] variant, apart from `filter.rs` so that a new
 //! variant grows the enum and these matches without crossing the source file limit.
 
+mod resolution;
+
 use super::{Filter, Stat, StatValue};
 use crate::ChosenKind;
 use crate::effect::Players;
@@ -134,6 +136,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::SharesColorWithObjects(_)
@@ -292,6 +295,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::SharesColorWithObjects(_)
@@ -429,6 +433,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::SharesColorWithObjects(_)
@@ -529,6 +534,7 @@ impl Filter {
     pub const fn compares_names(&self) -> bool {
         match self {
             Filter::SameNameAs(_)
+            | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::SharesColorWithObjects(_)
@@ -670,169 +676,6 @@ impl Filter {
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
-        }
-    }
-
-    /// Whether this means something only a resolving spell or ability has
-    /// ([`crate::Objects::needs_a_resolution`]): its X, or players that do.
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
-    pub const fn needs_a_resolution(&self) -> bool {
-        match self {
-            Filter::Any
-            | Filter::Types(_)
-            | Filter::Supertypes(_)
-            | Filter::Historic
-            | Filter::SubtypeWord(_)
-            | Filter::ColorWords(_)
-            | Filter::Colorless
-            | Filter::SharesColorWithThis
-            | Filter::Colored
-            | Filter::OwnedByController
-            | Filter::Attacking
-            | Filter::AttackingYouOrYourPlaneswalkers
-            | Filter::Unblocked
-            | Filter::Blocking
-            | Filter::Blocked
-            | Filter::EnteredThisTurn
-            | Filter::PutIntoGraveyardThisCombat
-            | Filter::PutIntoGraveyardThisTurn { .. }
-            | Filter::DiscardedByYouThisTurn
-            | Filter::DealtDamageThisTurn
-            | Filter::DealtNoncombatDamageThisTurn
-            | Filter::WasCast
-            | Filter::RepresentedByCard
-            | Filter::SpellCastOrdinalThisTurn(_)
-            | Filter::HasDealtDamage
-            | Filter::DealtDamageAsSourceThisTurn
-            | Filter::DealtDamageByMatchingThisTurn(_)
-            | Filter::ControlledByDealtCombatDamageBy { .. }
-            | Filter::BlockedOrBlockedByMatchingThisTurn(_)
-            | Filter::DealtCombatDamageToYouThisTurn
-            | Filter::DealtDamageToYouThisTurn
-            | Filter::EnteredSinceYourLastTurnEnded
-            | Filter::EnteredUnderYouThisTurn
-            | Filter::AttackedThisCombat
-            | Filter::ActivatedThisTurn
-            | Filter::BlockedThisTurn
-            | Filter::AttackedThisTurn
-            | Filter::AttackedOrBlockedSinceYourLastUpkeep
-            | Filter::WithCounter(_)
-            | Filter::CountersAtLeast(..)
-            | Filter::Tapped
-            | Filter::Token
-            | Filter::Commander
-            | Filter::Named(_)
-            | Filter::ManaCostIs(_)
-            | Filter::ManaCostHasX
-            | Filter::HasPhyrexianMana
-            | Filter::Keywords(_)
-            | Filter::HasWarp
-            | Filter::HasForetell
-            | Filter::WasKicked
-            | Filter::Warped
-            | Filter::Foretold
-            | Filter::Suspended
-            | Filter::Renowned
-            | Filter::Suspected
-            | Filter::Greatest(..)
-            | Filter::SameNameAsSpellCastThisTurn
-            | Filter::GreatestOfController(..)
-            | Filter::LeastOfController(..)
-            | Filter::Least(..)
-            | Filter::SharesNameWithAnother(_)
-            | Filter::SharesCreatureTypeWith(_)
-            | Filter::SharesColorWith(_)
-            | Filter::SharesColorWithLibraryTop
-            | Filter::SharesLandTypeWith(_)
-            | Filter::Unpaired
-            | Filter::FaceDown
-            | Filter::Transformed
-            | Filter::Nameless
-            | Filter::Saddled
-            | Filter::HasFlashback
-            | Filter::HasFreerunning
-            | Filter::HasDisguise
-            | Filter::HasMorph
-            | Filter::HasAwaken
-            | Filter::HasMutate
-            | Filter::HasDisturb
-            | Filter::HasEmbalm
-            | Filter::HasEternalize
-            | Filter::HasKicker
-            | Filter::HasCycling
-            | Filter::HasUnearth
-            | Filter::HasLevelUp
-            | Filter::HasModular
-            | Filter::HasAdventure
-            | Filter::DoubleFaced
-            | Filter::Modal
-            | Filter::CastFromOwnersHand
-            | Filter::CrewedByThisThisTurn
-            | Filter::DealtDamageByThisThisTurn
-            | Filter::Modified
-            | Filter::Equipped
-            | Filter::EquippedWith(_)
-            | Filter::Enchanted { .. }
-            | Filter::EnchantedByYou
-            | Filter::Multicolored
-            | Filter::ColorCount(_)
-            | Filter::EnchantedByAnother
-            | Filter::SharesCreatureTypeWithThis
-            | Filter::HasActivatedAbility
-            | Filter::HasNonManaActivatedAbility
-            | Filter::HasTapAbility
-            | Filter::HasManaAbility
-            | Filter::CouldProduceColorless
-            | Filter::WithToxic
-            | Filter::NoAbilities
-            | Filter::Targets { .. }
-            | Filter::InZone(_)
-            | Filter::ChosenNumberIs(_) => false,
-            // Its reader passes the source of the resolving ability, or of the one that targets.
-            // No reader outside a resolution asks what is attached to a player.
-            Filter::CrewedOrSaddledThisThisTurn
-            | Filter::EnchantableByAll(_)
-            | Filter::CouldEnchant(_)
-            | Filter::AttachedToPlayer(_) => true,
-            // A chosen name is offered and compared only by a resolution; every other chosen
-            // value is remembered by the permanent too, and read where the filter is.
-            Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),
-            Filter::SameNameAs(objects)
-            | Filter::SharesCardTypeWith(objects)
-            | Filter::SharesCreatureTypeWithObjects(objects)
-            | Filter::SharesColorWithObjects(objects)
-            | Filter::SharesOneOf(_, objects)
-            | Filter::CouldBeTargetedBy(objects)
-            | Filter::OneOf(objects)
-            | Filter::AttachedTo(objects)
-            | Filter::InCombatWith(_, objects) => objects.needs_a_resolution(),
-            Filter::Stat { value, .. } => match value {
-                StatValue::X | StatValue::XPlus(_) => true,
-                StatValue::Amount(amount) => amount.needs_a_resolution(),
-                StatValue::Number(_)
-                | StatValue::SourcePower
-                | StatValue::OwnPower
-                | StatValue::BasePower
-                | StatValue::ControllerGraveyardCount
-                | StatValue::Odd
-                | StatValue::Even => false,
-            },
-            Filter::Whose(players)
-            | Filter::Owned(players)
-            | Filter::RingBearer(players)
-            | Filter::AttackingPlayer(players)
-            | Filter::ProtectedBy(players) => players.needs_a_resolution(),
-            Filter::Not(filter) => filter.needs_a_resolution(),
-            Filter::All(filters) | Filter::AnyOf(filters) => {
-                let mut i = 0;
-                while i < filters.len() {
-                    if filters[i].needs_a_resolution() {
-                        return true;
-                    }
-                    i += 1;
-                }
-                false
-            }
         }
     }
 

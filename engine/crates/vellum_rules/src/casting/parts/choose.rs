@@ -68,7 +68,7 @@ pub(super) fn payable<L: Layout>(
     itself: L::Slot,
     objects: &Objects,
 ) -> bool {
-    !candidates(s, t, player, itself, objects, s.words_of(itself)).is_empty()
+    !candidates(s, t, player, itself, objects, s.words_as_spell(itself)).is_empty()
 }
 
 /// Shows every player each card among `chosen` that lies in `player`'s hand

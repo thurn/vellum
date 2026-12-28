@@ -197,6 +197,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::ChosenNumberIs(_)
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesColorWithObjects(_)

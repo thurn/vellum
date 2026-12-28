@@ -89,6 +89,10 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Whether an amount it makes is counted from the game, as "for each creature you control"
     /// is, so sacrificing a permanent before it can change it ([`super::recount`]).
     pub(super) counted: bool,
+    /// Whether what is added to its mana counts the permanents that share its source's name
+    /// ([`vellum_card::Added::TypeProducedPerNamesake`]). Those may sacrifice themselves for mana
+    /// too, so the order matters even with no price to pay.
+    pub(super) counts_namesakes: bool,
     /// How many cards of its controller's hand its cost reveals ([`super::super::reveal`]), or
     /// how many counters it removes from its source, where its controller says how many
     /// ([`super::super::counted`]).
@@ -307,6 +311,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             first: FirstUse::None,
             removes: None,
             counted: false,
+            counts_namesakes: false,
             number: 0,
             spare: 0,
             fewer: false,
@@ -666,6 +671,7 @@ fn eval_activation<L: Layout>(
         spare,
         fewer,
         x,
+        counts_namesakes: false,
         // The cards it reveals, or the counters it removes, are found as the payment is planned,
         // which chooses X too.
         counted: number == 0
@@ -813,6 +819,7 @@ fn record_activation<M: UnsignedNumber, S>(
     }
     act.own_term_count = u8::try_from(count).expect("fits u8");
     act.type_produced = M::try_from_u64(changes.type_produced).ok_or(Full::here())?;
+    act.counts_namesakes = changes.counts_namesakes;
     act.replacement = base.map(|base| (base, product));
     // No kind is added only for a tap that makes some of it, so every way to choose the kinds
     // makes the same: record the one activation where it is.

@@ -485,6 +485,10 @@ impl Ctx {
                 let that = self.same_name_as(*objects);
                 noun.suffix(format!("with the same name as {that}"));
             }
+            Filter::SameNameAsSplicedOnto(objects) => {
+                let that = self.same_name_as(*objects);
+                noun.suffix(format!("with the same name as a card spliced onto {that}"));
+            }
             Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
             | Filter::SharesLandTypeWith(_) => {

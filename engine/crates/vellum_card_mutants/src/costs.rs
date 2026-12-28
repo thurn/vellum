@@ -228,6 +228,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost
         | CostPart::DiscardHand
+        | CostPart::RevealHand
         | CostPart::Granter(_) => Vec::new(),
         CostPart::DiscardAtRandom(n) => unsigned(n)
             .filter(|&n| n > 0)

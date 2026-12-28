@@ -22,6 +22,7 @@ mod player_rules;
 mod stored;
 mod text;
 mod together;
+mod words_of_all;
 
 pub(super) use apply::asked_of;
 use applying::Applying;
@@ -94,12 +95,27 @@ pub(crate) fn refresh_stale<L: Layout>(
 ) -> Result<(), Full> {
     debug_assert!(s.is_derived_stale());
     sink.work.layer_recomputes += 1;
-    if t.can(Capability::CopiesEntryChoice) {
-        let settled = entry_copies::settle(s, t);
+    if t.can_either(Capability::CopiesEntryChoice, Capability::ChangesWordsOfAll) {
+        let settled = settle_kept(s, t);
         let recomputed = recompute(s, t, &mut sink.work.dependency_trials, &mut ());
         return settled.and(recomputed);
     }
     recompute(s, t, &mut sink.work.dependency_trials, &mut ())
+}
+
+/// Makes the entries of the Effects store that static abilities keep there be those that apply now:
+/// the copies ([`entry_copies`]), then the text changes that the copied faces make
+/// ([`words_of_all`]).
+#[cold]
+#[inline(never)]
+fn settle_kept<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+    if t.can(Capability::CopiesEntryChoice) {
+        entry_copies::settle(s, t)?;
+    }
+    if t.can(Capability::ChangesWordsOfAll) {
+        words_of_all::settle(s, t)?;
+    }
+    Ok(())
 }
 
 /// [`refresh`], for a tool that changed a state through the board door

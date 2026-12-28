@@ -38,11 +38,11 @@ impl Kinds {
 
 impl<L: Layout> Payload<L> {
     /// Whether an entry with it may be on the game as a whole ([`super::Affects::Game`]): a change
-    /// to mana, or a note of damage or of a spell.
+    /// to mana, a change to every object's text, or a note of damage or of a spell.
     pub(super) fn is_of_the_game(self) -> bool {
         matches!(
             self,
-            Payload::Mana(_) | Payload::DamageBy(..) | Payload::SpellCast(_)
+            Payload::Mana(_) | Payload::DamageBy(..) | Payload::SpellCast(_) | Payload::Text(_)
         )
     }
 

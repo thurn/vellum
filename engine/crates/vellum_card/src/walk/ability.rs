@@ -173,8 +173,10 @@ impl Ability {
         if let Some(layer) = self.layer() {
             layer.walk(visit);
         }
-        if let Some(filter) = self.changes_mana().and_then(|change| change.filter()) {
-            filter.walk(visit);
+        if let Some(change) = self.changes_mana() {
+            for filter in change.filter().into_iter().chain(change.namesakes()) {
+                filter.walk(visit);
+            }
         }
         match self.replacement().map(|r| &r.replaces) {
             Some(

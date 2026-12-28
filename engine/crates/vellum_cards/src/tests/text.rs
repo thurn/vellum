@@ -26,15 +26,21 @@
 //! effects modify a characteristic as part of the copying process." Forge makes Fork's copy red
 //! after Fork's "red" is changed to "blue".
 //!
+//! Swirl the Mists changes the words of every spell, and a card is a spell before its caster makes
+//! any choice for it ([CR 601.2a]): "To propose the casting of a spell, a player first moves that
+//! card (or that copy of a card) from where it is to the stack." Forge offers a card in a hand by
+//! its printed words, and `XMage` has no Swirl the Mists.
+//!
+//! [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
 //! [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
 //! [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
 //! [CR 612.2]: https://yawgatog.com/resources/magic-rules/#R6122
 //! [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
 
-use vellum_card::{Colors, Subtype, TextWord, TurnStep, Zone};
+use vellum_card::{Castings, Colors, FaceIx, Subtype, TextWord, TurnStep, Zone};
 use vellum_engine::DecisionKind;
 use vellum_scenario::Scenario;
-use vellum_scenario_types::prelude::{ME, P0, P1, Resolve, THEM, advance_to};
+use vellum_scenario_types::prelude::{Action, ME, P0, P1, Resolve, THEM, advance_to};
 
 use crate::props::Prop;
 use crate::{CARDS, names};
@@ -234,4 +240,77 @@ const ARTIFICIAL_EVOLUTION_ON_GOBLIN_KING: Scenario =
 fn a_creature_type_word_changes_in_the_text_and_the_type_line() {
     vellum_scenario::run(&CARDS, &ARTIFICIAL_EVOLUTION_ON_GOBLIN_KING)
         .unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// With "white" chosen, Terror's "nonblack" reads "nonwhite", so it may destroy Black Knight, its
+/// only target.
+const SWIRL_THE_MISTS_ON_TERROR: Scenario =
+    Scenario::new("a target of a card in a hand reads the chosen color word")
+        .interaction(&[names::SWIRL_THE_MISTS, names::TERROR, names::BLACK_KNIGHT])
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .hand(P0, &[names::SWIRL_THE_MISTS, names::TERROR])
+        .battlefield(P1, &[names::BLACK_KNIGHT])
+        .actions(&[
+            ME.casts(names::SWIRL_THE_MISTS),
+            Resolve,
+            ME.chooses_color(Colors::WHITE),
+            ME.casts(names::TERROR),
+            THEM.controls(names::BLACK_KNIGHT, 0),
+        ]);
+
+/// With "red" chosen, Force of Will's "exile a blue card" reads "exile a red card", so Lightning
+/// Bolt pays for it.
+const SWIRL_THE_MISTS_ON_FORCE_OF_WILL: Scenario =
+    Scenario::new("an alternative cost of a card in a hand reads the chosen color word")
+        .interaction(&[
+            names::SWIRL_THE_MISTS,
+            names::FORCE_OF_WILL,
+            names::LIGHTNING_BOLT,
+        ])
+        .battlefield(P0, &[names::ISLAND; 4])
+        .hand(
+            P0,
+            &[
+                names::SWIRL_THE_MISTS,
+                names::FORCE_OF_WILL,
+                names::LIGHTNING_BOLT,
+            ],
+        )
+        .battlefield(P1, &[names::PLAINS; 2])
+        .hand(P1, &[Prop::Artifact])
+        .actions(&[
+            ME.casts(names::SWIRL_THE_MISTS),
+            Resolve,
+            ME.chooses_color(Colors::RED),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(Prop::Artifact),
+            Action::Cast {
+                player: P0,
+                card: names::FORCE_OF_WILL,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            ME.life(19),
+            ME.has(Zone::Exile, names::LIGHTNING_BOLT, 1),
+            THEM.has(Zone::Graveyard, Prop::Artifact, 1),
+        ]);
+
+#[test]
+fn a_change_to_every_spell_is_read_as_a_card_is_proposed() {
+    for scenario in [
+        &SWIRL_THE_MISTS_ON_TERROR,
+        &SWIRL_THE_MISTS_ON_FORCE_OF_WILL,
+    ] {
+        vellum_scenario::run(&CARDS, scenario).unwrap_or_else(|e| panic!("{e}"));
+    }
 }

@@ -91,6 +91,16 @@ was not found and fixed in the same session. Newest first.
   tests. No type makes a new memo of what a spell's caster paid follow the
   spell's copies.
 
+- With `Sasaya's Essence`, two lands with one name that each sacrifice
+  themselves for {R}{W} could pay {R}{R}{R}{R}{W}. The payment planner tries a
+  plan on a copy of the state when a sacrifice changes a counted amount, and it
+  took the missing mana from the first color of the plan, even mana that the
+  land makes itself. It now takes only what was added for the other lands
+  (`recount::kept`) and refuses the plan when that is not enough. A payment by
+  hand also offered a first step that left the rest unpayable, because
+  `floats_first` did not know that an effect can count a land's namesakes.
+  Guard: the tests in `namesakes/mana.rs`, which pay with each land sacrificed.
+
 - `Flickerform` would have returned a creature that `Swords to Plowshares`
   exiled in response to its ability, and an ability activated twice could strand
   the Auras in exile. The delayed ability looked for the enchanted creature's

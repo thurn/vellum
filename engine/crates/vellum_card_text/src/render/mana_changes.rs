@@ -17,19 +17,15 @@ impl Ctx {
                 Tapped::AttachedTo => {
                     let what = self.attached_to();
                     let mana = match added {
-                        Added::Of(set) => format!("an additional {}", super::words::mana_set(set)),
                         Added::TypeProduced => {
                             let noun = what.strip_prefix("enchanted ").unwrap_or("permanent");
                             format!("one mana of any type that {noun} produced")
                         }
-                        Added::ChosenColor => {
-                            "an additional one mana of the chosen color".to_owned()
+                        Added::TypeProducedPerNamesake(&filter) => {
+                            let noun = what.strip_prefix("enchanted ").unwrap_or("permanent");
+                            self.per_namesake(noun, filter)
                         }
-                        Added::AnyColor(1) => "an additional one mana of any color".to_owned(),
-                        Added::AnyColor(n) => format!(
-                            "an additional {} mana in any combination of colors",
-                            super::words::number(n)
-                        ),
+                        Added::Of(_) | Added::ChosenColor | Added::AnyColor(_) => fixed_mana(added),
                     };
                     let made = produced_mana(produced);
                     format!("whenever {what} is tapped for {made}, its controller adds {mana}")
@@ -38,22 +34,24 @@ impl Ctx {
                     let noun = self.noun(filter, Kind::Permanent);
                     let what = noun.indefinite(Kind::Permanent);
                     let mana = match added {
-                        Added::Of(set) => format!("an additional {}", super::words::mana_set(set)),
                         Added::TypeProduced => {
                             let singular = noun.singular(Kind::Permanent);
                             let referent = singular.strip_prefix("nonland ").unwrap_or(&singular);
                             format!("one mana of any type that {referent} produced")
                         }
-                        Added::ChosenColor => {
-                            "an additional one mana of the chosen color".to_owned()
+                        Added::TypeProducedPerNamesake(&filter) => {
+                            let tapped = noun.singular(Kind::Permanent);
+                            self.per_namesake(&tapped, filter)
                         }
-                        Added::AnyColor(1) => "an additional one mana of any color".to_owned(),
-                        Added::AnyColor(n) => format!(
-                            "an additional {} mana in any combination of colors",
-                            super::words::number(n)
-                        ),
+                        Added::Of(_) | Added::ChosenColor | Added::AnyColor(_) => fixed_mana(added),
                     };
                     let made = produced_mana(produced);
+                    // Oracle text says this of a land that "is tapped", whose controller taps it.
+                    if let Added::TypeProducedPerNamesake(_) = added {
+                        return format!(
+                            "whenever {what} you control is tapped for {made}, add {mana}"
+                        );
+                    }
                     if matches!(tapped, Tapped::Your(_)) {
                         format!("whenever you tap {what} for {made}, add {mana}")
                     } else {
@@ -104,6 +102,32 @@ impl Ctx {
                     "if you tap {what} for mana, it produces {times} as much of that mana instead"
                 )
             }
+        }
+    }
+
+    /// What [`Added::TypeProducedPerNamesake`] of `filter` adds for a `tapped` permanent.
+    fn per_namesake(&mut self, tapped: &str, filter: crate::Filter) -> String {
+        let others = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+        format!(
+            "an additional one mana of any type that {tapped} produced for each other {others} \
+             with the same name as it"
+        )
+    }
+}
+
+/// "An additional {G}", "an additional one mana of any color": what a mana change adds, for mana that
+/// does not depend on the type the tap made.
+fn fixed_mana(added: Added) -> String {
+    match added {
+        Added::Of(set) => format!("an additional {}", super::words::mana_set(set)),
+        Added::ChosenColor => "an additional one mana of the chosen color".to_owned(),
+        Added::AnyColor(1) => "an additional one mana of any color".to_owned(),
+        Added::AnyColor(n) => format!(
+            "an additional {} mana in any combination of colors",
+            super::words::number(n)
+        ),
+        Added::TypeProduced | Added::TypeProducedPerNamesake(_) => {
+            unreachable!("said with the permanent whose type of mana it is")
         }
     }
 }
