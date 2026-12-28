@@ -36,7 +36,7 @@ pub(super) fn usable<'a, L: Layout>(
         // would pay {G}{U}: [`pays_in_one_color`] answers for it.
         !is_several_of_one_color(r)
             && !exclude.contains(r.slot)
-            && paying.accepts(s, t, r.restriction, r.chosen_type)
+            && paying.accepts_made_by(s, t, r)
             && !is_changed(r)
     };
     (restricted.iter().enumerate()).filter_map(move |(i, r)| {
@@ -66,9 +66,7 @@ pub(super) fn pays_in_one_color<L: Layout>(
     restricted: &[Restricted<L>],
 ) -> bool {
     restricted.iter().any(|r| {
-        is_several_of_one_color(r)
-            && !exclude.contains(r.slot)
-            && paying.accepts(s, t, r.restriction, r.chosen_type)
+        is_several_of_one_color(r) && !exclude.contains(r.slot) && paying.accepts_made_by(s, t, r)
     }) && payable_without_outlets(s, t, player, cost, exclude, paying)
         // More sources than the layout holds: the payment's own scan widens it.
         .unwrap_or_else(|_| crate::mana::approximate::assumed_payable())

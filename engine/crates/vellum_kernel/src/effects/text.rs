@@ -296,8 +296,8 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// The index by which a stack entry or waiting trigger names `words`. Kept until
-    /// the stack is empty and no waiting trigger names a captured map.
+    /// The index by which a stack entry, a waiting trigger or mana in a pool names `words`. Kept
+    /// until the stack is empty and no waiting trigger or mana names a captured map.
     ///
     /// # Errors
     ///
@@ -322,10 +322,10 @@ impl<L: Layout> State<L> {
         u8::try_from(at + 1).map_err(|_| Full::here())
     }
 
-    /// Whether a text change is in force or the stack's abilities keep a set of them: the
-    /// one test [`State::put_on_stack`] makes in a game without a text change.
+    /// Whether a text change is in force or an ability or mana keeps a set of them: the one test
+    /// [`State::put_on_stack`] and a payment make in a game without a text change.
     #[inline]
-    pub(crate) fn keeps_words(&self) -> bool {
+    pub fn keeps_words(&self) -> bool {
         self.effects.kinds.0 & Kinds::TEXT != 0 || !self.captured_words.is_empty()
     }
 
@@ -343,8 +343,8 @@ impl<L: Layout> State<L> {
         self.capture_words(entry)
     }
 
-    /// Clears captured text once neither the stack, a kept entry that left it nor a waiting trigger
-    /// can read it.
+    /// Clears captured text once neither the stack, a kept entry that left it, a waiting trigger
+    /// nor mana in a pool can read it.
     #[inline]
     pub fn settle_captured_words(&mut self) {
         if !self.captured_words.is_empty()
@@ -354,6 +354,8 @@ impl<L: Layout> State<L> {
                 .triggers
                 .iter()
                 .any(|tr| tr.words.is_some_and(|w| w != AS_PRINTED))
+            && !(self.players().in_seat_order())
+                .any(|p| (self.player(p).remembered_mana().iter()).any(|m| m.words != AS_PRINTED))
         {
             self.captured_words.clear();
         }

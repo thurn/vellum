@@ -86,7 +86,7 @@ pub(super) fn activate_product<L: Layout>(
     // Read before a sacrifice moves the source. Replacing or multiplying the ability's mana
     // leaves the restriction on it (see CR 106.6).
     let restricted = if printed.spend().is_some() {
-        remembered::made_by(s, t, slot, printed)
+        remembered::made_by(s, t, slot, printed, &words)?
     } else {
         None
     };

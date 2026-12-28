@@ -23,13 +23,14 @@ pub(super) fn may_have_chosen<L: Layout>(
     filter: Filter,
     slot: L::Slot,
     you: Seat,
+    words: &Words,
 ) -> bool {
     let Filter::All(parts) = filter else {
         return false;
     };
-    parts.iter().all(|part| {
-        matches!(part, Filter::Chosen(_)) || part.matches(s, t, slot, you, &Words::NONE)
-    })
+    parts
+        .iter()
+        .all(|part| matches!(part, Filter::Chosen(_)) || part.matches(s, t, slot, you, words))
 }
 
 /// Whether the object in `source` has the value numbered `chosen` that the source of the mana had

@@ -173,6 +173,7 @@ impl<L: Layout> Paying<L> {
         t.can(Capability::RemembersMana)
             && (self.spell.is_some()
                 || self.abilities != 0
+                || self.source.is_some()
                 || self.symbols != 0
                 || super::pays_everything(t))
     }

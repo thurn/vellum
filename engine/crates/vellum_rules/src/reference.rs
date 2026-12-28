@@ -593,7 +593,7 @@ const UNITS: usize = 64;
 /// Units of mana, each as the set of kinds it may be.
 type Units = Fixed<u8, UNITS>;
 
-/// Whether the mana that the mana ability `a` of the permanent in `slot` makes may be spent on
+/// Whether the mana that the mana ability `ability` of the permanent in `slot` makes may be spent on
 /// what `paying` is for: any mana but restricted mana, and restricted mana that its
 /// restriction accepts, as read of the creature type the permanent chose
 /// (see [CR 106.6](https://yawgatog.com/resources/magic-rules/#R1066)).
@@ -602,15 +602,10 @@ fn spendable<L: Layout>(
     t: &GameTable,
     paying: Paying<L>,
     slot: L::Slot,
-    a: &crate::card::Ability,
+    ability: (vellum_card::ObjectAbility, &crate::card::Ability),
 ) -> bool {
-    let Some(restriction) = a.spend() else {
-        return true;
-    };
-    let chosen_type = crate::mana::chosen_type(s, slot);
-    paying.reads_restrictions(t)
-        && t.restriction_id(restriction)
-            .is_some_and(|id| paying.accepts(s, t, id, chosen_type))
+    ability.1.spend().is_none()
+        || paying.reads_restrictions(t) && paying.accepts_from(s, t, slot, ability)
 }
 
 /// Whether `player` meets a mana ability's "Activate only if you control" and "Activate only

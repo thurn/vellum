@@ -9,12 +9,12 @@ use vellum_kernel::reference::Permanent;
 
 use super::marked::{marks_of, remember_one};
 use super::{Paying, chosen_type, rider};
-use crate::card::ManaColor;
+use crate::card::{ManaColor, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{ObjectRef, State};
+use crate::state::{AS_PRINTED, ObjectRef, State};
 use crate::table::GameTable;
 
 /// Adds mana in the amount left after replacements. Each unit has its own entry in the
@@ -25,7 +25,7 @@ pub(in crate::mana) fn add_amount<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     source: Permanent<L>,
-    ability: &'static vellum_card::Ability,
+    (ability, words): (&'static vellum_card::Ability, &Words),
     color: ManaColor,
     amount: u64,
 ) -> Result<(), Full> {
@@ -50,7 +50,7 @@ pub(in crate::mana) fn add_amount<L: Layout>(
         color,
         marks,
         maker: maker(marks, source.into()),
-        ..made_by(s, t, source.slot(), ability).expect("a restricted mana ability")
+        ..made_by(s, t, source.slot(), ability, words)?.expect("a restricted mana ability")
     };
     let player = s.controller(source.slot());
     add_units(s, sink, source.into(), player, mana, amount)?;
@@ -58,23 +58,38 @@ pub(in crate::mana) fn add_amount<L: Layout>(
 }
 
 /// What each unit of mana that `ability` of the permanent in `slot` makes remembers, whatever
-/// its color: `None` for an ability whose mana is not restricted.
+/// its color: `None` for an ability whose mana is not restricted. `words` are the text changes that
+/// the ability reads through, taken before its cost moves the permanent.
 pub(in crate::mana) fn made_by<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     slot: L::Slot,
     ability: &vellum_card::Ability,
-) -> Option<RememberedMana<L>> {
-    let restriction = ability.spend()?;
+    words: &Words,
+) -> Result<Option<RememberedMana<L>>, Full> {
+    let Some(restriction) = ability.spend() else {
+        return Ok(None);
+    };
     let marks = marks_of(s, t, s.object_ref(slot));
-    Some(RememberedMana {
+    Ok(Some(RememberedMana {
         color: ManaColor::Colorless,
         restriction: t.restriction_id(restriction).expect("numbered"),
         chosen_type: chosen_type(s, slot),
         marks,
         source: s.definition(slot).record(t).0,
         maker: maker(marks, s.object_ref(slot)),
-    })
+        words: kept_words(s, words)?,
+    }))
+}
+
+/// The index by which mana names `words`, those its source has as it makes the mana
+/// ([`State::mana_words`]). Nothing is kept of words that are as printed.
+#[inline]
+pub(in crate::mana) fn kept_words<L: Layout>(s: &mut State<L>, words: &Words) -> Result<u8, Full> {
+    if words.is_none() {
+        return Ok(AS_PRINTED);
+    }
+    s.capture_ability_words(*words)
 }
 
 /// Adds `amount` units of `mana` to `player`'s pool, each an entry of its own.
@@ -105,12 +120,12 @@ pub(in crate::mana) fn spend<L: Layout>(
 ) -> Result<ManaColor, Full> {
     let mana = s.spend_remembered_mana(player, index);
     debug_assert!(
-        paying.accepts(s, t, mana.restriction, mana.chosen_type),
+        paying.accepts_held(s, t, &mana),
         "mana spent on what its restriction refuses"
     );
     let restriction = t.restriction(mana.restriction);
     if let (Some(rider), Some(spell)) = (restriction.rider, paying.object) {
-        rider::ride(s, t, player, mana.source, spell, restriction, rider)?;
+        rider::ride(s, t, player, &mana, spell, restriction, rider)?;
     }
     remember_one(s, t, player, &paying, &mana)?;
     Ok(mana.color)

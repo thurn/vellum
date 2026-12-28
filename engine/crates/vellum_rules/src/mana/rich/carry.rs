@@ -481,6 +481,11 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         };
         (trigger, a, s.ability_words(t, slot, id))
     });
+    // The words of restricted mana, before a sacrifice moves the permanent.
+    let words = match act.ability {
+        Some(id) if act.restricted => s.ability_words(t, slot, id),
+        _ => crate::card::Words::NONE,
+    };
     let tapped = ability.is_none_or(|a| a.cost().does(crate::card::CostAction::Tap));
     let watched = resolved::begin(s, t, player, slot, tapped)?;
     if tapped {
@@ -517,7 +522,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
                         t,
                         sink,
                         permanent,
-                        ability,
+                        (ability, &words),
                         ManaColor::ALL[k],
                         n.to_u64(),
                     )?;

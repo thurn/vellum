@@ -167,8 +167,8 @@ pub(super) fn activate<L: Layout>(
         watched.begin_product(s, t, source, total.ok_or(Full::here())?, 0)?;
     }
     // Replacing or multiplying the ability's mana leaves the restriction on it (see CR 106.6).
-    let restricted = remembered::made_by(s, t, slot, printed);
     let words = s.ability_words(t, slot, ability);
+    let restricted = remembered::made_by(s, t, slot, printed, &words)?;
     add_fixed(
         s,
         t,

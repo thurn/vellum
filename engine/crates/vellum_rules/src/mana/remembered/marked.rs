@@ -402,12 +402,12 @@ fn counted_by_triggers<L: Layout>(
 ) -> u8 {
     // Only an ability that asks about the mana has its spells matched: any other may filter
     // them by something a card not yet on the stack has no answer to, such as their targets.
-    let about = |spells: &Filter| match object {
-        Some((spell, player)) => spells.matches(s, t, spell.slot(), player, &Words::NONE),
-        None => rule_change::accepts(*spells, t.def(card).face(face), 0),
+    let about = |spells: &Filter, words: &Words| match object {
+        Some((spell, player)) => spells.matches(s, t, spell.slot(), player, words),
+        None => rule_change::accepts_through(*spells, t.def(card).face(face), None, 0, words),
     };
-    let enters = |permanents: &Filter| match object {
-        Some((spell, player)) => permanents.matches(s, t, spell.slot(), player, &Words::NONE),
+    let enters = |permanents: &Filter, words: &Words| match object {
+        Some((spell, player)) => permanents.matches(s, t, spell.slot(), player, words),
         // Of a card not on the stack yet, only whether it would be a permanent is asked.
         None => !t.def(card).face(face).is_instant_or_sorcery(),
     };
@@ -416,7 +416,7 @@ fn counted_by_triggers<L: Layout>(
         if object.is_some_and(|(_, player)| s.controller(slot) != player) {
             continue;
         }
-        for (_, ability) in s.abilities(t, slot) {
+        for (id, ability) in s.abilities(t, slot) {
             if let Some(&Replacement {
                 replaces: Replaced::Enters { objects, .. },
                 rewrite:
@@ -428,7 +428,7 @@ fn counted_by_triggers<L: Layout>(
                         },
                     ),
             }) = ability.replacement()
-                && enters(objects)
+                && enters(objects, &s.ability_words(t, slot, id))
                 && let Some(mark) = t.mana_mark(ManaMark::Subtype(from))
             {
                 marks |= 1 << mark;
@@ -446,7 +446,7 @@ fn counted_by_triggers<L: Layout>(
                         asked |= 1 << mark;
                     }
                 });
-                if asked != 0 && about(spells) {
+                if asked != 0 && about(spells, &s.ability_words(t, slot, id)) {
                     marks |= asked;
                 }
             }
@@ -484,14 +484,20 @@ fn some_ability_asks<L: Layout>(
     (card, face): (L::Card, FaceIx),
     object: Option<(Spell<L>, Seat)>,
 ) -> bool {
+    let about = |spells: Filter, words: &Words| match object {
+        Some((spell, player)) => spells.matches(s, t, spell.slot(), player, words),
+        None => rule_change::accepts_through(spells, t.def(card).face(face), None, 0, words),
+    };
+    if s.changes_text() {
+        // Two permanents with the ability may name different spells, so each is asked.
+        return s.battlefield().iter().any(|&slot| {
+            let (card, face) = s.definition(slot).record(t);
+            rider::asks_about(t, card, face)
+                .is_some_and(|(spells, _)| about(spells, &s.words_of(slot)))
+        });
+    }
     t.restrictions().iter().any(|restriction| {
-        let Some(Rider::WheneverCast { spells, .. }) = restriction.rider else {
-            return false;
-        };
-        match object {
-            Some((spell, player)) => spells.matches(s, t, spell.slot(), player, &Words::NONE),
-            None => rule_change::accepts(spells, t.def(card).face(face), 0),
-        }
+        matches!(restriction.rider, Some(Rider::WheneverCast { spells, .. }) if about(spells, &Words::NONE))
     })
 }
 

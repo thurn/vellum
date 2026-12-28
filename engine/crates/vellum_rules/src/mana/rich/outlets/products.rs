@@ -12,7 +12,7 @@ use crate::table::{GameTable, OutletMana, outlet_mana};
 use super::super::super::KINDS;
 use super::super::super::changes::{self, Product};
 use super::super::super::outlet::fixed_terms;
-use super::super::super::remembered::{Paying, chosen_type};
+use super::super::super::remembered::Paying;
 use super::{Outlet, RichSupply, Search};
 
 /// Whether the mana of outlet `o` may be spent on what `paying` is for: always, unless a
@@ -23,10 +23,7 @@ pub(super) fn may_pay<L: Layout>(
     o: &Outlet<L>,
     paying: Paying<L>,
 ) -> bool {
-    o.printed.spend().is_none_or(|restriction| {
-        let id = t.restriction_id(restriction).expect("numbered");
-        paying.accepts(s, t, id, chosen_type(s, o.slot))
-    })
+    o.printed.spend().is_none() || paying.accepts_from(s, t, o.slot, (o.ability, o.printed))
 }
 
 /// What an outlet adds by the value of what it takes ([`Outlet::value`]): one product, but for an

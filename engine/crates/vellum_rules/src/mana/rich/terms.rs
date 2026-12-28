@@ -369,10 +369,11 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             let Some(id) = t.restriction_id(restriction) else {
                 continue;
             };
-            if !paying.accepts(s, t, id, remembered::chosen_type(s, slot)) {
+            let words = s.ability_words(t, slot, obj_ability);
+            if !paying.accepts(s, t, id, remembered::chosen_type(s, slot), &words) {
                 continue;
             }
-            (true, paying.rides(s, t, id))
+            (true, paying.rides(s, t, id, &words))
         } else {
             (false, false)
         };

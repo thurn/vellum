@@ -261,7 +261,8 @@ pub struct State<L: Layout = Small> {
     pub(crate) stack_damage:
         L::Queue<crate::stack::StackShares<L>, { crate::stack::STACK_SHARES_ROWS }>,
     /// The text changes of the sources of abilities on the stack, as each went on it, which
-    /// a [`StackEntry::words`] names ([`crate::effects::text`]). Emptied with the stack.
+    /// a [`StackEntry::words`] names ([`crate::effects::text`]), and those of the sources of
+    /// restricted mana in a pool. Emptied with the stack, once no such mana is left.
     pub(crate) captured_words: L::Queue<vellum_card::Words, CAPTURED_WORDS>,
     /// The abilities that have triggered and wait to be put on the stack.
     pub(crate) triggers: L::Queue<PendingTrigger<L>, 64>,

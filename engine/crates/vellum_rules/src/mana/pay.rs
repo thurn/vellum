@@ -706,11 +706,12 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     };
     if printed.is_none()
         && (restricted || s.intrinsic_mana(t, slot) & (1 << color.index()) == 0)
-        && let Some((_, ability)) =
+        && let Some((id, ability)) =
             remembered::makes(s, t, permanent, color, paying.unwrap_or(&Paying::NOTHING))
     {
         // Its only cost is {T} (see CR 602.2b, see CR 601.2h).
         let has_changes = printed::tap_has_changes(s, t, slot, ability);
+        let words = s.ability_words(t, slot, id);
         let controller = s.controller(slot);
         let base_amount = u64::from(ability.produces().amount);
         let (color, amount, extra, any_color) = if has_changes {
@@ -735,7 +736,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         let watched = resolved::begin(s, t, controller, slot, true)?;
         event::set_tapped(s, t, sink, permanent, true)?;
         super::production::pay_life_added(s, t, sink, permanent)?;
-        remembered::add_amount(s, t, sink, permanent, ability, color, amount)?;
+        remembered::add_amount(s, t, sink, permanent, (ability, &words), color, amount)?;
         if let Some(watched) = watched {
             watched.finish(s, t, permanent.into())?;
         }

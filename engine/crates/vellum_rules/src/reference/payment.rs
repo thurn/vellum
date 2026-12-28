@@ -97,8 +97,7 @@ fn reference_units<L: Layout>(
         }
     }
     for mana in s.player(player).remembered_mana() {
-        if paying.reads_restrictions(t) && paying.accepts(s, t, mana.restriction, mana.chosen_type)
-        {
+        if paying.reads_restrictions(t) && paying.accepts_held(s, t, mana) {
             units
                 .push(crate::card::ManaSet::one(mana.color).colors)
                 .ok()?;
@@ -151,7 +150,7 @@ fn reference_units<L: Layout>(
             if a.kind() != AbilityKind::Mana
                 || !payable
                 || a.timing().needs_priority()
-                || !spendable(s, t, paying, slot, a)
+                || !spendable(s, t, paying, slot, (ability, a))
                 || !controls(s, t, player, slot, a, &s.ability_words(t, slot, ability))
             {
                 continue;

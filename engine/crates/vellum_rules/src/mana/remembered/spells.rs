@@ -6,7 +6,7 @@ use vellum_card::{CastingOption, Castings, Filter};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Spell;
 
-use crate::card::{Face, FaceIx};
+use crate::card::{Face, FaceIx, Words};
 use crate::casting::start;
 use crate::continuous::rule_change::{self, Spelled};
 use crate::keywords::flashback;
@@ -192,9 +192,9 @@ pub(super) fn spell_has_chosen(
     face: FaceIx,
     spell: &Face,
     spelled: Option<&Spelled>,
-    chosen: u8,
+    (chosen, words): (u8, &Words),
 ) -> bool {
-    let passes = |f: Filter| spell_has_chosen(t, f, card, face, spell, spelled, chosen);
+    let passes = |f: Filter| spell_has_chosen(t, f, card, face, spell, spelled, (chosen, words));
     match filter {
         Filter::Chosen(kind) => ChosenValue::<Small>::of_number(kind, chosen).is_some_and(|v| {
             v.is_of(
@@ -339,7 +339,7 @@ pub(super) fn spell_has_chosen(
         | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Targets { .. }
-        | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),
+        | Filter::InZone(_)) => rule_change::accepts_through(other, spell, spelled, 0, words),
     }
 }
 

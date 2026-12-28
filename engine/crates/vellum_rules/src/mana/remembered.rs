@@ -12,11 +12,11 @@
 //!
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
-use vellum_card::{ActionSet, AlsoPays, Filter, ManaRestriction, ObjectAbility, ZoneSet};
+use vellum_card::{ActionSet, AlsoPays, ObjectAbility};
 
 use crate::card::{Castings, Face, FaceIx, Keywords, ManaColor, Words};
 use crate::continuous::ability_cost::is_raised;
-use crate::continuous::rule_change::{self, Spelled};
+use crate::continuous::rule_change::Spelled;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -49,12 +49,12 @@ pub(super) use marked::{keep_source, notes, spend_counted};
 use snow::OfColors;
 pub(super) use snow::spend_planned;
 mod pool;
-pub(super) use pool::{add_amount, add_units, made_by, spend};
+pub(super) use pool::{add_amount, add_units, kept_words, made_by, spend};
 mod snow;
 mod with_x;
 pub(crate) use with_x::{contains_x, has_colorless_symbol, may_pay};
+mod accepting;
 mod spells;
-use spells::spell_has_chosen;
 
 /// What a payment is for, as mana whose restriction reads it sees it: the spell it casts, if
 /// it casts one, or the permanent whose activated ability it activates.
@@ -76,8 +76,9 @@ pub struct Paying<L: Layout = Small> {
     /// The game numbers such restrictions first ([`GameTable::restriction`]).
     abilities: u32,
     /// That object, where a restriction to the sources "of the chosen type" accepts it but for the
-    /// value that each such mana remembers ([`source::has_chosen`]). Only its slot, as every
-    /// payment of every game copies this.
+    /// value that each such mana remembers ([`source::has_chosen`]), or where the words of the mana's
+    /// source may differ from the printed ones that `abilities` is read through ([`accepting`]).
+    /// Only its slot, as every payment of every game copies this.
     source: Option<L::Slot>,
     /// Whether the spell reads the colors of mana spent to cast it (`Amount::ColorsSpent`), so
     /// that plans spending different colors are different choices ([`super::colors`]).
@@ -392,66 +393,6 @@ impl<L: Layout> Paying<L> {
         Paying { repeats, ..self }
     }
 
-    /// Whether mana under the restriction the game numbered `restriction` may be spent on it,
-    /// whose source had chosen the creature type `chosen_type`
-    /// ([`RememberedMana::chosen_type`]).
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "reads the face of the spell the mana was spent on"
-    )]
-    pub(crate) fn accepts(
-        &self,
-        s: &State<L>,
-        t: &GameTable,
-        restriction: RestrictionId,
-        chosen_type: u8,
-    ) -> bool {
-        if with_x::accepts_symbol_cost(self, t.restriction(restriction)) {
-            return true;
-        }
-        let Some((card, face)) = self.spell else {
-            let bit = restriction.index() < 32 && self.abilities & (1 << restriction.index()) != 0;
-            let also = t.restriction(restriction).also;
-            return (bit
-                && (self.source)
-                    .is_none_or(|source| source::has_chosen(s, t, also, source, chosen_type)))
-                || also.pays_everything();
-        };
-        let restriction: &ManaRestriction = t.restriction(restriction);
-        // See CR 601.2a: a spell is cast from the zone its card was in before the stack.
-        if restriction.from != ZoneSet::ALL
-            && !self
-                .from
-                .is_some_and(|zone| restriction.from.takes_cast_from(zone))
-        {
-            return false;
-        }
-        let spell: &Face = t.def(card).face(face);
-        if restriction.also == AlsoPays::Disturb
-            && keyworded::pays_disturb(restriction.also, self.costs, spell, t.keyed_grants())
-        {
-            return true;
-        }
-        if restriction.cast.reads_chosen() {
-            let spelled = self.spelled(s, t, spell);
-            return spell_has_chosen(
-                t,
-                restriction.cast,
-                card,
-                face,
-                spell,
-                spelled.as_ref(),
-                chosen_type,
-            );
-        }
-        if matches!(restriction.cast, Filter::HasFlashback) {
-            let cast = (spell, face);
-            return spells::has_flashback(s, t, cast, self.costs, self.object, self.card_at);
-        }
-        let spelled = self.spelled(s, t, spell);
-        rule_change::accepts_spelled(restriction.cast, spell, spelled.as_ref(), 0)
-    }
-
     /// The types of the spell paid for, where they may differ from those of its face `spell`
     /// ([`Spelled::of`]). The player only matters to a card not yet on the stack, which is cast
     /// by its owner, or on their own turn from a graveyard that all share.
@@ -492,7 +433,9 @@ fn abilities_of<L: Layout>(
     };
     let special = matches!(ability, Keyworded::SpecialAction(_));
     let mut abilities = 0u32;
-    let mut source = None;
+    // Mana whose source's text has changed asks again, through its words ([`accepting`]).
+    let mut source = (!special && s.keeps_words()).then_some(slot);
+    let printed = Words::NONE;
     for (i, restriction) in t.restrictions().iter().enumerate() {
         // The game numbers the restrictions that pay for abilities first.
         if !restriction.also.pays_abilities() {
@@ -509,11 +452,11 @@ fn abilities_of<L: Layout>(
             continue;
         }
         if filter.reads_chosen() {
-            if source::may_have_chosen(s, t, *filter, slot, you) {
+            if source::may_have_chosen(s, t, *filter, slot, you, &printed) {
                 abilities |= 1 << i;
                 source = Some(slot);
             }
-        } else if filter.matches(s, t, slot, you, &Words::NONE) {
+        } else if filter.matches(s, t, slot, you, &printed) {
             abilities |= 1 << i;
         }
     }
@@ -535,6 +478,9 @@ pub(crate) struct Restricted<L: Layout = Small> {
     pub(crate) restriction: RestrictionId,
     /// The creature type the permanent chose as it entered, by the game's number.
     pub(super) chosen_type: u8,
+    /// The text changes that the restriction is read through: those on the permanent now, or for
+    /// a granted ability on what grants it.
+    pub(super) words: Words,
     /// How much mana the ability makes: "{T}: Add {C}{C}." makes two, each of which floats
     /// as mana that remembers if the payment leaves it unspent.
     pub(super) amount: u8,
@@ -671,10 +617,8 @@ fn paying_ability<L: Layout>(
     wanted: &dyn Fn(&vellum_card::Ability) -> bool,
 ) -> Option<(ObjectAbility, &'static vellum_card::Ability)> {
     if t.can(Capability::SeveralRestrictedAbilities) {
-        let accepted = |_: ObjectAbility, a: &vellum_card::Ability| {
-            wanted(a)
-                && (a.spend().and_then(|r| t.restriction_id(r)))
-                    .is_some_and(|id| paying.accepts(s, t, id, chosen_type(s, slot)))
+        let accepted = |id: ObjectAbility, a: &vellum_card::Ability| {
+            wanted(a) && paying.accepts_from(s, t, slot, (id, a))
         };
         if let Some(found) = restricted_ability(s, t, player, slot, d, &accepted) {
             return Some(found);
@@ -697,15 +641,15 @@ pub(super) fn restricted_of_slot<L: Layout>(
     d: &Derived<L>,
     paying: &Paying<L>,
 ) -> Option<Restricted<L>> {
-    let (_, a) = paying_ability(s, t, player, slot, d, paying, &|_| true)?;
-    Some(restricted_info(s, t, slot, a))
+    let ability = paying_ability(s, t, player, slot, d, paying, &|_| true)?;
+    Some(restricted_info(s, t, slot, ability))
 }
 
 fn restricted_info<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    a: &'static vellum_card::Ability,
+    (id, a): (ObjectAbility, &'static vellum_card::Ability),
 ) -> Restricted<L> {
     Restricted {
         slot,
@@ -715,6 +659,7 @@ fn restricted_info<L: Layout>(
             .and_then(|r| t.restriction_id(r))
             .expect("numbered"),
         chosen_type: chosen_type(s, slot),
+        words: s.ability_words(t, slot, id),
     }
 }
 
@@ -738,7 +683,7 @@ pub(crate) fn restricted_sources<L: Layout>(
         let Some((first, a)) = restricted_ability(s, t, player, slot, d, &|_, _| true) else {
             continue;
         };
-        out.push(restricted_info(s, t, slot, a))?;
+        out.push(restricted_info(s, t, slot, (first, a)))?;
         if t.can(Capability::SeveralRestrictedAbilities) {
             several_more(s, t, player, slot, d, first, &mut out)?;
         }
@@ -769,7 +714,7 @@ fn several_more<L: Layout>(
         let Some((ability, a)) = restricted_ability(s, t, player, slot, d, &after) else {
             return Ok(());
         };
-        out.push(restricted_info(s, t, slot, a))?;
+        out.push(restricted_info(s, t, slot, (ability, a)))?;
         seen = ability;
     }
 }
@@ -797,11 +742,11 @@ pub(crate) fn accepted_entries<L: Layout>(
             break;
         }
         if (paying.only == 0 || mana.marks & paying.only == paying.only)
-            && paying.accepts(s, t, mana.restriction, mana.chosen_type)
+            && paying.accepts_held(s, t, mana)
             && !out.push_if_room((
                 i,
                 u8::try_from(mana.color.index()).expect("one of six mana kinds"),
-                paying.rides(s, t, mana.restriction),
+                paying.rides(s, t, mana.restriction, &s.mana_words(mana)),
             ))
         {
             break;
@@ -841,12 +786,9 @@ pub(super) fn taps_beside_sacrifice<L: Layout>(
     paying: Option<&Paying<L>>,
 ) -> bool {
     restricted_beside_sacrifice(s, t, slot)
-        && restricted_ability(s, t, s.controller(slot), slot, s.derived(slot), &|_, a| {
+        && restricted_ability(s, t, s.controller(slot), slot, s.derived(slot), &|id, a| {
             a.produces().includes(color)
-                && paying.is_none_or(|paying| {
-                    (a.spend().and_then(|r| t.restriction_id(r)))
-                        .is_some_and(|id| paying.accepts(s, t, id, chosen_type(s, slot)))
-                })
+                && paying.is_none_or(|paying| paying.accepts_from(s, t, slot, (id, a)))
         })
         .is_some()
 }

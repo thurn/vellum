@@ -19,7 +19,7 @@
 
 pub mod marks;
 
-use vellum_card::{AlsoPays, CardDef, Duration, ManaColor, ManaRestriction};
+use vellum_card::{AlsoPays, CardDef, Duration, ManaColor, ManaRestriction, Words};
 
 use crate::chosen::NONE_CHOSEN;
 use crate::event::Event;
@@ -27,6 +27,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number, Queue, Small};
 use crate::object::ObjectRef;
+use crate::stack::AS_PRINTED;
 use crate::state::State;
 use crate::table::GameTable;
 
@@ -154,6 +155,10 @@ pub struct RememberedMana<L: Layout = Small> {
     /// The permanent that made it, kept only of one with an ability that asks which spells were
     /// cast with its mana ([`marks::ASKED_ABOUT`]).
     pub maker: Option<ObjectRef<L>>,
+    /// The text changes that its source had as it made the mana, by the index that names a set
+    /// the state keeps ([`State::capture_ability_words`]): [`AS_PRINTED`] unless a text change was
+    /// in force then ([`State::mana_words`]).
+    pub words: u8,
 }
 
 impl<L: Layout> RememberedMana<L> {
@@ -186,6 +191,9 @@ impl<L: Layout> std::hash::Hash for RememberedMana<L> {
         if let Some(maker) = self.maker {
             maker.hash(h);
         }
+        if self.words != AS_PRINTED {
+            self.words.hash(h);
+        }
     }
 }
 
@@ -199,6 +207,7 @@ impl<L: Layout> Default for RememberedMana<L> {
             marks: 0,
             source: L::Card::default(),
             maker: None,
+            words: AS_PRINTED,
         }
     }
 }
@@ -353,6 +362,7 @@ impl<L: Layout> State<L> {
                 marks: 0,
                 source: L::Card::default(),
                 maker: None,
+                words: AS_PRINTED,
             };
             if restriction == RestrictionId::KEPT_UNTIL_END_OF_TURN {
                 let at = marked_len(pool.as_slice());
@@ -364,6 +374,14 @@ impl<L: Layout> State<L> {
         }
         let amount = L::Mana::try_from_u64(amount).ok_or(Full::here())?;
         self.add_mana(player, source, color, amount)
+    }
+
+    /// The words that the restriction and the rider of `mana` are read through: those that its
+    /// source had as it made the mana, as printed unless a text change was in force then. A change
+    /// to the source's text that begins or ends afterwards does nothing to the mana.
+    #[inline]
+    pub fn mana_words(&self, mana: &RememberedMana<L>) -> Words {
+        self.words_by(None, mana.words)
     }
 
     /// Spends the mana that remembers at `index` in a player's pool (see CR 106.4), returning it:

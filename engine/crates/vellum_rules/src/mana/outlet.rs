@@ -737,7 +737,7 @@ fn activate_outlet_whole<L: Layout>(
     let way = way_paid(s, printed, taken);
     let amount = amount(s, t, printed, taken);
     // Read before a sacrifice moves the source (see CR 106.6).
-    let restricted = super::remembered::made_by(s, t, slot, printed);
+    let restricted = super::remembered::made_by(s, t, slot, printed, &words)?;
     let tapped = printed.cost().does(CostAction::Tap);
     let has_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
     let changed = if has_changes {

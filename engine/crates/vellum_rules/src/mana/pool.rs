@@ -567,9 +567,9 @@ impl<L: Layout> Funds<L> {
             return self.pays_for(s, t, cost, exclude, paying);
         }
         let entries = remembered::accepted_entries(s, t, self.player, paying);
-        let any_source = restricted.iter().any(|r| {
-            !exclude.contains(r.slot) && paying.accepts(s, t, r.restriction, r.chosen_type)
-        });
+        let any_source = restricted
+            .iter()
+            .any(|r| !exclude.contains(r.slot) && paying.accepts_made_by(s, t, r));
         if !any_source && entries.is_empty() {
             return false;
         }
@@ -715,7 +715,7 @@ impl<L: Layout> Funds<L> {
             reads
                 && restricted
                     .iter()
-                    .any(|r| r.slot == slot && paying.accepts(s, t, r.restriction, r.chosen_type))
+                    .any(|r| r.slot == slot && paying.accepts_made_by(s, t, r))
         };
         let alternatives = t.can(Capability::SacrificeAlternative);
         let objects = objects & !exclude;
@@ -809,7 +809,7 @@ impl<L: Layout> Funds<L> {
         }
         if paying.reads_restrictions(t) {
             for source in remembered::restricted_sources(s, t, self.player)?.iter() {
-                if paying.accepts(s, t, source.restriction, source.chosen_type) {
+                if paying.accepts_made_by(s, t, source) {
                     sources.insert(source.slot);
                 }
             }

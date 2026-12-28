@@ -6,7 +6,7 @@
 use vellum_card::{Filter, ManaRestriction, Modification, ObjectAbility, Rider};
 use vellum_kernel::Number as _;
 use vellum_kernel::effects::Resolved;
-use vellum_kernel::mana_memory::RestrictionId;
+use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
 use vellum_kernel::reference::Spell;
 
 use super::Paying;
@@ -25,7 +25,8 @@ use crate::table::GameTable;
 impl<L: Layout> Paying<L> {
     /// Whether mana under the restriction the game numbered `restriction` does something to the
     /// spell paid for beside paying for it, so that plans that spend it differ from plans that do
-    /// not. A rider that names the spells it is about does nothing to any other.
+    /// not. A rider that names the spells it is about does nothing to any other. `words` are those
+    /// of the mana's source.
     #[allow(
         clippy::disallowed_methods,
         reason = "reads the face of the spell the mana is spent on"
@@ -35,6 +36,7 @@ impl<L: Layout> Paying<L> {
         s: &State<L>,
         t: &GameTable,
         restriction: RestrictionId,
+        words: &Words,
     ) -> bool {
         let Some(rider) = t.restriction(restriction).rider else {
             return false;
@@ -43,7 +45,7 @@ impl<L: Layout> Paying<L> {
             (self.spell).is_some_and(|(card, face)| {
                 let spell = t.def(card).face(face);
                 let spelled = self.spelled(s, t, spell);
-                rule_change::accepts_spelled(spells, spell, spelled.as_ref(), 0)
+                rule_change::accepts_through(spells, spell, spelled.as_ref(), 0, words)
             })
         })
     }
@@ -61,13 +63,17 @@ impl<L: Layout> Paying<L> {
             matches!(
                 restriction.rider,
                 Some(Rider::Triggers { .. } | Rider::EntersWithCounters { .. })
-            ) && (t.restriction_id(restriction)).is_some_and(|id| self.rides(s, t, id))
+            ) && (
+                // Some of the mana may name other spells than its card prints.
+                s.keeps_words()
+                    || (t.restriction_id(restriction))
+                        .is_some_and(|id| self.rides(s, t, id, &Words::NONE))
+            )
         })
     }
 }
 
-/// Does what `rider`, of `restriction`, says as `player` spends one mana made by the card
-/// `source` on `spell` ([CR 106.6a]): "If the spell or ability creates a continuous effect or
+/// Does what `rider`, of `restriction`, says as `player` spends the one mana `mana` on `spell` ([CR 106.6a]): "If the spell or ability creates a continuous effect or
 /// replacement effect if the mana is spent, a separate effect is created once for each mana
 /// produced." The spell is judged as the mana is spent.
 ///
@@ -78,14 +84,16 @@ pub(super) fn ride<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
-    source: L::Card,
+    mana: &RememberedMana<L>,
     spell: Spell<L>,
     restriction: &'static ManaRestriction,
     rider: Rider,
 ) -> Result<(), Full> {
+    let source = mana.source;
+    let words = s.mana_words(mana);
     if rider
         .spells()
-        .is_some_and(|spells| !spells.matches(s, t, spell.slot(), player, &Words::NONE))
+        .is_some_and(|spells| !spells.matches(s, t, spell.slot(), player, &words))
     {
         return Ok(());
     }
@@ -104,13 +112,13 @@ pub(super) fn ride<L: Layout>(
             s,
             t,
             player,
-            (source, spell),
+            (source, spell, &words),
             restriction,
             modifications,
             duration,
         )?,
         Rider::Triggers { ability, .. } => {
-            trigger(s, t, player, (source, spell), restriction, ability)?;
+            trigger(s, t, player, (mana, spell), restriction, ability)?;
         }
         // Of the permanent and not of the mana, so any mana it made has it trigger
         // ([`whenever_cast`]).
@@ -137,7 +145,7 @@ fn gain<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
-    (source, spell): (L::Card, Spell<L>),
+    (source, spell, words): (L::Card, Spell<L>, &Words),
     restriction: &'static ManaRestriction,
     modifications: &'static [Modification],
     duration: vellum_card::Duration,
@@ -154,7 +162,7 @@ fn gain<L: Layout>(
             modification
         };
         if let Resolved::Apply(change) =
-            LayerChange::resolve(modification, t, player, &Words::NONE, &|_| None)?
+            LayerChange::resolve(modification, t, player, words, &|_| None)?
         {
             s.start_layer_on_spell(source, spell, change, duration)?;
         }
@@ -162,8 +170,8 @@ fn gain<L: Layout>(
     Ok(())
 }
 
-/// Has `ability` of the card `source`, whose mana ability is restricted by `restriction`, trigger
-/// on `spell` and wait for the stack ([CR 106.6a]): "If the spell or ability creates a delayed
+/// Has `ability` of the card that made `mana`, whose mana ability is restricted by `restriction`,
+/// trigger on `spell` and wait for the stack ([CR 106.6a]): "If the spell or ability creates a delayed
 /// triggered ability that triggers when the mana is spent, a separate delayed triggered ability
 /// is created for each mana produced." The player who spends the mana controls it. Its source is
 /// a permanent of theirs that is still such a card, if there is one: the mana remembers the card
@@ -174,10 +182,11 @@ fn trigger<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
-    (source, spell): (L::Card, Spell<L>),
+    (mana, spell): (&RememberedMana<L>, Spell<L>),
     restriction: &'static ManaRestriction,
     ability: AbilityIx,
 ) -> Result<(), Full> {
+    let source = mana.source;
     let Some(face) = face_restricting::<L>(t, source, restriction) else {
         return Ok(());
     };
@@ -193,7 +202,12 @@ fn trigger<L: Layout>(
         ability: TriggeredAbility::own(ability),
         controller: player.into(),
     };
-    crate::stack::trigger::queue(s, t, triggered_on(of, player, spell))
+    let pending = PendingTrigger {
+        // The mana's words, and not those that the permanent has by now.
+        words: s.keeps_words().then_some(mana.words),
+        ..triggered_on(of, player, spell)
+    };
+    crate::stack::trigger::queue(s, t, pending)
 }
 
 /// Has the ability of `permanent` that asks which spells were cast with its mana
@@ -230,7 +244,7 @@ pub(super) fn whenever_cast<L: Layout>(
     let object = Some(spell.into());
     let has = (s.abilities(t, slot)).any(|(id, _)| id == ObjectAbility::Own(ability));
     let waits = (s.triggers().iter()).any(|tr| tr.of == of && tr.info.object == object);
-    if !has || waits || !spells.matches(s, t, spell.slot(), player, &Words::NONE) {
+    if !has || waits || !spells.matches(s, t, spell.slot(), player, &s.words_of(slot)) {
         return Ok(());
     }
     crate::stack::trigger::queue_again(s, t, triggered_on(of, player, spell))

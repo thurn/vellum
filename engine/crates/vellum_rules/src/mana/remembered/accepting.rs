@@ -1,0 +1,160 @@
+//! Whether restricted mana may be spent on what a payment is for, read through the words that the
+//! mana's source has, or had as it made the mana (see [CR 612.1]): "Some continuous effects change an
+//! object's text."
+//!
+//! A source that has not made its mana reads its text as it is now. Mana in a pool keeps the words
+//! that its source had ([`State::mana_words`]). While no text change is in force every word is as
+//! printed, which one test says.
+//!
+//! Implements: none. The module above declares the rules of restricted mana.
+//!
+//! [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+
+use vellum_card::{Ability, AlsoPays, Filter, ManaRestriction, ObjectAbility, ZoneSet};
+use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
+
+use super::keyworded::pays_disturb;
+use super::source::{has_chosen, may_have_chosen};
+use super::spells::{self, spell_has_chosen};
+use super::{Paying, Restricted, chosen_type, with_x};
+use crate::card::{Face, Words};
+use crate::continuous::rule_change;
+use crate::filter::Evaluate;
+use crate::layout::Layout;
+use crate::state::State;
+use crate::table::GameTable;
+
+impl<L: Layout> Paying<L> {
+    /// Whether `mana`, which a pool holds, may be spent on it.
+    #[inline]
+    pub(crate) fn accepts_held(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        mana: &RememberedMana<L>,
+    ) -> bool {
+        let words = s.mana_words(mana);
+        self.accepts(s, t, mana.restriction, mana.chosen_type, &words)
+    }
+
+    /// Whether the mana that `source` would make now may be spent on it.
+    #[inline]
+    pub(in crate::mana) fn accepts_made_by(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        source: &Restricted<L>,
+    ) -> bool {
+        self.accepts(s, t, source.restriction, source.chosen_type, &source.words)
+    }
+
+    /// Whether the mana that the ability `a` of the permanent in `slot`, which is its ability `id`,
+    /// would make now is restricted and may be spent on it.
+    pub(crate) fn accepts_from(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        (id, a): (ObjectAbility, &Ability),
+    ) -> bool {
+        (a.spend().and_then(|r| t.restriction_id(r))).is_some_and(|restriction| {
+            let words = s.ability_words(t, slot, id);
+            self.accepts(s, t, restriction, chosen_type(s, slot), &words)
+        })
+    }
+
+    /// Whether mana under the restriction the game numbered `restriction` may be spent on it,
+    /// whose source had chosen the creature type `chosen_type`
+    /// ([`RememberedMana::chosen_type`]), and whose text reads through `words`.
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the face of the spell the mana was spent on"
+    )]
+    pub(crate) fn accepts(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        restriction: RestrictionId,
+        chosen_type: u8,
+        words: &Words,
+    ) -> bool {
+        if with_x::accepts_symbol_cost(self, t.restriction(restriction)) {
+            return true;
+        }
+        let Some((card, face)) = self.spell else {
+            let bit = restriction.index() < 32 && self.abilities & (1 << restriction.index()) != 0;
+            let also = t.restriction(restriction).also;
+            if !words.is_none()
+                && let Some(filter) = also.ability_sources()
+            {
+                return self.accepts_source(s, t, (also, *filter), chosen_type, words);
+            }
+            return (bit
+                && (self.source).is_none_or(|source| has_chosen(s, t, also, source, chosen_type)))
+                || also.pays_everything();
+        };
+        let restriction: &ManaRestriction = t.restriction(restriction);
+        // See CR 601.2a: a spell is cast from the zone its card was in before the stack.
+        if restriction.from != ZoneSet::ALL
+            && !self
+                .from
+                .is_some_and(|zone| restriction.from.takes_cast_from(zone))
+        {
+            return false;
+        }
+        let spell: &Face = t.def(card).face(face);
+        if restriction.also == AlsoPays::Disturb
+            && pays_disturb(restriction.also, self.costs, spell, t.keyed_grants())
+        {
+            return true;
+        }
+        if restriction.cast.reads_chosen() {
+            let spelled = self.spelled(s, t, spell);
+            return spell_has_chosen(
+                t,
+                restriction.cast,
+                card,
+                face,
+                spell,
+                spelled.as_ref(),
+                (chosen_type, words),
+            );
+        }
+        if matches!(restriction.cast, Filter::HasFlashback) {
+            let cast = (spell, face);
+            return spells::has_flashback(s, t, cast, self.costs, self.object, self.card_at);
+        }
+        let spelled = self.spelled(s, t, spell);
+        rule_change::accepts_through(restriction.cast, spell, spelled.as_ref(), 0, words)
+    }
+
+    /// Whether the object whose ability is paid for passes `filter`, the sources whose abilities
+    /// mana under `also` pays for, read through `words`: what [`Paying::abilities`] says for mana
+    /// whose words are as printed.
+    #[cold]
+    #[inline(never)]
+    fn accepts_source(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        (also, filter): (AlsoPays, Filter),
+        chosen_type: u8,
+        words: &Words,
+    ) -> bool {
+        let Some(slot) = self.source else {
+            return false;
+        };
+        let Some(you) = s.controller_or_owner(slot) else {
+            return false;
+        };
+        if !matches!(also, AlsoPays::AbilitiesOfSources(_)) && !s.object(slot).on_battlefield() {
+            return false;
+        }
+        if filter.reads_chosen() {
+            may_have_chosen(s, t, filter, slot, you, words)
+                && has_chosen(s, t, also, slot, chosen_type)
+        } else {
+            filter.matches(s, t, slot, you, words)
+        }
+    }
+}

@@ -204,7 +204,7 @@ pub(super) fn reference_sequences_with<L: Layout>(
     let mut spare = spare.to_vec();
     if paying.reads_restrictions(t) {
         for mana in s.player(player).remembered_mana() {
-            if paying.accepts(s, t, mana.restriction, mana.chosen_type) {
+            if paying.accepts_held(s, t, mana) {
                 spare.push(crate::card::ManaSet::one(mana.color).colors);
             }
         }
@@ -311,7 +311,7 @@ fn activations<L: Layout>(
                 || a.timing().needs_priority()
                 || super::limits::used_up(s, t, slot, ability, a)
                 || super::outlets::is_outlet(a)
-                || !spendable(s, t, paying, slot, a)
+                || !spendable(s, t, paying, slot, (ability, a))
                 || !controls(s, t, player, slot, a, &words)
             {
                 continue;

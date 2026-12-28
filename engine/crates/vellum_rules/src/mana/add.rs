@@ -638,7 +638,9 @@ fn add_restricted<L: Layout>(
 ) -> Result<(), Full> {
     let source = run.resolution().entry.object();
     let card = run.resolution().entry.card();
+    let words = run.scene().words();
     let game = run.game();
+    let words = super::remembered::kept_words(game.state, &words)?;
     let marks = source.map_or(0, |source| super::marks_of(game.state, game.table, source));
     let restriction = game.table.restriction_id(restriction).expect("numbered");
     let mana = RememberedMana {
@@ -652,6 +654,7 @@ fn add_restricted<L: Layout>(
         marks,
         source: card,
         maker: source.and_then(|source| maker(marks, source)),
+        words,
     };
     for _ in 0..count.to_u64() {
         let event = game.state.add_remembered_mana(player, source, mana)?;

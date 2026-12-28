@@ -6,6 +6,18 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With `Swirl the Mists` on the battlefield and white chosen, mana from a
+  permanent that says "Spend this mana only to cast black spells" still paid for
+  black spells and not for white ones, and an effect of such mana on "a black
+  spell" was given to the wrong spells. A restriction on mana is known by a
+  number that every permanent with the same text shares, and its filter was read
+  as printed. It is now read through the words of the permanent that makes the
+  mana (`Paying::accepts_from`), and mana in a pool names the words that its
+  source had as it was made (`RememberedMana::words`), which the state keeps
+  until no such mana is left. Guard: the tests in
+  `vellum_rules_tests/tests/all/land_types/words_of_all/mana_made.rs`, and
+  `Paying::accepts` and `Paying::rides` now take the words as an argument, so a
+  new caller has to say whose they are.
 - In a game in the `Large` layout, which keeps identical tokens in one slot,
   combat damage to one token whose own ability prevents it and removes that many
   +1/+1 counters, as `Protean Hydra` does, removed them from every token in the

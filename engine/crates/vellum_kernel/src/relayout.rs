@@ -357,6 +357,7 @@ impl<L: Layout> Relayout for RememberedMana<L> {
             marks: self.marks,
             source: card(self.source),
             maker: self.maker.map(|maker| maker.relayout()),
+            words: self.words,
         }
     }
 }

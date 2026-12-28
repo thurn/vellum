@@ -78,14 +78,17 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     } else {
         None
     };
+    // Mana whose source's text has changed may name other spells: the payment reads its words.
+    let worded = s.keeps_words();
     let may_pay = |r: &ManaRestriction| {
-        mana::may_pay(
-            r,
-            face_ref,
-            spelled.as_ref(),
-            contains_x,
-            mana::has_colorless_symbol(&cost),
-        )
+        worded
+            || mana::may_pay(
+                r,
+                face_ref,
+                spelled.as_ref(),
+                contains_x,
+                mana::has_colorless_symbol(&cost),
+            )
     };
     if t.can(Capability::RemembersMana) && t.restrictions().iter().any(|r| may_pay(r)) {
         let Some(restricted) = now.restricted(s, t) else {

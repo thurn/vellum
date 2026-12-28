@@ -105,6 +105,10 @@ macro_rules! artifact {
     };
 }
 
+// After the macro that it uses.
+mod mana_made;
+use mana_made::{CRYSTAL, FORGE, HASTENER};
+
 /// A 1/1 of one color that costs {1}{W}, whatever its color, so that a lone Plains casts it only
 /// once something takes {1} off.
 macro_rules! creature_spell {
@@ -260,7 +264,7 @@ static MOURNER: CardDef = creature_spell!(
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &MISTS, &BANNER, &WHITE, &RITE, &PALE, &DARK, &MEDALLION, &PROMISE, &BAN, &HAND_BAN,
-    &HASTE, &AVATAR, &GOD, &HYMN, &LOTUS, &AVENGER, &MOURNER,
+    &HASTE, &AVATAR, &GOD, &HYMN, &LOTUS, &AVENGER, &MOURNER, &CRYSTAL, &HASTENER, &FORGE,
 ]);
 
 fn game() -> Game {

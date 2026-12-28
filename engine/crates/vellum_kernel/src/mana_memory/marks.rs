@@ -30,6 +30,8 @@ use vellum_card::{
     Ability, Amount, CardDef, Condition, Face, Governed, ManaColor, Node, Objects, Subtype, Types,
 };
 
+use crate::stack::AS_PRINTED;
+
 use super::{RememberedMana, RestrictionId, marked_len, restricted_len};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -357,6 +359,7 @@ impl<L: Layout> State<L> {
                 marks,
                 source: L::Card::default(),
                 maker: made_by,
+                words: AS_PRINTED,
             };
             let at = restricted_len(pool.as_slice());
             pool.insert(at, marker)?;
