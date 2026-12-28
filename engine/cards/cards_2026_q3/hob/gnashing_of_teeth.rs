@@ -16,7 +16,11 @@ pub static CARD: CardDef = Printed::GnashingOfTeeth
     .abilities(&[Ability::modal(&Modal::choose_one(&[
         Mode::new(
             &sequence(&[
-                modify(target(), &[Modification::ModifyPt(-5, -5)], Duration::EndOfTurn),
+                modify(
+                    target(),
+                    &[Modification::ModifyPt(-5, -5)],
+                    Duration::EndOfTurn,
+                ),
                 exile_instead_if_dies_this_turn(target()),
             ]),
             &[TargetSpec::creature()],

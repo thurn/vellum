@@ -26,8 +26,6 @@ static REWARDS: Modal = Modal::choose_one(&[
 
 pub static CARD: CardDef = Printed::BejeweledWarg
     .keywords(Keywords::TRAMPLE)
-    .abilities(&[
-        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).choosing(&REWARDS),
-    ])
+    .abilities(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).choosing(&REWARDS)])
     .card()
     .creating(&[&TREASURE]);

@@ -16,10 +16,6 @@ pub static CARD: CardDef = Printed::Pyrokinesis
     .casting(&[CastingOption::Alternative {
         condition: None,
         cost: ManaCost::NONE,
-        parts: &[CostPart::exile(
-            1,
-            Zone::Hand,
-            Filter::Colors(Colors::RED),
-        )],
+        parts: &[CostPart::exile(1, Zone::Hand, Filter::Colors(Colors::RED))],
     }])
     .card();
