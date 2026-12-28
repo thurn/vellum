@@ -6,6 +6,7 @@
 //! has a time counter on it, you may remove a time counter from it or put another time counter on
 //! it.
 // End of the generated card header.
+// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
