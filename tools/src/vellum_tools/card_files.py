@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import functools
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 from . import card_store, paths, set_groups
@@ -34,17 +34,28 @@ def files(root: Path = CARDS) -> list[Path]:
 @functools.cache
 def spelled(store: Path = card_store.STORE) -> dict[str, tuple[str, ...]]:
     """The names the store answers to, cards' and their faces', by `set_groups.card_module`."""
-    found: dict[str, list[str]] = {}
     with card_store.Store(store) as opened:
-        for name in opened.names("card"):
-            found.setdefault(set_groups.card_module(name), []).append(name)
+        return read_spellings(opened)
+
+
+def read_spellings(store: card_store.Store) -> dict[str, tuple[str, ...]]:
+    """Build the spelling index from the open store, including aliases in store order."""
+    found: dict[str, list[str]] = {}
+    for name in store.names("card"):
+        found.setdefault(set_groups.card_module(name), []).append(name)
     return {module: tuple(names) for module, names in found.items()}
 
 
-def name_of(path: Path, store: card_store.Store) -> str | None:
+def name_of(
+    path: Path,
+    store: card_store.Store,
+    *,
+    spellings: Mapping[str, Sequence[str]] | None = None,
+) -> str | None:
     """The card whose file `path` is: the one spelled as its module that was first printed in
     its directory's set; None if the store has none."""
-    for name in spelled(store.path).get(path.stem, ()):
+    index = spelled(store.path) if spellings is None else spellings
+    for name in index.get(path.stem, ()):
         record = store.card(name)
         if (
             record

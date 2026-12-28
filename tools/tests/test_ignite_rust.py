@@ -2,6 +2,7 @@
 check, and that it imports none of the orchestration the switch deletes."""
 
 import json
+import os
 import subprocess
 import sys
 import tomllib
@@ -10,7 +11,7 @@ from pathlib import Path, PurePosixPath
 
 import pytest
 
-from vellum_tools import card_files, ignite, paths
+from vellum_tools import card_files, card_store, ignite, paths
 from vellum_tools.ignite import card_scenarios, clippy_iteration, rust
 from vellum_tools.ignite import card_text as card_text_checks
 from vellum_tools.render_diff import Diff
@@ -685,6 +686,94 @@ def test_scenario_dump_follows_the_program_across_staging_trees(
         assert changed[1].inputs == [BEND, BOLT]
         reused = changed
     assert calls.read_text().splitlines().count("sources") == 4
+
+
+def test_adjacent_card_scenario_batches_share_spellings_for_the_same_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = tmp_path / "tree"
+    cards = repo / "engine/cards"
+    for rel in (BOLT, BEND):
+        path = repo / rel
+        path.parent.mkdir(parents=True)
+        path.touch()
+    monkeypatch.setattr(paths, "REPO", repo)
+    monkeypatch.setattr(card_files, "CARDS", cards)
+    store: Path = repo / "card-store.tsv"
+    monkeypatch.setattr(card_store, "STORE", store)
+
+    def write_store(bend: str) -> None:
+        card_store.write(
+            store,
+            [
+                card_store.line("card", "Lightning Bolt", {"first_set": "lea"}),
+                card_store.line("card", bend, {"first_set": "war"}),
+            ],
+        )
+
+    write_store("Bolt Bend")
+    program = tmp_path / "vellum_scenario"
+    program.write_text(
+        f"#!{sys.executable}\n"
+        "import json, sys\n"
+        "assert sys.argv[1] == 'check'\n"
+        "for name in reversed(sys.stdin.read().splitlines()):\n"
+        "    failures = ['missing witness'] if name == 'Bolt Bend' else []\n"
+        "    outcome = 'fail' if failures else 'pass'\n"
+        "    print(json.dumps(dict(card=name, outcome=outcome, failures=failures)))\n",
+        encoding="utf-8",
+    )
+    program.chmod(0o755)
+    monkeypatch.setattr(card_scenarios, "binary", lambda: program)
+
+    scans: list[Path] = []
+    store_names: Callable[[card_store.Store, card_store.Kind], list[str]] = (
+        card_store.Store.names
+    )
+
+    def scan(store: card_store.Store, kind: card_store.Kind) -> list[str]:
+        scans.append(store.path)
+        return store_names(store, kind)
+
+    monkeypatch.setattr(card_store.Store, "names", scan)
+    bolt, bend, missing = (
+        card_scenarios.check_name(repo / rel) for rel in (BOLT, BEND, ROD)
+    )
+    names, library = card_scenarios.NAMES_CHECK, card_scenarios.LIBRARY_CHECK
+    first, second = [bolt, missing, names], [bend, library, bolt]
+
+    def run(checks: list[str]) -> list[ignite.Result]:
+        # Each CLI batch starts a fresh adapter process.
+        card_files.spelled.cache_clear()
+        streamed: list[ignite.Result] = []
+        got = card_scenarios.card_scenarios_run(checks, emit=streamed.append)
+        assert streamed == got
+        return got
+
+    shared = str(tmp_path / "shared")
+    monkeypatch.setenv("VELLUM_CACHE", shared)
+    before = [run(first), run(second)]
+    assert scans == [store]
+    assert [[(r.check, r.outcome) for r in batch] for batch in before] == [
+        [(missing, "fail"), (names, "pass"), (bolt, "pass")],
+        [(bolt, "pass"), (library, "pass"), (bend, "fail")],
+    ]
+    assert before[1][-1].message == "missing witness"
+
+    for index, batch in enumerate((first, second)):
+        monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / f"cold-{index}"))
+        assert run(batch) == before[index]
+    assert scans == [store] * 3
+
+    # The shared store can change the name answering a file even when the file, store
+    # size and modification time are the same. The neighboring card keeps its verdict.
+    monkeypatch.setenv("VELLUM_CACHE", shared)
+    original = store.stat()
+    write_store("BOLT BEND")
+    os.utime(store, ns=(original.st_atime_ns, original.st_mtime_ns))
+    assert store.stat().st_size == original.st_size
+    assert run(second) == [*before[1][:-1], ignite.Result(bend, "pass")]
+    assert scans == [store] * 4
 
 
 def test_card_scenarios_lists_each_card_file_with_its_own_inputs() -> None:
