@@ -60,7 +60,8 @@ pub(in crate::specs) fn playground_action(action: &Action) -> bool {
 /// the UI must keep apart: which one moves, which one is offered). Each part is kept only if
 /// the scenario still passes, its assertions and its scripted decisions alike, so nothing
 /// added changes it: the table without the twin, then the libraries, are tried alone if the
-/// whole fails.
+/// whole fails. A scenario that starts before the first turn gets only the libraries: no game
+/// asks about a mulligan over lands already in play, or with more cards in hand than it deals.
 fn dressed(catalog: &'static Catalog, def: &'static CardDef, scenario: &Scenario) -> Scenario {
     let passes = |d: &Scenario| {
         let checked = d.actions(leak(
@@ -72,7 +73,11 @@ fn dressed(catalog: &'static Catalog, def: &'static CardDef, scenario: &Scenario
         vellum_scenario::run(catalog.cards, &checked).is_ok()
     };
     let deep = with_libraries(scenario);
-    let full = with_table(&deep);
+    let full = if deep.setup.turn == 0 {
+        deep
+    } else {
+        with_table(&deep)
+    };
     let twinned = with_twin(def, &full);
     if twinned.is_some_and(|t| passes(&t)) {
         twinned.unwrap_or(full)

@@ -166,7 +166,8 @@ impl Client {
             let view = self.show.latest().map(|update| &update.view);
             let faces = Some(self.show.faces().list());
             let profile = self.show.table().profile();
-            order::carried_item(prompt, carry.on, view, faces, profile, &self.words)
+            let words = (&self.words, self.settings.font_scale.factor());
+            order::carried_item(prompt, carry.on, view, faces, profile, words)
         });
         self.layer.float(floats::CARRIED_ITEM, float);
         self.show_screen();

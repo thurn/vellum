@@ -531,10 +531,18 @@ impl<'a> Profile<'a> {
         self.resolve_slot(name, side, || self.bands())
     }
 
-    /// The line for one revealed companion, in logical points.
+    /// The line for one revealed companion, in logical points. On a phone held upright the
+    /// viewer's stands above their row of lands, left of their life total: over the row, it hid
+    /// every land on a short screen, where a land is drawn lower than the line is tall.
     #[must_use]
     pub fn companion(self, side: Side) -> Option<Rect> {
-        Some(self.player_slot(PlayerSlot::Companion, side)?.rect)
+        let mut line = self.player_slot(PlayerSlot::Companion, side)?.rect;
+        if side == Side::YOU
+            && let Some(lands) = phone::lands_top(self.data, self.window)
+        {
+            line.y = line.y.min(lands - space::S - line.height);
+        }
+        Some(line)
     }
 
     /// Where the library of `side` stands on a banded layout (the phone's), in logical points.
