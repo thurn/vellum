@@ -35,6 +35,21 @@ def feeding_prices(
     return ordered + waiting
 
 
+def prices_with_a_choice(fed: list[tuple[str, list[Json]]]) -> set[int]:
+    """The places in `fed`, `feeding_prices`' order, of the taps with a mana cost that some of
+    the mana floating then does not pay, so that XMage has to be told which does."""
+    floating = 0
+    found = set()
+    for i, (_, produced) in enumerate(fed):
+        spent = next((m["spent"] for m in produced if "spent" in m), None)
+        if spent is not None:
+            floating -= sum(cast(list[int], spent))
+            if floating > 0:
+                found.add(i)
+        floating += sum(cast(int, m.get("amount", 1)) for m in produced)
+    return found
+
+
 def spending(line: str, produced: list[Json]) -> str:
     """`line`, a `tapSource` command, with the colors that paid the tap's mana cost."""
     spent = next((cast(list[int], m["spent"]) for m in produced if "spent" in m), [])

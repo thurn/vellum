@@ -4,10 +4,11 @@ step trigger, each player's life as the start step begins (`xmage_java.at_start`
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import cast
 
 from .card_facts import Cards, Unsupported
+from .mana_symbols import SYMBOLS
 from .xmage_commander import OPPONENT_CHOOSES_TYPE
 from .xmage_java import (
     ANOTHER_CARD,
@@ -131,18 +132,30 @@ def reveal_skip(oracle: str, who: str) -> list[str]:
     return [f"addTarget({who}, TestPlayer.TARGET_SKIP);"]
 
 
-def setup_choice(oracle: str, skipped: str) -> str:
+def setup_choice(oracle: str, skipped: str, costs: Iterable[str] = ()) -> str:
     """The answer to a setup permanent's choice as it enters, which is `skipped` unless it taps
     for the chosen color: XMage finds no payable mana at all beside such a land with none.
+    Vellum's setup chooses no color, so where the permanent changes objects of the chosen color
+    too, as Heraldic Banner's "Creatures you control of the chosen color get +1/+0", the answer
+    is a color that none of the mana costs `costs` has, if there is one.
     """
-    return "White" if "Add one mana of the chosen color" in oracle else skipped
+    if "Add one mana of the chosen color" not in oracle:
+        return skipped
+    if "of the chosen color " not in oracle:
+        return "White"
+    used = "".join(costs)
+    unused = (c for c, s in SYMBOLS.items() if s[1] not in used and c != "Colorless")
+    return next(unused, "White")
 
 
-def entry_choices(cards: Cards, name: str, who: str) -> list[str]:
-    """Answers XMage asks when it places a permanent from the starting position."""
+def entry_choices(
+    cards: Cards, name: str, who: str, costs: Iterable[str] = ()
+) -> list[str]:
+    """Answers XMage asks when it places a permanent from the starting position. `costs` are the
+    mana costs of the scenario's cards."""
     quoted = java_string(name)
     oracle = cards.oracle.get(name, "")
-    lines = reveal_skip(oracle, who)
+    lines: list[str] = []
     looks_at_hand = "enters, look at an opponent's hand" in oracle
     choose_type_after_look = (
         looks_at_hand and "then choose a card type other than creature" in oracle
@@ -168,7 +181,7 @@ def entry_choices(cards: Cards, name: str, who: str) -> list[str]:
         lines.append(f"addTarget({who}, {opponent});")
         lines.append(f'setChoice({opponent}, "Homarid");')
     elif choice := cards.skipped_enter_choice(name):
-        answer = setup_choice(oracle, choice)
+        answer = setup_choice(oracle, choice, costs)
         lines.append(f"setChoice({who}, {java_string(answer)});")
     elif mode := cards.mode_chosen_as_it_enters(name):
         # XMage asks for one of the two modes; Vellum's setup chooses neither, so the test

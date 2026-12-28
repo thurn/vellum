@@ -49,6 +49,7 @@ from . import (
     xmage_guards,
     xmage_java,
     xmage_mana_choice,
+    xmage_pool,
     xmage_retarget,
     xmage_recorded_mana,
     xmage_stack,
@@ -708,6 +709,8 @@ class Exporter:
             xmage_costs.crew_picks(self, who, p)
         if cast_payment is not None:
             self.emit(cast_payment)
+        elif objects is None and face == 0 and not action["costs"]:
+            xmage_pool.spend_recorded(self, who, self.faces.mana_cost.get(card, ""))
         if objects is not None:
             if no_mana:
                 self.lines.extend(xmage_exile.object_only_payment(who, objects))
@@ -793,6 +796,7 @@ class Exporter:
         named = text if card in p.face_down else f"{source}\t{text}"
         self.activated_text = text
         self.emit(activate_on_stack(self.at(p), who, named, p.spell_on_top()))
+        xmage_pool.spend_for_ability(self, who, written, how, index)
         if text.startswith("Cycling"):
             xmage_costs.free_cycling(self, who, card, p)
         if "waterbend {" in text.partition(":")[0].lower():

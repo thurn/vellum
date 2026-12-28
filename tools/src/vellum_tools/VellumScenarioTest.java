@@ -212,6 +212,18 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
     }
 
+    /** A cast or activation, with the colors of the mana in the pool that pay for it. */
+    private static final class PoolCommand extends PlayerAction {
+        private final PlayerAction paid;
+        private final List<String> spent;
+
+        PoolCommand(PlayerAction paid, String spent) {
+            super(paid.getActionName(), paid.getTurnNum(), paid.getStep(), paid.getAction());
+            this.paid = paid;
+            this.spent = Arrays.asList(spent.split(","));
+        }
+    }
+
     protected static final class ManaTap {
         private final String name;
         private final String ability;
@@ -1740,6 +1752,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     }
                     return true;
                 }
+                if (action instanceof PoolCommand) {
+                    return payFromPool((PoolCommand) action, game);
+                }
                 if (action instanceof CastCommand) {
                     CastCommand cast = (CastCommand) action;
                     castCost = cast.cost;
@@ -1874,6 +1889,30 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         }
                         return card != null && card.getName().equals(name);
                     });
+        }
+
+        /**
+         * Runs a cast or activation whose generic mana XMage would otherwise pay with other
+         * colors of the pool than Vellum did.
+         */
+        private boolean payFromPool(PoolCommand command, Game game) {
+            boolean automatic = getManaPool().isAutoPayment();
+            spending.addAll(command.spent);
+            getManaPool().setAutoPayment(false);
+            castCost = command.paid instanceof CastCommand ? ((CastCommand) command.paid).cost : null;
+            try {
+                boolean result = super.priority(game);
+                if (!getActions().contains(command)) {
+                    Assert.assertTrue("XMage did not offer " + castCost,
+                            castCost == null || NORMAL_COST.equals(castCost));
+                    Assert.assertTrue("XMage did not spend " + spending, spending.isEmpty());
+                }
+                return result;
+            } finally {
+                castCost = null;
+                spending.clear();
+                getManaPool().setAutoPayment(automatic);
+            }
         }
 
         private boolean tryUnlistedPaidCast(CastCommand cast, Game game) {
@@ -2054,6 +2093,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         List<PlayerAction> actions = player.getActions();
         int last = actions.size() - 1;
         actions.set(last, new CastCommand(actions.get(last), cost, null));
+    }
+
+    /** Pays for the last scheduled cast or activation with mana of the colors `spent` names, as "White,Red". */
+    protected void spendFromPool(TestPlayer player, String spent) {
+        List<PlayerAction> actions = player.getActions();
+        int last = actions.size() - 1;
+        actions.set(last, new PoolCommand(actions.get(last), spent));
     }
 
     /** Replays the last scheduled cast's mana abilities and convoke, improvise or delve picks. */

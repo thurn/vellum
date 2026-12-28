@@ -1782,12 +1782,6 @@
     "gap": "The harness replays payment from untapped mana sources. Pili-Pala starts tapped and must untap to make the green mana, so the harness stops before it plays Grizzly Bears."
   },
   {
-    "oracle": "xmage",
-    "card": "Power Artifact",
-    "scenario": "Power Artifact makes the enchanted artifact's mana ability cost less",
-    "gap": "XMage asks which color Celestial Prism's \"one mana of any color\" makes when Vellum's solver activates it to pay for a spell, and the exporter scripts no color choice for a priced mana ability that the payment activates. XMage reaches the same board, with every Island and the Prism tapped."
-  },
-  {
     "oracle": "forge",
     "card": "Power Artifact",
     "scenario": "Power Artifact makes the enchanted artifact's mana ability cost less",
@@ -5313,18 +5307,6 @@
     "oracle": "xmage",
     "card": "Fortified Beachhead",
     "scenario": "a player who declines to reveal has it enter tapped",
-    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fortified Beachhead",
-    "scenario": "generated 20: activate ability 2 and on to the next upkeep on the battlefield with filter partners",
-    "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fortified Beachhead",
-    "scenario": "generated 31: spend White mana on the battlefield",
     "gap": "XMage's test player stops with \"Missing TARGET def\": XMage asks for a Soldier card to reveal before it looks for a Soldier on the battlefield, also when the hand holds none, and the script has no answer for that choice. Forge plays the scenario."
   },
   {
@@ -12466,18 +12448,6 @@
     "card": "Sadistic Augermage",
     "scenario": "generated 2: attack on the battlefield",
     "gap": "XMage stops at \"Missing CHOICE def\": the script does not answer the choice of which card each player puts on top of their library when it dies in combat."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Gruul Turf",
-    "scenario": "generated 7: cast Wetland Sambar paying beside Island",
-    "gap": "XMage's test player chooses its own mana payment, which taps different sources from the ones Vellum's scripted payment taps, and the exporter names no sources."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Orzhov Basilica",
-    "scenario": "generated 7: cast Wetland Sambar paying beside Island",
-    "gap": "XMage's test player chooses its own mana payment, which taps different sources from the ones Vellum's scripted payment taps, and the exporter names no sources."
   },
   {
     "oracle": "xmage",

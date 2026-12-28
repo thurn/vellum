@@ -45,12 +45,14 @@ from .xmage_tap_colors import (
     added_basic_land_colors,
     asks_any_color,
     counted_mana_text,
+    described_tap_text,
     extra_any_color_choices,
     extra_type_choices,
     gives_every_basic_land_type,
     reflected_tap,
+    sacrificed_bundle_text,
 )
-from .xmage_tap_order import feeding_prices, spending
+from .xmage_tap_order import feeding_prices, prices_with_a_choice, spending
 from .xmage_trace import ObjectPayment, Position
 
 if TYPE_CHECKING:
@@ -287,6 +289,8 @@ class Payments:
             # ask for its color, which the trace's mana answers.
             or self.asks_color_unscripted(taps, mana)
             or any(map(self.cards.counter_mana, taps))
+            # A tap with a mana cost names the colors that pay it.
+            or any("spent" in m for m in mana)
             # XMage's own payment never sacrifices a land for its mana.
             or any(
                 sacrifice_tap_text(self.cards.abilities(str(m["source"])), m)
@@ -340,6 +344,10 @@ class Payments:
         }
         for name, produced in zip(taps, made_for_taps(taps, mana), strict=True):
             text = self.cards.mana_text(name)
+            if text is None and name not in self.cards.modal_back:
+                text = described_tap_text(
+                    self.cards.abilities(name), self.cards.paragraphs(name)
+                )
             if text is None and name not in self.cards.modal_back:
                 text = priced_mana_text(
                     self.cards.abilities(name), self.cards.paragraphs(name)
@@ -452,10 +460,10 @@ class Payments:
         )
         every_basic = land_types_change and gives_every_basic_land_type(self.cards)
         fed = feeding_prices(taps, mana, self.cards.snow)
-        # With two or more prices paid, an earlier one's output floats while a later one is
-        # paid, so each names the colors that pay it.
-        chained = sum(any("spent" in m for m in produced) for _, produced in fed) > 1
-        for name, produced in fed:
+        # Each price names the colors that pay it where other mana floats too: a source that
+        # fed it may make more, as Boros Garrison's {R}{W}, and so may an earlier price.
+        chosen = prices_with_a_choice(fed)
+        for index, (name, produced) in enumerate(fed):
             made = made_by(name, list(produced))
             # One tap of a restricted source records an entry for each mana, and the text of
             # its ability names them all, which tells Steelswarm Operator's "{T}: Add
@@ -520,13 +528,19 @@ class Payments:
                     split_mana_ability(priced, colors) if " or " in priced else priced
                 )
                 line = self.cards.tap_source(at, who, name, text)
-                lines.append(spending(line, produced) if chained else line)
+                lines.append(spending(line, produced) if index in chosen else line)
                 if priced.endswith("any color"):
                     lines.append(f"setChoice({who}, {java_string(colors[0])});")
                 continue
             # A type change may have removed a land's printed ability, so prefer a
             # matching granted ability when replaying such a payment.
             text = self.cards.made_text(name, made, grants_first=land_types_change)
+            if land_types_change and (
+                bundle := sacrificed_bundle_text(paragraphs, produced)
+            ):
+                # A gained basic land type makes one mana, so the land's own ability made these.
+                lines.append(self.cards.tap_source(at, who, name, bundle))
+                continue
             own_grant = any(
                 card in self.player_cards.get(who, set())
                 for card, _ in self.cards.grants
@@ -560,6 +574,8 @@ class Payments:
                 )
                 if text is None and whole.startswith("{T}: Add {C}. "):
                     text = whole if made["color"] == "Colorless" else None
+                if text is None:
+                    text = described_tap_text(self.cards.abilities(name), paragraphs)
                 if text is None and _any_type_mana(self.cards, name):
                     text = "{T}: Add one mana of any type"
                 # A land of a type chosen as it entered has that type's mana ability.

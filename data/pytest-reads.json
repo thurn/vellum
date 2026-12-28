@@ -1835,6 +1835,9 @@
     "tools/tests/test_xmage_gives_up.py": [
       "data/oracle-token-names.json"
     ],
+    "tools/tests/test_xmage_pool.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_xmage_questions.py": [
       "data/oracle-token-names.json"
     ],
