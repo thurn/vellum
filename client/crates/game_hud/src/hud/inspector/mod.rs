@@ -150,6 +150,35 @@ fn fit_window(layer: &mut Layer, inputs: &mut CardInputs<'_>, height: f32) {
     }
 }
 
+/// Extra lines under the face can make the panel taller than estimated.
+/// Measure again after a width change because the lines can wrap differently.
+fn fit_measured_height(layer: &mut Layer, inputs: &mut CardInputs<'_>, controls: &[Rect]) {
+    for _ in 0..4 {
+        let Some(size) = layer.float_size(floats::INSPECTOR) else {
+            break;
+        };
+        let corner = inputs.corner();
+        let rect = Rect {
+            x: corner.x,
+            y: corner.y,
+            width: size.x,
+            height: size.y,
+        };
+        if !inputs.overlaps_clear(rect, controls) && !inputs.overflows_area(rect) {
+            break;
+        }
+        let prev = inputs.place();
+        if !inputs.replace_for_height(size.y, controls) {
+            break;
+        }
+        let next = inputs.place();
+        if next.panel_width.to_bits() != prev.panel_width.to_bits() || next.on_left != prev.on_left
+        {
+            layer.float(floats::INSPECTOR, Some(view::inspector(inputs)));
+        }
+    }
+}
+
 /// Places the inspector float inside `area` and, when a tall panel still covers a control on a
 /// narrow phone, shrinks it to fit above or below those controls and places it again.
 fn fit_to_controls(
@@ -344,32 +373,7 @@ impl StateUpdate<Inspector> for Draw<'_> {
             let other = inputs.other_face();
             self.layer
                 .float(floats::INSPECTOR, Some(view::inspector(&inputs)));
-            for _ in 0..4 {
-                let Some(size) = self.layer.float_size(floats::INSPECTOR) else {
-                    break;
-                };
-                let corner = inputs.corner();
-                let rect = Rect {
-                    x: corner.x,
-                    y: corner.y,
-                    width: size.x,
-                    height: size.y,
-                };
-                if !inputs.overlaps_clear(rect, &state.controls) && !inputs.overflows_area(rect) {
-                    break;
-                }
-                let prev = inputs.place();
-                if !inputs.replace_for_height(size.y, &state.controls) {
-                    break;
-                }
-                let next = inputs.place();
-                if next.panel_width.to_bits() != prev.panel_width.to_bits()
-                    || next.on_left != prev.on_left
-                {
-                    self.layer
-                        .float(floats::INSPECTOR, Some(view::inspector(&inputs)));
-                }
-            }
+            fit_measured_height(self.layer, &mut inputs, &state.controls);
             fit_window(self.layer, &mut inputs, area.height);
             let corner = fit_to_controls(
                 self.layer,
