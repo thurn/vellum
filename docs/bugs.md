@@ -6,13 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- When two opponents cast `Comeuppance`, the second spell missed tokens
-  that the first had split from a stack. `Lukka, Coppercoat Outcast` also
-  counted the stack as one creature when it dealt damage to each opponent.
-  The engine now counts each token and keeps the groups in order until all
-  shields finish dealing damage back. The three-player tests in
-  `vellum_cards/tests/reflected_damage.rs` check how many tokens survive
-  and how much damage each has marked, including when both opponents cast
+- When two opponents cast `Comeuppance`, the second spell missed tokens that the
+  first had split from a stack. `Lukka, Coppercoat Outcast` also counted the
+  stack as one creature when it dealt damage to each opponent. The engine now
+  counts each token and keeps the groups in order until all shields finish
+  dealing damage back. The three-player tests in
+  `vellum_cards/tests/reflected_damage.rs` check how many tokens survive and how
+  much damage each has marked, including when both opponents cast
   `Healing Salve`. The fix was
   [`b8eb514397`](https://github.com/thurn/vellum/search?q=%22reflect+damage+to+every+token+in+the+original+stack%22&type=commits)
   before rebasing.
