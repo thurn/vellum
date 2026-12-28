@@ -76,15 +76,17 @@ impl Card {
         let tools: Vec<Element> = tools.into_iter().collect();
         let buttons = tools.len() + usize::from(close.is_some());
         let spacer = buttons as f32 * (size::ICON_BUTTON + gap) - gap;
-        row()
+        // Give the rimmed buttons clearance from the inner frame on compact cards.
+        let edge = if self.compact {
+            space::M + space::S
+        } else {
+            space::L + space::S
+        };
+        let vertical = if self.compact { space::S } else { edge };
+        let mut header = row()
             .align_items(Align::Center)
             .min_height(size::HEADER * self.scale)
             .gap(gap)
-            .padding(if self.compact {
-                space::S
-            } else {
-                space::L + space::S
-            })
             .children(
                 // A narrow card drops the spacer so the title keeps legible type.
                 (buttons > 0
@@ -106,7 +108,9 @@ impl Card {
             .children(tools)
             .children(close)
             .child(light)
-            .margin([0.0, 0.0, space::L, 0.0])
+            .margin([0.0, 0.0, space::L, 0.0]);
+        header.style.padding = [vertical, edge, vertical, edge];
+        header
     }
 
     /// Tints the glass inside the rim. It carries no reflection or highlight of its own: the

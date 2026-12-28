@@ -38,6 +38,62 @@ fn saved(page: &mut Page) -> Option<Settings> {
         .last()
 }
 
+// The generic checks do not measure the painted disc's clearance from the inner frame,
+// and the outside edge of the touch target must still dismiss the menu.
+#[test]
+fn portrait_menu_close_marks_clear_the_inner_frame() {
+    use super::flat_layer::edges;
+    use kit_ui::input::{Insets, Size, Window};
+
+    let size = Size {
+        width: 393.0,
+        height: 852.0,
+    };
+    let mut page = super::amethyst::home_at(size);
+    page.resize(Window {
+        size,
+        scale: 3.0,
+        safe_area: Insets {
+            top: 59.0,
+            bottom: 34.0,
+            ..Insets::default()
+        },
+        ..Window::default()
+    });
+    for screen in ["Settings", "About"] {
+        let opener = format!("button \"{screen}\"");
+        page.press(&opener);
+        page.still();
+
+        let frame = page.frame();
+        let panel = find(frame, Role::Region, "menu");
+        let close = find(frame, Role::Button, "close");
+        let glass = frame.resolved[panel + 1];
+        assert_eq!(glass.parent as usize, panel);
+        let disc = frame.resolved[close + 1];
+        assert_eq!(disc.parent as usize, close);
+        let (_, glass_top, glass_right, _) = edges(frame, panel + 1);
+        let (_, disc_top, disc_right, _) = edges(frame, close + 1);
+        let right_gap = glass_right - disc_right;
+        let top_gap = disc_top - glass_top;
+        assert!(
+            right_gap >= 12.0 && top_gap >= 12.0,
+            "{screen} close disc has {right_gap} points on the right and {top_gap} above"
+        );
+
+        let (left, top, right, bottom) = edges(frame, close);
+        assert_eq!((right - left, bottom - top), (44.0, 44.0));
+        super::touch::tap(
+            page.client_mut(),
+            0,
+            glam::Vec2::new(right - 2.0, f32::midpoint(top, bottom)),
+        );
+        page.still();
+        assert!(page.try_find("button \"close\"").is_err());
+        assert!(page.try_find(&opener).is_ok());
+    }
+}
+
 // The frame checks sample centers. Only a real touch can distinguish
 // opening help from changing the setting on opposite sides of this edge, or
 // show that the card closes on a second tap or a tap elsewhere without
