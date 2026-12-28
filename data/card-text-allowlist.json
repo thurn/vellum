@@ -116,6 +116,13 @@
       "+1/+1"
     ]
   },
+  "Jett Reno, Problem Solver": {
+    "reason": "wording",
+    "note": "The renderer says \"draw a card if her power is 4 or greater, otherwise surveil 1\", which makes the same one check of her power as the ability resolves and does the same one of the two things.",
+    "diff": [
+      "Jett Reno, Problem Solver: whenever ~ becomes tapped , [-surveil 1 .-] {+draw a card+} if its power is 4 or greater {+. otherwise+} , [-draw a card instead-] {+surveil 1+} ."
+    ]
+  },
   "Kaito, Bane of Nightmares": {
     "reason": "wording",
     "note": "\"He's a 3/4 Ninja creature\" replaces his types and sets his base power and toughness, which the renderer lists one by one under the same condition.",
@@ -251,6 +258,13 @@
     ],
     "extra": [
       "owner"
+    ]
+  },
+  "Tell Me What You See": {
+    "reason": "wording",
+    "note": "The renderer drops \"have you\"; the definition has the target opponent decide and the enchantment's controller draw the card.",
+    "diff": [
+      "Tell Me What You See: whenever ~ enters , target opponent may [-have you-] draw a card . if they don't , [-they lose-] {+that player loses+} 4 life [-and you-] {+.+} surveil 1 ."
     ]
   },
   "The One Ring": {
