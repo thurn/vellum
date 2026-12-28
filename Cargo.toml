@@ -289,6 +289,8 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.vellum_rules]
 opt-level = 1
+[profile.dev.package.vellum_save]
+opt-level = 1
 [profile.dev.package.vellum_scenario_facts]
 opt-level = 1
 [profile.dev.package.vellum_scenario_types]
@@ -538,6 +540,9 @@ debug = "line-tables-only"
 [profile.test.package.vellum_net]
 debug = "line-tables-only"
 [profile.test.package.vellum_protocol]
+debug = "line-tables-only"
+codegen-units = 1
+[profile.test.package.vellum_save]
 debug = "line-tables-only"
 codegen-units = 1
 [profile.test.package.vellum_scenario_facts]

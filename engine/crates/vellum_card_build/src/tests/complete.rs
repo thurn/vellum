@@ -268,6 +268,7 @@ fn a_set_crate_defines_its_complete_cards_without_files() {
     let group = Group {
         sets: &sets,
         keywords: &k,
+        only: None,
     };
     let named = crate::printed::Subtypes::named(&["Bear", "Drake", "Elk"]);
     let source =

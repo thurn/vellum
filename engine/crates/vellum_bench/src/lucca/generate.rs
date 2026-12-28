@@ -13,8 +13,8 @@ use vellum_engine::{
     Choice, GameTable, Large, Layout, Outcome, Profile, Replay, Scratch, Seat, Small, StallReason,
     State, Step, StepPosition, apply, next_in_step, observe,
 };
+use vellum_save::checkpoint::{Checkpoint, clean};
 use vellum_search::{APP_OPPONENT, Agent, AgentDecision, LongSearch, Settings, Widening};
-use vellum_session::checkpoint::{Checkpoint, clean};
 
 use super::{
     DANDAN, DANDAN_GAMES, DECKS, FIRST_TURN, FIXTURE, File, Kind, PAIRINGS, Position, dandan_table,

@@ -618,3 +618,41 @@ fn color_identity(name: &str) -> Colors {
         .filter(|&(color, _)| identity.contains(color))
         .fold(Colors::NONE, |all, (_, colors)| all.union(colors))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vellum_card::throw::Release;
+    use vellum_engine::card::{CardDef, Face, Types};
+
+    #[test]
+    fn a_saved_throw_preserves_the_player_and_release() {
+        static CARD: CardDef = Face {
+            types: Types::ARTIFACT,
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }
+        .named("Test Artifact")
+        .card();
+        static CARDS: CardTable = CardTable::new(&[&CARD]);
+        let table = GameTable::new(
+            Format::CONSTRUCTED,
+            &CARDS,
+            [&[(40, "Test Artifact")], &[(40, "Test Artifact")]],
+        )
+        .unwrap();
+        let outcome = Random::Throw {
+            player: Seat::P1,
+            release: Release {
+                x: -7200,
+                y: 11_250,
+                vx: 318,
+                vy: -610,
+                yaw: -12_345,
+            },
+        };
+        let saved = serde_json::to_string(&Entry::of(&table, outcome)).unwrap();
+        let loaded: Entry = serde_json::from_str(&saved).unwrap();
+        assert_eq!(loaded.random(&table).unwrap(), Some(outcome));
+    }
+}

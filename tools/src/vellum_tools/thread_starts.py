@@ -29,6 +29,7 @@ CRATES = (
     "client/crates/vellum_assets",
     "client/crates/vellum_render",
     "engine/crates/vellum_art",
+    "engine/crates/vellum_save",
     "engine/crates/vellum_session",
     "engine/crates/vellum_search",
 )

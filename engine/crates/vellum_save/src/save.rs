@@ -291,7 +291,7 @@ impl Chosen {
     /// restarted game or a subgame; an answer from before version 15, which lacks that
     /// count, by its turn's number. Historical saves without an ordinal identify the step by
     /// name.
-    pub(crate) fn compare_when<L: Layout>(&self, s: &State<L>) -> Option<std::cmp::Ordering> {
+    pub fn compare_when<L: Layout>(&self, s: &State<L>) -> Option<std::cmp::Ordering> {
         let what = self.what.as_ref()?;
         let turn = s.turn();
         let in_turn = match what.ordinal {
@@ -312,7 +312,7 @@ impl Chosen {
     }
 
     /// Whether this answer passed priority: an answer that no later position can miss, which
-    /// replay skips where no priority is open ([`crate::Game::from_replay`]).
+    /// replay skips where no priority is open (`vellum_session::Game::from_replay`).
     pub fn is_priority_pass(&self) -> bool {
         matches!(
             &self.what,

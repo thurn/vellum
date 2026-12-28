@@ -13,7 +13,7 @@
 //!
 //! A position becomes a decision by [`reach`], the same way in the generator, the benchmarks
 //! and the tests: a new game of the position's seed arranged as the checkpoint stood
-//! ([`vellum_session::checkpoint::start`]), played on by the rollout policy under the smart
+//! ([`vellum_save::checkpoint::start`]), played on by the rollout policy under the smart
 //! stops to the first decision of the position's kind with at least two candidates.
 //!
 //! [`decide`] holds what the benchmarks measure: a fresh champion making each reached
@@ -31,10 +31,13 @@ use vellum_engine::{
     Decision, DecisionKind, Format, GameTable, Large, Layout, Observation, Outcome, Replay,
     Scratch, Seat, Small, StallReason, State, Step, TurnStep, apply, next,
 };
+use vellum_save::checkpoint::{Checkpoint, start};
 use vellum_search::{ROLLOUT_TEMPERATURE, RolloutPolicy, Softmax};
-use vellum_session::checkpoint::{Checkpoint, start};
 
 pub mod decide;
+// The corpus generator, which plays whole games with the search. No count uses it, so a count
+// benchmark's build (`cargo_count_bench` in `tools/src/vellum_tools/bench.py`) leaves it out.
+#[cfg(not(deck_cards))]
 pub mod generate;
 pub mod profile;
 

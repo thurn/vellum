@@ -1,0 +1,32 @@
+[package]
+name = "vellum_save"
+version = "0.1.0"
+description = "What a saved game records: each answer by what it does, and the board as each turn begins"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# `vellum_session_tests` builds `src/lib.rs` as its `save_unit` test target at opt-level 0.
+test = false
+bench = false
+
+[lints]
+workspace = true
+
+[dependencies]
+vellum_card = { path = "../vellum_card" }
+vellum_engine = { path = "../vellum_engine" }
+# The message value that a session error carries instead of finished wording.
+vellum_messages = { path = "../vellum_messages", features = ["serde"] }
+# The wire names that a saved answer shares with the views, and the session's error.
+vellum_protocol = { path = "../vellum_protocol" }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+# Every shared dependency with the whole workspace's features, so that a build of this
+# package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }
+# Keep package-only builds on the workspace's feature set (tools/tests/test_workspace_hack.py).
+vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }

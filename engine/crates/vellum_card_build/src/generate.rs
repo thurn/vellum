@@ -7,6 +7,7 @@ use std::{fs, io};
 
 use crate::catalogs::Catalogs;
 use crate::complete::{self, Group, Keywords, complete_from_store};
+use crate::deck_cards::{self, DeckCards};
 use crate::files::{CardFile, card_files, set_crates};
 use crate::names::{camel, constant, constant_of_camel};
 use crate::printed::{Subtypes, faces, shape_source};
@@ -17,7 +18,7 @@ use vellum_card_store::TokenLink;
 
 /// The constants `text` reads from a module: each `<module>::<CONSTANT>`, where `module` is
 /// `names::` or `printed::token::`.
-fn constants_used<'a>(text: &'a str, module: &str) -> Vec<&'a str> {
+pub(crate) fn constants_used<'a>(text: &'a str, module: &str) -> Vec<&'a str> {
     let mut found = Vec::new();
     for (at, _) in text.match_indices(module) {
         let rest = &text[at + module.len()..];
@@ -313,7 +314,7 @@ fn constants_source(constants: &BTreeMap<String, String>, indent: &str) -> Strin
 }
 
 /// Whether a card file declares a scenario module on its own line.
-fn has_scenarios(text: &str) -> bool {
+pub(crate) fn has_scenarios(text: &str) -> bool {
     text.lines().any(|line| {
         line.split_once('{').is_some_and(|(declaration, _)| {
             declaration
@@ -489,7 +490,7 @@ fn store_cards(
     let store = printed.store;
     let (mut statics, mut table) = (String::new(), String::new());
     for name in store.first_printed_in(group.sets) {
-        if written.contains(&name) {
+        if written.contains(&name) || group.only.is_some_and(|only| !only.has(name)) {
             continue;
         }
         let record = store.card(name)?;
@@ -628,24 +629,37 @@ fn subtypes(root: &Path) -> Result<Subtypes, String> {
 }
 
 /// A set crate's whole build script: writes `OUT_DIR/cards.rs`, which the crate's `lib.rs`
-/// includes, and runs again when anything in the crate changes.
+/// includes, and runs again when anything in the crate changes. A build with `--cfg=deck_cards`
+/// writes only the cards the decklists need ([`DeckCards`]) and runs again when one of those
+/// changes.
 ///
 /// # Panics
 ///
 /// With what is wrong, failing the build: [`set_crate_source`]'s errors.
 pub fn set_crate() {
     let crate_dir = env_path("CARGO_MANIFEST_DIR");
-    // The directory scan finds new files, but a reused build can miss removals when
-    // the remaining files are all older than its output. Watch each emitted module's
-    // source as well, so its absence invalidates the script. Use paths relative to
-    // the manifest so the watches work when the target directory is copied.
-    println!("cargo:rerun-if-changed=.");
-    let files = card_files(&crate_dir);
-    for file in &files {
-        println!("cargo:rerun-if-changed={}/{}.rs", file.set, file.module);
-    }
     println!("cargo:rerun-if-changed=../../../data/set-groups.json");
     let (root, store) = repository(&crate_dir);
+    let mut files = card_files(&crate_dir);
+    let only = std::env::var_os(deck_cards::VARIABLE).map(|_| {
+        let store = store.as_ref().unwrap_or_else(|error| panic!("{error}"));
+        DeckCards::read(&root, store).unwrap_or_else(|error| panic!("{error}"))
+    });
+    if let Some(only) = &only {
+        files.retain(|file| only.has_file(&file.path));
+        for path in only.sources(&root) {
+            println!("cargo:rerun-if-changed={}", relative(&crate_dir, &path));
+        }
+    } else {
+        // The directory scan finds new files, but a reused build can miss removals when
+        // the remaining files are all older than its output. Watch each emitted module's
+        // source as well, so its absence invalidates the script. Use paths relative to
+        // the manifest so the watches work when the target directory is copied.
+        println!("cargo:rerun-if-changed=.");
+        for file in &files {
+            println!("cargo:rerun-if-changed={}/{}.rs", file.set, file.module);
+        }
+    }
     let out_dir = env_path("OUT_DIR");
     watch_location(&out_dir, &crate_dir);
     let from_out = relative(&out_dir, &crate_dir);
@@ -662,6 +676,7 @@ pub fn set_crate() {
         let group = Group {
             sets: &sets,
             keywords: &keywords,
+            only: only.as_ref(),
         };
         set_crate_source_for_files(
             &files,

@@ -20,7 +20,8 @@ heavy command.
   `crates/vellum_session` runs the engine session and supplies each seat's view
   and animation script. See `docs/engine-architecture.md` §16.
   `crates/vellum_view` builds those views, prompts, scripts and previews from an
-  observation; the session re-exports its modules at the same paths.
+  observation, and `crates/vellum_save` holds saved answers and checkpoints. The
+  session re-exports both crates' modules at the same paths.
 - `crates/vellum_kernel/src/lib.rs` describes the state and mutator contract.
   `crates/vellum_rules/src/lib.rs` maps rules to their modules, and
   `docs/engine-architecture.md` §16 says where a rule no module implements yet
@@ -114,7 +115,7 @@ A function that returns `impl Iterator` made of several adapters is compiled
 again, whole, for each `filter` or `any` a caller adds: wrap what it returns in
 `vellum_card::OneAtATime`. Keep the loops of `Bitboard` written out, because the
 search runs them all the time and a shared `next` cost 2.5% more instructions.
-In `vellum_session`, read and write JSON through its `json` module, since
+In `vellum_session`, read and write JSON through `vellum_save::json`, since
 `serde_json` compiles a type's reader again for each kind of source.
 
 ## Testing rules and cards

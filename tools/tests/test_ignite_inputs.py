@@ -640,6 +640,7 @@ def test_engine_products_uses_crate_lib_and_omits_non_compile_inputs() -> None:
         "crate-lib:vellum_cli_main",
         "crate-lib:vellum_cli",
         "crate-lib:vellum_protocol",
+        "crate-lib:vellum_save",
         "crate-lib:vellum_session",
         "crate-lib:vellum_words",
         "crate-lib:vellum_messages",

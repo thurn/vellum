@@ -163,6 +163,7 @@ def test_each_program_has_a_product_that_builds_only_it() -> None:
         "crate-lib:vellum_cli_main",
         "crate-lib:vellum_cli",
         "crate-lib:vellum_protocol",
+        "crate-lib:vellum_save",
         "crate-lib:vellum_session",
         "crate-lib:vellum_words",
         "crate-lib:vellum_messages",

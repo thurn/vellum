@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
 mod complete;
+mod deck_cards;
 mod families;
 mod relocate;
 mod shortcuts;
@@ -568,6 +569,7 @@ fn two_printings_of_one_token_name_share_a_crate() {
     let group = Group {
         sets: &sets,
         keywords: Group::NONE.keywords,
+        only: None,
     };
     let source = set_crate_source(
         &scratch.0,

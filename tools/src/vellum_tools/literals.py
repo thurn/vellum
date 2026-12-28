@@ -25,6 +25,7 @@ from . import card_names, paths
 ALLOWLIST: Path = paths.REPO / "data" / "literals-allowlist.json"
 
 SCOPE: tuple[str, ...] = (
+    "engine/crates/vellum_save",
     "engine/crates/vellum_session",
     "engine/crates/vellum_view",
     "engine/crates/vellum_protocol",

@@ -2956,7 +2956,7 @@ was not found and fixed in the same session. Newest first.
   face-down 2/2 back with ward {2}. A checkpoint wrote each copy by its name,
   which is empty for every copy of a face-down permanent, and restored the first
   definition with no name.
-  `engine/crates/vellum_session/src/checkpoint/nameless.rs` now gives each such
+  `engine/crates/vellum_save/src/checkpoint/nameless.rs` now gives each such
   definition a word of its own. Guard:
   `copies_of_differently_face_down_permanents_survive_checkpoint_recovery` in
   `engine/crates/vellum_session_tests/tests/checkpoints.rs`.
@@ -8301,7 +8301,7 @@ was not found and fixed in the same session. Newest first.
   `vellum_bench` reaches positions of that pairing.
 
 - **A shared-deck game rebuilt from a turn's beginning put cards in the wrong
-  zones.** `Checkpoint::arrange` in `vellum_session/src/checkpoint.rs` rebuilt
+  zones.** `Checkpoint::arrange` in `vellum_save/src/checkpoint.rs` rebuilt
   each side's graveyard and library on its own. In the shared-deck format both
   sides list the one shared graveyard and library, so the graveyard's cards were
   taken out of the library twice. The first library was also ordered before the
@@ -11159,7 +11159,7 @@ was not found and fixed in the same session. Newest first.
   card fails to build and is escalated instead.
 
 - **Saved games wrote number answers above 255 as 255.** `Act::number` in
-  `vellum_session/src/save.rs` saturated every number answer except a counter
+  `vellum_save/src/save.rs` saturated every number answer except a counter
   payment to a byte, so a `Large` game's replicate count or X of 256 or more was
   saved as 255 and replayed only through the recorded index. It now writes the
   full number. No guard stops the class beyond review: a save names an answer
@@ -12034,7 +12034,7 @@ was not found and fixed in the same session. Newest first.
   permanent the card was exiled until, but not the mark
   (`ObjectMarks::RETURNS_TO_HAND`) that sends it back to the hand. The save now
   keeps it (`Exiled::to_hand` in
-  `engine/crates/vellum_session/src/checkpoint.rs`). Guard:
+  `engine/crates/vellum_save/src/checkpoint.rs`). Guard:
   `a_card_exiled_from_a_hand_until_a_permanent_leaves_returns_there_after_recovery`
   in `engine/crates/vellum_session_tests/tests/checkpoints.rs`.
 

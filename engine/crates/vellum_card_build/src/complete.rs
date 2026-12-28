@@ -17,6 +17,8 @@ use std::path::Path;
 
 use vellum_card_store::Record;
 
+use crate::deck_cards::DeckCards;
+
 /// The engine's reader of mana cost notation, which `vellum_card::mana` builds a cost with: a
 /// printed cost it refuses keeps a card from being complete.
 #[path = "../../vellum_card/src/mana_notation.rs"]
@@ -95,12 +97,15 @@ impl Keywords {
 pub struct Group<'a> {
     pub sets: &'a [String],
     pub keywords: &'a Keywords,
+    /// The only cards the crate defines, or every card of its sets.
+    pub only: Option<&'a DeckCards>,
 }
 
 impl Group<'_> {
     /// A group of no sets, which writes no card from the store.
     pub const NONE: Group<'static> = Group {
         sets: &[],
+        only: None,
         keywords: &Keywords(Vec::new()),
     };
 }

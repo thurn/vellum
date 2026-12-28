@@ -29,6 +29,7 @@ RULES = (
 # for the same shortcut names.
 ALSO_SCANNED = (
     "engine/crates/vellum_search/src",
+    "engine/crates/vellum_save/src",
     "engine/crates/vellum_session/src",
     "engine/crates/vellum_view/src",
 )

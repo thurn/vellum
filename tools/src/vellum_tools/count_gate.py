@@ -314,6 +314,18 @@ fi
     }
 
 
+# The gate reads totals and no line numbers, so its build leaves line tables out of this
+# workspace's crates, which takes 7% of their compile time and changes no instruction. Third-party
+# crates keep theirs, so that a worktree's `just bench-count`, whose target starts as a copy of the
+# gate's and which needs line numbers for `callgrind_annotate`, can reuse them.
+NO_LINE_TABLES = (
+    "--config",
+    "profile.bench.debug=false",
+    "--config",
+    'profile.bench.package."*".debug="line-tables-only"',
+)
+
+
 def parallel_gate_build(rollout: Gate) -> list[str]:
     """The single `cargo bench --no-run` command that builds every binary this gate run needs."""
     benches: list[str] = []
@@ -321,7 +333,9 @@ def parallel_gate_build(rollout: Gate) -> list[str]:
     files += [name.split("::")[0] for name in TRACKED.values()]
     for file in dict.fromkeys(files):
         benches += ["--bench", file]
-    return bench.cargo_count_bench([*benches, "--no-run", "--message-format=json"])
+    return bench.cargo_count_bench(
+        [*NO_LINE_TABLES, *benches, "--no-run", "--message-format=json"]
+    )
 
 
 def prebuild_command(root: Path) -> list[str]:

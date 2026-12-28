@@ -9,10 +9,10 @@
 
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{GameTable, Layout, Scratch, Seat, observe};
+use vellum_save::save::Chosen;
 use vellum_search::{
     APP_OPPONENT, Agent, AgentDecision, GameAgent, Miniature, Phases, deep_family_on,
 };
-use vellum_session::save::Chosen;
 
 use super::{Position, Reach, Reached, Set, corpus_dir, load_one, reach};
 

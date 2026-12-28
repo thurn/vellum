@@ -88,6 +88,7 @@ inputs = [
   "engine/crates/vellum_scenario/**",
   "engine/crates/vellum_scenario_types/**",
   "engine/crates/vellum_search/**",
+  "engine/crates/vellum_save/**",
   "engine/crates/vellum_session/**",
   "engine/cards/*/Cargo.toml",
   "engine/cards/*/build.rs",

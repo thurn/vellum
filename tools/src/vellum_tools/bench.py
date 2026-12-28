@@ -243,10 +243,17 @@ def named_target(cargo: list[str]) -> str | None:
 
 def cargo_count_bench(extra: list[str], *flags: str) -> list[str]:
     """`cargo bench` for count benchmarks, adding the host architecture's static musl target
-    unless the caller already passed `--target`."""
-    if named_target([*flags, *extra]) is not None:
-        return cargo_bench(extra, *flags)
-    return cargo_bench(extra, "--target", count_target(), *flags)
+    unless the caller already passed `--target`.
+
+    `--cfg=deck_cards` makes the set crates' build scripts write only the cards the decklists
+    need (`deck_cards.rs` in `vellum_card_build`). Every set crate depends on `vellum_card`,
+    which most landings change, so without it a count compiled over 26,000 card files to play
+    a few hundred. Cargo appends these flags to those in `.cargo/config.toml`."""
+    named = named_target([*flags, *extra])
+    triple = named or count_target()
+    target = [] if named else ["--target", triple]
+    decks = f'target.{triple}.rustflags=["--cfg=deck_cards"]'
+    return cargo_bench(extra, *target, "--config", decks, *flags)
 
 
 def cargo_flags(cargo: list[str]) -> list[str]:

@@ -220,6 +220,9 @@ def test_count_benchmarks_pass_the_musl_target_and_clean_it() -> None:
         ["--target", "aarch64-unknown-linux-musl", "--bench", "lucca_counts"]
     )
     assert custom.count("--target") == 1
+    # The build must not compile the card files that no deck plays.
+    decks = 'target.aarch64-unknown-linux-musl.rustflags=["--cfg=deck_cards"]'
+    assert custom[custom.index("--config") + 1] == decks
     script = bench.count_script("", custom, "by-1", "/repo", [])
     clean = next(line for line in script.splitlines() if "cargo clean" in line)
     assert "--target aarch64-unknown-linux-musl" in clean

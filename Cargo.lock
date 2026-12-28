@@ -7977,8 +7977,8 @@ dependencies = [
  "vellum_cards",
  "vellum_engine",
  "vellum_protocol",
+ "vellum_save",
  "vellum_search",
- "vellum_session",
  "vellum_test_files",
  "vellum_words",
  "vellum_workspace_hack",
@@ -8763,6 +8763,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_save"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "vellum_card",
+ "vellum_engine",
+ "vellum_messages",
+ "vellum_protocol",
+ "vellum_workspace_hack",
+]
+
+[[package]]
 name = "vellum_scenario"
 version = "0.1.0"
 dependencies = [
@@ -8844,6 +8857,7 @@ dependencies = [
  "vellum_engine",
  "vellum_messages",
  "vellum_protocol",
+ "vellum_save",
  "vellum_search",
  "vellum_test_files",
  "vellum_threads",
@@ -8873,6 +8887,7 @@ dependencies = [
  "vellum_engine",
  "vellum_messages",
  "vellum_protocol",
+ "vellum_save",
  "vellum_scenario",
  "vellum_search",
  "vellum_session",

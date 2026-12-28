@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use vellum_card::ShortcutDef;
 
 use super::ZoneName;
-use crate::protocol::ShortcutResponse;
+use vellum_protocol::protocol::ShortcutResponse;
 
 /// One run of a shortcut, one entry of the choice log for the whole loop. Replay finds
 /// the shortcut again by its card and pieces among those the game offers, and runs it again from

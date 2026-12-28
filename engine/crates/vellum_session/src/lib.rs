@@ -7,7 +7,6 @@
 
 pub mod ai;
 pub mod bugs;
-pub mod checkpoint;
 pub mod console;
 pub mod corpus;
 pub mod fair;
@@ -16,17 +15,16 @@ pub mod format;
 mod game;
 pub mod ipc;
 pub mod journal;
-mod json;
 mod ledger;
 pub mod migrate;
-pub mod perturb;
 pub mod printings;
 pub mod replay;
-pub mod save;
 mod session;
 mod sessions;
 mod writer;
 
+use vellum_save::json;
+pub use vellum_save::{checkpoint, perturb, save};
 pub use vellum_view::{auto_pay, card_records, preview, prompt, protocol, script};
 
 pub use game::{

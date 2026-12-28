@@ -304,7 +304,7 @@ impl Checkpoint {
         }
     }
 
-    pub(crate) fn elapsed_turns(&self) -> u16 {
+    pub fn elapsed_turns(&self) -> u16 {
         self.elapsed.unwrap_or(self.turn)
     }
 

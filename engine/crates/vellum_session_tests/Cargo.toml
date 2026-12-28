@@ -26,6 +26,11 @@ path = "../vellum_session/src/lib.rs"
 name = "view_unit"
 path = "../vellum_view/src/lib.rs"
 
+# The saved answers and checkpoints are in `vellum_save`, whose unit tests build the same way.
+[[test]]
+name = "save_unit"
+path = "../vellum_save/src/lib.rs"
+
 # All integration tests share one binary and link the optimized library.
 [[test]]
 name = "session"
@@ -44,6 +49,7 @@ vellum_console = { path = "../vellum_console" }
 vellum_engine = { path = "../vellum_engine" }
 vellum_messages = { path = "../vellum_messages", features = ["serde"] }
 vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
+vellum_save = { path = "../vellum_save" }
 vellum_search = { path = "../vellum_search" }
 vellum_threads = { path = "../vellum_threads" }
 vellum_view = { path = "../vellum_view" }

@@ -20,10 +20,11 @@ vellum_cards = { path = "../vellum_cards" }
 vellum_engine = { path = "../vellum_engine" }
 vellum_search = { path = "../vellum_search" }
 # The champion benchmark builds the champion's answers as a save matches one
-# (`vellum_session::save::Chosen`) and starts positions from checkpoints.
-vellum_session = { path = "../vellum_session" }
+# (`vellum_save::save::Chosen`) and starts positions from checkpoints. It links this crate and
+# not `vellum_session`, whose views and rules text every count would compile and optimize.
+vellum_save = { path = "../vellum_save" }
 # The champion benchmark's corpus files are JSON, as the ladder's start positions are, holding
-# serialized `vellum_session` checkpoints. It replaces a hand-written file format.
+# serialized `vellum_save` checkpoints. It replaces a hand-written file format.
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 

@@ -13,7 +13,7 @@ use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::Pending;
 use vellum_engine::{Choice, GameTable, Large, Layout, Profile, Seat, Small, State, StepPosition};
 
-use crate::SessionError;
+use vellum_protocol::SessionError;
 
 /// What a replay on this thread perturbs. The default perturbs nothing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -107,12 +107,12 @@ pub fn with<T>(p: Perturbation, f: impl FnOnce() -> T) -> T {
 }
 
 /// This thread's perturbation.
-pub(crate) fn current() -> Perturbation {
+pub fn current() -> Perturbation {
     CURRENT.get()
 }
 
 /// The seed the game's random streams start from, for a game recorded with `seed`.
-pub(crate) fn seed(seed: u64) -> u64 {
+pub fn seed(seed: u64) -> u64 {
     if current().seed {
         SplitMix64::new(seed ^ 0x0dd5_eed5).next_u64()
     } else {
@@ -158,7 +158,7 @@ impl Dealt {
 
     /// The seat that chooses whether to play or draw, if that is the open decision, and where
     /// the game stands.
-    pub(crate) fn opening(&self) -> (Option<Seat>, StepPosition) {
+    pub fn opening(&self) -> (Option<Seat>, StepPosition) {
         fn chooser<L: Layout>(s: &State<L>) -> Option<Seat> {
             match s.pending() {
                 Pending::PlayOrDraw { chooser } => Some(*chooser),
@@ -174,7 +174,7 @@ impl Dealt {
 
 /// A new game between the decks of `t`, recorded with `seed` ([`State::deal`]): in [`Small`]
 /// when it fits, else in [`Large`]. Only a game that fits neither is refused.
-pub(crate) fn new_game(t: &GameTable, seed: u64, profile: Profile) -> Result<Dealt, SessionError> {
+pub fn new_game(t: &GameTable, seed: u64, profile: Profile) -> Result<Dealt, SessionError> {
     let seed = self::seed(seed);
     let refused = |misfit: vellum_engine::Misfit| SessionError::Deck {
         reason: Msg::error_cause(misfit.to_string()),
@@ -195,7 +195,7 @@ pub(crate) fn new_game(t: &GameTable, seed: u64, profile: Profile) -> Result<Dea
 }
 
 /// The candidates of a decision of `n`, in the order this thread lists them.
-pub(crate) fn candidates(n: u16) -> Vec<Choice> {
+pub fn candidates(n: u16) -> Vec<Choice> {
     let mut listed: Vec<Choice> = (0..n).map(Choice).collect();
     match current().order {
         Order::Listed => {}
