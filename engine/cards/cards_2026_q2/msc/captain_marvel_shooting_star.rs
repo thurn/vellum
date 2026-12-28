@@ -11,8 +11,8 @@
 // Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
-use vellum_card::Subject;
 use vellum_card::SpecIx;
+use vellum_card::Subject;
 static PAIRED_EFFECT_0: Effect = sequence(&[
     exile(target()),
     Effect::GainLife {
@@ -37,12 +37,13 @@ pub static CARD: CardDef = Printed::CaptainMarvelShootingStar
             ))
             .effect(&PAIRED_EFFECT_0)
             .in_paragraph_before(),
-        Ability::triggered(&Trigger::exiled_from_battlefield(Subject::Another(creature()))).effect(
-            &Effect::GainLife {
-                player: you(),
-                amount: Amount::Power(Objects::TriggeredOn),
-            },
-        ),
+        Ability::triggered(&Trigger::exiled_from_battlefield(Subject::Another(
+            creature(),
+        )))
+        .effect(&Effect::GainLife {
+            player: you(),
+            amount: Amount::Power(Objects::TriggeredOn),
+        }),
     ])
     .wordings(&[Wording::of(0).refers(&[
         (1, Reference::That(ReferenceNoun::Creature)),

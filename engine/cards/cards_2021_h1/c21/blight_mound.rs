@@ -48,20 +48,23 @@ pub mod scenarios {
     const MOUND: &str = Card::BlightMound;
     const PEST: &str = "Pest Token";
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Blight Mound replaces a dead creature with a Pest that attacks as a 2/1",
-    )
-    .battlefield(P0, &[MOUND, Prop::GreenCreature])
-    .battlefield(P1, &[Prop::Vanilla])
-    .actions(&[
-        ME.attacks_with(Prop::GreenCreature),
-        THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
-        advance_to(1, TurnStep::PostcombatMain),
-        ME.controls(PEST, 1),
-        advance_to(3, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(PEST),
-        advance_to(3, TurnStep::PostcombatMain),
-        THEM.life(18),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "Blight Mound replaces a dead creature with a Pest that attacks as a 2/1",
+            )
+            .battlefield(P0, &[MOUND, Prop::GreenCreature])
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.attacks_with(Prop::GreenCreature),
+                THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.controls(PEST, 1),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(PEST),
+                advance_to(3, TurnStep::PostcombatMain),
+                THEM.life(18),
+            ]),
+        ];
 }

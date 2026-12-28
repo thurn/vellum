@@ -10,26 +10,28 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EverettKRossHaplessAttache
-    .abilities(&[Ability::static_ability(&LayerSpec {
-        affected: permanents(Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::Whose(&Players::You),
-            Filter::Commander,
-        ])),
-        condition: None,
-        modifications: &[
-            Modification::ModifyPt(1, 1),
-            Modification::AddKeywords(Keywords::LIFELINK),
-        ],
-    }),
-    Ability::triggered(
-        &const {
-            Trigger::attack_with(
-                Players::EachOpponent,
-                creature(),
-                Declared::at_least(2).at_you(),
-            )
-        },
-    )
-    .effect(&draw(you(), 1))])
+    .abilities(&[
+        Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+                Filter::Commander,
+            ])),
+            condition: None,
+            modifications: &[
+                Modification::ModifyPt(1, 1),
+                Modification::AddKeywords(Keywords::LIFELINK),
+            ],
+        }),
+        Ability::triggered(
+            &const {
+                Trigger::attack_with(
+                    Players::EachOpponent,
+                    creature(),
+                    Declared::at_least(2).at_you(),
+                )
+            },
+        )
+        .effect(&draw(you(), 1)),
+    ])
     .card();

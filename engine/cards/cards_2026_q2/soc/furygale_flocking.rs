@@ -10,9 +10,7 @@
 
 use crate::prelude::*;
 // Token printings as made by: Furygale Flocking
-static ELEMENTAL: CardDef = Token::ElementalTokenUr33
-    .keywords(Keywords::FLYING)
-    .card();
+static ELEMENTAL: CardDef = Token::ElementalTokenUr33.keywords(Keywords::FLYING).card();
 
 static MUST_ATTACK_THAT_PLAYER: RuleChange = RuleChange {
     players: Players::ThatPlayer,
