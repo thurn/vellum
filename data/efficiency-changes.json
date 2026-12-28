@@ -5025,5 +5025,10 @@
     "label": "Script fixture discovery resolves each named deck and scans each fixed-deck card input once per listing.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Focused Rust test builds, listings and runs select Cargo test targets without compiling examples that have no tests. A Cargo replay of two overlapping requests compiled 6 units instead of 10 and ran the same five tests. Repeating the second request after editing a shared dependency compiled 5 units instead of 8 and ran all three requested tests.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
