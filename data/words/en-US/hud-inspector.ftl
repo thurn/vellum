@@ -12,6 +12,8 @@ hud-inspector-transforms-into = Transforms Into
 
 # Composed: the state lines under the face, in the web's order.
 hud-inspector-level = Level { $level }
+# Composed: `$sector` is the permanent's sector badge.
+hud-inspector-sector = Sector: { $sector }
 # Composed: as `hud-inspector-level`. `$value` is what a player chose.
 hud-inspector-chosen = Chosen: { $value }
 # Composed: a player chosen as the permanent entered.

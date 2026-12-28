@@ -6,11 +6,14 @@ use kit_base::data::profiles::SlotName;
 use kit_base::geometry::Rect;
 use kit_base::pose::Curve;
 use kit_base::tokens::{badge, color, ratio, size, space, type_style};
-use kit_ui::element::{Align, Element, Justify, Shown, Span, Timing, column, row, text};
+use kit_ui::element::{
+    Align, Element, Justify, LayerDepth, Shown, Span, Timing, column, row, text,
+};
 use kit_ui::input::FaceSize;
 use kit_ui::widgets::{
     button,
     card_chooser::{Choice, Grid, Panel, Picks, captions},
+    list,
 };
 use vellum_protocol::prompt::{ButtonId, ModeSelection, PromptButton, PromptView, Purpose};
 use vellum_protocol::protocol::{Candidate, Counter, Side, Status};
@@ -20,7 +23,7 @@ use super::super::browser::place;
 use super::{Message, PromptSlots};
 use crate::hud::HudIn;
 use crate::hud::placement_scene::PlacementScene;
-use crate::prompts::{bar_buttons, has_browser, modal_selection, mode};
+use crate::prompts::{bar_buttons, catalog, has_browser, modal_selection, mode};
 
 pub(super) fn view(
     prompt: &PromptView,
@@ -35,6 +38,10 @@ pub(super) fn view(
         let labels: Vec<String> = (selection.options.iter())
             .map(|option| words.format(&option.label))
             .collect();
+        if prompt.is(Purpose::Sector) {
+            let lines = sector_choices(selection, &labels, panel);
+            return panel.view(asks, &words.format(&prompt.subtitle), shared, lines);
+        }
         let actions: Vec<_> = prompt
             .buttons
             .iter()
@@ -135,6 +142,29 @@ pub(super) fn view(
     panel.view(asks, &words.format(&prompt.subtitle), shared, choices)
 }
 
+/// Each sector has a button like the colors in a short catalog (`LegP5lqmrmY` 26:03.0,
+/// `lWgUE2pJg7o` 14:14.0). The choices stay in a single column even on desktop.
+fn sector_choices(selection: &ModeSelection, labels: &[String], panel: Panel) -> Element {
+    let entries = selection.options.iter().zip(labels).map(|(option, label)| {
+        let entry = catalog::entry(Purpose::Sector, label, false)
+            .width(size::BUTTON_WIDTH.min(panel.area.width))
+            .min_height(panel.button_height)
+            .fit(true)
+            .shrink(0.0);
+        match option.candidate {
+            Some(index) => entry.on_press(Message::Button(ButtonId::Option { index })),
+            None => entry.enabled(false),
+        }
+    });
+    let mut lines = list("modes", entries)
+        .gap(size::ENTRY_GAP)
+        .align_items(Align::Center)
+        .min_height(0.0)
+        .shrink(1.0);
+    lines.layer_depth = LayerDepth::AboveCards;
+    lines
+}
+
 /// The choices as buttons of words, with `actions` below them. A phone held sideways has no
 /// height for a note, the choices and Cancel, so there the actions stand beside the choices.
 fn listed_choices(
@@ -215,7 +245,6 @@ fn lights_legal(purpose: Purpose) -> bool {
                 | Purpose::OneOf
                 | Purpose::GuessManaValue
                 | Purpose::Vote
-                | Purpose::Sector
         )
 }
 

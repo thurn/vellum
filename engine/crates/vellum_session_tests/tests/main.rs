@@ -122,6 +122,7 @@ mod saves;
 mod script;
 mod script_build;
 mod searched_outside;
+mod sectors;
 mod shortcuts;
 mod source_words;
 mod spree_and_special_actions;

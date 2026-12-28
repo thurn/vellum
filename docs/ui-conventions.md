@@ -2730,6 +2730,15 @@ recordings do not show them.
   and Null Rod use the usual handling of activated abilities a rule forbids.
   Damping Sphere uses the existing display of the spell’s current cost and the
   usual mana produced during payment.
+- **Assigning creatures to sectors.** Only the chooser sees Choose One, with
+  Alpha, Beta and Gamma above one another and View Battlefield available. The
+  color choices in LegP5lqmrmY 26:03.0 and lWgUE2pJg7o 14:14.0 show this layout.
+  Neither recording shows space sculptor. For each unassigned creature in turn,
+  the chooser sees its name and outline and the name of the permanent with space
+  sculptor. Both players see the sector on the creature and in its inspection
+  panel, even after a change of control. A resolving ability stays on the stack
+  while its controller chooses any sector, even an empty one. When blocking is
+  restricted to the same sector, the usual outlines show legal blocks.
 - **Attack triggers that count attackers.** Battalion and other abilities that
   count attackers go on the stack after attackers are declared. They use the
   usual trigger presentation without a separate attacker count.

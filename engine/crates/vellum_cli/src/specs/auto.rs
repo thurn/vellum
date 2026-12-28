@@ -20,12 +20,12 @@
 
 use vellum_card_names::names::ISLAND;
 use vellum_engine::TurnStep;
-use vellum_engine::card::{CardDef, Governed, Purpose};
+use vellum_engine::card::{CardDef, Governed, Keywords, Purpose};
 use vellum_scenario::{Action, P0, Permanent, Scenario, Setup};
 use vellum_session::prompt::{PartName, ShapeBody};
 use vellum_session::protocol::{
-    Candidate as ViewCandidate, Combat, ObjectView, PlayerView, StackItem, Status, ViewDigest,
-    ZoneName,
+    Candidate as ViewCandidate, Combat, DesignationView, ObjectView, PlayerView, StackItem, Status,
+    ViewDigest, ZoneName,
 };
 use vellum_session::script::Subject;
 
@@ -247,7 +247,9 @@ pub fn generate(
 struct Recorded {
     conditions: [Vec<String>; 2],
     /// Some decisions are made in a turn step without a source on the stack.
-    step_choices: Option<usize>,
+    /// One seat can still be assigning creatures while the other replay has reached
+    /// the next player's choices. Compare both to keep the intervening assignments.
+    step_choices: [Option<usize>; 2],
     /// The question is about this card, though another card's spell or ability is resolving.
     about_card: bool,
     /// Two looks can ask the same question and offer the same cards but require different
@@ -286,6 +288,13 @@ fn is_about_card(view: &PlayerView, def: &'static CardDef) -> bool {
         })
 }
 
+fn in_sector(object: &ObjectView) -> bool {
+    object
+        .designations
+        .iter()
+        .any(|d| matches!(d, DesignationView::Sector { .. }))
+}
+
 /// Keep the live decision for a permanent that may stay tapped or limits its
 /// own blockers, and blocks chosen for another player, whose creatures the player then
 /// selects. A second candidate changes what the player can select.
@@ -305,6 +314,15 @@ fn step_choices(view: &PlayerView, def: &'static CardDef) -> Option<usize> {
             matches!(view.stack.last(), Some(StackItem::Ability { name, .. })
                 if face_names(def).any(|face| face == name))
         }
+        // Each assignment shows the previous creature's new badge. The same three
+        // options remain available even when every creature is in one sector.
+        Purpose::Sector if !prompt.about.is_empty() => {
+            return view
+                .objects
+                .iter()
+                .any(|o| Some(o.slot) == decision.source && o.name.as_deref() == Some(def.name))
+                .then(|| view.objects.iter().filter(|o| in_sector(o)).count());
+        }
         Purpose::KeepTapped => view.objects.iter().any(|o| {
             o.name.as_deref() == Some(def.name)
                 && prompt
@@ -313,6 +331,10 @@ fn step_choices(view: &PlayerView, def: &'static CardDef) -> Option<usize> {
                     .any(|m| m.on == Subject::Object { slot: o.slot })
         }),
         Purpose::Block if decision.acting_for.is_some() => true,
+        Purpose::Block if def.front().keywords.contains(Keywords::SPACE_SCULPTOR) => view
+            .objects
+            .iter()
+            .any(|o| matches!(o.combat, Some(Combat::Attacking { .. })) && in_sector(o)),
         Purpose::Block => {
             def.front().abilities.iter().any(|a| {
                 a.rule()
@@ -490,7 +512,7 @@ fn record(
             let recorded = yours.and_then(|yours| {
                 let theirs = theirs?;
                 Ok(Recorded {
-                    step_choices: step_choices(&yours, def).or_else(|| step_choices(&theirs, def)),
+                    step_choices: [step_choices(&yours, def), step_choices(&theirs, def)],
                     about_card: is_about_card(&yours, def) || is_about_card(&theirs, def),
                     split_pick_count: split_pick_count(&yours),
                     cost_zones: cost_zones(&yours),
@@ -542,7 +564,7 @@ fn select(
         })
         .collect();
     let asks = |r: &Recorded| {
-        r.step_choices.is_some()
+        r.step_choices.iter().any(Option::is_some)
             || r.about_card
             || r.conditions.iter().flatten().any(|c| mine.contains(c))
             || r.conditions.iter().any(|seat| opening_question(seat))

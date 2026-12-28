@@ -252,7 +252,9 @@ fn entries_column(
     let space = catalog_space(input, if portrait { bar_top(bar) } else { None });
     let rows = (entries.iter().enumerate()).map(|(index, words)| {
         let index = u16::try_from(index).unwrap_or(u16::MAX);
-        entry(purpose, words, index, chosen == Some(index)).shrink(0.0)
+        entry(purpose, words, chosen == Some(index))
+            .on_press(Catalog::message(Click::Entry { index }))
+            .shrink(0.0)
     });
     let mut entries = list("entries", rows)
         .gap(size::ENTRY_GAP)
@@ -542,9 +544,8 @@ fn icon(purpose: Purpose, words: &str) -> Option<String> {
     Some(symbol.to_owned())
 }
 
-/// One entry in a plain catalog: a pill showing `words` that sends its `index`, ringed while
-/// it is the one `chosen`.
-fn entry(purpose: Purpose, words: &str, index: u16, chosen: bool) -> Element {
+/// One entry in a short list, ringed while it is the one `chosen`.
+pub(in crate::prompts) fn entry(purpose: Purpose, words: &str, chosen: bool) -> Element {
     let mut element = Element::new(Role::Button).name(words);
     // The short catalogs use the icon beside the name (UrGalw_f35w 45:18.5).
     element.text = Some(
@@ -562,5 +563,4 @@ fn entry(purpose: Purpose, words: &str, index: u16, chosen: bool) -> Element {
         .border((rim, size::TRAY_PILE_BORDER))
         .color(color::TEXT)
         .selected(chosen)
-        .on_press(Catalog::message(Click::Entry { index }))
 }

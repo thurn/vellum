@@ -192,10 +192,11 @@ prompt-guess-mana-value =
     .over = Greater than { $over }
     .at-most = { $over } or less
 
-# Composed: space sculptor is not in the recordings. The options are the rules' names for the
-# three sectors.
+# Composed: the color chooser (LegP5lqmrmY 26:03.0, lWgUE2pJg7o 14:14.0) names the choice
+# under Choose One. Only assignment names the creature receiving a sector.
 prompt-sector =
-    .title = Choose a sector.
+    .subtitle = Choose a sector.
+    .assign = Choose a sector for { $card }.
     .alpha = Alpha
     .beta = Beta
     .gamma = Gamma

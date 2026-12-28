@@ -188,9 +188,9 @@ pub enum Chosen {
     Closes,
 }
 
-/// Madness defaults to declining the cast. An anchor word always needs an explicit choice.
+/// Madness defaults to declining the cast. Anchor words and sectors need an explicit choice.
 fn default_option(purpose: Purpose, decision: &DecisionView) -> Option<usize> {
-    if purpose == Purpose::Anchor {
+    if matches!(purpose, Purpose::Anchor | Purpose::Sector) {
         return None;
     }
     decision.candidates.iter().position(|c| {
@@ -569,12 +569,11 @@ impl Mode {
         }
     }
 
-    /// Writes the state into `view`. The answers are buttons, so nothing is marked but the
-    /// permanent that fabricates or endures, which Arena outlines under the chooser
-    /// (`SsXhLYvN2gk` 34:20): it need not be the source of the ability that asks. So is the player
-    /// a counter is removed from.
+    /// Arena outlines the permanent that fabricates or endures under the chooser
+    /// (`SsXhLYvN2gk` 34:20). Likewise mark the creature receiving a sector, or the player
+    /// losing a counter. A choice of sector on resolution has no creature to mark.
     pub fn show(&self, view: &mut PromptView) {
-        let marked = self.answers.answers_are_modes();
+        let marked = self.answers.answers_are_modes() || self.answers == Purpose::Sector;
         view.marks = (self.about.iter().filter(|_| marked))
             .map(|&slot| Marked {
                 on: Subject::Object { slot },

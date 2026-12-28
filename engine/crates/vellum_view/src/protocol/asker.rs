@@ -3,7 +3,9 @@
 use std::cell::Cell;
 
 use vellum_card::{ChooseTotal, CounterKind, Filter, Taken};
-use vellum_engine::card::{Ability, Behavior, CostAction, CostPart, Effect, Measure, Purpose};
+use vellum_engine::card::{
+    Ability, Behavior, CostAction, CostPart, Effect, Keywords, Measure, Purpose,
+};
 use vellum_engine::state::{Pending, StackEntry};
 use vellum_engine::{
     Decision, DecisionKind, GameTable, Layout, Observation, Opt, StationsBy, Zone, stations_by_now,
@@ -11,6 +13,38 @@ use vellum_engine::{
 
 use super::optional;
 use crate::prompt::wording::Does;
+
+/// [`super::DecisionView::source`].
+pub(super) fn decision_source<L: Layout>(
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    resolving: Option<&StackEntry<L>>,
+) -> Option<L::Slot> {
+    match (d.kind, d.prompt.purpose) {
+        // Assignment is a state-based action. An unrelated spell may still be on the stack.
+        (_, Purpose::Sector) if !d.about.is_empty() => obs
+            .shown()
+            .permanents_with_derived()
+            .find(|(_, permanent)| permanent.keywords.contains(Keywords::SPACE_SCULPTOR))
+            .map(|(slot, _)| slot),
+        // The source is the land entering or the creature assigning damage.
+        (_, Purpose::PayLife | Purpose::ManaColor) | (DecisionKind::DamageDivision, _) => {
+            d.about.sole()
+        }
+        (
+            DecisionKind::Priority
+            | DecisionKind::Attacker
+            | DecisionKind::AttackTarget
+            | DecisionKind::Blocker
+            | DecisionKind::BlockTarget,
+            _,
+        ) => None,
+        _ => resolving
+            .or_else(|| obs.stack().last())
+            .and_then(vellum_engine::state::StackEntry::object)
+            .map(|r| r.slot),
+    }
+}
 
 /// What the asker of `d` does, where that changes the words of its prompt.
 pub(super) fn decision_does<L: Layout>(

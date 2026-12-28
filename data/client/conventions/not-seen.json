@@ -1,5 +1,10 @@
 {
   "entries": {
+    "Assigning creatures to sectors": {
+      "recording": "space-beleren/a-creature-can-be-blocked-this-turn-only-by-a-creature-in-its-sector-ask-0",
+      "at": "end",
+      "shows": "text \"Choose a sector for Grizzly Bears.\""
+    },
     "Taking back a pawprint pick": {
       "recording": "pawprints-picked",
       "at": "end",

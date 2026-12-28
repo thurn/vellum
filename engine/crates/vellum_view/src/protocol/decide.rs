@@ -132,6 +132,20 @@ pub(super) fn decision_view<L: Layout>(
     let does = decision_does(t, obs, d, resolving);
     let mut prompt = prompt_view(t, obs, d, asker, what.as_deref(), does);
     super::asker::word_look_total(&mut prompt, t, obs, d, resolving);
+    let source = super::asker::decision_source(obs, d, resolving);
+    // During assignment the sculptor is on the battlefield. Give its name below the
+    // instruction. During resolution its ability already identifies it on the stack.
+    if d.prompt.purpose == Purpose::Sector
+        && !d.about.is_empty()
+        && let crate::prompt::ShapeBody::Mode {
+            selection: Some(selection),
+            ..
+        } = &mut prompt.body
+    {
+        selection.shared = source
+            .and_then(|slot| name(t, obs, slot))
+            .map(str::to_owned);
+    }
     // An offer to cast asks in the words of the sentence that makes it, as "Cast the exiled
     // card without paying its mana cost?" (`_R14oAqrau4 30:05.0`).
     if d.prompt.purpose == Purpose::CastOffer
@@ -159,7 +173,7 @@ pub(super) fn decision_view<L: Layout>(
         } else {
             None
         },
-        source: decision_source(obs, d, resolving),
+        source: source.map(|slot| ObjectId(slot.num())),
         halt: false,
         cancellable: false,
         undo: 0,
@@ -370,33 +384,6 @@ fn wire_pass_to(next: NextStop) -> PassTo {
         NextStop::Step(step, _) => PassTo::Step { step: step.into() },
         NextStop::NextTurn => PassTo::NextTurn,
     }
-}
-
-/// [`DecisionView::source`].
-fn decision_source<L: Layout>(
-    obs: Observation<'_, L>,
-    d: &Decision<L>,
-    resolving: Option<&StackEntry<L>>,
-) -> Option<ObjectId> {
-    let slot = match (d.kind, d.prompt.purpose) {
-        // The source is the land entering or the creature assigning damage.
-        (_, Purpose::PayLife | Purpose::ManaColor) | (DecisionKind::DamageDivision, _) => {
-            d.about.sole()
-        }
-        (
-            DecisionKind::Priority
-            | DecisionKind::Attacker
-            | DecisionKind::AttackTarget
-            | DecisionKind::Blocker
-            | DecisionKind::BlockTarget,
-            _,
-        ) => None,
-        _ => resolving
-            .or_else(|| obs.stack().last())
-            .and_then(vellum_engine::state::StackEntry::object)
-            .map(|r| r.slot),
-    };
-    slot.map(|slot| ObjectId(slot.num()))
 }
 
 /// [`pending_target_spec`] of the spell or ability `obs` shows on top of the stack.
@@ -610,8 +597,8 @@ fn decision_what<L: Layout>(
     if d.prompt.purpose == Purpose::EnterAsCopy {
         return entering_copy_what(t, obs, d.about.sole()?);
     }
-    // The permanent an optional effect would damage, by name.
-    if d.prompt.purpose == Purpose::MayDamage {
+    // Name the permanent that would take damage or receive a sector.
+    if matches!(d.prompt.purpose, Purpose::MayDamage | Purpose::Sector) {
         return name(t, obs, d.about.sole()?).map(str::to_owned);
     }
     if d.prompt.purpose == Purpose::May {

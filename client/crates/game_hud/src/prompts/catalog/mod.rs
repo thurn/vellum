@@ -8,7 +8,7 @@
 mod view;
 mod wheel;
 
-pub(super) use view::types_area;
+pub(super) use view::{entry, types_area};
 
 /// The name of the catalog's container.
 pub const NAME: &str = "catalog";

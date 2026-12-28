@@ -125,6 +125,9 @@ pub(in crate::prompts) fn modal_faces(
         .options
         .iter()
         .map(|option| {
+            if prompt.is(Purpose::Sector) {
+                return None;
+            }
             let faces = input.faces?;
             if let Some(token) = option.token_printing.as_deref() {
                 return faces.find(token);

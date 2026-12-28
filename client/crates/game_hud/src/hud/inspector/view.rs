@@ -20,7 +20,7 @@ use vellum_messages::Msg;
 use glam::Vec2;
 use vellum_protocol::protocol::{
     DesignationView, Facing, Keyword, ObjectId, ObjectView, PaidCost, PlayerDesignation,
-    PlayerView, RefusalView, Side as SeatSide, StackItem, ZoneName,
+    PlayerView, RefusalView, SectorView, Side as SeatSide, StackItem, ZoneName,
 };
 
 use game_table::{
@@ -581,6 +581,21 @@ pub fn refusal_words(reason: &RefusalView, by: Option<&str>) -> Msg {
     }
 }
 
+/// Name the sector shown on the permanent's badge, including after a change of control.
+fn sector_line(object: &ObjectView, words: &Words) -> Option<String> {
+    object.designations.iter().find_map(|designation| {
+        let DesignationView::Sector { sector } = designation else {
+            return None;
+        };
+        let label = match sector {
+            SectorView::Alpha => Msg::hud_control_sector_alpha(),
+            SectorView::Beta => Msg::hud_control_sector_beta(),
+            SectorView::Gamma => Msg::hud_control_sector_gamma(),
+        };
+        Some(words.format(&Msg::hud_inspector_sector(label)))
+    })
+}
+
 /// The lines under the face that say what the face cannot, in the web's order: the value it
 /// chose, the card a copy really is, that it is phased out, its owner when another
 /// player controls it, its power and toughness against the printed ones, its counters, its
@@ -594,6 +609,7 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
             .class_level()
             .map(|level| words.format(&Msg::hud_inspector_level(i64::from(level)))),
     );
+    lines.extend(sector_line(object, words));
     if let Some(value) = object.chosen.as_deref() {
         let label = if object.chosen_player {
             Msg::hud_inspector_chosen_player(value)
