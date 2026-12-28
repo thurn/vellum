@@ -556,11 +556,8 @@ fn since(expires: &str, lifetime: f64, launched: Option<&str>) -> Result<Timesta
     }
 }
 
-/// The cloud sessions open at `now`, oldest first: live reservations for the cloud, then
-/// tickets in progress on a cloud machine. A ticket the hub claimed when its session launched
-/// names no session until the session's own `ignite start` records its tree, so the launcher
-/// goes on watching it as a session that has not claimed (see `ignite_core::cli::cloud::watch`).
-pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudSession>> {
+/// Live cloud reservations that have not yet become ticket claims.
+fn reserved_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudSession>> {
     let mut reserved = conn.prepare_cached(
         "SELECT ticket, expires_at, manual, launched_at, provider FROM reservations
          WHERE machine = ?1 AND expires_at > ?2 AND (manual = 0 OR launched_at IS NOT NULL)",
@@ -596,6 +593,15 @@ pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudS
             executable_commit: None,
         });
     }
+    Ok(sessions)
+}
+
+/// The cloud sessions open at `now`, oldest first: live reservations for the cloud, then
+/// tickets in progress on a cloud machine. A ticket the hub claimed when its session launched
+/// names no session until the session's own `ignite start` records its tree, so the launcher
+/// goes on watching it as a session that has not claimed (see `ignite_core::cli::cloud::watch`).
+pub fn open_sessions(conn: &Connection, now: Timestamp) -> Result<Vec<OpenCloudSession>> {
+    let mut sessions = reserved_sessions(conn, now)?;
     let mut claimed = conn.prepare_cached(
         "SELECT t.id, t.machine, t.claimed_at,
                 (SELECT max(l.stored_at) FROM transcript_lines l
