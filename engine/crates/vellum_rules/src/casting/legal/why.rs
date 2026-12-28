@@ -4,7 +4,7 @@
 
 use super::{Situation, activation, cast_sources, refusal, split_second};
 use crate::card::{Ability, AbilityKind, ObjectAbility, Types};
-use crate::casting::land::face::land_face;
+use crate::casting::land::face::{land_face, only_prohibited_names};
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::engine::{interchangeable, playable_lands};
@@ -121,7 +121,7 @@ pub fn why<L: Layout>(
                         t,
                         player,
                         rule_change::zone_for(s, player, slot),
-                    ) =>
+                    ) || only_prohibited_names(s, t, player, slot) =>
                 {
                     Some(Failure::RuleChange)
                 }

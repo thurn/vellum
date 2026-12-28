@@ -174,6 +174,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
+        | Governed::PlayLandsNamed(_)
         | Governed::PlayLands
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)
@@ -607,6 +608,9 @@ impl RuleChange {
                 format!("able to play {n} additional lands each turn")
             }
             (Governed::PlayLands, _) => "unable to play lands".to_owned(),
+            (Governed::PlayLandsNamed(_), _) => {
+                "unable to play lands with a chosen name".to_owned()
+            }
             (Governed::PayLifeFromLibrary, _) => {
                 "exiling cards from the top of their library instead of paying life".to_owned()
             }

@@ -258,6 +258,7 @@ impl Ability {
                 Replaced::None
                 | Replaced::ThisEnters
                 | Replaced::Learn
+                | Replaced::GainLifeByOwnSpellOrAbility
                 | Replaced::LifeReducedToZeroOrLess
                 | Replaced::ThisTransforms
                 | Replaced::ThisTurnedFaceUp
@@ -816,6 +817,7 @@ impl crate::RuleChange {
             | Governed::BlockCost(_)
             | Governed::MaximumHandSize(crate::HandSize::Plus(_) | crate::HandSize::Set(_))
             | Governed::ExtraLandPlays(_)
+            | Governed::PlayLandsNamed(_)
             | Governed::PlayLands
             | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)

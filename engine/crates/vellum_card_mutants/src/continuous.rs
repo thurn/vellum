@@ -752,6 +752,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             let zone = Zone::Graveyard;
             vec![("from graveyards alone".to_owned(), G::PlayLandsFrom(zone))]
         }
+        G::PlayLandsNamed(_) => vec![("every land".to_owned(), G::PlayLands)],
         G::PlayLandsFrom(zone) => lands_from_the_other_zone(zone),
         G::PlayMatchingLandsFrom { zone, lands } => small::matching_lands(zone, lands),
         G::CastFromLibraryTop { spells, pay_life } => {

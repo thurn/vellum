@@ -441,6 +441,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::ExtraDevotion(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
+        | Governed::PlayLandsNamed(_)
         | Governed::PlayLands
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)

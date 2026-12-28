@@ -87,6 +87,7 @@ pub(crate) use makers::{
     unused_library_maker, unused_library_makers, unused_this_turn,
 };
 pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
+pub(crate) use named::plays_a_prohibited_name;
 use opponent_rules::cant_search_own_library;
 pub(crate) use opponent_rules::{
     Targeting, asks_what_targets, cant_cause_discard, cant_cause_sacrifice, without_untargetable,
@@ -383,6 +384,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::ChooseBlocks(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
+        | Governed::PlayLandsNamed(_)
         | Governed::PlayLands
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)

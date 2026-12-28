@@ -131,8 +131,8 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
     (ability.modes()).is_some_and(|modal| modal.modes.iter().any(|mode| names(mode.effect)))
 }
 
-/// Whether only a resolved effect says `rule`: a ban on the name chosen as it resolved
-/// ([`vellum_card::Named::SpellChosen`]) or on its target's names
+/// Whether only a resolved effect says `rule`: a ban on casting or playing the name chosen as it
+/// resolved ([`vellum_card::Named::SpellChosen`]) or on its target's names
 /// ([`vellum_card::Named::FirstTarget`]), a number of further spells this turn
 /// ([`Governed::MoreSpellsThisTurn`]), the opponent whose cards a player may play
 /// ([`Governed::PlayFromHandOf`]), the player who chooses how others' creatures block
@@ -143,6 +143,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
     matches!(
         rule.what,
         Governed::CastNamed(vellum_card::Named::SpellChosen | vellum_card::Named::FirstTarget)
+            | Governed::PlayLandsNamed(_)
             | Governed::MoreSpellsThisTurn(_)
             | Governed::PlayFromHandOf { .. }
             | Governed::IgnoreOpponentHexproofFor(_)
@@ -263,6 +264,7 @@ fn number_for(
         // player, and starts its rule for the players it finds then, not for those who attack later.
         (false, _)
             if (kind.reads_its_maker()
+                && kind != RuleKind::CantSearchLibraries
                 && !of_a_resolved_effect(rule)
                 && !shields_a_group(rule))
                 || matches!(
@@ -410,6 +412,9 @@ fn number_for(
         // "Only land creatures can attack during that combat phase": a restriction that comes with
         // a phase the ability adds, which the declaration of attackers reads for that phase.
         (false, false) if kind.started_on_a_permanent() => Ok(Replaces::NONE),
+        // "Players can't search libraries this turn.": started on the players it names, for whom a
+        // search asks it beside what the permanents say (the rules' `library_search`).
+        (false, false) if kind == RuleKind::CantSearchLibraries => Ok(Replaces::NONE),
         // "Face-down spells you cast this turn cost {1} less to cast.": started on the players it
         // names, as an Effects entry each, which the rules' `spell_cost` adds up.
         (false, false) if kind == RuleKind::SpellCost && prices_without_its_maker(rule) => {

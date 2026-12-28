@@ -204,6 +204,7 @@ impl Ctx {
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::PutIntoGraveyardFrom(_)
+            | TriggerEvent::ReturnedFromGraveyardToHand
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }

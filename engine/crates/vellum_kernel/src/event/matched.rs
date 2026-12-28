@@ -81,6 +81,7 @@ pub enum MatchedEvent<L: Layout> {
     },
     LeavesGraveyard {
         object: ObjectRef<L>,
+        to: Zone,
         multiplicity: L::Multiplicity,
     },
     Draw {

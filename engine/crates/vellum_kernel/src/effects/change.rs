@@ -212,6 +212,15 @@ pub enum LayerChange<L: Layout = Small> {
     /// [`Protections`] can't say has the bit of a row of the table of grants for it
     /// ([`crate::protection::loss_row`]). Last, for the same reason as [`LayerChange::SetSubtype`].
     LoseProtectionFrom(Colors),
+    /// [`LayerChange::Protect`] from a quality that a permanent chose, as "each mana value other
+    /// than the chosen number", lent by a resolved effect: `chosen` is what that permanent had
+    /// chosen as the effect began, which the effect keeps. Last, for the same reason as
+    /// [`LayerChange::SetSubtype`].
+    ProtectChosen {
+        number: u8,
+        you: Seat,
+        chosen: ChosenValue<L>,
+    },
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -438,6 +447,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetColors(_) | LayerChange::AddColors(_) => Layer::Color,
             LayerChange::AddKeywords(_)
             | LayerChange::AddProtection(_)
+            | LayerChange::ProtectChosen { .. }
             | LayerChange::Protect { .. }
             | LayerChange::Grant(..)
             | LayerChange::GrantEscape
@@ -504,6 +514,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::AddSubtype(_)
                     | LayerChange::AddKeywords(_)
                     | LayerChange::AddProtection(_)
+                    | LayerChange::ProtectChosen { .. }
                     | LayerChange::Protect { .. }
                     | LayerChange::Grant(..)
                     | LayerChange::GrantEscape
@@ -575,6 +586,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::ForbidKeywords(_)
             | LayerChange::LoseProtectionFrom(_)
             | LayerChange::AddProtection(_)
+            | LayerChange::ProtectChosen { .. }
             | LayerChange::Protect { .. }
             | LayerChange::Grant(..)
             | LayerChange::GrantEscape

@@ -51,6 +51,18 @@ pub(super) fn matches<L: Layout>(
             };
             s.casts_matching(t, &filter, caster) == L::Count::from(number)
         }
+        Some(CastNumber::InTurnMatching(number)) => {
+            use vellum_kernel::UnsignedNumber as _;
+            let Subject::A(filter) = trigger.subject else {
+                return false;
+            };
+            // Those who have left the game cast theirs all the same.
+            s.seated()
+                .in_seat_order()
+                .map(|player| s.casts_matching(t, &filter, player).to_u64())
+                .sum::<u64>()
+                == u64::from(number)
+        }
     }
 }
 

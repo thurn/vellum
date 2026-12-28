@@ -44,6 +44,21 @@ pub fn gain<L: Layout>(game: &mut Game<'_, L>, player: Seat, amount: L::Life) ->
     game.settle(e)
 }
 
+/// [`gain`] because of an ability that `controller` controls and that is not resolving, such as the
+/// static ability whose replacement effect has the player gain the life
+/// ([`Sink::resolving_for`](event::Sink::resolving_for)).
+pub(crate) fn gain_by<L: Layout>(
+    game: &mut Game<'_, L>,
+    controller: Seat,
+    player: Seat,
+    amount: L::Life,
+) -> Result<(), Full> {
+    let outer = game.sink.resolving_for.replace(controller);
+    let done = gain(game, player, amount);
+    game.sink.resolving_for = outer;
+    done
+}
+
 /// Checks whether another rule prevents the gain, then records any gain before triggers read it.
 /// CR 119.9: "If a player gains 0 life, no life gain event has occurred". The triggers see
 /// whether it is the player's first gain this turn, which the record says before this one.

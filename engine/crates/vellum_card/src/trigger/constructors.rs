@@ -355,6 +355,11 @@ impl Trigger {
         Trigger::of(TriggerEvent::LeavesGraveyard, Subject::A(card)).whose(whose)
     }
 
+    /// "When this card is put into your hand from your graveyard", of an ability that works in the
+    /// graveyard ([`TriggerEvent::ReturnedFromGraveyardToHand`]).
+    pub const RETURNED_FROM_GRAVEYARD_TO_HAND: Trigger =
+        Trigger::of(TriggerEvent::ReturnedFromGraveyardToHand, Subject::This).whose(Players::You);
+
     /// "Whenever one or more cards that `card` accepts are put into exile from `from`"
     /// ([`TriggerEvent::PutIntoExile`]), whoever owns the zones. With [`Trigger::whose`], "from
     /// your library and/or your graveyard".

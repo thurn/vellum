@@ -8,6 +8,7 @@ use vellum_card::{
     Words,
 };
 
+use crate::chosen::ChosenValue;
 use crate::effects::LayerChange;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -144,6 +145,9 @@ pub struct GivenProtection<L: Layout> {
     pub you: Seat,
     /// The text changes its words are read with.
     pub words: Words,
+    /// What the permanent that first had it had chosen, which a resolved effect that lent it keeps
+    /// ([`LayerChange::ProtectChosen`]). Any other reads what its `giver` chose.
+    pub chosen: Option<ChosenValue<L>>,
     /// The colors that the permanent lost protection from after this gave it some, which it gives
     /// none from ([`LayerChange::LoseProtectionFrom`]).
     pub except: Colors,
@@ -238,19 +242,28 @@ impl<L: Layout> State<L> {
 
     fn given_protection(&self, t: &GameTable, row: GrantRow<L>) -> Option<GivenProtection<L>> {
         let place = row.protection()?;
-        let (from, giver, you, words) = match row.source {
+        let (from, giver, you, words, chosen) = match row.source {
             GrantSource::Permanent(giver) => (
                 static_protections(t.def(row.card)).nth(usize::from(place))?,
                 Some(giver),
                 self.controller(giver),
                 self.words_of(giver),
+                None,
             ),
             GrantSource::Effect(index) => {
                 let (_, _, change) = self.layer_effects().nth(index.into())?;
-                let LayerChange::Protect { number, you, words } = change else {
+                if let LayerChange::Protect { number, you, words } = change {
+                    (t.protection(number), None, you, words, None)
+                } else if let LayerChange::ProtectChosen {
+                    number,
+                    you,
+                    chosen,
+                } = change
+                {
+                    (t.protection(number), None, you, Words::NONE, Some(chosen))
+                } else {
                     return None;
-                };
-                (t.protection(number), None, you, words)
+                }
             }
             GrantSource::Counter => return None,
         };
@@ -261,6 +274,7 @@ impl<L: Layout> State<L> {
             giver,
             you,
             words,
+            chosen,
             except: Colors::NONE,
         })
     }
@@ -286,7 +300,9 @@ impl<L: Layout> State<L> {
                 GrantSource::Permanent(_) => static_protections(t.def(row.card)).nth(place),
                 GrantSource::Effect(index) => {
                     let change = self.layer_effects().nth(index.into())?.2;
-                    if let LayerChange::Protect { number, .. } = change {
+                    if let LayerChange::Protect { number, .. }
+                    | LayerChange::ProtectChosen { number, .. } = change
+                    {
                         Some(t.protection(number))
                     } else {
                         None
@@ -362,7 +378,15 @@ pub(crate) fn of(defs: &[&CardDef]) -> Vec<Protection> {
             }
         }
     }
-    let found = found.into_inner();
+    let mut found = found.into_inner();
+    // What a resolved effect lends of a protection that spares some Auras spares none
+    // ([`LayerChange::protect`]). Last, so that the others keep their numbers.
+    for at in 0..found.len() {
+        let from = found[at].sparing().0;
+        if needs_a_row(from) && !found.contains(&from) {
+            found.push(from);
+        }
+    }
     assert!(
         found.len() <= 256,
         "a stored effect numbers a protection in a byte"
@@ -488,6 +512,42 @@ pub(crate) fn needs_a_row(from: Protection) -> bool {
         | Protection::ColorsOf(_)
         | Protection::CardTypesOf(_)
         | Protection::Sparing(..) => true,
+    }
+}
+
+impl<L: Layout> LayerChange<L> {
+    /// The change by which a resolved effect gives protection from `from`, a quality with no bit in
+    /// [`Protections`] that a card of the game names, read for `you` through `words`, or with what
+    /// `chosen` says where it names a choice. `None` where nothing was chosen, which is protection
+    /// from nothing.
+    pub fn protect(
+        t: &GameTable,
+        from: Protection,
+        you: Seat,
+        words: Words,
+        chosen: Option<ChosenValue<L>>,
+    ) -> Option<LayerChange<L>> {
+        let number = t.number_of_protection(from)?;
+        let reads_chosen = match from {
+            Protection::ChosenName => true,
+            Protection::From(filter) => filter.reads_chosen(),
+            Protection::ColorWords(_)
+            | Protection::ChosenColor
+            | Protection::ColorlessOrChosenColor
+            | Protection::ArtifactOrChosenColor
+            | Protection::PermanentsCastThisTurn
+            | Protection::ColorsOf(_)
+            | Protection::CardTypesOf(_)
+            | Protection::Sparing(..) => false,
+        };
+        if reads_chosen {
+            return Some(LayerChange::ProtectChosen {
+                number,
+                you,
+                chosen: chosen?,
+            });
+        }
+        Some(LayerChange::Protect { number, you, words })
     }
 }
 

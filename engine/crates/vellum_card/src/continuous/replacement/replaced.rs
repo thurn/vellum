@@ -129,6 +129,11 @@ pub enum Replaced {
     /// One of these players gaining life ([`Replacement::multiplies_life_gained`],
     /// [`Replacement::plus_life_gained`]), "you" being the permanent's controller.
     GainLife(Players),
+    /// A spell or ability causing the player who controls it to gain life
+    /// ([`Replacement::LOSE_INSTEAD_OF_OWN_GAIN`]), whoever that is. The lifelink of damage that a
+    /// spell or ability deals is caused by it too, and that of combat damage by none
+    /// (see CR 702.15b).
+    GainLifeByOwnSpellOrAbility,
     /// One of these players losing life, to an effect, to damage or by paying it
     /// ([`Replacement::multiplies_life_lost`]), "you" being the permanent's controller.
     LoseLife(Players),

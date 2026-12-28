@@ -17,6 +17,15 @@
 //! Aggressive Mining says it. An effect may still put a land onto the battlefield, since that is
 //! not playing it (see CR 305.4).
 //!
+//! # `PlayLandsNamed`
+//!
+//! "Until your next turn, ... lands with the chosen name can't be played.": the players it applies
+//! to can't play a land with that name from any zone (see CR 101.2). Made with [`When::Never`] by a
+//! resolving effect, of the name chosen earlier in the same resolution ([`Named::SpellChosen`]),
+//! which the effect keeps. A card with two land faces may still be played with the face that has
+//! another name. An effect may still put such a land onto the battlefield, since that is not
+//! playing it (see CR 305.4). Conjurer's Ban says it beside [`Governed::CastNamed`].
+//!
 //! # `PlayLandsFrom`
 //!
 //! "You may play lands from your graveyard": lets the players it applies to play land cards from

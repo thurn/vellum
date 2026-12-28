@@ -5,8 +5,8 @@ use super::Governed;
 use crate::Replacement;
 use crate::{Objects, SpecIx};
 
-/// The sources a [`Governed::ActivateAbilities`] or [`Governed::CastNamed`] names, by their
-/// names.
+/// The sources a [`Governed::ActivateAbilities`], [`Governed::CastNamed`] or
+/// [`Governed::PlayLandsNamed`] names, by their names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Named {
     /// Those with the card name the permanent with the ability chose as it entered
@@ -22,7 +22,8 @@ pub enum Named {
     /// choices already made as part of casting the spell, activating the ability, or otherwise
     /// putting the spell or ability on the stack, the player announces these while applying the
     /// effect." The effect keeps the name it began with, whatever becomes of its source. Only
-    /// [`Governed::CastNamed`] of a resolving effect says it. Academic Probation.
+    /// [`Governed::CastNamed`] and [`Governed::PlayLandsNamed`] of a resolving effect say it.
+    /// Academic Probation, Conjurer's Ban.
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     SpellChosen,

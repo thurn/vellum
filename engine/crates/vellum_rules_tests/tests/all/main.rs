@@ -64,6 +64,7 @@ mod block_triggers;
 mod blocked_by;
 mod boasts;
 mod bolster;
+mod borrowed_at_once;
 mod borrowed_protection;
 mod cancel_delayed;
 mod cant_be_countered_target;

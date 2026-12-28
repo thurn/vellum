@@ -624,6 +624,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::LeavesGraveyard {
             object,
             multiplicity,
+            ..
         } => pair_count(source, object, &trigger.subject, ms, multiplicity.get())
             .saturating_mul(base),
         // "Whenever a source you control deals damage to a creature": each token of a stack dealt it

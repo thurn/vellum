@@ -411,16 +411,15 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         {
             vec![Recipe::DamagePlayer]
         }
-        // These trigger as an instruction runs, which the recipes of its ability reach: a
-        // reflexive ability, a designation taken, a room ventured into, counters put, an exploit,
-        // a sacrifice (such as an activation cost), a permanent becoming monstrous and a
-        // transform (also as day and night change; only "this" enters or transforms). Miracle
-        // triggers as its own card is drawn, and "when you cycle this card" as its own cycling
-        // ability is activated. No recipe yet takes a card out of a graveyard, exiles one,
-        // returns a permanent to a hand, makes the source's controller lose life, cycles another
-        // card, gives an opponent control of a permanent or attaches an object to another's, none
-        // gets a player counters or plays the three players it takes for one to leave, and
-        // `additional_trigger_openings` casts the creature with backup.
+        // These trigger as an instruction runs, which the recipes of its ability reach: a reflexive
+        // ability, a designation taken, a room ventured into, counters put, an exploit, a sacrifice
+        // (such as a cost), a permanent becoming monstrous and a transform (also as day and night
+        // change; only "this" enters or transforms). Miracle triggers as its own card is drawn, and
+        // "when you cycle this card" as its own cycling ability is activated. No recipe yet takes a
+        // card out of a graveyard, exiles one, returns a permanent to a hand, makes the source's
+        // controller lose life, cycles another card, gives an opponent control of a permanent or
+        // attaches an object to another's, none gets a player counters or plays the three players it
+        // takes for one to leave, and `additional_trigger_openings` casts the creature with backup.
         TriggerEvent::LosesLife
         | TriggerEvent::LosesExactLife(_)
         | TriggerEvent::GetsCounters(_)
@@ -431,6 +430,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::BecomesAttached { .. }
         | TriggerEvent::EntersAttached(_)
         | TriggerEvent::BecomesUnattached
+        | TriggerEvent::ReturnedFromGraveyardToHand
         | TriggerEvent::LeavesGraveyard
         | TriggerEvent::LeavesWithoutDying
         | TriggerEvent::ReturnedToHand

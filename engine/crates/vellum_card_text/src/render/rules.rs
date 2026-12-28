@@ -374,6 +374,9 @@ impl Ctx {
             Governed::CastNamed(named) => {
                 return cast_named(named, rule, &who, &self.exiled_namesake());
             }
+            Governed::PlayLandsNamed(_) => {
+                return "lands with the chosen name can't be played".to_owned();
+            }
             // "This spell can't be countered": of the spells, not of who would counter them.
             Governed::Counter(objects) | Governed::CounterBy { objects, .. } => {
                 let spells = if let Objects::All {

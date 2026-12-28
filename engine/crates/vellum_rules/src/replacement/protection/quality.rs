@@ -280,7 +280,7 @@ pub(super) fn is_from_player<L: Layout>(
 /// at any given moment to whatever its text indicates."
 ///
 /// [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
-fn colors_among<L: Layout>(
+pub(super) fn colors_among<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     objects: Objects,
@@ -307,7 +307,7 @@ fn colors_among<L: Layout>(
 /// types has each, and several cards give the types of all (see CR 607.3). A token is not a card.
 ///
 /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
-fn types_among<L: Layout>(
+pub(super) fn types_among<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     objects: Objects,

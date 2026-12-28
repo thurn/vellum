@@ -28,6 +28,7 @@ use crate::layout::Layout;
 use crate::state::{AbilityMask, Derived, GrantRow, GrantSource, LayerChange};
 use crate::table::{Capability, GameTable};
 use amounts::defined;
+pub(in crate::continuous) use borrowed::asked_of;
 use borrowed::borrow_keywords;
 pub(super) use borrowed::borrows_protection;
 use positions::Positions;
@@ -82,7 +83,8 @@ pub(super) fn apply_to_members<L: Layout>(
         };
         return grant(s, members, row);
     }
-    if let LayerChange::Protect { number, .. } = change {
+    if let LayerChange::Protect { number, .. } | LayerChange::ProtectChosen { number, .. } = change
+    {
         let giver = granter.expect("protection has an effect that gives it");
         return grant(
             s,
@@ -243,6 +245,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::LoseCreatureTypes
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
+        | LayerChange::ProtectChosen { .. }
         | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
@@ -452,6 +455,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::LoseCreatureTypes
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
+        | LayerChange::ProtectChosen { .. }
         | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
@@ -607,6 +611,7 @@ fn lose_ward<L: Layout>(s: &mut Rederive<'_, L>, t: &GameTable, i: usize) -> Res
 /// nothing, and inlined into the recompute it costs the rollout benchmark 0.07% of its
 /// instructions.
 #[inline(never)]
+#[allow(clippy::too_many_lines, reason = "one arm per change")]
 fn modify<L: Layout>(
     t: &GameTable,
     derived: &mut [Derived<L>],
@@ -713,6 +718,7 @@ fn modify<L: Layout>(
         | LayerChange::LoseProtectionFrom(_)
         | LayerChange::Lend { .. }
         | LayerChange::LendCard { .. }
+        | LayerChange::ProtectChosen { .. }
         | LayerChange::Protect { .. } => {
             unreachable!("applied by `apply_to_members`")
         }

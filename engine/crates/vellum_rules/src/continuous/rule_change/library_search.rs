@@ -14,9 +14,9 @@ use crate::game::{Game, ignoring};
 /// precedence." Such a search is skipped: it finds nothing, shows no card and triggers nothing.
 ///
 /// It is an effect that keeps players' spells and abilities from having them search their own
-/// library ([`cant_search_own_library`]), or a permanent that says players can't search libraries
-/// ([`vellum_card::Governed::SearchLibraries`]) and whose effect the searcher doesn't ignore
-/// ([`ignoring`]). Two tests while no card of the game says either.
+/// library ([`cant_search_own_library`]), a resolved effect that says players can't search libraries
+/// ([`vellum_card::Governed::SearchLibraries`]), or a permanent that says so and whose effect the
+/// searcher doesn't ignore ([`ignoring`]). Two tests while no card of the game says either.
 ///
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 #[inline]
@@ -32,8 +32,13 @@ pub(crate) fn cant_search<L: Layout>(
     {
         return Ok(true);
     }
-    if (game.table.rules_of(RuleKind::CantSearchLibraries)).is_empty() {
+    let of_kind = game.table.rules_of(RuleKind::CantSearchLibraries);
+    if of_kind.is_empty() {
         return Ok(false);
+    }
+    // "Players can't search libraries this turn.": no permanent says it, so nobody ignores it.
+    if !(game.state.started_rules_for(searcher).common(of_kind)).is_empty() {
+        return Ok(true);
     }
     banned(game, searcher)
 }

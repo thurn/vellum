@@ -118,7 +118,8 @@ fn gained<L: Layout>(
     let mut applied = tokens::Applied::<L>::default();
     loop {
         let done = (applied.as_slice(), game.sink.applied.as_slice());
-        let found = gain_changes(game.state(), game.table, player, done)?;
+        let own = game.sink.resolving_for == Some(player);
+        let found = gain_changes(game.state(), game.table, player, own, done)?;
         let Some(next) =
             tokens::choose(game.state, game.table, game.sink, player, found.as_slice())?
         else {
@@ -168,12 +169,14 @@ fn gained<L: Layout>(
 /// have them gain `amount` in all: [`life_gained`] without asking them which effect applies first.
 /// Where one multiplies and another adds, it is the order that gains the least, which adds last, so
 /// that what reads it never counts on life the player's own choice would not gain. None for a player who can't gain life (see CR 119.7).
+/// `own` says that a spell or ability of theirs would have them gain it.
 #[cold]
 #[inline(never)]
 pub(crate) fn life_to_gain<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    own: bool,
     amount: i64,
     events: i64,
 ) -> Result<i64, Full> {
@@ -184,7 +187,10 @@ pub(crate) fn life_to_gain<L: Layout>(
         return Ok(amount);
     }
     let (mut more, mut times) = (0_i64, 1_i64);
-    for found in gain_changes(s, t, player, (&[], &[]))?.iter().flatten() {
+    for found in gain_changes(s, t, player, own, (&[], &[]))?
+        .iter()
+        .flatten()
+    {
         match found.change {
             Change::LoseThatMuchLife | Change::DrawInstead => return Ok(0),
             Change::Multiply(n) | Change::MultiplyOf(n, _) => {
@@ -217,7 +223,7 @@ pub(crate) fn gains_in_any_order<L: Layout>(s: &State<L>, t: &GameTable) -> bool
     }
     let pick = |_, _: &Ability, r: &Replacement| match *r {
         Replacement {
-            replaces: Replaced::GainLife(_),
+            replaces: Replaced::GainLife(_) | Replaced::GainLifeByOwnSpellOrAbility,
             rewrite,
         } => Some(if matches!(rewrite, Rewrite::Multiply(_)) {
             0u8
@@ -237,11 +243,13 @@ pub(crate) fn gains_in_any_order<L: Layout>(s: &State<L>, t: &GameTable) -> bool
 
 /// The effects on the battlefield that change a life gain of `player` and are neither among
 /// `applied` nor among `before`, those that applied to the event this gain replaced (see CR 614.5), in the
-/// order of the battlefield.
+/// order of the battlefield. `own` says that a spell or ability `player` controls has them gain it
+/// ([`Replaced::GainLifeByOwnSpellOrAbility`]).
 fn gain_changes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    own: bool,
     (applied, before): (&[Option<OriginIn<L>>], &[AppliedBefore<L>]),
 ) -> Result<Candidates<L>, Full> {
     let pick = |slot, _: &Ability, r: &Replacement| match *r {
@@ -249,6 +257,10 @@ fn gain_changes<L: Layout>(
             replaces: Replaced::GainLife(players),
             rewrite,
         } if is_for(&players, player, s.controller(slot)) => Change::of(rewrite),
+        Replacement {
+            replaces: Replaced::GainLifeByOwnSpellOrAbility,
+            rewrite,
+        } if own => Change::of(rewrite),
         _ => None,
     };
     let mut found = Candidates::<L>::default();
@@ -358,8 +370,10 @@ fn replaced_loss<L: Layout>(
                 }
                 loss = now.checked_sub(n.into()).ok_or_else(Full::here)?;
                 if loss < 0 {
-                    life::gain(
+                    // Only the permanent of the player whose life it is applies (see above).
+                    life::gain_by(
                         game,
+                        player,
                         player,
                         L::Life::try_from_i64(-loss).ok_or_else(Full::here)?,
                     )?;

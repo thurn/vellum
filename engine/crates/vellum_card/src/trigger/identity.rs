@@ -220,6 +220,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::Miracle
             | TriggerEvent::HauntedCreatureDies
             | TriggerEvent::PutIntoGraveyardByResolving
+            | TriggerEvent::ReturnedFromGraveyardToHand
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
@@ -378,6 +379,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::Miracle
             | TriggerEvent::HauntedCreatureDies
             | TriggerEvent::PutIntoGraveyardByResolving
+            | TriggerEvent::ReturnedFromGraveyardToHand
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts

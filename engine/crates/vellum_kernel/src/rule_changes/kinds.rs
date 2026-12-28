@@ -87,6 +87,7 @@ impl RuleKind {
                 | RuleKind::MorphCost
                 | RuleKind::ExtraLandPlays
                 | RuleKind::CantPlayLands
+                | RuleKind::CantPlayLandsNamed
                 | RuleKind::ExtraLoyaltyActivations
                 | RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop
@@ -257,7 +258,8 @@ impl RuleKind {
 
     /// Whether a change of this kind reads the permanent that makes it: a value it chose as it
     /// entered, its controller, for whom a filter is read, or the permanent it is attached
-    /// to. So only a static ability may make it.
+    /// to. So only a static ability may make it. "Players can't search libraries" reads its permanent
+    /// for the players who ignore it alone, so a resolved effect may start that one too.
     #[inline]
     pub(super) const fn reads_its_maker(self) -> bool {
         matches!(

@@ -254,9 +254,11 @@ impl<L: Layout> Gathered<L> {
                 gains.push((row.source, amount));
             }
         }
+        // The lifelink of combat damage is no spell's or ability's doing.
+        let resolving = game.sink.resolving_for == Some(player);
         let mut life = 0_i64;
-        let mut gain = |amount, events| {
-            let more = replacement::life_to_gain(s, t, player, amount, events)?;
+        let mut gain = |own, amount, events| {
+            let more = replacement::life_to_gain(s, t, player, own, amount, events)?;
             life = life.checked_add(more).ok_or_else(Full::here)?;
             Ok(())
         };
@@ -267,10 +269,15 @@ impl<L: Layout> Gathered<L> {
             } else {
                 1
             };
-            gain(amount, i64::try_from(events).map_err(|_| Full::here())?)?;
+            gain(
+                resolving,
+                amount,
+                i64::try_from(events).map_err(|_| Full::here())?,
+            )?;
         }
         for amount in self.prevented.life_to_gain(t, player) {
-            gain(amount.to_i64(), 1)?;
+            // By the ability of theirs that prevented the damage.
+            gain(true, amount.to_i64(), 1)?;
         }
         Ok(life)
     }

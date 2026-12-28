@@ -401,9 +401,10 @@ impl Scope<'_> {
                 Modification::SetName(name) if name.is_empty() => Err(Malformed::NameOrControl),
                 Modification::SetName(_) => Ok(()),
                 Modification::AddProtection(protection) => self.resolved_protection(&protection),
-                Modification::BorrowKeywords { .. } | Modification::BorrowProtection(_) => Err(
-                    Malformed::NotYet("borrowing keywords in a resolving effect"),
-                ),
+                Modification::BorrowKeywords { keywords, from } => {
+                    self.borrowed_at_once(Some(keywords), from)
+                }
+                Modification::BorrowProtection(from) => self.borrowed_at_once(None, from),
                 Modification::RemoveSubtype(subtype) => removed_subtype(subtype),
                 Modification::GrantJumpStart => Err(Malformed::NotYet(
                     "granting jump-start in a resolving effect",

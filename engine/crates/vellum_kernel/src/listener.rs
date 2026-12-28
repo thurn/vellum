@@ -15,8 +15,6 @@ use vellum_card::{
     Filter, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
 };
 
-use vellum_card::trigger::CastNumber;
-
 use crate::event::{EventKind, Listens};
 use crate::filter::reads;
 
@@ -134,7 +132,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             TriggerEvent::Casts | TriggerEvent::CastsOrCopies
         ) || number.number() == 0
             // The count is of the spells the filter accepts, so there is one.
-            || matches!(number, CastNumber::ByCasterMatching(_))
+            || number.counts_matching()
                 && !matches!(trigger.subject, Subject::A(_)))
     {
         return Err(Unmatched::CastNumber);
@@ -243,7 +241,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             },
         )
         | ClassifiedTrigger::PutIntoGraveyard { .. }
-        | ClassifiedTrigger::LeavesGraveyard
+        | ClassifiedTrigger::LeavesGraveyard { .. }
         | ClassifiedTrigger::Targeted(_)
         // The exploiting creature, and the exploit ability's controller.
         | ClassifiedTrigger::Exploits

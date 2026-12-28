@@ -280,6 +280,7 @@ impl Governed {
             | Governed::ChooseBlocks(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
+            | Governed::PlayLandsNamed(_)
             | Governed::PlayLands
             | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)

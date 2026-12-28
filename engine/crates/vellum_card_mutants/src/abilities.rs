@@ -813,7 +813,7 @@ fn trigger_neighbours(
             CastNumber::InTurn(n)
             | CastNumber::ByCasterMatching(n)
             | CastNumber::ByCasterAtLeast(n) => CastNumber::ByCaster(n),
-            CastNumber::ByCaster(n) => CastNumber::InTurn(n),
+            CastNumber::ByCaster(n) | CastNumber::InTurnMatching(n) => CastNumber::InTurn(n),
         };
         out.push((
             "cast number",

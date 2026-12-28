@@ -219,6 +219,12 @@ pub struct Sink<L: Layout = Small> {
     /// ability from the stack resolves or a mana ability interrupts the spell, and outside any
     /// resolution, so life gained as a cost has no spell here.
     pub resolving_spell: Option<ObjectRef<L>>,
+    /// The player who controls the spell or ability whose instructions are being carried out, for
+    /// "if a spell or ability would cause its controller to gain life" (`vellum_card`'s
+    /// `Replaced::GainLifeByOwnSpellOrAbility`): any ability, one that is on no stack among them,
+    /// as a mana ability or the replacement effect of a static ability. `None` outside all of
+    /// them, so nobody's spell or ability causes the lifelink of combat damage.
+    pub resolving_for: Option<Seat>,
     /// The permanent entering that last had an opponent's hand looked at, and whose hand, for
     /// the choice that follows the look ([`crate::Decision::filter`]). Set and read within one
     /// run of the entry, as `chosen` is.
@@ -355,6 +361,7 @@ impl<L: Layout> Sink<L> {
             discard_by: None,
             revealed_discards: None,
             resolving_spell: None,
+            resolving_for: None,
             looked: None,
             parted: Default::default(),
             added: Bitboard::EMPTY,

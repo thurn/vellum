@@ -399,7 +399,7 @@ fn changed_lands<L: Layout>(
     let in_hand = if rule_change::prohibits_play_land_from_zone(s, t, player, (Zone::Hand, true)) {
         Bitboard::EMPTY
     } else {
-        lands_in_hand(s, t, player)
+        lands_in_hand(s, t, player).filter(|slot| !face::only_prohibited_names(s, t, player, slot))
     };
     let exiled = crate::casting::exiled_lands(s, t, player);
     let theirs = crate::casting::opponents_lands(s, t, player);
@@ -430,7 +430,7 @@ pub fn refusal<L: Layout>(
                 t,
                 player,
                 rule_change::zone_for(s, player, slot),
-            ) =>
+            ) || face::only_prohibited_names(s, t, player, slot) =>
         {
             Some(Refusal::Timing { by: None })
         }

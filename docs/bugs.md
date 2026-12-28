@@ -29,6 +29,15 @@ was not found and fixed in the same session. Newest first.
   as the one of the permanents an effect applies to. Guard:
   `a_forest_lends_its_mana_ability_while_it_has_a_counter` in
   `vellum_rules_tests`. No type ties a filter to the inputs it reads.
+- With `Rain of Gore` on the battlefield, `Exquisite Archangel` still raised its
+  controller's life total as they would lose the game. A gain is replaced only
+  when a spell or ability of the player who gains the life causes it, and the
+  engine named that spell or ability only while one resolved. It now names the
+  permanent's controller there too, and wherever the replacement effect of an
+  ability that is on no stack has a player gain life (`life::gain_by`,
+  `interpret::resolve_apart`). Guard: the `Rain of Gore` scenario with the
+  Archangel. No type makes a new caller of `life::gain` say what causes the
+  gain.
 
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers

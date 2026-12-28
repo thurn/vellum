@@ -33,7 +33,7 @@ fn lenders<L: Layout>(
         LentFrom::Graveyards(filter) => (s.in_zone(Zone::Graveyard), filter),
         LentFrom::LastChosen => (linked(LinkKind::LastChosen), Filter::Any),
         LentFrom::ChosenPermanent | LentFrom::Battlefield(_) => {
-            unreachable!("the definition check refuses keywords borrowed from the battlefield")
+            unreachable!("only a resolving effect borrows from the battlefield, as it begins")
         }
         LentFrom::LibraryTop(_) => {
             unreachable!("the definition check refuses keywords borrowed from a library")
@@ -78,7 +78,7 @@ pub(super) fn borrow_keywords<L: Layout>(
 }
 
 /// Those of the keywords `asked` for that cards with the keywords `had` lend.
-fn asked_of(asked: Keywords, had: Keywords) -> Keywords {
+pub(in crate::continuous) fn asked_of(asked: Keywords, had: Keywords) -> Keywords {
     let matched = Keywords(had.0 & asked.0);
     // See CR 702.11f: an effect referring to "hexproof" refers to any hexproof ability,
     // including "hexproof from [quality]". An ability that lists the qualities borrows each as

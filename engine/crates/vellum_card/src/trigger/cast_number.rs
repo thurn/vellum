@@ -19,6 +19,11 @@ pub enum CastNumber {
     /// caster's and each later one. One cast before the ability's source was on the battlefield
     /// counts.
     ByCasterAtLeast(u8),
+    /// "The first noncreature spell of a turn": count together the spells of every player that the
+    /// trigger's own filter accepts, each judged as it became cast and read for its caster. One
+    /// that was countered counts, and so does one cast before the ability's source was on the
+    /// battlefield. Nullstone Gargoyle.
+    InTurnMatching(u8),
 }
 
 impl CastNumber {
@@ -28,7 +33,16 @@ impl CastNumber {
             CastNumber::InTurn(n)
             | CastNumber::ByCaster(n)
             | CastNumber::ByCasterMatching(n)
-            | CastNumber::ByCasterAtLeast(n) => n,
+            | CastNumber::ByCasterAtLeast(n)
+            | CastNumber::InTurnMatching(n) => n,
         }
+    }
+
+    /// Whether it counts only the spells that the trigger's own filter accepts.
+    pub const fn counts_matching(self) -> bool {
+        matches!(
+            self,
+            CastNumber::ByCasterMatching(_) | CastNumber::InTurnMatching(_)
+        )
     }
 }

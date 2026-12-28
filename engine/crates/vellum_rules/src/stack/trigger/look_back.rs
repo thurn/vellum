@@ -502,9 +502,10 @@ fn match_leaving_graveyards<L: Layout>(
     t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone, Reason)>,
 ) -> Result<(), Full> {
-    for (slot, _to, _reason) in leaving {
+    for (slot, to, _reason) in leaving {
         let e = crate::replacement::event::MatchedEvent::LeavesGraveyard {
             object: s.object_ref(slot),
+            to,
             multiplicity: Default::default(),
         };
         super::match_kind(s, t, &e)?;

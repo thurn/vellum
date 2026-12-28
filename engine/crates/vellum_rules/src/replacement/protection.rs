@@ -32,6 +32,7 @@
 //! [CR 702.16f]: https://yawgatog.com/resources/magic-rules/#R70216f
 //! [`Replaces::PROTECTION`]: crate::replacement::event::Replaces::PROTECTION
 
+mod lent;
 mod quality;
 
 use std::cell::OnceCell;
@@ -51,6 +52,7 @@ use vellum_kernel::protection::{Protections, is_on_the_face};
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::trackers::Tracker;
 
+pub(crate) use lent::lent_by;
 use quality::{Qualities, Reader};
 
 /// Whether the object in `slot` is a permanent with protection from `source`
@@ -367,7 +369,7 @@ fn any_quality<L: Layout>(
                 reader: Reader {
                     you: row.you,
                     words: row.words,
-                    chosen: row.giver.and_then(|giver| s.chosen(giver)),
+                    chosen: (row.chosen).or_else(|| row.giver.and_then(|giver| s.chosen(giver))),
                     on: Some(slot),
                     except: row.except,
                     giver: row.giver,

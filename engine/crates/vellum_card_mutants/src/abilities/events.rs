@@ -264,6 +264,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::PutIntoGraveyard { from: Some(_) } | Event::PutIntoGraveyardFrom(_) | Event::LeavesGraveyard => {
             Event::PutIntoGraveyard { from: None }
         }
+        // To any zone.
+        Event::ReturnedFromGraveyardToHand => Event::LeavesGraveyard,
         Event::PutIntoGraveyard { from: None } => Event::PutIntoGraveyard {
             from: Some(vellum_card::Zone::Library),
         },

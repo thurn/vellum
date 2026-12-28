@@ -113,6 +113,10 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             .copied()
             .map(Recipe::GainLife)
             .collect(),
+        // So does one of the other player's own, and lifelink in combat.
+        Replaced::GainLifeByOwnSpellOrAbility => {
+            vec![Recipe::GainLife(P0), Recipe::GainLife(P1)]
+        }
         // Damage makes a player lose life, in a turn of either player.
         Replaced::LosingGame(_) => vec![Recipe::LethalDamage],
         Replaced::LifeReducedToZeroOrLess | Replaced::LoseLife(_) => {

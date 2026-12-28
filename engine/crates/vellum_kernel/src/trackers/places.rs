@@ -38,7 +38,7 @@ pub const TALLY_PLACES: usize = 2 * Count::ALL.len();
 pub const MATCHING_PLACES: usize = 8;
 
 /// How many different filters the triggers of a game may count matching spells by
-/// ([`CastNumber::ByCasterMatching`]), each with a place for its count.
+/// ([`CastNumber::counts_matching`]), each with a place for its count.
 pub const CAST_FILTER_PLACES: usize = 8;
 
 /// How many different filters the cards of a game may count the permanents that entered the
@@ -109,7 +109,7 @@ pub struct Tallies {
     /// with the place of the count of those spells.
     matching: Vec<(RuleId, u8)>,
     /// Each filter of a trigger on the nth spell it accepts that a player casts each turn
-    /// ([`CastNumber::ByCasterMatching`]) or of a tally ([`Tally::SpellsCastMatching`]), with
+    /// ([`CastNumber::counts_matching`]) or of a tally ([`Tally::SpellsCastMatching`]), with
     /// the place of the count of those spells.
     counted_casts: Vec<(Filter, u8)>,
     /// Each filter whose matching permanents a card counts as they enter the battlefield
@@ -702,7 +702,7 @@ impl GameTable {
 
 impl<L: Layout> State<L> {
     /// Counts the spell in `slot`, which `player` just cast, for each trigger's filter that
-    /// accepts it ([`CastNumber::ByCasterMatching`]) and each tally's
+    /// accepts it ([`CastNumber::counts_matching`]) and each tally's
     /// ([`Tally::SpellsCastMatching`]), read for `player`. In a game whose cards have none it writes nothing, at the cost of one load of the table. [`Full`] as
     /// [`State::count_by`] is.
     #[inline]

@@ -150,7 +150,7 @@ pub(super) fn carry_out<L: Layout>(
     let mut resolution = Resolution::of_trigger(&of, ability);
     game.sink
         .enter_source(|| of.of.source.expect("a permanent has the ability"));
-    let flow = interpret::resolve_own(game, &mut resolution);
+    let flow = interpret::resolve_apart(game, &mut resolution);
     game.sink.leave();
     match flow {
         // Only a finished game stops an instruction that asks nothing.
