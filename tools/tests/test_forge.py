@@ -2105,13 +2105,13 @@ def test_payment_replays_a_tap_with_variable_mana_output() -> None:
 @pytest.mark.parametrize(
     ("land", "text", "produces", "made", "tap"),
     [
-        # A Karoo's two colors are recorded as one entry each.
+        # One tap replays both colors from the two recorded mana entries.
         (
             "Boros Garrison",
             "{T}: Add {R}{W}.",
             {"colors": [], "amount": 0},
             [("White", 1), ("Red", 1)],
-            "Boros Garrison",
+            {"card": "Boros Garrison", "ability": "{T}: Add {R}{W}", "colors": "W R"},
         ),
         # Gilded Lotus's color is the player's choice, so the tap names it.
         (
