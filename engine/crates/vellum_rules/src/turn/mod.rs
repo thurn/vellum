@@ -15,6 +15,7 @@ mod untap;
 pub(crate) mod untap_choice;
 pub(crate) use untap::lacks_counters_to_untap;
 pub(crate) mod untap_limit;
+pub(crate) mod untap_type;
 
 use vellum_kernel::format::FirstDraw;
 

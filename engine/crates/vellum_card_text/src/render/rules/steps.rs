@@ -7,6 +7,32 @@ use crate::continuous::{Governed, RuleChange};
 use crate::effect::{Effect, Players};
 
 impl Ctx {
+    /// "Each player chooses artifact, creature, or land during their untap step. That player can
+    /// untap only permanents of the chosen type this step."
+    pub(in crate::render) fn untaps_one_type(
+        &mut self,
+        rule: &RuleChange,
+        types: &[crate::Types],
+    ) -> String {
+        let nouns: Vec<String> = (types.iter())
+            .map(|&one| {
+                let noun = self.noun(crate::Filter::Types(one), Kind::Permanent);
+                noun.singular(Kind::Permanent)
+            })
+            .collect();
+        let choice = super::super::words::list(&nouns, "or");
+        let whose = if rule.players == Players::You {
+            "your"
+        } else {
+            "their"
+        };
+        let chooses = self.clause(rule.players, ("choose", "chooses"), |_| choice);
+        format!(
+            "{chooses} during {whose} untap step. That player can untap only permanents of the \
+             chosen type this step"
+        )
+    }
+
     /// "You may play lands and cast spells from other players' graveyards this turn as though those
     /// cards were in your graveyard" ([`Governed::PlayOtherGraveyardsAsYours`]), with "this
     /// turn" for a resolving effect.

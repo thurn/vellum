@@ -37,6 +37,7 @@ pub mod removal_docs;
 mod shared;
 mod spell_cost;
 mod spell_words;
+pub mod step_docs;
 pub mod trigger_docs;
 pub mod turning_docs;
 mod when;
@@ -99,14 +100,7 @@ pub enum Governed {
     /// player's. Made with [`When::AsUsual`] for "you", whom `players` is read for. Bender's
     /// Waterskin says it of itself.
     UntapDuringUntapStepOf { objects: Objects, players: Players },
-    /// "You draw a card during each opponent's draw step.": the player draws one card in the draw
-    /// step of each of these players, right after that player's own draw and before anyone receives
-    /// priority. It is no triggered ability, as the ruling on the emblem of Teferi, Who Slows the
-    /// Sunset says, so nothing goes on the stack ([CR 504.1]): "First, the active player draws a
-    /// card. This turn-based action doesn't use the stack." Each object that says it makes a draw of
-    /// its own. Made with [`When::AsUsual`] for "you", whom the players are read for.
-    ///
-    /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
+    /// "You draw a card during each opponent's draw step." [Rules](step_docs#drawduringdrawstepof).
     DrawDuringDrawStepOf(Players),
     /// Choosing a card in a graveyard as a target. [Rules](opponent_docs#targetgraveyardcards).
     TargetGraveyardCards,
@@ -798,6 +792,8 @@ pub enum Governed {
     UmbraArmor(Objects),
     /// "Players can't untap more than [limit] matching permanents during their untap steps" (see CR 502.3).
     UntapAtMost { permanents: Filter, limit: u8 },
+    /// "Each player chooses [a type] during their untap step". [Rules](step_docs#untaponlychosentype).
+    UntapOnlyChosenType(&'static [crate::Types]),
     /// Hexproof on the permanents the expression names. [Rules](opponent_docs#ignorehexproof).
     IgnoreHexproof(Objects),
     /// The triggering of the ward abilities of the permanents. [Rules](opponent_docs#triggerward).

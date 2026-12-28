@@ -1,6 +1,8 @@
 //! Conditions on the costs paid for a spell: "if it was kicked", "if it escaped", "if the
 //! gift was promised".
 
+use std::borrow::Cow;
+
 use super::Ctx;
 use super::filters::Kind;
 use super::words::mana_text;
@@ -699,9 +701,19 @@ pub fn render_beheld(quality: Filter, words: &Words) -> String {
 }
 
 /// Which players may activate `ability`, where it is not its controller alone: " Any player may
-/// activate this ability." An ability for opponents alone says its timing in the same sentence.
-pub(super) fn who_may_activate(ability: &crate::Ability) -> &'static str {
-    if ability.is_for_any_player() {
+/// activate this ability." An ability for opponents alone says its timing in the same sentence, and
+/// one of a spell says that the spell, called `this`, must be on the stack.
+pub(super) fn who_may_activate(ability: &crate::Ability, this: &str) -> Cow<'static, str> {
+    let where_ = (ability.zones() == crate::ZoneSet::STACK)
+        .then(|| format!("only if {this} is on the stack"));
+    if let Some(where_) = where_ {
+        return Cow::Owned(if ability.is_for_any_player() {
+            format!(" Any player may activate this ability but {where_}.")
+        } else {
+            format!(" Activate {where_}.")
+        });
+    }
+    Cow::Borrowed(if ability.is_for_any_player() {
         " Any player may activate this ability."
     } else if !ability.is_for_opponents() {
         ""
@@ -709,7 +721,7 @@ pub(super) fn who_may_activate(ability: &crate::Ability) -> &'static str {
         " Only your opponents may activate this ability and only as a sorcery."
     } else {
         " Only your opponents may activate this ability."
-    }
+    })
 }
 
 /// " and only once each turn" or " and only once", after when an ability may be activated.

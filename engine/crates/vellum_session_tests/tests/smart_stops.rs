@@ -6,8 +6,8 @@
 use crate::common::english;
 use vellum_cards::CARDS;
 use vellum_cards::names::{
-    AANGS_ICEBERG, GET_LOST, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, MANA_CRYPT,
-    MANA_DRAIN, PLAINS, STOCK_UP, THUNDERTRAP_TRAINER, TRINKET_MAGE,
+    AANGS_ICEBERG, GET_LOST, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, LIGHTNING_STORM,
+    MANA_CRYPT, MANA_DRAIN, MOUNTAIN, PLAINS, STOCK_UP, THUNDERTRAP_TRAINER, TRINKET_MAGE,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::state::{CounterKind, StackEntry};
@@ -780,5 +780,61 @@ fn smart_damage_takes_the_only_lethal_outcome_and_defaults_real_choices() {
                 };
             game.choose(game.answer(decision.id, index).unwrap());
         }
+    }
+}
+
+/// "Discard a land card: ... Any player may activate this ability but only if Lightning Storm is
+/// on the stack.": with a land card in hand, the human is stopped at their own spell, which would
+/// otherwise resolve before they could use the ability. With none, it resolves unasked.
+#[test]
+fn a_spell_with_an_ability_its_caster_can_use_stops_them_while_it_is_on_top() {
+    const WITH_LAND: Scenario = Scenario::new("a land to discard")
+        .battlefield(P0, &[MOUNTAIN; 3])
+        .hand(P0, &[LIGHTNING_STORM, ISLAND])
+        .library(P0, &[ISLAND; 8])
+        .library(P1, &[PLAINS; 8]);
+    const WITHOUT: Scenario = Scenario::new("no land to discard")
+        .battlefield(P0, &[MOUNTAIN; 3])
+        .hand(P0, &[LIGHTNING_STORM])
+        .library(P0, &[ISLAND; 8])
+        .library(P1, &[PLAINS; 8]);
+    for (scenario, stops) in [(WITH_LAND, 1), (WITHOUT, 0)] {
+        let (table, state) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+        let random = vellum_search::agent("random").unwrap();
+        let mut game = Game::prepared(
+            Prepared {
+                rolls: Vec::new(),
+                agents: Prepared::across(HUMAN, Box::new(CastsWhenever)),
+                stand_in: (random.new)(&table, 2, Budget::DEFAULT),
+                scripted: false,
+                hand_over: None,
+                table,
+                state,
+                human: HUMAN,
+                stops: StopsSetting::SMART,
+            },
+            SESSION,
+        );
+        let mut stopped = 0;
+        while let Some(view) = game.next_view() {
+            if view.turn.number > 1 && view.status != Status::Playing {
+                break;
+            }
+            let Status::Deciding { decision } = &view.status else {
+                continue;
+            };
+            let on_stack = decision.kind == Kind::Priority && !view.stack.is_empty();
+            stopped += usize::from(on_stack);
+            // Casts it, and activates its ability while it can.
+            let index = (decision.candidates.iter())
+                .position(|c| {
+                    matches!(c.option, Candidate::Cast { .. })
+                        || on_stack && matches!(c.option, Candidate::Activate { .. })
+                })
+                .unwrap_or(0);
+            let checked = game.answer(decision.id, CandidateIndex(index as u16));
+            game.choose(checked.unwrap());
+        }
+        assert_eq!(stopped, stops, "{}", scenario.name);
     }
 }

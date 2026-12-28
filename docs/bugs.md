@@ -124,6 +124,14 @@ was not found and fixed in the same session. Newest first.
   while they still chose which lands to tap (CR 406.4). Such an ability now pays
   its mana first. Guard: `a_hidden_card_is_seen_only_once_the_mana_is_paid` in
   `vellum_rules_tests`. No type orders the parts of a cost.
+- The game crashed when a player conceded while another player was choosing a
+  card type for the conceding player's `Storage Matrix`. The open question named
+  the permanent that asked by its place in a list, and the permanent had left
+  with its owner. The question now keeps the permanents already answered, asks
+  for the next one still there and closes itself when none is left. Guard: the
+  `untap_type` tests in `leave_questions`, where the asking permanent leaves
+  before, between and after the answers. No type stops a question from naming an
+  object that can leave while it is open.
 
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers

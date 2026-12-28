@@ -105,6 +105,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::PayingPartsToAttack { .. }
             | Pending::KeepTapped { .. }
             | Pending::LimitUntap { .. }
+            | Pending::UntapOfType { .. }
             | Pending::ReplaceDestruction { .. }
             | Pending::ChooseProtector { .. }
             | Pending::ManaType(_)

@@ -320,7 +320,7 @@ pub(crate) fn add_instruction<L: Layout>(
     if !outcome.objects.is_empty() && !matches!(objects, Objects::And(..)) {
         return Ok(outcome);
     }
-    outcome.with(in_exile(run, objects, kind, count, true)?)
+    outcome.with(off_the_battlefield(run, objects, kind, count, true)?)
 }
 
 /// Puts +1/+1 counters on the land an earthbend names (see CR 701.66a). The event says that
@@ -636,12 +636,14 @@ pub(crate) fn remove_instruction<L: Layout>(
     if !outcome.objects.is_empty() && !matches!(objects, Objects::And(..)) {
         return Ok(outcome);
     }
-    Ok(outcome.with(in_exile(run, objects, kind, count, false)?)?)
+    Ok(outcome.with(off_the_battlefield(run, objects, kind, count, false)?)?)
 }
 
-/// Puts counters on each card in exile `objects` names, or with `add` false removes them, as
-/// suspend's special action and upkeep trigger do with time counters (see [CR 702.62a]):
-/// "exile it with N time counters on it" and "remove a time counter from it". Read only when
+/// Puts counters on each card in exile and each spell `objects` names, or with `add` false removes
+/// them, as suspend's special action and upkeep trigger do with time counters (see [CR 702.62a]):
+/// "exile it with N time counters on it" and "remove a time counter from it", and as Lightning
+/// Storm's ability does with charge counters. A spell's counters end as it leaves the stack, as any
+/// object's do when it changes zones (see CR 122.2). Read only when
 /// the instruction found no permanent to act on or names two sets of objects, as Dust of Moments'
 /// "each permanent and each suspended card" does. No replacement effect of counters applies: each
 /// one modifies counters put on a permanent or a player. The outcome is the counters put or
@@ -650,14 +652,15 @@ pub(crate) fn remove_instruction<L: Layout>(
 /// [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
 #[cold]
 #[inline(never)]
-fn in_exile<L: Layout>(
+fn off_the_battlefield<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
     kind: CounterKind,
     count: Amount,
     add: bool,
 ) -> Result<Outcome<L>, Full> {
-    let cards = run.scene().objects(objects) & run.state().in_zone(Zone::Exile);
+    let s = run.state();
+    let cards = run.scene().objects(objects) & (s.in_zone(Zone::Exile) | s.in_zone(Zone::Stack));
     if cards.is_empty() {
         return Ok(Outcome::NOTHING);
     }

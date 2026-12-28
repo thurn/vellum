@@ -543,6 +543,7 @@ impl<L: Layout> State<L> {
             | Pending::PayingPartsToAttack { .. }
             | Pending::KeepTapped { .. }
             | Pending::LimitUntap { .. }
+            | Pending::UntapOfType { .. }
             | Pending::ReplaceDestruction { .. }
             | Pending::ChooseProtector { .. } => Ok(()),
             Pending::ColorForLife(paying) => paying.attacking().map_or(Ok(()), |cost| {

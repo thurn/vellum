@@ -12517,5 +12517,89 @@
     "card": "Jodah's Avenger",
     "scenario": "generated 11: activate ability 0 and on to the next upkeep on the battlefield",
     "gap": "When ModifyByChoice mixes keywords with a non-keyword choice like protection from red, Vellum sends the choice's list index under purpose choose-keyword, but the Forge exporter decodes choose-keyword values as keyword bit indices (so index 2 becomes haste)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lightning Storm",
+    "scenario": "An opponent discards a land to turn Lightning Storm around",
+    "gap": "The script looks for the source of an activated ability among a player's permanents and cards, not among the spells on the stack, so it finds no Lightning Storm to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lightning Storm",
+    "scenario": "Lightning Storm counts the charge counters of every activation",
+    "gap": "The script looks for the source of an activated ability among a player's permanents and cards, not among the spells on the stack, so it finds no Lightning Storm to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lightning Storm",
+    "scenario": "Lightning Storm loses its charge counters as it leaves the stack",
+    "gap": "The script looks for the source of an activated ability among a player's permanents and cards, not among the spells on the stack, so it finds no Lightning Storm to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lightning Storm",
+    "scenario": "Lightning Storm's ability does nothing once the spell is countered",
+    "gap": "The script looks for the source of an activated ability among a player's permanents and cards, not among the spells on the stack, so it finds no Lightning Storm to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lightning Storm",
+    "scenario": "Lightning Storm's caster discards a land for two more damage",
+    "gap": "The script looks for the source of an activated ability among a player's permanents and cards, not among the spells on the stack, so it finds no Lightning Storm to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storage Matrix",
+    "scenario": "Amber Prison may stay tapped after artifact is chosen",
+    "gap": "The harness holds an answer back until Forge's untap step only for the \"keep-tapped\" and \"untap\" questions, so it fails on the \"card-type\" answer at the priority before that step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storage Matrix",
+    "scenario": "Amber Prison stays tapped unasked after land is chosen",
+    "gap": "The harness holds an answer back until Forge's untap step only for the \"keep-tapped\" and \"untap\" questions, so it fails on the \"card-type\" answer at the priority before that step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storage Matrix",
+    "scenario": "Storage Matrix and Stoic Angel together untap one creature",
+    "gap": "The harness holds an answer back until Forge's untap step only for the \"keep-tapped\" and \"untap\" questions, so it fails on the \"card-type\" answer at the priority before that step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storage Matrix",
+    "scenario": "Storage Matrix asks its controller's opponent too",
+    "gap": "The harness holds an answer back until Forge's untap step only for the \"keep-tapped\" and \"untap\" questions, so it fails on the \"card-type\" answer at the priority before that step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storage Matrix",
+    "scenario": "Storage Matrix untaps an artifact creature when artifact is chosen",
+    "gap": "The harness holds an answer back until Forge's untap step only for the \"keep-tapped\" and \"untap\" questions, so it fails on the \"card-type\" answer at the priority before that step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storage Matrix",
+    "scenario": "Storage Matrix untaps an artifact creature when creature is chosen",
+    "gap": "The harness holds an answer back until Forge's untap step only for the \"keep-tapped\" and \"untap\" questions, so it fails on the \"card-type\" answer at the priority before that step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storage Matrix",
+    "scenario": "Storage Matrix untaps only lands when land is chosen",
+    "gap": "The harness holds an answer back until Forge's untap step only for the \"keep-tapped\" and \"untap\" questions, so it fails on the \"card-type\" answer at the priority before that step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storage Matrix",
+    "scenario": "Two Storage Matrices untap only what is of both chosen types",
+    "gap": "The harness holds an answer back until Forge's untap step only for the \"keep-tapped\" and \"untap\" questions, so it fails on the \"card-type\" answer at the priority before that step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Storage Matrix",
+    "scenario": "Storage Matrix asks its controller's opponent too",
+    "gap": "XMage also asks for a type in the untap step of the first turn, before the scenario's position begins, and the script has no answer for it there."
   }
 ]

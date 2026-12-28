@@ -452,11 +452,7 @@ impl Capability {
             if let Some(change) = a.changes_mana() {
                 found |= super::mana_change_capabilities(change);
             }
-            if a.kind() == AbilityKind::Activated
-                && (a.zones().contains(Zone::Graveyard) || a.zones().contains(Zone::Exile))
-            {
-                found |= Capability::ActivatesFromGraveyardOrExile.bit();
-            }
+            found |= super::game::activation_zones(a);
             // Scavenge reads the card its cost exiled as it last was in the graveyard, and
             // transmute the card its cost discarded as it last was in the hand.
             found |= Capabilities::when(a.reads_its_moved_card(), Capability::ReadsPaid);

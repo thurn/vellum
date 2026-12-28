@@ -322,6 +322,7 @@ impl Governed {
             | Governed::PlayExiledWithThis
             | Governed::LookAtExiledWithThis
             | Governed::UntapAtMost { .. }
+            | Governed::UntapOnlyChosenType(_)
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayerBeAttacked
             | Governed::PlayFromExile { .. }

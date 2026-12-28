@@ -1,7 +1,7 @@
 //! The rollout policy's answers to a catalog question ([`DecisionKind::ChooseObject`] with
 //! [`Opt::Number`] options, one per value): the words of a text-changing effect, a card name,
-//! a card name of a kind, a planeswalker type, and the card type whose permanents a resolving spell
-//! destroys. Each other catalog question (a color, a creature type, a basic land type, another card type)
+//! a card name of a kind, a planeswalker type, the card type whose permanents a resolving spell
+//! destroys, and the card type that the player untaps in their untap step. Each other catalog question (a color, a creature type, a basic land type, another card type)
 //! takes its first value. A player a permanent or a resolution chooses
 //! ([`Purpose::ChoosePlayer`]) is the first opponent in turn order, never the chooser, whom
 //! option 0 would often be (Stuffy Doll dealing damage to its own controller). Of several
@@ -16,7 +16,9 @@ use vellum_engine::card::{
     ChosenKind, Effect, FaceIx, Filter, Objects, Purpose, Quantities, Subtypes, TextWord,
 };
 use vellum_engine::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
-use vellum_engine::{Candidates, Decision, Layout, Opt, PlayerSet, Seat, SlotId, Zone, ZoneKey};
+use vellum_engine::{
+    Candidates, Decision, Layout, Opt, PlayerSet, Seat, SlotId, TurnStep, Zone, ZoneKey,
+};
 
 use super::policy::Policy;
 use super::{Candidate, LIBRARY_LOW};
@@ -41,9 +43,10 @@ pub(super) enum Catalog {
     CardName(u8),
     /// The planeswalker type ([`planeswalker_type`]), by its number.
     PlaneswalkerType(u8),
-    /// The card type whose permanents are destroyed: each type's score is how many more of its
-    /// permanents the opponents control than the chooser.
-    DestroyType([i32; CARD_TYPES.len()]),
+    /// A card type, each with its score: how many more of its permanents the opponents control than
+    /// the chooser where a resolving spell destroys them ([`destroyed_types`]), and how many of the
+    /// chooser's own permanents of it are tapped where they untap those ([`untapping_types`]).
+    ByType([i32; CARD_TYPES.len()]),
     /// A player to choose: one of these, the chooser's opponents, whom every seat can see.
     Opponent(PlayerSet),
 }
@@ -67,7 +70,9 @@ impl Catalog {
             Purpose::CardName => Catalog::CardName(on_page(d, card_name(p))),
             Purpose::CardNameOfKind => Catalog::CardName(hand_name(p, d)),
             Purpose::PlaneswalkerType => Catalog::PlaneswalkerType(planeswalker_type(p)),
-            Purpose::CardType => Catalog::DestroyType(destroyed_types(p)?),
+            Purpose::CardType => {
+                Catalog::ByType(destroyed_types(p).or_else(|| untapping_types(p))?)
+            }
             Purpose::ChoosePlayer => {
                 let opponents = p.obs.shown().opponents_of(d.player);
                 let several = opponents.sole().is_none() && !d.about.is_empty();
@@ -109,7 +114,7 @@ impl Catalog {
             Catalog::CardName(best)
             | Catalog::PlaneswalkerType(best)
             | Catalog::CreatureType(best) => i32::from(n == best),
-            Catalog::DestroyType(swing) => *swing.get(usize::from(n))?,
+            Catalog::ByType(score) => *score.get(usize::from(n))?,
             Catalog::Opponent(_) => return None,
         })
     }
@@ -231,7 +236,7 @@ fn presence<L: Layout>(p: &Policy<'_, L>) -> [[i32; 2]; TextWord::COUNT as usize
     counts
 }
 
-/// The scores of [`Catalog::DestroyType`], or `None` unless what is resolving destroys all
+/// The scores of [`Catalog::ByType`], or `None` unless what is resolving destroys all
 /// permanents of the chosen card type.
 #[cold]
 #[inline(never)]
@@ -268,6 +273,32 @@ fn destroyed_types<L: Layout>(p: &Policy<'_, L>) -> Option<[i32; CARD_TYPES.len(
         }
     }
     Some(swing)
+}
+
+/// How many tapped permanents of each card type the player controls, if the question is asked in
+/// their untap step, where only permanents of the type they choose untap: the more of a type are
+/// tapped, the more choosing it untaps.
+#[cold]
+#[inline(never)]
+fn untapping_types<L: Layout>(p: &Policy<'_, L>) -> Option<[i32; CARD_TYPES.len()]> {
+    let s = p.obs.shown();
+    if s.turn().step() != TurnStep::Untap || !s.stack().is_empty() {
+        return None;
+    }
+    let mut tapped = [0i32; CARD_TYPES.len()];
+    for &slot in p.obs.battlefield() {
+        if p.obs.controller(slot) != p.me || !s.object(slot).is_tapped() {
+            continue;
+        }
+        let types = p.obs.derived(slot).types;
+        let many = i32::try_from(s.multiplicity(slot)).unwrap_or(i32::MAX);
+        for (&(card_type, _), score) in CARD_TYPES.iter().zip(&mut tapped) {
+            if types.intersects(card_type) {
+                *score = score.saturating_add(many);
+            }
+        }
+    }
+    Some(tapped)
 }
 
 /// The number of the card name to choose: the card on top of a library when the player knows

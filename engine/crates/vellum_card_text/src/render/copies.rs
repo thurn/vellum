@@ -736,6 +736,10 @@ impl Ctx {
             crate::TargetChange::ChooseNew if of == Objects::TriggeredOn => {
                 "you may choose new targets for the spell".to_owned()
             }
+            // The spell with the ability, which the instruction before named.
+            crate::TargetChange::ChooseNew if of == Objects::This => {
+                "you may choose a new target for it".to_owned()
+            }
             crate::TargetChange::ChooseNew => {
                 format!("you may choose new targets for {}", self.objects(of))
             }

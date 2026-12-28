@@ -699,6 +699,9 @@ pub enum RuleKind {
     /// began (see CR 101.2), which is its number ([`crate::state::Continuous::RuleBy`]). Asked of
     /// each land that something lets them play.
     CantPlayLandsNamed,
+    /// Some players untap only the permanents of a card type they choose during each of their untap
+    /// steps (see CR 502.3). Asked of the permanents that say it as an untap step begins.
+    UntapsOneType,
 }
 
 impl RuleKind {
@@ -706,5 +709,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantPlayLandsNamed as usize + 1;
+    pub(super) const COUNT: usize = Self::UntapsOneType as usize + 1;
 }

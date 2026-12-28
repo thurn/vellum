@@ -749,6 +749,8 @@ impl<L: Layout> State<L> {
             self.copiable(slot).supertypes(t).intersects(supertypes)
         } else if let Filter::SubtypeWord(word) = filter {
             self.has_subtype_without_reach(t, slot, word.read(words))
+        } else if let Filter::Named(name) = filter {
+            self.has_name(t, slot, name)
         } else if matches!(filter, Filter::HasAdventure) {
             self.has_adventure(t, slot)
         } else if matches!(filter, Filter::HasCycling) {

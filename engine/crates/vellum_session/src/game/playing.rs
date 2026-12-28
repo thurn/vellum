@@ -299,7 +299,12 @@ impl Game {
             return None;
         }
         match d.kind {
-            DecisionKind::Priority if self.own_top(d.decider) || self.quiet_combat(d) => {
+            DecisionKind::Priority
+                if (self.own_top(d.decider)
+                    && !(self.table.can(Capability::ActivatesOnStack)
+                        && self.board.offers_ability_of_top_spell(d)))
+                    || self.quiet_combat(d) =>
+            {
                 debug_assert_eq!(d.candidates.option(Choice(0)), Some(Opt::Pass));
                 Some(Choice(0))
             }
@@ -396,7 +401,8 @@ impl Game {
     /// cast, its triggers, and its resolution, or the resolution of an opponent's response
     /// they already passed to, but not a new response, which they get priority to see and
     /// answer. Their priority then would only let them respond to themselves, as an Arena
-    /// player auto-passes.
+    /// player auto-passes. A spell of theirs with an ability they can activate while it is on top of
+    /// the stack is no such case ([`Board::offers_ability_of_top_spell`]).
     pub(super) fn own_top(&self, human: Seat) -> bool {
         let own = |e: &StackEntry<Large>| e.controller() == human;
         self.board.stack().last().is_some_and(own) && !self.opposed(human)

@@ -169,7 +169,19 @@ impl<L: Layout> Relayout for Pending<L> {
             &Pending::ChooseProtector { battle } => Pending::ChooseProtector {
                 battle: slot(battle),
             },
-            &Pending::KeepTapped { kept } => Pending::KeepTapped { kept: bits(kept) },
+            &Pending::KeepTapped { kept, types } => Pending::KeepTapped {
+                kept: bits(kept),
+                types,
+            },
+            &Pending::UntapOfType {
+                asked,
+                times,
+                types,
+            } => Pending::UntapOfType {
+                asked: bits(asked),
+                times,
+                types,
+            },
             &Pending::LimitUntap { kept, picked } => Pending::LimitUntap {
                 kept: bits(kept),
                 picked: bits(picked),

@@ -800,6 +800,7 @@ impl crate::RuleChange {
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
+            | Governed::UntapOnlyChosenType(_)
             | Governed::CycleCards
             | Governed::Ignored
             | Governed::SpendAsAnyColorForAnything

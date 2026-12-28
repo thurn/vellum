@@ -22,27 +22,34 @@ use crate::scratch::Scratch;
 use crate::state::{ObjectMarks, Pending, State};
 use crate::table::{Capability, GameTable};
 use crate::turn::paused_step;
+use vellum_card::Types;
 use vellum_kernel::rule_changes::RuleKind;
 
+use super::untap_type;
+
 /// Opens [`Pending::KeepTapped`] if the active player has a tapped permanent they may keep
-/// tapped. Returns whether it did, so the untap step waits for the answer. Called only in a
-/// game with a [`RuleKind::MayStayTapped`] rule.
+/// tapped, of `types` if they chose which types untap ([`super::untap_type`]). Returns whether it
+/// did, so the untap step waits for the answer. Called only in a game with a
+/// [`RuleKind::MayStayTapped`] rule.
 #[cold]
 #[inline(never)]
-pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable) -> bool {
-    if candidates(s, t).is_empty() {
+pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable, types: Types) -> bool {
+    if candidates(s, t, types).is_empty() {
         return false;
     }
     s.ask(Pending::KeepTapped {
         kept: Bitboard::EMPTY,
+        types,
     });
     true
 }
 
 /// The permanents the active player may keep tapped: those that would untap ([`untapping`]) and
-/// have their own "You may choose not to untap" rule.
-pub(crate) fn candidates<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
-    untapping(s, t).filter(|slot| rule_change::own_rule_holds(s, t, slot, RuleKind::MayStayTapped))
+/// have their own "You may choose not to untap" rule. One that lacks a type of `types`, those
+/// chosen for this step, stays tapped anyway.
+fn candidates<L: Layout>(s: &State<L>, t: &GameTable, types: Types) -> Bitboard<L::Slot> {
+    (untapping(s, t) & !untap_type::kept(s, types))
+        .filter(|slot| rule_change::own_rule_holds(s, t, slot, RuleKind::MayStayTapped))
 }
 
 /// The tapped permanents the active player controls that would untap in this untap step. One
@@ -88,8 +95,9 @@ pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     kept: Bitboard<L::Slot>,
+    types: Types,
 ) -> Result<Decision<L>, Full> {
-    let all = candidates(s, t);
+    let all = candidates(s, t, types);
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     list.push(Opt::Done)?;
     let left = crate::engine::collapse(s, all & !kept);
@@ -114,16 +122,17 @@ pub(crate) fn answer<L: Layout>(
     t: &GameTable,
     x: &mut Scratch<L>,
     a: &mut dyn Answers<L>,
-    mut kept: Bitboard<L::Slot>,
+    (mut kept, types): (Bitboard<L::Slot>, Types),
     picked: Option<L::Slot>,
 ) -> Result<(), Full> {
     if let Some(slot) = picked {
         kept.insert(slot);
-        if !(candidates(s, t) & !kept).is_empty() {
-            s.ask(Pending::KeepTapped { kept });
+        if !(candidates(s, t, types) & !kept).is_empty() {
+            s.ask(Pending::KeepTapped { kept, types });
             return Ok(());
         }
     }
+    kept |= untap_type::kept(s, types);
     // A limit on untapping is asked about next, of the permanents not kept tapped here.
     if let Some(kept) = super::untap_limit::settle(s, t, &mut x.events, kept)? {
         finish(s, t, x, a, kept)?;

@@ -323,6 +323,25 @@ impl Boards {
         on_board!(self, b => offers(t, &b.state, seat, &d.relayout()))
     }
 
+    /// Whether `d` offers activating an ability of the spell on top of the stack, as one that says
+    /// "Any player may activate this ability but only if [this spell] is on the stack" has. Its
+    /// controller would otherwise be passed for with their own spell on top of the stack, and the
+    /// spell would resolve before they could use it.
+    pub(super) fn offers_ability_of_top_spell(&self, d: &Decision<Large>) -> bool {
+        fn offers<L: Layout>(s: &State<L>, d: &Decision<L>) -> bool {
+            let Some(top) = s.stack().last().and_then(StackEntry::spell) else {
+                return false;
+            };
+            (0..d.len() as u16).any(|i| {
+                matches!(
+                    d.candidates.option(Choice(i)),
+                    Some(Opt::Activate { slot, .. }) if slot == top.slot
+                )
+            })
+        }
+        on_board!(self, b => offers(&b.state, &d.relayout()))
+    }
+
     /// Whether `d` offers `seat` casting a card from their hand. In the declare blockers step
     /// of a game with sneak, that is how the casting option that returns an unblocked attacker
     /// is offered.

@@ -11,7 +11,7 @@ use super::{AWAY, listens_to};
 /// that states which zones it functions in functions only from those zones." A triggered
 /// ability is matched on the battlefield and in the zones of [`AWAY`] ([`listens_to`]).
 /// Priority decisions find activated abilities on the battlefield and in hands, graveyards,
-/// and exile, and a card's own permissions in its graveyard. Casting reads a spell's own
+/// and exile and on the stack, and a card's own permissions in its graveyard. Casting reads a spell's own
 /// cost changes, limits on its X and its targets and mana spending prohibition on the stack, and priority its split second. A search finds the casting permissions
 /// of cards in the library. The mana solver finds a mana ability that exiles its card from its
 /// owner's hand ([`crate::table::is_hand_mana`]) in the payer's hand, and one that exiles it from
@@ -23,7 +23,8 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
     const ACTIVATION_ZONES: ZoneSet = ZoneSet::BATTLEFIELD
         .union(ZoneSet::of(Zone::Hand))
         .union(ZoneSet::GRAVEYARD)
-        .union(ZoneSet::EXILE);
+        .union(ZoneSet::EXILE)
+        .union(ZoneSet::STACK);
     match ability.kind() {
         AbilityKind::Triggered => true,
         AbilityKind::Activated => {

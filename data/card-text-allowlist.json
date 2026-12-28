@@ -13580,5 +13580,13 @@
       "additional",
       "owner"
     ]
+  },
+  "Sound the Call": {
+    "reason": "wording",
+    "note": "\"In each graveyard\" and \"in each player's graveyard\" are the same cards, since every graveyard is a player's; the renderer says it the second way.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }

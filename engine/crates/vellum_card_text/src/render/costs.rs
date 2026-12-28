@@ -88,7 +88,7 @@ impl Ctx {
             && ability.condition().is_some()
             && when.is_none()
             && ability.limit() == Limit::None;
-        text.push_str(super::paid::who_may_activate(ability));
+        text.push_str(&super::paid::who_may_activate(ability, &self.this));
         match ability.timing() {
             _ if ability.is_for_opponents() => {}
             Timing::Sorcery if one_sentence => {}

@@ -732,4 +732,7 @@ with_first_capabilities! {
     /// A card has a player reveal each card they draw, or triggers on a card with a chosen name
     /// being drawn, so each draw is looked at as it is made.
     WatchesDraws = 308,
+    /// A card has an activated ability that works while it is a spell on the stack, so priority looks
+    /// for one among the spells there.
+    ActivatesOnStack = 309,
 }
