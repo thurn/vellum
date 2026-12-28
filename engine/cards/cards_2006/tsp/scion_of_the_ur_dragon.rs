@@ -12,21 +12,23 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ScionOfTheUrDragon
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::activated(Cost::mana(mana("{2}"))).effect(&sequence(&[
-        Effect::Search {
-            player: you(),
-            filter: Filter::All(&[
-                Filter::Subtype(Subtype::Dragon),
-                Filter::Types(Types::PERMANENT),
-            ]),
-            count: Amount::Fixed(1),
-            found: Found::IntoGraveyard,
-        },
-        if_then(
-            if_you_do(),
-            &become_copy(this(), those(), Duration::EndOfTurn),
-        ),
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::mana(mana("{2}"))).effect(&sequence(&[
+            Effect::Search {
+                player: you(),
+                filter: Filter::All(&[
+                    Filter::Subtype(Subtype::Dragon),
+                    Filter::Types(Types::PERMANENT),
+                ]),
+                count: Amount::Fixed(1),
+                found: Found::IntoGraveyard,
+            },
+            if_then(
+                if_you_do(),
+                &become_copy(this(), those(), Duration::EndOfTurn),
+            ),
+        ])),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

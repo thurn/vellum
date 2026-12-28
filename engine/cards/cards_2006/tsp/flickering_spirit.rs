@@ -11,10 +11,12 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FlickeringSpirit
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::activated(Cost::mana(mana("{3}{W}"))).effect(&sequence(&[
-        exile(this()),
-        put_onto_battlefield(&onto_battlefield_under(those(), owner_of(those()))),
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::mana(mana("{3}{W}"))).effect(&sequence(&[
+            exile(this()),
+            put_onto_battlefield(&onto_battlefield_under(those(), owner_of(those()))),
+        ])),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

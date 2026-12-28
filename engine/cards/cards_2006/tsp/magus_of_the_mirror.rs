@@ -10,16 +10,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MagusOfTheMirror
-    .abilities(&[Ability::activated(Cost::of_parts(&[
-        CostPart::TAP,
-        CostPart::SACRIFICE,
-    ]))
-    .only_if(&Condition::During {
-        turn: Some(Players::You),
-        point: TurnPoint::Step(TurnStep::Upkeep),
-    })
-    .target(&TargetSpec::opponent())
-    .effect(&exchange_life(target_player()))])
+    .abilities(&[
+        Ability::activated(Cost::of_parts(&[CostPart::TAP, CostPart::SACRIFICE]))
+            .only_if(&Condition::During {
+                turn: Some(Players::You),
+                point: TurnPoint::Step(TurnStep::Upkeep),
+            })
+            .target(&TargetSpec::opponent())
+            .effect(&exchange_life(target_player())),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

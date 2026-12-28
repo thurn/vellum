@@ -15,10 +15,10 @@ pub static CARD: CardDef = Printed::OpalineSliver
         condition: None,
         modifications: &[Modification::grant(0)],
     })])
-    .grants(&[Ability::triggered(
-        &Trigger::BECOMES_TARGET_OF_SPELL.whose(Players::EachOpponent),
-    )
-    .effect(&may(you(), &draw(you(), 1)))])
+    .grants(&[
+        Ability::triggered(&Trigger::BECOMES_TARGET_OF_SPELL.whose(Players::EachOpponent))
+            .effect(&may(you(), &draw(you(), 1))),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

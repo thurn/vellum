@@ -13,32 +13,30 @@ use crate::prelude::*;
 
 static BAT: CardDef = Token::BatTokenB12
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{1}{B}"),
-        &[CostPart::SACRIFICE],
-    ))
-    .effect(&sequence(&[
-        choose(
-            you(),
-            Objects::All {
-                zone: Zone::Exile,
-                filter: Filter::Named("Sengir Nosferatu"),
-            },
-            Prompt::new(Purpose::Choose).most(1),
-        ),
-        put_onto_battlefield(&onto_battlefield_under(those(), owner_of(those()))),
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{1}{B}"), &[CostPart::SACRIFICE])).effect(&sequence(&[
+            choose(
+                you(),
+                Objects::All {
+                    zone: Zone::Exile,
+                    filter: Filter::Named("Sengir Nosferatu"),
+                },
+                Prompt::new(Purpose::Choose).most(1),
+            ),
+            put_onto_battlefield(&onto_battlefield_under(those(), owner_of(those()))),
+        ])),
+    ])
     .card();
 
-pub static CARD: CardDef = Printed::SengirNosferatu
-    .keywords(Keywords::FLYING)
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{1}{B}"),
-        &[CostPart::EXILE],
-    ))
-    .effect(&create_tokens(you(), &BAT, 1))])
-    .card()
-    .creating(&[&BAT]);
+pub static CARD: CardDef =
+    Printed::SengirNosferatu
+        .keywords(Keywords::FLYING)
+        .abilities(&[
+            Ability::activated(Cost::of(mana("{1}{B}"), &[CostPart::EXILE]))
+                .effect(&create_tokens(you(), &BAT, 1)),
+        ])
+        .card()
+        .creating(&[&BAT]);
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
