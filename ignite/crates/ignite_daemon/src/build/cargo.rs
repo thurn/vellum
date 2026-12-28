@@ -13,6 +13,7 @@ use std::sync::Arc;
 use ignite_core::ids::{InputHash, TreeId};
 use ignite_core::inputs::{self, CrateGraph};
 use ignite_core::manifest::{InputPattern, Product, ProgramScope};
+use ignite_core::protocol::hub::CompileUnit;
 use ignite_core::traits::{Error, Result};
 
 use super::{BuildManager, CARGO_FILES, PACKAGES, Plan, Request, coverage, file_name, hash_of};
@@ -252,6 +253,50 @@ pub(super) fn expand(
         patterns.extend(names.into_iter().map(InputPattern::Crate));
     }
     Ok(patterns)
+}
+
+/// The product's input patterns as a build that was asked for `packages` and compiled `units`
+/// read them: `crate-closure` stands for the packages asked for, or the product's directory's
+/// when none is, and for each package compiled, since the build manager may build the whole
+/// workspace for a subset.
+pub(crate) fn built_inputs(
+    product: &Product,
+    packages: &[String],
+    units: &[CompileUnit],
+    graph: &CrateGraph,
+) -> Result<Vec<InputPattern>> {
+    let mut names = if product.build.split_whitespace().any(|w| w == PACKAGES) {
+        members(product, packages, graph)
+    } else {
+        Vec::new()
+    };
+    if names.is_empty() {
+        let dir = product.dir.as_deref().unwrap_or("");
+        names = graph
+            .dir_packages(dir)
+            .members
+            .into_iter()
+            .filter(|p| !product.exclude.contains(&p.name))
+            .map(|p| p.name.clone())
+            .collect();
+    }
+    let compiled = |name: &str| {
+        let name = name.replace('-', "_");
+        units
+            .iter()
+            .any(|unit| unit.mode != crate::wrap::RUN_MODE && unit.crate_name == name)
+    };
+    names.extend(
+        graph
+            .packages
+            .iter()
+            .filter(|p| compiled(&p.name))
+            .map(|p| p.name.clone()),
+    );
+    names.retain(|name| graph.packages.iter().any(|p| &p.name == name));
+    names.sort();
+    names.dedup();
+    expand(product, &names, graph)
 }
 
 /// What a whole-workspace feature tree depends on: the workspace's directory, the state of its

@@ -268,7 +268,8 @@ impl Checks {
                         && let Some(reason) = crate::trees::rebuild_reason(
                             &tree.path,
                             product,
-                            &declared.inputs,
+                            declared,
+                            packages,
                             &tree.graph,
                             &units,
                         )

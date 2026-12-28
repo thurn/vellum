@@ -6,15 +6,15 @@ use std::path::Path;
 
 use ignite_core::ids::Commit;
 use ignite_core::inputs::{self, CrateGraph};
-use ignite_core::manifest::InputPattern;
+use ignite_core::manifest::Product as Declared;
 use ignite_core::protocol::hub::CompileUnit;
 use ignite_core::time::SystemClock;
 use ignite_core::traits::Clock;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::{Shortfall, record_file, recorded};
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Product {
     name: String,
     state: String,
@@ -92,26 +92,24 @@ impl Product {
     }
 }
 
-/// A gate may run in a new process. Keep the built names beside the existing
-/// commit record and check the revision before using them. A missing report
+/// A gate may run in a new process. Keep each product's state and reason beside the
+/// existing commit record and check the revision before using them. A missing report
 /// never prevents a build.
 pub(super) fn remember(checkout: &Path, commit: &Commit, products: Option<&[Product]>) {
     let file = record_file(checkout).with_extension("cloud-pack-products");
-    let built: Vec<_> = products
-        .unwrap_or_default()
-        .iter()
-        .filter(|p| p.state == "built")
-        .map(|p| p.name.as_str())
-        .collect();
-    if let Ok(data) = serde_json::to_vec(&(commit.as_str(), built)) {
+    if let Ok(data) = serde_json::to_vec(&(commit.as_str(), products.unwrap_or_default())) {
         let _ = fs::write(file, data);
     }
 }
 
+/// Why the build of `product` for `packages` compiled `units` although a pack was unpacked:
+/// the pack left the product out, an input of the packages built changed since, or a crate's
+/// build hash differs.
 pub(crate) fn rebuild_reason(
     checkout: &Path,
     product: &str,
-    patterns: &[InputPattern],
+    declared: &Declared,
+    packages: &[String],
     graph: &CrateGraph,
     units: &[CompileUnit],
 ) -> Option<String> {
@@ -120,14 +118,19 @@ pub(crate) fn rebuild_reason(
     }
     let pack = recorded(checkout)?;
     let data = fs::read(record_file(checkout).with_extension("cloud-pack-products")).ok()?;
-    let (revision, built): (String, Vec<String>) = serde_json::from_slice(&data).ok()?;
-    if revision != pack.as_str() || !built.iter().any(|name| name == product) {
+    let (revision, products): (String, Vec<Product>) = serde_json::from_slice(&data).ok()?;
+    if revision != pack.as_str() {
         return None;
+    }
+    let packed = products.iter().find(|item| item.name == product)?;
+    if packed.state != "built" {
+        return Some(format!("pack {pack} has {packed}"));
     }
     // Compare tracked inputs only. The compiler wrapper already checked for
     // other hashes of each unit in its output directory.
-    if let Ok(paths) = ignite_git::changed::tracked_since(checkout, &pack)
-        && let Ok(changed) = inputs::touched(patterns, graph, &paths)
+    if let Ok(patterns) = crate::build::built_inputs(declared, packages, units, graph)
+        && let Ok(paths) = ignite_git::changed::tracked_since(checkout, &pack)
+        && let Ok(changed) = inputs::touched(&patterns, graph, &paths)
         && let Some(path) = changed.first()
     {
         return Some(format!("input {path} changed since pack {pack}"));

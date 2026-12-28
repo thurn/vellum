@@ -214,7 +214,10 @@ fn local_pack_of(source: &Path, commit: &Commit, checkout: &Path, holds: &str) -
         "rustc": rustc_version(checkout).unwrap(),
         "times": [],
         "sizes": [[holds, 4096]],
-        "products": [{"name":"viewer", "state":"built", "reason":""}],
+        "products": [
+            {"name":"viewer", "state":"built", "reason":""},
+            {"name":"tool", "state":"omitted", "reason":"no room"},
+        ],
     });
     fs::write(source.join(MANIFEST), manifest.to_string()).unwrap();
 
@@ -686,8 +689,7 @@ fn a_nearer_packs_outputs_are_older_than_every_edited_file() {
 }
 
 fn check_rebuild(checkout: &Path, packed: &Commit) {
-    use ignite_core::inputs::CrateGraph;
-    use ignite_core::manifest::InputPattern;
+    use ignite_core::inputs::{CrateGraph, Package};
     use ignite_core::protocol::hub::CompileUnit;
     let mut unit = CompileUnit {
         crate_name: "view".into(),
@@ -697,26 +699,57 @@ fn check_rebuild(checkout: &Path, packed: &Commit) {
         rebuilt: true,
         hash_changed: Some(false),
     };
-    let reason = |name: &str, path: &str, units: &[CompileUnit]| {
-        super::super::rebuild_reason(
-            checkout,
-            name,
-            &[InputPattern::Path(path.into())],
-            &CrateGraph::default(),
-            units,
-        )
+    // `app` does not depend on `edited`, whose directory is the file committed since the pack.
+    let package = |name: &str, dir: &str| Package {
+        name: name.into(),
+        dir: dir.into(),
+        target_dirs: Vec::new(),
+        dep_dirs: Vec::new(),
+        runtime_dep_dirs: Vec::new(),
+        workspace: String::new(),
+        root: String::new(),
+    };
+    let graph = CrateGraph {
+        packages: vec![package("app", "app"), package("edited", "committed.rs")],
+        ..CrateGraph::default()
+    };
+    let reason = |name: &str, input: &str, packages: &[&str], units: &[CompileUnit]| {
+        let declared = serde_json::from_value(serde_json::json!({
+            "build": "cargo build {packages}",
+            "inputs": [input],
+            "outputs": ["out"],
+        }))
+        .unwrap();
+        let packages: Vec<String> = packages.iter().map(|&p| p.to_owned()).collect();
+        super::super::rebuild_reason(checkout, name, &declared, &packages, &graph, units)
     };
     let units = std::slice::from_ref(&unit);
+    let changed = Some(format!("input committed.rs changed since pack {packed}"));
+    assert_eq!(reason("viewer", "committed.rs", &[], units), changed);
+    assert_eq!(reason("viewer", "other.rs", &[], units), None);
+    assert_eq!(reason("viewer", "committed.rs", &[], &[]), None);
+    assert_eq!(reason("absent", "committed.rs", &[], units), None);
     assert_eq!(
-        reason("viewer", "committed.rs", units),
-        Some(format!("input committed.rs changed since pack {packed}"))
+        reason("tool", "committed.rs", &[], units),
+        Some(format!("pack {packed} has tool omitted (no room)"))
     );
-    assert_eq!(reason("viewer", "other.rs", units), None);
-    assert_eq!(reason("viewer", "committed.rs", &[]), None);
-    assert_eq!(reason("absent", "committed.rs", units), None);
+    assert_eq!(reason("viewer", "crate-closure", &["app"], units), None);
+    assert_eq!(
+        reason("viewer", "crate-closure", &["edited"], units),
+        changed
+    );
+    // A build of the whole workspace for a subset compiled the edited package too.
+    let whole = CompileUnit {
+        crate_name: "edited".into(),
+        ..unit.clone()
+    };
+    assert_eq!(
+        reason("viewer", "crate-closure", &["app"], &[whole]),
+        changed
+    );
     unit.hash_changed = Some(true);
     assert!(
-        reason("viewer", "other.rs", &[unit])
+        reason("viewer", "other.rs", &[], &[unit])
             .unwrap()
             .contains("different build hash")
     );
