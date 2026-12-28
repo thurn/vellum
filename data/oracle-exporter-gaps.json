@@ -12730,5 +12730,47 @@
     "scenario": "Generated 652790406855815",
     "gap": "The exporter gives the index of Mercurial Transformation's Frog choice. XMage asks a yes-or-no question and makes an Octopus when it receives no answer.",
     "failure": "subtypes of Lonis, Cryptozoologist expected:<[Frog]> but was:<[Octopus]>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aether Vial",
+    "scenario": "generated 17: choose from hand with only P0 holding permanent cards on the battlefield",
+    "gap": "XMage asks whether to put a card onto the battlefield only when the hand holds a creature card with the right mana value. The script still queues a 'No' for the empty choice, which XMage never reads."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aether Vial",
+    "scenario": "generated 27: count three counters on the source on the battlefield",
+    "gap": "XMage asks whether to put a card onto the battlefield only when the hand holds a creature card with the right mana value. The script still queues a 'No' for the empty choice, which XMage never reads."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arcbound Fiend",
+    "scenario": "generated 100: destroy the source with targets available on the battlefield",
+    "gap": "XMage asks whether to move a counter from a creature that has none, which Vellum does not ask because nothing would move. The script has no answer to it, so XMage takes the 'yes' meant for the modular trigger and puts no counters on Ornithopter."
+  },
+  {
+    "oracle": "forge",
+    "card": "Cosmic Larva",
+    "scenario": "generated 66: wait for a step twice on the battlefield",
+    "gap": "At the second upkeep Forge's harness reports an empty stack with Cosmic Larva neither sacrificed nor paid for after the scripted refusal. XMage plays the same scenario as Vellum does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lunar Avenger",
+    "scenario": "generated 6: activate ability 1 on the battlefield",
+    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lunar Avenger",
+    "scenario": "generated 10: pay exactly for ability 1 on the battlefield",
+    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lunar Avenger",
+    "scenario": "generated 11: pay exactly for ability 1 on the battlefield",
+    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
   }
 ]

@@ -13949,5 +13949,55 @@
       "exiled"
     ],
     "extra": []
+  },
+  "Inflame": {
+    "reason": "wording",
+    "note": "\"Dealt damage this turn\" after a noun is the same filter as \"that was dealt damage this turn\".",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
+  },
+  "Electrostatic Bolt": {
+    "reason": "wording",
+    "note": "One damage instruction deals 4 to an artifact creature and 2 otherwise, to the same target, which is what \"deals 4 damage to it instead\" says.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, deal -> deal"
+  },
+  "Farsight Mask": {
+    "reason": "wording",
+    "note": "The trigger matches any source an opponent controls, spells included; the renderer calls the source a permanent.",
+    "missing": [
+      "source"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Chimeric Coils": {
+    "reason": "wording",
+    "note": "Becoming an X/X Construct artifact creature is setting base power and toughness to X/X while becoming an artifact creature and a Construct, which the renderer says in three parts.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
+  },
+  "Cosmic Larva": {
+    "reason": "wording",
+    "note": "\"Sacrifice this creature unless you sacrifice two lands\" is a choice to sacrifice two lands, and the creature is sacrificed if you don't.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ]
   }
 }
