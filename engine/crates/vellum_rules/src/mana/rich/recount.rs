@@ -24,7 +24,7 @@ use super::super::{KINDS, hand};
 use super::carry::{Op, Slots, activate_extra_step, order};
 use super::payability::exact_concrete_spend;
 use super::terms::{RichActivation, total_now};
-use super::{Sequence, each_plan, pays_from_state};
+use super::{Sequence, Step, each_plan, pays_from_state};
 
 /// Whether a plan of `sources` may sacrifice a permanent that a priced source counts, between
 /// that price's payment and the mana it makes, or one that is counted by what is added to a
@@ -151,46 +151,10 @@ pub(super) fn settle<L: Layout>(
                     {
                         return Ok(false);
                     }
-                    if act.counted || act.counts_others {
-                        let mut kept = kept(act);
-                        let mut added = [0; 2];
-                        if act.counts_others {
-                            let member = (sources.extras[usize::from(step.extra)].members)
-                                .min(|m| m)
-                                .expect("an extra has a member");
-                            let was = matching(board, t, member)?;
-                            let now = matching(s, t, slot)?;
-                            let made = &mut step.made;
-                            if !add_again::<L>([&was, &now], made, &mut pool, &mut kept)? {
-                                return Ok(false);
-                            }
-                            added = [was.type_produced, now.type_produced];
-                        }
-                        let planned = (step.made.iter().chain(&step.restricted_made))
-                            .map(|n| n.to_u64())
-                            .sum::<u64>();
-                        // What a basic land type's own ability makes counts nothing, so only the
-                        // additions can have changed.
-                        let now = match act.ability {
-                            Some(_) => total_now(s, t, slot, act)?,
-                            None => (planned + added[1]).saturating_sub(added[0]),
-                        };
-                        let mut less = planned.saturating_sub(now);
-                        let mut more = now.saturating_sub(planned);
-                        for (k, made) in step.made.iter_mut().enumerate() {
-                            let was = made.to_u64();
-                            if was == 0 {
-                                continue;
-                            }
-                            let cut = less.min(was.saturating_sub(kept[k]));
-                            less -= cut;
-                            let is = was - cut + std::mem::take(&mut more);
-                            *made = L::Mana::try_from_u64(is).ok_or(Full::here())?;
-                            pool[k] = (pool[k] + is).saturating_sub(was);
-                        }
-                        if !act.counted && less > 0 {
-                            return Ok(false);
-                        }
+                    if (act.counted || act.counts_others)
+                        && !recount(board, s, t, slot, sources, step, &mut pool)?
+                    {
+                        return Ok(false);
                     }
                     activate_extra_step(
                         s,
@@ -224,6 +188,56 @@ pub(super) fn settle<L: Layout>(
     plan.left = left;
     seq.final_spend = spend;
     Ok(true)
+}
+
+/// Writes to `step` what its source, now in `slot`, makes as `s` is, and changes the `pool` by as much.
+/// The payment was planned on `board`. False if the source no longer makes what the plan needs.
+fn recount<L: Layout>(
+    board: &State<L>,
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    sources: &Sources<L>,
+    step: &mut Step<L::Mana>,
+    pool: &mut [u64; KINDS],
+) -> Result<bool, Full> {
+    let extra = &sources.extras[usize::from(step.extra)];
+    let act = &extra.activations[step.activation];
+    let mut kept = kept(act);
+    let mut added = [0; 2];
+    if act.counts_others {
+        let member = (extra.members).min(|m| m).expect("an extra has a member");
+        let was = matching(board, t, member)?;
+        let now = matching(s, t, slot)?;
+        let made = &mut step.made;
+        if !add_again::<L>([&was, &now], made, pool, &mut kept)? {
+            return Ok(false);
+        }
+        added = [was.type_produced, now.type_produced];
+    }
+    let planned = (step.made.iter().chain(&step.restricted_made))
+        .map(|n| n.to_u64())
+        .sum::<u64>();
+    // What a basic land type's own ability makes counts nothing, so only the
+    // additions can have changed.
+    let now = match act.ability {
+        Some(_) => total_now(s, t, slot, act)?,
+        None => (planned + added[1]).saturating_sub(added[0]),
+    };
+    let mut less = planned.saturating_sub(now);
+    let mut more = now.saturating_sub(planned);
+    for (k, made) in step.made.iter_mut().enumerate() {
+        let was = made.to_u64();
+        if was == 0 {
+            continue;
+        }
+        let cut = less.min(was.saturating_sub(kept[k]));
+        less -= cut;
+        let is = was - cut + std::mem::take(&mut more);
+        *made = L::Mana::try_from_u64(is).ok_or(Full::here())?;
+        pool[k] = (pool[k] + is).saturating_sub(was);
+    }
+    Ok(act.counted || less == 0)
 }
 
 /// Changes what a source `made`, and with it the `pool` and what is `kept`, from the mana of a fixed
