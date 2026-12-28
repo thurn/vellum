@@ -90,7 +90,7 @@ def tapped_as_cost(
         and not exporter.trace[at].taps
         and exporter.actions[at]["action"] == "Answer"
     ):
-        if exporter.trace[at].purpose == "choose":
+        if exporter.trace[at].purpose in ("choose", "tap-cost"):
             # The answer that picked one of them, which would queue it again.
             exporter.taken.add(id(exporter.actions[at]))
         at += 1

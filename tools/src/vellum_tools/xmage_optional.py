@@ -90,6 +90,10 @@ def x_answer(exporter: Exporter, who: str, p: Position, x: int) -> str:
     return f'setChoice({who}, "X={x}");'
 
 
+# The queue of a `may_choose` whose yes or no already says which card: XMage takes no pick.
+NO_PICK = ""
+
+
 def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
     """Whether XMage asks a yes or no before picking a card, and which queue it uses."""
     for ability in exporter.cards.abilities(card):
@@ -131,6 +135,19 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
         previous: Json | None = None
         for choose, move in pairwise(instructions):
             before, previous = previous, choose
+            if (
+                choose["kind"] == "Choose"
+                and choose.get("optional")
+                and move["kind"] == "PutOntoBattlefield"
+                and before is not None
+                and before["kind"] == "Exile"
+                and before.get("objects") == "LibraryTop"
+                and xmage_classes.uses(card, "chooseUse")
+                and not xmage_classes.uses(card, "player.choose(")
+            ):
+                # "Exile the top card of your library. ... you may put it onto the
+                # battlefield": XMage's yes or no is about that one card.
+                return (True, NO_PICK)
             if (
                 choose["kind"] == "Choose"
                 and choose.get("optional")

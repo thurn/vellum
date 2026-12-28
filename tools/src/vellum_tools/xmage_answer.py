@@ -496,7 +496,8 @@ def queue_answer(
     elif (
         exporter.may_choose is not None and kind == "ChooseObject" and card is not None
     ):
-        exporter.emit(f"{exporter.may_choose}({who}, {java_string(card)});")
+        if exporter.may_choose:
+            exporter.emit(f"{exporter.may_choose}({who}, {java_string(card)});")
         exporter.may_choose = None
     elif kind == "ChooseUpTo" and purpose in (
         "look",
