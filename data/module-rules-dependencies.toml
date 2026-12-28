@@ -1,2 +1,0 @@
-# Add entries after review of the package source, resolved features and transitive packages.
-# Each [[package]] must record name, version, source and features as reported by Cargo.

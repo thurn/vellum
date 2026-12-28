@@ -625,10 +625,6 @@
     "tools/tests/test_model_trial_report.py": [
       "tools/src/vellum_tools/model_trial/reviewer_prompt.txt"
     ],
-    "tools/tests/test_module_graph.py": [
-      "modules/clippy.toml",
-      "rust-toolchain.toml"
-    ],
     "tools/tests/test_module_sync.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",

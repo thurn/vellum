@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from .. import card_crates, paths
@@ -33,7 +32,9 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
-{lints}
+[lints]
+workspace = true
+
 [dependencies]
 {api} = {{ path = "../../../{api_path}" }}
 
@@ -145,23 +146,6 @@ def write(files: dict[Path, str]) -> None:
         path.write_bytes(content.encode("utf-8"))
 
 
-def scaffold_lints(role: str, root: Path) -> str:
-    if role == "client":
-        return "[lints]\nworkspace = true\n"
-    workspace = manifest.table(root.parent / "Cargo.toml")["workspace"]
-    tables = []
-    for group, values in manifest.rules_lints(workspace).items():
-        lines = [f"[lints.{group}]"]
-        for name, value in values.items():
-            if isinstance(value, dict):
-                fields = ", ".join(f"{k} = {json.dumps(v)}" for k, v in value.items())
-                lines.append(f"{name} = {{ {fields} }}")
-            else:
-                lines.append(f"{name} = {json.dumps(value)}")
-        tables.append("\n".join(lines))
-    return "\n\n".join(tables) + "\n"
-
-
 def scaffold(root: Path, module_id: str, roles: tuple[str, ...]) -> None:
     """Create a module with neither rules nor client registrations enabled."""
     manifest.validate_id(module_id, root)
@@ -183,7 +167,6 @@ def scaffold(root: Path, module_id: str, roles: tuple[str, ...]) -> None:
         files[crate / "Cargo.toml"] = SCAFFOLD_MANIFEST.format(
             package=manifest.package_name(module_id, role),
             api=api,
-            lints=scaffold_lints(role, root),
             api_path=manifest.API_PATHS[api],
             build_helper=manifest.BUILD_HELPER,
             build_path=manifest.BUILD_PATH,

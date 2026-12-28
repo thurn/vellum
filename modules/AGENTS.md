@@ -44,15 +44,8 @@ Never copy core code into a module to get around the boundary.
   explaining its purpose. If it changes a core dependency, land the change to
   the core first.
 - The `rules` crate is deterministic. It reads no clock, file, socket or global,
-  and takes random numbers only from the kernel. Use ordered collections. The
-  generated rules manifest forbids the lints configured in
-  `modules/clippy.toml`. The `client` crate may use the file system and the
-  network.
-- Record each reviewed external rules package in
-  `data/module-rules-dependencies.toml` with its exact version, Cargo source and
-  resolved features. Review its transitive packages too. Read opaque code such
-  as macros, foreign code and library implementations during review, since
-  Clippy only checks the rules source it can analyze.
+  and takes random numbers only from the kernel. The `client` crate may use the
+  file system and the network.
 - During setup you can arrange a position directly. Use the rules library for
   actions that should produce events and for all changes during play, so
   triggers and replacement effects see them.
