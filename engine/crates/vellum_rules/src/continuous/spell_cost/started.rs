@@ -104,6 +104,9 @@ pub(in super::super) fn amount<L: Layout>(
     } else if let Governed::ChooseBlocks(chooser) | Governed::ChooseAttackers(chooser) = rule.what {
         // The seat of the player who chooses, which `combat::defenders` reads.
         return Ok(run.one(chooser).map(|player| u32::from(player.get()) + 1));
+    } else if let Governed::CantAttackMatchingPlaneswalkers { attackers, .. } = rule.what {
+        // The seat of the player whose creatures they are, which `combat::unattackable` reads.
+        return Ok(run.one(attackers).map(|player| u32::from(player.get()) + 1));
     } else if let Governed::PlayerProtection(from) = rule.what {
         // The colors, as a set, which `replacement::protection` reads.
         let colors = settled_protection::of_players(run, from);

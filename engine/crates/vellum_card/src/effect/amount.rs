@@ -685,26 +685,35 @@ impl Amount {
         Amount::Distinct(Quality::Power, objects)
     }
 
-    /// Whether a cast restriction compares mana value with the lands its prospective caster
-    /// controls. The cast filter binds `ThatPlayer` to the caster.
-    pub const fn counts_casters_lands(&self) -> bool {
-        let Amount::Count(Objects::All {
+    /// The card types this counts the permanents of, if it is "the number of [permanents of these
+    /// types] you control" where "you" is the player who would cast a spell. The filter of a rule
+    /// about casting binds `ThatPlayer` to that player.
+    pub const fn casters_permanents(&self) -> Option<Types> {
+        if let Amount::Count(Objects::All {
             zone: crate::Zone::Battlefield,
-            filter: crate::Filter::All(filters),
+            filter:
+                crate::Filter::All(
+                    [
+                        crate::Filter::Types(types),
+                        crate::Filter::Whose(Players::ThatPlayer),
+                    ]
+                    | [
+                        crate::Filter::Whose(Players::ThatPlayer),
+                        crate::Filter::Types(types),
+                    ],
+                ),
         }) = self
-        else {
-            return false;
-        };
-        matches!(
-            filters,
-            [
-                crate::Filter::Types(Types::LAND),
-                crate::Filter::Whose(Players::ThatPlayer)
-            ] | [
-                crate::Filter::Whose(Players::ThatPlayer),
-                crate::Filter::Types(Types::LAND)
-            ]
-        )
+        {
+            Some(*types)
+        } else {
+            None
+        }
+    }
+
+    /// Whether a cast restriction compares mana value with the lands its prospective caster
+    /// controls ([`Amount::casters_permanents`]).
+    pub const fn counts_casters_lands(&self) -> bool {
+        matches!(self.casters_permanents(), Some(Types::LAND))
     }
 
     /// Whether this means something only a resolving spell or ability has

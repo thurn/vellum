@@ -1,6 +1,6 @@
-//! The keywords that let a card be one of two commanders ([CR 702.124]): partner, partner with,
-//! choose a Background, Doctor's companion and friends forever. They work before a Commander
-//! game begins, where `vellum_card_names::decks::validate_commander` reads them from the Oracle
+//! The abilities that say which cards can be commanders: the keywords that let a card be one of two
+//! ([CR 702.124]), which are partner, partner with, choose a Background, Doctor's companion and
+//! friends forever, and "This card can be your commander." They work before a Commander game begins, where `vellum_card_names::decks::validate_commander` reads them from the Oracle
 //! text, so once a game is dealt they do nothing.
 //!
 //! [CR 702.124]: https://yawgatog.com/resources/magic-rules/#R702124
@@ -9,7 +9,7 @@ use crate::ids::ZoneSet;
 
 use super::{Ability, AbilityKind, OfKind};
 
-/// Which of the keywords of [CR 702.124] a card has ([`Ability::commander_keyword`]).
+/// Which of the keywords of [CR 702.124] a card has, or that it can be a commander ([`Ability::commander_keyword`]).
 ///
 /// [CR 702.124]: https://yawgatog.com/resources/magic-rules/#R702124
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,6 +46,12 @@ pub enum CommanderKeyword {
     ///
     /// [CR 702.124i]: https://yawgatog.com/resources/magic-rules/#R702124i
     FriendsForever,
+    /// "[This card] can be your commander.", as Jace, Multiverse Architect says ([CR 903.3a]): "Some
+    /// cards have an ability that states the card can be your commander. This ability modifies the
+    /// rules for deck construction, and it functions before the game begins."
+    ///
+    /// [CR 903.3a]: https://yawgatog.com/resources/magic-rules/#R9033a
+    CanBeYourCommander,
 }
 
 impl Ability {

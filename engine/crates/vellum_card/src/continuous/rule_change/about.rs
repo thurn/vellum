@@ -293,6 +293,7 @@ impl Governed {
             | Governed::GrantEmerge { .. }
             | Governed::GrantMadness(_)
             | Governed::GrantRebound(_)
+            | Governed::GrantSplitSecond(_)
             | Governed::GrantConspire(_)
             | Governed::PayMoreForCounters { .. }
             | Governed::GrantReplicate(_)
@@ -353,6 +354,7 @@ impl Governed {
             | Governed::UntapAtMost { .. }
             | Governed::UntapOnlyChosenType(_)
             | Governed::BeAttackedWithPlaneswalkers
+            | Governed::CantAttackMatchingPlaneswalkers { .. }
             | Governed::PlayerBeAttacked
             | Governed::PlayFromExile { .. }
             | Governed::CastFromExile { .. }

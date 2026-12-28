@@ -102,9 +102,10 @@ impl Ctx {
             StatValue::Amount(amount)
                 if stat == Stat::ManaValue
                     && cmp == Comparison::AtMost
-                    && amount.counts_casters_lands() =>
+                    && let Some(types) = amount.casters_permanents() =>
             {
-                amount_phrase(cmp, "the number of lands you control")
+                let permanents = super::super::words::plural_types(types);
+                amount_phrase(cmp, &format!("the number of {permanents} you control"))
             }
             StatValue::Amount(amount) if stat == Stat::ManaValue && cmp == Comparison::MoreThan => {
                 noun.suffix(self.mana_value_above(*amount));

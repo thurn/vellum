@@ -35,12 +35,15 @@ impl RuleKind {
             Players::You | Players::EachOpponent | Players::EachPlayer
         );
         let for_players = |kind| supported_players.then_some(kind).ok_or(Unchecked::Players);
+        // `kind` for the spells or cards that a filter accepts by their own characteristics.
+        let of_spells = |spells, kind| {
+            of_a_spells_characteristics(spells)
+                .then_some(kind)
+                .ok_or(Unchecked::Filter)?
+        };
         match (rule.what, rule.when) {
             (Governed::CastFromZone { zones, spells }, When::Never) if !zones.is_empty() => {
-                if !of_a_spells_characteristics(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::CantCastFromZone)
+                of_spells(spells, for_players(RuleKind::CantCastFromZone))
             }
             // To play a card is to play it as a land or cast it as a spell (see CR 701.18b). Casts
             // are stopped as those of `CastFromZone` are, and land plays ask for this by itself.
@@ -99,10 +102,7 @@ impl RuleKind {
                 | Governed::PayManaValueInstead(spells),
                 When::AsUsual,
             ) => {
-                if !of_a_spells_characteristics(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::KeyedCost)
+                of_spells(spells, for_players(RuleKind::KeyedCost))
             }
             (Governed::GrantPayment { .. }, When::AsUsual) => {
                 super::grants::of_payment(rule.what).and_then(for_players)
@@ -110,10 +110,7 @@ impl RuleKind {
             (Governed::LifeForMana(_), When::AsUsual) => for_players(RuleKind::LifeForMana),
             // Each permanent that says it offers it once, so it is asked of the permanents.
             (Governed::LifeForLess { spells, .. }, When::AsUsual) => {
-                if !of_a_spells_characteristics(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::LifeForLess)
+                of_spells(spells, for_controller(RuleKind::LifeForLess))
             }
             (
                 Governed::ForbidManaLifeAndNonlandSacrifice
@@ -135,6 +132,7 @@ impl RuleKind {
                 Governed::GrantEmerge { spells: cards }
                 | Governed::GrantMadness(cards)
                 | Governed::GrantRebound(cards)
+                | Governed::GrantSplitSecond(cards)
                 | Governed::GrantConspire(cards)
                 | Governed::PayMoreForCounters { spells: cards, .. }
                 | Governed::GrantReplicate(cards)
@@ -228,7 +226,12 @@ impl RuleKind {
                 for_controller(RuleKind::CantBeAttacked)
             }
             // "They can't attack you or planeswalkers you control": of the player protected.
-            (Governed::BeAttackedWithPlaneswalkers | Governed::PlayerBeAttacked, When::Never) => {
+            (
+                Governed::BeAttackedWithPlaneswalkers
+                | Governed::PlayerBeAttacked
+                | Governed::CantAttackMatchingPlaneswalkers { .. },
+                When::Never,
+            ) => {
                 for_controller(RuleKind::PlayerCantBeAttacked)
             }
             // "Permanents your opponents control can't be turned face up": of the permanents a
@@ -620,19 +623,13 @@ impl RuleKind {
                 for_controller(RuleKind::FirstEquipIsFree)
             }
             (Governed::SpendAnyTypeToCast(spells), When::AsUsual) => {
-                if !of_a_spells_characteristics(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::SpendAnyTypeToCast)
+                of_spells(spells, for_controller(RuleKind::SpendAnyTypeToCast))
             }
             (Governed::SpendAsAnyColorForAnything, When::AsUsual) => {
                 for_players(RuleKind::SpendAsAnyColorForAnything)
             }
             (Governed::SpendAsAnyColorToCast(spells), When::AsUsual) => {
-                if !of_a_spells_characteristics(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::SpendAsAnyColorToCast)
+                of_spells(spells, for_controller(RuleKind::SpendAsAnyColorToCast))
             }
             (Governed::MaximumHandSize(_), When::AsUsual) => for_players(RuleKind::MaximumHandSize),
             (Governed::ExtraLandPlays(n), When::AsUsual) if n > 0 => {
@@ -661,10 +658,7 @@ impl RuleKind {
                 },
                 When::AsUsual,
             ) => {
-                if !of_a_spells_characteristics(lands) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::PlayLandsFrom)
+                of_spells(lands, for_players(RuleKind::PlayLandsFrom))
             }
             (Governed::CastFromLibraryTop { spells, .. }, When::AsUsual) => {
                 if !of_library_casts_or_the_chosen_type(spells) {
@@ -714,10 +708,7 @@ impl RuleKind {
                 | Governed::CastFromAnyGraveyard { spells, .. },
                 When::AsUsual,
             ) => {
-                if !of_a_spells_characteristics(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::CastFromGraveyard)
+                of_spells(spells, for_players(RuleKind::CastFromGraveyard))
             }
             // A change to players said with a time, other permanents' loyalty abilities, attacks
             // or blocks, a restriction to the timing the rules have already, a change to when a
@@ -762,6 +753,7 @@ impl RuleKind {
                 | Governed::GrantEmerge { .. }
                 | Governed::GrantMadness(_)
                 | Governed::GrantRebound(_)
+                | Governed::GrantSplitSecond(_)
                 | Governed::GrantConspire(_)
                 | Governed::PayMoreForCounters { .. }
                 | Governed::GrantReplicate(_)
@@ -844,6 +836,7 @@ impl RuleKind {
                 | Governed::TurnFaceUp(_)
                 | Governed::BeAttacked(_)
                 | Governed::BeAttackedWithPlaneswalkers
+                | Governed::CantAttackMatchingPlaneswalkers { .. }
                 | Governed::PlayerBeAttacked
                 | Governed::StationsWith { .. }
                 | Governed::StationsWithPowerTimes { .. }

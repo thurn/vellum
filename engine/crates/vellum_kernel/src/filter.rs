@@ -25,6 +25,7 @@ mod parity;
 mod players;
 mod rebound;
 mod shared;
+mod split_second;
 mod suspend;
 mod toxic;
 mod warp;
@@ -730,7 +731,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut least_life = 0;
     let mut active_opponent = 0;
     def.filters(&mut |filter| {
-        // The walk visits this comparison before its amount. The supported land count
+        // The walk visits this comparison before its amount. The supported count
         // contains one controller filter, which the casting rule reads for the caster.
         if let Filter::Stat {
             cmp: Comparison::MoreThan | Comparison::AtMost,
@@ -738,7 +739,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             ..
         } = filter
         {
-            bound_casting_player = amount.counts_casters_lands();
+            bound_casting_player = amount.casters_permanents().is_some();
         } else if let Filter::AttackingPlayer(Players::Enchanted)
         | Filter::Whose(Players::Enchanted)
         | Filter::Owned(Players::Enchanted) = filter

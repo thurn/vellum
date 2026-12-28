@@ -157,7 +157,8 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 /// ([`vellum_card::Named::FirstTarget`]), a number of further spells this turn
 /// ([`Governed::MoreSpellsThisTurn`]), the opponent whose cards a player may play
 /// ([`Governed::PlayFromHandOf`]), the player who chooses which creatures attack or how they block
-/// ([`Governed::ChooseAttackers`], [`Governed::ChooseBlocks`]), a lower cost for the next spell a player casts
+/// ([`Governed::ChooseAttackers`], [`Governed::ChooseBlocks`]), the player whose creatures can't
+/// attack some planeswalkers ([`Governed::CantAttackMatchingPlaneswalkers`]), a lower cost for the next spell a player casts
 /// ([`SpellCost::is_of_the_next_spell`]), or hexproof ignored for the permanents a filter accepts
 /// ([`Governed::IgnoreOpponentHexproofFor`]), which the rules read without a permanent that says it.
 const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
@@ -170,6 +171,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::ChooseBlocks(_)
             | Governed::ChooseAttackers(_)
+            | Governed::CantAttackMatchingPlaneswalkers { .. }
             | Governed::CantBeTargetedByOpponents(Objects::Target(_))
             | Governed::SpellCosts {
                 change: SpellCost::NextLessBy(_)

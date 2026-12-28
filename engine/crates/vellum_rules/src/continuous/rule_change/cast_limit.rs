@@ -43,12 +43,7 @@ impl CastProbe {
             return cached.cast_unsigned();
         }
 
-        let count = s
-            .permanents_with_derived()
-            .filter(|(_, d)| d.controller == player && d.types.intersects(Types::LAND))
-            .map(|(slot, _)| s.multiplicity(slot))
-            .fold(0, u64::saturating_add)
-            .min(i64::MAX.cast_unsigned());
+        let count = permanents_of(s, player, Types::LAND).min(i64::MAX.cast_unsigned());
         if cached == Self::UNCOUNTED {
             self.0.set(count.cast_signed());
         }
@@ -56,8 +51,16 @@ impl CastProbe {
     }
 }
 
+/// How many permanents with one of `types` `player` controls.
+fn permanents_of<L: Layout>(s: &State<L>, player: Seat, types: Types) -> u64 {
+    s.permanents_with_derived()
+        .filter(|(_, d)| d.controller == player && d.types.intersects(types))
+        .map(|(slot, _)| s.multiplicity(slot))
+        .fold(0, u64::saturating_add)
+}
+
 /// Whether the free cost that the rule change `id` gives the spells `spells` accepts is one for
-/// `face`, cast by `player`. A limit by the lands they control counts them as the cast is offered, and reads the
+/// `face`, cast by `player`. A limit by the permanents they control counts them as the cast is offered, and reads the
 /// mana value with X as 0, as it is for a spell cast without paying its mana cost.
 #[inline]
 pub(crate) fn accepts_free<L: Layout>(
@@ -85,18 +88,19 @@ fn accepts_free_through<L: Layout>(
         // At each priority the game can check every card in hand. Use the simple type checks
         // in `accepts` to reject a spell before reading its mana cost.
         (filters.iter()).all(|&filter| accepts_through(filter, face, None, 0, words))
-    } else if spells.is_mana_value_at_most_casters_lands() {
-        within_land_count(s, player, face)
+    } else if let Some(types) = spells.mana_value_at_most_casters() {
+        within_count(s, player, types, face)
     } else {
         accepts_through(spells, face, None, 0, words)
     }
 }
 
-/// Only a rule that compares mana value with the caster's land count needs a battlefield scan.
+/// Only a rule that compares mana value with how many permanents of some types the caster controls
+/// needs a battlefield scan.
 #[cold]
 #[inline(never)]
-fn within_land_count<L: Layout>(s: &State<L>, player: Seat, face: &Face) -> bool {
-    face.cost.mana_value_with_x(0) <= CastProbe::new().lands(s, player)
+fn within_count<L: Layout>(s: &State<L>, player: Seat, types: Types, face: &Face) -> bool {
+    face.cost.mana_value_with_x(0) <= permanents_of(s, player, types)
 }
 
 /// The prohibition for a particular proposed X (see [CR 202.3e]): "X is treated as the

@@ -65,6 +65,10 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
             | super::body::body_capabilities(REBOUND.body())
             | super::facts::facts_read_by(&REBOUND);
     }
+    // Priority reads the split second of the spells on the stack (see CR 702.61a).
+    if let Governed::GrantSplitSecond(_) = rule.what {
+        found |= Capability::StackStatics.bit();
+    }
     // Its cost taps creatures and its copy triggers on the cast, as those of a printed conspire do
     // (see CR 702.78a).
     if let Governed::GrantConspire(_) = rule.what {

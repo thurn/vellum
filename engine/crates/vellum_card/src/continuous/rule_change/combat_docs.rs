@@ -418,6 +418,15 @@
 //! battle they protect may still be attacked, and earlier attacks go on. Started by a resolving
 //! effect with [`When::Never`] for "you". Sandswirl Wanderglyph.
 //!
+//! # `CantAttackMatchingPlaneswalkers`
+//!
+//! "Creatures they control can't attack Jaces you control this turn.": no creature that the one
+//! player `attackers` names controls can be declared attacking a planeswalker with this subtype that
+//! the player this applies to controls (see CR 508.1c). That player, and their other planeswalkers,
+//! may still be attacked. The attacking player is found once, as the effect begins, and the
+//! planeswalkers are read as attackers are declared, those that arrive later among them. Started by a
+//! resolving effect with [`When::Never`] for "you". Jace, Multiverse Architect.
+//!
 //! # `PlayerBeAttacked`
 //!
 //! "Until your next turn, creatures can't attack you.": no creature can be declared attacking the

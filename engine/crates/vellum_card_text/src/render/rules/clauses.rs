@@ -9,6 +9,19 @@ use crate::render::filters::Kind;
 use crate::render::words::number;
 use crate::trigger::TriggerEvent;
 
+/// "This creature can't block" and "creatures can't attack you": of the creatures, which can't do
+/// `what`, or can at a changed time.
+pub(super) fn banned(creatures: &str, what: &str, when: When) -> String {
+    match when {
+        When::Never => format!("{creatures} can't {what}"),
+        When::OnlyAsSorcery
+        | When::OnlyOnOwnTurn
+        | When::AsInstant
+        | When::AsUsual
+        | When::Optionally => format!("{creatures} can {what} only at a changed time"),
+    }
+}
+
 impl Ctx {
     /// "Your opponents can't cast spells with the same mana value as that spell until your next
     /// turn", and "that creature's owner can't cast spells with the same name as that creature
@@ -288,6 +301,24 @@ impl Ctx {
             .is_some_and(|trigger| trigger.whose == Players::EachOpponent);
         let attackers = if theirs { "they" } else { "creatures" };
         format!("{attackers} can't attack {who} or planeswalkers {who} control")
+    }
+
+    /// "Creatures they control can't attack Jaces you control"
+    /// ([`crate::Governed::CantAttackMatchingPlaneswalkers`]).
+    pub(super) fn planeswalkers_protected(&mut self, what: Governed, who: &str) -> String {
+        let Governed::CantAttackMatchingPlaneswalkers { attackers, subtype } = what else {
+            unreachable!("a rule about attacking some planeswalkers");
+        };
+        let theirs = if attackers == Players::ThatPlayer {
+            "they".to_owned()
+        } else {
+            self.player(attackers)
+        };
+        let kind = Kind::Permanent;
+        let walkers = self
+            .noun(crate::Filter::Subtype(subtype), kind)
+            .plural(kind);
+        format!("creatures {theirs} control can't attack {walkers} {who} control")
     }
 
     /// "Each creature that's enchanted by an Aura you control can't attack you or planeswalkers

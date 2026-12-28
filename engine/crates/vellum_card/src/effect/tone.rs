@@ -615,6 +615,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
+        | Governed::CantAttackMatchingPlaneswalkers { .. }
         | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
@@ -666,6 +667,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::GrantEmerge { .. }
         | Governed::GrantMadness(_)
         | Governed::GrantRebound(_)
+        | Governed::GrantSplitSecond(_)
         | Governed::GrantConspire(_)
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)

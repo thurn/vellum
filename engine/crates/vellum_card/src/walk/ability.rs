@@ -575,6 +575,7 @@ impl crate::RuleChange {
             | Governed::CantTargetWhenCasting(filter)
             | Governed::GrantMadness(filter)
             | Governed::GrantRebound(filter)
+            | Governed::GrantSplitSecond(filter)
             | Governed::GrantConspire(filter)
             | Governed::PayMoreForCounters { spells: filter, .. }
             | Governed::GrantReplicate(filter)
@@ -672,7 +673,10 @@ impl crate::RuleChange {
             }
             Governed::DrawDuringDrawStepOf(players)
             | Governed::ChooseBlocks(players)
-            | Governed::ChooseAttackers(players) => {
+            | Governed::ChooseAttackers(players)
+            | Governed::CantAttackMatchingPlaneswalkers {
+                attackers: players, ..
+            } => {
                 players.walk(visit);
             }
             Governed::BlockedBy { attackers, by } => {

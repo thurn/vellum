@@ -183,6 +183,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::GrantEmerge { .. }
         | Governed::GrantMadness(_)
         | Governed::GrantRebound(_)
+        | Governed::GrantSplitSecond(_)
         | Governed::GrantConspire(_)
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)
@@ -260,6 +261,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
+        | Governed::CantAttackMatchingPlaneswalkers { .. }
         | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
@@ -359,6 +361,9 @@ impl RuleChange {
             (Governed::BeAttacked(_), _) => "with planeswalkers that can't be attacked".to_owned(),
             (Governed::BeAttackedWithPlaneswalkers, _) => {
                 "without being attacked, nor their planeswalkers".to_owned()
+            }
+            (Governed::CantAttackMatchingPlaneswalkers { subtype, .. }, _) => {
+                format!("without some creatures attacking their {subtype:?} planeswalkers")
             }
             (Governed::PlayerBeAttacked, _) => "without being attacked".to_owned(),
             (Governed::SpellXAtMost(_), _) => "with spells whose X is limited".to_owned(),
@@ -578,6 +583,9 @@ impl RuleChange {
             }
             (Governed::GrantMadness(cards), _) => format!("casting {} with madness", spells(cards)),
             (Governed::GrantRebound(cards), _) => format!("casting {} with rebound", spells(cards)),
+            (Governed::GrantSplitSecond(cards), _) => {
+                format!("casting {} with split second", spells(cards))
+            }
             (Governed::GrantConspire(what), _) => format!("casting {} with conspire", spells(what)),
             (Governed::PayMoreForCounters { spells: what, .. }, _) => {
                 format!("paying extra mana for counters on {}", spells(what))

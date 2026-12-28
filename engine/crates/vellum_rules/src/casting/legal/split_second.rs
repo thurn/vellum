@@ -38,7 +38,8 @@ pub(crate) fn locks<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 }
 
 /// [`locks`] in a game with a split-second card: walks the spells on the stack and reads each
-/// one's abilities, which a spell keeps as it was cast or copied.
+/// one's abilities, which a spell keeps as it was cast or copied, and the rule changes that give
+/// its controller's spells split second now ([`vellum_card::Governed::GrantSplitSecond`]).
 #[cold]
 #[inline(never)]
 pub(crate) fn locked<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
@@ -46,7 +47,7 @@ pub(crate) fn locked<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         let StackItem::Spell { object, .. } = entry.item else {
             return false;
         };
-        s.abilities(t, object.slot).any(|(_, ability)| {
+        let printed = s.abilities(t, object.slot).any(|(_, ability)| {
             // A condition, as "if this spell was kicked", is read of the spell now.
             let found = ability.is_split_second()
                 && ability.condition().is_none_or(|condition| {
@@ -59,6 +60,7 @@ pub(crate) fn locked<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
                 crate::coverage::hit(ability);
             }
             found
-        })
+        });
+        printed || s.is_given_split_second(t, object.slot, s.controller(object.slot))
     })
 }

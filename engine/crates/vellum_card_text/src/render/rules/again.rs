@@ -46,6 +46,7 @@ pub(in super::super) const fn says_this_turn_last(what: Governed) -> bool {
         Governed::AttackYou(_)
             | Governed::PreventDamage { .. }
             | Governed::BeAttackedWithPlaneswalkers
+            | Governed::CantAttackMatchingPlaneswalkers { .. }
             | Governed::PlayFromZone {
                 zones: ZoneSet::GRAVEYARD,
             }

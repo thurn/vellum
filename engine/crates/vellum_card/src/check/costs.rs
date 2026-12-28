@@ -554,6 +554,7 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
     } else if let Some(rule) = rule
         && let crate::Governed::GrantMadness(_)
         | crate::Governed::GrantRebound(_)
+        | crate::Governed::GrantSplitSecond(_)
         | crate::Governed::GrantConspire(_)
         | crate::Governed::PayMoreForCounters { .. }
         | crate::Governed::GrantReplicate(_) = rule.what

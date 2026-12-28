@@ -503,11 +503,12 @@ impl super::Ctx {
         )
     }
 
-    /// "instant and sorcery spells you control have rebound" ([`crate::Governed::GrantRebound`]).
-    pub(super) fn granted_rebound(&mut self, spells: Filter) -> String {
+    /// "instant and sorcery spells you control have rebound" ([`crate::Governed::GrantRebound`]), or
+    /// split second ([`crate::Governed::GrantSplitSecond`]).
+    pub(super) fn granted_keyword(&mut self, spells: Filter, keyword: &str) -> String {
         let kind = super::filters::Kind::Spell;
         let spells = self.noun(spells, kind).plural(kind);
-        format!("{spells} you control have rebound")
+        format!("{spells} you control have {keyword}")
     }
 
     /// "each red or green instant or sorcery spell you cast has conspire"

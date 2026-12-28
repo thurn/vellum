@@ -381,6 +381,16 @@ impl RuleChange {
         }
     }
 
+    /// "[Spells] you control have split second" ([`Governed::GrantSplitSecond`]), as "Instant and
+    /// sorcery spells you control have split second."
+    pub const fn spells_have_split_second(spells: Filter) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantSplitSecond(spells),
+            when: When::AsUsual,
+        }
+    }
+
     /// "Each [spell] you cast has conspire" ([`Governed::GrantConspire`]), as "Each red or green
     /// instant or sorcery spell you cast has conspire."
     pub const fn spells_have_conspire(spells: Filter) -> RuleChange {

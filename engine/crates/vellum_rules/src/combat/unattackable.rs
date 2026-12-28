@@ -1,6 +1,7 @@
 //! The planeswalkers that can't be attacked, as "The Aetherspark can't be attacked" says, or that no
 //! more creatures can, as "No more than one creature can attack The Eternal Wanderer each combat."
-//! says once one does.
+//! says once one does. "Creatures they control can't attack Jaces you control this turn." is said by a
+//! resolved effect of a player's planeswalkers with one subtype.
 //!
 //! Such an ability restricts the declaration of attackers alone. A creature that an effect puts
 //! onto the battlefield attacking may still attack the planeswalker (see [CR 508.4c]): "A creature
@@ -12,6 +13,8 @@
 //!
 //! [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
 
+use vellum_card::Governed;
+
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
@@ -20,14 +23,17 @@ use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
 
 /// What a creature declared as an attacker can attack: [`super::attack_targets`] less the
-/// planeswalkers that can't be attacked by another creature. Two tests while no card of the game
+/// planeswalkers that can't be attacked by another creature. Three tests while no card of the game
 /// says so.
 pub(crate) fn declared_targets<L: Layout>(
     s: &State<L>,
     t: &GameTable,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut list = super::attack_targets(s)?;
-    if !t.rules_of(RuleKind::CantBeAttacked).is_empty() || limits_possible(t) {
+    if !t.rules_of(RuleKind::CantBeAttacked).is_empty()
+        || !t.rules_of(RuleKind::PlayerCantBeAttacked).is_empty()
+        || limits_possible(t)
+    {
         list.retain(
             |opt| !matches!(*opt, Opt::Defender(Some(slot)) if cant_be_attacked(s, t, slot)),
         );
@@ -37,11 +43,31 @@ pub(crate) fn declared_targets<L: Layout>(
 
 /// Whether an ability of the planeswalker in `slot` says that it can't be attacked now, or that no
 /// creature can attack it beyond those that do ([`room`]). One that has lost the ability can be, and
-/// so can one whose ability's condition is false.
+/// so can one whose ability's condition is false. Also whether an effect keeps the active player's
+/// creatures from attacking it ([`kind_protected`]).
 pub fn cant_be_attacked<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let of_kind = t.rules_of(RuleKind::CantBeAttacked);
     (!of_kind.is_empty() && rule_change::says_of_itself(s, t, slot, of_kind))
         || room(s, t, slot) == Some(0)
+        || (!t.rules_of(RuleKind::PlayerCantBeAttacked).is_empty() && kind_protected(s, t, slot))
+}
+
+/// Whether a resolved effect says that the creatures of the active player, the one who declares
+/// attackers, can't attack planeswalkers with a subtype of the one in `slot` that its controller
+/// controls ([`Governed::CantAttackMatchingPlaneswalkers`]). The effect keeps the seat of the player
+/// whose creatures it is about, one more than its number.
+#[cold]
+#[inline(never)]
+fn kind_protected<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let attacker = u32::from(s.turn().active().get()) + 1;
+    s.started_rules_each(
+        s.controller(slot),
+        t.rules_of(RuleKind::PlayerCantBeAttacked),
+    )
+    .any(|(id, seat)| {
+        matches!(t.rule(id).what, Governed::CantAttackMatchingPlaneswalkers { subtype, .. }
+            if seat == attacker && s.has_subtype(t, slot, subtype))
+    })
 }
 
 /// Whether a card of the game limits how many creatures can attack a planeswalker.
