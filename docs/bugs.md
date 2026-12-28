@@ -54,8 +54,9 @@ was not found and fixed in the same session. Newest first.
   triggered on counters. The engine raises the event of counters being put only
   in a game where something listens for it, and `Filter::PutCounterOnThisTurn`
   recorded who put them from that event without asking for it.
-  `Tallies::listens` now asks for it. Guard: `each_player_puts_their_own_counter`
-  in `vellum_rules_tests` plays with no card that triggers on counters.
+  `Tallies::listens` now asks for it. Guard:
+  `each_player_puts_their_own_counter` in `vellum_rules_tests` plays with no
+  card that triggers on counters.
 
 - The name of a spell cast this turn was forgotten once its caster left the
   game. Each name is now noted on the player who cast the spell, so that a card

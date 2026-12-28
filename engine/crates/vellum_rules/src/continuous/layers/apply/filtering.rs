@@ -130,8 +130,7 @@ pub(super) fn passes<L: Layout>(
             filter::is_for(players, d.controller, by.you)
                 && s.ring_bearer_memo(s.battlefield()[i]) == Some(d.controller)
         }
-        // "Lands your opponents control with the chosen name": the name is settled in layers 1 and
-        // 3, before the layers this function serves.
+        // "With the chosen name": names are settled in layers 1 and 3, before these layers.
         Filter::Chosen(ChosenKind::CardName) => by
             .at
             .and_then(|at| s.chosen_of(s.battlefield()[at], ChosenKind::CardName)?.card_name(t))
@@ -188,8 +187,7 @@ pub(super) fn passes<L: Layout>(
             is_attached_to(s, t, host, i, by)
         }
         Filter::AttachedTo(objects) => shares_host(s, *objects, i, by),
-        // The permanent with the ability (or what it is attached to) and the one asked about
-        // are both on the battlefield, so no last known information is needed.
+        // Both permanents are on the battlefield, so no last known information is needed.
         Filter::InCombatWith(side, vellum_card::Objects::This) => by
             .at
             .is_some_and(|at| s.is_in_block_with(s.battlefield()[i], side, s.battlefield()[at])),
