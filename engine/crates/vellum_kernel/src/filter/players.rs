@@ -284,6 +284,31 @@ pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
     found
 }
 
+/// Only a player target checks the active seat, including when rechecking legality.
+pub(super) fn active_opponent_targets(def: &CardDef) -> usize {
+    let abilities = def
+        .faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants));
+    abilities
+        .map(|ability| {
+            let modes = ability
+                .modes()
+                .into_iter()
+                .flat_map(|modal| modal.modes.iter());
+            ability
+                .targets()
+                .iter()
+                .chain(modes.flat_map(|mode| mode.targets.iter()))
+                .filter(|spec| {
+                    spec.kind == vellum_card::TargetKind::Player
+                        && spec.filter == Filter::ACTIVE_OPPONENT
+                })
+                .count()
+        })
+        .sum()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

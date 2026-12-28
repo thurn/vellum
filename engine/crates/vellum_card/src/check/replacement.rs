@@ -364,6 +364,16 @@ impl Scope<'_> {
                         ),
                     },
                 ) if matches!(replacement.replaces, Replaced::ThisEnters) => self.amount(amount),
+                // Count the creature types on the battlefield before the others enter.
+                Rewrite::EntersWithCounters(
+                    _,
+                    amount @ Amount::Distinct(
+                        Quality::CreatureType,
+                        Objects::All { zone: Zone::Battlefield, .. },
+                    ),
+                ) if matches!(replacement.replaces, Replaced::Enters { not_cast: false, .. }) => {
+                    self.amount(amount)
+                }
                 // "For each opponent who lost life this turn": its players and condition.
                 Rewrite::EntersWithCounters(_, amount @ Amount::PlayersWho(..)) => {
                     self.amount(amount)

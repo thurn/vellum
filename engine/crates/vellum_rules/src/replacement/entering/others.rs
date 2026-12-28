@@ -133,6 +133,7 @@ fn others_entering<L: Layout>(
                     kind,
                     amount @ (Amount::Fixed(_)
                     | Amount::Tally(..)
+                    | Amount::Distinct(vellum_card::Quality::CreatureType, _)
                     | Amount::PlayersWithMore(..)
                     | Amount::PlayersWho(..)
                     | Amount::ManaSpentFrom {

@@ -711,7 +711,16 @@ impl Ctx {
                 }
             }
             Kind::Player => {
-                if players == Players::EachOpponent {
+                if matches!(
+                    players,
+                    Players::Who(
+                        Players::EachOpponent,
+                        crate::Condition::TurnOf(Players::You)
+                    )
+                ) {
+                    noun.kinds = vec!["opponent".to_owned()];
+                    noun.suffix("whose turn it is".to_owned());
+                } else if players == Players::EachOpponent {
                     noun.kinds = vec!["opponent".to_owned()];
                 } else if let Players::EachOther(them) = players {
                     let them = self.player(*them);

@@ -125,11 +125,14 @@ pub(crate) fn instruction<L: Layout>(
         return in_order(run, of, amount, (first, all));
     }
     let objects = object.map_or(Bitboard::EMPTY, |objects| {
-        // "That card and the sacrificed card": the cost has already moved the second.
-        if let Objects::And(first, second @ Objects::Paid(_)) = objects {
-            run.scene().objects(*first) | run.scene().paid_card(*second)
-        } else {
-            run.scene().objects(objects)
+        // The cost already moved the paid card. Remember the new object (see CR 400.7j).
+        let scene = run.scene();
+        match objects {
+            Objects::Paid(_) => scene.paid_card(objects),
+            Objects::And(first, second @ Objects::Paid(_)) => {
+                scene.objects(*first) | scene.paid_card(*second)
+            }
+            _ => scene.objects(objects),
         }
     });
     let objects = still_exiled(run, ability, objects);

@@ -390,7 +390,13 @@ impl Ctx {
             Filter::SharesLandTypeWith(other) => ("land type", other),
             _ => unreachable!("only a filter that compares with another permanent shares with it"),
         };
-        let other = (self.noun(*other, Kind::Permanent)).indefinite(Kind::Permanent);
+        let other = if matches!(filter, Filter::SharesCreatureTypeWith(_))
+            && *other == Filter::YOUR_COMMANDER_CARD
+        {
+            "your commander".to_owned()
+        } else {
+            (self.noun(*other, Kind::Permanent)).indefinite(Kind::Permanent)
+        };
         noun.numbered_suffix(
             format!("that {} a {quality} with {other}", verb.0),
             format!("that {} a {quality} with {other}", verb.1),

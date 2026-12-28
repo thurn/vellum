@@ -102,10 +102,9 @@ pub enum Unapplied {
     /// are attacking or tapped: a change in that marks the layer results stale only for the
     /// abilities the permanents have ([`Inputs`]).
     Unwatched,
-    /// A static ability a card grants defines a power or toughness ([`Modification::DefinePt`]),
-    /// which only a characteristic-defining ability does, and a granted ability is one only of
-    /// what a copy effect or the effect that makes a token gives (see CR 604.3a): any other says
-    /// [`Modification::SetBasePt`], as Druid Class's does. Or it borrows keywords or protection
+    /// A grant defines power or toughness outside a copy exception. Only an ability that
+    /// is part of the copiable values can do so (see CR 604.3a). Other grants use
+    /// [`Modification::SetBasePt`]. Or it borrows keywords or protection
     /// ([`Modification::BorrowKeywords`], [`Modification::BorrowProtection`]), which no card
     /// grants.
     GrantedAmount,
@@ -817,20 +816,19 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
         .filter_map(vellum_card::Ability::layer)
         .try_for_each(applied)?;
     crate::elsewhere::check(def)?;
-    if (def.faces.iter())
-        .flat_map(|face| face.grants)
-        .filter_map(vellum_card::Ability::layer)
-        .any(|spec| {
-            (spec.modifications.iter()).any(|m| {
-                matches!(
-                    m,
-                    Modification::DefinePt { .. }
-                        | Modification::BorrowKeywords { .. }
-                        | Modification::BorrowProtection(_)
-                )
+    if def.faces.iter().any(|face| {
+        face.grants.iter().enumerate().any(|(index, ability)| {
+            ability.layer().is_some_and(|spec| {
+                spec.modifications.iter().any(|m| {
+                    matches!(
+                        m,
+                        Modification::BorrowKeywords { .. } | Modification::BorrowProtection(_)
+                    ) || matches!(m, Modification::DefinePt { .. })
+                        && !crate::listener::given_by_exception(face, index)
+                })
             })
         })
-    {
+    }) {
         return Err(Unapplied::GrantedAmount);
     }
     Ok(())

@@ -108,6 +108,17 @@ impl<L: Layout> Paying<L> {
         {
             return true;
         }
+        if restriction.cast == Filter::YOUR_COMMANDER_CARD || restriction.cast == Filter::Commander
+        {
+            let slot = self.object.map(|spell| spell.slot()).or(self.card_at);
+            return slot.is_some_and(|slot| {
+                s.is_commander(slot)
+                    && (restriction.cast == Filter::Commander
+                        || self
+                            .caster
+                            .is_some_and(|you| s.object(slot).owner() == Some(you)))
+            });
+        }
         if restriction.cast.reads_chosen() {
             let spelled = self.spelled(s, t, spell);
             return spell_has_chosen(

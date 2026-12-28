@@ -6,6 +6,7 @@
 use vellum_card::{Filter, ManaRestriction, Modification, ObjectAbility, Rider};
 use vellum_kernel::Number as _;
 use vellum_kernel::effects::Resolved;
+use vellum_kernel::filter::{creature_types, subtypes_share_creature_type};
 use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
 use vellum_kernel::reference::Spell;
 
@@ -45,7 +46,27 @@ impl<L: Layout> Paying<L> {
             (self.spell).is_some_and(|(card, face)| {
                 let spell = t.def(card).face(face);
                 let spelled = self.spelled(s, t, spell);
-                rule_change::accepts_through(spells, spell, spelled.as_ref(), 0, words)
+                // Before the spell is on the stack, compare the face being cast with
+                // the current types of either commander. Spending checks again in ride.
+                let accepts = |filter| {
+                    if let Filter::SharesCreatureTypeWith(other) = filter
+                        && *other == Filter::YOUR_COMMANDER_CARD
+                    {
+                        let mine = spelled
+                            .as_ref()
+                            .map_or_else(|| t.face_subtypes(card, face), |cast| cast.subtypes);
+                        return self.caster.is_some_and(|you| {
+                            s.commanders_of(you).any(|slot| {
+                                subtypes_share_creature_type(t, mine, creature_types(s, t, slot))
+                            })
+                        });
+                    }
+                    rule_change::accepts_through(filter, spell, spelled.as_ref(), 0, words)
+                };
+                match spells {
+                    Filter::All(parts) => parts.iter().copied().all(accepts),
+                    _ => accepts(spells),
+                }
             })
         })
     }

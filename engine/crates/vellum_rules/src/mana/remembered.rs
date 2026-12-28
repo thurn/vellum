@@ -69,6 +69,8 @@ pub struct Paying<L: Layout = Small> {
     /// The spell on the stack, which a rider changes: none while the rules check whether a
     /// card could be cast at all.
     object: Option<Spell<L>>,
+    /// Who is casting the spell, for mana restricted to a commander the caster owns.
+    caster: Option<Seat>,
     /// For the cost of a special action, the restrictions that let their mana pay it
     /// ([`AlsoPays::SpecialActions`]). For an activated ability of a permanent, the restrictions whose
     /// [`ManaRestriction::abilities`] accept that permanent, a bit per restriction by the
@@ -133,6 +135,7 @@ impl<L: Layout> Paying<L> {
     pub const NOTHING: Paying<L> = Paying {
         spell: None,
         object: None,
+        caster: None,
         abilities: 0,
         source: None,
         colors: false,
@@ -347,6 +350,7 @@ impl<L: Layout> Paying<L> {
                     | counted_as_cast(s, t, (card, face), cast);
                 Paying {
                     object,
+                    caster: Some(entry.controller()),
                     marks,
                     of_colors: OfColors::of_spell(s, t, marks, object),
                     // Kept for every spell in a game with a restriction that asks for it.

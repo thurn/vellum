@@ -138,6 +138,10 @@ pub(super) fn combined<L: Layout>(
             extreme(s, t, slot, (stat, among, except), Ordering::Less, false)
         }
         Filter::SameNameAsSpellCastThisTurn => s.shares_name_with_cast(t, s.names_of(t, slot)),
+        // A commander retains its designation across zone changes (see CR 903.3).
+        Filter::SharesCreatureTypeWith(other) if *other == Filter::YOUR_COMMANDER_CARD => s
+            .commanders_of(you)
+            .any(|p| share_creature_type(s, t, slot, p)),
         Filter::SharesCreatureTypeWith(other) => compared(s, t, other, (you, words, wide), |p| {
             share_creature_type(s, t, slot, p)
         }),
