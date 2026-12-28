@@ -11,15 +11,14 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WarElemental
     .abilities(&[
-        Ability::triggered(&Trigger::ENTERS)
-            .effect(&if_then(
-                Condition::Not(&Condition::Compare(
+        Ability::triggered(&Trigger::ENTERS).effect(&if_then(
+            Condition::Not(&Condition::Compare(
                 Amount::Tally(Players::EachOpponent, Tally::DealtDamage, Span::ThisTurn),
                 Comparison::AtLeast,
                 Amount::Fixed(1),
-                )),
-                &sacrifice(this()),
             )),
+            &sacrifice(this()),
+        )),
         Ability::triggered(&Trigger::player_dealt_damage(Players::EachOpponent, false)).effect(
             &Effect::AddCounters {
                 objects: this(),

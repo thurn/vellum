@@ -11,22 +11,23 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Skullcage
     .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachOpponent))
-            .effect(&if_then(
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachOpponent)).effect(
+            &if_then(
                 Condition::Not(&Condition::Any(&[
-                Condition::Compare(
-                    Amount::Count(&hand_of(&Players::ThatPlayer)),
-                    Comparison::Equal,
-                    Amount::Fixed(3),
-                ),
-                Condition::Compare(
-                    Amount::Count(&hand_of(&Players::ThatPlayer)),
-                    Comparison::Equal,
-                    Amount::Fixed(4),
-                ),
+                    Condition::Compare(
+                        Amount::Count(&hand_of(&Players::ThatPlayer)),
+                        Comparison::Equal,
+                        Amount::Fixed(3),
+                    ),
+                    Condition::Compare(
+                        Amount::Count(&hand_of(&Players::ThatPlayer)),
+                        Comparison::Equal,
+                        Amount::Fixed(4),
+                    ),
                 ])),
                 &deal_damage_to(that_player(), 2),
-            )),
+            ),
+        ),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();
