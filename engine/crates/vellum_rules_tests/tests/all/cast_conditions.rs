@@ -226,3 +226,60 @@ fn x_is_bounded_only_when_the_flash_permission_is_needed() {
         assert_eq!(announcing.len(), xs, "{step:?}: {announcing:?}");
     }
 }
+
+/// "You may cast this spell as though it had flash if it targets a permanent you control" lets the
+/// spell be cast at instant speed only for such a permanent, and is no limit in its caster's main
+/// phase (see CR 601.3b).
+#[test]
+fn a_target_that_gives_flash_is_needed_only_outside_sorcery_timing() {
+    static YOURS: Condition = Condition::Is(
+        this(),
+        Filter::Targets {
+            what: &Recipients::Permanents(permanents(yours())),
+            only: false,
+        },
+    );
+    static TAPPER: CardDef = card(
+        "Test Tapper",
+        &[Face::EMPTY
+            .cost(mana("{0}"))
+            .types(Types::SORCERY)
+            .flash_if(&YOURS)
+            .abilities(&[Ability::spell()
+                .target(&TargetSpec::permanent(Filter::Any))
+                .effect(&destroy(target()))])],
+    );
+    static BEAR: CardDef = card("Test Bear", &[CREATURE]);
+    static OGRE: CardDef = card("Test Ogre", &[CREATURE.power_toughness(3, 3)]);
+    static TABLE: CardTable = CardTable::new(&[&LAND, &TAPPER, &BEAR, &OGRE]);
+    // The step, whether I control a creature and a land, and how many targets are offered.
+    for (step, mine, targets) in [
+        (TurnStep::PrecombatMain, false, 1),
+        (TurnStep::PrecombatMain, true, 3),
+        (TurnStep::Upkeep, false, 0),
+        (TurnStep::Upkeep, true, 2),
+    ] {
+        let deck = &[
+            (20, LAND.name),
+            (1, TAPPER.name),
+            (1, BEAR.name),
+            (1, OGRE.name),
+        ];
+        let mut g = Game::with(&TABLE, deck, Profile::EXACT);
+        g.give(g.them, OGRE.name, Zone::Battlefield);
+        if mine {
+            g.give(g.me, BEAR.name, Zone::Battlefield);
+            g.give(g.me, LAND.name, Zone::Battlefield);
+        }
+        let spell = g.give(g.me, TAPPER.name, Zone::Hand);
+        g.at(g.me, step);
+        assert_eq!(g.offers_cast(spell), targets > 0, "{step:?} {mine}");
+        // A single target is chosen for the player.
+        if targets > 1 {
+            g.pick(cast(spell));
+            let choosing = g.current();
+            assert_eq!(choosing.kind, DecisionKind::Target);
+            assert_eq!(choosing.len(), targets, "{step:?} {mine}: {choosing:?}");
+        }
+    }
+}

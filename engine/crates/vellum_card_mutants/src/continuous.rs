@@ -668,9 +668,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastExiledWithThis { .. }
         | G::PlayExiledFreeOnceOnYourTurn
         | G::PlayLinkedOneSpellPerTurn => exiled::neighbours(what),
-        G::PlayExiledWithThis | G::PlayOwnExiledWithThis | G::PlayOwnExiledThisTurn => {
-            exiled::played_linked(what)
-        }
+        G::PlayExiledWithThis
+        | G::PlayExiledWithThisForLess(_)
+        | G::PlayOwnExiledWithThis
+        | G::PlayOwnExiledThisTurn => exiled::played_linked(what),
         G::CastOwnedExiledWithThis {
             spells,
             enters_with,

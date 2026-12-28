@@ -156,7 +156,8 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 /// resolved ([`vellum_card::Named::SpellChosen`]) or on its target's names
 /// ([`vellum_card::Named::FirstTarget`]), a number of further spells this turn
 /// ([`Governed::MoreSpellsThisTurn`]), the opponent whose cards a player may play
-/// ([`Governed::PlayFromHandOf`]), the player who chooses which creatures attack or how they block
+/// ([`Governed::PlayFromHandOf`]), the cards its source exiled, played for less mana
+/// ([`Governed::PlayExiledWithThisForLess`]), the player who chooses which creatures attack or how they block
 /// ([`Governed::ChooseAttackers`], [`Governed::ChooseBlocks`]), the player whose creatures can't
 /// attack some planeswalkers ([`Governed::CantAttackMatchingPlaneswalkers`]), a lower cost for the next spell a player casts
 /// ([`SpellCost::is_of_the_next_spell`]), or hexproof ignored for the permanents a filter accepts
@@ -168,6 +169,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::PlayLandsNamed(_)
             | Governed::MoreSpellsThisTurn(_)
             | Governed::PlayFromHandOf { .. }
+            | Governed::PlayExiledWithThisForLess(_)
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::ChooseBlocks(_)
             | Governed::ChooseAttackers(_)
@@ -490,6 +492,11 @@ fn number_for(
         // "Face-down spells you cast this turn cost {1} less to cast.": started on the players it
         // names, as an Effects entry each, which the rules' `spell_cost` adds up.
         (false, false) if kind == RuleKind::SpellCost && prices_without_its_maker(rule) => {
+            Ok(Replaces::NONE)
+        }
+        // "Until end of turn, you may play cards exiled with [this].": started on the player with the
+        // source beside it, whose cards the rules' `casting::exiled` finds.
+        (false, false) if matches!(rule.what, Governed::PlayExiledWithThisForLess(_)) => {
             Ok(Replaces::NONE)
         }
         // "If that spell doesn't target a creature you control, it costs {8} more to cast this

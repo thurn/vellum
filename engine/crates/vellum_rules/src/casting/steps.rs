@@ -141,6 +141,7 @@ pub(crate) fn begin_cast<L: Layout>(
     } else {
         None
     };
+    let less = exiled::less_of_cast(s, t, player, slot, standing);
     // The rule change that lets a player cast the top card of their library for life is about
     // the card there, so what it asks is noted before the card moves (see CR 601.2a).
     let for_life =
@@ -245,9 +246,7 @@ pub(crate) fn begin_cast<L: Layout>(
         offered.begin_on_spell(s, t, spell, face)?;
     }
     spends.begin_on_spell(s, spell, card)?;
-    if let Some(counters) = counters {
-        exiled::begin_with_counters(s, spell, card, counters)?;
-    }
+    exiled::begin_on_spell(s, spell, card, counters, less)?;
     super::legal::begin_with_haste(s, t, player, hastened_by, spell)?;
     let uses_later = graveyard::begin(
         s,

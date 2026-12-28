@@ -933,6 +933,7 @@ mod entrants;
 mod equip;
 mod filter_players;
 mod flanking;
+mod flash_target;
 mod kept_amounts;
 mod may_pay;
 mod mill;

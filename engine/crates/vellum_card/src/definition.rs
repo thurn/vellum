@@ -477,6 +477,31 @@ impl Face {
         })
     }
 
+    /// The permanents one of which must be the spell's target for it to be cast as though it had
+    /// flash: "You may cast this spell as though it had flash if it targets a permanent you control"
+    /// is [`Face::flash_if`] of [`Condition::Is`](crate::Condition::Is) of the spell and
+    /// [`Filter::Targets`](crate::Filter::Targets) of permanents. The definition check holds such a
+    /// face to one target.
+    #[must_use]
+    pub const fn flash_if_targeting(&self) -> Option<crate::Filter> {
+        if let Some(crate::Condition::Is(
+            crate::Objects::This,
+            crate::Filter::Targets {
+                what:
+                    crate::Recipients::Permanents(crate::Objects::All {
+                        zone: crate::Zone::Battlefield,
+                        filter,
+                    }),
+                only: false,
+            },
+        )) = self.flash_if
+        {
+            Some(*filter)
+        } else {
+            None
+        }
+    }
+
     /// Whether the controller of a permanent with this face is asked something as it enters
     /// because of what the face prints: by a replacement of its entering
     /// ([`crate::Replacement::asks_as_enters`]), or for the chapter it starts on, by read ahead

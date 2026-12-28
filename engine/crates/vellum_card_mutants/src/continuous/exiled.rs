@@ -180,12 +180,33 @@ fn played_by_its_exiler() -> Vec<(String, Governed)> {
     ]
 }
 
+/// The neighbours of [`Governed::PlayExiledWithThisForLess`]: its spells cast for their whole costs,
+/// or for 1 generic mana more or less than it says.
+fn played_for_less(less: u8) -> Vec<(String, Governed)> {
+    let whole = Governed::CastExiledWithThis {
+        flash: false,
+        any_mana: false,
+        lands: true,
+        pay_life: false,
+    };
+    let mut out = vec![("for their whole costs".to_owned(), whole)];
+    for other in [less - 1, less + 1] {
+        if (1..=5).contains(&other) {
+            let what = Governed::PlayExiledWithThisForLess(other);
+            out.push((format!("costing {other} less"), what));
+        }
+    }
+    out
+}
+
 /// The neighbours of a permission to play every card exiled with the permanent
-/// ([`Governed::PlayExiledWithThis`]), or those the player exiled with it
+/// ([`Governed::PlayExiledWithThis`], [`Governed::PlayExiledWithThisForLess`]), or those the player exiled with it
 /// ([`Governed::PlayOwnExiledWithThis`]).
 pub(super) fn played_linked(what: Governed) -> Vec<(String, Governed)> {
     if let Governed::PlayOwnExiledWithThis | Governed::PlayOwnExiledThisTurn = what {
         played_by_its_exiler()
+    } else if let Governed::PlayExiledWithThisForLess(less) = what {
+        played_for_less(less)
     } else {
         played_for_any_color()
     }

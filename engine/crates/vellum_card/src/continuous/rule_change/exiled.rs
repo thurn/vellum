@@ -55,6 +55,8 @@ pub struct ExiledCasts {
     /// "Cards they exiled with this artifact this turn": as [`Self::own`], of face-up cards and
     /// only on the turn that they were exiled.
     pub own_this_turn: bool,
+    /// "Spells you cast this way cost {N} less to cast": the generic mana taken off, 0 for none.
+    pub less: u8,
 }
 
 impl ExiledCasts {
@@ -73,10 +75,22 @@ impl ExiledCasts {
         one_spell_each_turn: false,
         own: false,
         own_this_turn: false,
+        less: 0,
     };
 }
 
 impl Governed {
+    /// The rule change that has a game reckon what a spell costs, for a permission that takes some of
+    /// it off ([`ExiledCasts::less`]). The game's table numbers it beside the permission, and no
+    /// player is ever under it.
+    pub(crate) const fn prices_exiled_casts(&self) -> Option<&'static super::RuleChange> {
+        if let Governed::PlayExiledWithThisForLess(less) = *self {
+            super::next_spell_costs_less_rule(less)
+        } else {
+            None
+        }
+    }
+
     /// The terms of a permission to cast the cards exiled with a permanent, if this is one.
     pub const fn exiled_casts(&self) -> Option<ExiledCasts> {
         if let Governed::CastExiledWithThis {
@@ -97,6 +111,12 @@ impl Governed {
             Some(ExiledCasts {
                 any_color: true,
                 lands: true,
+                ..ExiledCasts::PLAIN
+            })
+        } else if let Governed::PlayExiledWithThisForLess(less) = *self {
+            Some(ExiledCasts {
+                lands: true,
+                less,
                 ..ExiledCasts::PLAIN
             })
         } else if let Governed::CastOwnedExiledWithThis {
@@ -149,6 +169,8 @@ pub(super) fn from_exile_words(what: Governed) -> String {
         "able to play lands and cast one spell each turn from among the cards a permanent exiled"
     } else if let Governed::PlayExiledWithThis = what {
         "able to play the cards a permanent exiled"
+    } else if let Governed::PlayExiledWithThisForLess(_) = what {
+        "able to play the cards a permanent exiled for less mana"
     } else if let Governed::PlayOwnExiledWithThis = what {
         "able to play the cards they exiled with a permanent"
     } else if let Governed::PlayOwnExiledThisTurn = what {

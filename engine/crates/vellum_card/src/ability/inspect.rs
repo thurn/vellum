@@ -13,6 +13,10 @@ impl Ability {
         &self,
         mut visit: impl FnMut(&'static RuleChange) -> Result<(), E>,
     ) -> Result<(), E> {
+        let mut visit = |rule: &'static RuleChange| {
+            visit(rule)?;
+            (rule.what.prices_exiled_casts()).map_or(Ok(()), &mut visit)
+        };
         let first = self.rule();
         if let Some(first) = first {
             visit(first)?;

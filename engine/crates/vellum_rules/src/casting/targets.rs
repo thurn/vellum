@@ -107,6 +107,9 @@ pub(crate) struct Itself<L: Layout = Small> {
     /// may take off again ([`vellum_card::CastTerms::costs_more_unless`]). A spell on the stack
     /// remembers its increase itself.
     pub(super) increased: bool,
+    /// Whether the spell is cast now only for a target that gives it flash
+    /// ([`super::timing::needs_flash_target`]).
+    flash_target: bool,
     /// The creature type a copied spell's targets must have, or one tried before a spell's caster
     /// chooses it, as a filter reads it ([`chosen_type`]). 0 for none: a spell on the stack
     /// remembers its own.
@@ -133,6 +136,7 @@ impl<L: Layout> Default for Itself<L> {
             carried: None,
             triggered_on: None,
             increased: false,
+            flash_target: false,
             chosen: 0,
         }
     }
@@ -154,6 +158,14 @@ impl<L: Layout> Itself<L> {
     pub(super) fn costing_more(self, increase: u8) -> Self {
         Self {
             increased: increase > 0,
+            ..self
+        }
+    }
+
+    /// The same for a cast that only the right target lets happen now, if `needed`.
+    pub(super) fn for_flash(self, needed: bool) -> Self {
+        Self {
+            flash_target: needed,
             ..self
         }
     }
@@ -196,6 +208,7 @@ impl<L: Layout> Itself<L> {
             carried,
             triggered_on,
             increased: false,
+            flash_target: false,
             chosen: 0,
         }
     }
@@ -718,7 +731,7 @@ pub(super) fn options_with_limit<L: Layout>(
         let spec = target_spec(s, t, entry, c.spec).expect("the pending target spec");
         (spec, distinct::later(s, t, entry, c.spec), &[])
     });
-    let itself = Itself::top(entry);
+    let itself = Itself::top(entry).for_flash(protected::announces_for_flash(s, t, c, entry));
     let mut set = entry_candidates(s, t, entry, spec, itself);
     for &target in entry.targets.iter().filter(|x| x.spec() == c.spec) {
         set.remove(target);

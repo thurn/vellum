@@ -17652,5 +17652,16 @@
     "diff": [
       "Arc of Fortune: each player may discard their hand and [-draw-] {+draws+} seven cards ."
     ]
+  },
+  "Urianger Augurelt": {
+    "reason": "wording",
+    "note": "A player who looks at a card and then exiles it face down may go on looking at it (CR 406.3). The Oracle text leaves that to the rule, and the renderer says it.",
+    "missing": [],
+    "extra": [
+      "exiled",
+      "long",
+      "remain"
+    ],
+    "order": "draw, look, exile -> draw, look, exile, look"
   }
 }

@@ -41,6 +41,21 @@
 //! who gains control of it has not cast a spell this way yet. Made with [`When::AsUsual`] for
 //! "you". Hedonist's Trove.
 //!
+//! # `PlayExiledWithThisForLess`
+//!
+//! "You may play cards exiled with [this]. Spells you cast this way cost {N} less to cast.": as
+//! [`Governed::CastExiledWithThis`] with its lands, for the cards' own costs less N generic mana, N
+//! from 1 to 5. The total cost is reduced after its increases ([CR 601.2f]), and only of a spell
+//! cast under this permission. A resolving ability starts it with
+//! [`Effect::ChangeRule`](crate::Effect::ChangeRule) "until end of turn" and names its own source, so
+//! it lasts though that permanent leaves, and it lets the player play the cards the permanent exiles
+//! later in the turn too ([CR 611.2c]): "it can affect objects that weren't affected when that
+//! continuous effect began." No static ability says it. Made with [`When::AsUsual`] for "you".
+//! Urianger Augurelt.
+//!
+//! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+//! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+//!
 //! # `PlayOwnExiledWithThis`
 //!
 //! "Each player may look at cards they exiled with this enchantment, and they may play lands and

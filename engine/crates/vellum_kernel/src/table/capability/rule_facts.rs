@@ -190,8 +190,9 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
     found | super::given_costs::facts(rule) | player_rule_facts(rule)
 }
 
-/// What a ban on some sources' mana abilities and a permission to play the cards of an opponent's
-/// hand need.
+/// What a ban on some sources' mana abilities, a permission to play the cards of an opponent's
+/// hand and one to play exiled cards for less mana need. A spell cast under the last remembers what
+/// it costs less, which is read with the reductions that a spell says of itself.
 fn lock_and_hand_facts(rule: &RuleChange) -> Capabilities {
     use crate::rule_changes::RuleKind;
     Capabilities::when(
@@ -206,6 +207,12 @@ fn lock_and_hand_facts(rule: &RuleChange) -> Capabilities {
     ) | Capabilities::when(
         matches!(rule.what, Governed::PlayFromHandOf { .. }),
         Capability::PlaysFromTheirHand,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::PlayExiledWithThisForLess(_)),
+        Capability::SelfCostReduction,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::PlayExiledWithThisForLess(_)),
+        Capability::CastsExiled,
     )
 }
 
