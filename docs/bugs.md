@@ -12187,6 +12187,7 @@ was not found and fixed in the same session. Newest first.
   so it counted as always possible. A discard at random from an empty hand now
   ends a repeat whose other instructions are all "if you do". Guard:
   `the_loop_ends_without_a_question_when_the_hand_runs_out`.
+
 - A card exiled by one instruction could not then deal damage:
   `Selfless Exorcist`'s "that card deals damage equal to its power" dealt none,
   because a damage source that is no permanent was only found when it had left
