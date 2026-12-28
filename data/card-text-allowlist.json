@@ -14665,5 +14665,117 @@
     "extra": [
       "any"
     ]
+  },
+  "Grip of Amnesia": {
+    "reason": "wording",
+    "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result. A player with an empty graveyard has already exiled all of it, so the spell is not countered.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not",
+      "you"
+    ]
+  },
+  "Gurzigost": {
+    "reason": "wording",
+    "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result. The cost needs two cards, so with fewer the creature is sacrificed without a question.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "2",
+      "among",
+      "least",
+      "not",
+      "otherwise",
+      "owner"
+    ],
+    "order": "sacrifice, discard -> sacrifice, sacrifice, discard"
+  },
+  "Lava Blister": {
+    "reason": "wording",
+    "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not",
+      "you"
+    ],
+    "order": "destroy, deal -> deal, destroy"
+  },
+  "Molten Influence": {
+    "reason": "wording",
+    "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not",
+      "you"
+    ]
+  },
+  "Planar Chaos": {
+    "reason": "wording",
+    "note": "\"You lose the flip\" reads the flip just made, which is that of the player who cast the spell.",
+    "missing": [],
+    "extra": [
+      "you"
+    ]
+  },
+  "Rotting Giant": {
+    "reason": "wording",
+    "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "among",
+      "may",
+      "not"
+    ],
+    "order": "sacrifice, exile -> exile, sacrifice"
+  },
+  "Skullscorch": {
+    "reason": "wording",
+    "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ],
+    "order": "discard 2, deal -> deal, discard 2"
+  },
+  "Treacherous Vampire": {
+    "reason": "wording",
+    "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "among",
+      "may",
+      "not"
+    ],
+    "order": "sacrifice, exile -> exile, sacrifice"
+  },
+  "Wormfang Drake": {
+    "reason": "wording",
+    "note": "\"Unless\" a player does something is written as \"that player may, and if they don't\", which gives the same choice and the same result. The exiled card is the one this permanent's own ability exiled.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "among",
+      "may",
+      "not"
+    ],
+    "order": "sacrifice, exile -> exile, sacrifice"
   }
 }

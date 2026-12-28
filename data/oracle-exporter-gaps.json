@@ -13576,5 +13576,23 @@
     "card": "Riptide Replicator",
     "scenario": "generated 14: activate ability 2 on the battlefield",
     "gap": "The creature type chosen is one that no card of the game has, for which the script has no name to give XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rotting Giant",
+    "scenario": "generated 18: attack a player with less life",
+    "gap": "Forge asks for the card to exile as the payment of an \"unless\" cost, and the script answers it as an optional choice made while the ability resolves, so Forge plays on without the answer and the game ends."
+  },
+  {
+    "oracle": "forge",
+    "card": "Treacherous Vampire",
+    "scenario": "generated 23: attack a player with less life",
+    "gap": "Forge asks for the card to exile as the payment of an \"unless\" cost, and the script answers it as an optional choice made while the ability resolves, so Forge plays on without the answer and the game ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wormfang Drake",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks only for the creature to exile, without a yes or no first, and the script queues a yes that XMage never uses."
   }
 ]
