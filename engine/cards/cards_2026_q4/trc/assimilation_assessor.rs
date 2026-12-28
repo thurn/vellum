@@ -36,33 +36,34 @@ pub mod scenarios {
     const ASSESSOR: &str = Card::AssimilationAssessor;
     const BEARS: &str = Card::GrizzlyBears;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Attacking assimilates a creature card it exiled",
-    )
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Fervor,
-        ],
-    )
-    .hand(P0, &[ASSESSOR])
-    .graveyard(P1, &[BEARS, Card::Shock])
-    .interaction(&[Card::Fervor, Card::Shock])
-    .actions(&[
-        ME.casts(ASSESSOR),
-        Resolve,
-        Resolve,
-        THEM.has_cards(Zone::Exile, 2),
-        advance_to(1, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(ASSESSOR),
-        Resolve,
-        THEM.has(Zone::Battlefield, BEARS, 1),
-        THEM.has(Zone::Exile, Card::Shock, 1),
-    ])];
+            Scenario::new("Attacking assimilates a creature card it exiled")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Fervor,
+                    ],
+                )
+                .hand(P0, &[ASSESSOR])
+                .graveyard(P1, &[BEARS, Card::Shock])
+                .interaction(&[Card::Fervor, Card::Shock])
+                .actions(&[
+                    ME.casts(ASSESSOR),
+                    Resolve,
+                    Resolve,
+                    THEM.has_cards(Zone::Exile, 2),
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(ASSESSOR),
+                    Resolve,
+                    THEM.has(Zone::Battlefield, BEARS, 1),
+                    THEM.has(Zone::Exile, Card::Shock, 1),
+                ]),
+        ];
 }

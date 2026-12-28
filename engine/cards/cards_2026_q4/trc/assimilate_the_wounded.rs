@@ -35,31 +35,32 @@ pub mod scenarios {
     const WOUNDED: &str = Card::AssimilateTheWounded;
     const BEARS: &str = Card::GrizzlyBears;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Only the creature that died this turn is assimilated",
-    )
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-        ],
-    )
-    .hand(P0, &[Card::Murder, WOUNDED])
-    .battlefield(P1, &[BEARS])
-    .graveyard(P1, &[Card::HillGiant])
-    .interaction(&[Card::Murder])
-    .actions(&[
-        ME.casts(Card::Murder),
-        Resolve,
-        ME.casts(WOUNDED),
-        ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
-        Resolve,
-        THEM.has(Zone::Battlefield, BEARS, 1),
-        THEM.has(Zone::Graveyard, Card::HillGiant, 1),
-    ])];
+            Scenario::new("Only the creature that died this turn is assimilated")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .hand(P0, &[Card::Murder, WOUNDED])
+                .battlefield(P1, &[BEARS])
+                .graveyard(P1, &[Card::HillGiant])
+                .interaction(&[Card::Murder])
+                .actions(&[
+                    ME.casts(Card::Murder),
+                    Resolve,
+                    ME.casts(WOUNDED),
+                    ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                    Resolve,
+                    THEM.has(Zone::Battlefield, BEARS, 1),
+                    THEM.has(Zone::Graveyard, Card::HillGiant, 1),
+                ]),
+        ];
 }

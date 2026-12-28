@@ -45,26 +45,27 @@ pub mod scenarios {
 
     const GIFT: &str = Card::GiftOfPerfection;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "With no creature card revealed nothing is assimilated",
-    )
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-        ],
-    )
-    .hand(P0, &[GIFT])
-    .library(P1, &[Card::Forest, Card::Swamp])
-    .actions(&[
-        ME.casts(GIFT),
-        Resolve,
-        THEM.has(Zone::Battlefield, Card::Forest, 0),
-        THEM.has(Zone::Battlefield, Card::Swamp, 0),
-        THEM.has_cards(Zone::Library, 2),
-    ])];
+            Scenario::new("With no creature card revealed nothing is assimilated")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(P0, &[GIFT])
+                .library(P1, &[Card::Forest, Card::Swamp])
+                .actions(&[
+                    ME.casts(GIFT),
+                    Resolve,
+                    THEM.has(Zone::Battlefield, Card::Forest, 0),
+                    THEM.has(Zone::Battlefield, Card::Swamp, 0),
+                    THEM.has_cards(Zone::Library, 2),
+                ]),
+        ];
 }
