@@ -9,7 +9,7 @@
 
 use crate::protocol::host::{
     Ack, AllowStop, BorrowCores, BorrowCoresReply, Build, BuildReply, ExpressBuild, Finished,
-    Hello, HelloReply, LeaseLanding, LeaseLandingReply, Poll, ReadCoresWanted,
+    Hello, HelloReply, LeaseLanding, LeaseLandingReply, LeaveBuild, Poll, ReadCoresWanted,
     ReadDispatchPressure, ReadReplayWaits, RefuseStop, RefuseStopReply, ReleaseLanding,
     ReturnCores, Run, RunReply, Selected, SelectedReply, StepUpdate, StopState,
 };
@@ -22,6 +22,10 @@ pub trait HostClient: Send + Sync {
     fn run(&self, call: &Run) -> Result<RunReply>;
     /// `host-build`; answers `waiting` after at most 30 s.
     fn build(&self, call: &Build) -> Result<BuildReply>;
+    /// `host-leave-build`; an older host goes on with the build until the verb finishes.
+    fn leave_build(&self, _call: &LeaveBuild) -> Result<Ack> {
+        Ok(Ack {})
+    }
     /// `host-express-build`; an older host does not manage the express runner's outputs.
     fn express_build(&self, _call: &ExpressBuild) -> Result<BuildReply> {
         Ok(BuildReply::Current)

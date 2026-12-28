@@ -68,7 +68,7 @@ use crate::time::Timestamp;
 use crate::traits::{CommandSpec, Error, Reserve, Result};
 
 /// The newest version of the host protocol this build speaks.
-pub const PROTOCOL_VERSION: u32 = 6;
+pub const PROTOCOL_VERSION: u32 = 7;
 
 /// The longest a call that waits holds its connection before it answers `waiting`.
 pub const MAX_BLOCK_S: u32 = 30;
@@ -89,10 +89,11 @@ pub trait HostCall: Serialize + DeserializeOwned {
 }
 
 /// Every call, with the version that introduced it. A daemon registers a verb for each.
-pub const CALLS: [(&str, u32); 17] = [
+pub const CALLS: [(&str, u32); 18] = [
     (Hello::VERB, Hello::SINCE),
     (Run::VERB, Run::SINCE),
     (Build::VERB, Build::SINCE),
+    (LeaveBuild::VERB, LeaveBuild::SINCE),
     (ExpressBuild::VERB, ExpressBuild::SINCE),
     (LeaseLanding::VERB, LeaseLanding::SINCE),
     (ReleaseLanding::VERB, ReleaseLanding::SINCE),
@@ -341,7 +342,7 @@ impl HostCall for Run {
 mod build;
 pub use build::{
     Ack, Build, BuildReply, BuildWho, ExpressBuild, ExpressBuildStage, LeaseLanding,
-    LeaseLandingReply, ReleaseLanding,
+    LeaseLandingReply, LeaveBuild, ReleaseLanding,
 };
 
 /// `host-borrow-cores`: claims the express reserve for a verb process without waiting.

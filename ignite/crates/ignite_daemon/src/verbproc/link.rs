@@ -11,10 +11,10 @@ use ignite_core::ids::Handle;
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::host::{
     Ack, AllowStop, BorrowCores, BorrowCoresReply, Build, BuildReply, ExpressBuild, Finished,
-    Hello, HelloReply, HostCall, LeaseLanding, LeaseLandingReply, Poll, ReadCoresWanted,
-    ReadDispatchPressure, ReadReplayWaits, RefuseStop, RefuseStopReply, ReleaseLanding,
-    ReturnCores, Run, RunReply, Selected, SelectedReply, StepUpdate, StopState, decode_reply,
-    encode_request,
+    Hello, HelloReply, HostCall, LeaseLanding, LeaseLandingReply, LeaveBuild, Poll,
+    ReadCoresWanted, ReadDispatchPressure, ReadReplayWaits, RefuseStop, RefuseStopReply,
+    ReleaseLanding, RequestId, ReturnCores, Run, RunReply, Selected, SelectedReply, StepUpdate,
+    StopState, decode_reply, encode_request,
 };
 use ignite_core::traits::{Error, Result};
 
@@ -51,6 +51,9 @@ impl HostClient for SocketHost {
         self.call(call)
     }
     fn build(&self, call: &Build) -> Result<BuildReply> {
+        self.call(call)
+    }
+    fn leave_build(&self, call: &LeaveBuild) -> Result<Ack> {
         self.call(call)
     }
     fn express_build(&self, call: &ExpressBuild) -> Result<BuildReply> {
@@ -259,6 +262,15 @@ impl Link {
 
     pub fn build(&self, call: &Build) -> Result<BuildReply> {
         self.call(|host| host.build(call))
+    }
+
+    /// Says that nobody here waits for the build of `request_id` any more. This is sent once: a
+    /// host that is restarting or speaks an older protocol ends the build when the verb finishes.
+    pub fn leave_build(&self, request_id: &RequestId) {
+        let _ = self.host.leave_build(&LeaveBuild {
+            handle: self.handle().clone(),
+            request_id: request_id.clone(),
+        });
     }
 
     pub fn express_build(&self, call: &ExpressBuild) -> Result<BuildReply> {

@@ -5,13 +5,15 @@
 //!
 //! A new request ID gets a thread of its own that asks the build manager, inside the verb
 //! process's activity, so the build is charged and stopped as one a verb on the daemon's own
-//! thread starts. If the verb process finishes before a build returns, the build gives up its
-//! wait or ends its command before releasing the reservation. The call answers `waiting`
+//! thread starts. If the verb process finishes before a build returns, or says that it no longer
+//! waits for it (`host-leave-build`), the build gives up its wait or ends its command before
+//! releasing the reservation, unless another request waits for it. The call answers `waiting`
 //! after [`Timing::block`](super::Timing::block), and a repeated call waits for the same
 //! thread. A verb run again in a new process reuses the request IDs of the process that died, so
 //! a call with a known ID and another order starts its own build. After a restart the build manager joins a build still running in its supervisor or
 //! finds the product current, so nothing is built twice.
 
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Weak};
 use std::thread::ThreadId;
 use std::time::Instant;
@@ -25,6 +27,7 @@ use super::{Host, Pending};
 use crate::handles::lock;
 use crate::server::Context;
 use crate::steps::Activity;
+use crate::steps::leave::{self, Leave};
 use crate::steps::waited::BUILDING_PREFIX;
 
 // A repeated call may reuse only its own result. The request ID covers
@@ -38,6 +41,8 @@ pub(super) struct PendingBuild {
     order: Order,
     pub(super) result: Arc<Pending<Result<BuildReply>>>,
     activity: Weak<Activity>,
+    /// Raised once the verb process no longer waits for the build.
+    left: Leave,
     thread: ThreadId,
 }
 
@@ -114,6 +119,13 @@ impl Host {
         }
     }
 
+    /// `host-leave-build`: ends the build of the call `id`, unless another request waits for it.
+    pub(super) fn leave_build(&self, id: &RequestId) {
+        if let Some(pending) = lock(&self.built).get(id) {
+            pending.left.store(true, Ordering::SeqCst);
+        }
+    }
+
     /// A repeated call gets its own build's answer, however long the reply was delayed.
     fn build_call(
         self: &Arc<Self>,
@@ -160,9 +172,12 @@ impl Host {
         let owner = Arc::downgrade(&activity);
         let builds = self.builds.clone();
         let settled = result.clone();
+        let left = Leave::default();
+        let leaves = left.clone();
         let thread = format!("ignite-host-build-{id}");
         let spawned = std::thread::Builder::new().name(thread).spawn(move || {
             let _entered = activity.enter();
+            let _left = leave::enter(&[leaves]);
             settled.settle(work(builds.as_ref()));
         });
         let thread = spawned
@@ -173,6 +188,7 @@ impl Host {
             order,
             result,
             activity: owner,
+            left,
             thread,
         });
         built.insert(id.clone(), pending.clone());

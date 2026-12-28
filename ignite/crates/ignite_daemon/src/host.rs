@@ -22,6 +22,7 @@
 //!   it was first asked for (`first_asked_at`), so it keeps its place.
 //! - `host-build` makes a product current in a tree with the daemon's build manager, joining a
 //!   build already running for it, under the same 30-second rule (`host/builds.rs`).
+//!   `host-leave-build` says that the verb process no longer waits for one of these builds.
 //! - `host-selected` answers which packages the build of a product selects for the packages a
 //!   verb process wants, since only the build manager compares their features with the whole
 //!   workspace's (`host/builds.rs`).

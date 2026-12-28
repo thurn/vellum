@@ -61,7 +61,11 @@ impl Remote {
         let (remote, asked, activity) = (Arc::clone(self), call.clone(), steps::current());
         std::thread::spawn(move || {
             let _entered = activity.as_ref().map(steps::Activity::enter);
-            let _ = answer.send(remote.link.build(&asked));
+            let reply = remote.link.build(&asked);
+            // The gate may have left before the daemon heard of the build, and said so too early.
+            if answer.send(reply).is_err() {
+                remote.link.leave_build(&asked.request_id);
+            }
         });
         loop {
             match answered.recv_timeout(CANCEL_POLL) {
@@ -617,15 +621,20 @@ impl RemoteBuilds {
         loop {
             // A landing's gate stops itself when the `staging` tip that moved conflicts with
             // the change or already holds it (`land/watch.rs`). That stop is the verb's own: the
-            // daemon's activity for the handle never hears of it, so the daemon goes on with the
-            // build until the verb finishes. From 2026-12-09 to 2026-12-11, 19 landings on two
-            // machines kept waiting for such builds, a median of 6 minutes after the tip
-            // conflicted and up to 25, and spent about 5 core-hours on them. Each `host-build`
-            // blocks for at most `Timing::block`, so the verb stops waiting within one block,
-            // and the daemon ends the build when the verb finishes.
-            // A gate that no longer needs a build for its listing leaves it in the same way.
+            // daemon's activity for the handle never hears of it. From 2026-12-09 to 2026-12-11,
+            // 19 landings on two machines kept waiting for such builds, a median of 6 minutes
+            // after the tip conflicted and up to 25, and spent about 5 core-hours on them. Each
+            // `host-build` blocks for at most `Timing::block`, so the verb stops waiting within
+            // one block. A gate that no longer needs a build for its listing leaves it in the
+            // same way.
+            //
+            // The daemon has to be told, or it goes on with the build until the verb finishes.
+            // After a lint failure the landing compares the lint at its base, which is a build
+            // too. In nine hours of December 28, 2026, 17 such comparisons in cloud containers
+            // waited about 47 minutes for disk space, behind the build their landing had left.
             let left = steps::leave::left();
             if left || steps::stop_requested() {
+                remote.link.leave_build(&call.request_id);
                 let name = format!("build-{}", call.request_id.counter());
                 let why = format!(
                     "{}stopped waiting to build {product} in {tree}: {}",
@@ -712,7 +721,7 @@ mod tests {
         host.script_build(&tree, "tests", BuildReply::Waiting { what });
         let notes = ignite_core::test_files::temp_dir().join("left-build-notes");
         std::fs::create_dir_all(&notes).unwrap();
-        let mut asking = remote(host);
+        let mut asking = remote(host.clone());
         Arc::get_mut(&mut asking).unwrap().notes = notes;
         let builds = RemoteBuilds::new(asking, Arc::new(|_, _| true));
         let left = steps::leave::Leave::default();
@@ -729,6 +738,13 @@ mod tests {
         };
         let note = std::fs::read_to_string(output).unwrap();
         assert!(note.contains("the gate no longer needs it"), "{note}");
+        // The daemon hears which build it can end.
+        let calls = host.calls();
+        let (_, told) = calls
+            .iter()
+            .find(|(verb, _)| verb == "host-leave-build")
+            .expect("the daemon was told");
+        assert_eq!(told["request_id"], "L-99#1");
     }
 
     #[test]

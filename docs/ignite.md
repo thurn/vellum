@@ -4698,6 +4698,12 @@ without it runs every selected check after check failures:
   124 landings that their gate refused on cygnus and jarvis had failed one of
   these families. They had spent 139 of their 406 minutes listing, and 166
   CPU-minutes on builds that only the listing needed.
+  A landing runs in a process of its own, so it tells the daemon which builds it
+  has left (`host-leave-build`, host protocol version 7). Without that, the
+  daemon finished them. The landing then compared the failed lint at its base,
+  and that build waited for disk space behind the one that nobody needed. In the
+  nine hours to 12:55 PM Pacific on December 28, 2026, 17 comparisons in cloud
+  containers waited about 47 minutes in this way.
 - It starts every family at once, each on a thread of its own, in order of cost
   per expected failure, cheapest first, with families answered wholly from the
   cache first.

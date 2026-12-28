@@ -5360,5 +5360,10 @@
     "label": "The landing gate lints each package that compiles an edited file through a target path in another package's directory, such as `vellum_kernel_tests`. Warnings in those packages used to fail on staging, where finished landings waited for a verdict and a repair. It adds 4 to 6 CPU-seconds to a landing.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "When a lint fails in a landing's gate, the landing tells the daemon that it no longer needs the builds of its listing, and the daemon ends them. The lint's comparison at the base then builds at once, where it waited for disk space and cores until the unneeded build had finished.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

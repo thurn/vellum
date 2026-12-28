@@ -317,6 +317,13 @@ fn manager_in_trees(
         product("cargo clippy {packages}", &["crate-closure"]),
     );
     manifest.products.insert(
+        "lint-apart".to_owned(),
+        Product {
+            outputs: names(&["lint-target"]),
+            ..product("cargo clippy {packages}", &["crate-closure"])
+        },
+    );
+    manifest.products.insert(
         "scripted-compile".to_owned(),
         Product {
             compiles: true,

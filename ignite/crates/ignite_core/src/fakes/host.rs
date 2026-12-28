@@ -8,9 +8,9 @@ use crate::host::HostClient;
 use crate::ids::{Commit, Handle, TreeId};
 use crate::protocol::host::{
     Ack, AllowStop, BorrowCores, BorrowCoresReply, Build, BuildReply, Finished, Hello, HelloReply,
-    HostCall, LeaseLanding, LeaseLandingReply, PROTOCOL_VERSION, Poll, RefuseStop, RefuseStopReply,
-    ReleaseLanding, RequestId, ReturnCores, Run, RunReply, Selected, SelectedReply, StepUpdate,
-    StopState,
+    HostCall, LeaseLanding, LeaseLandingReply, LeaveBuild, PROTOCOL_VERSION, Poll, RefuseStop,
+    RefuseStopReply, ReleaseLanding, RequestId, ReturnCores, Run, RunReply, Selected,
+    SelectedReply, StepUpdate, StopState,
 };
 use crate::traits::{Error, Result};
 
@@ -322,6 +322,10 @@ impl HostClient for FakeHost {
                 .insert(call.request_id.clone(), (call.clone(), reply.clone()));
         }
         Ok(reply)
+    }
+
+    fn leave_build(&self, call: &LeaveBuild) -> Result<Ack> {
+        self.attempt(call).map(|_| Ack {})
     }
 
     fn lease_landing(&self, call: &LeaseLanding) -> Result<LeaseLandingReply> {

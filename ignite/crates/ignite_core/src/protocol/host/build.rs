@@ -125,6 +125,24 @@ impl HostCall for Build {
     }
 }
 
+/// `host-leave-build`: the verb process no longer waits for the build of its call `request_id`.
+/// The daemon ends the build unless another request waits for it. A build that has ended, or that
+/// the daemon does not know, is left as it is.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LeaveBuild {
+    pub handle: Handle,
+    pub request_id: RequestId,
+}
+
+impl HostCall for LeaveBuild {
+    const VERB: &'static str = "host-leave-build";
+    const SINCE: u32 = 7;
+    type Reply = Ack;
+    fn handle(&self) -> &Handle {
+        &self.handle
+    }
+}
+
 /// The express runner owns its reserved cores and command. The daemon owns its build slot.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ExpressBuild {

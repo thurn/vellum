@@ -36,3 +36,13 @@ fn what_a_running_build_has_yet_to_write_stays_reserved_after_a_cleanup() {
     assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
     assert_eq!(room.pauses(), pauses_per_reading());
 }
+
+impl Fixture {
+    /// Makes each build of a gated fixture run until nobody wants it any more. The function
+    /// returned waits until that many builds have started.
+    pub(crate) fn run_until_unwanted(&self) -> impl Fn(usize) + use<> {
+        let launcher = Arc::clone(&self.launcher);
+        launcher.with(|s| s.ends_unwanted = true);
+        move |builds| launcher.wait_for(|s| s.builds == builds)
+    }
+}
