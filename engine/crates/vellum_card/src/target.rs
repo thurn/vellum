@@ -339,6 +339,9 @@ pub struct TargetSpec {
     pub controlled_by_target: Option<u8>,
     /// "That shares a card type with it" ([`TargetSpec::sharing_card_type_with`]).
     pub shares_card_type_with: Option<u8>,
+    /// "That shares a card type with it", of what the ability triggered on
+    /// ([`TargetSpec::sharing_card_type_with_that`]).
+    pub shares_card_type_with_that: bool,
     /// "With equal or lesser mana value" ([`TargetSpec::with_mana_value_at_most_target`]) and
     /// "with power less than or equal to that creature's power"
     /// ([`TargetSpec::with_power_at_most_target`]): the number compared, and the index of the
@@ -383,6 +386,7 @@ impl TargetSpec {
             attached_to_target: None,
             controlled_by_target: None,
             shares_card_type_with: None,
+            shares_card_type_with_that: false,
             at_most_target: None,
             random: false,
         }
@@ -813,23 +817,6 @@ impl TargetSpec {
     pub const fn other(self) -> TargetSpec {
         TargetSpec {
             other: true,
-            ..self
-        }
-    }
-
-    /// The same spec for "target [kind] other than that creature": the object the triggered
-    /// ability triggered on ([`crate::Objects::TriggeredOn`]) can't be chosen while it is where
-    /// it was ([CR 400.7]): "An object that moves from one zone to another becomes a new object".
-    /// Pawpatch Recruit's "put a +1/+1 counter on target creature you control other than that
-    /// creature". Of a creature that died it is the card it became in the graveyard, as Jackdaw
-    /// Savior's "Whenever this creature or another creature you control with flying dies, return
-    /// another target creature card" says.
-    ///
-    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
-    #[must_use]
-    pub const fn other_than_that(self) -> TargetSpec {
-        TargetSpec {
-            other_than_that: true,
             ..self
         }
     }

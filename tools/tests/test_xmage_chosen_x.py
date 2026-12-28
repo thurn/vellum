@@ -54,3 +54,48 @@ def test_one_or_more_cards_of_a_graveyard_are_named_and_then_ended() -> None:
     part["of"] = "Materials"
     craft: Json = {"kind": "ChooseObject", "pick": {"card": "Runeclaw Bear"}}
     assert not answered(exporter, "playerA", craft, position, "Weft", "exile-cost")
+
+
+def test_a_spell_that_sacrifices_any_number_says_how_many_before_naming_them() -> None:
+    cost: Json = {"action": "Sacrifice", "of": "Chosen", "at_least": 0}
+    for cards, x in (
+        (["Runeclaw Bear", "Hill Giant"], 2),
+        ([], 0),
+    ):
+        lines: list[str] = []
+        answers: list[Json] = []
+        for card in cards:
+            pick: Json = {
+                "action": "Answer",
+                "kind": "ChooseObject",
+                "pick": {"card": card},
+            }
+            answers.append(pick)
+        done: Json = {"action": "Answer", "kind": "ChooseObject", "pick": {}}
+        answers.append(done)
+        exporter = cast(
+            Exporter,
+            SimpleNamespace(
+                lines=lines,
+                emit=lines.append,
+                at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
+                index=0,
+                actions=answers,
+                trace=[SimpleNamespace(purpose="sacrifice") for _ in answers],
+                cards=SimpleNamespace(
+                    abilities=lambda _: [],
+                    faces={"Betrayal": [{"additional_cost": [cost]}]},
+                ),
+            ),
+        )
+        position = cast(Position, SimpleNamespace(object_name=lambda card: card))
+        for index, action in enumerate(answers):
+            exporter.index = index
+            ended = answered(
+                exporter, "playerA", action, position, "Betrayal", "sacrifice"
+            )
+            # The pick itself is named by the exporter's ordinary answer.
+            assert ended == (index == len(cards))
+        assert lines == [
+            f'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "X={x}");'
+        ]

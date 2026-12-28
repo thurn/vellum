@@ -34,6 +34,8 @@ use super::{Failure, Situation, card_grants, split_second};
 use super::{spare_moved, spent_by_cost};
 use crate::card::{ManaCost, Measure};
 
+mod choice;
+use choice::some_choice_pays;
 mod elsewhere;
 use elsewhere::seldom_used_zones;
 mod exact_total;
@@ -475,11 +477,13 @@ pub(super) fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     let Ok(cost) = super::super::costs::activation_mana_at(s, t, now.player, slot, a, x, 0) else {
         return false;
     };
-    activation_pays(s, t, now, slot, ability, a, cost, x, 0)
+    activation_pays(s, t, now, slot, ability, a, cost, x, 0, None)
+        || (t.can(Capability::CostChoices) && some_choice_pays(s, t, now, slot, ability, a, x))
 }
 
 /// Whether the player can pay `cost`, what is left of the mana cost of `a` with `x` as its X once
-/// `paid_life` life is paid for symbols of it.
+/// `paid_life` life is paid beside it, with the alternative at `choice` of its choice of costs, or
+/// with the one of the least mana.
 #[inline]
 #[allow(clippy::too_many_arguments)]
 fn activation_pays<L: Layout, const TARGETS: bool>(
@@ -492,6 +496,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     cost: ManaCost,
     x: u64,
     paid_life: u16,
+    choice: Option<u8>,
 ) -> bool {
     let player = now.player;
     // The activation's nonmana costs have already been checked. A zero mana cost needs
@@ -547,6 +552,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
                 )
                 .owing(paying)
                 .with_x(x)
+                .choosing(choice)
                 .with_lent_any_color(s.lent_any_color(t, ability))
             });
             if let Some((_, action, chosen, most)) = substitute {

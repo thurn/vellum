@@ -79,6 +79,39 @@ impl TargetSpec {
         }
     }
 
+    /// The same spec for "target [kind] other than that creature": the object the triggered
+    /// ability triggered on ([`crate::Objects::TriggeredOn`]) can't be chosen while it is where
+    /// it was ([CR 400.7]): "An object that moves from one zone to another becomes a new object".
+    /// Pawpatch Recruit's "put a +1/+1 counter on target creature you control other than that
+    /// creature". Of a creature that died it is the card it became in the graveyard, as Jackdaw
+    /// Savior's "Whenever this creature or another creature you control with flying dies, return
+    /// another target creature card" says.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    #[must_use]
+    pub const fn other_than_that(self) -> TargetSpec {
+        TargetSpec {
+            other_than_that: true,
+            ..self
+        }
+    }
+
+    /// The same spec for "[target permanent] that shares a card type with it", where "it" is the
+    /// object the triggered ability triggered on ([`crate::Objects::TriggeredOn`]): this one must
+    /// have at least one of the card types that object has now, or had as it left the battlefield
+    /// ([CR 608.2h]): "the effect uses the object's last known information." It is part of what makes
+    /// a target legal, so it is tested again as the ability resolves, as
+    /// [`TargetSpec::sharing_card_type_with`] is. Confusion in the Ranks.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[must_use]
+    pub const fn sharing_card_type_with_that(self) -> TargetSpec {
+        TargetSpec {
+            shares_card_type_with_that: true,
+            ..self
+        }
+    }
+
     /// The same spec for "[target permanent] with equal or lesser mana value" after an earlier
     /// target permanent: this one's mana value must be at most the mana value that the permanent
     /// chosen for the earlier spec at `earlier` has now. A permanent with no mana cost has mana

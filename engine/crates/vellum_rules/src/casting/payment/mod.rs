@@ -351,6 +351,10 @@ fn offer_unless<L: Layout>(
             let (game, resolution) = run.resolving();
             may_pay(game, resolution, player, cost.mana, UNLESS, about)?
         }
+        // "Unless you pay its mana cost", of the object with the ability.
+        (Some(player), [CostPart::ItsManaCost]) => {
+            unless_amounts::unless_its_mana_cost(run, effect, player)?
+        }
         (Some(player), [CostPart::GenericFor(amount)]) => {
             let more = run.scene().amount(**amount)?.to_u64();
             unless_generic(run, effect, player, more, cost)?

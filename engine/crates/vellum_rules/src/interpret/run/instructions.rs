@@ -712,7 +712,13 @@ impl<L: Layout> Run<'_, '_, L> {
                 ability,
                 carrying,
                 object,
-            } => delayed_triggers::instruction(self, ability, carrying, object)?,
+                player,
+            } => match (object, player) {
+                (Some(card), Some(player)) => {
+                    delayed_triggers::with_player(self, ability, card, player)?
+                }
+                _ => delayed_triggers::instruction(self, ability, carrying, object)?,
+            },
             Effect::GrantTrigger { ability, player } => {
                 delayed_triggers::grant(self, ability, player)?
             }

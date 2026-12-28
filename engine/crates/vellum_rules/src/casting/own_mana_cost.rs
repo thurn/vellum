@@ -68,6 +68,14 @@ pub(crate) fn of_card<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> 
     s.copiable(slot).mana_cost(t).with_x(0)
 }
 
+/// The mana cost of the object in `slot`, which a resolving effect has a player pay (see
+/// CR 118.12), or none where it has no mana cost and so can't be paid ([`has_none`]).
+#[cold]
+#[inline(never)]
+pub(super) fn to_pay<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<ManaCost> {
+    (!has_none(s, t, slot)).then(|| of_card(s, t, slot))
+}
+
 /// [`of`] in a game that has such an ability. The amounts are read for `source` as it was when the
 /// ability was activated, though it has left since, so that a cost which is partly paid stays as it
 /// is (see CR 601.2f). An amount this layout can't hold is more than 255, the most mana a cost asks

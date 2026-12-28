@@ -272,6 +272,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             count: Some(n),
             ..PartFacts::default()
         },
+        CostPart::ExileTop(n) => PartFacts {
+            action: "ExileTop".to_owned(),
+            count: Some(n),
+            ..PartFacts::default()
+        },
         CostPart::DiscardAtRandom(n) => PartFacts {
             action: "DiscardAtRandom".to_owned(),
             count: Some(n),

@@ -107,15 +107,29 @@ pub fn add_printings(records: &mut CardRecords, ixs: impl IntoIterator<Item = Pr
 #[derive(Clone, Copy, Debug, Default)]
 pub struct TokenMakers<'a> {
     pairs: &'a [(&'a str, &'a str)],
+    unprinted: &'a [CardEntry],
 }
 
 impl<'a> TokenMakers<'a> {
     /// No cards: a shared token name shows the store's first printing.
-    pub const NONE: TokenMakers<'static> = TokenMakers { pairs: &[] };
+    pub const NONE: TokenMakers<'static> = TokenMakers {
+        pairs: &[],
+        unprinted: &[],
+    };
 
     /// The makers in `pairs`, each `(token name, card name)`, preferred first first.
     pub const fn new(pairs: &'a [(&'a str, &'a str)]) -> Self {
-        TokenMakers { pairs }
+        TokenMakers {
+            pairs,
+            unprinted: &[],
+        }
+    }
+
+    /// These makers with `unprinted`, the entry of each token that the store has no printing of
+    /// ([`unprinted_entry`]), which a request for its name is answered with.
+    #[must_use]
+    pub const fn with_unprinted(self, unprinted: &'a [CardEntry]) -> Self {
+        TokenMakers { unprinted, ..self }
     }
 
     /// The cards that make a token named `name`, preferred first first.
@@ -218,6 +232,8 @@ fn records_in(store: &Store, names: &[String], makers: TokenMakers) -> CardRecor
         }
         if let Some(token) = token(store, name, makers) {
             out.tokens.insert(name.clone(), entry(token));
+        } else if let Some(entry) = makers.unprinted.iter().find(|entry| entry.name == *name) {
+            out.tokens.insert(name.clone(), entry.clone());
         }
     }
     out
@@ -244,6 +260,27 @@ fn token(store: &Store, name: &str, makers: TokenMakers) -> Option<Record> {
         .unwrap_or(0);
     (at < printings.len()).then(|| printings.swap_remove(at))
 }
+
+/// What a client draws a token with that no printing shows: the characteristics in `token`, which its
+/// maker gives it, over the picture of `maker`, the card that makes it, whose artist it credits. Its
+/// images replace those that `token` has.
+pub fn unprinted_entry(maker: &str, mut token: CardFace) -> Option<CardEntry> {
+    let mut maker = entry(STORE.card(maker)?);
+    token.images = std::mem::take(&mut maker.faces).into_iter().next()?.images;
+    Some(CardEntry {
+        name: token.name.clone(),
+        layout: "token".to_owned(),
+        faces: vec![token],
+        ..maker
+    })
+}
+
+/// The images of a face that has none of its own yet ([`unprinted_entry`]).
+pub const NO_IMAGES: CardImages = CardImages {
+    art_crop: String::new(),
+    normal: String::new(),
+    large: String::new(),
+};
 
 fn entry(record: Record) -> CardEntry {
     let id = record.scryfall_id;

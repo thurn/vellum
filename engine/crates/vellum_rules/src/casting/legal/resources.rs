@@ -58,6 +58,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::PayCountersFor(..)
         | CostPart::OneOf(_)
         | CostPart::Mill(_)
+        | CostPart::ExileTop(_)
         | CostPart::Choose(_)
         | CostPart::DiscardHand
         | CostPart::RevealHand
@@ -142,7 +143,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         CostPart::PayCountersX(kind) => {
             counters_cover_x(s, t, player, parts, *kind, least_x.into())
         }
-        CostPart::Mill(n) => parts::can_mill(s, player, *n),
+        CostPart::Mill(n) | CostPart::ExileTop(n) => parts::can_mill(s, player, *n),
         CostPart::OpponentGainsLife(_) => splice::gainers(s, t, player).next().is_some(),
         CostPart::DiscardAtRandom(n) => s.cards_in(player, Hand).slots().count() >= u32::from(*n),
         // [`least_paid_x`] says whether the player has the life for an amount. X of a random

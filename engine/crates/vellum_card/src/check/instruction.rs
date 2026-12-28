@@ -468,9 +468,11 @@ impl Scope<'_> {
                 ability,
                 carrying,
                 object,
+                player,
             } => {
                 let abilities = self.face.abilities;
-                let delayed = ability.index() < abilities.len()
+                let delayed = operands::beside_player(*player, *object, *carrying)
+                    && ability.index() < abilities.len()
                     && match abilities[ability.index()].trigger() {
                         Some(trigger) => {
                             trigger.delayed
@@ -509,8 +511,7 @@ impl Scope<'_> {
                                 | Objects::Matching(..)
                         )
                     )
-                    // "That token" and "the exiled card", "that card and the sacrificed card", or what
-                    // this was attached to and all that was exiled with it.
+                    // "That token and the exiled card", or what this was attached to and the like.
                     && !matches!(
                         object,
                         Some(Objects::And(first, second))

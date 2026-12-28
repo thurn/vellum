@@ -8,7 +8,7 @@
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::{Ability, Cost, ManaCost};
-use crate::casting::own_mana_cost;
+use crate::casting::{cost_choice, own_mana_cost};
 use crate::continuous::{ability_cost, rule_change};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -32,7 +32,7 @@ pub(super) fn before_reductions<L: Layout>(
     if c.pays_nothing() {
         printed = ManaCost::NONE;
     } else if c.cost_choice().is_some() {
-        printed = super::super::cost_choice::with_ability_choice(a.cost(), c, printed);
+        printed = cost_choice::with_ability_choice(a.cost(), c, printed);
     }
     if t.can(Capability::AbilityCostReduction)
         && let Some(source) = entry.source().filter(|&o| s.is_current(o))
@@ -300,7 +300,7 @@ pub fn activation_costs_nothing<L: Layout>(
 }
 
 /// The effective mana cost of an activation before a value for X has been chosen: X stays a
-/// symbol, which the reductions leave.
+/// symbol, which the reductions leave. It has none of the mana of a choice of costs.
 #[inline]
 pub fn activation_mana<L: Layout>(
     s: &State<L>,
@@ -309,7 +309,7 @@ pub fn activation_mana<L: Layout>(
     slot: L::Slot,
     ability: &Ability,
 ) -> Result<ManaCost, Full> {
-    changed_mana(s, t, player, slot, ability, None)
+    changed_mana(s, t, player, slot, ability, None, None)
 }
 
 /// The mana an activation costs with an X of `x` and `life` of its Phyrexian symbols paid with
@@ -325,7 +325,23 @@ pub(in crate::casting) fn activation_mana_at<L: Layout>(
     x: u64,
     life: u8,
 ) -> Result<ManaCost, Full> {
-    changed_mana(s, t, player, slot, ability, Some((x, life)))
+    changed_mana(s, t, player, slot, ability, Some((x, life)), None)
+}
+
+/// [`activation_mana_at`] with no life paid, where the alternative at `choice` of the ability's
+/// choice of costs is paid.
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn activation_mana_choosing<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: &Ability,
+    x: u64,
+    choice: u8,
+) -> Result<ManaCost, Full> {
+    changed_mana(s, t, player, slot, ability, Some((x, 0)), Some(choice))
 }
 
 #[inline]
@@ -336,10 +352,20 @@ fn changed_mana<L: Layout>(
     slot: L::Slot,
     ability: &Ability,
     with: Option<(u64, u8)>,
+    choice: Option<u8>,
 ) -> Result<ManaCost, Full> {
     let mut cost = own_mana_cost::of(s, t, player, Some(s.object_ref(slot)), ability);
     if t.can(Capability::CostChoices) && ability.cost().pays_player_resources_or_chooses() {
-        cost = super::super::cost_choice::least_ability_cost(s, t, player, slot, ability, cost);
+        cost = match choice {
+            Some(index) => {
+                cost.plus(cost_choice::among(ability.cost().parts())[usize::from(index)].mana)
+            }
+            None if with.is_some() => {
+                cost_choice::least_ability_cost(s, t, player, slot, ability, cost)
+            }
+            // The cost is only shown, with every alternative as it is written.
+            None => cost,
+        };
     }
     let reduces = t.can(Capability::AbilityCostReduction);
     // {0} makes an X of the cost 0 (see CR 107.3b), so before X is chosen the printed cost stands.

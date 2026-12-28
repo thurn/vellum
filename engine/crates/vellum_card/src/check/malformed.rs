@@ -524,7 +524,7 @@ pub enum Malformed {
     /// A [`crate::CastingOption::AdditionalForFlash`] with no cost, or on a face that may be cast
     /// at instant speed without it.
     FlashCost,
-    /// An [`Ability::mana`] whose cost mills ([`crate::CostPart::Mill`]): an ability whose cost
+    /// An [`Ability::mana`] whose cost mills or exiles cards from a library ([`crate::CostPart::Mill`], [`crate::CostPart::ExileTop`]): an ability whose cost
     /// moves a card from a library is no mana ability
     /// ([CR 605.1a](https://yawgatog.com/resources/magic-rules/#R6051a)): "An activated ability
     /// is a mana ability if it meets all of the following criteria: ... its cost and effect

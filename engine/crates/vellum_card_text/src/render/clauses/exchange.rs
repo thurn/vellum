@@ -5,6 +5,34 @@ use super::super::words::plural;
 use crate::effect::Objects;
 
 impl Ctx {
+    /// "Its controller chooses target permanent another player controls that shares a card type
+    /// with it. Exchange control of those permanents." ([`crate::TargetSpec::others_chosen_by_that_player`]),
+    /// where `second` is that target.
+    pub(in crate::render) fn exchange_with_chosen(
+        &mut self,
+        second: Objects,
+    ) -> Option<Vec<String>> {
+        let [spec] = self.targets else {
+            return None;
+        };
+        if !matches!(second, Objects::Target(_))
+            || spec.chosen_by_carried != Some(crate::CarriedChoice::OpponentsControl)
+        {
+            return None;
+        }
+        let target = self.objects(second);
+        let (noun, quality) = target.split_once(" that ").unwrap_or((&target, ""));
+        let quality = if quality.is_empty() {
+            String::new()
+        } else {
+            format!(" that {quality}")
+        };
+        Some(vec![
+            format!("its controller chooses {noun} another player controls{quality}"),
+            "exchange control of those permanents".to_owned(),
+        ])
+    }
+
     /// "Exchange control of [one] and [the other]" (CR 701.12b). Two targets of one kind, the
     /// second of which only has to differ from the first, are "two target creatures".
     pub(in crate::render) fn exchange_control(

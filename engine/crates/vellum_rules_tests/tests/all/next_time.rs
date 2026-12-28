@@ -74,6 +74,40 @@ static KEEP: CardDef = card(
     }],
 );
 
+/// "Creatures don't untap during each opponent's next untap step."
+static KEEP_ALL: CardDef = card(
+    "Test Keep All",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::NextTime(
+                NextTime::KeepAllTapped(each_opponent(), Types::CREATURE),
+            ))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Untap all permanents you control during each other player's untap step."
+static MUSE: CardDef = card(
+    "Test Muse",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&MUSE_UNTAPS)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static MUSE_UNTAPS: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::UntapDuringUntapStepOf {
+        objects: permanents(Filter::Whose(&Players::You)),
+        players: Players::EachOpponent,
+    },
+    when: When::AsUsual,
+};
+
 /// "Flash. When this creature enters, if you cast it during your main phase, you gain 3 life."
 static MARK: CardDef = card(
     "Test Mark",
@@ -184,6 +218,8 @@ static CARDS: CardTable = CardTable::new(&[
     &BARE,
     &SKIP,
     &KEEP,
+    &KEEP_ALL,
+    &MUSE,
     &MARK,
     &CLONE,
     &SKIP_COMBAT,
@@ -198,6 +234,8 @@ const DECK: &Decklist = &[
     (2, "Test Bare"),
     (2, "Test Skip"),
     (1, "Test Keep"),
+    (1, "Test Keep All"),
+    (1, "Test Muse"),
     (2, "Test Mark"),
     (1, "Test Clone"),
     (4, "Test Skip Combat"),
@@ -335,6 +373,29 @@ fn permanents_kept_tapped_include_later_arrivals_for_one_untap_step() {
     advance(&mut g, them);
     assert!(!g.s.object(theirs).is_tapped());
     assert!(!g.s.object(later).is_tapped());
+}
+
+/// "Creatures don't untap during target player's next untap step" is about every creature, whoever
+/// controls it as that step comes.
+#[test]
+fn creatures_of_every_player_are_kept_tapped_in_that_players_untap_step() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.give(me, MUSE.name, Zone::Battlefield);
+    let mine = g.give(me, ADAPTER.name, Zone::Battlefield);
+    let land = g.give(me, LAND.name, Zone::Battlefield);
+    let theirs = g.give(them, ADAPTER.name, Zone::Battlefield);
+    cast_named(&mut g, KEEP_ALL.name, None);
+    for slot in [mine, theirs, land] {
+        g.s.board().set_tapped(slot, true);
+    }
+    advance(&mut g, them);
+    assert!(g.s.object(theirs).is_tapped());
+    assert!(g.s.object(mine).is_tapped(), "it untaps in that step too");
+    assert!(!g.s.object(land).is_tapped(), "a land is not named");
+    assert!(g.s.effects().is_empty(), "one step uses it up");
+    advance(&mut g, me);
+    assert!(!g.s.object(mine).is_tapped());
 }
 
 #[test]

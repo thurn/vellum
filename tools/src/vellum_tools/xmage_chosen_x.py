@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from .additional_costs import taps_any_number
+from .additional_costs import sacrifices_any_number, taps_any_number
 from .card_facts import Json
 from .xmage_java import java_string
 from .xmage_optional import optional_answer
@@ -124,11 +124,15 @@ def answered(
     if purpose == "exile-cost" and pays_with(exporter, source, "Exile", "at_least"):
         exile(exporter, who, p, cast("str | None", pick.get("card")))
         return True
-    if purpose != "sacrifice" or not pays_with(
-        exporter, source, "Sacrifice", "at_least"
+    if purpose != "sacrifice" or not (
+        pays_with(exporter, source, "Sacrifice", "at_least")
+        or (source is not None and sacrifices_any_number(exporter.cards, source))
     ):
         return False
     if pick.get("card") is None:
+        # "Sacrifice any number of creatures", and none of them: XMage takes 0 for its X.
+        if not picked_from(exporter, -1):
+            exporter.emit(optional_answer(exporter, who, p, "X=0"))
         return True
     if "purpose" in action or not picked_from(exporter, -1):
         following = 0 if "purpose" in action else picked_from(exporter, 1)

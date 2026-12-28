@@ -214,7 +214,7 @@ impl Malformed {
                 "`Objects::Creator` works only in a token's static ability that defines its power and toughness, as `Amount::Counters(Objects::Creator, _)`"
             }
             Malformed::TargetsTogether => {
-                "`TargetSpec::sharing` takes `Quality::CreatureType` of a fixed number of permanents or graveyard cards (`Quality::Controller`, `Quality::PermanentType` or `Quality::CardType` of permanents), and `TargetSpec::total_at_most` an optional number of permanents or graveyard cards and `Amount::Fixed`, `Amount::X` or `Amount::Carried`. A target that shares a card type with an earlier one says so with `TargetSpec::sharing_card_type_with`, each of the two one required permanent, and never with `Filter::SharesCardTypeWith`"
+                "`TargetSpec::sharing` takes `Quality::CreatureType` of a fixed number of permanents or graveyard cards (`Quality::Controller`, `Quality::PermanentType` or `Quality::CardType` of permanents), and `TargetSpec::total_at_most` an optional number of permanents or graveyard cards and `Amount::Fixed`, `Amount::X` or `Amount::Carried`. A target that shares a card type with an earlier one says so with `TargetSpec::sharing_card_type_with`, each of the two one required permanent, and one that shares a card type with what the ability triggered on with `TargetSpec::sharing_card_type_with_that`, and never with `Filter::SharesCardTypeWith`"
             }
             Malformed::BatchedTaps => {
                 "\"you tap one or more\" needs \"triggers only once each turn\""

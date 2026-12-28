@@ -129,6 +129,7 @@ impl Ability {
             Effect::Delay {
                 carrying: None,
                 object: Some(Objects::Those),
+                player: None,
                 ..
             }
         );

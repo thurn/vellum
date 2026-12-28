@@ -205,6 +205,9 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             vec![("tap".to_owned(), CostPart::TAP)]
         }
         CostPart::Mill(n) => number(n, CostPart::Mill),
+        CostPart::ExileTop(n) => (number(n, CostPart::ExileTop).into_iter())
+            .chain([("mill".to_owned(), CostPart::Mill(n))])
+            .collect(),
         CostPart::This(CostAction::PutCounters(kind, n)) => {
             put_counters(kind, n, true, |kind, n| {
                 CostPart::This(CostAction::PutCounters(kind, n))

@@ -112,10 +112,7 @@ impl Scope {
 }
 
 /// `spec` without each thing it says of its targets together, or without its needed cost.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one entry for each thing a spec may say"
-)]
+#[allow(clippy::too_many_lines, reason = "an entry for each such thing")]
 fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 15] {
     [
         (spec.sharing.is_some()).then_some((
@@ -195,10 +192,11 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 15] {
                 ..*spec
             },
         )),
-        spec.shares_card_type_with.is_some().then_some((
+        (spec.shares_card_type_with.is_some() || spec.shares_card_type_with_that).then_some((
             "of any card type",
             TargetSpec {
                 shares_card_type_with: None,
+                shares_card_type_with_that: false,
                 ..*spec
             },
         )),

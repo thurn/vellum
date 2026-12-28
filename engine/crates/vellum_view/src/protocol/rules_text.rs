@@ -538,7 +538,7 @@ fn changed(
 
 /// The effective type line of a battlefield permanent from its Layer 4 supertypes, card types,
 /// and subtypes ([CR 613.1d](https://yawgatog.com/resources/magic-rules/#R6131d)).
-fn effective_type_line(
+pub(crate) fn effective_type_line(
     supertypes: Supertypes,
     types: Types,
     subtypes: impl Iterator<Item = Subtype>,

@@ -527,8 +527,7 @@ pub enum Effect {
         kind: CounterKind,
         count: Amount,
     },
-    /// "Remove [count] [kind] counters from [objects]" (CR 122.1), or all (CR 609.3). With no
-    /// kind, any kinds, chosen one at a time (CR 608.2d). `up_to` lets them stop early.
+    /// "Remove [count or all] [kind, or any] counters from [objects]", `up_to` that many (CR 122.1).
     RemoveCounters {
         objects: Objects,
         kind: Option<CounterKind>,
@@ -723,6 +722,7 @@ pub enum Effect {
         ability: AbilityIx,
         carrying: Option<Amount>,
         object: Option<Objects>,
+        player: Option<Players>,
     },
     /// "Until [duration], whenever [event], [effect]"; `build::grant_trigger` says its rules.
     GrantTrigger {

@@ -5,13 +5,15 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use vellum_card::{CardDef, FaceIx};
+use vellum_card::{CardDef, Colors, FaceIx, Words};
+use vellum_card_records::{NO_IMAGES, unprinted_entry};
 pub use vellum_card_records::{TokenMakers, add_printings, token_printing_key};
 use vellum_card_store::{Record, STORE};
 use vellum_engine::state::Object;
 use vellum_engine::{CardTable, GameTable, Layout, Observation};
 pub use vellum_protocol::card_records::*;
 
+use crate::protocol::rules_text::effective_type_line;
 use vellum_protocol::ipc::FixtureMessage;
 
 #[derive(Clone, Default)]
@@ -21,6 +23,8 @@ struct EngineTokens {
     /// Definitions are static and the game table preserves their identity when it creates
     /// or copies a token. Makers that share a definition share its first linked printing.
     keys: HashMap<usize, Box<str>>,
+    /// What each token that the store has no printing of is drawn with, by its first maker.
+    unprinted: Vec<CardEntry>,
 }
 
 impl EngineTokens {
@@ -40,6 +44,13 @@ impl EngineTokens {
                         .or_insert_with(|| {
                             token_printing_key(&link.name, &link.scryfall_id).into_boxed_str()
                         });
+                } else if STORE.tokens(token.name).is_empty()
+                    && !tokens
+                        .unprinted
+                        .iter()
+                        .any(|entry| entry.name == token.name)
+                {
+                    tokens.unprinted.extend(unprinted(token, maker));
                 }
             }
         }
@@ -65,8 +76,51 @@ impl EngineTokens {
     }
 
     fn makers(&self) -> TokenMakers<'_> {
-        TokenMakers::new(&self.makers)
+        TokenMakers::new(&self.makers).with_unprinted(&self.unprinted)
     }
+}
+
+/// The entry of `token`, which no printing shows, as `maker` makes it: its name, type line, colors,
+/// size and rules text are the ones the maker's effect defines (see CR 111.3).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a token's definition, read before any game"
+)]
+fn unprinted(token: &'static CardDef, maker: &str) -> Option<CardEntry> {
+    let face = token.face(FaceIx::FRONT);
+    let rules = vellum_card_text::render_face(token, FaceIx::FRONT);
+    let colors = [
+        (Colors::WHITE, "W"),
+        (Colors::BLUE, "U"),
+        (Colors::BLACK, "B"),
+        (Colors::RED, "R"),
+        (Colors::GREEN, "G"),
+    ];
+    unprinted_entry(
+        maker,
+        CardFace {
+            name: token.name.to_owned(),
+            mana_cost: None,
+            type_line: format!(
+                "Token {}",
+                effective_type_line(
+                    face.supertypes,
+                    face.types,
+                    face.subtypes.read(&Words::NONE).iter()
+                )
+            ),
+            oracle_text: (!rules.is_empty()).then_some(rules),
+            power: face.power.map(|n| n.to_string()),
+            toughness: face.toughness.map(|n| n.to_string()),
+            loyalty: None,
+            colors: (colors.into_iter())
+                .filter(|&(color, _)| face.colors.contains(color))
+                .map(|(_, letter)| letter.to_owned())
+                .collect(),
+            images: NO_IMAGES,
+            rooms: Vec::new(),
+        },
+    )
 }
 
 fn engine_tokens(cards: &'static CardTable) -> Cow<'static, EngineTokens> {

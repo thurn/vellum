@@ -150,7 +150,7 @@ impl Ctx {
             Objects::ChosenPermanent => self.chosen_permanent(),
             // "This card and target land card", or a list of three or more.
             Objects::And(one, other) => {
-                if let Some(said) = self.and_each_other_sharing_a_color(*one, *other) {
+                if let Some(said) = self.pair_by_name(*one, *other) {
                     return said;
                 }
                 let mut parts = vec![self.objects(*one)];

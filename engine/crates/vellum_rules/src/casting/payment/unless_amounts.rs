@@ -8,8 +8,11 @@
 use vellum_card::{Amount, Cost, CostAction, CostPart, Players, Removed};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use super::optional::{may_pay_counters, may_pay_counters_for, may_remove_counters};
-use super::{UNLESS, may_pay_for, may_pay_life, unless_about, unless_life_about};
+use super::super::own_mana_cost;
+use super::optional::{
+    may_pay_counters, may_pay_counters_for, may_pay_mana_and_life, may_remove_counters,
+};
+use super::{UNLESS, may_pay, may_pay_for, may_pay_life, unless_about, unless_life_about};
 use crate::bitboard::Bitboard;
 use crate::card::{ManaCost, Prompt, Purpose, Stop};
 use crate::ids::Seat;
@@ -31,6 +34,42 @@ fn asks_for_x(cost: &Cost) -> bool {
                     | Amount::Plus(_, Amount::Count(_) | Amount::Party(Players::You))
             ))
         })
+}
+
+/// Offers `player` the mana cost of the object with the resolving ability ("unless you pay its mana
+/// cost") and returns whether they paid. An object with no mana cost, a token say, has a cost that
+/// can't be paid (see [CR 118.6]): "attempting to pay an unpayable cost is an illegal action." Each
+/// Phyrexian symbol may be paid with 2 life (see [CR 107.4f]), so a player who declines to pay all of
+/// them with mana is offered each cost with one more of them paid with life.
+///
+/// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
+/// [CR 118.6]: https://yawgatog.com/resources/magic-rules/#R1186
+#[cold]
+#[inline(never)]
+pub(super) fn unless_its_mana_cost<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Seat,
+) -> Result<bool, Stop> {
+    let table = run.game().table;
+    let source = run.scene().source().map(|source| source.slot);
+    let Some(cost) = source.and_then(|slot| own_mana_cost::to_pay(run.state(), table, slot)) else {
+        return Ok(false);
+    };
+    let about = unless_about(run, effect);
+    let (game, resolution) = run.resolving();
+    for symbols in 0..=cost.phyrexian() {
+        let mana = cost.paying_life(symbols);
+        let paid = if symbols == 0 {
+            may_pay(game, resolution, player, mana, UNLESS, about)?
+        } else {
+            may_pay_mana_and_life(game, resolution, player, mana, 2 * symbols, about)?
+        };
+        if paid {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// `more` generic mana beside the mana of `cost`, for "unless its controller pays {X}" and "{1}

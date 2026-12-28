@@ -548,6 +548,7 @@ pub const fn delay(ability: u8) -> Effect {
         ability: AbilityIx::new(ability),
         carrying: None,
         object: None,
+        player: None,
     }
 }
 
@@ -559,6 +560,7 @@ pub const fn delay_carrying(ability: u8, carrying: Amount) -> Effect {
         ability: AbilityIx::new(ability),
         carrying: Some(carrying),
         object: None,
+        player: None,
     }
 }
 
@@ -571,6 +573,7 @@ pub const fn delay_with(ability: u8, object: Objects) -> Effect {
         ability: AbilityIx::new(ability),
         carrying: None,
         object: Some(object),
+        player: None,
     }
 }
 
@@ -583,6 +586,24 @@ pub const fn delay_carrying_with(ability: u8, carrying: Amount, object: Objects)
         ability: AbilityIx::new(ability),
         carrying: Some(carrying),
         object: Some(object),
+        player: None,
+    }
+}
+
+/// [`Effect::Delay`] carrying the card the ability triggered on and `player`, both settled as this
+/// instruction is reached (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)), as in
+/// "choose target opponent. That player puts this card from its owner's graveyard onto the
+/// battlefield under their control at the beginning of the next end step". The delayed triggered
+/// ability, the `ability`th of its face, waits for a step of any player's turn. It names the card
+/// as [`carried_object`](super::carried_object) and the player as [`Players::ThatPlayer`]. `card`
+/// is [`Objects::TriggeredOnIn`]: with that card gone, or no such player, nothing is created.
+/// Endless Whispers.
+pub const fn delay_with_player(ability: u8, card: Objects, player: Players) -> Effect {
+    Effect::Delay {
+        ability: AbilityIx::new(ability),
+        carrying: None,
+        object: Some(card),
+        player: Some(player),
     }
 }
 

@@ -429,21 +429,22 @@ impl<L: Layout> State<L> {
         of: AbilityRef<L, TriggeredAbility>,
         player: Seat,
     ) -> Result<(), Full> {
-        self.delay_trigger_carrying_player(of, player, L::Count::ZERO, None)
+        self.delay_trigger_carrying_player(of, None, player, L::Count::ZERO, None)
     }
 
-    /// [`State::delay_trigger`] for an ability that names a player in the place of an object, as
-    /// "that player or planeswalker" does of a player.
+    /// [`State::delay_trigger`] for an ability that names a player, in the place of an object as
+    /// "that player or planeswalker" does, or beside the card `object`.
     #[cold]
     #[inline(never)]
     pub fn delay_trigger_carrying_player(
         &mut self,
         of: AbilityRef<L, TriggeredAbility>,
+        object: Option<ObjectRef<L>>,
         player: Seat,
         amount: L::Count,
         turn: Option<NonZeroU16>,
     ) -> Result<(), Full> {
-        let info = TriggerInfo::new(None, player, amount);
+        let info = TriggerInfo::new(object, player, amount);
         self.delayed.push(DelayedTrigger { of, info, turn })
     }
 

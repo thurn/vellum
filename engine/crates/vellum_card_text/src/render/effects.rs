@@ -144,7 +144,8 @@ impl Ctx {
                 vec![self.acts(("attach", "attaches"), objects, &rest)]
             }
             Effect::EquipPlaneswalker(to) => vec![self.equips_planeswalker(to)],
-            Effect::ExchangeControl(first, second) => vec![self.exchange_control(first, second)],
+            Effect::ExchangeControl(first, second) => (self.exchange_with_chosen(second))
+                .unwrap_or_else(|| vec![self.exchange_control(first, second)]),
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
             Effect::ExchangeLifeAndPower { player, object } => {
                 vec![self.life_and_stat_exchange(player, object, "power")]
@@ -787,8 +788,11 @@ impl Ctx {
             ),
             // Turns, later events and the game.
             Effect::Delay {
-                ability, object, ..
-            } => self.delay(ability, object, None),
+                ability,
+                object,
+                player,
+                ..
+            } => self.delay_naming(ability, object, player),
             Effect::GrantTrigger { ability, player } => self.grant_trigger(ability, player),
             Effect::Reflexive {
                 condition,

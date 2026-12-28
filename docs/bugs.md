@@ -117,6 +117,13 @@ was not found and fixed in the same session. Newest first.
 - A new instruction with a player was listed among the instructions with no
   operands, so checks that walk a card never saw its player. Guard: none, since
   the match forces each instruction into some arm but not the right one.
+- With three untapped Plains, `Granite Shard`'s "{3}, {T} or {R}, {T}" was never
+  offered. Whether an activation could be paid was asked only of the alternative
+  with the least mana, {R}, although a spell's choice of costs already tried the
+  others too. `some_choice_pays` now tries each alternative that the player has
+  the parts for. Guard:
+  `the_dearer_alternative_is_offered_where_only_it_can_be_paid` in
+  `vellum_rules_tests`.
 
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with

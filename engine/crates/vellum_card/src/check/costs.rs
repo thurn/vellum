@@ -489,6 +489,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
             | CostPart::Mill(_)
+            | CostPart::ExileTop(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX
@@ -657,6 +658,8 @@ impl Scope<'_> {
                 | CostPart::PayCountersFor(..)
                 | CostPart::LifeFor(_)
                 | CostPart::DiscardHand
+                // "Unless you pay its mana cost": of the object with the ability.
+                | CostPart::ItsManaCost
                 | CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..)))
                 | CostPart::Chosen(
                     CostAction::Discard,

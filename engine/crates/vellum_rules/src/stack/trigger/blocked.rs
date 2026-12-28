@@ -197,6 +197,37 @@ pub(super) fn carry_opposing<L: Layout>(
     Ok(())
 }
 
+/// Has `pending`, a "whenever [subject] blocks or becomes blocked by a creature" ability that
+/// triggered on the pair `e`, carry the creature that it is about beside the one on the other side,
+/// if its effect names it: "destroy both creatures" ([`Objects::Carried`]). It stays that creature
+/// if the Equipment with the ability moves to another (see [CR 608.2k]): "it still affects that object
+/// even if the object has changed characteristics."
+///
+/// [CR 608.2k]: https://yawgatog.com/resources/magic-rules/#R6082k
+/// [`Objects::Carried`]: vellum_card::Objects::Carried
+#[cold]
+#[inline(never)]
+pub(super) fn carry_subject<L: Layout>(
+    s: &mut State<L>,
+    ability: &vellum_card::Ability,
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+) -> Result<(), Full> {
+    if let &MatchedEvent::Blocked {
+        attacker, blocker, ..
+    } = e
+        && names_carried(ability)
+    {
+        let subject = if pending.info.object == Some(attacker) {
+            blocker
+        } else {
+            attacker
+        };
+        pending.info = s.carry_beside(pending.info, subject)?;
+    }
+    Ok(())
+}
+
 /// What "whenever [subject] attacks and isn't blocked" triggers with on an attacking creature
 /// no blocker was declared for ([CR 509.3g]): such an ability "triggers if no creatures are
 /// declared as blockers for that creature. It will trigger even if the creature was never

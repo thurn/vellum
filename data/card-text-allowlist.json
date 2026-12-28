@@ -16272,5 +16272,21 @@
     "diff": [
       "T'Pring, Never Parted: [-kal-if-fee — when-] {+whenever+} ~ enters {+, if that creature is a creature and that creature is a creature+} , choose another target creature you control [-and-] {+. when that creature dies this turn , draw a card . choose+} target creature an opponent controls . [-you may have the chosen creatures fight each other . whenever a-] {+when that+} creature [-that fought this way-] dies this turn , [-you-] draw a card . {+it fights that creature .+}"
     ]
+  },
+  "Endless Whispers": {
+    "reason": "wording",
+    "note": "The renderer says \"is put into a graveyard from the battlefield\", which is what \"dies\" means, since the granted ability may be on any permanent.",
+    "missing": [
+      "die"
+    ],
+    "extra": []
+  },
+  "Helm of Kaldra": {
+    "reason": "wording",
+    "note": "The renderer says \"permanent named\" for each name; the filters still require Equipment that you control.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
   }
 }

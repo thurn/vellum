@@ -38,7 +38,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::ReplacingAbout(player, ..)
             | Continuous::NextDraw(player, _)
             | Continuous::SkipNext(player, _)
-            | Continuous::KeepTapped(player, _)
+            | Continuous::KeepTapped(player, ..)
             | Continuous::DamageToPlayer(player, ..)
             | Continuous::PlayerRuleWith(player, ..)
             | Continuous::SpellCast(player, _)
@@ -88,7 +88,11 @@ impl<L: Layout> Continuous<L> {
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
             Continuous::EntryChoice(_, values) => Payload::EntryChoice(values),
             Continuous::SkipNext(_, skip) => Payload::OneTime(OneTime::Skip(skip)),
-            Continuous::KeepTapped(_, types) => Payload::OneTime(OneTime::KeepTapped(types)),
+            Continuous::KeepTapped(_, types, everyones) => Payload::OneTime(if everyones {
+                OneTime::KeepAllTapped(types)
+            } else {
+                OneTime::KeepTapped(types)
+            }),
             Continuous::NextAdaptAsBare(_) => Payload::OneTime(OneTime::AdaptAsBare),
             Continuous::KeepObjectTapped(_, player) => {
                 Payload::OneTime(OneTime::SkipUntapOf(player))

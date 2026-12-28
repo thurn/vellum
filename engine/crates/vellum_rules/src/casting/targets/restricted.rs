@@ -24,7 +24,7 @@ use crate::bitboard::Bitboard;
 use crate::filter;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{StackEntry, State, Target, TargetPlace, Zone, ZoneKey, placed};
+use crate::state::{ObjectRef, StackEntry, State, Target, TargetPlace, Zone, ZoneKey, placed};
 use crate::table::GameTable;
 
 use super::TargetSet;
@@ -115,14 +115,36 @@ pub(super) fn shares_type_with_chosen<L: Layout>(
     let chosen = placed(entry.targets.as_slice())
         .find(|&(_, target)| target.spec().index() == usize::from(of))
         .and_then(|(_, target)| target.as_object());
-    let types = chosen.and_then(|chosen| {
-        if s.is_current(chosen) {
-            Some(s.types(t, chosen.slot))
-        } else {
-            s.last_known(chosen).map(|row| row.derived.types)
-        }
-    });
-    types.is_none_or(|types| s.types(t, object).intersects(types))
+    (chosen.and_then(|chosen| types_now_or_last(s, t, chosen)))
+        .is_none_or(|types| s.types(t, object).intersects(types))
+}
+
+/// The card types that `object` has, or had as it last existed once it has left (see CR 608.2h).
+fn types_now_or_last<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    object: ObjectRef<L>,
+) -> Option<Types> {
+    if s.is_current(object) {
+        Some(s.types(t, object.slot))
+    } else {
+        s.last_known(object).map(|row| row.derived.types)
+    }
+}
+
+/// The members of `within` that have a card type of `that`, what the ability triggered on
+/// ([`TargetSpec::shares_card_type_with_that`]), none where nothing says what it was.
+#[cold]
+#[inline(never)]
+pub(super) fn sharing_type_with_that<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    within: Bitboard<L::Slot>,
+    that: Option<ObjectRef<L>>,
+) -> Bitboard<L::Slot> {
+    let types = that.and_then(|that| types_now_or_last(s, t, that));
+    let types = types.unwrap_or(Types::NONE);
+    within.filter(|slot| s.types(t, slot).intersects(types))
 }
 
 /// Whether the number `stat` of the permanent `object`, its mana value or power, is at most that

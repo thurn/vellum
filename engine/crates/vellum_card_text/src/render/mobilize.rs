@@ -59,6 +59,7 @@ fn mobilize_parts(
                 ability: sacrifice,
                 carrying: None,
                 object: Some(Objects::Those),
+                player: None,
             },
         ],
     )) = ability.body()

@@ -403,7 +403,7 @@ pub enum Governed {
     /// ([rules](mana_docs#spendasanycolortocast)).
     SpendAsAnyColorToCast(Filter),
     /// "You may spend mana as though it were mana of any color." Made with [`When::AsUsual`]
-    /// for "you". Like [`Governed::SpendAsAnyColorToCast`], but for every cost (see CR 609.4b).
+    /// for "you", or for every player (Mycosynth Lattice). Like [`Governed::SpendAsAnyColorToCast`], but for every cost (see CR 609.4b).
     SpendAsAnyColorForAnything,
     /// "All creatures able to block [objects] do so.": each creature able to block one of
     /// these attackers has, for each of them, a requirement to block it.

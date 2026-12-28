@@ -12,7 +12,7 @@ use vellum_card::{
 };
 
 use super::LAND;
-use super::cast::{Game, cast};
+use super::cast::{Game, cast, index_of};
 use crate::facade::card::FaceIx;
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{self, Reason};
@@ -38,6 +38,14 @@ static PERMISSION: CardDef = card(
     &[ARTIFACT.abilities(&[Ability::rule_change(&rule(
         Governed::SpendAsAnyColorForAnything,
     ))])],
+);
+/// "Players may spend mana as though it were mana of any color."
+static LATTICE: CardDef = card(
+    "Test Lattice",
+    &[ARTIFACT.abilities(&[Ability::rule_change(&RuleChange {
+        players: Players::EachPlayer,
+        ..rule(Governed::SpendAsAnyColorForAnything)
+    })])],
 );
 static SOURCE: CardDef = card(
     "Test Colorless Source",
@@ -137,6 +145,7 @@ static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &SOURCE,
     &PERMISSION,
+    &LATTICE,
     &HYBRID,
     &STRICT,
     &DEVICE,
@@ -156,6 +165,7 @@ const DECK: &Decklist = &[
     (12, LAND.name),
     (4, SOURCE.name),
     (2, PERMISSION.name),
+    (2, LATTICE.name),
     (2, HYBRID.name),
     (2, STRICT.name),
     (2, DEVICE.name),
@@ -211,6 +221,25 @@ fn only_the_controller_can_spend_colorless_on_colored_and_hybrid_symbols() {
         21,
         "the mana spent was still colorless"
     );
+}
+
+#[test]
+fn a_permission_for_every_player_lets_each_of_them_cast_and_activate() {
+    for mine in [true, false] {
+        let mut g = game();
+        g.give(g.me, LATTICE.name, Zone::Battlefield);
+        let player = if mine { g.me } else { g.them };
+        let lands = [(); 2].map(|()| g.give(player, SOURCE.name, Zone::Battlefield));
+        let spell = g.give(player, HYBRID.name, Zone::Hand);
+        let device = g.give(player, DEVICE.name, Zone::Battlefield);
+        g.main(player);
+        let d = g.current();
+        assert!(index_of(&d, activate(device, 0)).is_some());
+        g.pick(cast(spell));
+        g.pass_both();
+        assert_eq!(g.s.object(spell).zone(), Zone::Battlefield);
+        assert!(lands.into_iter().all(|land| g.s.object(land).is_tapped()));
+    }
 }
 
 #[test]

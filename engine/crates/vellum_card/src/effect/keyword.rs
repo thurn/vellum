@@ -542,7 +542,8 @@ impl KeywordEffect {
                 | NextTime::SkipDrawStep(player)
                 | NextTime::SkipPhase(player, _)
                 | NextTime::SkipTurn(player)
-                | NextTime::KeepTapped(player, _),
+                | NextTime::KeepTapped(player, _)
+                | NextTime::KeepAllTapped(player, _),
             )
             | KeywordEffect::NextSpellCantBeCountered(player)
             | KeywordEffect::NextSpellHas(player, _)
@@ -787,6 +788,7 @@ impl KeywordEffect {
             | KeywordEffect::NextTime(
                 NextTime::AdaptAsBare(_)
                 | NextTime::KeepTapped(..)
+                | NextTime::KeepAllTapped(..)
                 | NextTime::TapAndSkipUntapOf { .. }
                 | NextTime::SkipUntapOf { .. },
             ) => None,

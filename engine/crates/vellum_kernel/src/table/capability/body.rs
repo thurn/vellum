@@ -375,6 +375,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             Effect::SkipNextUntap(_)
                 | Effect::Keyword(vellum_card::KeywordEffect::NextTime(
                     vellum_card::effect::NextTime::KeepTapped(..)
+                        | vellum_card::effect::NextTime::KeepAllTapped(..)
                         | vellum_card::effect::NextTime::TapAndSkipUntapOf { .. }
                         | vellum_card::effect::NextTime::SkipUntapOf { .. }
                 ))

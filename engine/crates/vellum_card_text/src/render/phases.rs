@@ -103,6 +103,33 @@ impl Ctx {
         clauses
     }
 
+    /// [`Self::delay`] of an ability that names a `player` too, who is chosen first and is the one to
+    /// act: "choose target opponent. That player puts this card from its owner's graveyard onto the
+    /// battlefield under their control at the beginning of the next end step".
+    pub(super) fn delay_naming(
+        &mut self,
+        ability: AbilityIx,
+        object: Option<Objects>,
+        player: Option<Players>,
+    ) -> Vec<String> {
+        let mut clauses = self.delay(ability, object, None);
+        if let Some(player) = player {
+            let puts = "that player puts this card from its owner's graveyard onto the battlefield";
+            if let Some(first) = clauses.first_mut() {
+                for words in [
+                    "return it to the battlefield",
+                    "return this card to the battlefield",
+                    "return that card to the battlefield",
+                ] {
+                    *first = first.replacen(words, puts, 1);
+                }
+                *first = first.replacen("under that player's control", "under their control", 1);
+            }
+            clauses.insert(0, format!("choose {}", self.player(player)));
+        }
+        clauses
+    }
+
     /// A delayed triggered ability with a stated duration ([`Effect::GrantTrigger`]), its
     /// duration first: "until your next turn, whenever a creature attacks you or a
     /// planeswalker you control, it gets -1/-0 until end of turn" (CR 603.7b).

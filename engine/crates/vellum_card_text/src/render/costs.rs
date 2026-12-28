@@ -4,6 +4,7 @@
 mod blight;
 mod counted_mana;
 mod counters;
+mod either;
 mod exiles;
 mod nouns;
 pub(super) mod prompts;
@@ -306,6 +307,9 @@ impl Ctx {
         if cost.is_loyalty() {
             return "\u{2212}X".to_owned();
         }
+        if let Some(either) = self.either_beside_shared(cost) {
+            return either;
+        }
         let mut parts = Vec::new();
         if matches!(
             cost.measure(),
@@ -479,6 +483,7 @@ impl Ctx {
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
             CostPart::Mill(1) => "mill a card".to_owned(),
             CostPart::Mill(n) => format!("mill {} cards", number(n)),
+            CostPart::ExileTop(n) => exiles::top(n),
             // "blight 2 or pay {1}": an alternative of mana alone is paid, and each other is
             // its instructions.
             CostPart::OneOf(costs) => {

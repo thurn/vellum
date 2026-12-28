@@ -387,6 +387,7 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::Mill(_)
+            | CostPart::ExileTop(_)
             | CostPart::Materials(_)
             | CostPart::ItsManaCost
             | CostPart::PaidCardManaCost
@@ -727,6 +728,7 @@ pub(super) fn pay<L: Layout>(
             // [`random_discard::pay_last`]), and paid with the mana of the total cost
             // ([`super::own_mana_cost`]).
             CostPart::Mill(_)
+            | CostPart::ExileTop(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::DiscardAtRandomX
             | CostPart::ItsManaCost
