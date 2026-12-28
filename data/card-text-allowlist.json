@@ -200,6 +200,14 @@
     ],
     "extra": []
   },
+  "Mikey & Mona, Mutant Sitters": {
+    "reason": "wording",
+    "note": "The renderer says the target player's choice of a creature they control as a choice of a card from among the creatures that player controls; it is the same creature and the same chooser.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
   "Necrotic Ooze": {
     "reason": "wording",
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",
@@ -234,6 +242,32 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Special Move": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "attack",
+      "dash",
+      "foot",
+      "jump",
+      "kick",
+      "toss"
+    ],
+    "extra": []
+  },
+  "Splinter, Aging Champion": {
+    "reason": "wording",
+    "note": "\"Another target player\" is any player but you, and every other player is your opponent, so the renderer's \"target opponent\" picks the same players, and you still draw beside that player.",
+    "missing": [
+      "another",
+      "player",
+      "you"
+    ],
+    "extra": [
+      "opponent"
+    ],
+    "order": "draw -> draw, draw"
   },
   "Swift Reconfiguration": {
     "reason": "wording",

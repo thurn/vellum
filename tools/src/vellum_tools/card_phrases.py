@@ -60,4 +60,11 @@ PHRASES: list[tuple[str, str]] = [
         r"\bthe greatest the number of ([^,.]+?) you control among every-opponent\b",
         r"the greatest number of \1 an opponent controls",
     ),
+    # A player who returns a card from their own graveyard picks it among the cards there, and
+    # its owner's hand is theirs (Donnie & April, Adorkable Duo).
+    (
+        r"\bchooses a card from among ([^.]+?) cards in their graveyard ?\. return (?:it|that"
+        r" card) to its owner(?:'s)? hand\b",
+        r"returns a \1 card from their graveyard to their hand",
+    ),
 ]
