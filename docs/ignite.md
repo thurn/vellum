@@ -10111,36 +10111,36 @@ commit and run `ignite release --needs macos` so a Mac can run the checks.
 machines, such as an index of recordings. `[pool.cloud.delegates.<name>]` lists
 each such command: the capability a machine needs to run it, its program, the
 verbs a session may give and each verb's options, the folder its files live in
-(`root_variable`, else `root_default` in the home folder), and the kinds of
-file sent back (`extensions`). A delegate whose data only one machine has also
-names it (`machine`): no other machine asks for it, and the hub gives it to no
-other. `efficiency` names the hub's machine. In a container, `ignite delegate
-<name> <verb> ...` sends the request to `POST /cloud/v1/delegations` with the
-work token. A fleet machine that offers the capability takes it from the
-private route `POST /delegations/next`, which its daemon asks every 3 seconds.
-It checks the arguments against its own `ignite.toml`: a verb or option not
-listed is refused, and so is any argument that looks like a path outside the
-checkout. Then it runs the program without a shell in its main checkout, for at
-most 4 minutes. It sends back what the command printed and each file the
-command printed the path of, if that file is inside the folder and of a listed
-kind, up to 32 files and 24 MiB. `ignite delegate` saves those files at the
-same place under the folder in the container, prints the output with each path
-replaced by where it saved the file, and exits with the command's exit code.
-The hub keeps requests and results in memory: a session may have 2 that it has
-not read, a request no machine takes within 90 seconds fails with that reason,
-and a result is read once. A machine that offers no delegate's capability
-starts no loop for them. The hub notes when a machine last asked for each
-delegate; an ask says nothing about the delegates it leaves out, because a
-daemon asks for its delegates and for fleet runs separately. When no machine
-has asked for the requested delegate in the last 5.5 minutes, and the hub has
-been up for 15 seconds, it refuses the request at once with status 409, instead
-of queueing it for 90 seconds. The message lists the Ignite commit each
-recently heard daemon runs, and says to keep working on the parts that need no
-delegate or to release the ticket without `needs:fleet`. For a delegate the
-hub's `ignite.toml` declares, it names the machine the delegate is pinned to
-and says that machine may be offline or restarting, or its daemon's loop
-stopped. For one it does not declare, as when a delegate added on a branch has
-not reached the release branch, it says so. A request that a serving machine
+(`root_variable`, else `root_default` in the home folder), and the kinds of file
+sent back (`extensions`). A delegate whose data only one machine has also names
+it (`machine`): no other machine asks for it, and the hub gives it to no other.
+`efficiency` names the hub's machine. In a container,
+`ignite delegate <name> <verb> ...` sends the request to
+`POST /cloud/v1/delegations` with the work token. A fleet machine that offers
+the capability takes it from the private route `POST /delegations/next`, which
+its daemon asks every 3 seconds. It checks the arguments against its own
+`ignite.toml`: a verb or option not listed is refused, and so is any argument
+that looks like a path outside the checkout. Then it runs the program without a
+shell in its main checkout, for at most 4 minutes. It sends back what the
+command printed and each file the command printed the path of, if that file is
+inside the folder and of a listed kind, up to 32 files and 24 MiB.
+`ignite delegate` saves those files at the same place under the folder in the
+container, prints the output with each path replaced by where it saved the file,
+and exits with the command's exit code. The hub keeps requests and results in
+memory: a session may have 2 that it has not read, a request no machine takes
+within 90 seconds fails with that reason, and a result is read once. A machine
+that offers no delegate's capability starts no loop for them. The hub notes when
+a machine last asked for each delegate; an ask says nothing about the delegates
+it leaves out, because a daemon asks for its delegates and for fleet runs
+separately. When no machine has asked for the requested delegate in the last 5.5
+minutes, and the hub has been up for 15 seconds, it refuses the request at once
+with status 409, instead of queueing it for 90 seconds. The message lists the
+Ignite commit each recently heard daemon runs, and says to keep working on the
+parts that need no delegate or to release the ticket without `needs:fleet`. For
+a delegate the hub's `ignite.toml` declares, it names the machine the delegate
+is pinned to and says that machine may be offline or restarting, or its daemon's
+loop stopped. For one it does not declare, as when a delegate added on a branch
+has not reached the release branch, it says so. A request that a serving machine
 does not take within 90 seconds still fails with the timeout message. A
 delegate's `first_words` table names, for a verb, the words its first argument
 must start with, compared without case.
