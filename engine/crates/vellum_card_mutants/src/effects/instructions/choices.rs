@@ -62,6 +62,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::MoveCountersAmong { .. }
         | ChoiceEffect::DuplicateCounterKind { .. }
+        | ChoiceEffect::AddOrRemoveCounterKind { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. } => {}

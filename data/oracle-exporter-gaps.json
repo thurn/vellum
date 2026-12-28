@@ -11959,5 +11959,41 @@
     "card": "Balduvian Warlord",
     "scenario": "An attacker blocked by another creature this combat stays blocked",
     "gap": "XMage's Balduvian Warlord asks for the attacking creature to block through a Target prompt that the exporter does not script (Vellum models it as ChooseObject), so XMage stops with a missing TARGET definition. Forge plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Clockspinning",
+    "scenario": "It puts another counter on a permanent with one kind",
+    "gap": "Clockspinning asks \"Remove a counter?\" in XMage (yes removes, no puts), opposite to Vellum's Purpose::PutOrRemoveCounter (yes puts, no removes), so the script's yes/no answer is inverted."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Clockspinning",
+    "scenario": "It removes a counter from a permanent with one kind",
+    "gap": "Clockspinning asks \"Remove a counter?\" in XMage (yes removes, no puts), opposite to Vellum's Purpose::PutOrRemoveCounter (yes puts, no removes), so the script's yes/no answer is inverted."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Clockspinning",
+    "scenario": "With buyback it returns to hand after adding a counter",
+    "gap": "Clockspinning asks \"Remove a counter?\" in XMage (yes removes, no puts), opposite to Vellum's Purpose::PutOrRemoveCounter (yes puts, no removes), so the script's yes/no answer is inverted."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Clockspinning",
+    "scenario": "It removes a counter of the chosen kind when a permanent has two",
+    "gap": "The exporter sends capitalized counter kind \"Time\" where XMage offers lowercase \"time\", and Clockspinning in XMage asks \"Remove a counter?\" before choosing a counter kind."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Clockspinning",
+    "scenario": "It puts a time counter on a suspended card",
+    "gap": "XMage does not consume the scripted target for suspended Rift Bolt when casting Clockspinning, and asks \"Remove a counter?\" opposite to Vellum's yes/no polarity."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Clockspinning",
+    "scenario": "It removes the last time counter from a suspended card, which is cast",
+    "gap": "Clockspinning asks \"Remove a counter?\" in XMage opposite to Vellum's yes/no polarity, so the exported script leaves unconsumed actions when removing the last time counter from suspended Rift Bolt."
   }
 ]

@@ -291,6 +291,18 @@ pub enum ChoiceEffect {
     /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     DuplicateCounterKind { to: Recipients },
+    /// "Choose a counter on [to]. Remove that counter from that permanent or card or put another
+    /// of those counters on it": the kinds present on the one permanent or suspended card `to`
+    /// names are read at resolution ([CR 608.2d], [CR 702.62b]). With none, nothing happens. With
+    /// one, it is chosen automatically. With two or more, the ability's controller chooses one.
+    /// Then the controller chooses whether to remove one counter of that kind or put another
+    /// counter of that kind on it (through the ordinary replacement effects on a permanent,
+    /// [CR 122.1]). Clockspinning.
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 702.62b]: https://yawgatog.com/resources/magic-rules/#R70262b
+    AddOrRemoveCounterKind { to: Recipients },
     /// "Exile a permanent you control or a card from your hand or graveyard": `player` chooses
     /// one object as the instruction is reached ([CR 608.2d]), among the permanents they control
     /// and the cards in their own hand and graveyard, as far as `zones` lists those zones, and

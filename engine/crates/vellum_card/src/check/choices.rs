@@ -54,6 +54,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::MoveCountersAmong { .. }
         | ChoiceEffect::DuplicateCounterKind { .. }
+        | ChoiceEffect::AddOrRemoveCounterKind { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }

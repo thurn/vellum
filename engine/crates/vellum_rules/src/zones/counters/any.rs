@@ -347,6 +347,88 @@ pub(crate) fn duplicate_kind_instruction<L: Layout>(
     }
 }
 
+/// [`ChoiceEffect::AddOrRemoveCounterKind`](vellum_card::ChoiceEffect::AddOrRemoveCounterKind):
+/// "Choose a counter on [to]. Remove that counter from that permanent or card or put another of
+/// those counters on it." The kinds present on the one permanent or suspended card are read only
+/// as the instruction resolves (see CR 608.2d; see
+/// [CR 702.62b](https://yawgatog.com/resources/magic-rules/#R70262b)). With none, nothing
+/// happens. With one, it is chosen automatically. With two or more, the controller chooses one
+/// with [`Purpose::AddCounterKind`]. Then the controller chooses whether to put another counter
+/// of that kind on it or remove one with [`Purpose::PutOrRemoveCounter`].
+#[cold]
+#[inline(never)]
+pub(crate) fn add_or_remove_kind_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Recipients,
+) -> Result<Outcome<L>, Stop> {
+    let you = run.resolution().entry.controller();
+    let slot = match to {
+        Recipients::Permanents(objects) | Recipients::Both(_, objects) => {
+            run.scene().objects(objects).sole()
+        }
+        Recipients::Players(_)
+        | Recipients::PlayersWho(..)
+        | Recipients::AttackedBy(_)
+        | Recipients::TargetAndCreatures(_) => None,
+    };
+    let Some(slot) = slot else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let on_battlefield = game.state.permanent_at(slot).is_some();
+    if !on_battlefield && game.state.object(slot).zone() != crate::state::Zone::Exile {
+        return Ok(Outcome::NOTHING);
+    }
+    let chosen = if let Some(only) = only_kind(game.state, slot, None) {
+        only
+    } else {
+        let prompt = Prompt::new(Purpose::AddCounterKind);
+        let Some(d) = asking(you, kinds(game.state, slot, None), false, prompt)? else {
+            return Ok(Outcome::NOTHING);
+        };
+        let d = d.about(Bitboard::single(slot));
+        let answer = resolution.answer(game, &d)?;
+        let Some(kind) = answered(d.candidates.option(answer)) else {
+            return Ok(Outcome::NOTHING);
+        };
+        kind
+    };
+    let prompt = Prompt::new(Purpose::PutOrRemoveCounter).most(chosen as u16);
+    let put = choices::yes_no(game, resolution, you, prompt, Bitboard::single(slot))?;
+    let before = on(game.state, slot, Some(chosen));
+    if let Some(perm) = game.state.permanent_at(slot) {
+        if put {
+            super::add(
+                game,
+                perm,
+                chosen,
+                L::Count::ONE,
+                super::Putter::effect(you),
+            )?;
+        } else {
+            super::remove(game, perm, chosen, L::Count::ONE)?;
+        }
+    } else if put {
+        let obj = game.state.object_ref(slot);
+        let Some(current) = game.state.current(obj) else {
+            return Ok(Outcome::NOTHING);
+        };
+        let e = game
+            .state
+            .add_counters(current, chosen, L::Count::ONE, false)?;
+        game.settle(e)?;
+    } else {
+        remove_counted(game, game.state.object_ref(slot), chosen, 1)?;
+    }
+    let changed = on(game.state, slot, Some(chosen)).abs_diff(before);
+    if changed == 0 {
+        Ok(Outcome::NOTHING)
+    } else {
+        let changed = L::Count::try_from_u64(changed).ok_or_else(Full::here)?;
+        Ok(Outcome::of_count(Bitboard::single(slot), changed))
+    }
+}
+
 /// [`Effect::AddCounterOfChoice`](vellum_card::Effect::AddCounterOfChoice): "Put a flying,
 /// lifelink, or +1/+1 counter on it". The controller chooses the kind as the ability resolves
 /// (see CR 608.2d above), and no one is asked where there is nothing to put it on

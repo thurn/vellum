@@ -53,6 +53,28 @@ impl Ctx {
         }
     }
 
+    /// "Choose a counter on target permanent or suspended card. Remove that counter from that
+    /// permanent or card or put another of those counters on it."
+    fn add_or_remove_counter_kind(&mut self, to: Recipients) -> String {
+        match to {
+            Recipients::Permanents(objects) => {
+                let target = self.objects(objects);
+                let noun = if target == "target permanent or suspended card" {
+                    "permanent or card"
+                } else {
+                    target.strip_prefix("target ").unwrap_or(target.as_str())
+                };
+                format!(
+                    "choose a counter on {target}. Remove that counter from that {noun} or put \
+                     another of those counters on it"
+                )
+            }
+            _ => "choose a counter on that permanent or card. Remove that counter from that \
+                  permanent or card or put another of those counters on it"
+                .to_owned(),
+        }
+    }
+
     /// "For each flip you won, create a token that's a copy of that creature."
     pub(super) fn copy_for_each_flip(
         &mut self,
@@ -293,6 +315,7 @@ impl Ctx {
                 format!("move any number of {kind} counters from {from} onto {to}")
             }
             &ChoiceEffect::DuplicateCounterKind { to } => self.duplicate_counter_kind(to),
+            &ChoiceEffect::AddOrRemoveCounterKind { to } => self.add_or_remove_counter_kind(to),
             ChoiceEffect::FlipUntilLoss => {
                 self.flipped_until_loss = true;
                 "flip a coin until you lose a flip".to_owned()

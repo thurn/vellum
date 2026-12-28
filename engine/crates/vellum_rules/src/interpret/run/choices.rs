@@ -131,6 +131,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::DuplicateCounterKind { to } => {
             counters::any::duplicate_kind_instruction(run, to)
         }
+        ChoiceEffect::AddOrRemoveCounterKind { to } => {
+            counters::any::add_or_remove_kind_instruction(run, to)
+        }
         ChoiceEffect::FlipUntilLoss => Ok(crate::actions::coins::flip_until_loss(run)?),
         ChoiceEffect::FlipCoinForEach { among } => {
             Ok(crate::actions::coins::flip_for_each(run, among)?)

@@ -597,7 +597,8 @@ impl Effect {
             ) => Operands::of_objects(from).objects(to),
             Effect::Choice(
                 ChoiceEffect::AddEachCounterKind { to }
-                | ChoiceEffect::DuplicateCounterKind { to },
+                | ChoiceEffect::DuplicateCounterKind { to }
+                | ChoiceEffect::AddOrRemoveCounterKind { to },
             ) => Operands {
                 to: match to {
                     Recipients::Permanents(objects)

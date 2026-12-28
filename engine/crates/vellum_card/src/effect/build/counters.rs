@@ -577,3 +577,9 @@ pub const fn move_counters_among(from: Objects, to: Objects, kind: CounterKind) 
 pub const fn duplicate_counter_kind(to: Recipients) -> Effect {
     Effect::Choice(crate::ChoiceEffect::DuplicateCounterKind { to })
 }
+
+/// [`crate::ChoiceEffect::AddOrRemoveCounterKind`]: "Choose a counter on [to]. Remove that counter
+/// from that permanent or card or put another of those counters on it."
+pub const fn add_or_remove_counter_kind(to: Recipients) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::AddOrRemoveCounterKind { to })
+}
