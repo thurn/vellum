@@ -7,6 +7,7 @@
 //! cost. If they do, you copy that spell. You may choose new targets for the copy. If they don't,
 //! you draw a card.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -38,10 +39,6 @@ pub mod scenarios {
             .at(2, P1, TurnStep::PrecombatMain)
             .battlefield(P0, &[TROI])
             .library(P0, &[Card::Mountain])
-            .actions(&[
-                ME.activates(TROI, 0),
-                Resolve,
-                ME.has(Zone::Hand, Card::Mountain, 1),
-            ]),
+            .actions(&[ME.activates(TROI, 0), ME.has(Zone::Hand, Card::Mountain, 1)]),
     ];
 }

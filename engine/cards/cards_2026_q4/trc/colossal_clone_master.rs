@@ -6,6 +6,7 @@
 //! battlefield, except it isn't legendary and it has "This creature's power and toughness are each
 //! equal to the number of differently named lands you control."
 // End of the generated card header.
+// Provisional (no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -33,20 +34,42 @@ pub static CARD: CardDef = Printed::ColossalCloneMaster
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("The copy counts distinct land names again after a land enters")
-                .hand(P0, &[Card::ColossalCloneMaster, Card::Forest])
-                .battlefield(P0, &[Card::Island; 6])
-                .battlefield(P1, &[Prop::Flier])
-                .actions(&[
-                    ME.casts(Card::ColossalCloneMaster),
-                    Resolve,
-                    ME.picks_up_to(Prop::Flier),
-                    ME.pt(Prop::Flier, 1, 1),
-                    ME.plays(Card::Forest),
-                    ME.pt(Prop::Flier, 2, 2),
-                    THEM.pt(Prop::Flier, 3, 1),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The copy counts distinct land names again after a land enters")
+            .hand(P0, &[Card::ColossalCloneMaster, Card::Forest])
+            .battlefield(P0, &[Card::Island; 6])
+            .battlefield(P1, &[Prop::Flier])
+            .actions(&[
+                ME.casts(Card::ColossalCloneMaster),
+                Resolve,
+                ME.picks_up_to(Prop::Flier),
+                ME.pt(Prop::Flier, 1, 1),
+                ME.plays(Card::Forest),
+                ME.pt(Prop::Flier, 2, 2),
+                THEM.pt(Prop::Flier, 3, 1),
+            ]),
+        Scenario::new("A nonlegendary copy can stay alongside the legendary original")
+            .hand(P0, &[Card::ColossalCloneMaster, Card::Forest])
+            .interaction(&[Card::JeanLucMonCapitaine])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Mountain,
+                    Card::JeanLucMonCapitaine,
+                ],
+            )
+            .actions(&[
+                ME.casts(Card::ColossalCloneMaster),
+                Resolve,
+                ME.picks_up_to(Card::JeanLucMonCapitaine),
+                ME.controls(Card::JeanLucMonCapitaine, 2),
+                ME.plays(Card::Forest),
+                ME.controls(Card::JeanLucMonCapitaine, 2),
+            ]),
+    ];
 }
