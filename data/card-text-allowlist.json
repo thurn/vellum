@@ -16921,5 +16921,55 @@
     "extra": [
       "opponent"
     ]
+  },
+  "Black Widow, Super Spy": {
+    "reason": "wording",
+    "note": "The renderer spells out how the one nonland card is held: with one exiled, the counter is offered and then the permission to cast it until end of turn, and with none, only the counter.",
+    "missing": [
+      "end",
+      "exiled"
+    ],
+    "extra": [
+      "+1/+1",
+      "1",
+      "1",
+      "least",
+      "otherwise"
+    ]
+  },
+  "Hellcat, Undying Vigilante": {
+    "reason": "wording",
+    "note": "She enters with no abilities and with haste, which is what returning and then losing all abilities and gaining haste does.",
+    "missing": [
+      "lose"
+    ],
+    "extra": [
+      "no"
+    ],
+    "order": "lose -> "
+  },
+  "Justice, Vance Astrovik": {
+    "reason": "wording",
+    "note": "A permanent returned to hand always goes to its owner's hand, so the renderer leaves the owner out.",
+    "missing": [
+      "owner"
+    ],
+    "extra": []
+  },
+  "Undercover Skrull": {
+    "reason": "wording",
+    "note": "\"Is every creature type\" and \"is all creature types\" give the same creature types.",
+    "missing": [],
+    "extra": [
+      "every"
+    ]
+  },
+  "Winter Soldier, Icy Assassin": {
+    "reason": "wording",
+    "note": "\"For each of those cards\" is the one returned creature, which the attach names in a second step.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
   }
 }

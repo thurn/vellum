@@ -14347,5 +14347,11 @@
     "card": "Thorin, King of Durin's Folk",
     "scenario": "generated 4: create Treasure Token and spend its mana from hand",
     "gap": "Forge keeps one mana in its pool after the script spends the Treasure's mana on the spell, so the script's payment does not drive Forge. XMage plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Winter Soldier, Icy Assassin",
+    "scenario": "generated 10: activate ability 1 from the graveyard with two 2/2 creatures of the same name",
+    "gap": "XMage asks nothing when there is no Equipment to attach, and the script has already queued the answer that declines, so the answer is left over and XMage's test player reports it."
   }
 ]

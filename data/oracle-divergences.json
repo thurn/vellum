@@ -14892,5 +14892,69 @@
       "type. If a generic half is chosen, the cost is reduced by an amount of ",
       "generic mana equal to that half's number.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hellcat, Undying Vigilante",
+    "scenario": [
+      "generated 15: return a creature controlled by a nonowner on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "It moves the card under the control of the ability's controller, so a ",
+      "Hellcat that died under a nonowner's control returns to that player ",
+      "and not to its owner."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "ReturnFromGraveyardToBattlefieldTargetEffect.java#apply"
+    ],
+    "cr": [
+      "CR 110.2a (https://yawgatog.com/resources/magic-rules/#R1102a): \"If ",
+      "an effect instructs a player to put an object onto the battlefield, ",
+      "that object enters the battlefield under that player's control unless ",
+      "the effect states otherwise.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Winter Soldier, Icy Assassin",
+    "scenario": [
+      "Winter Soldier returns from the graveyard and takes up an Equipment"
+    ],
+    "reason": [
+      "It looks for the source permanent with the ability's earlier zone ",
+      "change count, so after returning Winter Soldier it finds nothing and ",
+      "attaches no Equipment."
+    ],
+    "code": "Mage.Sets/src/mage/cards/w/WinterSoldierIcyAssassin.java#apply",
+    "cr": [
+      "CR 400.7j (https://yawgatog.com/resources/magic-rules/#R4007j): \"If ",
+      "an effect causes an object to move to a public zone, other parts of ",
+      "that effect can find that object. If the cost of a spell or ability ",
+      "causes an object to move to a public zone, that spell or ability's ",
+      "effects can find that object.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Winter Soldier, Icy Assassin",
+    "scenario": [
+      "generated 12: activate ability 1 from the graveyard with contrasting ",
+      "creatures of your own"
+    ],
+    "reason": [
+      "It looks for the source permanent with the ability's earlier zone ",
+      "change count, so after returning Winter Soldier it finds nothing and ",
+      "attaches no Equipment."
+    ],
+    "code": "Mage.Sets/src/mage/cards/w/WinterSoldierIcyAssassin.java#apply",
+    "cr": [
+      "CR 400.7j (https://yawgatog.com/resources/magic-rules/#R4007j): \"If ",
+      "an effect causes an object to move to a public zone, other parts of ",
+      "that effect can find that object. If the cost of a spell or ability ",
+      "causes an object to move to a public zone, that spell or ability's ",
+      "effects can find that object.\""
+    ]
   }
 ]
