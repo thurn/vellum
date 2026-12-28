@@ -77,16 +77,15 @@ impl Store {
         if names.len() == before {
             return Ok(());
         }
-        let text: String = names
-            .iter()
-            .map(|(slug, moments)| {
-                let fields: Vec<&str> = std::iter::once(slug)
-                    .chain(moments)
-                    .map(String::as_str)
-                    .collect();
-                format!("{}\n", fields.join("\t"))
-            })
-            .collect();
+        let mut text = String::new();
+        for (slug, moments) in &names {
+            text.push_str(slug);
+            for moment in moments {
+                text.push('\t');
+                text.push_str(moment);
+            }
+            text.push('\n');
+        }
         let temporary = self
             .file
             .with_extension(format!("{}.tmp", std::process::id()));
