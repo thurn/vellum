@@ -17,6 +17,8 @@ pub static CARD: CardDef = Printed::BomburGentleDreamer
         what: Governed::UntapInUntapStep(Objects::This),
         when: When::Never,
     })
-    .only_if(&Condition::Not(&Condition::Holds(you(), vellum_card::PlayerDesignation::EnduringStory)))])
+    .only_if(&Condition::Not(&Condition::Holds(
+        you(),
+        vellum_card::PlayerDesignation::EnduringStory,
+    )))])
     .card();
-

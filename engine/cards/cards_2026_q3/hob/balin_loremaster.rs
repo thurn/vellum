@@ -42,4 +42,3 @@ pub static CARD: CardDef = Printed::BalinLoremaster
         ),
     ]))])
     .card();
-

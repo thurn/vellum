@@ -27,7 +27,10 @@ pub static CARD: CardDef = Printed::FiliThePathfinder
     .abilities(&[
         Ability::static_ability(&LayerSpec {
             affected: permanents(creature_you_control()),
-            condition: Some(Condition::Holds(you(), vellum_card::PlayerDesignation::EnduringStory)),
+            condition: Some(Condition::Holds(
+                you(),
+                vellum_card::PlayerDesignation::EnduringStory,
+            )),
             modifications: &[Modification::ModifyPt(1, 1)],
         }),
         Ability::triggered(&TRIGGER_0).effect(&create_tokens(you(), &DWARF, 1)),

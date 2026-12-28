@@ -19,6 +19,8 @@ pub static CARD: CardDef = Printed::DainLordOfTheIronHills
         what: Governed::AttackCost(ManaCost::generic(1)),
         when: When::AsUsual,
     })
-    .only_if(&Condition::Holds(you(), vellum_card::PlayerDesignation::EnduringStory))])
+    .only_if(&Condition::Holds(
+        you(),
+        vellum_card::PlayerDesignation::EnduringStory,
+    ))])
     .card();
-

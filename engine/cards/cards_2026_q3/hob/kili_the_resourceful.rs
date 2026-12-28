@@ -34,7 +34,10 @@ pub static CARD: CardDef = Printed::KiliTheResourceful
             what: Governed::Equip(EquipRule::FirstEachTurnIsFree),
             when: When::AsUsual,
         })
-        .only_if(&Condition::Holds(you(), vellum_card::PlayerDesignation::EnduringStory)),
+        .only_if(&Condition::Holds(
+            you(),
+            vellum_card::PlayerDesignation::EnduringStory,
+        )),
         Ability::triggered(&TRIGGER_0)
             .triggers_once_each_turn()
             .effect(&draw(you(), 1)),

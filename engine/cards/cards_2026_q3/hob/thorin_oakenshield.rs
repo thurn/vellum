@@ -21,9 +21,11 @@ pub static CARD: CardDef = Printed::ThorinOakenshield
             ]),
             Filter::Whose(&Players::You),
         ])),
-        condition: Some(Condition::Holds(you(), vellum_card::PlayerDesignation::EnduringStory)),
+        condition: Some(Condition::Holds(
+            you(),
+            vellum_card::PlayerDesignation::EnduringStory,
+        )),
         modifications: &[Modification::grant(0)],
     })])
     .grants(&[Ability::ward(Cost::mana(mana("{1}")))])
     .card();
-

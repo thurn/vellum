@@ -38,7 +38,9 @@ pub static CARD: CardDef = Printed::BifurMelodicRider
             .target(&TargetSpec::creature())
             .effect(&COUNTER)
             .in_paragraph_before(),
-        Ability::rule_change(&DWARVES_TRIGGER_AGAIN).only_if(&Condition::Holds(you(), vellum_card::PlayerDesignation::EnduringStory)),
+        Ability::rule_change(&DWARVES_TRIGGER_AGAIN).only_if(&Condition::Holds(
+            you(),
+            vellum_card::PlayerDesignation::EnduringStory,
+        )),
     ])
     .card();
-

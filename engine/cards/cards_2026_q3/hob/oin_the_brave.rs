@@ -16,7 +16,10 @@ pub static CARD: CardDef = Printed::OinTheBrave
     .abilities(&[
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
-            condition: Some(Condition::Holds(you(), vellum_card::PlayerDesignation::EnduringStory)),
+            condition: Some(Condition::Holds(
+                you(),
+                vellum_card::PlayerDesignation::EnduringStory,
+            )),
             modifications: &[
                 Modification::ModifyPt(1, 0),
                 Modification::AddKeywords(Keywords::HASTE),
