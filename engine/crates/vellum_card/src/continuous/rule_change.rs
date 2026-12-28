@@ -36,6 +36,7 @@ pub mod removal_docs;
 mod shared;
 mod spell_cost;
 mod spell_words;
+pub mod trigger_docs;
 pub mod turning_docs;
 mod when;
 mod words;
@@ -724,24 +725,14 @@ pub enum Governed {
         spells: bool,
         another: bool,
     },
-    /// "Artifacts and creatures entering don't cause abilities to trigger." Check the filter
-    /// for the rule's controller against "all permanents on the battlefield (including the
-    /// newcomers)" ([CR 603.6a]). This includes its own entry, whoever controls the trigger.
-    /// Static abilities such as "as this enters" ([CR 603.6d]) and triggers caused by playing
-    /// a land still work. Made with [`When::AsUsual`] for "you".
-    ///
-    /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
-    /// [CR 603.6d]: https://yawgatog.com/resources/magic-rules/#R6036d
+    /// "Artifacts and creatures entering don't cause abilities to trigger."
+    /// [Rules](trigger_docs#enteringcausesnotriggers).
     EnteringCausesNoTriggers(Filter),
-    /// "Creatures dying don't cause abilities to trigger." For leaves-the-battlefield abilities
-    /// (see CR 603.6c), check the filter before the permanent dies. As [CR 603.10a] says,
-    /// "Some zone-change triggers look back in time."
-    ///
-    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    /// "Creatures dying don't cause abilities to trigger."
+    /// [Rules](trigger_docs#dyingcausesnotriggers).
     DyingCausesNoTriggers(Filter),
     /// "Permanents entering don't cause abilities of permanents your opponents control to
-    /// trigger.": [`Governed::EnteringCausesNoTriggers`] for the abilities of the permanents that
-    /// `sources` accepts alone, read for "you" of the permanent with the ability. Elesh Norn.
+    /// trigger." [Rules](trigger_docs#enteringcausesnotriggersof).
     EnteringCausesNoTriggersOf { entering: Filter, sources: Filter },
     /// What [`PermanentRule`] says of these permanents, for "you", with [`When::AsUsual`].
     OfPermanents {
@@ -753,13 +744,7 @@ pub enum Governed {
     GetCounters(CounterKind),
     /// Getting counters of any kind: "That player can't get counters for as long as ...".
     GetAnyCounters,
-    /// "You may cast cards exiled with this creature": a permission to cast each card its linked
-    /// abilities exiled ([CR 607.2a]), for as long as the card stays in exile, this permanent
-    /// stays on the battlefield and the static ability's condition holds. Its terms are on
-    /// [`ExiledCasts`]. Made with [`When::AsUsual`] for "you". Azula, Cunning Usurper and
-    /// Valgavoth, Terror Eater.
-    ///
-    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    /// "You may cast cards exiled with this creature." [Rules](exile_docs#castexiledwiththis).
     CastExiledWithThis {
         flash: bool,
         any_mana: bool,
@@ -771,10 +756,8 @@ pub enum Governed {
     PlayExiledWithThis,
     /// "You may look at cards exiled with this creature." [Rules](exile_docs#lookatexiledwiththis).
     LookAtExiledWithThis,
-    /// "You may cast [spells] from among cards you own exiled with this creature": as
-    /// [`Governed::CastExiledWithThis`], for the cards its controller owns and the faces that
-    /// `spells` accepts, with the counters each permanent cast this way enters with
-    /// ([`ExiledCasts::enters_with`]). Intrepid Paleontologist.
+    /// "You may cast [spells] from among cards you own exiled with this creature."
+    /// [Rules](exile_docs#castownedexiledwiththis).
     CastOwnedExiledWithThis {
         spells: Filter,
         enters_with: Option<(CounterKind, u8)>,

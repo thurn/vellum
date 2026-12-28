@@ -2,6 +2,21 @@
 //! from exile, one section for each variant. The module holds no code: the variants' doc comments
 //! link here so that the enum stays short.
 //!
+//! # `CastExiledWithThis`
+//!
+//! "You may cast cards exiled with this creature": a permission to cast each card its linked
+//! abilities exiled ([CR 607.2a]), for as long as the card stays in exile, this permanent stays
+//! on the battlefield and the static ability's condition holds. Its terms are on
+//! [`ExiledCasts`]. Made with [`When::AsUsual`] for "you". Azula, Cunning Usurper and
+//! Valgavoth, Terror Eater.
+//!
+//! # `CastOwnedExiledWithThis`
+//!
+//! "You may cast [spells] from among cards you own exiled with this creature": as
+//! [`Governed::CastExiledWithThis`], for the cards its controller owns and the faces that
+//! `spells` accepts, with the counters each permanent cast this way enters with
+//! ([`ExiledCasts::enters_with`]). Intrepid Paleontologist.
+//!
 //! # `PlayExiledFreeOnceOnYourTurn`
 //!
 //! "Once during each of your turns, you may play a land or cast a spell from among the cards
@@ -77,4 +92,4 @@
 
 // The names that the sections link to.
 #[cfg(doc)]
-use super::{Governed, When};
+use super::{ExiledCasts, Governed, When};
