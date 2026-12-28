@@ -13,11 +13,7 @@ pub static CARD: CardDef = Printed::SpeedballNewWarrior
     .abilities(&[
         Ability::triggered(&Trigger::casts(Players::EachPlayer, targets_this())).effect(&sequence(
             &[
-                modify(
-                    this(),
-                    &[Modification::ModifyPt(2, 2)],
-                    Duration::EndOfTurn,
-                ),
+                modify(this(), &[Modification::ModifyPt(2, 2)], Duration::EndOfTurn),
                 Effect::OnStack(StackEffect::ChangeTargets {
                     of: Objects::TriggeredOn,
                     how: TargetChange::ChooseNew,

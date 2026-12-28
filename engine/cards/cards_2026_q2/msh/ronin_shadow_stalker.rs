@@ -19,12 +19,9 @@ const EQUIPMENT_OR_EQUIP: ManaRestriction = ManaRestriction {
 };
 pub static CARD: CardDef = Printed::RoninShadowStalker
     .abilities(&[
-        Ability::mana(
-            Cost::of_parts(&[CostPart::Life(2)]),
-            ManaSet::any_color(2),
-        )
-        .spent_only(&EQUIPMENT_OR_EQUIP)
-        .once_each_turn(),
+        Ability::mana(Cost::of_parts(&[CostPart::Life(2)]), ManaSet::any_color(2))
+            .spent_only(&EQUIPMENT_OR_EQUIP)
+            .once_each_turn(),
         Ability::activated(Cost::of_parts(&[
             CostPart::TAP,
             CostPart::sacrifice(Filter::All(&[
