@@ -6,6 +6,31 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- An ability that several events trigger, such as `Trouble in Pairs`' "draws
+  their second card each turn, or casts their second spell each turn", never
+  triggered on an event after the first that has a number, unless another card
+  in the game had those spells or draws counted. The game facts that turn on the
+  counts read only the trigger's first event (`cast_facts`, `draw_facts` and
+  `counted_casts`). They now read each of `Trigger::events`. This also held for
+  the third draw of `Mindless Conscription`. Guard: a scenario of
+  `Trouble in Pairs` in `second_draws_and_other_deaths.rs`.
+
+- `Teysa Karlov` had "whenever a creature dies this turn" trigger twice while
+  the permanent that made it was on the battlefield. A delayed ability is not
+  one that its source has, but the matcher of leaving permanents queued it as
+  though it were. It now queues it as reflexive abilities are. Guard: a scenario
+  with `Electric Seaweed` in `second_draws_and_other_deaths.rs`.
+
+- In the large layout, where alike tokens share one stack, "whenever a creature
+  dies this turn" triggered too often if its source was such a stack: with three
+  source tokens, one ability triggered three times for each death. The delayed
+  store has an entry for each ability, but `look_back` counted the entry again
+  for each token of the source's stack, as is right for an ability printed on
+  each of them. `delayed_batch` now counts only the permanents that leave. Found
+  while adding "whenever another creature dies this turn". Guard:
+  `a_token_of_a_stack_hears_the_others_die`. No type tells the two kinds of
+  ability apart, because one matcher reads both.
+
 - `Graceful Reprieve`, `Saffi Eriksdotter` and `Adarkar Valkyrie` returned
   nothing when the creature they watched died. A trigger on a creature's death
   names the creature as it was on the battlefield, so that "its controller" can
@@ -43,11 +68,13 @@ was not found and fixed in the same session. Newest first.
   `Filter::AttackedThisTurn`, which also makes the game keep the row. Guard: the
   scenario of `Targ Wrangler` destroyed with its trigger on the stack. No type
   makes a filter that a row cannot answer an error for a source that can leave.
-- While `Champions of the Perfect` was being written, a cast of it with the delve
-  that `Teval, Arbiter of Virtue` gives would have returned the delved cards to
-  their owner's hand along with the beheld Elf. The cards that delve exiled were
-  linked to any spell whose permanent speaks of cards "exiled with" it, but
-  CR 607.2q links only what an ability printed on the spell exiled.
+
+- While `Champions of the Perfect` was being written, a cast of it with the
+  delve that `Teval, Arbiter of Virtue` gives would have returned the delved
+  cards to their owner's hand along with the beheld Elf. The cards that delve
+  exiled were linked to any spell whose permanent speaks of cards "exiled with"
+  it, but CR 607.2q links only what an ability printed on the spell exiled.
+
 - While `Champions of the Perfect` was being written, a cast of it with the
   delve that `Teval, Arbiter of Virtue` gives would have returned the delved
   cards to their owner's hand along with the beheld Elf. The cards that delve
@@ -57,6 +84,7 @@ was not found and fixed in the same session. Newest first.
   Guard: `only_the_card_beheld_returns_after_a_granted_delve` in
   `vellum_rules_tests/tests/all/behold_and_exile.rs`. No type tells a printed
   keyword from a given one once the cost is being paid.
+
 - A player who had left a game of three still lost life to an effect that said
   "that player loses 2 life", so an ability that triggers on life loss could see
   it. `life::change` went through the players an effect named without asking
@@ -72,6 +100,7 @@ was not found and fixed in the same session. Newest first.
   uses `Run::chooser`, which picks another opponent (CR 800.4g). Guard:
   `another_opponent_faces_the_choice_of_a_player_the_damage_eliminated` in
   `vellum_cards/tests/departed_chooser.rs`.
+
 - In a game that had moved to the `Large` layout, two token copies of a creature
   with a prepare spell, created together, shared one slot. When an effect
   prepared them, only one copy of the prepare spell appeared in exile, and
@@ -12534,6 +12563,7 @@ was not found and fixed in the same session. Newest first.
   before the damage was replaced. `Lasts::before_all` now leaves out marked
   damage that will be healed. Guard: `healed_damage_makes_no_damage_excess`,
   which deals such damage in combat and outside it.
+
 - `Way of the Mind Sculptor` never drew a card for a loyalty ability that
   removed two or more counters. A trigger on an activation keeps the activated
   ability's place on the stack in the field that holds an event's number, so the
@@ -12548,6 +12578,7 @@ was not found and fixed in the same session. Newest first.
   removal to save its own. `vellum_search` now skips such a planeswalker
   wherever it compares power with loyalty. No guard: an attack that gains
   nothing breaks no rule, so no check can tell it from a poor choice.
+
 - The creature that a Warrior of `Sosuke, Son of Seshiro` damaged survived the
   end of combat, and so did a creature that `Stone-Tongue Basilisk` damaged. The
   delayed ability read `that_card()`, the object an ability triggered on, but an

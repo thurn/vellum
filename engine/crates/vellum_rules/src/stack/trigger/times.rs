@@ -669,6 +669,20 @@ pub(super) fn look_back_batch<L: Layout>(
     L::Batch::of(total, ms > 1)
 }
 
+/// [`look_back_batch`] for one ability in the delayed-trigger store. A stack of tokens that made
+/// several such abilities has an entry there for each, so the entry triggers once for each
+/// permanent that leaves, however many tokens its source's stack holds. "Another" leaves out the
+/// one token that made it.
+pub(super) fn delayed_batch<L: Layout>(
+    s: &State<L>,
+    subject: &Subject,
+    source: Option<ObjectRef<L>>,
+    left: ObjectRef<L>,
+) -> Option<L::Batch> {
+    let itself = matches!(subject, Subject::Another(_)) && source == Some(left);
+    L::Batch::of(members(s, left).saturating_sub(itself.into()), false)
+}
+
 /// Total trigger instances when `ms` identical source permanents observe `me` identical event
 /// objects: self-triggers (`Subject::This`) fire once per member (`ms`), self-observing
 /// "another" triggers fire `ms * (ms - 1)`, and distinct-slot pairs fire `ms * me`.

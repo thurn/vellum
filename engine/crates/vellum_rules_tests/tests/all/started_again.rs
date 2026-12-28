@@ -1,12 +1,12 @@
 //! Triggered abilities that trigger an additional time because their controller gained life
-//! (`TriggerCause::YouGainLife`), or because an effect named their permanent for as long as its
+//! (`TriggerCause::YouGainLife`), because a player drew a card (`TriggerCause::CardDrawn`), or because an effect named their permanent for as long as its
 //! source stays tapped (`TriggerSources::Object`), and what asks whether a player has begun an
 //! extra turn this game (`Condition::BegunExtraTurnThisGame`) or whether one card type is common to
 //! all of some objects (`Condition::AllShareCardType`).
 
 use vellum_card::effect::build::{
-    add_counters, creature, extra_turn, gain_life, if_then, modify, permanents, target, this, you,
-    yours,
+    add_counters, creature, draw, each_opponent, extra_turn, gain_life, if_then, modify,
+    permanents, target, this, you, yours,
 };
 use vellum_card::{
     Ability, CardDef, Condition, Cost, CounterKind, Duration, Effect, Face, Governed, Modification,
@@ -65,6 +65,39 @@ static ENVIER: CardDef = vellum_card::definition::card(
         &const { Trigger::gains_life(Players::EachOpponent) },
     )
     .effect(&COUNTER_ON_THIS)])],
+);
+/// "If a player drawing a card causes a triggered ability of a permanent you control to trigger,
+/// that ability triggers an additional time."
+static BRAIN: CardDef = vellum_card::definition::card(
+    "Test Brain",
+    &[CREATURE.abilities(&[Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::TriggersAgain {
+            sources: TriggerSources::Permanents(Filter::Any),
+            cause: TriggerCause::CardDrawn,
+            spells: false,
+            another: false,
+        },
+        when: When::AsUsual,
+    })])],
+);
+/// "Whenever a player draws their second card each turn, put a +1/+1 counter on this creature."
+static SCHOLAR: CardDef = vellum_card::definition::card(
+    "Test Scholar",
+    &[CREATURE.abilities(&[Ability::triggered(
+        &const { Trigger::draws_nth(Players::EachPlayer, 2) },
+    )
+    .effect(&COUNTER_ON_THIS)])],
+);
+/// "You draw three cards."
+static INSIGHT: CardDef = vellum_card::definition::card(
+    "Test Insight",
+    &[SORCERY.abilities(&[Ability::spell().effect(&draw(you(), 3))])],
+);
+/// "Each opponent draws three cards."
+static GENEROSITY: CardDef = vellum_card::definition::card(
+    "Test Generosity",
+    &[SORCERY.abilities(&[Ability::spell().effect(&draw(each_opponent(), 3))])],
 );
 /// "You gain 1 life."
 static BALM: CardDef = vellum_card::definition::card(
@@ -141,8 +174,23 @@ static GOLEM: CardDef = vellum_card::definition::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &DOCTOR, &PRIDEMATE, &ENVIER, &BALM, &GUEST, &SLINGSHOT, &ENTERER, &MARTYR, &SHRIVEL,
-    &CENSUS, &RELIC, &GOLEM,
+    &LAND,
+    &DOCTOR,
+    &PRIDEMATE,
+    &ENVIER,
+    &BALM,
+    &GUEST,
+    &SLINGSHOT,
+    &ENTERER,
+    &MARTYR,
+    &SHRIVEL,
+    &CENSUS,
+    &RELIC,
+    &GOLEM,
+    &BRAIN,
+    &SCHOLAR,
+    &INSIGHT,
+    &GENEROSITY,
 ]);
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -158,6 +206,10 @@ const DECK: &Decklist = &[
     (4, CENSUS.name),
     (2, RELIC.name),
     (2, GOLEM.name),
+    (2, BRAIN.name),
+    (2, SCHOLAR.name),
+    (1, INSIGHT.name),
+    (1, GENEROSITY.name),
 ];
 
 fn game() -> Game {
@@ -351,4 +403,41 @@ fn a_card_type_is_shared_by_all_or_by_none() {
         0,
         "an artifact, an artifact creature and a creature"
     );
+}
+
+/// CR 603.2d and CR 121.2: several cards drawn by one instruction hold one second card, whoever
+/// draws them, and each permanent that says so adds one trigger to the abilities its controller has.
+#[test]
+fn a_draw_has_your_abilities_trigger_once_more_for_each_that_says_so() {
+    for spell in [INSIGHT.name, GENEROSITY.name] {
+        for brains in 0..3 {
+            let mut g = game();
+            let (me, them) = (g.me, g.them);
+            let mine = g.give(me, SCHOLAR.name, Zone::Battlefield);
+            let theirs = g.give(them, SCHOLAR.name, Zone::Battlefield);
+            for _ in 0..brains {
+                g.give(me, BRAIN.name, Zone::Battlefield);
+            }
+            play(&mut g, spell);
+            assert_eq!((counters(&g, mine), counters(&g, theirs)), (1 + brains, 1));
+        }
+    }
+}
+
+/// An ability that life gain caused is not one that a draw caused, nor the other way round.
+#[test]
+fn a_draw_and_a_life_gain_are_different_causes() {
+    let mut g = game();
+    let me = g.me;
+    let pridemate = g.give(me, PRIDEMATE.name, Zone::Battlefield);
+    g.give(me, BRAIN.name, Zone::Battlefield);
+    play(&mut g, BALM.name);
+    assert_eq!(counters(&g, pridemate), 1);
+
+    let mut g = game();
+    let me = g.me;
+    let scholar = g.give(me, SCHOLAR.name, Zone::Battlefield);
+    g.give(me, DOCTOR.name, Zone::Battlefield);
+    play(&mut g, INSIGHT.name);
+    assert_eq!(counters(&g, scholar), 1);
 }

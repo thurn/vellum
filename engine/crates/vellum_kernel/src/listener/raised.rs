@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Names the events that delayed triggers and changes of control wait for.
 
-use vellum_card::{DealtTo, PlayKind, Trigger, TriggerEvent};
+use vellum_card::{DealtTo, PlayKind, Subject, Trigger, TriggerEvent};
 
 use crate::event::EventKind;
 
@@ -70,6 +70,23 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
     }
 }
 
+/// Whether `trigger`, on an event of `kind`, is about each card or permanent that a filter accepts
+/// as it goes to another zone: "whenever a creature dies this turn". "Another" is said of deaths
+/// alone, for which the delayed-trigger store leaves out the permanent that made the ability. "One
+/// or more" are matched together, which that store does not do.
+pub(super) fn watches_each_departure(trigger: &Trigger, kind: EventKind) -> bool {
+    !trigger.batched
+        && match trigger.subject {
+            Subject::A(_) => true,
+            Subject::Another(_) => kind == EventKind::Dies,
+            Subject::This
+            | Subject::AttachedTo
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::Carried(_)
+            | Subject::ThisOr(_) => false,
+        }
+}
+
 /// Whether `trigger` is on each source that deals damage to the permanent with the ability:
 /// "whenever a creature deals combat damage to [this]". The delayed-trigger store compares the
 /// permanent dealt the damage with the ability's source, as the object it was.
@@ -80,7 +97,7 @@ pub(super) const fn damages_its_source(trigger: &Trigger) -> bool {
             to: vellum_card::DamageTaker::PermanentBySource,
             ..
         }
-    ) && matches!(trigger.subject, vellum_card::Subject::This)
+    ) && matches!(trigger.subject, Subject::This)
 }
 
 /// Whether `trigger` counts each source of the damage a recipient is dealt at one time. Of the

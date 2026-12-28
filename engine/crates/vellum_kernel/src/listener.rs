@@ -670,7 +670,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::Leaves
         | EventKind::PutIntoGraveyard
         | EventKind::DiscardedByOpponent
-            if !once && !trigger.batched && matches!(trigger.subject, Subject::A(_)) =>
+            if !once && raised::watches_each_departure(trigger, kind) =>
         {
             Ok(None)
         }

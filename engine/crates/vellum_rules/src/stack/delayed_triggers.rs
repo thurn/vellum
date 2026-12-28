@@ -383,7 +383,8 @@ pub(crate) fn grant<L: Layout>(
     }
     let name = run.chosen_name_number();
     let (game, resolution) = run.resolving();
-    let of = source(resolution, ability);
+    let mut of = source(resolution, ability);
+    trigger::name_one_token(game, &mut of)?;
     let named = trigger::ability(game.table, &of)
         .trigger()
         .is_some_and(|trigger| trigger.chosen_name);

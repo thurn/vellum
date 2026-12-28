@@ -19,10 +19,14 @@ use super::{ability, attack, batches, fires};
 use crate::card::Words;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Reason, Recipient};
-use crate::state::{DelayedTrigger, ObjectRef, PendingTrigger, State, TriggerInfo, Zone};
+use crate::state::{
+    AbilityRef, DelayedTrigger, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility,
+    Zone,
+};
 use crate::table::{Capability, GameTable};
 
 /// Matches `e`, an event other than a step's beginning, against each waiting delayed ability, and
@@ -382,6 +386,26 @@ fn watching<L: Layout>(
     })
 }
 
+/// Has `of`, a delayed ability that a resolving one is about to make, name one token where its source
+/// is a stack of them, if it says "another". That token is split off, so that it is told from the
+/// others when any of them dies: "whenever another creature dies" leaves out it alone.
+pub(crate) fn name_one_token<L: Layout>(
+    game: &mut Game<'_, L>,
+    of: &mut AbilityRef<L, TriggeredAbility>,
+) -> Result<(), Full> {
+    if L::Multiplicity::SUPPORTED
+        && (ability(game.table, of).trigger())
+            .is_some_and(|trigger| matches!(trigger.subject, Subject::Another(_)))
+        && let Some(stack) = of.source
+        && game.state.is_current(stack)
+        && game.state.multiplicity(stack.slot) > 1
+    {
+        let one = (game.state).split_token_stack(game.sink, stack.slot, 1)?;
+        of.source = Some(game.state.object_ref(one));
+    }
+    Ok(())
+}
+
 /// Matches the permanents of one event that are about to leave the battlefield against each
 /// waiting ability with a stated duration that says "whenever a creature dies this turn". It
 /// looks back in time as a permanent's does (see [CR 603.10a]): "Some zone-change triggers look
@@ -390,11 +414,17 @@ fn watching<L: Layout>(
 /// ability will trigger only once—the next time its trigger event occurs—unless it has a stated
 /// duration, such as “this turn.”"
 ///
+/// "Whenever another creature dies this turn" leaves out only the permanent that made the ability,
+/// as the object it was then (see [CR 400.7]): "An object that moves from one zone to another
+/// becomes a new object with no memory of, or relation to, its previous existence." If that
+/// permanent leaves and returns, it is another creature.
+///
 /// "Whenever a creature dealt damage by that creature dies this turn"
 /// ([`Filter::DEALT_DAMAGE_BY_CARRIED`]) asks what the object the ability carries dealt damage to
 /// ([`dealt_damage_by`]). Both creatures may die at once, and the one that dealt the damage may
 /// have left long before.
 ///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 #[cold]
@@ -420,20 +450,34 @@ pub(super) fn match_leaving<L: Layout>(
             });
             if heard
                 && trigger.until.is_some()
-                && let Subject::A(filter) = trigger.subject
+                && let Subject::A(filter) | Subject::Another(filter) = trigger.subject
             {
+                // The matcher finds "another" by slot, where the card may be a new object.
+                let subject = if of.source == Some(object) {
+                    trigger.subject
+                } else {
+                    Subject::A(filter)
+                };
                 let watched =
                     if t.can(Capability::DamagedByCarried) && filter.reads_damaged_by_carried() {
                         let you = of.controller.seat();
                         if !dealt_damage_by(s, t, info.object, left, &filter, you) {
                             continue;
                         }
+                        let subject = if let Subject::Another(_) = subject {
+                            Subject::Another(Filter::Any)
+                        } else {
+                            Subject::A(Filter::Any)
+                        };
                         Trigger {
-                            subject: Subject::A(Filter::Any),
+                            subject,
                             ..*trigger
                         }
                     } else {
-                        *trigger
+                        Trigger {
+                            subject,
+                            ..*trigger
+                        }
                     };
                 look_back(
                     s,

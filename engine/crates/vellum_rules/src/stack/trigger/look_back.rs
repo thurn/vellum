@@ -396,7 +396,12 @@ pub(super) fn look_back<L: Layout>(
         return Ok(());
     }
     let batch = if L::Batch::SUPPORTED {
-        let Some(batch) = super::times::look_back_batch(s, subject.subject, of.source, left) else {
+        let batch = if trigger.delayed {
+            super::times::delayed_batch(s, subject.subject, of.source, left)
+        } else {
+            super::times::look_back_batch(s, subject.subject, of.source, left)
+        };
+        let Some(batch) = batch else {
             return Ok(());
         };
         batch
@@ -437,17 +442,17 @@ pub(super) fn look_back<L: Layout>(
     } else {
         None
     };
-    enqueue_caused(
-        s,
-        t,
-        PendingTrigger {
-            of,
-            info,
-            words,
-            batch,
-        },
-        Caused::leaving(trigger, left, to),
-    )
+    let pending = PendingTrigger {
+        of,
+        info,
+        words,
+        batch,
+    };
+    if trigger.delayed {
+        // No permanent has it, so nothing makes "a triggered ability of" one trigger again.
+        return super::enqueue_reflexive(s, t, pending);
+    }
+    enqueue_caused(s, t, pending, Caused::leaving(trigger, left, to))
 }
 
 /// `of`, an ability of `left` that triggers as it leaves the battlefield, carrying the costs
