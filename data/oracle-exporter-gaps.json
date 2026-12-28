@@ -14341,5 +14341,23 @@
     "card": "Klaw, Sonic Subjugator",
     "scenario": "generated 12: cast from hand with filter partners",
     "gap": "XMage asks the targeted player to choose the cards to reveal through a target prompt that the harness does not script, so it stops with a missing TARGET definition for PlayerB."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Speedball, New Warrior",
+    "scenario": "generated 10: cast a spell with a second target on the battlefield",
+    "gap": "The script swaps the two targets of Coordinated Assault one question at a time: Speedball's becomes another creature and the other creature's becomes Speedball. XMage is asked for the new targets in a way the queued answers do not complete, and Speedball ends without first strike."
+  },
+  {
+    "oracle": "forge",
+    "card": "Speedball, New Warrior",
+    "scenario": "generated 10: cast a spell with a second target on the battlefield",
+    "gap": "The script swaps the two targets of Coordinated Assault one question at a time: Speedball's becomes another creature and the other creature's becomes Speedball. Forge first asks whether to change targets, which the script does not answer, so Forge's AI answers and Speedball ends without first strike."
+  },
+  {
+    "oracle": "forge",
+    "card": "Epic Fight",
+    "scenario": "generated 3: cast and on to the next upkeep from hand",
+    "gap": "The script casts Epic Fight with only the doubling mode on the opponent's creature, and the harness reports that Forge did not play the spell. XMage plays the scenario successfully."
   }
 ]
