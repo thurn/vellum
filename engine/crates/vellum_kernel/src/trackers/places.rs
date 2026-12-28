@@ -53,9 +53,10 @@ pub const MOVE_PLACES: usize = 8;
 /// ([`Tally::CountersRemoved`]), each with a place for its count.
 pub const REMOVED_KIND_PLACES: usize = 4;
 
-/// How many different filters the cards of a game may count the sources that dealt a player combat
-/// damage by ([`Filter::ControlledByDealtCombatDamageBy`]), each with a place for its count.
-pub const DAMAGER_PLACES: usize = 2;
+/// How many different questions the cards of a game may ask about the number of permanents that did
+/// something this turn, each permanent once ([`Tallies::met_counts`]), each with a place for its
+/// count.
+pub const MET_PLACES: usize = 4;
 
 /// How many different filters the cards of a game may count the permanents a player sacrificed by
 /// ([`Tally::SacrificedMatching`]), each with a place for its count.
@@ -65,14 +66,14 @@ pub const SACRIFICED_FILTER_PLACES: usize = 4;
 /// matching spells of each rule change and of each trigger's filter that counts them, for the
 /// matching permanents of each filter that counts those that entered or were sacrificed, for each kind
 /// of move between zones that is counted, for each kind of counter whose
-/// removals are counted, and for each filter that counts the sources of combat damage.
+/// removals are counted, and for each question that counts permanents once each.
 pub const LARGE_PLACES: usize = TALLY_PLACES
     + MATCHING_PLACES
     + CAST_FILTER_PLACES
     + ENTERED_FILTER_PLACES
     + MOVE_PLACES
     + REMOVED_KIND_PLACES
-    + DAMAGER_PLACES
+    + MET_PLACES
     + SACRIFICED_FILTER_PLACES;
 
 /// Every place fits a byte.
@@ -121,9 +122,9 @@ pub struct Tallies {
     /// Each kind of counter whose removals from permanents a card counts
     /// ([`Tally::CountersRemoved`]), with the place of their count.
     removed: Vec<(CounterKind, u8)>,
-    /// Each filter by which a card counts the sources that dealt a player combat damage
-    /// ([`Filter::ControlledByDealtCombatDamageBy`]), with the place of their count.
-    damager_counts: Vec<(&'static Filter, u8)>,
+    /// Each question by which a card counts permanents, each once ([`Tallies::met_counts`]), with
+    /// the place of their count.
+    met_counts: Vec<(Met, u8)>,
     /// Each filter whose matching permanents a card counts as they are sacrificed
     /// ([`Tally::SacrificedMatching`]), with the place of their count.
     sacrificed: Vec<(&'static Filter, u8)>,
@@ -151,6 +152,9 @@ pub struct Tallies {
     /// The filters of the creatures the cards of the game ask whether one crewed them this turn
     /// ([`Tallies::crewer_filters`]).
     crewer_filters: Vec<&'static Filter>,
+    /// The filters of the permanents the cards of the game ask whether a player put a counter on
+    /// this turn ([`Tallies::countered_filters`]).
+    pub(super) countered_filters: Vec<&'static Filter>,
     /// What the cards of the game ask about the objects a permanent met this turn
     /// ([`Tallies::met`]).
     met: Vec<Met>,
@@ -204,9 +208,11 @@ pub(crate) struct HistoryFilters {
     pub(crate) moves: Vec<ZoneMoves>,
     /// The kinds of counter tallies count the removals of, at most [`REMOVED_KIND_PLACES`].
     pub(crate) removed: Vec<CounterKind>,
-    /// The kinds of source whose combat damage to a player is counted by source, at most
-    /// [`DAMAGER_PLACES`].
-    pub(crate) damager_counts: Vec<&'static Filter>,
+    /// The questions that count permanents, each once, at most [`MET_PLACES`]
+    /// ([`HistoryFilters::count_once`]).
+    pub(crate) met_counts: Vec<Met>,
+    /// The kinds of permanent a player put a counter on.
+    pub(crate) countered: Vec<&'static Filter>,
     /// The kinds of permanent whose sacrifices are counted, at most
     /// [`SACRIFICED_FILTER_PLACES`].
     pub(crate) sacrificed: Vec<&'static Filter>,
@@ -243,7 +249,7 @@ impl Tallies {
         entered_matching: Vec::new(),
         moves: Vec::new(),
         removed: Vec::new(),
-        damager_counts: Vec::new(),
+        met_counts: Vec::new(),
         sacrificed: Vec::new(),
         layers: false,
         entered: false,
@@ -253,6 +259,7 @@ impl Tallies {
         entry_filters: Vec::new(),
         sacrifice_filters: Vec::new(),
         crewer_filters: Vec::new(),
+        countered_filters: Vec::new(),
         met: Vec::new(),
         cycled: Vec::new(),
         named_casts: Vec::new(),
@@ -288,6 +295,7 @@ impl Tallies {
         tallies.entry_filters = history.entry;
         tallies.sacrifice_filters = history.sacrifice;
         tallies.crewer_filters = history.crewer;
+        tallies.countered_filters = history.countered;
         tallies.met = history.met;
         tallies.cycled = history.cycled;
         tallies.named_casts = history.named_casts;
@@ -339,11 +347,11 @@ impl Tallies {
                 .expect("a place for each kind of counter whose removals are counted");
             tallies.removed.push((kind, free));
         }
-        for sources in history.damager_counts {
+        for met in history.met_counts {
             let free = tallies
                 .free()
-                .expect("a place for each filter that counts sources of combat damage");
-            tallies.damager_counts.push((sources, free));
+                .expect("a place for each question that counts permanents once each");
+            tallies.met_counts.push((met, free));
         }
         for filter in history.sacrificed {
             let free = tallies
@@ -371,15 +379,15 @@ impl Tallies {
 
     /// Whether `place` counts the spells some rule change's or trigger's filter accepts, or the
     /// permanents or the moves between zones that a tally's filter does, or the counters
-    /// removed that a tally's kind does, or the sources of combat damage or the permanents
-    /// sacrificed that a filter counts.
+    /// removed that a tally's kind does, or the permanents sacrificed that a filter counts, or the
+    /// permanents that did something once each.
     pub fn counts_matching(&self, place: usize) -> bool {
         (self.matching.iter().map(|&(_, at)| at))
             .chain(self.counted_casts.iter().map(|&(_, at)| at))
             .chain(self.entered_matching.iter().map(|&(_, at)| at))
             .chain(self.moves.iter().map(|&(_, at)| at))
             .chain(self.removed.iter().map(|&(_, at)| at))
-            .chain(self.damager_counts.iter().map(|&(_, at)| at))
+            .chain(self.met_counts.iter().map(|&(_, at)| at))
             .chain(self.sacrificed.iter().map(|&(_, at)| at))
             .any(|at| usize::from(at) == place)
     }
@@ -442,6 +450,7 @@ impl Tallies {
             || kept(Count::PlusOneCountersPut)
             || kept(Count::PlusOnePutOnCreatures)
             || kept(Count::PlusOnePutOnOwnCreatures)
+            || kept(Count::CounteredKinds)
             || self.met.iter().any(|met| met.is_of_counters())
         {
             listens |= Listens::event(EventKind::CountersPut);
@@ -554,12 +563,13 @@ impl Tallies {
         &self.removed
     }
 
-    /// Each filter by which a card counts the sources that dealt a player combat damage
-    /// ([`Filter::ControlledByDealtCombatDamageBy`]), with the place of their count
-    /// ([`State::count_at`]).
+    /// Each question by which a card counts the permanents that did something this turn, each once,
+    /// with the place of their count ([`State::count_at`]): the sources that dealt a player combat
+    /// damage ([`Met::DealtCombatDamage`]) and the creatures a player attacked with
+    /// ([`Met::Attacked`]).
     #[inline]
-    pub(super) fn damager_counts(&self) -> &[(&'static Filter, u8)] {
-        &self.damager_counts
+    pub fn met_counts(&self) -> &[(Met, u8)] {
+        &self.met_counts
     }
 
     /// Each filter whose matching permanents a card counts as they are sacrificed
@@ -759,9 +769,8 @@ impl<L: Layout> State<L> {
     /// entered the battlefield this turn ([`Tallies::entered_matching`]) or of the moves
     /// between zones of one kind ([`Tallies::moves`]) or of the counters removed
     /// from permanents ([`Tallies::removed`]) or of the permanents a filter accepts that they
-    /// sacrificed ([`Tallies::sacrificed_matching`]) or of the sources of a kind that dealt them combat
-    /// damage ([`State::combat_damagers`]). [`Full`] as
-    /// [`State::count_by`] is.
+    /// sacrificed ([`Tallies::sacrificed_matching`]) or of the permanents counted once each
+    /// ([`Tallies::met_counts`]). [`Full`] as [`State::count_by`] is.
     pub fn count_at(
         &mut self,
         t: &GameTable,
@@ -817,18 +826,6 @@ impl<L: Layout> State<L> {
     pub fn sacrificed_matching(&self, t: &GameTable, filter: &Filter, player: Seat) -> L::Count {
         (t.tallies().sacrificed.iter())
             .find(|(counted, _)| *counted == filter)
-            .and_then(|&(_, place)| {
-                let row = self.trackers.counts[player.index()].as_ref();
-                row.get(usize::from(place)).copied()
-            })
-            .unwrap_or(L::Count::ZERO)
-    }
-
-    /// How many sources that `sources` accepted as they dealt the damage dealt `player` combat
-    /// damage this turn, each once however often it did ([`State::note_damager_kinds`]).
-    pub fn combat_damagers(&self, t: &GameTable, sources: &Filter, player: Seat) -> L::Count {
-        (t.tallies().damager_counts.iter())
-            .find(|(counted, _)| *counted == sources)
             .and_then(|&(_, place)| {
                 let row = self.trackers.counts[player.index()].as_ref();
                 row.get(usize::from(place)).copied()

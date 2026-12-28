@@ -500,6 +500,10 @@ kinds! {
         /// (`vellum_card`'s `CostedAbilities::FirstTargetingOwnCreature`). Professor Hojo reads
         /// whether there was one.
         OwnCreatureAimed = "activated abilities that targeted a creature of theirs this turn" => None,
+        /// Which kinds of permanent the player put a counter on this turn, among those the cards of
+        /// the game ask about (`vellum_card`'s `Condition::PutCounterOnThisTurn`): one bit for each
+        /// filter ([`crate::trackers::Tallies::countered_filters`]).
+        CounteredKinds = "kinds of permanent they put a counter on this turn, one bit each" => None,
     }
 }
 

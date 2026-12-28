@@ -520,6 +520,21 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     }
 
     #[cold]
+    fn attacked_with_at_least(
+        &self,
+        players: vellum_card::Players,
+        filter: &'static Filter,
+        least: u8,
+    ) -> bool {
+        (self.s).attacked_with_at_least_for(self.t, self.by.you, players, filter, least)
+    }
+
+    #[cold]
+    fn put_counter_on_kind(&self, players: vellum_card::Players, filter: &Filter) -> bool {
+        (self.s).put_counter_on_kind_for(self.t, self.by.you, players, filter)
+    }
+
+    #[cold]
     fn entered_under(&self, players: vellum_card::Players, filter: &Filter, another: bool) -> bool {
         let slot = self.s.battlefield()[self.at];
         let named = if players == vellum_card::Players::You {
