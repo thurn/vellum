@@ -647,7 +647,7 @@ fn assert_surveil_flight(
         &step.act, Act::Fly { object, from: ZoneName::Library, .. }
             if object.slot == sent_id && object.zone == ZoneName::Graveyard && object.name.is_some()
     )));
-    // Arena shows the opponent's surveil with no result pill.
+    // Neither seat sees a result pill after surveil.
     assert!(!script.beats.iter().flatten().any(|step| matches!(
         step.act,
         Act::Announce {
@@ -683,20 +683,14 @@ fn surveil_shows_kept_cards_only_to_the_looking_seat() {
                 events,
             )
         };
-    let local = make_view(
-        shown,
-        player,
-        Moment::Deciding(
-            DecisionId {
-                session: SessionId(1),
-                seq: 1,
-            },
-            &decision,
-            None,
-        ),
-        &[],
-    );
+    let id = DecisionId {
+        session: SessionId(1),
+        seq: 1,
+    };
+    let local = make_view(shown, player, Moment::Deciding(id, &decision, None), &[]);
     assert_surveil_prompt(&local, [sent, kept]);
+    let mut chooser = Screen::default();
+    chooser.script(&local, &Heard::default());
     let mut screen = Screen::default();
     screen.script(
         &make_view(&state, opponent, Moment::Playing, &[]),
@@ -757,6 +751,9 @@ fn surveil_shows_kept_cards_only_to_the_looking_seat() {
             && card.name.is_none())
     );
     assert_surveil_flight(&screen.script(&after, &Heard::default()), sent_id, kept_id);
+    let local_after = make_view(&state, player, Moment::Playing, &events);
+    let result = chooser.script(&local_after, &Heard::default());
+    assert_surveil_flight(&result, sent_id, kept_id);
 }
 
 #[test]

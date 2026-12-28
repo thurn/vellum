@@ -463,7 +463,6 @@ impl<'a> Builder<'a> {
             GameEvent::CoinFlip { .. }
             | GameEvent::DieRolled { .. }
             | GameEvent::Scry { .. }
-            | GameEvent::Surveil { .. }
             | GameEvent::TopOrBottom { .. }
             | GameEvent::ValueChosen { .. } => {
                 if let Some(notice) = notice::notice(&events[i]) {
@@ -507,7 +506,9 @@ impl<'a> Builder<'a> {
             } => self.take_designation(player, designation, cause),
             &GameEvent::SpeedChanged { player, speed } => self.change_speed(player, speed, cause),
             // An ability's departure says it finished ([`Move::Departure`]); the rest is chrome.
+            // For both seats the flight shows the result of surveil (5UHzpVvUkfI 43:27).
             GameEvent::LookedAt { .. }
+            | GameEvent::Surveil { .. }
             | GameEvent::AbilityFinished
             | GameEvent::TokensCreated { .. }
             | GameEvent::Lose { .. }

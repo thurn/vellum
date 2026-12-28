@@ -166,10 +166,13 @@ restore the old behavior.
   centred on its foot. When the player picks an attacker, the battle glows cyan
   beside the opponent's life total (2VW6ZzmS8U4 24:21.0, 2VW6ZzmS8U4 24:26.0,
   2VW6ZzmS8U4 33:47.0, f3lG55afpgI 13:57.5).
-- **A card a look puts in the graveyard.** It appears on the graveyard at pile
-  size once the chooser closes; it is not shown large first (by-2ma). A
-  surveilled card lands on the graveyard as the overlay closes; kept cards close
-  with the overlay (iRr-GeSF0lI 21:23.9, SN9QFe2kM4Y 13:10).
+- **A card a look puts in the graveyard.** When the chooser closes, the card
+  appears on the graveyard at pile size. For surveil, both players see it fly
+  face up from the library to the graveyard while the source remains visible.
+  Neither sees a result pill (by-2ma). The overlay closes and the selected card
+  moves over the library to the graveyard. Kept cards close with the overlay.
+  The trigger remains visible through the move (1y3mXeCC8tw 2:51.0, 5UHzpVvUkfI
+  43:27.1, iRr-GeSF0lI 21:23.9, SN9QFe2kM4Y 13:10).
 - **A card discarded with mayhem.** A card you discard that you may cast from
   the graveyard this turn, as mayhem lets you, flies face up from your hand to
   the middle of the table, pauses there, and drops to the right end of your

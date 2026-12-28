@@ -299,6 +299,11 @@ pub(super) fn looked(view: &PlayerView) -> Vec<ObjectId> {
     };
     if let Status::Deciding { decision } = &view.status {
         let prompt = &decision.prompt;
+        // When surveil closes, the chosen cards fly from the library to the graveyard
+        // even for the chooser (1y3mXeCC8tw 2:51.0, 5UHzpVvUkfI 43:27.1).
+        if prompt.is(Purpose::Surveil) {
+            return Vec::new();
+        }
         // A choice between two piles shows every card of both, and either may be empty.
         if let ShapeBody::Mode { piles, .. } = &prompt.body
             && !piles.is_empty()

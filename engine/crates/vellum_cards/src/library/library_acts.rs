@@ -17,6 +17,23 @@ pub const ARCHIVIST: &str = names::ARCHIVIST_OF_OGHMA;
 const PROWLER: &str = names::LASYD_PROWLER;
 const MAZE: &str = names::HEDGE_MAZE;
 const DELTA: &str = names::POLLUTED_DELTA;
+const DELVER: &str = names::DELVER_OF_SECRETS;
+
+/// The last card leaves the library face up. Both players see its front in the graveyard.
+const SURVEIL_LAST: &[Scenario] =
+    &[
+        Scenario::new("Hedge Maze surveils the last double-faced card into the graveyard")
+            .interaction(&[DELVER])
+            .hand(P0, &[MAZE])
+            .library(P0, &[DELVER])
+            .actions(&[
+                ME.plays(MAZE),
+                Resolve,
+                ME.picks_up_to(DELVER),
+                ME.has(Zone::Graveyard, DELVER, 1),
+                ME.has_cards(Zone::Library, 0),
+            ]),
+    ];
 
 /// Hedge Maze's enters ability surveils 1, and Dimir Spybug gets a counter once the surveil
 /// is done, whether the card went to the graveyard or stayed on top.
@@ -125,5 +142,9 @@ const MAY_MILL: &[Scenario] = &[
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(SPYBUG, SURVEIL), (ARCHIVIST, SEARCH), (PROWLER, MAY_MILL)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (MAZE, SURVEIL_LAST),
+    (SPYBUG, SURVEIL),
+    (ARCHIVIST, SEARCH),
+    (PROWLER, MAY_MILL),
+];

@@ -5003,12 +5003,15 @@ heartless-act/removes-up-to-three-of-five-11-counters-0
 heartless-act/removes-up-to-three-of-five-11-counters-ask-2
 heartless-act/the-destroy-mode-cant-target-a-creature-with-a-counter-on-it
 hedge-maze/generated-1-play-from-hand
-hedge-maze/generated-1-play-from-hand-0
 hedge-maze/generated-10-play-another-permanent-beside-enters-trigger-on-the-battlefield
 hedge-maze/generated-2-play-from-hand
 hedge-maze/generated-5-cast-wetland-sambar-paying-beside-island
+hedge-maze/generated-6-cast-wetland-sambar-paying-beside-plains
 hedge-maze/generated-7-play-a-land-on-the-battlefield
 hedge-maze/generated-8-spend-blue-mana-on-the-battlefield
+hedge-maze/generated-9-spend-green-mana-on-the-battlefield
+hedge-maze/surveils-the-last-double-faced-card-into-the-graveyard
+hedge-maze/surveils-the-last-double-faced-card-into-the-graveyard-0
 heliod-sun-crowned/a-hybrid-mana-symbol-counts-toward-heliods-devotion-once
 heliod-sun-crowned/a-white-permanent-dying-in-combat-takes-heliod-out-of-the-attack
 heliod-sun-crowned/a-white-permanent-dying-in-combat-takes-heliod-out-of-the-attack-pass
