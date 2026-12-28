@@ -227,6 +227,7 @@ async fn progress(client: &Client, thread: String) -> Result<Value, Box<dyn Erro
             ItemSummary::CommandExecution(command) => json!({
                 "command": excerpt(&command.command, 600),
                 "output": command.aggregated_output.as_deref().map(|out| excerpt(out, 2500)),
+                "setup": command.aggregated_output.as_deref().and_then(last_setup_stage),
                 "status": format!("{:?}", command.status),
                 "exit": command.exit_code,
                 "milliseconds": command.duration_ms,
@@ -243,6 +244,33 @@ async fn progress(client: &Client, thread: String) -> Result<Value, Box<dyn Erro
             "last_completed_at_ms": page.data.iter().filter_map(|item| item.completed_at_ms).max(),
         }
     }))
+}
+
+/// Retain the most recent setup milestone even when the command output excerpt cuts it off.
+/// Only fixed stage names and an elapsed time enter this field.
+fn last_setup_stage(output: &str) -> Option<Value> {
+    output.lines().rev().find_map(|line| {
+        let step = line
+            .strip_prefix("worker_setup: completed ")
+            .or_else(|| line.strip_prefix("setup_codex: completed "))?;
+        let (stage, elapsed) = step.split_once(" (+")?;
+        if !matches!(
+            stage,
+            "local-source"
+                | "scratch-checkout"
+                | "prerequisites"
+                | "rust-and-cargo"
+                | "build-tools"
+                | "reference-engines"
+                | "ignite-install"
+                | "environment-ready"
+                | "worker-ready"
+        ) {
+            return None;
+        }
+        let seconds = elapsed.strip_suffix("s)")?.parse::<u64>().ok()?;
+        Some(json!({"stage": stage, "seconds": seconds}))
+    })
 }
 
 /// Pick a bounded, scrubbed summary from a completed turn's items (ordered newest first).
@@ -411,8 +439,8 @@ mod tests {
     };
 
     use super::{
-        SubmissionMode, Submit, TurnStatus, TurnSummary, completed_summary, excerpt, parse,
-        turn_status,
+        SubmissionMode, Submit, TurnStatus, TurnSummary, completed_summary, excerpt,
+        last_setup_stage, parse, turn_status,
     };
 
     #[test]
@@ -454,6 +482,21 @@ mod tests {
         assert_eq!(
             excerpt(text, 100),
             "run igcc_[redacted]; write igcw_[redacted] and igcr_[redacted], see igcc_"
+        );
+    }
+
+    #[test]
+    fn progress_keeps_the_last_setup_milestone_beyond_the_output_excerpt() {
+        let output = format!(
+            "worker_setup: completed scratch-checkout (+10s)\n{}\n\
+             setup_codex: completed rust-and-cargo (+600s)\n\
+             setup_codex: completed igcc_deadbeef (+601s)\n\
+             setup_codex: completed ignite-install (+602s) igcw_deadbeef",
+            "x".repeat(2500)
+        );
+        assert_eq!(
+            last_setup_stage(&output),
+            Some(serde_json::json!({"stage": "rust-and-cargo", "seconds": 600}))
         );
     }
 

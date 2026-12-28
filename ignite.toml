@@ -944,6 +944,12 @@ permission is denied, stop and report the refusal.
 
 ```bash
 set -eu -o pipefail
+last_stage=none
+stage_done() {
+  last_stage=$1
+  echo "worker_setup: completed $last_stage (+${SECONDS}s)"
+}
+trap 'status=$?; if [ "$status" -ne 0 ]; then echo "worker_setup: last completed stage: $last_stage (stopped at +${SECONDS}s)" >&2; fi' EXIT
 WORKSPACE_ROOT=${VELLUM_CODEX_WORKSPACE:-/workspace}
 SCRATCH_ROOT=${VELLUM_CODEX_SCRATCH:-$WORKSPACE_ROOT/scratch}
 PUBLISHED_ENV=${VELLUM_CODEX_PUBLISHED_ENV:-$WORKSPACE_ROOT/.vellum-codex/env.sh}
@@ -1026,25 +1032,50 @@ if [ -z "$source_repo" ]; then
   echo "worker_setup: operator refresh required: rerun '$refresh_cmd' in the saved Codex Cloud 'vellum' environment setup phase and republish" >&2
   exit 1
 fi
+stage_done local-source
 
 if [ ! -d "$SCRATCH_ROOT" ] || [ ! -w "$SCRATCH_ROOT" ]; then
   echo "worker_setup: writable scratch directory missing: $SCRATCH_ROOT" >&2
   exit 1
 fi
 
-work=$(mktemp -d "$SCRATCH_ROOT/ignite-vellum.XXXXXXXX")
+SCRATCH_ROOT=$(cd "$SCRATCH_ROOT" && pwd -P)
+work=${VELLUM_CODEX_RETRY_DIR:-}
+if [ -n "$work" ]; then
+  if [ "$(dirname "$work")" != "$SCRATCH_ROOT" ] \
+    || [[ "${work##*/}" != ignite-vellum.???????? ]] \
+    || [ -L "$work" ] || [ ! -f "$work/checkout-ready" ]; then
+    echo "worker_setup: retry requires the worker directory of a completed scratch checkout" >&2
+    exit 1
+  fi
+else
+  work=$(mktemp -d "$SCRATCH_ROOT/ignite-vellum.XXXXXXXX")
+fi
 echo "Worker source: $source_repo"
 echo "Worker directory: $work"
 checkout="$work/checkout"
-origin_url=$(git -C "$source_repo" remote get-url origin)
-git clone --shared --no-checkout "$source_repo" "$checkout"
-git -C "$checkout" remote set-url origin "$origin_url"
-git -C "$checkout" fetch --no-tags origin '+refs/heads/staging:refs/remotes/origin/staging'
-git -C "$checkout" checkout --detach refs/remotes/origin/staging
+if [ -z "${VELLUM_CODEX_RETRY_DIR:-}" ]; then
+  origin_url=$(git -C "$source_repo" remote get-url origin)
+  git clone --quiet --shared --no-checkout "$source_repo" "$checkout"
+  git -C "$checkout" remote set-url origin "$origin_url"
+  if ! git -C "$checkout" fetch --quiet --no-tags origin '+refs/heads/staging:refs/remotes/origin/staging' 2> "$work/staging-fetch.log"; then
+    echo "worker_setup: cannot fetch staging from origin (log in the worker directory)" >&2
+    exit 1
+  fi
+  git -C "$checkout" checkout --quiet --detach refs/remotes/origin/staging
+fi
 
-git -C "$checkout" rev-parse --verify HEAD > /dev/null
+head=$(git -C "$checkout" rev-parse --verify 'HEAD^{commit}')
+staging=$(git -C "$checkout" rev-parse --verify 'refs/remotes/origin/staging^{commit}')
+test "$head" = "$staging"
+test ! -L "$checkout"
+test ! -L "$checkout/.git"
 test -f "$checkout/tools/cloud/setup_codex.sh"
-test -w "$work" -a -w "$checkout" -a -w "$checkout/.git"
+test -w "$work"
+test -w "$checkout"
+test -w "$checkout/.git"
+if [ ! -f "$work/checkout-ready" ]; then touch "$work/checkout-ready"; fi
+stage_done scratch-checkout
 
 toolchain_cache=""
 if [ -d "$published_state/rustup/toolchains" ]; then
@@ -1066,17 +1097,24 @@ env -u CARGO_HOME -u RUSTUP_HOME -u IGNITE_HOME -u IGNITE_CLOUD_DIR \
   -u VELLUM_CACHE -u UV_CACHE_DIR -u UV_TOOL_DIR \
   VELLUM_CODEX_SKIP_SOURCE=1 \
   VELLUM_CODEX_TOOLCHAIN_CACHE="$toolchain_cache" \
+  VELLUM_CODEX_IGNITE_CACHE="${env_home:-$published_state}" \
+  VELLUM_CODEX_SETUP_ELAPSED="$SECONDS" \
   VELLUM_CODEX_HOME="$work/setup" \
   bash "$checkout/tools/cloud/setup_codex.sh" "$checkout"
 
 test -f "$work/setup/env.sh"
 (source "$work/setup/env.sh" && command -v ignite > /dev/null)
+stage_done worker-ready
 ```
 
-Wait for setup to finish. Use the printed worker directory in place of `$work` in
+If the shell returns while setup is running, keep reading the same command.
+Use the printed worker directory in place of `$work` in
 each shell. Run `cd "$work/checkout" && source "$work/setup/env.sh"` before using
 Ignite. If setup fails or reports a missing local source, report the failure and
-stop before exchanging the code.
+include the last completed stage. If you have fixed a recoverable setup failure
+in this launch after `scratch-checkout`, rerun the block with
+`VELLUM_CODEX_RETRY_DIR` set to the printed worker directory so it resumes there.
+Exchange the code only after `worker-ready`.
 '''
 
 # `just video` (the `arena-video` skill) for cloud sessions. The Arena recordings and their

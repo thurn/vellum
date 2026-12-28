@@ -58,7 +58,10 @@ def sha(path: Path) -> str:
 
 # The fake `cargo` handles `fetch` and writes the executable that the script stores as the release `ignite`.
 FAKE_CARGO = """#!/bin/sh
-[ "$1" = fetch ] && exit 0
+if [ "$1" = fetch ]; then
+  [ -z "$FAKE_CARGO_FETCH_CWD" ] || pwd > "$FAKE_CARGO_FETCH_CWD"
+  exit 0
+fi
 dir=
 while [ $# -gt 0 ]; do
   [ "$1" = --target-dir ] && dir=$2
@@ -458,6 +461,43 @@ def test_fresh_setup_then_repeat(fixture: Fixture) -> None:
     second = fixture.run()
     assert second.returncode == 0, second.stderr + second.stdout
     assert snapshot(state) == before
+
+
+@pytest.mark.parametrize("compatible", [True, False])
+def test_worker_bootstraps_from_an_older_published_ignite(
+    fixture: Fixture, compatible: bool
+) -> None:
+    saved = fixture.run()
+    assert saved.returncode == 0, saved.stderr + saved.stdout
+    fixture.git("commit", "--allow-empty", "-qm", "new release")
+    release = fixture.git("rev-parse", "HEAD")
+    fixture.git("update-ref", "refs/ignite/release", release)
+
+    # The fixture's synthetic commit stands in for a published build that
+    # contains the change to exchange the code before upgrading.
+    git = fixture.shims / "git"
+    real_git = git.resolve()
+    git.unlink()
+    executable(
+        git,
+        f'#!/bin/sh\nif [ "$3" = merge-base ] && [ "$6" = {fixture.commit} ]; then\n'
+        f'  exit 0\nfi\nexec "{real_git}" "$@"\n',
+    )
+    installed = fixture.state / "ignite/bin" / fixture.commit / "ignite"
+    if not compatible:
+        executable(installed, "#!/bin/sh\nexit 1\n")
+    state = fixture.root / "worker"
+    prepared = fixture.run(
+        VELLUM_CODEX_HOME=str(state),
+        VELLUM_CODEX_IGNITE_CACHE=str(fixture.state),
+        VELLUM_CODEX_SKIP_SOURCE="1",
+    )
+    assert prepared.returncode == 0, prepared.stderr + prepared.stdout
+    selected = fixture.commit if compatible else release
+    assert (
+        state / "bin/ignite"
+    ).resolve() == state / "ignite/bin" / selected / "ignite"
+    assert fixture.git("rev-parse", "refs/remotes/origin/ignite-release") == selected
 
 
 def test_nextest_reaps_timed_out_action_children(fixture: Fixture) -> None:
@@ -1353,10 +1393,12 @@ def test_zstd_and_cargo_fetch_when_oracles_already_unpacked(fixture: Fixture) ->
     (fixture.state / "cache/oracles").mkdir(parents=True)
     (fixture.state / "cache/oracles/.oracles-fixture-key").write_text("")
 
-    first = fixture.run()
+    fetch_cwd = fixture.root / "fetch-cwd"
+    first = fixture.run(FAKE_CARGO_FETCH_CWD=str(fetch_cwd))
     assert first.returncode == 0, first.stderr + first.stdout
     assert (fixture.state / "bin/zstd").is_file()
     assert "cargo fetch" in first.stdout
+    assert Path(fetch_cwd.read_text().strip()).resolve() == fixture.repo.resolve()
 
     before = snapshot(fixture.state)
     second = fixture.run()
@@ -1388,8 +1430,9 @@ def _set_tree_writable(root: Path, *, writable: bool) -> None:
             path.chmod(mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
 
 
+@pytest.mark.parametrize("retry_setup", [False, True])
 def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
-    fixture: Fixture,
+    fixture: Fixture, retry_setup: bool
 ) -> None:
     # Add the real setup_codex.sh to the fixture repo and push staging + release to a bare origin.
     setup_copy = fixture.repo / "tools/cloud/setup_codex.sh"
@@ -1442,6 +1485,33 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
             VELLUM_CODEX_PUBLISHED_ENV=str(published_state / "env.sh"),
             VELLUM_CLOUD_CARGO_ALIAS=str(scratch / "ignite-cloud-cargo-home"),
         )
+        if retry_setup:
+            # Fail after Rust and just installed. Remove the staging ref and the
+            # just archive before retrying so repeated checkout or install work fails.
+            uv = next(fixture.mirror.glob("uv-*.tar.gz"))
+            saved_uv = uv.read_bytes()
+            uv.unlink()
+            failed = subprocess.run(
+                ["bash", "-c", _worker_setup_script()],
+                cwd=published_mount,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            assert failed.returncode != 0
+            assert "setup_codex: last completed stage: rust-and-cargo" in failed.stderr
+            assert (
+                "worker_setup: last completed stage: scratch-checkout" in failed.stderr
+            )
+            match = re.search(r"^Worker directory: (.+)$", failed.stdout, re.MULTILINE)
+            assert match is not None, failed.stdout
+            env["VELLUM_CODEX_RETRY_DIR"] = match.group(1)
+            uv.write_bytes(saved_uv)
+            next(fixture.mirror.glob("just-*.tar.gz")).unlink()
+            subprocess.run(
+                ["git", "-C", str(origin), "update-ref", "-d", "refs/heads/staging"],
+                check=True,
+            )
         run = subprocess.run(
             ["bash", "-c", _worker_setup_script()],
             cwd=published_mount,
@@ -1451,10 +1521,16 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
         )
         assert run.returncode == 0, run.stderr + run.stdout
         assert f"Worker source: {published_source}" in run.stdout
+        assert "worker_setup: completed worker-ready" in run.stdout
+        assert f"reusing image ignite {staging_commit}" in run.stdout
         match = re.search(r"^Worker directory: (.+)$", run.stdout, re.MULTILINE)
         assert match is not None, run.stdout
         work = Path(match.group(1).strip())
         assert work.parent == scratch
+        if retry_setup:
+            assert work == Path(env["VELLUM_CODEX_RETRY_DIR"])
+        installed = work / "setup/ignite/bin" / staging_commit / "ignite"
+        assert installed.is_file() and not installed.is_symlink()
 
         checkout = work / "checkout"
         head = subprocess.run(

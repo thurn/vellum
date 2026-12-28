@@ -4900,5 +4900,10 @@
     "label": "Ignite batch commands in a calibrated Codex session count the checkout once. The gate reuses completed counts across commits with identical streamed inputs. On two cores with a warm target, the paired count gate took 64.1 s wall and 99.3 CPU-s, down from 153.7 s wall and 244.6 CPU-s, with identical champion and Dandân counts and every bar unchanged.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A Codex Cloud fallback setup on December 27, 2026 took 40 minutes and 13 seconds and missed the code exchange deadline. It fetched crates with the mounted checkout's older toolchain and built Ignite after a mirror miss. Cargo now fetches from the scratch checkout, and a compatible published Ignite exchanges the code before checking for upgrades. In the setup fixture, retrying after a failed uv download succeeds with the staging ref and the already installed just archive removed from their sources.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -34,6 +34,15 @@ die() {
   exit 1
 }
 log() { echo "setup_codex: $*"; }
+if [[ ${VELLUM_CODEX_SETUP_ELAPSED:-} =~ ^[0-9]+$ ]]; then
+  SECONDS=$VELLUM_CODEX_SETUP_ELAPSED
+fi
+last_stage=none
+stage_done() {
+  last_stage=$1
+  log "completed $last_stage (+${SECONDS}s)"
+}
+trap 'status=$?; if [ "$status" -ne 0 ]; then log "last completed stage: $last_stage (stopped at +${SECONDS}s)" >&2; fi' EXIT
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "${1:-$HERE/../..}" && pwd) || die "checkout ${1:-} is not a folder"
@@ -506,7 +515,8 @@ fetch_cargo() {
   stamp="$STATE/.cargo-fetch-$lock_hash"
   [ -f "$stamp" ] && return 0
   log "cargo fetch"
-  PATH="$CARGO_HOME/bin:$PATH" cargo fetch --quiet --locked --manifest-path "$REPO/Cargo.toml" \
+  # Rustup picks the toolchain from the working directory, even with --manifest-path.
+  (cd "$REPO" && PATH="$CARGO_HOME/bin:$PATH" cargo fetch --quiet --locked) \
     || die "cargo fetch failed"
   touch "$stamp"
 }
@@ -532,8 +542,38 @@ fetch_ignite() {
   return 1
 }
 
+# Copy the matching release from the published environment. Ignite locates its
+# writable update store from the real executable path, so a symlink would point
+# updates back into the read-only environment.
+reuse_image_ignite() {
+  local commit=$1 store=$2 cache=${VELLUM_CODEX_IGNITE_CACHE:-}
+  [ -n "$cache" ] || return 1
+  local prepared=$cache/ignite/bin/$commit/ignite
+  [ -x "$prepared" ] && "$prepared" --version > /dev/null 2>&1 || return 1
+  mkdir -p "$store" && cp -p "$prepared" "$store/ignite.new" \
+    && mv "$store/ignite.new" "$store/ignite" || return 1
+  log "reusing image ignite $commit"
+}
+
+bootstrap_image_ignite() {
+  local cache=${VELLUM_CODEX_IGNITE_CACHE:-} link commit store
+  [ -n "$cache" ] || return 1
+  link=$(readlink "$cache/bin/ignite") || return 1
+  commit=${link%/ignite}
+  commit=${commit##*/}
+  [[ $commit =~ ^[0-9a-f]{40}$ ]] || return 1
+  # This release changed cloud start to exchange the code before upgrading.
+  # Anything older can spend the code's whole lifetime building Ignite.
+  git -C "$REPO" merge-base --is-ancestor 10eac2209943902a8a138a055066fea701753dd8 "$commit" \
+    2> /dev/null || return 1
+  store=$IGNITE_HOME/bin/$commit
+  [ -x "$store/ignite" ] || reuse_image_ignite "$commit" "$store" || return 1
+  [ "$(readlink "$BIN/ignite" 2> /dev/null)" = "$store/ignite" ] || ln -sfn "$store/ignite" "$BIN/ignite"
+}
+
 install_ignite() {
   [ -f "$REPO/ignite/Cargo.toml" ] || die "$REPO has no ignite/Cargo.toml"
+  if bootstrap_image_ignite; then return 0; fi
   local release base=refs/remotes/origin/master commit store source
   release=$(sed -n 's/^release *= *"\(.*\)"/\1/p' "$REPO/ignite.toml" | head -n 1)
   if [ -n "$release" ] && git -C "$REPO" fetch --quiet --no-tags origin \
@@ -544,7 +584,8 @@ install_ignite() {
   fi
   commit=$(git -C "$REPO" rev-parse "$base") || die "no commit at $base in $REPO"
   store=$IGNITE_HOME/bin/$commit
-  if [ ! -x "$store/ignite" ] && ! fetch_ignite "$commit" "$store"; then
+  if [ ! -x "$store/ignite" ] && ! reuse_image_ignite "$commit" "$store" \
+    && ! fetch_ignite "$commit" "$store"; then
     log "ignite $commit"
     source=$WORK/ignite-source
     rm -rf "$source" && mkdir -p "$source"
@@ -973,10 +1014,12 @@ EOF
   if cmp -s "$env.new" "$env"; then rm -f "$env.new"; else mv "$env.new" "$env"; fi
 }
 
+stage_done prerequisites
 install_toolchain
 configure_cargo
 setup_cargo_alias
 fetch_cargo
+stage_done rust-and-cargo
 install_just
 install_uv
 install_nextest
@@ -990,14 +1033,18 @@ if command -v apt-get > /dev/null 2>&1; then
 fi
 export PKG_CONFIG_PATH="$PKGCONFIG${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 ensure_zstd
+stage_done build-tools
 if [ -f "$REPO/tools/src/vellum_tools/oracle_pack.py" ]; then
   need python3
   install_oracle_tools
   fetch_oracles
 fi
-# The archive can take minutes to download. Fetch and build the release after it is ready, so
-# a release that moved during provisioning does not make the first claim build Ignite again.
+stage_done reference-engines
+# The archive can take minutes to download. Select the executable after it is ready.
+# Snapshot provisioning installs the current release. A worker with a prepared
+# executable can let `ignite start` exchange its code before checking for updates.
 install_ignite
+stage_done ignite-install
 publish_source
 write_env
 # Name the merge drivers of `.gitattributes` in git's config, so that a landing's rebase uses them.
@@ -1011,4 +1058,5 @@ if [ -f "$REPO/tools/src/vellum_tools/cloud_count_setup.py" ]; then
     PYTHONPATH="$REPO/tools/src" python3 -B -m vellum_tools.cloud_count_setup
   ) || log "count preflight incomplete; the worker setup is available"
 fi
+stage_done environment-ready
 log "done; source $STATE/env.sh in the worker session"
