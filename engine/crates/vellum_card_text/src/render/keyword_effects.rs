@@ -246,6 +246,9 @@ impl Ctx {
                 ]
             }
             KeywordEffect::MoveAllCounters { from, to } => self.move_all_counters(from, to),
+            KeywordEffect::CopyKeywordCounters { from, to, keywords } => {
+                self.copy_keyword_counters(from, to, keywords)
+            }
             KeywordEffect::NextSpellCantBeCountered(player) => {
                 vec![format!("{} can't be countered", self.next_spell(player))]
             }

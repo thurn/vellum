@@ -210,6 +210,34 @@ impl Ctx {
         vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
     }
 
+    /// "If that creature has haste and this creature doesn't, put a haste counter on this
+    /// creature. Do the same for flying, first strike, and vigilance."
+    pub(in crate::render) fn copy_keyword_counters(
+        &mut self,
+        from: crate::Objects,
+        to: crate::Objects,
+        keywords: crate::Keywords,
+    ) -> Vec<String> {
+        let kinds: Vec<&str> = crate::KeywordEffect::copied_counters(keywords)
+            .map(crate::CounterKind::name)
+            .collect();
+        let Some((first, rest)) = kinds.split_first() else {
+            return Vec::new();
+        };
+        let from = self.objects(from);
+        let onto = self.objects(to);
+        let mut text =
+            format!("if {from} has {first} and {onto} doesn't, put a {first} counter on {onto}");
+        match rest {
+            [] => {}
+            [only] => text = format!("{text}. Do the same for {only}"),
+            [most @ .., last] => {
+                text = format!("{text}. Do the same for {}, and {last}", most.join(", "));
+            }
+        }
+        vec![text]
+    }
+
     /// "Put its counters on target creature you control".
     pub(in crate::render) fn put_counters_of(
         &mut self,

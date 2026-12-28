@@ -1,4 +1,5 @@
-//! The rules text of a copy exception's supertypes, and of the exception only a creature has.
+//! The rules text of a copy exception's supertypes, and of the exceptions that depend on whether
+//! the copy is a creature.
 
 use super::super::Ctx;
 use crate::Supertypes;
@@ -43,6 +44,27 @@ impl Ctx {
             said.push_str(what.strip_prefix("it ").unwrap_or(&what));
         }
         said
+    }
+
+    /// "If the token isn't a creature, it becomes a 2/2 Robot Villain creature in addition to
+    /// its other types" ([`CopyChange::IfNotCreature`]), of `what` the condition is about.
+    pub(super) fn noncreature_exception(&mut self, what: &str, except: ExceptIx) -> String {
+        let then: &[CopyChange] = self
+            .face
+            .and_then(|face| face.excepts.get(except.index()))
+            .map_or(&[], |exception| exception.0);
+        let mut pt = String::new();
+        let mut subtypes = Vec::new();
+        for &change in then {
+            match change {
+                CopyChange::PowerToughness(p, t) => pt = format!("{p}/{t} "),
+                CopyChange::AddSubtype(subtype) => subtypes.push(subtype.name()),
+                _ => {}
+            }
+        }
+        subtypes.push("creature");
+        let becomes = with_article(&format!("{pt}{}", subtypes.join(" ")));
+        format!("if {what} isn't a creature, it becomes {becomes} in addition to its other types")
     }
 }
 

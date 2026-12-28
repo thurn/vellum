@@ -138,6 +138,7 @@ impl Ctx {
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::IfCreature { .. }
+                | CopyChange::IfNotCreature(_)
                 | CopyChange::AddKeywords(_) => None,
             });
             let whole = c.whole_exception(changes, count);
@@ -161,6 +162,7 @@ impl Ctx {
             let mut exceptions = changes
                 .iter()
                 .filter(|change| pt.is_none() || !matches!(change, CopyChange::PowerToughness(..)))
+                .filter(|change| !matches!(change, CopyChange::IfNotCreature(_)))
                 .map(|&change| c.copy_change(change, count != Amount::Fixed(1)))
                 .peekable();
             if let Some(whole) = whole {
@@ -187,6 +189,13 @@ impl Ctx {
             if let Some(host) = arrival.attached_to {
                 text.push_str(" attached to ");
                 text.push_str(&c.copy_host(*host));
+            }
+            // A condition on the token is a sentence of its own.
+            for &change in changes {
+                if let CopyChange::IfNotCreature(then) = change {
+                    let said = c.noncreature_exception("the token", then);
+                    text = format!("{text}. {said}");
+                }
             }
             text
         });
@@ -386,6 +395,7 @@ impl Ctx {
                 counter,
                 count,
             } => self.creature_exception(except, counter, count),
+            CopyChange::IfNotCreature(then) => self.noncreature_exception("it", then),
             CopyChange::Colors(colors) => {
                 let words = super::words::colors(colors.read(&self.words));
                 format!("{is} {}", super::words::list(&words, "and"))
@@ -499,6 +509,7 @@ impl Ctx {
                     | CopyChange::Has(_)
                     | CopyChange::WithoutManaCost
                     | CopyChange::IfCreature { .. }
+                    | CopyChange::IfNotCreature(_)
                     | CopyChange::AddKeywords(_) => None,
                 })
                 .collect();

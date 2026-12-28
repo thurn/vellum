@@ -158,6 +158,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add,
             );
         }
+        KeywordEffect::CopyKeywordCounters { from, to, keywords } => {
+            copied(from, to, keywords, add);
+        }
         KeywordEffect::NextSpellCantBeCountered(player) => protection(player, add),
         KeywordEffect::CantBeCountered(_) => {
             add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
@@ -561,6 +564,34 @@ fn endure(
     }
     for (name, objects) in objects_in(objects, &|objects| endure(objects, count)) {
         add(Kind::EffectObjects, name, endure(objects, count));
+    }
+}
+
+/// A copy of keyword counters that goes the other way, or that leaves out one of the keywords.
+fn copied(
+    from: Objects,
+    to: Objects,
+    keywords: Keywords,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let copy = |from, to, keywords| {
+        Effect::Keyword(leak(KeywordEffect::CopyKeywordCounters {
+            from,
+            to,
+            keywords,
+        }))
+    };
+    add(
+        Kind::EffectObjects,
+        "from and to swapped".to_owned(),
+        copy(to, from, keywords),
+    );
+    for kind in KeywordEffect::copied_counters(keywords) {
+        add(
+            Kind::Keyword,
+            format!("no {} counter", kind.name()),
+            copy(from, to, keywords.minus(kind.keywords())),
+        );
     }
 }
 

@@ -14314,5 +14314,11 @@
     "card": "Molecule Man",
     "scenario": "the player who takes control of the giver has the miracle",
     "gap": "Forge never asks the scripted yes or no to reveal a card drawn on the drawing player's own turn, as for the printed miracle of Reforge the Soul drawn after a setup in the upkeep, so its game runs to the end before that step. The cause in the harness was not determined. Forge plays the scenarios in which the card is drawn on the opponent's turn and agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nick Fury, Agent of S.H.I.E.L.D.",
+    "scenario": "Nick Fury's controller may transform the double-faced card he puts onto the battlefield",
+    "gap": "Forge asks to confirm the transform, and the harness does not give that question Vellum's answer, so Forge's AI answers it and the card stays on its front face."
   }
 ]

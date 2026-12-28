@@ -137,6 +137,7 @@ mod copies_of_this;
 mod copies_offered;
 mod copy_changeling;
 mod copy_durations;
+mod copy_noncreature;
 mod cost_clauses;
 mod cost_slots;
 mod costly_mana;

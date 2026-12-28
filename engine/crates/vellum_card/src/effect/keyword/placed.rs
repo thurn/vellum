@@ -1,7 +1,25 @@
 //! The counters an instruction of a keyword places.
 
 use super::KeywordEffect;
+use crate::characteristics::Keywords;
 use crate::counter::CounterKind;
+
+/// The keyword counters [`KeywordEffect::CopyKeywordCounters`] compares, in the order Oracle
+/// text lists their keywords.
+const COPIED: [CounterKind; 12] = [
+    CounterKind::Haste,
+    CounterKind::Flying,
+    CounterKind::FirstStrike,
+    CounterKind::DoubleStrike,
+    CounterKind::Deathtouch,
+    CounterKind::Hexproof,
+    CounterKind::Indestructible,
+    CounterKind::Lifelink,
+    CounterKind::Menace,
+    CounterKind::Reach,
+    CounterKind::Trample,
+    CounterKind::Vigilance,
+];
 
 impl KeywordEffect {
     /// The kind of counter it places on an object or player, if any.
@@ -64,6 +82,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::MoveAllCounters { .. }
+            | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::Players(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
@@ -83,5 +102,11 @@ impl KeywordEffect {
             | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,
         }
+    }
+
+    /// The keyword counters that [`KeywordEffect::CopyKeywordCounters`] of `keywords` may put,
+    /// in the order Oracle text lists them.
+    pub fn copied_counters(keywords: Keywords) -> impl Iterator<Item = CounterKind> {
+        (COPIED.into_iter()).filter(move |kind| keywords.contains(kind.keywords()))
     }
 }

@@ -22,6 +22,13 @@ pub enum PutTo {
     Hand { reveal: bool },
     /// "Onto the battlefield", tapped where `tapped` says so.
     Battlefield { tapped: bool },
+    /// "Onto the battlefield. If it's a double-faced card, you may transform it": the card enters
+    /// as it is, and then a card that can transform is offered the transform
+    /// ([CR 701.27a]): "To transform a permanent, turn it over so that its other face is up."
+    /// Only a look's [`Choose`] names it. Nick Fury, Agent of S.H.I.E.L.D.
+    ///
+    /// [CR 701.27a]: https://yawgatog.com/resources/magic-rules/#R70127a
+    BattlefieldMayTransform,
     /// "Onto the battlefield with a shield counter on [it]": the counter is there as the card
     /// enters, not put on it afterwards
     /// ([CR 122.6a](https://yawgatog.com/resources/magic-rules/#R1226a)): "If an object enters

@@ -138,6 +138,7 @@ impl Ctx {
             PutTo::BattlefieldFaceDown(way) => way.verbs(),
             PutTo::Hand { reveal: false }
             | PutTo::Battlefield { .. }
+            | PutTo::BattlefieldMayTransform
             | PutTo::BattlefieldLandsTapped
             | PutTo::BattlefieldUnderYours { .. }
             | PutTo::BattlefieldAttacking
@@ -198,6 +199,7 @@ impl Ctx {
                 PutTo::Exile => cards,
                 to @ (PutTo::Hand { reveal: false }
                 | PutTo::Battlefield { .. }
+                | PutTo::BattlefieldMayTransform
                 | PutTo::BattlefieldLandsTapped
                 | PutTo::BattlefieldFaceDown(_)
                 | PutTo::BattlefieldUnderYours { .. }
@@ -320,6 +322,9 @@ impl Ctx {
         match to {
             PutTo::Hand { .. } => format!("into {} hand", self.possessive(player)),
             PutTo::Battlefield { tapped: false } => "onto the battlefield".to_owned(),
+            PutTo::BattlefieldMayTransform => "onto the battlefield. If it's a double-faced \
+                                               card, you may transform it"
+                .to_owned(),
             PutTo::Battlefield { tapped: true } => "onto the battlefield tapped".to_owned(),
             PutTo::BattlefieldAttacking => "onto the battlefield tapped and attacking".to_owned(),
             // A look words the two moves itself (`dig_lands_tapped`).

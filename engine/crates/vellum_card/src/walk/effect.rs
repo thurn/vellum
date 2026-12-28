@@ -538,6 +538,12 @@ impl Effect {
                 visit(Node::PlacedCounter(kind));
             }
         }
+        if let &Effect::Keyword(&crate::KeywordEffect::CopyKeywordCounters { keywords, .. }) = self
+        {
+            for kind in crate::KeywordEffect::copied_counters(keywords) {
+                visit(Node::PlacedCounter(kind));
+            }
+        }
         if let &Effect::Choice(crate::ChoiceEffect::PutCounterSacrificeRest { kind, .. }) = self {
             visit(Node::PlacedCounter(kind));
         }

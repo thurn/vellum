@@ -76,6 +76,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::IfCreature { .. }
+                | CopyChange::IfNotCreature(_)
                 | CopyChange::AddKeywords(_) => colors,
             },
         )
