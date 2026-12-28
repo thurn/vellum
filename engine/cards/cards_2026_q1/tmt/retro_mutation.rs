@@ -38,15 +38,16 @@ pub mod scenarios {
 
     const RETRO: &str = Card::RetroMutation;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("the enchanted creature is a 0/1 Turtle that can't attack")
-            .battlefield(P0, &[Prop::Flier, Card::Island, Card::Island, Card::Island])
-            .hand(P0, &[RETRO])
-            .actions(&[
-                ME.casts(RETRO),
-                Resolve,
-                ME.pt(Prop::Flier, 0, 1),
-                ME.has_subtype(Prop::Flier, Subtype::Turtle, true),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the enchanted creature is a 0/1 Turtle that can't attack")
+                .battlefield(P0, &[Prop::Flier, Card::Island, Card::Island, Card::Island])
+                .hand(P0, &[RETRO])
+                .actions(&[
+                    ME.casts(RETRO),
+                    Resolve,
+                    ME.pt(Prop::Flier, 0, 1),
+                    ME.has_subtype(Prop::Flier, Subtype::Turtle, true),
+                ]),
+        ];
 }

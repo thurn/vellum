@@ -88,7 +88,12 @@ pub mod scenarios {
                 THEM.deciding(DecisionKind::Target, 2),
             ]),
         DUEL.titled("two commanders leave their combined colors open")
-            .interaction(&[Card::LightningBolt, Card::DoomBlade, Card::AkiriLineSlinger, Card::KydeleChosenOfKruphix])
+            .interaction(&[
+                Card::LightningBolt,
+                Card::DoomBlade,
+                Card::AkiriLineSlinger,
+                Card::KydeleChosenOfKruphix,
+            ])
             .command_zone(P0, &[Card::AkiriLineSlinger, Card::KydeleChosenOfKruphix])
             .command_zone(P1, &[Prop::Flier])
             .actions(&[
@@ -181,7 +186,10 @@ pub mod scenarios {
             .format(GameFormat::Commander)
             .command_zone(P0, &[Prop::GreenCreature])
             .command_zone(P1, &[Prop::Flier])
-            .battlefield(P0, &[PLATE, WEARER, Card::Plains, Card::Plains, Card::Plains])
+            .battlefield(
+                P0,
+                &[PLATE, WEARER, Card::Plains, Card::Plains, Card::Plains],
+            )
             .actions(&[
                 advance_to(1, TurnStep::PrecombatMain),
                 ME.can_activate(PLATE, false),

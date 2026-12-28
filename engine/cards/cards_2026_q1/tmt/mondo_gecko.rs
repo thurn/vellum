@@ -42,14 +42,13 @@ pub mod scenarios {
 
     const GECKO: &str = Card::MondoGecko;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[Scenario::new("one color pick recolors Mondo Gecko")
-            .battlefield(P0, &[GECKO, Card::Island])
-            .hand(P0, &[Card::Island])
-            .actions(&[
-                ME.activates(GECKO, 0),
-                Resolve,
-                ME.chooses_color(Colors::RED),
-                ME.colored(Zone::Battlefield, GECKO, Colors::RED),
-            ])];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("one color pick recolors Mondo Gecko")
+        .battlefield(P0, &[GECKO, Card::Island])
+        .hand(P0, &[Card::Island])
+        .actions(&[
+            ME.activates(GECKO, 0),
+            Resolve,
+            ME.chooses_color(Colors::RED),
+            ME.colored(Zone::Battlefield, GECKO, Colors::RED),
+        ])];
 }
