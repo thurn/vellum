@@ -5,7 +5,7 @@
 //! Whenever you face a dilemma, draw a card. (You face a dilemma as you choose one or more modes
 //! for a spell or ability.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
