@@ -12505,5 +12505,11 @@
     "card": "Magmatic Core",
     "scenario": "generated 104: wait for a step twice on the battlefield",
     "gap": "XMage stops at \"Must be target amount\": the script does not answer the choice of how to divide the damage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sadistic Augermage",
+    "scenario": "generated 2: attack on the battlefield",
+    "gap": "XMage stops at \"Missing CHOICE def\": the script does not answer the choice of which card each player puts on top of their library when it dies in combat."
   }
 ]
