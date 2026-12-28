@@ -384,14 +384,19 @@ impl Objects {
             | Objects::ExceptThose(objects)
             | Objects::BlockedEarlierBy(objects)
             | Objects::BlockedOrWasBlockedByThisTurn(objects)
-            | Objects::ExceptThoseOf(objects, _)
-            | Objects::Matching(objects, _) => objects.names_paid(),
+            | Objects::ExceptThoseOf(objects, _) => objects.names_paid(),
+            Objects::Matching(objects, filter) => objects.names_paid() || filter.names_paid(),
+            Objects::All { filter, .. } => filter.names_paid(),
+            Objects::InZoneOf {
+                players, filter, ..
+            } => players.names_paid() || filter.names_paid(),
             Objects::And(one, other) => one.names_paid() || other.names_paid(),
             Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 players.names_paid() || count.names_paid()
             }
             Objects::DrawnThisTurn(players)
             | Objects::RevealedBy(players)
+            | Objects::CardsIn { players, .. }
             | Objects::DiscardedBy(players) => players.names_paid(),
             Objects::This
             | Objects::Target(_)
@@ -425,9 +430,6 @@ impl Objects {
             | Objects::Carried
             | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
-            | Objects::All { .. }
-            | Objects::InZoneOf { .. }
-            | Objects::CardsIn { .. }
             | Objects::Everywhere(_) => false,
         }
     }

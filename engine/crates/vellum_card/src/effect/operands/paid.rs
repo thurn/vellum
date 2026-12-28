@@ -189,13 +189,7 @@ const fn amount_names_paid(amount: Option<&Amount>) -> bool {
 /// Whether `filter`, if there is one, reads what a cost took.
 pub(in crate::effect) const fn filter_names_paid(filter: Option<&Filter>) -> bool {
     match filter {
-        Some(filter) => {
-            filter.compares_with_paid()
-                || match filter.reads_amount() {
-                    Some(amount) => amount.names_paid(),
-                    None => false,
-                }
-        }
+        Some(filter) => filter.names_paid(),
         None => false,
     }
 }

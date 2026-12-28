@@ -14435,5 +14435,23 @@
       "not"
     ],
     "order": "sacrifice, discard -> discard, sacrifice"
+  },
+  "Cloudstone Curio": {
+    "reason": "wording",
+    "note": "Choosing up to one permanent other than the one that entered, then returning it, is returning another permanent if you want to.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "other"
+    ]
+  },
+  "Sanguine Praetor": {
+    "reason": "wording",
+    "note": "\"Mana value equal to the sacrificed creature's mana value\" is \"the same mana value as the sacrificed creature\".",
+    "missing": [
+      "same"
+    ],
+    "extra": []
   }
 }

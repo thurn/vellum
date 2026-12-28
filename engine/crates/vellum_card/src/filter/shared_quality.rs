@@ -18,6 +18,14 @@ pub enum SharedQuality {
     /// The mana value, 0 too. The X of a spell on the stack is its announced value, and that of a
     /// card anywhere else is 0 (see CR 202.3e).
     ManaValue,
+    /// A permanent type ([CR 110.4]): "There are six permanent types: artifact, battle, creature,
+    /// enchantment, land, and planeswalker." Kindred is a card type and no permanent type, so two
+    /// kindred permanents share none by it, which [`Filter::SharesCardTypeWith`] would count. A
+    /// resolution reads what it triggered on as it last was, once that has left (see CR 608.2h).
+    /// Cloudstone Curio.
+    ///
+    /// [CR 110.4]: https://yawgatog.com/resources/magic-rules/#R1104
+    PermanentType,
 }
 
 impl Filter {
@@ -25,6 +33,17 @@ impl Filter {
     /// ([`Filter::SharesOneOf`] of [`Objects::ExiledWithThis`]).
     pub(super) const fn shares_with_exiled(&self) -> bool {
         matches!(self, Filter::SharesOneOf(_, Objects::ExiledWithThis))
+    }
+
+    /// Whether it reads what a cost took ([`crate::Objects::Paid`]): it compares an object with
+    /// that, or a number with an amount read from it, as "each creature with the same mana value as
+    /// the sacrificed creature" does.
+    pub const fn names_paid(&self) -> bool {
+        self.compares_with_paid()
+            || match self.reads_amount() {
+                Some(amount) => amount.names_paid(),
+                None => false,
+            }
     }
 
     /// Whether it asks, itself or through a filter it is made of, for a name, a card type or another

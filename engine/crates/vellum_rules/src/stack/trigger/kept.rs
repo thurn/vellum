@@ -575,6 +575,10 @@ fn reads_triggering_object(ability: &Ability) -> bool {
         }
         reads |= matches!(
             node,
+            Node::Filter(Filter::SharesOneOf(_, Objects::TriggeredOn))
+        );
+        reads |= matches!(
+            node,
             Node::Condition(
                 Condition::Cast(Objects::TriggeredOn)
                     | Condition::Is(Objects::TriggeredOn, Filter::SharesCardTypeWith(_))

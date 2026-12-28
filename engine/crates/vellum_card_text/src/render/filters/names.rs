@@ -174,6 +174,7 @@ pub(super) fn shared_qualities(qualities: &[SharedQuality]) -> String {
         .map(|quality| match quality {
             SharedQuality::Color => "color".to_owned(),
             SharedQuality::ManaValue => "mana value".to_owned(),
+            SharedQuality::PermanentType => "permanent type".to_owned(),
         })
         .collect();
     with_article(&list(&names, "or"))

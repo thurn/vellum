@@ -105,6 +105,30 @@ UNPRINTED_TOKENS: dict[str, list[Json]] = {
             ],
         }
     ],
+    "Dune-Brood Nephilim": [
+        {
+            "name": "Sand Token",
+            "oracle_id": "be1903ee-7b67-5e61-88e0-d33d096cc3e4",
+            "scryfall_id": "4ab96b8b-579a-5c10-b263-c106cb0da00a",
+            "set": "gpt",
+            "collector_number": "",
+            "layout": "token",
+            "artist": "",
+            "keywords": [],
+            "faces": [
+                {
+                    "name": "Sand Token",
+                    "mana_cost": "",
+                    "type_line": "Token Creature — Sand",
+                    "oracle_text": "",
+                    "power": "1",
+                    "toughness": "1",
+                    "colors": [],
+                    "side": "front",
+                },
+            ],
+        },
+    ],
 }
 
 # Token type lines that Scryfall has not brought up to date with the Oracle text of the card

@@ -16,8 +16,8 @@
 //!
 //! Implements: none. It carries out rules that other modules implement.
 
-use vellum_card::StatValue;
 use vellum_card::{ChosenKind, CombatSide, Filter, Objects, Players, Words};
+use vellum_card::{SharedQuality, StatValue};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
@@ -268,8 +268,9 @@ impl<L: Layout> Scene<'_, L> {
                 filter.matches_x(self.s, self.t, slot, self.you(), words, x)
             }
             Filter::SharesOneOf(qualities, others) => {
-                let others = self.objects(*others);
-                shares_one_of(self.s, self.t, slot, qualities, others)
+                qualities.contains(&SharedQuality::PermanentType)
+                    && self.shares_a_permanent_type(slot, *others)
+                    || shares_one_of(self.s, self.t, slot, qualities, self.objects(*others))
             }
             Filter::SharesCreatureTypeWithObjects(others) => {
                 self.shares_creature_type(slot, *others)
@@ -540,6 +541,13 @@ impl<L: Layout> Scene<'_, L> {
             let its = last.map_or_else(|| self.s.types(self.t, slot), |known| known.types);
             types.union(its)
         })
+    }
+
+    /// Whether the object in `slot` has a permanent type (see CR 110.4) in common with one of the
+    /// objects `others` names, one that has left being read as [`Scene::types_among`] reads it.
+    fn shares_a_permanent_type(&self, slot: L::Slot, others: Objects) -> bool {
+        let shared = self.s.types(self.t, slot).0 & self.types_among(others).0;
+        shared & vellum_card::Types::PERMANENT.0 != 0
     }
 
     /// The card types of the object the ability triggered on, once it has left its zone, as it
