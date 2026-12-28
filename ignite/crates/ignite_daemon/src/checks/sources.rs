@@ -12,8 +12,8 @@ use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit, TreeId};
 use ignite_core::inputs::CrateGraph;
 use ignite_core::protocol::hub::{
-    CHECK_STATS_PAGE_SIZE, CheckFix, CheckState, CheckStates, CheckStatsPage, CheckStatsReply,
-    MAX_BODY_BYTES,
+    CHECK_COST_PAGE_SIZE, CHECK_STATS_PAGE_SIZE, CheckFix, CheckState, CheckStates, CheckStatsPage,
+    CheckStatsReply, MAX_BODY_BYTES,
 };
 use ignite_core::score::{self, ProductCatch};
 use ignite_core::traits::{Clock, Error, Result};
@@ -253,39 +253,22 @@ pub(crate) fn stats_of<'a>(
     })
 }
 
-/// Formats the wait label for a batch of check-history reads, naming up to four families so
-/// slow `hub` waits identify which records stalled without blowing up the summary text.
-fn check_history_wait_label(families: &[&str]) -> String {
-    const MAX_NAMED: usize = 4;
-    if families.is_empty() {
-        return "the hub for check history".to_owned();
-    }
-    let named = &families[..families.len().min(MAX_NAMED)];
-    let rest = families.len() - named.len();
-    if rest == 0 {
-        format!("the hub for check history ({})", named.join(", "))
-    } else {
-        format!(
-            "the hub for check history ({}, +{rest} more)",
-            named.join(", ")
-        )
-    }
-}
-
-/// Reads each family's record with `read`, in bounded parallel, as one wait for the hub.
+/// The workers enter the calling activity so a slow page names its request. Overlapping
+/// requests share one clock and only the innermost wait is charged at any instant.
 pub(super) fn read_in_parallel<'a>(
     families: impl Iterator<Item = &'a str>,
     read: impl Fn(&str) -> Result<CheckStatsReply> + Sync,
 ) -> BTreeMap<String, CheckStatsReply> {
     let families: Vec<&str> = families.collect::<BTreeSet<&str>>().into_iter().collect();
-    let _waiting = crate::steps::waiting(check_history_wait_label(&families));
+    let activity = crate::steps::current();
     let workers = families.len().min(MAX_CONCURRENT_STATS);
     let queue: std::sync::Mutex<Vec<&str>> = std::sync::Mutex::new(families);
     std::thread::scope(|scope| {
         let handles: Vec<_> = (0..workers)
             .map(|_| {
-                let (queue, read) = (&queue, &read);
+                let (queue, read, activity) = (&queue, &read, &activity);
                 scope.spawn(move || {
+                    let _entered = activity.as_ref().map(crate::steps::Activity::enter);
                     let mut out = Vec::new();
                     loop {
                         let family = queue
@@ -520,10 +503,13 @@ pub(crate) fn read_stats(
     tip: Option<(i64, Option<Os>)>,
     get: impl Fn(&str) -> Result<CheckStatsPage>,
 ) -> Result<CheckStatsReply> {
-    let mut path = format!(
-        "/checks/stats?family={}&limit={CHECK_STATS_PAGE_SIZE}",
-        encoded(family)
-    );
+    // Older hubs clamp the requested limit. Follow their cursors regardless of page size.
+    let limit = if tip.is_none() && areas == [""] {
+        CHECK_COST_PAGE_SIZE
+    } else {
+        CHECK_STATS_PAGE_SIZE
+    };
+    let mut path = format!("/checks/stats?family={}&limit={limit}", encoded(family));
     for area in areas {
         path.push_str("&area=");
         path.push_str(&encoded(area));
@@ -535,7 +521,15 @@ pub(crate) fn read_stats(
         path.push_str(platform.map_or("", Os::as_str));
     }
 
-    let first = get(&path)?;
+    let mut number = 0;
+    let mut fetch = |path: &str| {
+        number += 1;
+        let _waiting = crate::steps::waiting(format!(
+            "the hub for GET /checks/stats ({family}, page {number})"
+        ));
+        get(path)
+    };
+    let first = fetch(&path)?;
     let mut reply = first.reply;
     let mut next = first.next_after;
     while let Some(after) = next {
@@ -544,7 +538,7 @@ pub(crate) fn read_stats(
                 "invalid history cursor for {family}"
             )));
         }
-        let page = get(&format!("{path}&after={}", encoded(after.as_str())))?;
+        let page = fetch(&format!("{path}&after={}", encoded(after.as_str())))?;
         if page.reply.family != family
             || page
                 .reply
@@ -716,23 +710,6 @@ mod tests {
         assert_eq!(
             slow_read("replay", "the hub", 1140.0, 30_000).unwrap(),
             "ignite: the record of replay took 1140 s to read from the hub (30000 checks)"
-        );
-    }
-
-    #[test]
-    fn check_history_wait_label_names_up_to_four_families() {
-        assert_eq!(check_history_wait_label(&[]), "the hub for check history");
-        assert_eq!(
-            check_history_wait_label(&["a", "b"]),
-            "the hub for check history (a, b)"
-        );
-        assert_eq!(
-            check_history_wait_label(&["a", "b", "c", "d", "e", "f"]),
-            "the hub for check history (a, b, c, d, +2 more)"
-        );
-        assert_eq!(
-            crate::steps::waited::cause(&check_history_wait_label(&["a"]), false),
-            "hub"
         );
     }
 }

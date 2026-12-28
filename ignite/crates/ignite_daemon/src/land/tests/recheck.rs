@@ -177,3 +177,89 @@ fn a_consumer_failure_on_the_moved_tip_blocks_publication() {
         2
     );
 }
+
+/// Staging advances during a slow history read. The replay then pushes successfully but
+/// loses the reply. Retrying must find the published commit without another gate or push.
+#[test]
+fn a_delayed_history_page_on_a_moving_tip_is_charged_once_and_publishes_once() {
+    use std::sync::atomic::Ordering;
+
+    use ignite_core::protocol::hub::CHECK_STATS_PAGE_SIZE;
+
+    use crate::checks::{HubHistory, sources};
+    use crate::hubclient::tests::FakeHttpHub;
+    use crate::steps::{Kind, Steps, Work};
+
+    let world = world();
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    let land = Steps::new(world.clock.clone()).begin(Kind::Verb("land".into()), Work::default());
+    let _entered = land.enter();
+    let clock = world.clock.clone();
+    let git = world.git.clone();
+    let hub = FakeHttpHub::start(move |_, path, _| {
+        clock.advance(19.0);
+        let after = path.contains("&after=");
+        if !after {
+            git.land_other(&[("b.txt", "other")]);
+        }
+        // The old row limit would require a second trip for the last check.
+        let limit = path
+            .split_once("limit=")
+            .unwrap()
+            .1
+            .split('&')
+            .next()
+            .unwrap();
+        let limit = limit.parse::<usize>().unwrap();
+        let start = if after { limit } else { 0 };
+        let end = (start + limit).min(CHECK_STATS_PAGE_SIZE + 1);
+        let checks = (start..end)
+            .map(|i| {
+                serde_json::json!({
+                    "check": format!("unit:{i:05}"), "family": "unit", "state": "on",
+                    "areas": [], "median_cost": 1.0, "unit": "cpu_s"
+                })
+            })
+            .collect::<Vec<_>>();
+        let next = (end <= CHECK_STATS_PAGE_SIZE).then(|| format!("unit:{:05}", end - 1));
+        (
+            200,
+            serde_json::json!({
+                "family": "unit", "family_rate": 0.0, "checks": checks, "next_after": next
+            })
+            .to_string(),
+        )
+    });
+    let history = HubHistory {
+        base: format!("http://127.0.0.1:{}/test/api", hub.port),
+        token: "test".into(),
+    };
+    let clock = world.clock.clone();
+    world.queue_hook(move || {
+        let stats = sources::stats_of(&history, ["unit"].into_iter(), &[String::new()], None);
+        assert_eq!(stats["unit"].checks.len(), CHECK_STATS_PAGE_SIZE + 1);
+        clock.advance(7.0);
+    });
+    world
+        .git
+        .push_lands_then_fails
+        .store(true, Ordering::SeqCst);
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Unreachable, "{}", reply.text);
+    assert_eq!(world.gate.passes.lock().unwrap().len(), 2);
+    let waits = land.wait_intervals();
+    let waits = &waits["hub"];
+    assert_eq!(waits.len(), 1);
+    assert_eq!(
+        waits[0].what,
+        "the hub for GET /checks/stats (unit, page 1)"
+    );
+    assert_eq!(waits[0].at, waits[0].started.plus_seconds(19.0));
+
+    let again = world.land_as("tree-01", "local_a");
+    assert_eq!(again.exit, Exit::Success, "{}", again.text);
+    assert_eq!(hub.seen().len(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert_eq!(world.landings().len(), 1);
+    assert_eq!(world.hub.holder("staging"), None);
+}

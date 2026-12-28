@@ -156,3 +156,37 @@ fn named_checks_answer_with_only_their_states() {
     let unnamed = "/checks/stats?check=no-family";
     assert_eq!(hub.send("GET", unnamed, None, false).0, 400);
 }
+
+#[test]
+fn a_gate_without_area_counts_gets_two_history_pages_in_one_request() {
+    use ignite_core::protocol::hub::{CHECK_COST_PAGE_SIZE, CHECK_STATS_PAGE_SIZE};
+
+    let hub = TestHub::start("gate-cost-pages");
+    hub.conn
+        .lock()
+        .unwrap()
+        .execute(
+            "WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i < ?1)
+             INSERT INTO checks (name, family, kind, check_group)
+             SELECT printf('unit:%05d', i), 'unit', 'regression', 'g' FROM n",
+            [i64::try_from(CHECK_STATS_PAGE_SIZE + 1).unwrap()],
+        )
+        .unwrap();
+    let read = |area: &str| {
+        let path = format!("/checks/stats?family=unit&limit={CHECK_COST_PAGE_SIZE}&area={area}");
+        let (status, value) = hub.send("GET", &path, None, false);
+        assert_eq!(status, 200);
+        assert!(value.to_string().len() <= CHECK_PAGE_BYTES);
+        serde_json::from_value::<CheckStatsPage>(value).unwrap()
+    };
+    let first = read("src");
+    assert_eq!(first.reply.checks.len(), CHECK_STATS_PAGE_SIZE);
+    assert!(first.next_after.is_some());
+    let whole = read("");
+    assert_eq!(whole.reply.checks.len(), CHECK_STATS_PAGE_SIZE + 1);
+    assert_eq!(whole.next_after, None);
+    assert_eq!(
+        whole.reply.checks[..CHECK_STATS_PAGE_SIZE],
+        first.reply.checks
+    );
+}

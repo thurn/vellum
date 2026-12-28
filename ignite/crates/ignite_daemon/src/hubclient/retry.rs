@@ -113,10 +113,16 @@ impl HubClient {
         let mut last;
         let mut attempt: u32 = 0;
         let mut reread = false;
+        // Keep serialization and local work between lookup chunks outside the wait.
+        let lookup = path == "/results/lookup";
         loop {
             if attempt > 0 {
+                let _pause =
+                    lookup.then(|| crate::steps::waiting("the hub retry for POST /results/lookup"));
                 std::thread::sleep((self.retry_pause * attempt).min(MAX_RETRY_PAUSE));
             }
+            let _request =
+                lookup.then(|| crate::steps::waiting("the hub for POST /results/lookup"));
             let restarting = match send() {
                 Ok(response) => {
                     let status = response.status().as_u16();

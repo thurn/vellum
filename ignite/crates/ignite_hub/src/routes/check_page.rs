@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::hub::{
-    CHECK_PAGE_BYTES, CHECK_STATS_PAGE_SIZE, CheckStates, CheckStats, OpenRegression,
-    OpenRegressions,
+    CHECK_COST_PAGE_SIZE, CHECK_PAGE_BYTES, CHECK_STATS_PAGE_SIZE, CheckStates, CheckStats,
+    OpenRegression, OpenRegressions,
 };
 use ignite_store::hub::{check_state, checks, retirements, tips};
 use rusqlite::Connection;
@@ -83,7 +83,12 @@ pub(super) fn stats(
         .map(str::parse)
         .transpose()
         .map_err(|e| failure(400, &format!("{e}")))?;
-    reply(limit(requested, CHECK_STATS_PAGE_SIZE)?, |limit| {
+    let max = if areas == [""] && platform.is_none() && day.is_none() {
+        CHECK_COST_PAGE_SIZE
+    } else {
+        CHECK_STATS_PAGE_SIZE
+    };
+    reply(limit(requested, max)?, |limit| {
         let mut page = checks::stats_page(conn, family, filter, after.as_ref(), limit, day)
             .map_err(|e| store_failure(&e))?;
         fill(&mut page.reply.checks)?;

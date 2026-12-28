@@ -38,7 +38,15 @@ pub(crate) fn waiting_for_hub(what: &str) -> Option<Waiting> {
     let asks = current().is_some_and(|activity| {
         let state = lock(&activity.state);
         let innermost = state.waits.iter().rev().find(|wait| wait.thread == thread);
-        innermost.is_some_and(|wait| between_passes(&wait.cause))
+        innermost.is_some_and(|wait| {
+            // The history reader already names the family and page. Keep that detail
+            // when the cloud transport names the same request without its query.
+            between_passes(&wait.cause)
+                || wait
+                    .what
+                    .strip_prefix(what)
+                    .is_some_and(|rest| rest.starts_with(" ("))
+        })
     });
     (!asks).then(|| crate::steps::waiting(what))
 }

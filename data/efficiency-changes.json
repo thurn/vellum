@@ -1,5 +1,10 @@
 [
   {
+    "label": "A gate that needs only check states and costs asks for up to 16,384 rows per page, so the replay reads 8,193 checks in one hub request instead of two.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
+  },
+  {
     "label": "Card ingest resolves a manifest once for drafting, checkpoint recovery and reporting, replacing two full store scans with nine indexed lookups and cutting median CPU time from 0.499 to 0.019 seconds across seven dry-run replays of the nine-card Khans of Tarkir manifest whose original ingest used 93.21 CPU-minutes, and it skips the clean client corpus snapshot when every entry is ineligible.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
