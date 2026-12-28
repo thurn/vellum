@@ -37,6 +37,9 @@ workspace = true
 
 [dependencies]
 {api} = {{ path = "../../../{api_path}" }}
+
+[build-dependencies]
+{build_helper} = {{ path = "../../../{build_path}" }}
 """
 
 REGISTRATION: dict[str, tuple[str, str, str, str]] = {
@@ -165,8 +168,18 @@ def scaffold(root: Path, module_id: str, roles: tuple[str, ...]) -> None:
             package=manifest.package_name(module_id, role),
             api=api,
             api_path=manifest.API_PATHS[api],
+            build_helper=manifest.BUILD_HELPER,
+            build_path=manifest.BUILD_PATH,
         )
-        files[crate / "src/lib.rs"] = f"//! {role.capitalize()} for {module_id}.\n"
+        files[crate / "build.rs"] = manifest.BUILD_SCRIPT
+        files[crate / "src/lib.rs"] = (
+            f"//! {role.capitalize()} for {module_id}.\n\n"
+            "/// Typed messages from this module's Fluent files.\n"
+            "pub mod words {\n"
+            f"    use {api} as message_api;\n\n"
+            '    include!(concat!(env!("OUT_DIR"), "/words.rs"));\n'
+            "}\n"
+        )
     directory.mkdir()
     write(files)
     write(stale)

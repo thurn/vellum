@@ -14,6 +14,17 @@ mod json;
 
 include!(concat!(env!("OUT_DIR"), "/messages.rs"));
 
+/// A generated message addressed to a module's own Fluent bundle.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ModuleMessage {
+    /// The module that owns the message.
+    pub module: &'static str,
+    /// The Fluent key, including an attribute name when present.
+    pub id: &'static str,
+    /// Arguments named as they are in Fluent.
+    pub args: Vec<(&'static str, Arg)>,
+}
+
 /// A message to show, or text that is already final.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Msg {

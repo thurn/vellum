@@ -13,12 +13,17 @@ workspace = true
 # `Serialize` and `Deserialize` for `Msg` and `Arg`, which the protocol crate turns on.
 serde = ["dep:serde"]
 
-# No other dependencies: the engine session and the protocol both name messages,
-# and the build script reads the Fluent files with its own scanner rather than a build dependency.
+# The engine session and protocol share the same message values.
 [dependencies]
 serde = { version = "1.0.229", optional = true }
 
+[build-dependencies]
+# Shares the Fluent scanner and Rust generator with module build scripts.
+vellum_messages_build = { path = "../vellum_messages_build" }
+
 [dev-dependencies]
+# Test the same scanner and generators the build scripts use.
+vellum_messages_build = { path = "../vellum_messages_build" }
 # This crate with the `serde` feature on, for the JSON round-trip tests.
 vellum_messages = { path = ".", features = ["serde"] }
 # Every shared dependency with the whole workspace's features, so that a build of this

@@ -4925,5 +4925,10 @@
     "label": "A five-card `just set check` batch scans the card store once for slug lookups instead of five times. Changed-file discovery reuses the records it finds, and cleanup checks the selected paths after a single tree-wide recovery scan. For five previously unmarked files, debt checks and marking read the base revision in one Git process instead of ten. In an isolated five-card measurement with downstream checks stubbed, preparation CPU time fell from 301 to 100 ms for slugs, from 227 to 142 ms for changed-file discovery, and from 64 to 17 ms for exact names with unmarked files.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Each module generates and validates typed Fluent messages in its own crates, so editing its text leaves the core message build inputs unchanged.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

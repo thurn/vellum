@@ -16,7 +16,7 @@ def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         'vellum_module_client = { path = "client/crates/vellum_module_client" }\n',
         encoding="utf-8",
     )
-    for api in manifest.API_PATHS.values():
+    for api in (*manifest.API_PATHS.values(), manifest.BUILD_PATH):
         crate = tmp_path / api
         crate.mkdir(parents=True)
         (crate / "Cargo.toml").write_text("[package]\n", encoding="utf-8")
@@ -53,6 +53,23 @@ def test_scaffold_sync_and_check_are_byte_for_byte(root: Path) -> None:
     assert config["needs"] == []
     assert (directory / "rules/src/lib.rs").is_file()
     assert (directory / "client/src/lib.rs").is_file()
+    for role, api in (("rules", "vellum_module"), ("client", "vellum_module_client")):
+        crate = directory / role
+        cargo = tomllib.loads((crate / "Cargo.toml").read_text(encoding="utf-8"))
+        assert cargo["build-dependencies"] == {
+            "vellum_messages_build": {
+                "path": "../../../engine/crates/vellum_messages_build"
+            }
+        }
+        assert (crate / "build.rs").read_bytes() == manifest.BUILD_SCRIPT.encode()
+        assert (crate / "src/lib.rs").read_text(encoding="utf-8") == (
+            f"//! {role.capitalize()} for sample-mode.\n\n"
+            "/// Typed messages from this module's Fluent files.\n"
+            "pub mod words {\n"
+            f"    use {api} as message_api;\n\n"
+            '    include!(concat!(env!("OUT_DIR"), "/words.rs"));\n'
+            "}\n"
+        )
     assert (directory / "words/en-US/module.ftl").is_file()
 
     original = snapshot(root)
@@ -174,9 +191,9 @@ def test_rejects_registration_without_its_crate(root: Path) -> None:
             "invalid local dependency path",
         ),
         (
-            "[build-dependencies]\n"
-            'renamed = { package = "vellum_module", path = "../../../engine/crates/vellum_module" }\n',
-            "invalid local dependency path",
+            "[build-dependencies.renamed]\n"
+            'package = "vellum_module"\npath = "../../../engine/crates/vellum_module"\n',
+            "build-dependencies must name the generated build helper",
         ),
         (
             "[dev-dependencies]\nvellum_module_client = { workspace = true }\n",
@@ -224,7 +241,7 @@ def test_rejects_conflicting_package_names(root: Path) -> None:
 
 @pytest.mark.parametrize(
     ("filename", "diagnostic"),
-    [("build.rs", "own build script"), ("AGENTS.md", "module instructions")],
+    [("src/build.rs", "own build script"), ("AGENTS.md", "module instructions")],
 )
 def test_rejects_module_build_scripts_and_instructions(
     root: Path, filename: str, diagnostic: str
@@ -233,6 +250,46 @@ def test_rejects_module_build_scripts_and_instructions(
     (directory / "rules" / filename).touch()
     with pytest.raises(ValueError, match=diagnostic):
         sync.wanted(root)
+
+
+@pytest.mark.parametrize("role", ["rules", "client"])
+def test_rejects_edited_or_missing_generated_build_script(
+    root: Path, role: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    script = scaffold(root) / role / "build.rs"
+    original = snapshot(root / "registry")
+    script.write_bytes(script.read_bytes().replace(b"\n", b"\r\n"))
+    for verb in (["module", "sync", "--check"], ["module", "sync"]):
+        assert cli.main(verb) == 1
+        assert (
+            f"{script}: module build script differs from the generated template"
+            in capsys.readouterr().err
+        )
+    assert snapshot(root / "registry") == original
+
+    script.unlink()
+    assert cli.main(["module", "sync", "--check"]) == 1
+    assert f"{script}: missing generated build script" in capsys.readouterr().err
+
+
+def test_rejects_disabled_generated_build_script(root: Path) -> None:
+    directory = scaffold(root, crate="rules")
+    path = directory / "rules/Cargo.toml"
+    edit(path, "[package]", "[package]\nbuild = false")
+    with pytest.raises(ValueError, match="cannot override its generated build script"):
+        sync.wanted(root)
+
+
+def test_accepts_scaffold_created_before_build_scripts(root: Path) -> None:
+    crate = scaffold(root, crate="rules") / "rules"
+    (crate / "build.rs").unlink()
+    path = crate / "Cargo.toml"
+    path.write_text(
+        path.read_text(encoding="utf-8").split("\n[build-dependencies]", 1)[0],
+        encoding="utf-8",
+    )
+    (crate / "src/lib.rs").write_text("//! Rules for sample.\n", encoding="utf-8")
+    assert cli.main(["module", "sync", "--check"]) == 0
 
 
 def test_rejects_symlinks_before_reading_or_writing_outputs(root: Path) -> None:

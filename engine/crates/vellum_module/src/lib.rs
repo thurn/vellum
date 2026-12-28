@@ -18,7 +18,7 @@ pub use vellum_kernel::format::{
     SimultaneousDraws, StartingPlayer, Teams, ZoneRule,
 };
 pub use vellum_kernel::rng::SplitMix64;
-pub use vellum_messages::{Arg, Msg};
+pub use vellum_messages::{Arg, ModuleMessage, Msg};
 
 /// A module's directory name, also used to look up its mode in requests and saves.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]

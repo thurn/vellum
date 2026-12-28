@@ -54,31 +54,22 @@ pub fn rust(
                 "two ids have the constructor name `{function}`, one of them `{key}`"
             ));
         }
-        let params: Vec<String> = constructor
-            .params
-            .iter()
-            .map(|(name, numeric)| {
-                let kind = if *numeric { "i64" } else { "impl Into<Arg>" };
-                format!("{}: {kind}", param(name))
-            })
-            .collect();
         let values: Vec<String> = constructor
             .params
             .iter()
             .map(|(name, numeric)| {
-                let value = if *numeric {
-                    format!("Arg::Number({})", param(name))
-                } else {
-                    format!("{}.into()", param(name))
-                };
-                format!("(ArgName::{}, {value})", camel(name))
+                format!(
+                    "(ArgName::{}, {})",
+                    camel(name),
+                    argument(name, *numeric, "Arg")
+                )
             })
             .collect();
         writeln!(out, "    /// The message `{key}`.").unwrap();
         writeln!(
             out,
             "    pub fn {function}({}) -> Msg {{",
-            params.join(", ")
+            parameters(&constructor.params, "Arg")
         )
         .unwrap();
         writeln!(
@@ -172,17 +163,42 @@ pub fn snake(name: &str) -> String {
 }
 
 /// A variable's parameter name, with `_` after a Rust keyword.
-fn param(name: &str) -> String {
+pub(crate) fn param(name: &str) -> String {
     const KEYWORDS: &[&str] = &[
         "as", "async", "await", "box", "break", "const", "continue", "crate", "do", "dyn", "else",
         "enum", "extern", "false", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "match",
         "mod", "move", "mut", "pub", "ref", "return", "self", "static", "struct", "super", "trait",
-        "true", "try", "type", "unsafe", "use", "where", "while", "yield",
+        "true", "try", "type", "unsafe", "use", "where", "while", "yield", "abstract", "become",
+        "final", "macro", "override", "priv", "typeof", "unsized", "virtual",
     ];
     let name = snake(name);
     if KEYWORDS.contains(&name.as_str()) {
         format!("{name}_")
     } else {
         name
+    }
+}
+
+pub(crate) fn parameters(params: &[(String, bool)], arg: &str) -> String {
+    params
+        .iter()
+        .map(|(name, numeric)| {
+            let name = param(name);
+            if *numeric {
+                format!("{name}: i64")
+            } else {
+                format!("{name}: impl Into<{arg}>")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+pub(crate) fn argument(name: &str, numeric: bool, arg: &str) -> String {
+    let name = param(name);
+    if numeric {
+        format!("{arg}::Number({name})")
+    } else {
+        format!("{name}.into()")
     }
 }
