@@ -330,9 +330,10 @@ was not found and fixed in the same session. Newest first.
 
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with
-  such a question pending. They are now at the end of the list. Guard: the test
-  `purposes_keep_their_numbers` already catches this, but the landing left it to
-  tip verification, so it did not stop the change.
+  such a question pending. They are now at the end of the list. The purpose for
+  a bid of life had the same fault and was moved to the end later. Guard: the
+  test `purposes_keep_their_numbers` already catches this, but the landings left
+  it to tip verification, so it did not stop either change.
 
 - `Spectral Searchlight` and `Valleymaker` could not be activated while a cost
   was being paid, so a spell that only their mana could pay for was not offered.
