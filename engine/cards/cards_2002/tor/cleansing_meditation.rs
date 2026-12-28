@@ -23,7 +23,10 @@ pub static CARD: CardDef = Printed::CleansingMeditation
         THRESHOLD,
         &sequence(&[
             destroy(ENCHANTMENTS),
-            return_to_battlefield(matching(&Objects::DestroyedBySpell, Filter::Owned(&Players::You))),
+            return_to_battlefield(matching(
+                &Objects::DestroyedBySpell,
+                Filter::Owned(&Players::You),
+            )),
         ]),
         &destroy(ENCHANTMENTS),
     ))])
