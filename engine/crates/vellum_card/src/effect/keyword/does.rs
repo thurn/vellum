@@ -74,6 +74,8 @@ impl KeywordEffect {
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::DiscardSharingNames { .. }
+            | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
         }
     }
@@ -146,6 +148,8 @@ impl KeywordEffect {
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::DiscardSharingNames { .. }
+            | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
         }
     }

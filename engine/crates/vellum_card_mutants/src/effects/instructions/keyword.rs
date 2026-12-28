@@ -154,6 +154,13 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             Effect::NOTHING,
         ),
         KeywordEffect::Recover => add(Kind::Keyword, "no recover".to_owned(), Effect::NOTHING),
+        KeywordEffect::DiscardSharingNames { player, filter } => {
+            let changed = |player| KeywordEffect::DiscardSharingNames { player, filter };
+            other_players(player, changed, add);
+        }
+        KeywordEffect::ManaOfMilledSymbols(player) => {
+            other_players(player, KeywordEffect::ManaOfMilledSymbols, add);
+        }
         KeywordEffect::CollectEvidenceX(_) | KeywordEffect::ExileAndCollectEvidence { .. } => {
             evidence(effect, add);
         }

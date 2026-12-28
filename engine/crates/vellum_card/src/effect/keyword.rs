@@ -31,6 +31,18 @@ use crate::ids::Zone;
 /// cards say, kept here so that [`Effect`] has no arm for it: protecting a player's next spell.
 #[derive(Clone, Copy, Debug)]
 pub enum KeywordEffect {
+    /// "[Player] discards all [filter] cards with the same name as another card in their hand."
+    /// The other card may be any card there, whether `filter` accepts it or not, and all of them
+    /// are discarded together. Two or more objects have the same name if they have at least one
+    /// name in common ([CR 201.2a]). Hint of Insanity.
+    ///
+    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+    DiscardSharingNames { player: Players, filter: Filter },
+    /// "For each colored mana symbol in the milled card's mana cost, [player] adds one mana of
+    /// that color", of the card an ability's cost milled ([`crate::CostPart::Mill`]). A hybrid
+    /// symbol adds one mana of either of its colors, chosen as the ability resolves. Charmed
+    /// Pendant.
+    ManaOfMilledSymbols(Players),
     /// "The creature [objects] is paired with" ([CR 702.95b]): the permanents paired by soulbond
     /// with those of `objects`, if any, become [`Objects::Those`] for the next instruction. Joint
     /// Assault's "If it's paired with a creature, that creature also gets +2/+2".
@@ -536,6 +548,8 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(player, _)
             | KeywordEffect::NextSpellCostsLess(player, _)
             | KeywordEffect::CollectEvidenceX(player)
+            | KeywordEffect::DiscardSharingNames { player, .. }
+            | KeywordEffect::ManaOfMilledSymbols(player)
             | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::Populate { player } => Operands {
                 players: Some(player),
@@ -709,6 +723,8 @@ impl KeywordEffect {
             )
             | KeywordEffect::Populate { player }
             | KeywordEffect::CollectEvidenceX(player)
+            | KeywordEffect::DiscardSharingNames { player, .. }
+            | KeywordEffect::ManaOfMilledSymbols(player)
             | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::InvestigateTimes { player, .. }
             | KeywordEffect::Incubate { player, .. }

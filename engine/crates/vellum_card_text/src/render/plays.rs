@@ -217,8 +217,16 @@ impl Ctx {
     }
 
     /// "X can't be greater than the number of players in the game." ([`Governed::SpellXAtMost`]).
+    /// On a face with no {X}, the limit is the number its caster chooses: "As an additional
+    /// cost to cast this spell, choose a number between 0 and 5."
     pub(super) fn x_limit(&mut self, max: &Amount) -> String {
-        format!("X can't be greater than {}", self.amount(*max))
+        let chosen = self.face.is_some_and(|face| face.cost.x == 0);
+        let max = self.amount(*max);
+        if chosen {
+            format!("as an additional cost to cast this spell, choose a number between 0 and {max}")
+        } else {
+            format!("X can't be greater than {max}")
+        }
     }
 
     /// "You can't choose an untapped creature as this spell's target as you cast it."

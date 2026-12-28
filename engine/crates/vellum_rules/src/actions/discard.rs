@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 701.9
 
-use vellum_card::{Amount, Objects, Players};
+use vellum_card::{Amount, Filter, Objects, Players};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -17,6 +17,7 @@ use crate::replacement::event::{self, Entry, Reason};
 use crate::resolution::Resolution;
 use crate::state::{State, Zone, ZoneKey};
 use crate::zones;
+use vellum_kernel::filter::same_name;
 use vellum_kernel::reference::{CardIn, Hand};
 
 /// Runs `moving`, moves that discard cards or that destroy or sacrifice permanents, with `by` as the player whose resolving spell or
@@ -623,4 +624,36 @@ pub(crate) fn discard_batch<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), cards))
+}
+
+/// [`KeywordEffect::DiscardSharingNames`](vellum_card::KeywordEffect::DiscardSharingNames): each
+/// player discards, together, the cards in their hand that `filter` accepts and that share a
+/// name with another card there (CR 701.9a). The other card need not pass `filter`.
+#[cold]
+#[inline(never)]
+pub(crate) fn sharing_names_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    filter: Filter,
+) -> Result<Outcome<L>, Stop> {
+    run.noting_discards(|run| {
+        let you = run.you();
+        let mut discarded = Bitboard::EMPTY;
+        for player in run.in_turn_order(players) {
+            let state = run.state();
+            let scene = run.scene();
+            let table = scene.t;
+            if crate::continuous::rule_change::cant_cause_discard(state, table, player, you) {
+                continue;
+            }
+            let hand = state.zone(ZoneKey::Of(player, Zone::Hand));
+            // See CR 201.2a: names in common make two cards' names the same.
+            let shared = scene.passing(hand, filter).filter(|slot| {
+                let names = state.names_of(table, slot);
+                hand.any(|other| other != slot && same_name(names, state.names_of(table, other)))
+            });
+            discarded = discarded | shared;
+        }
+        discard_batch(run, discarded)
+    })
 }

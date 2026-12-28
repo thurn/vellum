@@ -14015,5 +14015,23 @@
     "card": "Thought Dissector",
     "scenario": "Thought Dissector is sacrificed for an artifact that enters as a creature",
     "gap": "The Forge harness does not answer Cursed Mirror's choice of a creature to copy as it enters, so Forge has no copy of Wetland Sambar. XMage and Vellum pass the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Liquid Fire",
+    "scenario": "generated 2: cast from hand",
+    "gap": "Forge announces the number as ChooseNumber, which the harness does not answer from the script, so Forge chooses its own."
+  },
+  {
+    "oracle": "forge",
+    "card": "Liquid Fire",
+    "scenario": "generated 13: cast from hand with filter partners",
+    "gap": "Forge announces the number as ChooseNumber, which the harness does not answer from the script, so Forge chooses its own."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Charmed Pendant",
+    "scenario": "Charmed Pendant adds one mana for a hybrid symbol",
+    "gap": "XMage asks for every hybrid symbol's color as one choice among the combinations, where Vellum asks one color for each symbol, so the script's first color is not among its choices."
   }
 ]

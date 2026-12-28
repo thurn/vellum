@@ -15679,5 +15679,24 @@
       "rest"
     ],
     "order": "reveal, reveal, exile, lose 1 -> reveal, reveal, exile, lose"
+  },
+  "Liquid Fire": {
+    "reason": "wording",
+    "note": "X is the number chosen as the spell is cast, which the first sentence says, so the renderer leaves out \"where X is the chosen number\".",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "x",
+      "x"
+    ]
+  },
+  "Shifty Doppelganger": {
+    "reason": "wording",
+    "note": "A card an effect returns enters under the control of the player told to return it (CR 110.2a), and the renderer says so.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
   }
 }

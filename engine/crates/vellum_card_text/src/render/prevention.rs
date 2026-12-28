@@ -234,16 +234,17 @@ impl Ctx {
                 | Recipients::RandomOpponent
                 | Recipients::TargetAndCreatures(_) => self.recipients(to),
             };
-            let damage = if let Amount::Fixed(_) | Amount::X = amount {
-                self.quantity(amount, "damage")
-            } else {
-                x = Some(if amount == Amount::Power(from) {
-                    "its power".to_owned()
+            let damage =
+                if let Amount::Fixed(_) | Amount::X | Amount::Difference(_, &Amount::X) = amount {
+                    self.quantity(amount, "damage")
                 } else {
-                    self.amount(amount)
-                });
-                "X damage".to_owned()
-            };
+                    x = Some(if amount == Amount::Power(from) {
+                        "its power".to_owned()
+                    } else {
+                        self.amount(amount)
+                    });
+                    "X damage".to_owned()
+                };
             dealt.push(format!("{damage} to {each}{to}"));
         }
         let x = x.map_or_else(String::new, |x| format!(", where X is {x}"));

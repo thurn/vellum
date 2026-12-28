@@ -188,6 +188,7 @@ def puts_hand_card_by_choice(cards: Cards, source: str | None) -> bool:
             "PutCardFromHandOntoBattlefieldEffect",
             "target.choose(outcome, controller.getId()",
             "player.choose(Outcome.PutCardInPlay, target, source, game)",
+            "player.choose(Outcome.PutCreatureInPlay, player.getHand(), target",
         )
     )
 

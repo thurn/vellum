@@ -77,6 +77,8 @@ impl KeywordEffect {
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::DiscardSharingNames { .. }
+            | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
             KeywordEffect::CumulativeUpkeepAction(upkeep) => match upkeep.limit {
                 super::UpkeepLimit::CardsOfOneGraveyard(0) => {

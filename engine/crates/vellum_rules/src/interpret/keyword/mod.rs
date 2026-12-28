@@ -226,6 +226,10 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Cipher => cipher::instruction(run),
         KeywordEffect::AuraSwap => aura_swap::instruction(run),
         KeywordEffect::Haunt => haunt::instruction(run),
+        KeywordEffect::DiscardSharingNames { player, filter } => {
+            crate::actions::discard::sharing_names_instruction(run, player, filter)
+        }
+        KeywordEffect::ManaOfMilledSymbols(player) => crate::mana::add_milled_symbols(run, player),
         KeywordEffect::CollectEvidenceX(player) => {
             crate::casting::payment::may_collect_evidence_x(run, player)
         }
