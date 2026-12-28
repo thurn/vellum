@@ -121,6 +121,7 @@ impl Ctx {
             ) => self.has_the_least(objects, stat, *among),
             Condition::Compare(left, comparison, right) => self
                 .one_is_attacking(left, comparison, right)
+                .or_else(|| self.any_attacker_has(left, comparison, right))
                 .unwrap_or_else(|| self.compare(left, comparison, right)),
             Condition::Is(objects, Filter::AttackedThisTurn) => {
                 format!("{} attacked this turn", self.objects(objects))

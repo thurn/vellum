@@ -50,6 +50,13 @@ impl Ctx {
             Subject::A(crate::Filter::Any) if declared == Declared::ANY => {
                 return format!("whenever {attack}");
             }
+            // "Whenever you attack a player."
+            Subject::A(crate::Filter::Any)
+                if declared == Declared::ANY.at_player()
+                    && trigger.whose != Players::EachPlayer =>
+            {
+                return format!("whenever {attack}");
+            }
             Subject::A(crate::Filter::Any) if declared.per_player() => {
                 (crate::Filter::Types(crate::Types::CREATURE), "")
             }
@@ -86,7 +93,8 @@ impl Ctx {
     }
 
     /// "Whenever one or more creatures attack you" ([`Declared::at_you`]), of any player's
-    /// creatures, or "whenever an opponent attacks you with one or more creatures". `whom` is "you",
+    /// creatures, "whenever an opponent attacks you", or, of some kind or number of attackers,
+    /// "whenever an opponent attacks you with two or more creatures". `whom` is "you",
     /// or "one of your opponents" ([`Declared::at_an_opponent`]).
     fn attack_whom_text(
         &mut self,
@@ -95,6 +103,14 @@ impl Ctx {
         who: &str,
         whom: &str,
     ) -> String {
+        // "Whenever an opponent attacks you."
+        if trigger.whose != Players::EachPlayer
+            && matches!(trigger.subject, Subject::A(crate::Filter::Any))
+            && declared.number() == 1
+            && !declared.is_exact()
+        {
+            return format!("whenever {who} attacks {whom}");
+        }
         let (filter, other) = match trigger.subject {
             Subject::A(filter) if filter != crate::Filter::Any => (filter, ""),
             Subject::Another(filter) => (filter, "other "),

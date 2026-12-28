@@ -139,7 +139,9 @@ impl Scope<'_> {
             },
             Players::DefendingPlayer => match (self.ability.trigger(), self.ability.rule()) {
                 (Some(trigger), _)
-                    if trigger.records_defending_player() || trigger.finds_defending_player() =>
+                    if trigger.records_defending_player()
+                        || trigger.finds_defending_player()
+                        || trigger.is_about_the_attacked_player() =>
                 {
                     Ok(())
                 }

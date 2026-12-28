@@ -3,7 +3,7 @@
 //! attackers no blocker was declared for ("attacks and isn't blocked"), and of counters removed
 //! ("when the last time counter is removed", "whenever one or more loyalty counters are removed").
 //!
-//! Implements: CR 509.3b, CR 509.3c, CR 509.3d, CR 509.3g
+//! Implements: CR 509.3b, CR 509.3c, CR 509.3d, CR 509.3e, CR 509.3g
 
 use vellum_card::{CounterKind, Filter, Players, Trigger, Words};
 use vellum_kernel::Number as _;
@@ -101,6 +101,10 @@ pub(super) fn blocked<L: Layout>(
                 return None;
             }
         }
+        BlockedTrigger::BecomesBlockedByAtLeast(n) => {
+            return (subject.matches(pair.attacker, &words) && reaches(s, pair, n))
+                .then(|| of_attacker(s, pair.attacker));
+        }
         // The creatures on the other side are carried together ([`carry_opposing`]).
         BlockedTrigger::BlocksOrBecomesBlockedOnce => {
             let blocks = pair.first_for_blocker && subject.matches(pair.blocker, &words);
@@ -114,6 +118,34 @@ pub(super) fn blocked<L: Layout>(
         Some(filter) => opposing_passes(subject, filter, other, &words),
     };
     passes.then(|| TriggerInfo::new(Some(other), s.controller(other.slot), L::Count::ZERO))
+}
+
+/// Whether `pair` is the one that makes its attacker blocked by `n` or more creatures ([CR 509.3e]):
+/// "the ability triggers if the creature blocks or is blocked by that many creatures when blockers
+/// are declared. Effects that add or remove blockers can also cause such abilities to trigger." The
+/// whole declaration is made before the first pair is matched, so a declared pair is that one if it
+/// is the attacker's first and has enough beside it. A creature put onto the battlefield blocking is
+/// that one only if there were too few blockers without it.
+///
+/// [CR 509.3e]: https://yawgatog.com/resources/magic-rules/#R5093e
+#[cold]
+#[inline(never)]
+fn reaches<L: Layout>(s: &State<L>, pair: Pair<L>, n: u8) -> bool {
+    let mut blockers = Bitboard::EMPTY;
+    for &slot in s.battlefield() {
+        if s.object(slot).blocks(pair.attacker.slot) {
+            blockers.insert(slot);
+        }
+    }
+    let enough = |blockers| s.count_objects(blockers) >= u64::from(n);
+    if !enough(blockers) {
+        return false;
+    }
+    if pair.declared {
+        return pair.first_for_attacker;
+    }
+    blockers.remove(pair.blocker.slot);
+    !enough(blockers)
 }
 
 /// Whether `pair` is the one on which "becomes blocked by one or more [filter] creatures"

@@ -78,6 +78,7 @@ impl Scope {
                 | TriggerEvent::AttacksBattle
                 | TriggerEvent::Blocks { .. }
                 | TriggerEvent::BecomesBlocked { .. }
+                | TriggerEvent::BecomesBlockedByAtLeast(_)
                 | TriggerEvent::AttacksAndIsntBlocked
                 | TriggerEvent::AttacksWith(_)
         ) {

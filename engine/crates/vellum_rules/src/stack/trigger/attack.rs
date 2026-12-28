@@ -9,6 +9,7 @@ use crate::card::{Ability, Comparison, Filter, Players, Subject, Trigger, Trigge
 use vellum_card::{Declared, Node, Objects, Stat, StatValue};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
+use vellum_kernel::last_known::asks_of_attackers;
 use vellum_kernel::listener::AttackTrigger;
 
 use super::subject::MatchSubject;
@@ -101,11 +102,11 @@ pub(super) fn attack_trigger<L: Layout>(
             let attackers = attacking_you(s, declared, you, attackers);
             let attacking = subject.count(attackers, &words());
             if attacking > 0 && declared.admits(attacking) {
-                let count = i64::try_from(attacking)
-                    .ok()
+                let count = (i64::try_from(attacking).ok())
                     .and_then(L::Count::try_from_i64)
                     .ok_or(Full::here())?;
-                Some(TriggerInfo::new(None, player, count))
+                let about = player_it_is_about(s, ability, player, attackers);
+                Some(TriggerInfo::new(None, about, count))
             } else {
                 None
             }
@@ -172,6 +173,24 @@ pub(super) fn attack_trigger<L: Layout>(
         | AttackTrigger::AttacksWith(_)
         | AttackTrigger::AttacksWithOther(_) => None,
     })
+}
+
+/// The player that `ability`, triggering on a declaration by `player`, is about. "Whenever you attack a player,
+/// goad target creature that player controls" is about the player its group of `attackers`
+/// attacks, not the attacking player (see CR 508.5a). Every creature of the group attacks the same
+/// one. An ability that names no such player triggers alike for each player attacked.
+fn player_it_is_about<L: Layout>(
+    s: &State<L>,
+    ability: &Ability,
+    player: Seat,
+    attackers: Bitboard<L::Slot>,
+) -> Seat {
+    if !ability.names_the_attacked_player() {
+        return player;
+    }
+    (attackers.min(|slot| slot))
+        .and_then(|slot| s.defending_player(slot))
+        .unwrap_or(player)
 }
 
 /// The defending player an ability of `you` that triggered on the attack of the creature in
@@ -269,9 +288,17 @@ fn carry_attackers<L: Layout>(
         return Ok(());
     };
     let of = &pending.of;
-    if !names_carried(super::ability(t, of)) {
+    let ability = super::ability(t, of);
+    let names_the_attacked = ability.names_the_attacked_player();
+    if !names_carried(ability) {
+        // "Defending player" is found by an attacker the trigger recorded, as for a trigger on one
+        // creature's attack. Which of the group it is makes no difference.
+        if names_the_attacked && names_defending_player(ability) {
+            pending.info.object = attackers.min(|slot| slot).map(|slot| s.object_ref(slot));
+        }
         return Ok(());
     }
+    let asks = asks_of_attackers(ability);
     let source = of.source.map(|source| source.slot);
     let you = of.controller.seat();
     let words = words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)));
@@ -284,8 +311,28 @@ fn carry_attackers<L: Layout>(
     };
     let counted = attacking_you(s, declared, you, attackers)
         .filter(|slot| subject.matches_attacker(s.object_ref(slot), words));
-    pending.info = s.carry(pending.info, counted)?;
+    let attacked = pending.info.player();
+    pending.info = if asks {
+        // "If any of those creatures have power equal to the chosen number", asked again as the
+        // ability resolves, reads one that has left as it last existed (see CR 608.2h).
+        s.carry_entrants(pending.info, counted)?
+    } else {
+        s.carry(pending.info, counted)?
+    };
+    // The group takes the place of the player in what the ability carries.
+    if names_the_attacked && pending.info.carries_group() {
+        s.carry_attacked_player(pending.info, attacked)?;
+    }
     Ok(())
+}
+
+/// Whether `ability` says "defending player".
+fn names_defending_player(ability: &vellum_card::Ability) -> bool {
+    let mut named = false;
+    ability.walk(&mut |node| {
+        named |= matches!(node, Node::Players(Players::DefendingPlayer));
+    });
+    named
 }
 
 /// Whether the effect of `ability` names the objects its trigger left it.

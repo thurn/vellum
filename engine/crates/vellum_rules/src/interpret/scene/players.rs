@@ -47,13 +47,14 @@ impl<L: Layout> Scene<'_, L> {
     /// The defending player of the ability's attacking creature (see [CR 508.5]): "the defending
     /// player it's referring to is the player that creature is attacking, the controller of the
     /// planeswalker that creature is attacking". A trigger on one creature's attack or block
-    /// recorded that player as it triggered, with the creature. A static ability's condition is
+    /// recorded that player as it triggered, with the creature, or with the group of creatures
+    /// that attack one player. A static ability's condition is
     /// read with no object: of the player its creature attacks now, or of nobody while it
     /// attacks no player.
     ///
     /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
     fn defending_player(&self) -> PlayerSet {
-        if self.subject.info.object.is_some() {
+        if self.subject.info.object.is_some() || self.subject.info.carries_group() {
             return PlayerSet::only(self.event_player());
         }
         self.source()
@@ -410,6 +411,14 @@ impl<L: Layout> Scene<'_, L> {
                 .in_seat_order()
                 .next())
             .unwrap_or_else(|| self.subject.info.player());
+        }
+        // The player that the creatures an ability carries attack (see CR 508.5a).
+        if ability
+            .trigger()
+            .is_some_and(vellum_card::Trigger::is_about_the_attacked_player)
+        {
+            return (self.s.carried_linked_player(self.subject.info))
+                .unwrap_or_else(|| self.s.turn().active());
         }
         // So is the player whose step made a delayed ability trigger that carries several cards.
         let active = ability.trigger().is_some_and(|trigger| {

@@ -1,6 +1,8 @@
 //! Triggers on a declaration of attackers that say how many creatures attack: "whenever you
 //! attack", "whenever this creature and at least two other creatures attack" (battalion),
-//! "whenever you attack with three or more creatures" and "whenever [subject] attacks alone".
+//! "whenever you attack with three or more creatures" and "whenever [subject] attacks alone". Also
+//! how many creatures block one attacker: "whenever [subject] becomes blocked by two or more
+//! creatures".
 
 use super::{Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
@@ -246,6 +248,30 @@ impl Trigger {
         Trigger::attack_with(whose, Filter::Any, declared)
     }
 
+    /// "Whenever one or more [attackers] attack one of your opponents", whoever controls them, once
+    /// for each opponent that a group with such an attacker attacks ([`Declared::at_an_opponent`]).
+    /// Its effect names that opponent as [`Players::DefendingPlayer`] or [`Players::ThatPlayer`],
+    /// and the group's `attackers` as [`crate::Objects::Carried`]. Squall, Gunblade Duelist.
+    pub const fn attack_group_at_opponent(attackers: Filter) -> Trigger {
+        let declared = Declared::ANY.at_an_opponent();
+        Trigger::attack_with(Players::EachPlayer, attackers, declared)
+    }
+
+    /// Whether it triggers apart for each player attacked ("whenever you attack a player",
+    /// "whenever one or more creatures attack one of your opponents"), so that the player it is
+    /// about is the one attacked, whom its effect may call "defending player"
+    /// ([`Players::DefendingPlayer`]) or "that player" ([`Players::ThatPlayer`]), never the
+    /// attacking player ([CR 508.5a]): "any rule, object, or effect that refers to a “defending
+    /// player” refers to one specific defending player, not to all of the defending players." One
+    /// that triggers for each planeswalker attacked too has no such player.
+    ///
+    /// [CR 508.5a]: https://yawgatog.com/resources/magic-rules/#R5085a
+    pub const fn is_about_the_attacked_player(&self) -> bool {
+        matches!(self.event, TriggerEvent::PlayerAttacks(declared)
+            if declared.per_player() && !declared.per_planeswalker())
+            && self.alternative.is_none()
+    }
+
     /// "Whenever one or more of your opponents are attacked", by any player's creatures
     /// ([`Declared::at_your_opponents`]).
     pub const fn your_opponents_are_attacked() -> Trigger {
@@ -286,5 +312,23 @@ impl Trigger {
         whose: Players,
     ) -> Trigger {
         Trigger::of(TriggerEvent::AttacksWithOther(other), subject).whose(whose)
+    }
+
+    /// "Whenever [subject] becomes blocked by [n] or more creatures", once for each attacker so
+    /// blocked ([CR 509.3e]): "the ability triggers if the creature blocks or is blocked by that
+    /// many creatures when blockers are declared. Effects that add or remove blockers can also
+    /// cause such abilities to trigger." The blockers of different attackers are never added
+    /// together. The attacker is the trigger's object ([`crate::Objects::TriggeredOn`]), and what
+    /// becomes of the blockers after that changes nothing. Seifer, Balamb Rival.
+    ///
+    /// # Panics
+    ///
+    /// If `n` is below 2: one or more is [`Trigger::BECOMES_BLOCKED`] or
+    /// [`Trigger::becomes_blocked_by_one_or_more`].
+    ///
+    /// [CR 509.3e]: https://yawgatog.com/resources/magic-rules/#R5093e
+    pub const fn becomes_blocked_by_at_least(subject: Subject, n: u8) -> Trigger {
+        assert!(n >= 2);
+        Trigger::of(TriggerEvent::BecomesBlockedByAtLeast(n), subject)
     }
 }

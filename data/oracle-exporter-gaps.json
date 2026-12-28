@@ -14341,5 +14341,11 @@
     "card": "Klaw, Sonic Subjugator",
     "scenario": "generated 12: cast from hand with filter partners",
     "gap": "XMage asks the targeted player to choose the cards to reveal through a target prompt that the harness does not script, so it stops with a missing TARGET definition for PlayerB."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Amarant Coral",
+    "scenario": "The opponent who was not dealt the damage is dealt as much, once",
+    "gap": "Amarant Coral must attack, so XMage asks which of the two opponents it attacks before it takes the scripted attack, and the script queues no target for that question."
   }
 ]

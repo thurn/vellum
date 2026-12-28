@@ -27,6 +27,7 @@ const BOUNCE: &str = props::REMOVAL.card;
 /// A creature with flash.
 const BLADE: &str = props::FLASH_CREATURE.card;
 const SIEGE: &str = names::INVASION_OF_ZENDIKAR;
+const WURM: &str = names::CRAW_WURM;
 const ISLAND: &str = names::ISLAND;
 const PLAINS: &str = names::PLAINS;
 const SWAMP: &str = names::SWAMP;
@@ -301,6 +302,25 @@ const ONE_SPARED_FOR_EACH: &[Scenario] = &[
         ]),
 ];
 
+/// "Whenever you attack a player with one or more creatures with power 4 or greater, draw a card"
+/// triggers for each player attacked, and says nothing of which player it is about. Its two
+/// triggers are alike, so nobody is asked for their order.
+const NAMELESS_ATTACKED_PLAYERS: &[Scenario] =
+    &[
+        Scenario::new("two attacked players that an ability does not name give no order to choose")
+            .seats(3)
+            .battlefield(P0, &[names::BITTER_WORK, WURM, WURM])
+            .library(P0, &[ISLAND, ISLAND])
+            .actions(&[
+                ME.attacks_with(WURM),
+                attacks(ME, THEM),
+                ME.attacks_with(WURM),
+                attacks(ME, Player(P2)),
+                advance_to(1, TurnStep::PostcombatMain),
+ME.has(Zone::Hand, ISLAND, 2),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -308,4 +328,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BRIDGE, CANT_CAST),
     (BRIDGE, ANOTHER_PLAYER),
     (BRIDGE, ONE_SPARED_FOR_EACH),
+    (names::BITTER_WORK, NAMELESS_ATTACKED_PLAYERS),
 ];

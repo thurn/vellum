@@ -591,7 +591,8 @@ pub enum Players {
     /// player that creature was attacking before it was removed from combat". A trigger on one
     /// creature's attack or block records that player as it triggers
     /// ([`crate::Trigger::records_defending_player`]): annihilator's
-    /// ([`crate::Ability::annihilator`]), and Leeching Sliver's of another creature. In the
+    /// ([`crate::Ability::annihilator`]), and Leeching Sliver's of another creature. So does one on
+    /// the creatures that attack one player ([`crate::Trigger::is_about_the_attacked_player`]). In the
     /// condition of a static ability about its own creature's attack, it is the player that
     /// creature attacks as blockers are declared ("can't be blocked as long as defending player
     /// controls an artifact", Neurok Spy), and each player it could attack as attackers are

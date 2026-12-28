@@ -102,6 +102,7 @@ impl Ctx {
                 | TriggerEvent::BecomesTapped
                 | TriggerEvent::TurnedFaceUp
                 | TriggerEvent::BecomesBlocked { by: None }
+                | TriggerEvent::BecomesBlockedByAtLeast(_)
                 | TriggerEvent::BlocksOrBecomesBlocked { by: None, .. }
                 | TriggerEvent::BecomesUntapped
                 | TriggerEvent::Cycles

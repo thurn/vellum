@@ -305,7 +305,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::Blocks { .. } => vec![Recipe::Attack(P1)],
         // Two possible blockers, so a branch blocks with both and shows once-per-creature
         // apart from once-per-blocker.
-        TriggerEvent::BecomesBlocked { .. } => vec![Recipe::AttackIntoBlockers],
+        TriggerEvent::BecomesBlocked { .. } | TriggerEvent::BecomesBlockedByAtLeast(_) => vec![Recipe::AttackIntoBlockers],
         TriggerEvent::BlocksOrBecomesBlocked { .. } | TriggerEvent::BlocksOrBecomesBlockedOnce => {
             vec![Recipe::AttackIntoBlockers, Recipe::Attack(P1)]
         }

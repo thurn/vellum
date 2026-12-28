@@ -457,6 +457,8 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     BlocksOrBecomesBlockedOnce,
+    /// "Becomes blocked by [n] or more creatures" ([`Trigger::becomes_blocked_by_at_least`]).
+    BecomesBlockedByAtLeast(u8),
     /// "Whenever [subject] attacks and isn't blocked", as blockers are declared, for an
     /// attacking creature no blocker was declared for ([CR 509.3g]): such an ability
     /// "triggers if no creatures are declared as blockers for that creature. It will trigger
