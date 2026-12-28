@@ -847,8 +847,10 @@ fn a_spell_sacrifices_x_permanents_beside_nothing_else() {
     static BESIDE_AN_OPTION: [Face; 1] =
         [spell(&[SACRIFICE_X], &[flashback(&[SACRIFICE_A_CREATURE])])];
     static IN_AN_OPTION: [Face; 1] = [spell(&[], &[flashback(&[SACRIFICE_X])])];
-    static MIXED_OPTION: [Face; 1] =
-        [spell(&[], &[flashback(&[SACRIFICE_X, SACRIFICE_A_CREATURE])])];
+    static MIXED_OPTION: [Face; 1] = [spell(
+        &[],
+        &[flashback(&[SACRIFICE_X, SACRIFICE_A_CREATURE])],
+    )];
     let of = |faces| check(&CardDef { faces, ..FILLER });
     for allowed in [&ALONE, &FOR_MANA, &IN_AN_OPTION] {
         assert_eq!(of(allowed), Ok(()));

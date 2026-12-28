@@ -11,12 +11,14 @@ was not found and fixed in the same session. Newest first.
   [`7cff0ee0d6`](https://github.com/thurn/vellum/commit/7cff0ee0d66ad07eb677c2376ebac3d5b2439b75)
   moves the new variant to the end. The layout test now checks the new number
   and the eight previously unchecked numbers between 29 and 112.
+
 - Zealot il-Vec dealt no damage when it left before its attack trigger resolved.
   The instruction for damage from a group of permanents could no longer find it.
   [`81969033d7`](https://github.com/thurn/vellum/commit/81969033d7080fdc4f1c663c3993c311d6409f63)
   uses the source's last known information when it deals its own damage. The
   departure test compares the damage and life gained with lifelink before and
   after the source leaves.
+
 - A static ability that lends the abilities of permanents with a counter kept
   what it lent when the counters changed. A Forest that is a creature, for
   example, gave the borrower no mana ability when it got its first +1/+1
