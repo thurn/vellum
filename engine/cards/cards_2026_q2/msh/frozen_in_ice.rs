@@ -56,6 +56,7 @@ pub mod scenarios {
         ME.targets(HELD),
         Resolve,
         Resolve,
+        ME.done_attacking(),
         advance_to(2, TurnStep::PrecombatMain),
         THEM.tapped(HELD, 1),
         THEM.tapped(OTHER, 0),
