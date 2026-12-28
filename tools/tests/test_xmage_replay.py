@@ -422,7 +422,7 @@ def test_delve_replays_the_chosen_graveyard_cards_and_recorded_mana() -> None:
     assert script.answers == [pick, forced]
     assert Payments(swamp).for_cast("playerA", script) == (
         'setCastPayment(playerA, "Delve", new ManaTap[] '
-        '{new ManaTap("Swamp", "{T}: Add {B}", "Black", 1)}, new ObjectTap[] '
+        '{new ManaTap("Swamp", "{T}: Add {B}", "Black", 1, false)}, new ObjectTap[] '
         '{new ObjectTap("Memnite", null), new ObjectTap("Ornithopter", null)});'
     )
 
@@ -503,17 +503,17 @@ def test_a_cast_changeling_that_becomes_a_copy_hits_xmages_type_bug() -> None:
         (
             "floating",
             ["Arcane Sanctum", "Foul Orchard"],
-            'new ManaTap("Foul Orchard", "{T}: Add {G}", "Green", 1)',
+            'new ManaTap("Foul Orchard", "{T}: Add {G}", "Green", 1, false)',
         ),
         (
             "amplified",
             ["Arcane Sanctum", "Foul Orchard"],
-            'new ManaTap("Foul Orchard", "{T}: Add {G}", "Green", 2)',
+            'new ManaTap("Foul Orchard", "{T}: Add {G}", "Green", 2, false)',
         ),
         (
             "borrowed",
             ["Necrotic Ooze", "Foul Orchard"],
-            'new ManaTap("Necrotic Ooze", "{T}: Add one mana of any color", "White", 1)',
+            'new ManaTap("Necrotic Ooze", "{T}: Add one mana of any color", "White", 1, true)',
         ),
     ],
 )
@@ -774,3 +774,24 @@ def test_a_replay_ending_in_combat_stops_before_survival_triggers() -> None:
     writer.last = (1, ORDER.index("EndOfCombat"))
     writer.stop()
     assert writer.lines == ["setStopAt(1, PhaseStep.END_COMBAT);", "execute();"]
+
+
+def test_replays_the_complete_product_of_one_tap_after_a_land_type_change() -> None:
+    changer: Json = {"kind": "Static", "changes_land_types": True}
+    tap: Json = {
+        "kind": "Mana",
+        "cost": {"parts": [TAP]},
+        "produces": {"colors": [], "amount": 0},
+    }
+    cards = facts(
+        "Everglades",
+        "{T}: Add {C}{B}.\nEach land is a Swamp in addition to its other land types.",
+        [tap, changer],
+    )
+    made = [
+        {"source": "Everglades", "color": color, "amount": 1, "restricted": False}
+        for color in ("Black", "Colorless")
+    ]
+    assert Payments(cards).as_made_taps("playerA", "X", ["Everglades"], made) == [
+        'tapSource(X, playerA, "Everglades", "{T}: Add {C}{B}");'
+    ]

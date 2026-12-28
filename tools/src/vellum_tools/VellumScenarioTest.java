@@ -177,6 +177,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private static final String RETURN_OR_UNLOCK = "Return an enchantment card from your graveyard to your hand or unlock";
     private static final String TAP = "vellum:tap:";
     private static final String TAP_CHANGED_MANA = "vellum:tapChangedMana:";
+    private static final String TAP_REFLECTED_MANA = "vellum:tapReflectedMana:";
     private static final String NORMAL_COST = "Cast with no";
 
     protected void setDungeonRoomChoice(TestPlayer player, String room) {
@@ -214,12 +215,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private final String ability;
         private final String color;
         private final int amount;
+        private final boolean choosesColor;
 
-        ManaTap(String name, String ability, String color, int amount) {
+        ManaTap(String name, String ability, String color, int amount, boolean choosesColor) {
             this.name = name;
             this.ability = ability;
             this.color = color;
             this.amount = amount;
+            this.choosesColor = choosesColor;
         }
     }
 
@@ -1163,7 +1166,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 payment.activated = true;
                 for (ManaTap source : payment.script.sources) {
                     int choices = getChoices().size();
-                    if (source.ability.endsWith("any color")) {
+                    if (source.choosesColor) {
                         getChoices().add(0, source.color);
                     }
                     Assert.assertTrue("could not activate recorded mana source " + source.name,
@@ -1259,6 +1262,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
 
         private boolean tap(String name, String text, Game game) {
+            return tap(name, text, null, game);
+        }
+
+        private boolean tap(String name, String text, String reflectedColor, Game game) {
             // "{2}, {Q}: Add one mana of any color" untaps its source, so that one is tapped.
             boolean untaps = text.split(": ", 2)[0].contains("{Q}");
             // XMage's text has no reminder text ("({Q} is the untap symbol.)").
@@ -1283,7 +1290,20 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     if (whole
                             ? isWhole(written, wanted) || isWhole(unnamed, wanted)
                             : written.startsWith(wanted) || unnamed.startsWith(wanted)) {
-                        return activateAbility(ability.copy(), game);
+                        if (reflectedColor == null) {
+                            return activateAbility(ability.copy(), game);
+                        }
+                        Set<ManaType> offered = ability.getProducableManaTypes(game);
+                        Assert.assertTrue(name + " cannot reflect " + reflectedColor + "; XMage offers " + offered,
+                                offered.contains(ManaType.findByName(reflectedColor)));
+                        int choices = getChoices().size();
+                        if (offered.size() > 1) {
+                            getChoices().add(0, reflectedColor);
+                        }
+                        boolean activated = activateAbility(ability.copy(), game);
+                        Assert.assertTrue("could not tap " + name + " for " + reflectedColor, activated);
+                        Assert.assertEquals("reflected mana choice for " + name, choices, getChoices().size());
+                        return true;
                     }
                 }
             }
@@ -1622,6 +1642,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     pass(game);
                     return false;
                 }
+                if (action.getAction().startsWith(TAP_REFLECTED_MANA)) {
+                    finish(action);
+                    String[] parts = action.getAction().substring(TAP_REFLECTED_MANA.length()).split("\t", 3);
+                    return tap(parts[0], parts[1], parts[2], game);
+                }
                 if (action.getAction().startsWith(TAP_CHANGED_MANA)) {
                     finish(action);
                     String[] parts = action.getAction().substring(TAP_CHANGED_MANA.length()).split("\t", -1);
@@ -1891,6 +1916,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     protected void tapSource(int turn, PhaseStep step, TestPlayer player, String card, String text, String spent) {
         player.addAction(new PlayerAction("tap " + card, turn, step,
                 TAP + card + "\t" + text + "\t" + spent));
+    }
+
+    /** A land reflecting another land's mana asks its type only when it can produce several. */
+    protected void tapReflectedMana(int turn, PhaseStep step, TestPlayer player, String card, String text, String color) {
+        player.addAction(new PlayerAction("tap " + card, turn, step,
+                TAP_REFLECTED_MANA + card + "\t" + text + "\t" + color));
     }
 
     /** Taps a source for its recorded color, selecting an ability present in this game. */

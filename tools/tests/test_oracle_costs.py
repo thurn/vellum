@@ -17,12 +17,21 @@ from vellum_tools.forge_abilities import activate_step, ability_selector
 from vellum_tools.forge_payment import record_payment_pick, refuse_unexported_pick
 from vellum_tools.mana_symbols import priced_ability_text
 from vellum_tools.oracle_tokens import token_script, xmage_token
+from vellum_tools.xmage import Exporter
+from vellum_tools.xmage_costs import phyrexian_life
 from vellum_tools.xmage_guards import has_tapped_for_mana_trigger
 from vellum_tools.xmage_mana_choice import tapped_as_cost
 from vellum_tools.xmage_payment import Payments
-from vellum_tools.xmage_trace import Position, resolution_skips, waterbend_payment
+from vellum_tools.xmage_trace import (
+    ObjectPayment,
+    Position,
+    resolution_skips,
+    waterbend_payment,
+)
 
 Json = dict[str, object]
+
+TAP_SELF: Json = {"action": "Tap", "of": "This"}
 
 TAP_CHOSEN: Mapping[str, object] = {
     "action": "Tap",
@@ -347,7 +356,7 @@ def test_a_cast_keeps_a_mana_tap_trigger_above_the_spell() -> None:
         "playerA", before, replace(paid, stack=[spell, trigger])
     ) == (
         'setCastPayment(playerA, "Mana", new ManaTap[] '
-        '{new ManaTap("Noxious Newt", "{T}: Add {G}", "Green", 1)}, new ObjectTap[] {});'
+        '{new ManaTap("Noxious Newt", "{T}: Add {G}", "Green", 1, false)}, new ObjectTap[] {});'
     )
 
 
@@ -407,7 +416,10 @@ def test_an_opponents_grant_does_not_rename_a_lands_own_mana_ability() -> None:
         {"source": "Pool", "color": "Green", "amount": 1, "restricted": False}
     ]
     lines = Payments(facts).as_made_taps("playerA", "X", ["Pool"], mana)
-    assert 'tapSource(X, playerA, "Pool", "{T}: Add one mana of any type");' in lines
+    assert lines == [
+        'tapReflectedMana(X, playerA, "Pool", '
+        '"{T}: Add one mana of any type that a land you control could produce", "Green");'
+    ]
 
 
 def test_an_ability_naming_a_legend_by_its_short_name_is_selected_past_it() -> None:
@@ -609,3 +621,109 @@ def test_both_oracles_export_a_changed_snapshot_on_the_same_decklists(
     assert original.xmage[0].body != changed.xmage[0].body
     assert original.forge[0]["steps"] != changed.forge[0]["steps"]
     assert original.keys() != changed.keys()
+
+
+def test_a_reflected_mana_choice_is_attached_to_its_tap() -> None:
+    text = (
+        "{T}: Add one mana of any color that a land an opponent controls could produce"
+    )
+    orchard = cards("Exotic Orchard", text + ".")
+    made: list[Json] = [
+        {"source": "Exotic Orchard", "color": "Black", "amount": 1, "restricted": False}
+    ]
+    assert Payments(orchard).pay(
+        "playerA", "X", False, ["Exotic Orchard"], made, None
+    ) == [f'tapReflectedMana(X, playerA, "Exotic Orchard", "{text}", "Black");']
+
+
+def test_replays_gained_swamp_mana_without_removing_storage_counters() -> None:
+    tap: Json = {
+        "kind": "Mana",
+        "cost": {
+            "parts": [
+                TAP_SELF,
+                {
+                    "action": "RemoveCounters",
+                    "of": "This",
+                    "counter": "Storage",
+                    "counted": "any number of",
+                },
+            ]
+        },
+        "produces": {"colors": [], "amount": 0},
+    }
+    oracle_cards = cards(
+        "Bottomless Vault",
+        "{T}, Remove any number of storage counters from this land: Add {B} for each storage counter removed this way.\n"
+        "Each land is a Swamp in addition to its other land types.",
+        tap,
+        {"kind": "Static", "changes_land_types": True},
+    )
+    made: list[Json] = [
+        {
+            "source": "Bottomless Vault",
+            "color": "Black",
+            "amount": 1,
+            "restricted": False,
+        }
+    ]
+    assert Payments(oracle_cards).as_made_taps(
+        "playerA", "X", ["Bottomless Vault"], made
+    ) == ['tapSource(X, playerA, "Bottomless Vault", "{T}: Add {B}");']
+
+
+def test_a_land_with_every_basic_type_replays_the_color_it_made() -> None:
+    tap: Json = {
+        "kind": "Mana",
+        "cost": {"parts": [TAP_SELF]},
+        "produces": {"colors": ["Green", "White"], "amount": 1},
+    }
+    oracle_cards = cards(
+        "Arctic Flats",
+        "{T}: Add {G} or {W}.\nLands you control are every basic land type in addition to their other types.",
+        tap,
+        {"kind": "Static", "changes_land_types": True},
+    )
+    made: list[Json] = [
+        {"source": "Arctic Flats", "color": "Green", "amount": 1, "restricted": False}
+    ]
+    assert Payments(oracle_cards).as_made_taps(
+        "playerA", "X", ["Arctic Flats"], made
+    ) == ['tapChangedMana(X, playerA, "Arctic Flats", "{G}", "Green", "");']
+
+
+def test_a_cast_payment_marks_a_multi_mana_taps_color_as_a_choice() -> None:
+    text = "{T}: Add three mana of any one color"
+    tap: Json = {
+        "kind": "Mana",
+        "cost": {"parts": [TAP_SELF]},
+        "produces": {
+            "colors": ["White", "Blue", "Black", "Red", "Green"],
+            "amount": 3,
+        },
+    }
+    oracle_cards = cards("Lotus Field", text + ".", tap)
+    made: list[Json] = [
+        {"source": "Lotus Field", "color": "Green", "amount": 3, "restricted": False}
+    ]
+    command = Payments(oracle_cards).for_cast(
+        "playerA", ObjectPayment("convoke", [], [], ["Lotus Field"], made)
+    )
+    assert f'new ManaTap("Lotus Field", "{text}", "Green", 3, true)' in command
+
+
+def test_phyrexian_life_choice_waits_for_the_spells_x_prompt() -> None:
+    lines: list[str] = []
+    answer = {"action": "Answer", "kind": "Mode", "pick": {"n": 1}}
+    fake = SimpleNamespace(
+        index=0,
+        trace=[
+            SimpleNamespace(forced=[]),
+            SimpleNamespace(forced=[], purpose="phyrexian-cost"),
+        ],
+        actions=[{"action": "Cast"}, answer],
+        emit=lines.append,
+        at=lambda p: "1, PhaseStep.PRECOMBAT_MAIN",
+    )
+    phyrexian_life(cast(Exporter, fake), "playerA", "{X}{G/P}")
+    assert lines == ['setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "Yes");']
