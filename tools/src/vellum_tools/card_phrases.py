@@ -1,6 +1,7 @@
-"""Phrases that Oracle text and the renderer use for one another, about who reveals a card and
-who controls more permanents than whom. `card_words.PHRASES` holds them with its own, and applies these after them: its own
-have already made "that card" and "it's" into "it"."""
+"""Phrases that Oracle text and the renderer use for one another, such as who reveals a card,
+who controls more permanents than whom and how many opponents a player has. `card_words.PHRASES`
+holds them with its own, and applies these after them: its own have already made "that card" and
+"it's" into "it", and "two or more opponents" into "at least two every-opponent"."""
 
 from __future__ import annotations
 
@@ -37,4 +38,17 @@ PHRASES: list[tuple[str, str]] = [
         r"if you do not control more \1 than \2",
     ),
     (r"\beach player who it(?:'s)? your turn\b", "attacking player"),
+    # "Unless you have two or more opponents" is the opposite of having fewer than two
+    # (Morphic Pool and the other Battlebond lands).
+    (
+        r"\bif the number of every-opponent you have is less than (\w+)\b",
+        r"unless you have at least \1 every-opponent",
+    ),
+    # "Dies" means "is put into a graveyard from the battlefield" (CR 700.4), which the renderer
+    # spells out for a permanent that isn't a creature (U.S.S. Enterprise-C).
+    (r"\benters or is put into a graveyard from the battlefield\b", "enters or dies"),
+    (
+        r"\bif-done , draw a card for each card discarded this way\b",
+        "if-done , draw that many cards",
+    ),
 ]

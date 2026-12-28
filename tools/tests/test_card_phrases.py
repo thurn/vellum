@@ -37,6 +37,25 @@ class Phrases(unittest.TestCase):
             " of creatures each player who it's your turn controls plus 1 .",
         )
 
+    def test_fewer_than_two_opponents(self) -> None:
+        # The renderer says the condition first, which the card-text check ignores: only the
+        # words are compared.
+        oracle = "~ enters tapped unless you have two or more opponents ."
+        rendered = (
+            "if the number of opponents you have is less than 2 , ~ enters tapped ."
+        )
+        self.assertEqual(
+            sorted(card_words.spoken(oracle)), sorted(card_words.spoken(rendered))
+        )
+
+    def test_a_noncreature_dies(self) -> None:
+        self.assert_same_words(
+            "when ~ enters or dies , you may discard your hand . if you do , draw a card for"
+            " each card discarded this way .",
+            "when ~ enters or is put into a graveyard from the battlefield , you may discard"
+            " your hand . if you do , draw that many cards .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
