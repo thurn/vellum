@@ -6966,6 +6966,12 @@ public final class VellumForgeHarness {
                     moveCopyToStackZone(sa);
                     chooseCopyTargets(sa);
                     getGame().getStack().add(sa);
+                } else if (sa.isCopied() && sa.getApi() == ApiType.Charm && !targets(sa)) {
+                    // A copy has the modes chosen for the original (CR 707.10), and with no targets
+                    // there is nothing to choose for it. Forge's AI would choose its modes again
+                    // (CharmAi) as it looks for new targets.
+                    moveCopyToStackZone(sa);
+                    getGame().getStack().add(sa);
                 } else if (!sa.isCopied() && sa instanceof WrappedAbility wrapped
                         && wrapped.getWrappedAbility().getPayCosts() != null
                         && wrapped.getWrappedAbility().getPayCosts().getCostParts().stream()
@@ -6983,6 +6989,16 @@ public final class VellumForgeHarness {
                     super.orderAndPlaySimultaneousSa(List.of(sa));
                 }
             }
+        }
+
+        /** Whether any part of `sa`, such as a mode chosen for it, has targets. */
+        private static boolean targets(SpellAbility sa) {
+            for (SpellAbility part = sa; part != null; part = part.getSubAbility()) {
+                if (part.usesTargeting()) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void moveCopyToStackZone(SpellAbility copy) {

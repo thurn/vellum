@@ -5659,12 +5659,6 @@
     "gap": "XMage asks which of the three additional costs to pay as one named choice, and the exporter answers it with yes or no. Forge plays the scenario."
   },
   {
-    "oracle": "forge",
-    "card": "Fire Magic",
-    "scenario": "Fork copies Firaga without choosing or paying for a tier",
-    "gap": "Forge's AI chooses new targets for the copy and chooses its mode again (CharmAi), which loses the copied Firaga. Forge's engine keeps the mode."
-  },
-  {
     "oracle": "xmage",
     "card": "Rest in Peace",
     "scenario": "a card discarded under Rest in Peace is exiled and still discarded",

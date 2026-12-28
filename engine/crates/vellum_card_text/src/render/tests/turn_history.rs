@@ -3,7 +3,7 @@
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::build::{
     add_counters, cards_in, change_rule, discard, draw, exile, exists, gain_life, if_then,
-    permanents, return_to_hand, sequence, target, yours,
+    may_cast_any_number_free, permanents, return_to_hand, sequence, target, top_of_library, yours,
 };
 use crate::prelude::{
     Ability, Amount, Comparison, Condition, Objects, Players, Span, Subtype, Tally, TargetSpec,
@@ -550,5 +550,21 @@ fn dilemmas_faced_render_as_oracle_clauses() {
     assert_eq!(
         render(&TWO),
         "If you faced two or more dilemmas this turn, draw a card."
+    );
+}
+
+/// Captain Benjamin Sisko's limit on what is cast is a count, which has to be named: "X or less"
+/// would leave X without a meaning.
+#[test]
+fn a_counted_limit_on_free_casts_is_named() {
+    static CAST: Effect = may_cast_any_number_free(
+        you(),
+        top_of_library(&Players::You, 5),
+        Amount::Plus(1, &Amount::Count(&permanents(Filter::Whose(&Players::You)))),
+    );
+    let text = render(&CAST);
+    assert!(
+        text.contains("with mana value less than or equal to the number of permanents you control"),
+        "{text}"
     );
 }

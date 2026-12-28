@@ -23,26 +23,6 @@
     ]
   },
   {
-    "oracle": "forge",
-    "card": "Fork",
-    "scenario": "Fork preserves Life from the Loam's target count",
-    "kind": "unproven",
-    "reason": [
-      "Forge does not let the copy replace the original Loam's Island target ",
-      "with a legal Plains target. The run ends before the scripted target ",
-      "choice."
-    ],
-    "cr": [
-      "CR 707.10c (https://yawgatog.com/resources/magic-rules/#R70710c): ",
-      "\"Some effects copy a spell or ability and state that its controller ",
-      "may choose new targets for the copy. The player may leave any number ",
-      "of the targets unchanged, even if those targets would be illegal. If ",
-      "the player chooses to change some or all of the targets, the new ",
-      "targets must be legal. Once the player has decided what the copy's ",
-      "targets will be, the copy is put onto the stack with those targets.\""
-    ]
-  },
-  {
     "oracle": "xmage",
     "card": "Containment Priest",
     "scenario": [

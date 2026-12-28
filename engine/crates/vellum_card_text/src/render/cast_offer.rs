@@ -119,6 +119,11 @@ impl Ctx {
         self.may = true;
         self.clause(player, ("cast", "casts"), |c| {
             let limit = match below {
+                // "Less than or equal to the number of Officers you control".
+                Some(Amount::Plus(1, &most @ Amount::Count(_))) => {
+                    let most = c.amount(most);
+                    format!(" with mana value less than or equal to {most}")
+                }
                 Some(Amount::Plus(1, &most)) => {
                     let most = if matches!(most, Amount::Fixed(_)) {
                         c.amount(most)

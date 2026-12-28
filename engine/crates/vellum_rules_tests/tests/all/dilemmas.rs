@@ -40,6 +40,19 @@ static WITNESS: CardDef = card(
         ]),
 );
 
+/// "Whenever you face a dilemma, if this card is in your graveyard, you gain 100 life."
+static REVENANT: CardDef = card(
+    "Test Revenant",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::triggered(&const { Trigger::faces_dilemma(Players::You) })
+                .effect(&gain_life(you(), 100))
+                .in_graveyard(),
+        ]),
+);
+
 /// "You gain 1 life for each dilemma you've faced this turn."
 static RECOUNT: CardDef = card(
     "Test Recount",
@@ -164,14 +177,15 @@ static DOUBTER: CardDef = card(
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &WITNESS, &RECOUNT, &ONE, &TWO, &UP_TO, &PRICED, &SOOTHE, &COPY, &ENGINE, &HERALD,
-    &GAMBLER, &DOUBTER,
+    &GAMBLER, &DOUBTER, &REVENANT,
 ]);
 /// The same without the witness: its cards count dilemmas and none triggers on them.
 static UNWITNESSED: CardTable = CardTable::new(&[&LAND, &RECOUNT, &ONE]);
 
 const DECK: &Decklist = &[
-    (20, "Test Land"),
+    (19, "Test Land"),
     (2, "Test Witness"),
+    (1, "Test Revenant"),
     (4, "Test Recount"),
     (4, "Test One Mode"),
     (1, "Test Two Modes"),
@@ -332,6 +346,22 @@ fn a_witness_sacrificed_for_the_spell_saw_the_dilemma() {
     let (mut g, me, _, witness) = witnessed();
     assert_eq!(gained(&mut g, me, PRICED.name), 11);
     assert_eq!(g.s.object(witness).zone(), Zone::Graveyard);
+}
+
+#[test]
+fn an_ability_that_works_in_a_graveyard_triggers_there_alone() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let revenant = g.give(me, REVENANT.name, Zone::Battlefield);
+    assert_eq!(gained(&mut g, me, ONE.name), 1);
+    // The modes are chosen before the costs are paid (see CR 601.2b and CR 601.2h), so the card
+    // was not yet in the graveyard as its controller faced the dilemma it is sacrificed for.
+    assert_eq!(gained(&mut g, me, PRICED.name), 1);
+    assert_eq!(g.s.object(revenant).zone(), Zone::Graveyard);
+    assert_eq!(gained(&mut g, me, TWO.name), 102);
+    assert_eq!(gained(&mut g, me, SOOTHE.name), 1);
+    assert_eq!(gained(&mut g, them, ONE.name), 1);
+    assert_eq!(life(&g, me), 125);
 }
 
 #[test]
