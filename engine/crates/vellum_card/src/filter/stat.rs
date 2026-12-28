@@ -435,6 +435,17 @@ pub const fn mana_value_at_most_x() -> Filter {
     Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::X)
 }
 
+/// "With mana value less than or equal to [amount]", as Dimension X Pizzasaur's "the number of
+/// counters among permanents you control". Check mana value against the current amount as targets
+/// are chosen and rechecked.
+pub const fn mana_value_at_most_amount(amount: &'static Amount) -> Filter {
+    Filter::stat(
+        Stat::ManaValue,
+        Comparison::AtMost,
+        StatValue::Amount(amount),
+    )
+}
+
 /// "With mana value X".
 pub const fn mana_value_is_x() -> Filter {
     Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::X)

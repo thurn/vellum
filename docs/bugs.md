@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A target limited by "the number of counters among permanents you control"
+  (`Dimension X Pizzasaur`) counted a stack of identical tokens once, so the
+  limit was too low. The target reader summed one total per slot without the
+  stack's size. It now multiplies by it, and the permanent count beside it does
+  too. Guard: `rust:vellum_rules_tests::counter_total_targets`.
+
 - An Aura's "target creature other than enchanted creature" could target the
   enchanted creature (`Due Diligence`, `Kjeldoran Pride`). The target search
   applied that filter only to "any target" specs, because a filter alone can't

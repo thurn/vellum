@@ -14351,5 +14351,29 @@
     "card": "Northampton Farm",
     "scenario": "generated 11: tap ability 0 for mana on the battlefield with two exiled creatures",
     "gap": "The scenario starts with cards already exiled with a permanent, which the Forge script cannot set up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leatherhead, Swamp Stalker",
+    "scenario": "generated 13: attack on the battlefield with regeneration shields",
+    "gap": "XMage asks how many counters of each kind to remove (RemoveCountersSourceCost), and the script has no answer for that question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leatherhead, Swamp Stalker",
+    "scenario": "generated 16: attack on the battlefield with a shield counter",
+    "gap": "XMage asks how many counters of each kind to remove (RemoveCountersSourceCost), and the script has no answer for that question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leatherhead, Swamp Stalker",
+    "scenario": "Leatherhead removes her hexproof counter and destroys their artifact",
+    "gap": "XMage asks how many counters of each kind to remove (RemoveCountersSourceCost), and the script has no answer for that question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leatherhead, Swamp Stalker",
+    "scenario": "With nothing to destroy the counter is still removed",
+    "gap": "XMage asks how many counters of each kind to remove (RemoveCountersSourceCost), and the script has no answer for that question."
   }
 ]

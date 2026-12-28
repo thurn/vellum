@@ -15534,5 +15534,29 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Last Ronin",
+    "scenario": "Milling an empty library returns no creature card",
+    "reason": [
+      "XMage fires the reflexive ability without checking that any card was ",
+      "milled, so it returns a creature card after milling none from an empty ",
+      "library."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/t/TheLastRonin.java#TheLastRoninEffect.apply"
+    ],
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
   }
 ]

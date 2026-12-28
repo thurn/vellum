@@ -17772,5 +17772,41 @@
       "reveal"
     ],
     "order": "exile, exile -> reveal, reveal, exile"
+  },
+  "Dimension X Pizzasaur": {
+    "reason": "wording",
+    "note": "\"The number of counters on all permanents you control\" is the same total as \"among permanents you control\".",
+    "missing": [
+      "among"
+    ],
+    "extra": []
+  },
+  "Foot Chopper": {
+    "reason": "wording",
+    "note": "\"The sacrificed permanent's power\" is the power of the creature \"it\" names, the one just sacrificed.",
+    "missing": [],
+    "extra": [
+      "permanent",
+      "sacrificed"
+    ]
+  },
+  "Madame Null, Power Broker": {
+    "reason": "wording",
+    "note": "\"That much life\" is the entering creature's power, saved as the ability resolves and then paid and counted.",
+    "missing": [
+      "power"
+    ],
+    "extra": [
+      "much"
+    ]
+  },
+  "Savanti Romero, Time's Exile": {
+    "reason": "wording",
+    "note": "\"That many\" cards and \"that much\" life are X, the counter total saved once after the counter is put.",
+    "missing": [],
+    "extra": [
+      "many",
+      "much"
+    ]
   }
 }

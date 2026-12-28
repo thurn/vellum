@@ -26,6 +26,8 @@ impl Scope<'_> {
     ///   or the object ([`Amount::Carried`], [`Objects::Carried`]; see CR 603.12).
     /// - "With power greater than or equal to your life total", of the controller of the spell or
     ///   ability.
+    /// - "With mana value less than or equal to the number of counters among permanents you
+    ///   control": the counters of every kind on the permanents that pass the filter.
     pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
         if matches!(amount, Amount::ManaSpent(Objects::This)) {
             self.ability.triggers_as_this_enters()
@@ -41,6 +43,10 @@ impl Scope<'_> {
         } else if let Amount::WerePermanents(_) = amount {
             self.amount(amount).is_ok()
         } else if let Amount::Count(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        })
+        | Amount::AllCounters(Objects::All {
             zone: Zone::Battlefield,
             filter,
         }) = amount

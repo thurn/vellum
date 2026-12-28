@@ -97,7 +97,18 @@ pub(super) fn compared<L: Layout>(
         // chosen and again on resolution (see CR 608.2b).
         let words = source.map_or(Words::NONE, |this| s.words_of(this.slot));
         let permanents = s.permanents().slots();
-        Some(filter.select(s, t, permanents, you, &words).count().into())
+        Some(s.count_objects(filter.select(s, t, permanents, you, &words)))
+    } else if let Amount::AllCounters(Objects::All { filter, .. }) = *amount {
+        // "The number of counters among permanents you control", of every kind (see CR 122.1),
+        // read as targets are chosen and again on resolution (see CR 608.2b).
+        let words = source.map_or(Words::NONE, |this| s.words_of(this.slot));
+        let permanents = s.permanents().slots();
+        let among = filter.select(s, t, permanents, you, &words);
+        // Each token of a stack has the slot's counters.
+        Some(among.fold(0u64, |total, slot| {
+            let each = s.counters(slot).total().to_u64();
+            total.saturating_add(each.saturating_mul(s.multiplicity(slot)))
+        }))
     } else {
         unreachable!("the definition check refuses another amount on a target")
     }
