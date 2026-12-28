@@ -3,7 +3,8 @@
 
 use vellum_card::effect::build::{land, yours};
 use vellum_card::{
-    Added, Cost, CostPart, Filter, ManaChange, ManaColor, ManaSet, Tapped, Term, mana,
+    Added, Cost, CostPart, Filter, ManaChange, ManaColor, ManaSet, Subtype, SubtypeWords, Subtypes,
+    Tapped, Term, mana,
 };
 
 use crate::cast::{Game, ISLAND, cast};
@@ -76,6 +77,16 @@ static CRYSTAL: CardDef = vellum_card::card(
     }],
 );
 
+/// A land that makes {U} by its land type alone, with no printed ability.
+static LAKE: CardDef = vellum_card::card(
+    "Test Lake",
+    &[Face {
+        types: Types::LAND,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Island])),
+        ..Face::EMPTY
+    }],
+);
+
 const fn spell(name: &'static str, faces: &'static [Face]) -> CardDef {
     vellum_card::card(name, faces)
 }
@@ -100,7 +111,7 @@ static FIVE: CardDef = spell("Test Five", &[sorcery(mana("{5}"))]);
 
 static CARDS: CardTable = CardTable::new(&[
     &ISLAND, &ESSENCE, &VEIN, &NINE, &TEN, &FOUR_BLUE, &FIVE_BLUE, &FARM, &CRYSTAL, &THREE_RED,
-    &FOUR_RED, &FIVE,
+    &FOUR_RED, &FIVE, &LAKE,
 ]);
 
 fn game() -> Game {
@@ -117,6 +128,7 @@ fn game() -> Game {
         (1, THREE_RED.name),
         (1, FOUR_RED.name),
         (1, FIVE.name),
+        (2, LAKE.name),
     ];
     let mut g = Game::with(&CARDS, deck, Profile::EXACT);
     g.give(g.me, ESSENCE.name, Zone::Battlefield);
@@ -233,4 +245,20 @@ fn a_payment_by_hand_offers_no_step_that_cannot_be_completed() {
         assert_eq!(g.current().kind, DecisionKind::Priority, "last: {last}");
         assert_eq!(g.s.object(five).zone(), Zone::Stack);
     }
+}
+
+/// Two lands that are Islands make {U}{U} each, and a land that sacrifices itself makes the fifth mana. Each of
+/// the two makes its mana by its land type and not by a printed ability, and still counts the other one when
+/// the payment sacrifices something.
+#[test]
+fn a_basic_land_type_makes_its_mana_beside_a_sacrifice() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, LAKE.name, Zone::Battlefield);
+    g.give(me, LAKE.name, Zone::Battlefield);
+    g.give(me, VEIN.name, Zone::Battlefield);
+    let five = g.give(me, FIVE.name, Zone::Hand);
+    assert!(g.offers_cast(five));
+    g.pick(cast(five));
+    assert_eq!(g.s.object(five).zone(), Zone::Stack);
 }

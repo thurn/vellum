@@ -44,9 +44,9 @@ pub(super) struct MatchingChanges<S> {
     /// Count of triggered mana abilities that add one mana of any type the tap produced
     /// ([`Added::TypeProduced`]).
     pub(super) type_produced: u64,
-    /// Whether some of those count other permanents ([`Added::TypeProducedPerNamesake`]), so that a
-    /// permanent sacrificed first lowers the number ([`super::rich`]'s `recount`).
-    pub(super) counts_namesakes: bool,
+    /// Whether some of the mana counts other permanents ([`Added::TypeProducedPerNamesake`],
+    /// [`Added::Counted`]), so that one sacrificed first lowers it ([`super::rich`]'s `recount`).
+    pub(super) counts_others: bool,
     /// Total additional mana of any color ([`Added::AnyColor`]).
     pub(super) any_color: u64,
     /// By kind, the additional mana of that kind added once if the tap produced some of it
@@ -63,7 +63,7 @@ impl<S> Default for MatchingChanges<S> {
         Self {
             fixed: [0; KINDS],
             type_produced: 0,
-            counts_namesakes: false,
+            counts_others: false,
             any_color: 0,
             if_produced: [0; KINDS],
             multiplier: 1,
@@ -538,10 +538,7 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
             ManaChange::Adds {
                 added, produced, ..
             } => {
-                if let Added::TypeProducedPerNamesake(filter) = added {
-                    let n = change.namesakes(s, t, slot, filter);
-                    added::record_type_produced(&mut out, n)?;
-                    out.counts_namesakes = true;
+                if change.record_counted(s, t, slot, added, &mut out)? {
                     continue;
                 }
                 let added = match added {
@@ -555,6 +552,7 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
                     Added::Of(_)
                     | Added::TypeProduced
                     | Added::TypeProducedPerNamesake(_)
+                    | Added::Counted(..)
                     | Added::AnyColor(_) => added,
                 };
                 added::record_added(&mut out, added, produced)?;

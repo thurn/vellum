@@ -580,7 +580,7 @@ impl Scope<'_> {
                     },
                 ..
             } => Err(Malformed::ManaChange),
-            Effect::ChangeMana { change, .. } if !change.adds_what_it_asks() => {
+            Effect::ChangeMana { change, .. } if !change.fits_an_effect() => {
                 Err(Malformed::ManaChange)
             }
             Effect::ChooseValue {

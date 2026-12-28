@@ -16,6 +16,7 @@ use crate::replacement::event::{self, Sink};
 use crate::state::State;
 use crate::table::GameTable;
 
+use super::super::changes::matching;
 use super::super::pay::{activate_consuming, tapped_source};
 use super::super::solver::{Plan, PlanRef};
 use super::super::sources::Sources;
@@ -26,13 +27,13 @@ use super::terms::{RichActivation, total_now};
 use super::{Sequence, each_plan, pays_from_state};
 
 /// Whether a plan of `sources` may sacrifice a permanent that a priced source counts, between
-/// that price's payment and the mana it makes, or one that shares a name with a source whose mana
-/// counts those.
+/// that price's payment and the mana it makes, or one that is counted by what is added to a
+/// source's mana.
 pub(super) fn applies<L: Layout>(sources: &Sources<L>) -> bool {
     sources.has_consumed
         && (sources.extras.iter())
             .flat_map(|extra| &extra.activations)
-            .any(|act| act.counts_namesakes || act.counted && !act.price.is_zero())
+            .any(|act| act.counts_others || act.counted && !act.price.is_zero())
 }
 
 /// [`super::pays`] with `sources` already built.
@@ -116,6 +117,7 @@ pub(super) fn settle<L: Layout>(
     for ((p, &left), &spent) in pool.iter_mut().zip(&plan.left).zip(&seq.final_spend) {
         *p = left.to_u64() + spent.to_u64();
     }
+    let board = s;
     let paid = crate::coverage::without_recording(|| -> Result<bool, Full> {
         let mut after = s.clone();
         let s = &mut after;
@@ -149,14 +151,45 @@ pub(super) fn settle<L: Layout>(
                     {
                         return Ok(false);
                     }
-                    if act.counted || act.counts_namesakes {
+                    if act.counted || act.counts_others {
+                        let mut kept = kept(act);
+                        // How much mana of a type the tap produced was added to the plan, and
+                        // how much is added now.
+                        let mut added = [0; 2];
+                        if act.counts_others {
+                            let member = (sources.extras[usize::from(step.extra)].members)
+                                .min(|m| m)
+                                .expect("an extra has a member");
+                            let was = matching(board, t, member)?;
+                            let now = matching(s, t, slot)?;
+                            // What is added of a fixed color counts permanents too
+                            // ([`vellum_card::Added::Counted`]).
+                            for (k, made) in step.made.iter_mut().enumerate() {
+                                let (less, more) = (was.fixed[k], now.fixed[k]);
+                                let planned = made.to_u64();
+                                let Some(is) = (planned.checked_add(more))
+                                    .and_then(|total| total.checked_sub(less))
+                                else {
+                                    return Ok(false);
+                                };
+                                *made = L::Mana::try_from_u64(is).ok_or(Full::here())?;
+                                pool[k] = (pool[k] + is).saturating_sub(planned);
+                                kept[k] = (kept[k] + more).saturating_sub(less);
+                            }
+                            added = [was.type_produced, now.type_produced];
+                        }
                         let planned = (step.made.iter().chain(&step.restricted_made))
                             .map(|n| n.to_u64())
                             .sum::<u64>();
-                        let now = total_now(s, t, slot, act)?;
+                        let now = if act.ability.is_some() {
+                            total_now(s, t, slot, act)?
+                        } else {
+                            // What a basic land type's own ability makes counts nothing, so only
+                            // the additions can have changed.
+                            (planned + added[1]).saturating_sub(added[0])
+                        };
                         let mut less = planned.saturating_sub(now);
                         let mut more = now.saturating_sub(planned);
-                        let kept = kept(act);
                         for (k, made) in step.made.iter_mut().enumerate() {
                             let was = made.to_u64();
                             if was == 0 {
@@ -206,13 +239,13 @@ pub(super) fn settle<L: Layout>(
     Ok(true)
 }
 
-/// By kind, the mana `act` makes however few permanents share its source's name: what each term of
-/// one kind makes. A sacrifice of another of them takes away only what was added for it
-/// ([`vellum_card::Added::TypeProducedPerNamesake`]). Nothing where a term of the ability itself is
+/// By kind, the mana that `act` was planned to make however few permanents share its source's
+/// name: what each term of one kind makes. A sacrifice of another of them takes away only what was
+/// added for it ([`vellum_card::Added::TypeProducedPerNamesake`]). Nothing where a term of the ability itself is
 /// counted.
 fn kept<M: UnsignedNumber>(act: &RichActivation<M>) -> [u64; KINDS] {
     let mut kept = [0; KINDS];
-    if act.counts_namesakes && !act.counted {
+    if act.counts_others && !act.counted {
         let terms = if act.restricted {
             act.extra_terms()
         } else {

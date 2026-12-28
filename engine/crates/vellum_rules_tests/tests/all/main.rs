@@ -140,6 +140,7 @@ mod counted_entries;
 mod counted_names;
 mod counter_durations;
 mod counter_growth;
+mod counted_added_mana;
 mod counter_mana;
 mod counter_protection;
 mod counter_removed;

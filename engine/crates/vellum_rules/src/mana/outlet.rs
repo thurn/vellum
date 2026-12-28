@@ -69,15 +69,16 @@ pub(crate) fn floats_first<L: Layout>(
                 || printed.kind() == AbilityKind::Mana && printed.condition().is_some()
         })
         || mana_from_effect(s, t, slot) && gives_effects(s, t, fodder)
-        || counts_namesakes(s, t, slot)
+        || counts_others(s, t, slot)
 }
 
-/// Whether tapping the permanent in `slot` adds mana for each other permanent with its name
-/// ([`vellum_card::Added::TypeProducedPerNamesake`]), one of which could be sacrificed first.
+/// Whether tapping the permanent in `slot` adds mana for each of some permanents, such as those with
+/// its name ([`vellum_card::Added::TypeProducedPerNamesake`]) or each Elf
+/// ([`vellum_card::Added::Counted`]), one of which could be sacrificed first.
 /// With no change to mana in force, one AND.
-fn counts_namesakes<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+fn counts_others<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     s.has_mana_changes()
-        && super::changes::matching(s, t, slot).is_ok_and(|changes| changes.counts_namesakes)
+        && super::changes::matching(s, t, slot).is_ok_and(|changes| changes.counts_others)
 }
 
 /// Whether an effect changed the mana that the permanent in `slot` makes: its land types, or a

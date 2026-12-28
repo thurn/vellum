@@ -1,5 +1,5 @@
-//! Triggered mana additions ([`vellum_card::Added`]): fixed mana, same-type mana, chosen-color
-//! mana, and any-color mana ([CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b),
+//! Triggered mana additions ([`vellum_card::Added`]): fixed mana, counted mana, same-type mana,
+//! chosen-color mana, and any-color mana ([CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b),
 //! [CR 605.4a](https://yawgatog.com/resources/magic-rules/#R6054a)).
 //!
 //! Implements: none. `mana::changes` declares the rules of CR 106.12 and CR 605.
@@ -11,9 +11,9 @@ use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{ManaType, ObjectRef, Pending, State};
 use crate::table::GameTable;
-use vellum_card::{Added, Filter, ManaChange, ManaColor, Words};
-use vellum_kernel::Number as _;
+use vellum_card::{Added, Amount, Filter, ManaChange, ManaColor, Words};
 use vellum_kernel::filter::same_name;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{ActiveChange, MAX_CHANGE_AMOUNT, MatchingChanges, TapMatcher};
 use crate::mana::KINDS;
@@ -44,6 +44,43 @@ impl<L: Layout> ActiveChange<L> {
             })
             .map(|&other| s.multiplicity(other) - u64::from(other == slot))
             .sum()
+    }
+
+    /// How much mana an [`Added::Counted`] of `amount` adds now, read for the permanent that has
+    /// the ability. The card table refuses one that no permanent has.
+    #[cold]
+    #[inline(never)]
+    fn counted(&self, s: &State<L>, t: &GameTable, amount: Amount) -> Result<u64, Full> {
+        let Some(source) = self.source else {
+            return Ok(0);
+        };
+        let words = s.words_of(source);
+        Ok(crate::interpret::counted_amount_through(s, t, source, amount, words)?.to_u64())
+    }
+
+    /// Records onto `out` what `added` adds to a tap of `slot` if it counts permanents, and says
+    /// whether it does.
+    pub(super) fn record_counted(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        added: Added,
+        out: &mut MatchingChanges<L::Slot>,
+    ) -> Result<bool, Full> {
+        match added {
+            Added::TypeProducedPerNamesake(filter) => {
+                record_type_produced(out, self.namesakes(s, t, slot, filter))?;
+            }
+            Added::Counted(color, &amount) => {
+                record_kind(&mut out.fixed, color.index(), self.counted(s, t, amount)?)?;
+            }
+            Added::Of(_) | Added::TypeProduced | Added::ChosenColor | Added::AnyColor(_) => {
+                return Ok(false);
+            }
+        }
+        out.counts_others = true;
+        Ok(true)
     }
 }
 
@@ -93,10 +130,7 @@ pub(super) fn record_added<S>(
             } else {
                 &mut out.fixed
             };
-            kinds[k] = kinds[k]
-                .checked_add(u64::from(mana.amount))
-                .filter(|&n| n <= MAX_CHANGE_AMOUNT)
-                .ok_or(Full::here())?;
+            record_kind(kinds, k, u64::from(mana.amount))?;
         }
         Added::TypeProduced => record_type_produced(out, 1)?,
         Added::AnyColor(n) => {
@@ -106,12 +140,20 @@ pub(super) fn record_added<S>(
                 .filter(|&total| total <= MAX_CHANGE_AMOUNT)
                 .ok_or(Full::here())?;
         }
-        Added::ChosenColor | Added::TypeProducedPerNamesake(_) => {
+        Added::ChosenColor | Added::TypeProducedPerNamesake(_) | Added::Counted(..) => {
             unreachable!(
                 "what reads the change's source or the tap is resolved before record_added"
             )
         }
     }
+    Ok(())
+}
+
+/// Records `n` more mana of the kind with index `k`.
+fn record_kind(kinds: &mut [u64; KINDS], k: usize, n: u64) -> Result<(), Full> {
+    kinds[k] = (kinds[k].checked_add(n))
+        .filter(|&n| n <= MAX_CHANGE_AMOUNT)
+        .ok_or(Full::here())?;
     Ok(())
 }
 
@@ -181,6 +223,8 @@ pub(in crate::mana) fn additions<L: Layout>(
                 Added::Of(mana) => u64::from(mana.amount),
                 Added::TypeProduced => 1,
                 Added::TypeProducedPerNamesake(filter) => change.namesakes(s, t, slot, filter),
+                // The payment that made this tap has read the same amount, so it fits.
+                Added::Counted(_, &amount) => change.counted(s, t, amount).unwrap_or(0),
                 Added::AnyColor(n) => u64::from(n),
                 Added::ChosenColor => u64::from(crate::mana::chosen_color(s, source).is_some()),
             };
