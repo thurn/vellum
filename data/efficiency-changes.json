@@ -5205,5 +5205,10 @@
     "label": "A landing retry after a build failure skips completed check families with unchanged inputs, including families that finished before the build started.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "`just client spec --film` keeps each finished film, so a run that was interrupted draws only the missing or changed ones when it is run again.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]
