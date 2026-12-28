@@ -235,7 +235,7 @@ const GARDEN: Scenario = Scenario::setup()
 /// duration, such as “this turn.”" It looks back in time, so creatures that die with the one that
 /// made it count ([CR 603.10a]): "Some zone-change triggers look back in time." That a permanent
 /// which left and returned is another creature is a test of `vellum_rules_tests`
-/// (`a_source_that_left_and_returned_is_another_creature`), because XMage and Forge both compare the
+/// (`a_source_that_left_and_returned_is_another_creature`), because `XMage` and Forge both compare the
 /// card and not the object.
 ///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
