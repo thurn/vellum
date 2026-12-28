@@ -648,6 +648,7 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// for ([`crate::trackers::MOVE_PLACES`], [`crate::trackers::REMOVED_KIND_PLACES`],
 /// [`crate::trackers::DAMAGER_PLACES`], [`crate::trackers::SACRIFICED_FILTER_PLACES`]). What each
 /// face asks as its spell becomes cast ([`crate::trackers::AskedAsCast`]) is found with them.
+#[allow(clippy::too_many_lines, reason = "one arm per kind of filter")]
 pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilters, TableError> {
     fn add(filters: &mut Vec<&'static Filter>, filter: &'static Filter) {
         if !filters.contains(&filter) {
@@ -693,6 +694,11 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             }
             Node::Condition(&Condition::CrewedThisTurnBy(filter)) => {
                 add(&mut found.crewer, filter);
+            }
+            Node::Condition(Condition::FirstTimeTappedThisTurn(_))
+                if !found.met.contains(&Met::BecameTapped) =>
+            {
+                found.met.push(Met::BecameTapped);
             }
             Node::Filter(&filter) => {
                 Met::add_asked(filter, &mut found.met);

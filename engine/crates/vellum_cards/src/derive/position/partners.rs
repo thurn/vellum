@@ -559,6 +559,7 @@ pub(in crate::derive) fn printed(
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn

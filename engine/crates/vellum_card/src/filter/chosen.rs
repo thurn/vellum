@@ -84,6 +84,7 @@ impl Filter {
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutPlusOneCounterOnThisTurn
             | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
@@ -240,6 +241,7 @@ impl Filter {
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutPlusOneCounterOnThisTurn
             | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
@@ -399,6 +401,7 @@ impl Filter {
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutPlusOneCounterOnThisTurn
             | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
@@ -558,6 +561,7 @@ impl Filter {
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutPlusOneCounterOnThisTurn
             | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn

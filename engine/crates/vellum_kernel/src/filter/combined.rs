@@ -217,7 +217,9 @@ pub(super) fn combined<L: Layout>(
         }
         Filter::EnteredSinceYourLastTurnEnded => s.entered_since_turn_of(slot, you),
         Filter::EnteredUnderYouThisTurn => s.has_met(t, slot, Met::EnteredUnder, you),
-        Filter::PutCounterOnThisTurn => s.has_met(t, slot, Met::PutCounterOn, you),
+        Filter::PutCounterOnThisTurn | Filter::PutPlusOneCounterOnThisTurn => {
+            s.was_given_counter(t, slot, *filter, you)
+        }
         // X is the value the filter's source chose ([`crate::chosen::ChosenValue::x`]),
         // which its reader passes; zero, no value, passes nothing.
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)

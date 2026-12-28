@@ -45,7 +45,7 @@ pub(super) fn reads_blocks(spec: &vellum_card::LayerSpec) -> bool {
             .any(|amount| amount_mentions(amount, mentions_block))
 }
 
-/// Whether the layers read which permanents entered this turn as they apply `spec`: to find what
+/// Whether the layers read which permanents entered or were given counters this turn as they apply `spec`: to find what
 /// it affects, for its "as long as" or for an amount. The beginning of a turn changes the answer.
 pub(super) fn reads_entries(spec: &vellum_card::LayerSpec) -> bool {
     affected_mentions(spec, mentions_entered)

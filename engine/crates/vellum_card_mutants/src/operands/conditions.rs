@@ -84,6 +84,9 @@ fn parts_with(
         Condition::FirstCountersThisTurn(which) => {
             object_condition(which, Condition::FirstCountersThisTurn, rebuild, valid)
         }
+        Condition::FirstTimeTappedThisTurn(which) => {
+            object_condition(which, Condition::FirstTimeTappedThisTurn, rebuild, valid)
+        }
         Condition::FirstCountersOfKindThisTurn(which, kind) => {
             let mut out = object_condition(
                 which,

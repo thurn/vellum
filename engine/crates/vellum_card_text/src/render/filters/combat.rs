@@ -56,6 +56,9 @@ pub(super) fn add_history(noun: &mut Noun, filter: Filter) {
             "that entered the battlefield under your control this turn"
         }
         Filter::PutCounterOnThisTurn => "that you've put a counter on this turn",
+        Filter::PutPlusOneCounterOnThisTurn => {
+            "that you've put one or more +1/+1 counters on this turn"
+        }
         Filter::PutIntoGraveyardThisCombat => "that was put into a graveyard this combat",
         Filter::DealtCombatDamageToYouThisTurn => "that dealt combat damage to you this turn",
         Filter::DealtDamageToYouThisTurn => "that dealt damage to you this turn",

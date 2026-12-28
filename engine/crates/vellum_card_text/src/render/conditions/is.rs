@@ -184,6 +184,13 @@ impl Ctx {
             };
             return Some(format!("{who} {}", self.objects(objects)));
         }
+        // "As long as you've put one or more +1/+1 counters on this creature this turn".
+        if let Some(what) = counters_put(filter) {
+            return Some(format!(
+                "you've put {what} on {} this turn",
+                self.objects(objects)
+            ));
+        }
         // "If a Giant, Wizard, or spell you controlled dealt damage to it this turn".
         if let Filter::DealtDamageByMatchingThisTurn(by) = filter {
             let it = self.naming(objects, "it".to_owned());
@@ -543,6 +550,9 @@ impl Ctx {
             return self.is_condition(objects, Filter::Not(&Filter::Tapped));
         }
         let what = self.objects(objects);
+        if let Some(counters) = counters_put(filter) {
+            return format!("you haven't put {counters} on {what} this turn");
+        }
         if filter == Filter::AttackedThisTurn {
             return format!("{what} didn't attack this turn");
         }
@@ -602,5 +612,14 @@ impl Ctx {
             return format!("{what} wasn't {noun}");
         }
         format!("{} {noun}", be(&what, self.is_plural(objects), false))
+    }
+}
+
+/// The counters that `filter` asks whether you put on an object this turn, if it does.
+fn counters_put(filter: Filter) -> Option<&'static str> {
+    match filter {
+        Filter::PutCounterOnThisTurn => Some("a counter"),
+        Filter::PutPlusOneCounterOnThisTurn => Some("one or more +1/+1 counters"),
+        _ => None,
     }
 }

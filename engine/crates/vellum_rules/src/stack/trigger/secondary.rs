@@ -6,6 +6,7 @@
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
 use vellum_kernel::Number as _;
+use vellum_kernel::memos::Met;
 
 use super::{match_delayed_event, match_kind};
 use crate::fixed::Full;
@@ -53,6 +54,13 @@ pub(super) fn secondary<L: Layout>(
         {
             let placed = [Some((object, kind, count, by))];
             crate::zones::counters::note_put(s, t, &placed)?;
+        }
+        // Noted once the triggers are matched, so that one that asks for the first time finds only
+        // an earlier tap ([`vellum_card::Condition::FirstTimeTappedThisTurn`]).
+        if let MatchedEvent::Tapped { object, .. } = m
+            && t.tallies().met().contains(&Met::BecameTapped)
+        {
+            s.note_tapped(t, object.slot)?;
         }
     }
     Ok(())

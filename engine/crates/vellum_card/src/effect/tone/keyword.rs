@@ -100,6 +100,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Players(_)
         | KeywordEffect::NextSpellHas(..)
         | KeywordEffect::NextSpellCostsLess(..)
+        | KeywordEffect::NextSpellFree(..)
         | KeywordEffect::NextSpellMayFlash(_)
         | KeywordEffect::NextResolveToHand { .. }
         | KeywordEffect::BecomeSaddled(_)

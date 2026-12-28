@@ -143,6 +143,9 @@ impl Ctx {
             Filter::PutCounterOnThisTurn => {
                 noun.suffix("that you haven't put a counter on this turn".to_owned());
             }
+            Filter::PutPlusOneCounterOnThisTurn => {
+                noun.suffix("that you haven't put a +1/+1 counter on this turn".to_owned());
+            }
             Filter::EnteredSinceYourLastTurnEnded => {
                 noun.suffix("that didn't enter since your last turn ended".to_owned());
             }

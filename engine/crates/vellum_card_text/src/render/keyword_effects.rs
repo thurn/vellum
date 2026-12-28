@@ -336,6 +336,12 @@ impl Ctx {
                     self.next_spell(player)
                 )]
             }
+            KeywordEffect::NextSpellFree(player, free) => {
+                let spells = *crate::effect::free_spells(free).unwrap_or(&Filter::Any);
+                let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
+                let next = self.next_spell_of(player, &spell);
+                vec![format!("{next} can be cast without paying its mana cost")]
+            }
             KeywordEffect::NextSpellMayFlash(next) => self.next_spell_may_flash(next),
             KeywordEffect::NextResolveToHand {
                 player,

@@ -544,6 +544,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 Filter::EnteredThisTurn,
             )]
         }
+        Filter::PutPlusOneCounterOnThisTurn => modified::any_counter(),
         // Blocking still.
         Filter::BlockedThisTurn => vec![("filter blocking".to_owned(), Filter::Blocking)],
         // Put there at any time in the turn, discarded or not.

@@ -194,6 +194,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::NextSpellCostsLess(players, less) => {
             next_spell::costs_less(run, players, less)
         }
+        KeywordEffect::NextSpellFree(players, free) => next_spell::free(run, players, free),
         KeywordEffect::NextSpellMayFlash(next) => next_spell::may_flash(run, next),
         KeywordEffect::NextResolveToHand { player, .. } => Ok(
             crate::replacement::lasting::next_resolve::instruction(run, effect, player)?,

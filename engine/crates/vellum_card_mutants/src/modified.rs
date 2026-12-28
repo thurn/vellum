@@ -42,6 +42,14 @@ pub(super) fn any_damage() -> Neighbours<Filter> {
     )]
 }
 
+/// "That you've put a counter on this turn", of any kind, for a filter that asks for +1/+1 counters.
+pub(super) fn any_counter() -> Neighbours<Filter> {
+    vec![(
+        "given a counter of any kind".to_owned(),
+        Filter::PutCounterOnThisTurn,
+    )]
+}
+
 /// `filter` with "modified" or "equipped" replaced by another modification, or "multicolored"
 /// by "colored", for each one it names.
 pub(super) fn swaps(filter: Filter) -> Neighbours<Filter> {

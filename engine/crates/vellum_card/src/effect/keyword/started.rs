@@ -16,6 +16,8 @@ impl KeywordEffect {
             core::slice::from_ref(extra.rule)
         } else if let KeywordEffect::NextSpellMayFlash(next) = self {
             core::slice::from_ref(next.flash)
+        } else if let KeywordEffect::NextSpellFree(_, free) = self {
+            core::slice::from_ref(free)
         } else {
             &[]
         }

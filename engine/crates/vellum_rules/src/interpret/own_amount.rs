@@ -233,6 +233,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CardIs(..)
         | Condition::WasCastWith(..)
         | Condition::EnteredThisTurn(_)
+        | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
         | Condition::PutCounterThisTurn(..)

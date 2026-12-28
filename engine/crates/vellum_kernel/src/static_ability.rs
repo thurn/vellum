@@ -688,6 +688,9 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // A permanent's entry marks the results stale, and so does the beginning of a turn while
         // a permanent's ability asks ([`Inputs::TURN`]).
         | Filter::EnteredThisTurn
+        // So does a counter put on a permanent ([`crate::State::note_counter_put`]).
+        | Filter::PutPlusOneCounterOnThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::AttackingPlayer(_)
         // Turning a permanent face up or face down marks the results stale (see CR 110.5).
         | Filter::FaceDown
@@ -780,7 +783,6 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
-        | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn

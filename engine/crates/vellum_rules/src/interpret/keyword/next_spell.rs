@@ -1,5 +1,6 @@
 //! "The next spell you cast this turn can't be countered", "... has improvise", "... costs {1}
-//! less to cast", and "... can be cast as though it had flash".
+//! less to cast", "... can be cast as though it had flash", and "... can be cast without paying its
+//! mana cost".
 //!
 //! Each is an entry of the Effects store on the player until end of turn, which the player's next
 //! spell ends as it becomes cast ([`protect`]). The protection changes nothing while it is there,
@@ -15,13 +16,14 @@
 //! ([`end_reductions`]).
 //! So does a permission to cast the next spell of some kind as though it had flash
 //! ([`NextSpellFlash`]), which keeps with it what else is said of that spell ([`Riders`]).
+//! One to cast it without paying its mana cost ([`free`]) waits for such a spell too.
 //! One that says where the spell goes as it resolves is [`next_resolve`]'s.
 //!
 //! Implements: none. Whether a spell can be countered is asked in `continuous::rule_change`.
 
 use vellum_card::{
     CANT_BE_COUNTERED, Castings, CounterKind, Filter, Governed, Keywords, NEXT_SPELL_COSTS_LESS,
-    NEXT_SPELL_HAS, NextSpellFlash, Objects, Players,
+    NEXT_SPELL_HAS, NextSpellFlash, Objects, Players, RuleChange,
 };
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::reference::Spell;
@@ -176,6 +178,26 @@ pub(super) fn may_flash<L: Layout>(
     })
 }
 
+/// The number of a mark for a free spell ([`Continuous::RuleBy`]), which tells it from a permission
+/// for every such spell of the turn, which has none.
+const FREE: u32 = 1;
+
+/// [`KeywordEffect::NextSpellFree`](vellum_card::KeywordEffect::NextSpellFree): marks each player
+/// `players` names until end of turn. While the mark lasts, its rule change offers them the
+/// alternative cost of no mana for such a spell, as Omniscience's does.
+pub(super) fn free<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    free: &'static RuleChange,
+) -> Result<Outcome<L>, Stop> {
+    let rule = (run.game().table)
+        .rule_id(free)
+        .expect("the card table numbers the rule change of every free next spell");
+    mark(run, players, |player| {
+        Continuous::RuleBy(player, rule, FREE)
+    })
+}
+
 /// Starts the change `on` makes of each player `players` names until end of turn.
 fn mark<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -212,6 +234,7 @@ pub(crate) fn protect<L: Layout>(
         }
     }
     end_reductions(s, t, player, spell);
+    end_free(s, t, player, spell);
     take_flash(s, t, player, spell)?;
     let Some(rule) = protection(t) else {
         return Ok(());
@@ -236,6 +259,21 @@ fn end_reductions<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, spel
         };
         if change.is_of_the_next_spell() && is_one_of(s, t, player, spell, spells) {
             s.take_rule_from(player, id);
+        }
+    }
+}
+
+/// Ends each mark of `player` for a free spell ([`free`]) that `spell` is one of the spells of, as it
+/// becomes cast (see CR 601.2i), whatever was paid for it. All of them were about this spell (see
+/// CR 611.2f). A mark for another kind of spell stays.
+fn end_free<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, spell: Spell<L>) {
+    let started = s.started_rules_for(player);
+    for id in started.common(t.rules_of(RuleKind::AlternativeCost)).iter() {
+        let Governed::AlternativeCost { spells, .. } = t.rule(id).what else {
+            continue;
+        };
+        if is_one_of(s, t, player, spell, spells) {
+            while s.take_numbered_rule_from(player, id).is_some() {}
         }
     }
 }

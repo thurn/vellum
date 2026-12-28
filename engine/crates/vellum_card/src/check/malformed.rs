@@ -179,6 +179,10 @@ pub enum Malformed {
     /// counters-put trigger ([`crate::TriggerEvent::CountersPut`]), or of anything but the
     /// permanent the counters were put on ([`Objects::TriggeredOn`]).
     FirstCounters,
+    /// [`Condition::FirstTimeTappedThisTurn`] anywhere but as the whole intervening "if" of a
+    /// trigger about each permanent that becomes tapped ([`crate::TriggerEvent::BecomesTapped`]),
+    /// or of anything but that permanent ([`Objects::TriggeredOn`]).
+    FirstTap,
     /// [`Condition::EnteredOrCastFromYour`] anywhere but as the whole intervening "if" of an
     /// enters trigger ([`crate::TriggerEvent::Enters`]) that is not about "one or more".
     EnteredOrCast,

@@ -53,15 +53,27 @@ impl Ctx {
     }
 
     /// "It's the first time +1/+1 counters have been put on that permanent this turn"
-    /// ([`crate::Condition::FirstCountersOfKindThisTurn`]).
-    pub(super) fn first_counters_of_kind(
-        &mut self,
-        objects: Objects,
-        kind: CounterKind,
-        it_is: &str,
-    ) -> String {
+    /// ([`Condition::FirstCountersOfKindThisTurn`]), or counters of any kind, or "that creature
+    /// has become tapped" ([`Condition::FirstTimeTappedThisTurn`]). `it_is` is "it's" or "it isn't".
+    pub(super) fn first_time(&mut self, condition: Condition, it_is: &str) -> String {
+        let done = match condition {
+            Condition::FirstTimeTappedThisTurn(objects) => {
+                format!("{} has become tapped", self.changed_permanent(objects))
+            }
+            Condition::FirstCountersOfKindThisTurn(objects, kind) => format!(
+                "{} counters have been put on {}",
+                kind.name(),
+                self.changed_permanent(objects)
+            ),
+            _ => "counters have been put on that creature".to_owned(),
+        };
+        format!("{it_is} the first time {done} this turn")
+    }
+
+    /// "That creature", or "that permanent", for the object of the trigger.
+    fn changed_permanent(&mut self, objects: Objects) -> String {
         let subject = self.trigger.map(|trigger| trigger.subject);
-        let what = match (objects, subject) {
+        match (objects, subject) {
             (Objects::TriggeredOn, Some(Subject::A(filter) | Subject::Another(filter))) => {
                 if super::super::enchanted_type(filter) == Some(Types::CREATURE) {
                     "that creature".to_owned()
@@ -70,11 +82,7 @@ impl Ctx {
                 }
             }
             _ => self.objects(objects),
-        };
-        format!(
-            "{it_is} the first time {} counters have been put on {what} this turn",
-            kind.name()
-        )
+        }
     }
 
     /// "There are four or more chorus counters on this creature": a counter total compared with

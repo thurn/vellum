@@ -68,6 +68,15 @@ was not found and fixed in the same session. Newest first.
   (`Targeting::source_controller`), read as it last existed if it has left.
   Guard: `it_asks_who_controls_the_source_as_the_ability_resolves` in
   `vellum_rules_tests`. No type tells the two players apart.
+- After chapter I of `World War Hulk`, every red or green creature spell of the
+  turn could be cast without paying its mana cost, not only the next one. A mark
+  for a player's next spell is taken off as a spell becomes cast only in a game
+  with `Capability::ProtectsNextSpell`, and the list of instructions that need
+  it (`next_spell_capabilities`) left out the new
+  `KeywordEffect::NextSpellFree`. Guard: the scenario "World War Hulk lets only
+  the next red or green creature be cast free" casts one free creature and finds
+  no offer for a second. No type can hold this, because the list is a `matches!`
+  that a new variant does not have to join.
 
 - With `Swirl the Mists` on the battlefield and white chosen, mana from a
   permanent that says "Spend this mana only to cast black spells" still paid for

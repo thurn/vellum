@@ -246,6 +246,9 @@ impl Malformed {
             Malformed::FirstCounters => {
                 "`Condition::FirstCountersThisTurn` is only the whole `only_if` of a `Trigger::counters_put` ability, or its negation, and asks of `Objects::TriggeredOn`; `Condition::FirstCountersOfKindThisTurn` also only of +1/+1 counters"
             }
+            Malformed::FirstTap => {
+                "`Condition::FirstTimeTappedThisTurn` is only the whole `only_if` of a `Trigger::becomes_tapped` ability, its negation, or the second of two in a `triggers_while` after `Condition::TurnOf`, and asks of `Objects::TriggeredOn`"
+            }
             Malformed::OtherRingBearer => {
                 "`Condition::ChoseOtherRingBearer` is only the whole `only_if` of a \"whenever the Ring tempts you\" ability, or its negation"
             }

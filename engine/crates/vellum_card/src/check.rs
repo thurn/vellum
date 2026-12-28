@@ -87,6 +87,7 @@ mod suspend;
 mod target_amounts;
 mod target_and_creatures;
 mod targets_filter;
+mod this_turn;
 mod those;
 mod trigger;
 use everywhere::admits_everywhere;

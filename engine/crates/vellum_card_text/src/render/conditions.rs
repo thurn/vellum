@@ -147,12 +147,9 @@ impl Ctx {
             }
             Condition::Is(objects, filter) => self.is_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, true),
-            Condition::FirstCountersThisTurn(_) => {
-                "it's the first time counters have been put on that creature this turn".to_owned()
-            }
-            Condition::FirstCountersOfKindThisTurn(objects, kind) => {
-                self.first_counters_of_kind(objects, kind, "it's")
-            }
+            Condition::FirstCountersThisTurn(_)
+            | Condition::FirstTimeTappedThisTurn(_)
+            | Condition::FirstCountersOfKindThisTurn(..) => self.first_time(condition, "it's"),
             Condition::PutCounterThisTurn(who, what, kind) => {
                 self.put_counter(who, what, kind, true)
             }
@@ -492,13 +489,9 @@ impl Ctx {
             Condition::ExploitedByThis => "it didn't exploit that creature".to_owned(),
             Condition::Is(objects, filter) => self.is_not_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, false),
-            Condition::FirstCountersThisTurn(_) => {
-                "it isn't the first time counters have been put on that creature this turn"
-                    .to_owned()
-            }
-            Condition::FirstCountersOfKindThisTurn(objects, kind) => {
-                self.first_counters_of_kind(objects, kind, "it isn't")
-            }
+            Condition::FirstCountersThisTurn(_)
+            | Condition::FirstTimeTappedThisTurn(_)
+            | Condition::FirstCountersOfKindThisTurn(..) => self.first_time(condition, "it isn't"),
             Condition::PutCounterThisTurn(who, what, kind) => {
                 self.put_counter(who, what, kind, false)
             }

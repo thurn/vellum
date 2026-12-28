@@ -291,6 +291,8 @@ pub enum Filter {
     /// Is a permanent you put a counter on this turn, also as it entered (see CR 122.6a), whoever
     /// controls it now and even if the counter is gone: "that you've put a counter on this turn".
     PutCounterOnThisTurn,
+    /// [`Filter::PutCounterOnThisTurn`] of +1/+1 counters alone. Kid Loki.
+    PutPlusOneCounterOnThisTurn,
     /// Is a card that was put into the graveyard it is in this turn, from the zone `from` or from
     /// anywhere: Faith's Reward's "permanent cards in your graveyard that were put there from the
     /// battlefield this turn" and Garna, the Bloodflame's "that were put there from anywhere this
@@ -759,8 +761,7 @@ pub enum Filter {
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     InCombatWith(CombatSide, &'static crate::Objects),
     /// Has this exact number of colors ([CR 105.2a], [CR 105.2b]): Niv-Mizzet, Supreme's "that's
-    /// exactly two colors" (`ColorCount(2)`). Read of the object's colors after
-    /// characteristic-defining abilities and continuous effects, as [`Filter::Multicolored`] is.
+    /// exactly two colors" (`ColorCount(2)`). Read as [`Filter::Multicolored`] is.
     ///
     /// [CR 105.2a]: https://yawgatog.com/resources/magic-rules/#R1052a
     /// [CR 105.2b]: https://yawgatog.com/resources/magic-rules/#R1052b
@@ -771,8 +772,7 @@ pub enum Filter {
     /// [`Filter::Types`] of [`Types::BATTLE`] and [`Players::EachOpponent`], and Rampaging
     /// Raptor's "battle that player protects" with [`Players::ThatPlayer`], which only a target
     /// of a triggered ability may say ([`Filter::reads_carried_player`]). A permanent that stops
-    /// being a battle keeps its protector (see CR 310.9g), so the filter beside this one says
-    /// "battle". The layers don't watch it, so no static ability can have it.
+    /// being a battle keeps its protector (see CR 310.9g), so a filter beside this says "battle".
     ///
     /// [CR 310.9e]: https://yawgatog.com/resources/magic-rules/#R3109e
     ProtectedBy(&'static Players),

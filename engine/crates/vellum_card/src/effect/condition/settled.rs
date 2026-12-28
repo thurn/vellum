@@ -15,6 +15,7 @@ impl Condition {
         matches!(
             self,
             Condition::FirstCountersThisTurn(_)
+                | Condition::FirstTimeTappedThisTurn(_)
                 | Condition::FirstCountersOfKindThisTurn(..)
                 | Condition::EnteredOrCastFromYour(_)
                 | Condition::ChoseOtherRingBearer
@@ -26,6 +27,7 @@ impl Condition {
                 )
                 | Condition::Not(
                     Condition::FirstCountersThisTurn(_)
+                        | Condition::FirstTimeTappedThisTurn(_)
                         | Condition::FirstCountersOfKindThisTurn(..)
                         | Condition::EnteredOrCastFromYour(_)
                         | Condition::ChoseOtherRingBearer

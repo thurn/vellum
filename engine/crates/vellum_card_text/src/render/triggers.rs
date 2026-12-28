@@ -67,6 +67,14 @@ impl Ctx {
             {
                 return lead + " during your turn other than your first spell that turn";
             }
+            // "Whenever a creature becomes tapped during your turn, if it's the first time ...".
+            if ability.condition_at_trigger_only()
+                && let Condition::All(&[Condition::TurnOf(Players::You), rest]) = condition
+                && rest.settled_by_event()
+            {
+                let rest = self.intervening_condition(trigger, rest);
+                return format!("{lead} during your turn, if {rest}");
+            }
             if let Some(said) = self.during_event(ability, condition, &lead) {
                 return said;
             }

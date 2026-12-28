@@ -112,7 +112,7 @@ pub use keyword::{
     EMPOWER_JACE_MOST, JACE_TOKEN, KeywordEffect, UpkeepAction, UpkeepLimit,
     each_player::PlayersEffect, empower_jace,
 };
-pub use next_spell::NextSpellFlash;
+pub use next_spell::{NextSpellFlash, free_spells};
 pub use next_time::NextTime;
 pub use one_color::{ColorChooser, KeptManaInColors, ManaInColorsOf, OneColorTerms, TwoColorMana};
 pub use operands::Operands;

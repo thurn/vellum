@@ -140,6 +140,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
@@ -217,6 +218,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::DiscardedByYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::ProtectedBy(_)
         | Filter::EnchantedByYou

@@ -444,6 +444,15 @@ pub enum KeywordEffect {
     /// "The next [kind of] spell [player] casts this turn can be cast as though it had flash", and
     /// what else is said of that spell ([`super::NextSpellFlash`]). Quicken, Savage Summoning.
     NextSpellMayFlash(super::NextSpellFlash),
+    /// "The next [kind of] spell [player] casts this turn can be cast without paying its mana cost"
+    /// ([CR 118.9]), of a [`crate::RuleChange::cast_without_paying`] for "you" from any zone, which
+    /// says the kind of spell ([`super::free_spells`]). Until end of turn, or until that spell
+    /// becomes cast, the player is under the rule change. The spell ends it even if its mana cost
+    /// was paid ([CR 611.2f]), and one of another kind leaves it. World War Hulk.
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    /// [CR 611.2f]: https://yawgatog.com/resources/magic-rules/#R6112f
+    NextSpellFree(Players, &'static crate::RuleChange),
     /// "The next time [player] casts [a spell] from [zone] this turn, put that card into [their]
     /// hand instead of into [their] graveyard as it resolves" (see CR 614.1a). It waits for a
     /// spell that `spells` accepts, cast from `from`, and every one that waits for that spell ends
@@ -688,6 +697,11 @@ impl KeywordEffect {
                 filter: Some(filter),
                 ..Operands::NONE
             },
+            KeywordEffect::NextSpellFree(player, free) => Operands {
+                players: Some(player),
+                filter: super::free_spells(free),
+                ..Operands::NONE
+            },
             KeywordEffect::NextSpellMayFlash(next) => Operands {
                 players: Some(&next.players),
                 filter: next.spells(),
@@ -800,6 +814,7 @@ impl KeywordEffect {
             | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellFree(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)

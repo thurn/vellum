@@ -46,12 +46,11 @@ pub(super) fn passes<L: Layout>(
         Filter::SubtypeWord(word) => d.subtypes.contains(t.subtypes(), word.read(&by.words)),
         Filter::ColorWords(colors) => d.colors.intersects(colors.read(&by.words)),
         Filter::Colorless => d.colors.is_empty(),
-        // Only a spell's cost reads the colors. A permanent can't flash back and is no modal spell.
+        // Only a spell's cost reads the colors, and a permanent is no modal or nth spell.
         Filter::SharesColorWithThis
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::Modal
-        // Nor is it the nth spell that anyone cast.
         | Filter::SpellCastOrdinalThisTurn(_) => false,
         // Every change of the top card makes the layers' results stale.
         Filter::SharesColorWithLibraryTop => s.shares_color_with_library_top(t, d.colors, by.you),
@@ -64,6 +63,9 @@ pub(super) fn passes<L: Layout>(
         Filter::ColorCount(n) => d.colors.0.count_ones() == u32::from(n),
         // Noted as the permanent entered, and forgotten as the next turn begins.
         Filter::EnteredThisTurn => s.tracked(Tracker::EnteredThisTurn, s.battlefield()[i]),
+        Filter::PutCounterOnThisTurn | Filter::PutPlusOneCounterOnThisTurn => {
+            s.was_given_counter(t, s.battlefield()[i], filter, by.you)
+        }
         Filter::Whose(vellum_card::Players::Chosen) => chosen_by(s, by) == Some(d.controller),
         Filter::Owned(vellum_card::Players::Chosen) => {
             let owner = s.object(s.battlefield()[i]).owner();
@@ -102,7 +104,7 @@ pub(super) fn passes<L: Layout>(
         // See CR 903.3d: "If an effect refers to controlling a commander, it refers to a
         // permanent on the battlefield that is a commander."
         Filter::Commander => s.is_commander(s.battlefield()[i]),
-        // A name is a copiable value, settled before the layers this function serves.
+        // Names and mana costs are copiable values, settled before the layers this function serves.
         Filter::Named(name) => s.permanent_name(t, s.battlefield()[i]) == name,
         Filter::Nameless => s.permanent_name(t, s.battlefield()[i]).is_empty(),
         Filter::Stat {
@@ -111,7 +113,6 @@ pub(super) fn passes<L: Layout>(
             value: StatValue::Number(n),
         } => u64::try_from(n).is_ok_and(|n| s.mana_value(t, s.battlefield()[i]) <= n),
         Filter::Greatest(Stat::ManaValue, types) => has_greatest_mana_value(s, t, types, i),
-        // A mana cost is a copiable value too.
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
         Filter::ManaCostHasX => filter::mana_cost_has_x(s, t, s.battlefield()[i]),
         Filter::HasPhyrexianMana => filter::mana_cost_has_phyrexian(s, t, s.battlefield()[i]),
@@ -120,9 +121,7 @@ pub(super) fn passes<L: Layout>(
         Filter::HasAdventure => s.has_adventure(t, s.battlefield()[i]),
         Filter::EnchantsCreature => s.enchants_creature(t, s.battlefield()[i]),
         Filter::DoubleFaced => s.is_double_faced(t, s.battlefield()[i]),
-        // Transforming a permanent makes the layers' results stale.
         Filter::Transformed => s.is_transformed(t, s.battlefield()[i]),
-        // The layers apply to permanents, which are on the battlefield.
         Filter::InZone(zone) => zone == Zone::Battlefield,
         // The designation is the memo's player's while they control it (see CR 701.54e),
         // the controller layer 2 settled.
@@ -133,7 +132,10 @@ pub(super) fn passes<L: Layout>(
         // "With the chosen name": names are settled in layers 1 and 3, before these layers.
         Filter::Chosen(ChosenKind::CardName) => by
             .at
-            .and_then(|at| s.chosen_of(s.battlefield()[at], ChosenKind::CardName)?.card_name(t))
+            .and_then(|at| {
+                s.chosen_of(s.battlefield()[at], ChosenKind::CardName)?
+                    .card_name(t)
+            })
             .is_some_and(|name| s.has_name(t, s.battlefield()[i], name)),
         // "Each creature with mana value of the chosen quality": the mana value is of the mana
         // cost, a copiable value that no layer after the first changes.
@@ -148,8 +150,6 @@ pub(super) fn passes<L: Layout>(
             .at
             .and_then(|at| s.chosen_of(s.battlefield()[at], kind))
             .is_some_and(|value| value.is_of(t, d.types, d.colors, d.subtypes)),
-        // See CR 120.1: "Objects can deal damage to battles, creatures, planeswalkers, and
-        // players."
         Filter::HasDealtDamage => {
             (s.marks(s.battlefield()[i])).contains(vellum_kernel::memos::ObjectMarks::DEALT_DAMAGE)
         }
@@ -277,7 +277,6 @@ pub(super) fn passes<L: Layout>(
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
-        | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::AttachedToPlayer(_)
         | Filter::ActivatedThisTurn
@@ -424,6 +423,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn

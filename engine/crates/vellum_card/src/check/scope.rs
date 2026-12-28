@@ -715,6 +715,10 @@ impl Scope<'_> {
             Condition::FirstCountersThisTurn(o) => {
                 both(trigger::first_counters(self.ability, o), self.objects(o))
             }
+            Condition::FirstTimeTappedThisTurn(o) => both(
+                super::this_turn::first_tap(self.ability, o),
+                self.objects(o),
+            ),
             Condition::FirstCountersOfKindThisTurn(o, kind) => both(
                 trigger::first_counters_of_kind(self.ability, o, *kind),
                 self.objects(o),
