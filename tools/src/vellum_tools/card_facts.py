@@ -519,7 +519,8 @@ class Cards:
     def targets_abilities(self, card: str, face: int | None = None) -> bool:
         """Whether a spell targets an activated or triggered ability on the stack, which
         XMage names by its name's prefix, "stack ability (", in the cast command, which takes
-        one name for each instance of "target". Several targets of one instance are queued."""
+        one name for each instance of "target". Several targets of one instance are queued.
+        """
         return any(
             cast(str, t["kind"]).endswith("Ability") and cast(int, t["count"]) == 1
             for a in self.abilities(card, face)
