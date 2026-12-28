@@ -12,17 +12,22 @@ use rusqlite::{Connection, TransactionBehavior};
 use serde_json::{Value, json};
 
 use ignite_core::config::{Candidate, Os};
+use ignite_core::dispatch_pressure::DispatchPressure;
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::Policy;
-use ignite_core::tipround::shared::train::{Phase, Pin, Record, Settings, TrainId, VERSION};
+use ignite_core::tipround::shared::train::{
+    ExclusionConflict, Phase, Pin, Record, Settings, TrainId, VERSION,
+};
 use ignite_store::hub::{self, train::repairs};
 
 use crate::routes::dispatch::placement_tests::{capacity, record};
 use crate::routes::dispatch::queue::held;
 use crate::routes::dispatch::speed_tests::fleet;
-use crate::routes::dispatch::tests::{at, file, free, open, post, register, start};
+use crate::routes::dispatch::tests::{
+    Parent, at, file, file_under, free, open, post, register, start,
+};
 
 /// A hub whose policy sets a 150-minute train deadline and holds repairs for every verdict, with
 /// one ordinary ticket ready.
@@ -346,4 +351,111 @@ fn an_adaptation_left_to_the_next_train_still_holds_master_back() {
     )
     .unwrap();
     assert!(!holds(&conn));
+}
+
+/// Makes `owner` the ticket that verifying train 1 waits for to resolve a conflicting exclusion.
+pub(in crate::routes::dispatch) fn exclusion_conflict(conn: &Connection, owner: &TicketId) {
+    let mut record = train(pin(), Phase::Verifying);
+    record.exclusion_conflict = Some(ExclusionConflict {
+        source: "cccc".parse().unwrap(),
+        head: record.pin.head.clone(),
+        owner: owner.clone(),
+        reason: "later work changed the same lines".to_owned(),
+    });
+    conn.execute(
+        "INSERT INTO train_records(id,record_json) VALUES (1,?1)",
+        [json!(record).to_string()],
+    )
+    .unwrap();
+}
+
+/// An epic with `max_workers`, its two tickets of allocation 50, and a loose ticket of
+/// allocation 1000. A train waits for the epic's second ticket.
+fn conflict_in_epic(max_workers: u32) -> (Connection, [TicketId; 3]) {
+    let mut conn = open();
+    register(&mut conn);
+    let (epic, children) = file_under(
+        &mut conn,
+        Parent::Epic(Some(1)),
+        &[("Sibling", &[], &[]), ("Owner", &[], &[])],
+    );
+    let (_, mut loose) = file_under(&mut conn, Parent::Loose, &[("Urgent", &[], &[])]);
+    let urgent = loose.remove(0);
+    let [sibling, owner] = <[TicketId; 2]>::try_from(children).unwrap();
+    for (id, allocation) in [(&sibling, 50), (&owner, 50), (&urgent, 1000)] {
+        conn.execute(
+            "UPDATE tickets SET allocation = ?2 WHERE id = ?1",
+            rusqlite::params![id.as_str(), allocation],
+        )
+        .unwrap();
+    }
+    conn.execute(
+        "UPDATE tickets SET max_workers = ?2 WHERE id = ?1",
+        rusqlite::params![epic.unwrap().as_str(), max_workers],
+    )
+    .unwrap();
+    exclusion_conflict(&conn, &owner);
+    (conn, [sibling, owner, urgent])
+}
+
+/// Asks for `m-1` with `slots_free` of its two build slots free and its one build ticket allowed
+/// by the build limit already held by `holder`.
+fn ask_at_limit(conn: &mut Connection, holder: &TicketId, slots_free: u32) -> Value {
+    let mut body = free("m-1", &["local_a"]);
+    body["admit_cores"] = json!(2.2);
+    body["pressure"] = json!(DispatchPressure {
+        build_slots: 2,
+        build_slots_free: slots_free,
+        slot_holders: [holder.clone()].into_iter().collect(),
+        ..DispatchPressure::default()
+    });
+    let (status, reply) = post(conn, "/next", &body, at(1.0));
+    assert_eq!(status, 200, "{reply}");
+    reply
+}
+
+/// Release train 55 was held for 20 minutes by a conflicting exclusion whose owner, a child of an
+/// epic, waited in its epic's place in the queue.
+#[test]
+fn the_owner_of_a_conflicting_exclusion_goes_first_until_it_is_resolved() {
+    let (mut conn, [_, owner, _]) = conflict_in_epic(2);
+    assert_eq!(ask(&mut conn, "m-1", at(1.0))["ticket"], owner.as_str());
+
+    let (mut conn, [_, owner, urgent]) = conflict_in_epic(2);
+    conn.execute(
+        "UPDATE train_records SET record_json = json_remove(record_json, '$.exclusion_conflict')",
+        [],
+    )
+    .unwrap();
+    assert_eq!(ask(&mut conn, "m-1", at(1.0))["ticket"], urgent.as_str());
+    let allocation: u32 = conn
+        .query_row(
+            "SELECT allocation FROM tickets WHERE id = ?1",
+            [owner.as_str()],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(allocation, 50);
+}
+
+#[test]
+fn an_exclusion_owner_starts_over_the_build_limit_but_never_on_an_occupied_slot() {
+    for (slots_free, starts) in [(1, true), (0, false)] {
+        let (mut conn, [sibling, owner, _]) = conflict_in_epic(2);
+        let claim = crate::routes::dispatch::tests::claim(sibling.as_str(), "local_holder");
+        assert_eq!(post(&mut conn, "/claims", &claim, start()).0, 200);
+        let reply = ask_at_limit(&mut conn, &sibling, slots_free);
+        assert_eq!(reply["ticket"] == owner.as_str(), starts, "{reply}");
+        assert_eq!(reply["ticket"].is_null(), !starts, "{reply}");
+    }
+}
+
+/// The write refuses a ticket of an epic at its cap, so choosing the owner would have kept every
+/// other ticket from the machine.
+#[test]
+fn an_exclusion_owner_in_an_epic_at_its_cap_waits_and_other_work_starts() {
+    let (mut conn, [sibling, _, urgent]) = conflict_in_epic(1);
+    let claim = crate::routes::dispatch::tests::claim(sibling.as_str(), "local_holder");
+    assert_eq!(post(&mut conn, "/claims", &claim, start()).0, 200);
+    assert_eq!(ask(&mut conn, "m-1", at(1.0))["ticket"], urgent.as_str());
 }

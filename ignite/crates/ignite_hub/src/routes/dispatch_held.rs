@@ -16,6 +16,7 @@ use ignite_core::shares::{Group, forms_group, group_of, priority_band};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
 use ignite_store::hub::epic_queues::Weights;
+use ignite_store::hub::train::nomination::HOLDING_OWNER;
 use ignite_store::hub::{candidate_round, capacity, emergency, fleet, provider_usage, tickets};
 
 use super::super::releasing::{landing_freeze, landing_retry_blocked};
@@ -47,11 +48,17 @@ const HOLDS_TIP: &str = "EXISTS (
     SELECT json_extract(d.disposition_json,'$.staging.adaptation') FROM train_dispositions d
 )";
 
+/// [`HOLDS_TIP`], or the train waits for the ticket to resolve a conflicting exclusion.
+fn holds_tip() -> String {
+    format!("{HOLDS_TIP} OR t.id IN ({HOLDING_OWNER})")
+}
+
 pub(super) fn tip_blockers(conn: &Connection) -> Result<HashSet<String>> {
     let mut select = conn.prepare_cached(&format!(
         // `!= 'closed'` lets SQLite use the index of live tickets instead of reading every one.
         "SELECT t.id FROM tickets t
-         WHERE t.status = 'open' AND t.status != 'closed' AND ({HOLDS_TIP})"
+         WHERE t.status = 'open' AND t.status != 'closed' AND ({})",
+        holds_tip()
     ))?;
     Ok(select
         .query_map([BLOCKED_TIPS_KEY], |row| row.get(0))?
@@ -229,7 +236,8 @@ impl<'a> Fallback<'a> {
 }
 
 /// Whether the ticket holds `master` back: a justiciar ticket, a failing regression, a repair
-/// reported by tip verification, or a staging adaptation that a train waits for.
+/// reported by tip verification, or a staging adaptation or exclusion owner that a train waits
+/// for.
 pub fn holds_master(ticket: &ReadyTicket) -> bool {
     ticket.holds_tip
         || ticket.kind == TicketKind::Regression
@@ -261,9 +269,10 @@ pub(super) fn defer_escalation<'a, I: Iterator<Item = &'a ReadyTicket>>(
 fn has_blocker(conn: &Connection, filter: &str, key: &str) -> Result<bool> {
     let mut query = conn.prepare_cached(&format!(
         "SELECT EXISTS (SELECT 1 FROM tickets t WHERE ({filter})
-         AND ({HOLDS_TIP}
+         AND ({}
            OR t.id IN (SELECT ticket FROM regressions WHERE state IN (?2, ?3))
-           OR EXISTS (SELECT 1 FROM json_each(t.labels) WHERE value = ?4)))"
+           OR EXISTS (SELECT 1 FROM json_each(t.labels) WHERE value = ?4)))",
+        holds_tip()
     ))?;
     Ok(query.query_row(
         params![BLOCKED_TIPS_KEY, FAILING[0], FAILING[1], JUSTICIAR, key],
@@ -330,9 +339,10 @@ pub fn is_top_epic_p0(conn: &Connection, ticket: &Ticket) -> Result<bool> {
 pub fn master_held_ids(conn: &Connection, now: Timestamp) -> Result<Vec<String>> {
     let mut select = conn.prepare_cached(&format!(
         "SELECT t.id FROM tickets t WHERE t.status != 'closed'
-         AND ({HOLDS_TIP}
+         AND ({}
            OR t.id IN (SELECT ticket FROM regressions WHERE state IN (?2, ?3))
-           OR EXISTS (SELECT 1 FROM json_each(t.labels) WHERE value IN (?4, ?5)))"
+           OR EXISTS (SELECT 1 FROM json_each(t.labels) WHERE value IN (?4, ?5)))",
+        holds_tip()
     ))?;
     let mut ids: Vec<String> = select
         .query_map(

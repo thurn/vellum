@@ -11,7 +11,7 @@ use crate::capacity::{BYTES_PER_GB, BYTES_PER_GIB};
 use crate::dispatch::{JUSTICIAR, ReadyTicket, TicketKind};
 use crate::ids::TicketId;
 use crate::protocol::machine_state::StartBlock;
-use crate::protocol::tickets::{INCIDENT_LABEL, TRAIN_REPAIR_LABEL};
+use crate::protocol::tickets::INCIDENT_LABEL;
 use crate::shares::urgent;
 use crate::time::Timestamp;
 
@@ -212,16 +212,6 @@ pub fn uses_stall_slot(ticket: &ReadyTicket, master_held: bool) -> bool {
         || (master_held && ticket.top_epic_p0)
 }
 
-/// Whether the active release train waits for `ticket`: a `train-repair` ticket holds the tip
-/// only while its train is verifying or repairing and still needs the repair.
-fn repairs_active_train(ticket: &ReadyTicket) -> bool {
-    ticket.holds_tip
-        && ticket
-            .labels
-            .iter()
-            .any(|label| label == TRAIN_REPAIR_LABEL)
-}
-
 /// The capacity left after counting tickets already reserved or running.
 #[derive(Clone)]
 pub struct Budget<'a> {
@@ -410,7 +400,7 @@ impl<'a> Budget<'a> {
                 });
             }
         }
-        if ticket.kind == TicketKind::Regression || repairs_active_train(ticket) {
+        if ticket.kind == TicketKind::Regression || ticket.repairs_train {
             // Regressions and the active train's repair bypass pacing and build-ticket limits
             // once a physical slot is free. The limit falls while a tip round holds the reserved
             // cores, so a machine can hold several tickets over it: on 2026-12-23 upkeep freed a

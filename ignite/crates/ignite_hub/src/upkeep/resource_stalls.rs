@@ -13,7 +13,7 @@ use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
 use ignite_core::shares::priority_band;
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::train::repairs;
+use ignite_store::hub::train::{nomination, repairs};
 use ignite_store::hub::{batch, fleet, machine_snapshots, rows, shed, tickets};
 use rusqlite::Connection;
 
@@ -199,16 +199,18 @@ pub(super) fn recovered(
         .is_some_and(|since| latest.at.seconds_since(since) >= HOLD_SECONDS))
 }
 
-/// Whether `ticket` repairs a release train that still waits for it.
+/// Whether a release train waits for `ticket`: its repair, or the ticket that must resolve a
+/// conflicting exclusion.
 fn repairs_active_train(
     conn: &Connection,
     ticket: &ignite_core::protocol::tickets::Ticket,
 ) -> Result<bool> {
-    Ok(ticket.labels.iter().any(|label| label == repairs::LABEL)
+    let repair = ticket.labels.iter().any(|label| label == repairs::LABEL)
         && matches!(
             repairs::target(conn, &ticket.id)?,
             repairs::Target::Active(_)
-        ))
+        );
+    Ok(repair || nomination::holding_owner(conn)?.as_ref() == Some(&ticket.id))
 }
 
 /// Whether some machine was ordered to shed for `waiting` within

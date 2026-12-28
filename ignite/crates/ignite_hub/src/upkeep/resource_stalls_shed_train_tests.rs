@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use ignite_core::tipround::shared::train::{Phase, Pin, Record, TrainId};
+use ignite_core::tipround::shared::train::{ExclusionConflict, Phase, Pin, Record, TrainId};
 use ignite_store::hub::train::repairs;
 
 use super::*;
@@ -184,4 +184,33 @@ fn a_repair_whose_train_has_shipped_takes_nothing_back_after_two_minutes() {
     record(&conn, "m-jarvis", 10..=12, waiting(&repair));
     Upkeep::new(None).unwrap().pass(&mut conn, at(12)).unwrap();
     assert_eq!(orders(&conn), [None, None]);
+}
+
+/// The ticket that must resolve a conflicting exclusion holds the train like its repair does.
+#[test]
+fn the_owner_of_a_conflicting_exclusion_gets_a_ticket_back_after_two_minutes() {
+    let mut conn = hub::open_in_memory().unwrap();
+    machine(&conn, "m-jarvis", Os::Macos);
+    let ordinary = held(&mut conn, "Ordinary", 100, "cli-1", 1);
+    train_repair(&mut conn, Phase::Verifying);
+    let fields = TicketFields {
+        title: Some("Owner".to_owned()),
+        ..TicketFields::default()
+    };
+    let owner = create_ticket(&mut conn, fields, None);
+    let conflict = ExclusionConflict {
+        source: "cccc".parse().unwrap(),
+        head: "bbbb".parse().unwrap(),
+        owner: owner.clone(),
+        reason: "later work changed the same lines".to_owned(),
+    };
+    conn.execute(
+        "UPDATE train_records
+         SET record_json = json_set(record_json, '$.exclusion_conflict', json(?1))",
+        [serde_json::to_string(&conflict).unwrap()],
+    )
+    .unwrap();
+    record(&conn, "m-jarvis", 10..=12, waiting(&owner));
+    Upkeep::new(None).unwrap().pass(&mut conn, at(12)).unwrap();
+    assert_eq!(orders(&conn)[0], Some(vec![ordinary]));
 }

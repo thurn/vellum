@@ -2,8 +2,10 @@
 //! and must exclude it again. When a later landing changed the same lines, the inverse patch
 //! conflicts, and retrying at the same head can never succeed: release train 16 retried such an
 //! exclusion on every round and verified nothing. The hub instead records the conflict, stops
-//! handing out the exclusion at that head, and raises the deferred landing's owner to priority
-//! 0. The owner resolves it by landing a fix, which the next cut verifies, or by nominating a
+//! handing out the exclusion at that head, and tells the deferred landing's owner. Dispatch
+//! offers the owner's ticket as it offers a train repair for as long as the conflict holds the
+//! train ([`holding_owner`]). It reads that from the train's record, so the ticket keeps its own
+//! allocation and has its usual place again once the conflict is resolved. The owner resolves it by landing a fix, which the next cut verifies, or by nominating a
 //! landing already in this cut that fixed the failure under another ticket. A nomination is an
 //! operator remedy, so it is journaled, and it lifts the exclusion only once every canonical
 //! verifier passes the original failing checks at this head (see `restoration::verified`).
@@ -26,6 +28,29 @@ use crate::hub::{batch, tickets};
 /// The owner ticket's metadata key naming the conflict it was told about, so a repeated report
 /// adds no second comment.
 const KEY: &str = "exclusion_conflict";
+
+/// Selects the ticket that the newest train waits for because excluding its deferred landing
+/// conflicted at the train's current head. It selects nothing once the head changes, the train
+/// stops verifying, or a replacement for the landing is recorded.
+pub const HOLDING_OWNER: &str = "
+    SELECT json_extract(held.record_json,'$.exclusion_conflict.owner') FROM train_records held
+    WHERE held.id = (SELECT max(id) FROM train_records)
+      AND json_extract(held.record_json,'$.phase') IN ('verifying','repairing')
+      AND json_extract(held.record_json,'$.exclusion_conflict.head')
+          = json_extract(held.record_json,'$.pin.head')
+      AND NOT EXISTS (
+        SELECT 1 FROM train_dispositions d
+        WHERE d.source = json_extract(held.record_json,'$.exclusion_conflict.source')
+          AND d.replacement IS NOT NULL)";
+
+/// The ticket that [`HOLDING_OWNER`] selects.
+pub fn holding_owner(conn: &Connection) -> Result<Option<TicketId>> {
+    conn.prepare_cached(HOLDING_OWNER)?
+        .query_row([], |row| row.get::<_, String>(0))
+        .optional()?
+        .map(|id| super::parse("exclusion owner", &id))
+        .transpose()
+}
 
 /// The exclusion of `source`, held by `lease`, conflicted with later work at the train's head.
 pub(crate) fn conflicted(
@@ -147,8 +172,7 @@ fn earlier(conn: &Connection, train: &Record, source: &Commit) -> Result<Disposi
         .ok_or_else(|| reject("no earlier train excluded that receipt"))
 }
 
-/// Raise the owner to priority 0 with the ways to resolve the conflict, reopening it if it was
-/// closed. A ticket already told about this head and source is left as it is.
+/// Tell the owner the ways to resolve the conflict, reopening its ticket if it was closed. A ticket already told about this head and source is left as it is.
 fn notify(
     tx: &mut Transaction<'_>,
     train: &Record,
@@ -175,7 +199,8 @@ fn notify(
     let text = format!(
         "Release train {train_id} cannot exclude the deferred landing {source} at head {head}, \
          because its inverse patch conflicts with later work. {reason}\n\n\
-         The train is held until this ticket resolves it. The original failure was {checks}.\n\
+         The train is held until this ticket resolves it, and until then the ticket is offered \
+         ahead of other work whatever its allocation. The original failure was {checks}.\n\
          - If a landing already in the train's cut fixed that failure, nominate it with \
          `ignite train nominate {source} <receipt> --owner {owner} --reason \"<why it fixes \
          it>\"`. Every canonical verifier then runs {checks} again at this head, and the \
@@ -193,9 +218,8 @@ fn notify(
     }
     ops.push(Edit::Update {
         id: owner.to_owned(),
-        set: Some(TicketFields {
-            priority: Some(0),
-            assignee: closed.then_some(None),
+        set: closed.then(|| TicketFields {
+            assignee: Some(None),
             ..TicketFields::default()
         }),
         add_labels: vec![],
@@ -214,7 +238,7 @@ fn notify(
     match batch::apply_automatic_in(tx, &request, "ignite", lease.writer.as_str(), now)? {
         batch::BatchOutcome::Applied(_) => Ok(()),
         batch::BatchOutcome::Conflict(_) => Err(reject(
-            "could not raise the owner of the conflicting exclusion",
+            "could not tell the owner of the conflicting exclusion",
         )),
     }
 }

@@ -300,6 +300,21 @@ fn a_ticket_released_by_a_codex_session_in_the_last_24_hours_goes_to_the_back() 
     let next = ask_offering(&mut conn, &["codex"], at(20.0));
     assert_eq!(next["ticket"], healthy.as_str(), "{next}");
     assert_eq!(next["provider"], "codex");
+
+    // Once a train waits for `failing`, it goes ahead of pinned and urgent work, but still not
+    // into the one session that `healthy` holds, and only after the release's 5-minute cooldown.
+    let pinned = ticket(&mut conn, "Pinned", &["provider:codex"], "engine/src/c.rs");
+    conn.execute(
+        "UPDATE tickets SET allocation = 1000 WHERE id = ?1",
+        [pinned.as_str()],
+    )
+    .unwrap();
+    crate::routes::dispatch::queue::exclusion_conflict(&conn, &failing);
+    let full = ask_offering(&mut conn, &["codex"], at(320.0));
+    assert!(full["ticket"].is_null(), "{full}");
+    set_cloud_policy(&mut conn, false, 0, 2);
+    let held = ask_offering(&mut conn, &["codex"], at(321.0));
+    assert_eq!(held["ticket"], failing.as_str(), "{held}");
 }
 
 #[test]

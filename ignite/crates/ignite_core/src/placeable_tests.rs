@@ -13,6 +13,7 @@ fn ticket(families: &[(&str, Platforms)]) -> ReadyTicket {
         id: "T1".parse().unwrap(),
         kind: TicketKind::Ordinary,
         holds_tip: false,
+        repairs_train: false,
         top_epic_p0: false,
         baseline_verification: false,
         nightly_audit: false,

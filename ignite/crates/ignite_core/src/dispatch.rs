@@ -73,6 +73,9 @@ pub struct ReadyTicket {
     pub kind: TicketKind,
     /// A repair that tip verification reported as blocking an unfinished tip.
     pub holds_tip: bool,
+    /// Work that the active release train waits for: its repair, or the ticket that must resolve
+    /// a conflicting exclusion. It may start over the build-ticket limit when a slot is free.
+    pub repairs_train: bool,
     /// A P0 ticket under the active top-weight epic, which may use the stall build slot while
     /// `master` is held back.
     pub top_epic_p0: bool,

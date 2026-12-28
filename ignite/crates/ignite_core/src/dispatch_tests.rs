@@ -50,6 +50,7 @@ pub(super) fn ticket(name: &str, epic: Option<&str>) -> ReadyTicket {
         id: id(name),
         kind: TicketKind::Ordinary,
         holds_tip: false,
+        repairs_train: false,
         top_epic_p0: false,
         baseline_verification: false,
         nightly_audit: false,

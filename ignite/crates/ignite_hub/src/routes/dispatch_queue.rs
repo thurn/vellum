@@ -34,6 +34,7 @@ use ignite_core::protocol::tickets::{LandedWork, Saving, Ticket, TicketType};
 use ignite_core::shares::{self, Group, Unit};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::epic_queues::Weights;
+use ignite_store::hub::train::{nomination, repairs};
 use ignite_store::hub::{flaky_triage, fleet, fleet_settings, provider_usage, releases, tickets};
 use ignite_store::{Result, StoreError};
 
@@ -42,6 +43,8 @@ use crate::routes::checks::baseline::VERIFICATION_KEY;
 
 #[path = "dispatch_allocation.rs"]
 mod allocation;
+#[cfg(test)]
+pub(super) use allocation::repair_offer_tests::exclusion_conflict;
 pub(crate) use allocation::saved_work;
 #[path = "dispatch_held.rs"]
 pub(super) mod held;
@@ -336,17 +339,17 @@ fn epic_cap(snapshot: &Snapshot, ticket: &TicketId) -> Option<Cap> {
 
 fn dispatch_groups(snapshot: &Snapshot, ready: &mut Vec<ReadyTicket>) -> Vec<Group> {
     let demand = snapshot.demand(ready);
-    // Improvements go ahead of the epic order and so skip the share, but not a group's
-    // `--max-workers` cap.
+    // Improvements and tickets that hold `master` back go ahead of the epic order and so skip
+    // the share, but not a group's `--max-workers` cap. The write refuses a ticket over the cap,
+    // so choosing one would keep the machine from every ticket behind it.
     let full: BTreeSet<&Group> = demand
         .iter()
         .filter(|group| group.max_workers.is_some_and(|cap| group.held >= cap))
         .map(|group| &group.epic)
         .collect();
     ready.retain(|ticket| {
-        held::holds_master(ticket)
-            || ticket.kind != TicketKind::Improvement
-            || !full.contains(&ticket.epic)
+        !full.contains(&ticket.epic)
+            || !(held::holds_master(ticket) || ticket.kind == TicketKind::Improvement)
     });
     shares::epic_order(&demand)
 }
@@ -389,6 +392,8 @@ pub(super) struct Snapshot {
     reserved: HashMap<String, String>,
     requirements: Requirements,
     tip_blockers: HashSet<String>,
+    /// The ticket the active train waits for to resolve a conflicting exclusion.
+    exclusion_owner: Option<TicketId>,
     ready: Vec<TicketId>,
     triage_busy: bool,
     top_epic_weight: Option<u32>,
@@ -422,6 +427,7 @@ impl Snapshot {
             reserved,
             requirements: Requirements::load(conn)?,
             tip_blockers: held::tip_blockers(conn)?,
+            exclusion_owner: nomination::holding_owner(conn)?,
             ready: releases::offerable(conn, tickets::ready(conn, now)?)?,
             triage_busy: flaky_triage::slot_taken(conn, now)?,
             landing_freeze: super::releasing::landing_freeze(conn, now)?,
@@ -637,11 +643,15 @@ impl Snapshot {
         let group = self.group(&ticket.id);
         let own = ticket.local_allocation();
         let top_epic_p0 = self.top_epic_p0(&group, own);
+        let holds_tip = self.tip_blockers.contains(ticket.id.as_str());
         ReadyTicket {
             pins,
             needs_os,
             kind,
-            holds_tip: self.tip_blockers.contains(ticket.id.as_str()),
+            holds_tip,
+            repairs_train: holds_tip
+                && (self.exclusion_owner.as_ref() == Some(&ticket.id)
+                    || ticket.labels.iter().any(|label| label == repairs::LABEL)),
             top_epic_p0,
             baseline_verification: ticket.metadata.contains_key(VERIFICATION_KEY),
             nightly_audit: ticket.metadata.contains_key("nightly_audit"),

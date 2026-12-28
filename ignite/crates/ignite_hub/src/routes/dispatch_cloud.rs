@@ -371,7 +371,9 @@ fn pick_codex(
 /// pre-claim release backoff are skipped, tickets the `codex` provider's switch and share do not
 /// take are skipped (at share 0 only `provider:codex` pins stay), tickets pinned `provider:codex` come before unpinned
 /// ones, and tickets released by a Codex session in the last 24 hours go to the back so one
-/// failing ticket cannot hold the slot.
+/// failing ticket cannot hold the slot. A ticket that holds `master` back comes before all of
+/// them: one that a release train waited for had been released in a landings freeze, and stayed
+/// behind every other ticket whatever its allocation.
 fn codex_eligible(
     conn: &Connection,
     settings: &FleetSettings,
@@ -415,7 +417,12 @@ fn codex_eligible(
             .provider
             .as_deref()
             .is_some_and(|pin| pin.eq_ignore_ascii_case(CloudProvider::Codex.as_str()));
-        (released_recently, !pinned_codex, adaptive.priority(ticket))
+        (
+            !super::super::queue::held::holds_master(ticket),
+            released_recently,
+            !pinned_codex,
+            adaptive.priority(ticket),
+        )
     });
     Ok(eligible.into_iter().map(|ticket| ticket.id).collect())
 }

@@ -590,8 +590,8 @@ fn conflicted_second_train(conn: &mut Connection) -> (Pin, Lease) {
             &change(tx, &pin, Operation::Reconcile, Some(sha("eeee")), "ffff")?,
         )?;
         tx.execute(
-            "INSERT INTO tickets(id,title,status,created_at,created_by,updated_at,version)
-             VALUES ('T3','Original','closed',?1,'agent',?1,1)",
+            "INSERT INTO tickets(id,title,status,allocation,created_at,created_by,updated_at,version)
+             VALUES ('T3','Original','closed',50,?1,'agent',?1,1)",
             [NOW.to_string()],
         )?;
         Ok(())
@@ -635,8 +635,26 @@ fn a_conflicting_exclusion_reopens_its_owner_and_a_nomination_needs_the_original
         None
     );
     let owner = crate::hub::tickets::load(&conn, "T3").unwrap().unwrap();
-    assert_eq!((owner.status, owner.priority), (TicketStatus::Open, 0));
+    assert_eq!(
+        (owner.status, owner.allocation),
+        (TicketStatus::Open, Some(50))
+    );
     assert_eq!(crate::hub::tickets::comments(&conn, "T3").unwrap().len(), 1);
+    // The conflict holds the train at this head only, and only while it verifies or repairs.
+    let holding = |conn: &Connection| nomination::holding_owner(conn).unwrap();
+    assert_eq!(holding(&conn), Some("T3".parse().unwrap()));
+    for (path, value) in [("$.pin.head", "abcd"), ("$.phase", "promoting")] {
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .unwrap();
+        tx.execute(
+            "UPDATE train_records SET record_json=json_set(record_json,?1,?2)
+             WHERE id=(SELECT max(id) FROM train_records)",
+            [path, value],
+        )
+        .unwrap();
+        assert_eq!(holding(&tx), None, "{path}");
+    }
 
     let m = "m-1".parse().unwrap();
     let nominate = |tx: &Transaction<'_>, pin: &Pin, receipt: &str, owner: &str| {
@@ -663,6 +681,10 @@ fn a_conflicting_exclusion_reopens_its_owner_and_a_nomination_needs_the_original
         (record.exclusion_conflict.as_ref(), record.blocked.as_ref()),
         (None, None)
     );
+    let after = crate::hub::tickets::load(&conn, "T3").unwrap().unwrap();
+    assert_eq!(holding(&conn), None);
+    assert_eq!(after.allocation, Some(50));
+    assert_eq!(after.metadata, owner.metadata);
     assert_eq!(
         restoration::plan(&conn, pin.train).unwrap().rechecks(),
         [key()]

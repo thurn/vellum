@@ -398,6 +398,7 @@ fn ordinary_probe(now: Timestamp) -> ReadyTicket {
         id: TicketId::new("T-PROBE").expect("valid synthetic ticket ID"),
         kind: TicketKind::Ordinary,
         holds_tip: false,
+        repairs_train: false,
         top_epic_p0: false,
         baseline_verification: false,
         nightly_audit: false,

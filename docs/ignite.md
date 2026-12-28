@@ -7174,9 +7174,14 @@ machine and the reason in the journal.
   stayed on staging is in every later cut, so each later train must exclude it
   again. When another ticket's later landing changed the same lines, the
   exclusion's inverse patch conflicts. The hub then records the conflict on the
-  train, hands out no exclusion of that landing at that head, and raises the
-  deferred landing's owner ticket to priority 0, reopening it if it was closed,
-  with a comment that says how to resolve it. The owner either lands a fix,
+  train, hands out no exclusion of that landing at that head, and comments on the
+  deferred landing's owner ticket how to resolve it, reopening it if it was
+  closed. While the conflict holds the train, dispatch offers that ticket as it
+  offers a train repair: ahead of other work, in the build slot reserved for
+  such tickets, and over the build-ticket limit when a slot is free. Its pins,
+  its needs and its epic's `--max-workers` cap still apply. Its allocation is
+  not changed, so it has its usual place again once the conflict is resolved.
+  The owner either lands a fix,
   which the next cut verifies as the replacement, or nominates the landing that
   already fixed it. The hub refuses a nomination from anyone but the current
   owner, of a receipt outside the cut or older than the deferred landing, of an
@@ -9255,7 +9260,8 @@ names it (`codex is pinned only (share 0)`, `codex is on a usage hold (...)`).
 Tickets pinned `provider:codex` come before unpinned ones, tickets pinned to
 another provider are skipped, and a ticket released by a Codex Cloud session in
 the last 24 hours goes to the back of this choice so one failing ticket cannot
-hold the slot. Manual Codex launches count as open Codex sessions, but neither
+hold the slot. A ticket that holds `master` back comes before all of these, even
+one that a Codex session released. Manual Codex launches count as open Codex sessions, but neither
 `codex_sessions`, the provider's switch and share nor a usage hold refuses a
 manual launch.
 

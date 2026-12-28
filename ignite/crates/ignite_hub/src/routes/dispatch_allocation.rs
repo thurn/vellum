@@ -298,7 +298,7 @@ impl Snapshot {
 
 #[cfg(test)]
 #[path = "dispatch_repair_offer_tests.rs"]
-mod repair_offer_tests;
+pub(super) mod repair_offer_tests;
 
 #[cfg(test)]
 #[path = "dispatch_shared_reads_tests.rs"]

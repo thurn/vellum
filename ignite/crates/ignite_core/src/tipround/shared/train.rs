@@ -151,7 +151,8 @@ pub struct ExclusionConflict {
     pub source: Commit,
     /// The train head at which the inverse patch conflicted.
     pub head: Commit,
-    /// The deferred landing's owner, raised to priority 0 with the ways to resolve it.
+    /// The deferred landing's owner, told the ways to resolve it and offered
+    /// like a train repair until then.
     pub owner: TicketId,
     pub reason: String,
 }
