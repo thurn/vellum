@@ -164,7 +164,15 @@ impl<L: Layout> Memo<L> {
     /// [`vellum_card::CastingOption::ReducingExileFromGraveyard`]).
     #[inline]
     pub(super) fn held_in(self, zone: Zone) -> bool {
+        // An ability functions, and is used or triggers only so often, wherever its card
+        // is: forecast's from a hand (see CR 702.57a), others from a graveyard or exile.
         zone == self.zone()
+            || matches!(
+                self,
+                Memo::AbilityUsedThisTurn(_)
+                    | Memo::AbilityUsedOnce(_)
+                    | Memo::AbilityTriggered { .. }
+            )
             || (matches!(
                 self,
                 Memo::TurnsUpWhenUsed

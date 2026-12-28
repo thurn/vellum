@@ -103,11 +103,20 @@ pub fn reference_pays_with_objects<L: Layout>(
         if d.controller != player || s.object(o).is_tapped() || !d.types.intersects(types) {
             continue;
         }
-        if len == MOST {
+        // Each token of a stack of like ones taps and pays for itself. The payment below can't
+        // tap some of a stack and take mana from the rest, so a stack that makes mana is not
+        // judged.
+        let copies = s.multiplicity(o);
+        if copies > 1 && makes_mana(s, t, o) {
             return None;
         }
-        objects[len] = o;
-        len += 1;
+        for _ in 0..copies {
+            if len == MOST {
+                return None;
+            }
+            objects[len] = o;
+            len += 1;
+        }
     }
     let objects = &objects[..len];
     let paying = Paying::casting(s, t, slot, face).cast_by(s, t, player);

@@ -26,3 +26,26 @@ pub static CARD: CardDef = Printed::PiercingRays
         Ability::forecast(mana("{2}{W}"), &UNTAPPED_CREATURE, &Effect::Tap(target())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const RAYS: &str = Card::PiercingRays;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Forecast is used from the hand, where the card stays and remembers the use.
+        Scenario::new("forecast taps a creature once each upkeep")
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::Plains; 6])
+            .battlefield(P1, &[BEARS])
+            .hand(P0, &[RAYS])
+            .actions(&[
+                ME.activates(RAYS, 1),
+                stack(0),
+                THEM.tapped(BEARS, 1),
+                ME.can_activate(RAYS, false),
+            ]),
+    ];
+}

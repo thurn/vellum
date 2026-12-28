@@ -26,6 +26,8 @@ use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::card::{Keywords, Types};
 use crate::combat;
+use crate::casting::color_for_life;
+use crate::continuous::combat_rules::phyrexian::{attack_life_symbols, attack_life_symbols_of};
 use crate::continuous::combat_rules::{
     add_checked, attack_cost, attack_cost_of, attacks_for_free, combat_cost_on, combat_rules_for,
     combat_rules_on, defender_stops, tax_per_counter, tax_per_counter_possible,
@@ -264,7 +266,7 @@ fn enumerate_attacks<L: Layout>(
     let toll = requirements::all_attack_if_any_does(s, t);
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
-        let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| cost.is_zero());
+        let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| cost.0.is_zero());
         if parts::owes(s, t, slot) || !prices.choices(s, t, slot).is_some_and(free) {
             return 0;
         }
@@ -282,8 +284,8 @@ fn enumerate_attacks<L: Layout>(
         let (mut paid, mut required_free) = (false, false);
         for (total, free) in prices.totals::<L>(added)? {
             if (!paid || (free && !required_free))
-                && (total.is_zero()
-                    || affordable(total.mana_value().into())
+                && (total.0.is_zero()
+                    || affordable(total.0.mana_value().into())
                         && pays_to_attack(s, t, chosen, total)?)
             {
                 paid = true;
@@ -353,7 +355,16 @@ fn enumerate_attacks<L: Layout>(
 
 /// Something a creature may attack: what that costs, and the planeswalker it is if only so many more
 /// creatures can attack it.
-type Place<L> = (ManaCost, Option<(<L as Layout>::Slot, u64)>);
+type Place<L> = (Price, Option<(<L as Layout>::Slot, u64)>);
+
+/// What a creature owes to attack: the mana, and its Phyrexian symbols apart, which the mana
+/// holds as plain ones and life may pay (see CR 107.4f).
+type Price = (ManaCost, ManaCost);
+
+/// The prices `a` and `b` together.
+fn together(a: Price, b: Price) -> Option<Price> {
+    Some((add_checked(a.0, b.0).ok()?, add_checked(a.1, b.1).ok()?))
+}
 
 /// The mana that the creature in `slot` owes for its counters by attacking `target`. `None` where a
 /// cost can't be said.
@@ -371,25 +382,31 @@ fn counter_tax<L: Layout>(
 struct Prices {
     /// What one creature attacking each defending player costs: each player's cost applies only
     /// to the creatures attacking that player (see CR 802.3a).
-    players: Vec<(Seat, ManaCost)>,
+    players: Vec<(Seat, Price)>,
     /// What the creatures attacking already owe for what each attacks.
-    owed: ManaCost,
+    owed: Price,
 }
 
 impl Prices {
     /// The prices with the creatures of `already` attacking. `None` where a cost can't be said.
     fn of<L: Layout>(s: &State<L>, t: &GameTable, already: &[L::Slot]) -> Option<Prices> {
-        let players: Vec<(Seat, ManaCost)> = s
+        let players: Vec<(Seat, Price)> = s
             .players_in_turn_order(s.defending_players())
-            .map(|player| attack_cost(s, t, player).ok().map(|cost| (player, cost)))
+            .map(|player| {
+                let life = attack_life_symbols(s, t, player, false).ok()?;
+                Some((player, (attack_cost(s, t, player).ok()?, life)))
+            })
             .collect::<Option<_>>()?;
-        let mut owed = ManaCost::NONE;
+        let mut owed = (ManaCost::NONE, ManaCost::NONE);
         for &slot in already {
             if let Some(target) = s.object(slot).attack_target() {
-                owed = add_checked(owed, attack_cost_of(s, t, target).ok()?).ok()?;
-                owed = add_checked(owed, counter_tax(s, t, slot, target)?).ok()?;
+                let life = attack_life_symbols_of(s, t, target).ok()?;
+                owed = together(owed, (attack_cost_of(s, t, target).ok()?, life))?;
+                let tax = counter_tax(s, t, slot, target)?;
+                owed = together(owed, (tax, ManaCost::NONE))?;
             }
-            owed = add_checked(owed, combat_cost_on(s, t, slot).ok()?).ok()?;
+            let on = combat_cost_on(s, t, slot).ok()?;
+            owed = together(owed, (on, ManaCost::NONE))?;
         }
         Some(Prices { players, owed })
     }
@@ -407,8 +424,8 @@ impl Prices {
         let barred = combat::attackable::barred(s, t, slot);
         let may_attack =
             |player| s.defending_players().contains(player) && !barred.players.contains(player);
-        let on = combat_cost_on(s, t, slot).ok()?;
-        let mut costs: Vec<ManaCost> = Vec::new();
+        let on = (combat_cost_on(s, t, slot).ok()?, ManaCost::NONE);
+        let mut costs: Vec<Price> = Vec::new();
         let mut limited: Vec<Place<L>> = Vec::new();
         for (walker, d) in s.permanents_with_derived() {
             if d.types.contains(Types::BATTLE) {
@@ -423,8 +440,10 @@ impl Prices {
                 && !combat::cant_be_attacked(s, t, walker)
             {
                 let place = AttackTarget::Planeswalker(walker);
-                let cost = add_checked(attack_cost_of(s, t, place).ok()?, on).ok()?;
-                let cost = add_checked(cost, counter_tax(s, t, slot, place)?).ok()?;
+                let life = attack_life_symbols_of(s, t, place).ok()?;
+                let cost = together((attack_cost_of(s, t, place).ok()?, life), on)?;
+                let tax = counter_tax(s, t, slot, place)?;
+                let cost = together(cost, (tax, ManaCost::NONE))?;
                 if let Some(room) = combat::room(s, t, walker) {
                     limited.push((cost, Some((walker, room))));
                 } else if !costs.contains(&cost) {
@@ -435,15 +454,15 @@ impl Prices {
         for &(player, cost) in
             (self.players.iter()).filter(|&&(p, _)| may_attack(p) && !barred.alone.contains(p))
         {
-            let cost = add_checked(cost, on).ok()?;
+            let cost = together(cost, on)?;
             let tax = counter_tax(s, t, slot, AttackTarget::Player(player))?;
-            let cost = add_checked(cost, tax).ok()?;
+            let cost = together(cost, (tax, ManaCost::NONE))?;
             if !costs.contains(&cost) {
                 costs.push(cost);
             }
         }
-        Some(if costs.iter().any(|cost| cost.is_zero()) {
-            vec![(ManaCost::NONE, None)]
+        Some(if costs.iter().any(|cost| cost.0.is_zero()) {
+            vec![((ManaCost::NONE, ManaCost::NONE), None)]
         } else {
             (costs.into_iter().map(|cost| (cost, None)))
                 .chain(limited)
@@ -457,9 +476,9 @@ impl Prices {
     fn totals<'a, L: Layout>(
         &self,
         added: impl Iterator<Item = (&'a Vec<Place<L>>, bool)>,
-    ) -> Option<Vec<(ManaCost, bool)>> {
+    ) -> Option<Vec<(Price, bool)>> {
         // Each total with the planeswalkers of limited room attacked for it.
-        let mut totals: Vec<(ManaCost, bool, Vec<L::Slot>)> = vec![(self.owed, true, Vec::new())];
+        let mut totals: Vec<(Price, bool, Vec<L::Slot>)> = vec![(self.owed, true, Vec::new())];
         for (choices, required) in added {
             let mut next = Vec::new();
             for (sum, free, taken) in &totals {
@@ -472,8 +491,8 @@ impl Prices {
                         }
                         taken.push(walker);
                     }
-                    let free = *free && (!required || cost.is_zero());
-                    let more = (add_checked(*sum, cost).ok()?, free, taken);
+                    let free = *free && (!required || cost.0.is_zero());
+                    let more = (together(*sum, cost)?, free, taken);
                     if !next.contains(&more) {
                         next.push(more);
                     }
@@ -496,7 +515,7 @@ fn pays_to_attack<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     chosen: &[L::Slot],
-    total: ManaCost,
+    (total, life): Price,
 ) -> Option<bool> {
     let active = s.turn().active();
     let tapping: Bitboard<L::Slot> = chosen
@@ -504,7 +523,7 @@ fn pays_to_attack<L: Layout>(
         .copied()
         .filter(|&slot| !s.derived(slot).keywords.contains(Keywords::VIGILANCE))
         .collect();
-    combat_payment(s, t, active, total, tapping)
+    combat_payment(s, t, active, total, life, tapping)
 }
 
 /// Read the permission directly from the abilities, independently of the layers' rule index.
@@ -514,6 +533,7 @@ fn combat_payment<L: Layout>(
     t: &GameTable,
     player: Seat,
     total: ManaCost,
+    phyrexian: ManaCost,
     exclude: Bitboard<L::Slot>,
 ) -> Option<bool> {
     let any = s.battlefield().iter().any(|&slot| {
@@ -526,7 +546,7 @@ fn combat_payment<L: Layout>(
         })
     });
     let mut known = true;
-    let paid = crate::casting::color_for_life::payable_so(s, t, player, total, 0, |left, life| {
+    let pays = |left: ManaCost, life| {
         let cost = if any { left.as_any_color() } else { left };
         let answer = reference_payment(
             s,
@@ -539,8 +559,8 @@ fn combat_payment<L: Layout>(
         );
         known &= answer.is_some();
         Ok(answer.unwrap_or(false))
-    })
-    .ok()?;
+    };
+    let paid = color_for_life::payable_phyrexian(s, t, player, total, phyrexian, pays).ok()?;
     (known || paid).then_some(paid)
 }
 

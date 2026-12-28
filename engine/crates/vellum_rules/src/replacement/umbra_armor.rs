@@ -27,7 +27,7 @@ use super::destruction::{
     applies, can_be_regenerated, regenerate, regenerate_unshielded, remove_shield_counter,
 };
 use crate::bitboard::Bitboard;
-use crate::continuous::rule_change;
+use crate::continuous::{layers, rule_change};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
@@ -86,6 +86,9 @@ pub(super) fn destroyed<L: Layout>(
     event::as_one_event(s, t, sink, |s, sink| {
         while let Some(permanent) = s.next_permanent(&mut left) {
             let slot = permanent.slot();
+            // Saving or destroying an Aura for an earlier permanent may have changed what
+            // applies to this one.
+            layers::refresh(s, t, sink)?;
             let options = replacements(s, t, permanent, cause)?;
             let applied = match *options.as_slice() {
                 [] => continue,
@@ -118,6 +121,7 @@ pub(super) fn destroyed<L: Layout>(
         }
         Ok(())
     })?;
+    layers::refresh(s, t, sink)?;
     let auras = (auras & !proposed)
         .filter(|aura| !(s.derived(aura).keywords).contains(Keywords::INDESTRUCTIBLE));
     let mut destroyed_now = proposed & !saved;
