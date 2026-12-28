@@ -27,8 +27,8 @@ pub(super) fn pay_with_object<L: Layout>(
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
     let (action, chosen) = part_being_paid(s, t, top(s), &c);
-    if let Some(among::Taken(kind)) = among::removes(action) {
-        return among::perform(s, t, sink, c, kind, option, object);
+    if let Some(taken) = among::removes(action) {
+        return among::perform(s, t, sink, c, taken, option, object);
     }
     let mut paying = step(&c);
     match chosen.measure {

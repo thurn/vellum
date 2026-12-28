@@ -194,8 +194,7 @@ const fn returned_by_this(trigger: &crate::Trigger) -> Checked {
 }
 
 /// Whether a trigger that says "one or more" listens for an event several objects share, about
-/// objects a filter describes. Untapping in the untap step and the total power of what died are
-/// only said of "one or more" of them.
+/// objects a filter describes. Some events are only said of "one or more" of them.
 const fn batches(trigger: &crate::Trigger) -> bool {
     // "Becomes blocked by one or more" is about one attacker, however many block it.
     if trigger.batched && matches!(trigger.event, TriggerEvent::BecomesBlocked { by: Some(_) }) {
@@ -204,10 +203,11 @@ const fn batches(trigger: &crate::Trigger) -> bool {
     if !trigger.batched {
         return !matches!(
             trigger.event,
-            TriggerEvent::UntapsInUntapStep | TriggerEvent::DiesTotalingPower
+            TriggerEvent::UntapsInUntapStep
+                | TriggerEvent::DiesTotalingPower
+                | TriggerEvent::BecomeTargetOfActivatedAbility
         );
     }
-    // Which permanents a batched enters trigger is about is said by its subject's filter alone.
     !trigger.delayed
         && (matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
             // "Whenever this creature and/or one or more other ... enter".
@@ -231,7 +231,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::DealtExcessNoncombatDamage
                 | TriggerEvent::UntapsInUntapStep
                 | TriggerEvent::DiesTotalingPower
-                | TriggerEvent::Blocks { what: None }
+                | TriggerEvent::Blocks { what: None } | TriggerEvent::BecomeTargetOfActivatedAbility
         )
         && (!trigger.is_batched_entry() || matches!(trigger.whose, crate::Players::EachPlayer))
         // Only the active player's own permanents are "yours" to untap (see CR 502.3).

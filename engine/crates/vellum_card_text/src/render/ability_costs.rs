@@ -26,6 +26,10 @@ impl Ctx {
     /// activated abilities cost {2} less to activate. This effect can't reduce the mana in that
     /// cost to less than one mana." With `by`, they cost that amount less: "{X} less to activate,
     /// where X is Agatha's power". `who` names the players who activate them.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one passage per kind of ability changed"
+    )]
     pub(super) fn ability_cost_change(
         &mut self,
         cost: AbilityCost,
@@ -59,6 +63,11 @@ impl Ctx {
         if cost.only == CostedAbilities::FirstEachTurn {
             return self.first_ability_cost_change(cost, by, who);
         }
+        if let (CostedAbilities::FirstTargetingOwnCreature, Some(filter)) =
+            (cost.only, cost.targeting)
+        {
+            return self.first_targeting_cost_change(cost, *filter, who);
+        }
         if let (CostedAbilities::Equip, AbilitySources::Matching(source), Some(filter), None) =
             (cost.only, cost.sources, cost.targeting, by)
             && crate::continuous::names_maker(&source)
@@ -71,6 +80,7 @@ impl Ctx {
             | CostedAbilities::Plot
             | CostedAbilities::Foretell
             | CostedAbilities::FirstEachTurn
+            | CostedAbilities::FirstTargetingOwnCreature
             | CostedAbilities::FreeCycling => None,
             CostedAbilities::Equip => Some("equip abilities"),
             CostedAbilities::Exhaust => Some("exhaust abilities"),
@@ -220,6 +230,27 @@ impl Ctx {
         format!(
             "the first activated ability of an artifact {who} {activate} each turn costs \
              {change}"
+        )
+    }
+
+    /// "The first activated ability you activate during your turn that targets a creature you
+    /// control costs {2} less to activate" ([`CostedAbilities::FirstTargetingOwnCreature`]).
+    fn first_targeting_cost_change(
+        &mut self,
+        cost: AbilityCost,
+        filter: Filter,
+        who: &str,
+    ) -> String {
+        let less = mana_text(crate::ManaCost::generic(cost.less));
+        let target = (self.noun(filter, Kind::Permanent)).indefinite(Kind::Permanent);
+        let (activate, whose) = if who == "you" {
+            ("activate", "your")
+        } else {
+            ("activates", "their")
+        };
+        format!(
+            "the first activated ability {who} {activate} during {whose} turn that targets \
+             {target} costs {less} less to activate"
         )
     }
 

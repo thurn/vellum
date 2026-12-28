@@ -6,6 +6,19 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- While `Professor Hojo` was being written, a discount for what an ability
+  targets, such as `Bladegraft Aspirant`'s, was counted before the targets are
+  chosen only for an ability with one instance of "target". A modal ability, or
+  one with two targets, that only the discount made payable was never offered,
+  and neither was the X that it would pay for. An ability with "up to one
+  target" could be begun with too little mana and then asked for no target, so
+  that its cost could not be paid. A fixed discount would also have been taken
+  off once for each of the targets it names, not once. `most_reduction` and
+  `reduction_to_come` now look through every target still to choose, and
+  `aimed_reduction` reads all the targets together. Guard: the tests in
+  `vellum_rules_tests/tests/all/aimed_first_costs.rs`. No type ties what is
+  offered to what can still be paid.
+
 - `Ouphe Vandals` left the artifact on the battlefield when its ability couldn't
   be countered (`Spider-Punk`). The card destroyed `Objects::CounteredSources`,
   which names only the sources of abilities that were countered, so the separate

@@ -232,6 +232,7 @@ fn ability_targets_heard<L: Layout>(t: &GameTable) -> bool {
                         | TriggerEvent::BecomesTargetOfSpellOrAbility
                         | TriggerEvent::BecomesTargetOfBackupAbility
                         | TriggerEvent::BecomesTargetOfAbilityOf(_)
+                        | TriggerEvent::BecomeTargetOfActivatedAbility
                         | TriggerEvent::YouBecomeTargetOfSpellOrAbility
                 )
             })

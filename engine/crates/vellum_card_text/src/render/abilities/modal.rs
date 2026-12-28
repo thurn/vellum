@@ -32,7 +32,16 @@ impl Ctx {
     pub(super) fn modal_paragraph(&mut self, ability: &Ability, modal: &crate::Modal) -> String {
         if ability.kind() == AbilityKind::Activated {
             let cost = self.cost_text(ability.cost());
-            format!("{cost}: {}", self.modal(modal, modal.modes.iter()))
+            let modes = self.modal(modal, modal.modes.iter());
+            // "Choose one. Activate only as a sorcery." is said before the modes.
+            let mut when = String::new();
+            self.activation_instructions(ability, &mut when);
+            let modes = if when.is_empty() {
+                modes
+            } else {
+                modes.replacen(" —", &format!(".{when}"), 1)
+            };
+            format!("{cost}: {modes}")
         } else if let Some(trigger) = ability.trigger() {
             self.begin(&[], ability.trigger());
             let lead = self.trigger_lead(trigger, ability);

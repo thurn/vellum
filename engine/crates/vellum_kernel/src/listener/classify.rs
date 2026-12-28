@@ -109,6 +109,8 @@ pub enum TargetedTrigger {
     BecomesTargetOfSpellOf(&'static Filter),
     BecomesTargetOfSpellPermanentOf(&'static Filter),
     BecomesTargetOfAbilityOf(&'static Filter),
+    /// Matched against all the targets of the ability together, not through the event of each.
+    BecomeTargetOfActivatedAbility,
     BecomesTargetOfSpellOrAbility,
     BecomesTargetOfBackupAbility,
 }
@@ -512,6 +514,9 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::BecomesTargetOfAbilityOf(filter) => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfAbilityOf(filter))
+            }
+            TriggerEvent::BecomeTargetOfActivatedAbility => {
+                Self::Targeted(TargetedTrigger::BecomeTargetOfActivatedAbility)
             }
             TriggerEvent::PhasesIn => Self::PhasesIn,
             TriggerEvent::BecomesRenowned => Self::BecomesRenowned,

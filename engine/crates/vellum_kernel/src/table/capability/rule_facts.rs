@@ -5,7 +5,8 @@
 use std::cell::RefCell;
 
 use vellum_card::{
-    Ability, Behavior, Effect, EquipRule, Face, Filter, Governed, PlayerRules, RuleChange, Types,
+    Ability, Behavior, CostedAbilities, Effect, EquipRule, Face, Filter, Governed, PlayerRules,
+    RuleChange, Types,
 };
 
 use super::body::exile_facts;
@@ -53,6 +54,13 @@ pub(super) fn caps_ventures(ability: &Ability) -> bool {
         || matches!(ability.body(), Behavior::Data(effect) if effect.any(&|instruction| {
             matches!(instruction, Effect::ChangeRule { rule, .. } if caps(rule))
         }))
+}
+
+/// Whether `rule` asks which activated ability of a turn is the first to target a creature its
+/// player controls ([`CostedAbilities::FirstTargetingOwnCreature`]).
+pub(super) fn counts_own_creatures_aimed(rule: &RuleChange) -> bool {
+    (rule.what.ability_cost())
+        .is_some_and(|(cost, _)| cost.only == CostedAbilities::FirstTargetingOwnCreature)
 }
 
 /// Whether `rule` changes what kicked spells cost, or what spells of some power do, or what those

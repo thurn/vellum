@@ -2344,14 +2344,6 @@
       "player"
     ]
   },
-  "Calix, Guided by Fate": {
-    "reason": "wording",
-    "note": "\"Calix or another enchanted creature you control\" matches the same creatures as \"Calix or an enchanted creature you control\", since Calix is named already.",
-    "missing": [],
-    "extra": [
-      "another"
-    ]
-  },
   "Cosmic Rebirth": {
     "reason": "wording",
     "note": "The renderer says \"return\" for moving a graveyard card to the battlefield under its owner's control, which is its caster, and words the fallback as \"if you don't, return it\".",
@@ -5644,14 +5636,6 @@
       "end",
       "later",
       "until"
-    ]
-  },
-  "The Dragon-Kami Reborn // Dragon-Kami's Egg": {
-    "reason": "wording",
-    "note": "\"This creature or a Dragon you control\" and \"this creature or another Dragon you control\" name the same creatures, and the counter that the card is exiled with is put on it by the next instruction, before anything else can happen.",
-    "missing": [],
-    "extra": [
-      "another"
     ]
   },
   "Toralf, God of Fury // Toralf's Hammer": {

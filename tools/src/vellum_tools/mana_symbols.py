@@ -681,6 +681,9 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
                 "X" if part.get("exactly_x") else NUMBER_WORDS[cast(int, part["count"])]
             )
             return ", ".join([*words, f"Remove {count} {counter}counters from among"])
+        if part["action"] == "RemoveCountersFromOne":
+            # "Remove X counters from an artifact or creature you control".
+            return ", ".join([*words, "Remove X counters from"])
         if "total_mana_value" in part:
             if part.get("filtered"):
                 # "Exile any number of historic cards from your graveyard with total mana

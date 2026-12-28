@@ -188,6 +188,8 @@ class Exporter:
         self.materials: list[str] = []
         # The counters an activation takes from among permanents, and the picks so far.
         self.counters_among: tuple[int, list[str]] | None = None
+        # Whether one permanent gives all of those counters.
+        self.counters_from_one = False
         self.clashing = False  # the last answer was a clash's top-or-bottom choice
         # A scry in progress: who scries, the cards for the bottom, and those ordered on top.
         self.scry: tuple[str, list[str], list[str]] | None = None

@@ -7,14 +7,15 @@
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{
-    AbilitySources, CostedAbilities, Filter, Limit, ManaCost, Span, Types, Zone, names_maker,
+    AbilityCost, AbilitySources, CostedAbilities, Filter, Limit, ManaCost, Span, Types, Zone,
+    names_maker,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::layout::UnsignedNumber;
 use vellum_kernel::trackers::Count;
 
 use super::rule_change::{self, maker_of, object_rules, own_condition_holds};
-use crate::card::{Ability, AbilityKind};
+use crate::card::{Ability, AbilityKind, Words};
 use crate::filter::{self, Evaluate};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -160,8 +161,10 @@ pub(crate) fn may_be_aimed(t: &GameTable, ability: &Ability) -> bool {
 }
 
 /// The generic mana that reductions read from the targets ([`vellum_card::AbilityCost::targeting`])
-/// take off activating `ability` of the object in `source` once `target` is chosen for it
-/// (see [CR 601.2f]): 0 for a target no filter accepts. [`reductions`] holds the others. The
+/// take off activating `ability` of the object in `source` once `targets` are chosen for it
+/// (see [CR 601.2f]): 0 for targets no filter accepts. Each permanent whose ability makes one makes
+/// it once, however many of the targets its filter accepts, except that a reduction by a number of
+/// the target adds up over them. [`reductions`] holds the others. The
 /// ability's own reduction by its target is among them ("This ability costs {1} less to activate
 /// for each color of the creature it targets."); one too large to count takes off all of the
 /// generic mana.
@@ -173,16 +176,42 @@ pub(crate) fn aimed_reduction<L: Layout>(
     player: Seat,
     source: L::Slot,
     ability: &Ability,
-    target: L::Slot,
+    targets: &[L::Slot],
 ) -> u32 {
     let own = ability.aimed_cost_reduction().map_or(0, |amount| {
-        crate::interpret::amount_aimed(s, t, source, player, *amount, target).unwrap_or(u32::MAX)
+        targets.iter().fold(0u32, |sum, &target| {
+            let of = crate::interpret::amount_aimed(s, t, source, player, *amount, target);
+            sum.saturating_add(of.unwrap_or(u32::MAX))
+        })
     });
-    if ability.is_special_action() || !any_aimed(t) {
+    if targets.is_empty() || ability.is_special_action() || !any_aimed(t) {
         return own;
     }
-    let rules = reductions_in_force(s, t, player, source, ability, &[target], Begins::Counted).less;
+    let rules = reductions_in_force(s, t, player, source, ability, targets, Begins::Counted).less;
     own.saturating_add(rules)
+}
+
+/// Counts an activation by `player` whose `targets` are chosen and whose total cost is found, if one
+/// of them is a creature that player controls. In a game with no card about the first such
+/// activation of a turn ([`CostedAbilities::FirstTargetingOwnCreature`]), one load of the table.
+#[inline]
+pub(crate) fn own_creature_aimed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    targets: &[L::Slot],
+) -> Result<(), Full> {
+    let (count, span) = (Count::OwnCreatureAimed, Span::ThisTurn);
+    let filter = &AbilityCost::OWN_CREATURE;
+    if t.tally_place(count, span).is_some()
+        && (targets.iter()).any(|&target| {
+            s.object(target).on_battlefield() && filter.matches(s, t, target, player, &Words::NONE)
+        })
+    {
+        s.count(t, count, player)?;
+        super::layers::rederive(s, t)?;
+    }
+    Ok(())
 }
 
 /// The generic mana that increases read from the targets add to activating `ability` of the
@@ -287,6 +316,11 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Foretell => foretells,
                     CostedAbilities::Ninjutsu => ability.is_ninjutsu(),
                     CostedAbilities::FreeCycling => ability.is_cycling(),
+                    // "During your turn", before any other that aimed at such a creature. The one
+                    // being activated is counted only once its cost is found.
+                    CostedAbilities::FirstTargetingOwnCreature => {
+                        is_first_aimed(s, t, player, d.controller)
+                    }
                     CostedAbilities::FirstEachTurn => {
                         let before =
                             || s.counted(t, Count::ArtifactActivations, Span::ThisTurn, player);
@@ -304,7 +338,7 @@ fn reductions_in_force<L: Layout>(
             }
             if let Some(filter) = cost.targeting
                 && !(aimed.iter())
-                    .any(|&target| aims_at(s, t, (maker, d.controller), filter, cost.more, target))
+                    .any(|&target| aims_at(s, t, (maker, d.controller), filter, target))
             {
                 continue;
             }
@@ -342,7 +376,7 @@ fn reductions_in_force<L: Layout>(
                 let makers = s.multiplicity(maker) - u64::from(itself);
                 let makers = u32::try_from(makers).unwrap_or(u32::MAX);
                 let less = by_amount.map_or(u32::from(cost.less), |amount| {
-                    counted(s, t, (maker, d.controller), *amount, aimed)
+                    counted_over(s, t, (maker, d.controller), *amount, cost.targeting, aimed)
                 });
                 let less = less.saturating_mul(makers);
                 let more = u32::from(cost.more).saturating_mul(makers);
@@ -360,18 +394,48 @@ fn reductions_in_force<L: Layout>(
     out
 }
 
+/// Whether an activation by `player` that targets a creature of theirs would be the first such of a
+/// turn of `you`, who controls the permanent that lowers its cost. The one being activated is
+/// counted only once its cost is found ([`own_creature_aimed`]).
+fn is_first_aimed<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, you: Seat) -> bool {
+    s.turn().active() == you
+        && s.counted(t, Count::OwnCreatureAimed, Span::ThisTurn, player)
+            .to_i64()
+            == 0
+}
+
+/// [`counted`] for a change that names no target, or added up over those of `aimed` that its filter
+/// `targeting` accepts.
+fn counted_over<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    maker: (L::Slot, Seat),
+    amount: vellum_card::Amount,
+    targeting: Option<&Filter>,
+    aimed: &[L::Slot],
+) -> u32 {
+    let Some(filter) = targeting else {
+        return counted(s, t, maker, amount, None);
+    };
+    (aimed.iter())
+        .filter(|&&target| aims_at(s, t, maker, filter, target))
+        .fold(0u32, |sum, &target| {
+            sum.saturating_add(counted(s, t, maker, amount, Some(target)))
+        })
+}
+
 /// The generic mana that a reduction by `amount` of the permanent in `maker`, controlled by `you`,
 /// takes off. The amount reads that permanent as "this", and is never below 0. One too large to
-/// count takes off all of the generic mana. A change that says what is targeted reads the one target
-/// asked about ([`aimed_reduction`]).
+/// count takes off all of the generic mana. A change that says what is targeted reads the target in
+/// `aimed` ([`aimed_reduction`]).
 fn counted<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     (maker, you): (L::Slot, Seat),
     amount: vellum_card::Amount,
-    aimed: &[L::Slot],
+    aimed: Option<L::Slot>,
 ) -> u32 {
-    if let [target, ..] = *aimed {
+    if let Some(target) = aimed {
         crate::interpret::amount_aimed(s, t, maker, you, amount, target)
     } else {
         crate::interpret::amount_for(s, t, maker, you, amount)
@@ -380,20 +444,18 @@ fn counted<L: Layout>(
 }
 
 /// Whether `target` is one that `filter` of the permanent in `maker`, controlled by `you`,
-/// names. "A Merfolk you control" that an increase of `more` names is a permanent (see CR 109.2).
+/// names. "A creature you control" is a permanent (see CR 109.2), never a card in a graveyard.
 fn aims_at<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     (maker, you): (L::Slot, Seat),
     filter: &Filter,
-    more: u8,
     target: L::Slot,
 ) -> bool {
     if names_maker(filter) {
         target == maker
     } else {
-        (more == 0 || s.object(target).on_battlefield())
-            && filter.matches(s, t, target, you, &s.words_of(maker))
+        s.object(target).on_battlefield() && filter.matches(s, t, target, you, &s.words_of(maker))
     }
 }
 

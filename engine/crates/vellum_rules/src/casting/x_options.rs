@@ -26,7 +26,7 @@ use super::costs::{
 use super::graveyard;
 use super::parts;
 use super::steps::top;
-use super::targets::{Itself, costs as target_costs, targetable, x::XTargets};
+use super::targets::{Itself, aimed, costs as target_costs, targetable, x::XTargets};
 
 /// Upper bound for X search in `Large`, matching `Large::ManaSupply`'s `i64::MAX` cap.
 const MAX_X_CAP: u64 = i64::MAX as u64;
@@ -164,9 +164,12 @@ pub(super) fn x_options_with<L: Layout>(
             c.pay_nothing();
         }
         let c = &c;
+        // The targets that an ability may choose with this X may lower its cost.
+        let less = aimed::reduction_to_come(s, t, c.player, entry, c.spec, &[], x);
         let Ok(cost) = total_cost_raised(s, t, &probe, c, 0, raise.mana) else {
             return Ok(false);
         };
+        let cost = target_costs::raised(cost, -i64::from(less));
         if payability.covers(s, t, c, &probe, cost)? {
             return Ok(true);
         }

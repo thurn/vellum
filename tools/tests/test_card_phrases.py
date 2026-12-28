@@ -37,6 +37,13 @@ class Phrases(unittest.TestCase):
             " of creatures each player who it's your turn controls plus 1 .",
         )
 
+    def test_itself_or_another(self) -> None:
+        self.assert_same_words(
+            "whenever ~ or a legendary creature you control enters , create a Food token .",
+            "whenever ~ or another legendary creature you control enters , create a Food"
+            " token .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

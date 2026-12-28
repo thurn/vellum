@@ -424,6 +424,7 @@ pub(super) fn alternative_cost_neighbours(what: Governed) -> Neighbours<Governed
 /// The neighbours of "[sources'] activated abilities cost {less} less to activate", or more: one
 /// less or one more, a floor one lower or higher, whether mana abilities cost less too, and
 /// the sources of a filter's neighbours.
+#[allow(clippy::too_many_lines, reason = "one list, an entry for each field")]
 pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed> {
     // A change is an increase or a reduction, and only a reduction has a floor.
     let raises = cost.more > 0;
@@ -435,6 +436,7 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
             | CostedAbilities::Foretell
             | CostedAbilities::Boast
             | CostedAbilities::Loyalty
+            | CostedAbilities::FirstTargetingOwnCreature
     );
     let mut out: Neighbours<Governed> = costs::unsigned(cost.less)
         .filter(|_| !raises)
@@ -484,15 +486,20 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
             })
             .map(|(only, name)| (name.to_owned(), AbilityCost { only, ..cost })),
         )
-        .chain(cost.targeting.map(|_| {
-            (
-                "whatever they target".to_owned(),
-                AbilityCost {
-                    targeting: None,
-                    ..cost
-                },
-            )
-        }))
+        // The first that targets a creature says itself what is targeted.
+        .chain(
+            (cost.targeting)
+                .filter(|_| cost.only != CostedAbilities::FirstTargetingOwnCreature)
+                .map(|_| {
+                    (
+                        "whatever they target".to_owned(),
+                        AbilityCost {
+                            targeting: None,
+                            ..cost
+                        },
+                    )
+                }),
+        )
         .map(|(name, cost)| (name, Governed::AbilityCosts(cost)))
         .collect();
     // Only the abilities of artifacts are counted for the first of a turn.

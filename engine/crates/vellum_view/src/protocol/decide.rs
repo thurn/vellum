@@ -3,7 +3,7 @@
 use vellum_card::{Behavior, Effect, Filter, Objects, Rewrite, Words};
 use vellum_card_text::{
     opponents_exiled_counter_card, render_card_filter, render_card_filter_plural,
-    render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_counters_among,
+    render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_counters_taken,
     render_divided_recipients, render_materials, render_optional_card_filter,
     render_optional_target_subject, render_tapped_permanents, render_target_subject,
 };
@@ -515,8 +515,8 @@ fn paid_what<L: Layout>(
             render_cost_permanents(plain, words)
         }
         (Purpose::Sacrifice, CostAction::Sacrifice) => render_cost_permanents(left, words),
-        (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(kind)) => {
-            render_counters_among(kind, left, words)
+        (Purpose::RemoveCountersAmong, _) => {
+            render_counters_taken(action, left, prompt.count, words)
         }
         // "Untap two tapped creatures you control.", as the cost says it.
         (Purpose::UntapCost, CostAction::Untap) => {

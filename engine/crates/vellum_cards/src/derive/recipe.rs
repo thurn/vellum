@@ -450,6 +450,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::EntersTransformed
         | TriggerEvent::BecomesTargetOfBackupAbility
         | TriggerEvent::BecomesTargetOfAbilityOf(_)
+        | TriggerEvent::BecomeTargetOfActivatedAbility
         | TriggerEvent::EntersFrom(_)
         | TriggerEvent::EntersFromOrCastFrom(_)
         // Every one is of "this", which the first arm takes.

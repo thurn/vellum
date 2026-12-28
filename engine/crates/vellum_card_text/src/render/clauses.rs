@@ -31,6 +31,7 @@ mod looks;
 mod mastery;
 mod moved;
 mod named_x;
+mod one_or_more;
 pub(super) mod pairs;
 mod players;
 mod plays;
@@ -318,6 +319,7 @@ impl Ctx {
             .or_else(|| self.opponents_choice_returned(effects))
             .or_else(|| self.any_number_sacrificed_then_matched(effects))
             .or_else(|| self.any_number_exiled_then_reflexive(effects))
+            .or_else(|| self.one_or_more_then_reflexive(effects))
             .or_else(|| self.any_number_returned_attached(effects))
             .or_else(|| self.any_number_attached_and_put(effects))
             .or_else(|| self.copy_then_return_spell(effects))

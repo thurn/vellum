@@ -70,8 +70,8 @@ mod counter_triggers;
 pub use costs::prompts::render_tapped_sharing_a_type;
 pub use costs::{
     counter_payment, own_counters_paid, render_cost, render_cost_cards, render_cost_permanents,
-    render_cost_spells, render_counters_among, render_materials, render_tapped_permanents,
-    render_unless_counter, render_untapped_permanents,
+    render_cost_spells, render_counters_among, render_counters_taken, render_materials,
+    render_tapped_permanents, render_unless_counter, render_untapped_permanents,
 };
 mod designations;
 mod devotion;

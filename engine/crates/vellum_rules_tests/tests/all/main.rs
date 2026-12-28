@@ -29,6 +29,7 @@ mod adventures;
 mod affinity;
 mod aggregates;
 mod aggregates_least;
+mod aimed_first_costs;
 mod airbend;
 mod alternative_cost_rule;
 mod amass;

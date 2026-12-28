@@ -65,6 +65,7 @@ pub(super) fn removes<L: Layout>(s: &State<L>, t: &GameTable, action: CostAction
         | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
+        | CostAction::RemoveCountersFromOne
         | CostAction::PutCounters(..)
         | CostAction::Choose
         | CostAction::Exert
@@ -300,6 +301,7 @@ pub(super) fn pay_with_source<L: Layout>(
         // exiled from any graveyard, and only chosen creatures are beamed up.
         CostAction::Choose
         | CostAction::BeamUp { .. }
+        | CostAction::RemoveCountersFromOne
         | CostAction::PutOnTop
         | CostAction::Process
         | CostAction::PutExiledWithThis

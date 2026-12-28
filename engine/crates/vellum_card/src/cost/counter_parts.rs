@@ -151,13 +151,36 @@ impl CostPart {
         )
     }
 
+    /// "Remove X counters from a [filter] you control", of any kinds and all from one permanent, X
+    /// announced as the ability is activated and none included
+    /// ([`CostAction::RemoveCountersFromOne`]). The effect reads the number as [`crate::Amount::X`].
+    /// Moxite Refinery.
+    pub const fn remove_x_counters_from_one(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::RemoveCountersFromOne,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::ExactlyX,
+            },
+        )
+    }
+
     /// Whether it removes counters from among permanents its player chooses
     /// ([`CostPart::remove_counter_from`], [`CostPart::remove_any_counter_from`],
     /// [`CostPart::remove_counter_from_permanent_or_suspended`],
     /// [`CostPart::remove_counters_among`], [`CostPart::remove_any_counters_among`],
-    /// [`CostPart::remove_any_counters_among_others`]).
+    /// [`CostPart::remove_any_counters_among_others`]), or from one of them
+    /// ([`CostPart::remove_x_counters_from_one`]).
     pub const fn removes_counters_among(&self) -> bool {
-        matches!(self, CostPart::Chosen(CostAction::RemoveCounter(_), _))
+        matches!(
+            self,
+            CostPart::Chosen(
+                CostAction::RemoveCounter(_) | CostAction::RemoveCountersFromOne,
+                _
+            )
+        )
     }
 
     /// "Put `n` [kind] counters on this permanent".

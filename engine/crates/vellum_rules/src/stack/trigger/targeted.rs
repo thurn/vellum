@@ -112,6 +112,8 @@ pub(super) fn targeted<L: Layout>(
         ) => Some(info(Some(object), controller, zero)),
         (_, Some(spell)) => Some(info(Some(spell), controller, zero)),
         (TargetedTrigger::BecomesTargetOfBackupAbility, None) if !is_backup(s, t, place) => None,
+        // "One or more" of the targets together, as `yours` matches them.
+        (TargetedTrigger::BecomeTargetOfActivatedAbility, _) => None,
         // An ability is no object: the trigger records its place on the stack.
         (TargetedTrigger::BecomesTargetOfSpellOrAbility, None) => {
             Some(info(None, controller, zero).with_stack_entry(place.into()))

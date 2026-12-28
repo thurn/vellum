@@ -248,6 +248,9 @@ pub enum TriggerEvent {
     /// a spell, whose source the filter accepts. Skophos Maze-Warden's "an ability of a land
     /// you control named Labyrinth of Skophos". The player is the ability's controller.
     BecomesTargetOfAbilityOf(&'static Filter),
+    /// "Whenever one or more [subject] become the target of an activated ability", once for each
+    /// ability, however many of its targets they are. The player is the ability's controller.
+    BecomeTargetOfActivatedAbility,
     /// "Whenever you become the target of a spell or ability [whose] controls" (see CR 115.1), once for
     /// each. No subject. It records what [`TriggerEvent::BecomesTargetOfSpellOrAbility`] does, and
     /// [`Trigger::also`] joins that to it for "you or another permanent you control".

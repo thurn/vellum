@@ -465,22 +465,6 @@ pub(super) fn specs_fillable<L: Layout>(
             }))
 }
 
-/// The objects `ability` of the object in `slot`, which has one target, may target for `you`.
-pub(super) fn sole_targets<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    you: Seat,
-    slot: L::Slot,
-    ability: &Ability,
-) -> Bitboard<L::Slot> {
-    let [spec] = ability.targets() else {
-        return Bitboard::EMPTY;
-    };
-    let source = Some(s.object_ref(slot));
-    let words = s.words_of(slot);
-    candidates_through(s, t, spec, you, Itself::default(), 0, source, words).objects
-}
-
 /// Checks required targets with the word map of the spell or ability being offered.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn targetable_through<L: Layout>(

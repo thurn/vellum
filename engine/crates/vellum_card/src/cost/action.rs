@@ -85,6 +85,15 @@ pub enum CostAction {
     /// for each pick, and the same permanent may be picked again
     /// ([`CostPart::remove_counters_among`], [`CostPart::remove_any_counters_among`]).
     RemoveCounter(Option<CounterKind>),
+    /// "Remove X counters from [a permanent]": the announced X counters, of any mix of kinds, all from
+    /// the one permanent its player chooses ([`CostPart::remove_x_counters_from_one`]). X is at most
+    /// the counters on whichever permanent has the most ([CR 118.3]): "A player can't pay a cost
+    /// without having the necessary resources to pay it fully." Where the permanent has more
+    /// counters than X and of several kinds, its player chooses the kind of each one as they pay.
+    /// Moxite Refinery.
+    ///
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    RemoveCountersFromOne,
     /// Return a permanent to its owner's hand.
     ReturnToHand,
     /// Return a permanent to its owner's hand to pay a beam me up cost ([CR 702.196b]): "If a

@@ -582,6 +582,9 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             {
                 reads.push((Count::ArtifactActivations, Span::ThisTurn));
             }
+            if (ability.rule()).is_some_and(super::rule_facts::counts_own_creatures_aimed) {
+                read_this_turn(&mut reads, Count::OwnCreatureAimed);
+            }
             if super::rule_facts::caps_ventures(ability) {
                 read_this_turn(&mut reads, Count::Ventures);
             }

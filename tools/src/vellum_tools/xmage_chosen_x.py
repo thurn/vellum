@@ -111,6 +111,7 @@ def answered(
         and (
             pays_with(exporter, source, "Exile", "exactly_x")
             or pays_with(exporter, source, "RemoveCounter", "exactly_x")
+            or pays_with(exporter, source, "RemoveCountersFromOne", "exactly_x")
         )
     ):
         exporter.emit(optional_answer(exporter, who, p, f"X={pick['n']}"))

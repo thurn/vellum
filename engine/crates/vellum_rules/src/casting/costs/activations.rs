@@ -12,7 +12,7 @@ use crate::casting::{cost_choice, own_mana_cost};
 use crate::continuous::{ability_cost, rule_change};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue as _};
+use crate::layout::Layout;
 use crate::state::{CastKind, CastStep, Casting, StackEntry, State};
 use crate::table::{Capability, GameTable};
 
@@ -196,27 +196,6 @@ pub(in crate::casting) fn lock_activation_changes<L: Layout>(
     keep_reduction(s, t, c)
 }
 
-/// The most that reductions read from the targets
-/// ([`ability_cost::aimed_reduction`]) take off `ability` of the object in `slot`, an equip
-/// ability or one that reads its own target, over the objects it may target.
-#[cold]
-#[inline(never)]
-fn best_aimed_reduction<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    ability: &Ability,
-) -> u32 {
-    let targets = super::super::targets::sole_targets(s, t, player, slot, ability);
-    targets
-        .sorted(|slot| slot)
-        .into_iter()
-        .map(|target| ability_cost::aimed_reduction(s, t, player, slot, ability, target))
-        .max()
-        .unwrap_or(0)
-}
-
 /// `c` as it would be once targets not chosen yet, or just chosen, add `more` generic mana to
 /// the activation on top of the stack: an increase comes before any reduction (see
 /// [CR 601.2f]), so the reduction is found again.
@@ -247,7 +226,7 @@ pub(in crate::casting) fn with_aimed_increase<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn lock_aimed_reduction<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     c: &mut Casting<L>,
 ) -> Result<(), Full> {
@@ -261,28 +240,15 @@ pub(in crate::casting) fn lock_aimed_reduction<L: Layout>(
     let Some(source) = entry.source().filter(|&o| s.is_current(o)) else {
         return Ok(());
     };
-    let targets: Vec<L::Slot> = (entry.targets.iter())
-        .filter_map(|x| x.as_object())
-        .map(|target| target.slot)
-        .collect();
+    let targets = super::super::targets::aimed::chosen_objects(entry);
     let more = ability_cost::aimed_increase(s, t, c.player, source.slot, ability, &targets);
     *c = with_aimed_increase(s, t, c, more)?;
-    let mut less = 0u64;
-    for &target in &targets {
-        less += u64::from(ability_cost::aimed_reduction(
-            s,
-            t,
-            c.player,
-            source.slot,
-            ability,
-            target,
-        ));
-    }
+    let less = ability_cost::aimed_reduction(s, t, c.player, source.slot, ability, &targets);
     if less > 0 {
-        let total = c.activation_reduction.to_u64().saturating_add(less);
+        let total = c.activation_reduction.to_u64().saturating_add(less.into());
         c.activation_reduction = L::Mana::try_from_u64(total).ok_or(Full::here())?;
     }
-    Ok(())
+    ability_cost::own_creature_aimed(s, t, c.player, &targets)
 }
 
 /// Whether `player` may pay {0} rather than the cost of `ability`, one without {X}, as they would
@@ -403,7 +369,14 @@ fn changed_mana<L: Layout>(
     }
     let mut reduction = ability_cost::reduction_of(cost, own, rules);
     if aimed {
-        let aimed = best_aimed_reduction(s, t, player, slot, ability);
+        let aimed = super::super::targets::aimed::most_reduction(
+            s,
+            t,
+            player,
+            slot,
+            ability,
+            with.map_or(0, |(x, _)| x),
+        );
         reduction = reduction.saturating_add(aimed.into());
     }
     cost.generic = cost
