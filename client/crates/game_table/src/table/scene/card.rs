@@ -131,7 +131,7 @@ impl Table {
         if self.in_tray(slot) {
             dim_unavailable_hand_pick(shown.slot, shown_view, &mut look);
         }
-        (dress.pointer)(slot, &self.camera, &mut look);
+        (dress.pointer)(slot, object.place, &self.camera, &mut look);
         // A released card still belongs above the tray shade while it falls
         // from the pointer and waits for the prompt's new order.
         if !under_way && look.state & StateBits::MOVING != 0 && self.in_tray(slot) {

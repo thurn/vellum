@@ -3,7 +3,7 @@
 use vellum_protocol::protocol::ObjectId;
 use vellum_protocol::script::Subject;
 
-use super::{Camera, PILE_SLOTS, badges::Badges};
+use super::{Camera, PILE_SLOTS, Place, badges::Badges};
 use kit_fx::effects::EffectRun;
 pub use kit_fx::effects::card::Look;
 use kit_fx::effects::shake::Jostle;
@@ -27,7 +27,7 @@ pub struct Dress<'a> {
     /// Applies the marks on the card or ability at the frame's time.
     pub marks: &'a dyn Fn(Subject, &mut Look),
     /// Applies the pointer's changes to the card at the frame's time.
-    pub pointer: &'a dyn Fn(usize, &Camera, &mut Look),
+    pub pointer: &'a dyn Fn(usize, Place, &Camera, &mut Look),
     /// How hard a shake of the table jolts the cards in the hands, if one plays.
     pub jostle: Option<Jostle>,
     pub now: u64,

@@ -456,7 +456,7 @@ impl Pointer {
 pub fn look(
     pointer: &Pointer,
     slot: usize,
-    (in_tray, in_box): (bool, bool),
+    (place, in_tray, in_box): (Place, bool, bool),
     (now, camera): (u64, &Camera),
     tuning: &PointerTuning,
     look: &mut Look,
@@ -471,6 +471,20 @@ pub fn look(
             StateBits::MOVING
         };
         look.pose = pose;
+        return;
+    }
+    // An undo can restore a spell on the stack without a travel animation to clear its
+    // previous hover. Keep the stack pose instead of applying the hand's lift to it.
+    if !in_tray
+        && !in_box
+        && matches!(
+            place,
+            Place::Card {
+                zone: ZoneName::Stack,
+                ..
+            }
+        )
+    {
         return;
     }
     let lift = pointer.lift(slot, now, tuning);

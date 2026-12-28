@@ -6,6 +6,12 @@ use kit_base::data::Card;
 use kit_base::geometry::Window;
 use kit_space::camera::CameraData;
 
+const HAND: Place = Place::Card {
+    zone: ZoneName::Hand,
+    side: Side::YOU,
+    row: None,
+};
+
 #[test]
 fn boxed_card_uses_box_rise_even_after_hand_hover() {
     let mut pointer = Pointer::EMPTY;
@@ -15,17 +21,7 @@ fn boxed_card_uses_box_rise_even_after_hand_hover() {
     pointer.hover(None, None, 20_000_000, &tuning);
     pointer.hover(Some(57), Some(Rise::Boxed), 40_000_000, &tuning);
 
-    let card = Card::parse(include_str!("../../../../../data/client/card.json")).unwrap();
-    let camera = Camera::fit(
-        CameraData {
-            pitch_degrees: 24.0,
-            fov_degrees: 36.0,
-            target: Vec3::ZERO,
-            required: [Vec2::new(-500.0, -300.0), Vec2::new(500.0, 300.0)],
-            card,
-        },
-        Window::default(),
-    );
+    let camera = camera();
     let rest = Pose {
         position: Vec3::new(0.0, -200.0, 0.0),
         ..Pose::default()
@@ -34,7 +30,7 @@ fn boxed_card_uses_box_rise_even_after_hand_hover() {
     look(
         &pointer,
         57,
-        (false, true),
+        (HAND, false, true),
         (80_000_000, &camera),
         &tuning,
         &mut boxed_look,
@@ -57,17 +53,7 @@ fn tray_card_uses_tray_rise_even_after_hand_hover() {
         PointerTuning::parse(include_str!("../../../../../data/client/pointer.json")).unwrap();
     pointer.hover(Some(57), Some(Rise::Hand), 0, &tuning);
 
-    let card = Card::parse(include_str!("../../../../../data/client/card.json")).unwrap();
-    let camera = Camera::fit(
-        CameraData {
-            pitch_degrees: 24.0,
-            fov_degrees: 36.0,
-            target: Vec3::ZERO,
-            required: [Vec2::new(-500.0, -300.0), Vec2::new(500.0, 300.0)],
-            card,
-        },
-        Window::default(),
-    );
+    let camera = camera();
     let rest = Pose {
         position: Vec3::new(0.0, -200.0, 0.0),
         ..Pose::default()
@@ -77,7 +63,7 @@ fn tray_card_uses_tray_rise_even_after_hand_hover() {
         look(
             &pointer,
             57,
-            (in_tray, false),
+            (HAND, in_tray, false),
             (1_000_000_000, &camera),
             &tuning,
             &mut drawn,
@@ -94,4 +80,49 @@ fn tray_card_uses_tray_rise_even_after_hand_hover() {
         height(drawn(false))
     );
     assert!(in_tray < height(drawn(false)));
+}
+
+#[test]
+fn a_spell_restored_to_the_stack_does_not_keep_its_hand_lift() {
+    let mut pointer = Pointer::EMPTY;
+    let tuning =
+        PointerTuning::parse(include_str!("../../../../../data/client/pointer.json")).unwrap();
+    pointer.hover(Some(57), Some(Rise::Hand), 0, &tuning);
+    pointer.hover(None, None, 1_000_000_000, &tuning);
+
+    let camera = camera();
+    let now = 1_010_000_000;
+    assert!(pointer.lift(57, now, &tuning) > 0.0);
+    let rest = camera.screen_pose(Vec2::new(0.7, 0.0), 400.0, Quat::IDENTITY, 0.3);
+    let mut drawn = Look::new(rest, None, None, 0, false);
+    let stack = Place::Card {
+        zone: ZoneName::Stack,
+        side: Side::YOU,
+        row: None,
+    };
+    look(
+        &pointer,
+        57,
+        (stack, false, false),
+        (now, &camera),
+        &tuning,
+        &mut drawn,
+    );
+
+    assert_eq!(drawn.pose, rest);
+    assert!(!StateBits(drawn.state).has(StateBits::RAISED));
+}
+
+fn camera() -> Camera {
+    let card = Card::parse(include_str!("../../../../../data/client/card.json")).unwrap();
+    Camera::fit(
+        CameraData {
+            pitch_degrees: 24.0,
+            fov_degrees: 36.0,
+            target: Vec3::ZERO,
+            required: [Vec2::new(-500.0, -300.0), Vec2::new(500.0, 300.0)],
+            card,
+        },
+        Window::default(),
+    )
 }

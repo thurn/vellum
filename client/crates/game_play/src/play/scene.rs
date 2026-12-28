@@ -82,11 +82,11 @@ impl Show {
                     look.state |= StateBits::FOCUSED;
                 }
             },
-            pointer: &|slot, camera, look| {
+            pointer: &|slot, place, camera, look| {
                 crate::pointer::look(
                     &self.pointer,
                     slot,
-                    (self.table.in_tray(slot), self.table.in_box(slot)),
+                    (place, self.table.in_tray(slot), self.table.in_box(slot)),
                     (now, camera),
                     &data.pointer,
                     look,
