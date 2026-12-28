@@ -1,5 +1,5 @@
-//! The full rules of the variants of [`Governed`](super::Governed) about playing lands, one section
-//! for each variant. The module holds no code: the variants' doc comments link here so that the
+//! The full rules of the variants of [`Governed`](super::Governed) about playing lands and casting
+//! from the top of a library, one section for each variant. The module holds no code: the variants' doc comments link here so that the
 //! enum stays short.
 //!
 //! # `ExtraLandPlays`
@@ -50,6 +50,31 @@
 //! lands or cast spells from their graveyards", is [`Governed::PlayFromZone`](super::Governed) of the
 //! graveyard for each opponent.
 //!
+//! # `CastFromLibraryTopWithParts`
+//!
+//! "You may cast [filter] spells from the top of your library by [paying `parts`] in addition to
+//! paying their other costs": as [`Governed::CastFromLibraryTop`], for the card's own costs and
+//! an additional one ([CR 118.8]): "Some spells and abilities have additional costs." The cost
+//! joins the spell's total cost ([CR 601.2f]), so it combines with the spell's own additional and
+//! alternative costs, and the spell is offered only while it can be paid. Another permission that
+//! asks for nothing more is a way of its own to cast the card. Nothing in the filter may turn on
+//! the value of X. Falco Spara, Pactweaver.
+//!
+//! [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
+//! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+//!
+//! # `CastFromLibraryTopWithHaste`
+//!
+//! "You may cast [filter] spells from the top of your library. If you cast a creature spell this way,
+//! it gains haste until end of turn.": as [`Governed::CastFromLibraryTop`], for the card's own costs.
+//! Haste is given to the spell as it is put onto the stack, and the permanent it becomes keeps it
+//! ([CR 400.7a]): "Effects from spells, activated abilities, and triggered abilities that change the
+//! characteristics or controller of a permanent spell on the stack continue to apply to the permanent
+//! that spell becomes." It stays when the permanent that gave the permission has left. A player with
+//! another such permission for the card uses this one. Made with [`When::AsUsual`]. Thundermane Dragon.
+//!
+//! [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
+//! [`Governed::CastFromLibraryTop`]: super::Governed::CastFromLibraryTop
 //! [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 //!
 //! [`When::AsUsual`]: super::When::AsUsual

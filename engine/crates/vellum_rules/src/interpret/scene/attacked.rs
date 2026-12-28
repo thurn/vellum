@@ -1,10 +1,12 @@
 //! Whom the creature that an ability is about attacks, as "deals 1 damage to the player or
 //! planeswalker it's attacking" asks ([`vellum_card::Recipients::AttackedBy`]), and whether it
-//! attacked with others this combat ([`vellum_card::Condition::AttackedAlongside`]).
+//! attacked with others this combat ([`vellum_card::Condition::AttackedAlongside`]). What a player
+//! did with a permanent this turn that a card exiled with it remembers too: attacked with it
+//! ([`vellum_card::Condition::AttackedWithThis`]) or put a lore counter on it.
 //!
 //! Implements: none. The combat module declares the rules of attacking (see CR 508.1b).
 
-use vellum_card::{Objects, Types};
+use vellum_card::{Objects, Players, Types};
 
 use super::Scene;
 use crate::layout::Layout;
@@ -69,5 +71,30 @@ impl<L: Layout> Scene<'_, L> {
                     && s.derived(attacked).types.contains(Types::PLANESWALKER)
             })
             .map(AttackTarget::Planeswalker)
+    }
+
+    /// Whether one of `players` attacked with this creature this turn, or of a card in exile, with
+    /// the creature it was exiled with. Noted as each attacker was declared, on it and on those
+    /// cards (`State::count_attack_for_exiled`). Only the active player attacks (see CR 508.1).
+    pub(super) fn attacked_with_this(&self, players: Players) -> bool {
+        let attacked = if self.source().is_none() {
+            (self.subject.of.source)
+                .and_then(|source| self.s.last_known(source))
+                .is_some_and(crate::state::LastKnown::attacked_this_turn)
+        } else {
+            let this = self.objects(Objects::This);
+            !this.is_empty() && this.all(|slot| self.s.attacked_this_turn(slot))
+        };
+        attacked && self.players(players).contains(self.s.turn().active())
+    }
+
+    /// Whether one of `players` put a lore counter this turn on each of the objects `names` names.
+    /// A Saga remembers each player who did, and so does each card exiled with it, in a game with a
+    /// card that asks (`vellum_kernel`'s `Capability::LorePutBy`). The definition check admits no
+    /// other kind of counter.
+    pub(super) fn lore_put(&self, players: Players, names: Objects) -> bool {
+        let objects = self.objects(names);
+        let mut who = self.players(players).in_seat_order();
+        !objects.is_empty() && who.any(|by| objects.all(|slot| self.s.lore_put_by(slot, by)))
     }
 }

@@ -38,7 +38,9 @@ def test_one_or_more_cards_of_a_graveyard_are_named_and_then_ended() -> None:
             lines=lines,
             emit=lines.append,
             at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
-            cards=SimpleNamespace(abilities=lambda _: [{"cost": {"parts": [part]}}]),
+            cards=SimpleNamespace(
+                abilities=lambda _: [{"cost": {"parts": [part]}}], faces={}
+            ),
         ),
     )
     position = cast(Position, SimpleNamespace(object_name=lambda card: card))
@@ -99,3 +101,42 @@ def test_a_spell_that_sacrifices_any_number_says_how_many_before_naming_them() -
         assert lines == [
             f'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "X={x}");'
         ]
+
+
+def test_any_number_of_graveyard_cards_for_a_lower_cost_are_counted_first() -> None:
+    def commands(*cards: str | None) -> list[str]:
+        lines: list[str] = []
+        faces: list[Json] = [{"casting": [{"keyword": "ReducingExileFromGraveyard"}]}]
+        actions: list[Json] = []
+        for card in cards:
+            pick: Json = {"card": card}
+            actions.append({"action": "Answer", "kind": "ChooseUpTo", "pick": pick})
+        exporter = SimpleNamespace(
+            lines=lines,
+            emit=lines.append,
+            index=0,
+            actions=actions,
+            trace=[SimpleNamespace(purpose="exile-cost") for _ in actions],
+            cards=SimpleNamespace(
+                abilities=lambda _: list[Json](), faces={"Gorex": faces}
+            ),
+        )
+        position = cast(Position, SimpleNamespace(object_name=lambda card: card))
+        for index, action in enumerate(actions):
+            vars(exporter)["index"] = index
+            assert answered(
+                cast(Exporter, exporter),
+                "playerA",
+                action,
+                position,
+                "Gorex",
+                "exile-cost",
+            )
+        return lines
+
+    assert commands("Runeclaw Bear", "Hill Giant", None) == [
+        'setChoice(playerA, "X=2");',
+        'setChoice(playerA, "Runeclaw Bear");',
+        'setChoice(playerA, "Hill Giant");',
+    ]
+    assert commands(None) == ['setChoice(playerA, "X=0");']

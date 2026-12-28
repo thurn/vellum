@@ -110,17 +110,12 @@ pub enum Condition {
     /// another kind put on it before change nothing. The engine keeps it of +1/+1 counters only.
     /// Botanical Brawler.
     FirstCountersOfKindThisTurn(Objects, CounterKind),
-    /// "You put a lore counter on this Saga this turn": one of these players put a counter of
-    /// this kind on the object this turn, or its controller was given it as it entered
-    /// ([CR 122.6a]): "If an object enters the battlefield with counters on it, the effect
-    /// causing the object to be given counters may specify which player puts those counters on
-    /// it. If the effect doesn’t specify a player, the object’s controller puts those counters
-    /// on it." It is the condition of a permission to play the card its Saga exiled
+    /// "You put a lore counter on this Saga this turn": one of these players put a counter of this
+    /// kind on the object this turn, or its controller was given it as it entered (see CR 122.6a).
+    /// It is the condition of a permission to play the card its Saga exiled
     /// ([`crate::CastTerms::only_if`]), "During any turn you put a lore counter on this Saga, you
     /// may play that card", and [`Objects::This`] is the Saga: the card remembers who has put
     /// counters on it, after the Saga has left too. The engine keeps it of lore counters alone.
-    ///
-    /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
     PutCounterThisTurn(Players, Objects, CounterKind),
     /// "If it's on the battlefield": there is such an object, on the battlefield. Of the ability's
     /// source, it is still the object that it was when the ability triggered: one that left and
@@ -416,6 +411,12 @@ pub enum Condition {
     /// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     AttackedWithTotalPower(Players, u8),
+    /// "You attacked with this creature this turn" (Goblin Researcher): one of these players declared
+    /// this object as an attacker. As the condition of a permission ([`crate::CastTerms::only_if`]),
+    /// it is of a card exiled with the creature by
+    /// [`exile_linked`](crate::effect::build::exile_linked), which remembers the attack after the
+    /// creature has left. A new object it becomes hasn't attacked (see CR 400.7).
+    AttackedWithThis(Players),
     /// "An opponent was dealt combat damage by a legendary creature this turn" (Blitzball): at
     /// least one of the named players was dealt combat damage this turn by a source that the
     /// filter accepted as it dealt the damage, whatever became of it since and whoever controls
@@ -786,6 +787,7 @@ impl Condition {
             | Condition::AttackedWith(players, _)
             | Condition::AttackedWithThisCombat(players, _)
             | Condition::AttackedWithTotalPower(players, _)
+            | Condition::AttackedWithThis(players)
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }

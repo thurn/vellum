@@ -429,6 +429,24 @@ fn player_condition_parts(
             history_parts(who, filter, build, Scope::Battlefield, rebuild, valid)
         }
         // Another player's attack, or one point of power more or less.
+        Condition::AttackedWithThis(who) => {
+            let any = Condition::AttackedWith(who, &vellum_card::Filter::Any);
+            let other = if who == Players::You {
+                Players::EachOpponent
+            } else {
+                Players::You
+            };
+            [
+                ("attacked with any creature".to_owned(), any),
+                (
+                    format!("attacked by {other:?}"),
+                    Condition::AttackedWithThis(other),
+                ),
+            ]
+            .into_iter()
+            .filter(|&(_, changed)| valid(rebuild(changed)))
+            .collect()
+        }
         Condition::AttackedWithTotalPower(who, least) => {
             let whose = |p| Condition::AttackedWithTotalPower(p, least);
             let mut out = player_condition(who, whose, rebuild, valid);

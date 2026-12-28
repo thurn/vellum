@@ -305,7 +305,9 @@ pub(super) fn takes_source_too<L: Layout>(t: &GameTable, entry: &StackEntry<L>) 
 /// Links the objects that a cost of the spell on top of the stack has just exiled to that spell,
 /// as [`link_exiled`](super::super::delve::link_exiled) does those delve exiles: "As an additional
 /// cost to cast this spell, exile a creature you control", and then "each card exiled with it"
-/// (see CR 607.2q). One test of the action for any other cost.
+/// (see CR 607.2q). Not the cards of a cost that something else asks for, as a permission to cast the
+/// spell from a graveyard does: the abilities that rule links are both printed on the spell. One test
+/// of the action for any other cost.
 #[inline]
 pub(super) fn link_paid<L: Layout>(
     s: &mut State<L>,
@@ -314,8 +316,16 @@ pub(super) fn link_paid<L: Layout>(
     action: CostAction,
     objects: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    if action == CostAction::Exile {
+    if action == CostAction::Exile && !exiled_for_another(s, t) {
         super::super::delve::link_exiled(s, t, sink, objects)?;
     }
     Ok(())
+}
+
+/// Whether the top of the stack is a spell no cost of whose own face exiles cards that its permanent
+/// names as "exiled with" it, so what a cost of it exiled was asked for by something else.
+#[allow(clippy::disallowed_methods, reason = "the face being cast")]
+fn exiled_for_another<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    let entry = top(s);
+    entry.spell().is_some() && !t.def(entry.card()).face(entry.face()).links_exiled_cost()
 }

@@ -514,6 +514,11 @@ with_first_capabilities! {
     /// A card asks how often a permanent attacked this turn ([`vellum_card::Amount::AttacksThisTurn`])
     /// or whom ([`vellum_card::Players::AttackedByThisTurn`]), kept in [`crate::Memo::Attacks`].
     RemembersAttacks = 242,
+    /// A card asks whether a player attacked with it this turn
+    /// ([`Condition::AttackedWithThis`]), so the cards exiled with an attacker remember its attacks
+    /// as it does ([`crate::State::count_attack_for_exiled`]). Always with
+    /// [`Capability::RemembersAttacks`].
+    ExiledRemembersAttacks = 336,
     /// An ability triggers at the beginning of a combat its effect added
     /// ([`vellum_card::Trigger::beginning_of_that_combat`]), so the turn asks whether that combat
     /// is still to come.

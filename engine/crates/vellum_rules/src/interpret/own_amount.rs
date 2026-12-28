@@ -284,6 +284,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::AttackedWithTotalPower(..)
+        | Condition::AttackedWithThis(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis

@@ -606,11 +606,10 @@ impl Ctx {
             Governed::CastFromLibraryTop { spells, pay_life } => {
                 return self.cast_from_library_top(rule.players, spells, pay_life);
             }
-            Governed::CastFromLibraryTopOnceEachTurn { spells } => {
-                return self.cast_from_library_top_once_each_turn(rule.players, spells);
-            }
-            Governed::CastFromLibraryTopWithParts { spells, parts } => {
-                return self.cast_from_library_top_with_parts(rule.players, spells, parts);
+            what @ (Governed::CastFromLibraryTopOnceEachTurn { .. }
+            | Governed::CastFromLibraryTopWithHaste(_)
+            | Governed::CastFromLibraryTopWithParts { .. }) => {
+                return self.cast_from_library_top_with_more(rule.players, what);
             }
             Governed::PlotFromLibraryTop => {
                 let whose = self.possessive(rule.players);

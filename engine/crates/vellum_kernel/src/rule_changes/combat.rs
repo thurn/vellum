@@ -537,6 +537,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
+        | Governed::CastFromLibraryTopWithHaste(_)
         | Governed::PlotFromLibraryTop
         | Governed::PlayOtherGraveyardsAsYours
         | Governed::PlayFromHandOf { .. }

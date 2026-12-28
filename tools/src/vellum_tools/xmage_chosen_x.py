@@ -5,7 +5,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from .additional_costs import sacrifices_any_number, taps_any_number
+from .additional_costs import (
+    exiles_any_number_from_graveyard,
+    sacrifices_any_number,
+    taps_any_number,
+)
 from .card_facts import Json
 from .xmage_java import java_string
 from .xmage_optional import optional_answer
@@ -66,13 +70,16 @@ def exile(exporter: Exporter, who: str, p: Position, card: str | None) -> None:
     exporter.emit(end)
 
 
-def taps(exporter: Exporter, who: str, p: Position, card: str | None) -> None:
-    """Queues one of Vellum's picks of creatures for "tap any number of untapped creatures you
-    control", or the Done that ends them. XMage's `TapVariableTargetCost` takes X and then that
-    many creatures, so X comes before the first pick, and before a Done with no pick it is 0.
+def any_number(
+    exporter: Exporter, who: str, p: Position, card: str | None, purpose: str
+) -> None:
+    """Queues one of Vellum's picks for "tap any number of untapped creatures you control" or
+    "exile any number of creature cards from your graveyard", or the Done that ends them. XMage's
+    `TapVariableTargetCost` and `ExileXFromYourGraveCost` take X and then that many objects, so X
+    comes before the first pick, and before a Done with no pick it is 0.
     """
-    if not picked_from(exporter, -1, "tap-cost"):
-        x = picked_from(exporter, 1, "tap-cost") + (card is not None)
+    if not picked_from(exporter, -1, purpose):
+        x = picked_from(exporter, 1, purpose) + (card is not None)
         exporter.emit(f'setChoice({who}, "X={x}");')
     if card is not None:
         exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
@@ -103,7 +110,7 @@ def answered(
         and source is not None
         and taps_any_number(exporter.cards, source)
     ):
-        taps(exporter, who, p, cast("str | None", pick.get("card")))
+        any_number(exporter, who, p, cast("str | None", pick.get("card")), purpose)
         return True
     if (
         action["kind"] == "X"
@@ -123,6 +130,13 @@ def answered(
             return True
     if purpose == "exile-cost" and pays_with(exporter, source, "Exile", "at_least"):
         exile(exporter, who, p, cast("str | None", pick.get("card")))
+        return True
+    if (
+        purpose == "exile-cost"
+        and source is not None
+        and exiles_any_number_from_graveyard(exporter.cards, source)
+    ):
+        any_number(exporter, who, p, cast("str | None", pick.get("card")), purpose)
         return True
     if purpose != "sacrifice" or not (
         pays_with(exporter, source, "Sacrifice", "at_least")

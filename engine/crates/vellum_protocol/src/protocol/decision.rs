@@ -188,6 +188,7 @@ impl From<CastingOption> for CastingName {
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. } => CastingName::Additional,
             CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
                 match keyword {

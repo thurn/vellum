@@ -128,6 +128,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::OptionalSacrificeMany { .. }
                 | CastingOption::ReducingExileFromHand { .. }
+                | CastingOption::ReducingExileFromGraveyard { .. }
                 | CastingOption::ReducingTap { .. }
                 | CastingOption::FromExile
                 | CastingOption::Retrace

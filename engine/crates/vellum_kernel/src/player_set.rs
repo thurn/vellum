@@ -16,21 +16,29 @@ use vellum_card::OneAtATime;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerSet(u8);
 
-/// The six possible defenders and whether the source attacked or blocked this combat.
+/// The six possible defenders, whether the source attacked this turn, and whether it attacked or
+/// blocked this combat.
 /// Sharing one byte keeps the last-known table the same size in every game.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct CombatHistory(u8);
 
 impl CombatHistory {
     const DECLARED: u8 = 1 << 7;
+    const ATTACKED: u8 = 1 << 6;
 
-    pub(crate) fn new(players: PlayerSet) -> Self {
-        const { assert!(Seat::MAX < 8) }
-        Self(players.0)
+    /// The history of a permanent that attacked `players` this turn: nobody, if it attacked only
+    /// planeswalkers or battles. One that didn't attack has the default.
+    pub(crate) fn attacking(players: PlayerSet) -> Self {
+        const { assert!(Seat::MAX < 7) }
+        Self(players.0 | Self::ATTACKED)
     }
 
     pub(crate) fn players(self) -> PlayerSet {
-        PlayerSet(self.0 & !Self::DECLARED)
+        PlayerSet(self.0 & !(Self::DECLARED | Self::ATTACKED))
+    }
+
+    pub(crate) fn attacked(self) -> bool {
+        self.0 & Self::ATTACKED != 0
     }
 
     pub(crate) fn declare(&mut self) {

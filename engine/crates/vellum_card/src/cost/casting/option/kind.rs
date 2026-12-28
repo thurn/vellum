@@ -56,6 +56,7 @@ pub enum OptionKind {
     ReducingSacrifice,
     OptionalSacrificeMany,
     ReducingExileFromHand,
+    ReducingExileFromGraveyard,
     ReducingTap,
 }
 
@@ -118,6 +119,9 @@ impl CastingOption {
             CastingOption::ReducingSacrifice { .. } => OptionKind::ReducingSacrifice,
             CastingOption::OptionalSacrificeMany { .. } => OptionKind::OptionalSacrificeMany,
             CastingOption::ReducingExileFromHand { .. } => OptionKind::ReducingExileFromHand,
+            CastingOption::ReducingExileFromGraveyard { .. } => {
+                OptionKind::ReducingExileFromGraveyard
+            }
             CastingOption::ReducingTap { .. } => OptionKind::ReducingTap,
         }
     }

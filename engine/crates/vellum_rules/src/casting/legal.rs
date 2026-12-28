@@ -66,7 +66,7 @@ use costed::costed_refusal;
 use free::{discard_options, free_options};
 pub use library_top::life_cost_for_mana;
 pub(super) use library_top::{
-    costs_life, face_costs_life, library_least_x, use_library_permission,
+    begin_with_haste, costs_life, face_costs_life, library_least_x, use_library_permission,
 };
 pub(super) use payment::permitted;
 pub use payment::phyrexian_least_life;
@@ -438,7 +438,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             .map(reduced_cost::Reduction::Both)
             .or_else(|| super::reduced::reduced(face, costs).map(reduced_cost::Reduction::Object))
             .or_else(|| {
-                super::any_number::gives(s, t, player, slot, face)
+                super::any_number::gives(s, t, player, slot, face, costs)
                     .map(reduced_cost::Reduction::AnyNumber)
             })
     {

@@ -189,6 +189,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
+        | Governed::CastFromLibraryTopWithHaste(_)
         | Governed::PlotFromLibraryTop
         | Governed::PlayOtherGraveyardsAsYours
         | Governed::PlayFromHandOf { .. }

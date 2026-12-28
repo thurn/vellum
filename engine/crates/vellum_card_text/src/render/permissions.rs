@@ -10,7 +10,7 @@ use crate::characteristics::Keywords;
 use crate::continuous::{
     Duration, Governed, ManaChange, Modification, PlayerRules, RuleChange, When,
 };
-use crate::effect::{Amount, CastFace, CastTerms, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, CastFace, CastTerms, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -655,21 +655,7 @@ impl Ctx {
         duration: Duration,
         terms: CastTerms,
     ) -> Vec<String> {
-        // "During any turn you put a lore counter on this Saga, you may play that card": the
-        // permission lasts as long as the card stays exiled, which the text leaves to be read.
-        if let Some(&Condition::PutCounterThisTurn(who, objects, kind)) = terms.only_if {
-            let condition = self.condition(Condition::PutCounterThisTurn(who, objects, kind));
-            let turn = condition.strip_suffix(" this turn").unwrap_or(&condition);
-            let plain = CastTerms {
-                only_if: None,
-                worded_this_turn: true,
-                ..terms
-            };
-            let mut clauses = self.permit_cast(player, cards, Duration::EndOfTurn, plain);
-            clauses[0] = format!(
-                "during any turn {turn}, {}",
-                clauses[0].trim_end_matches(" this turn")
-            );
+        if let Some(clauses) = self.permit_during_turn(player, cards, terms) {
             return clauses;
         }
         if let Some(gained) = Self::graveyard_cards_gain_cast(player, cards, duration, terms) {

@@ -4,6 +4,7 @@ use super::Condition;
 
 impl Condition {
     /// Whether `test` holds of this condition or of one it is made of.
+    #[allow(clippy::too_many_lines, reason = "one arm per condition")]
     pub fn any(&self, test: &impl Fn(&Condition) -> bool) -> bool {
         test(self)
             || match *self {
@@ -87,6 +88,7 @@ impl Condition {
                 | Condition::AttackedWith(..)
                 | Condition::AttackedWithThisCombat(..)
                 | Condition::AttackedWithTotalPower(..)
+                | Condition::AttackedWithThis(..)
                 | Condition::DealtCombatDamageBy { .. }
                 | Condition::DealtCombatDamageWith { .. }
                 | Condition::DealtCombatDamageWithTypeOfThis

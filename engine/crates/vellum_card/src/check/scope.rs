@@ -647,6 +647,7 @@ impl Scope<'_> {
             | Condition::AttackedWith(players, _)
             | Condition::AttackedWithThisCombat(players, _)
             | Condition::AttackedWithTotalPower(players, _)
+            | Condition::AttackedWithThis(players)
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. } => self.players(players),
             Condition::IsPlayer(who, among) => both(self.players(who), self.players(among)),

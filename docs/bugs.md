@@ -70,6 +70,16 @@ was not found and fixed in the same session. Newest first.
   `gives_an_ability`. Guard: `the_table_refuses_one_that_gives_a_static_ability`
   in `vellum_rules_tests`.
 
+- Gorex, the Tombshell cast from a graveyard with Kotis, Sibsig Champion
+  returned one of the lands exiled for Kotis's cost, because every card exiled
+  while paying for a spell was linked to it. Only the cards that a cost printed
+  on the spell exiled are linked now (CR 607.2q). The same cast could also exile
+  so many creature cards for Gorex's own reduction that too few were left for
+  Kotis's cost, since the choice was checked only against the mana. It now
+  leaves what the other parts of the cost need (`Gives::beside_others`). Guard:
+  `only_what_the_spell_itself_exiled_is_exiled_with_it` and
+  `cards_another_cost_needs_take_nothing_off` in `vellum_rules_tests`.
+
 - In a game in the `Large` layout, which keeps identical tokens in one slot,
   combat damage to one token whose own ability prevents it and removes that many
   +1/+1 counters, as `Protean Hydra` does, removed them from every token in the

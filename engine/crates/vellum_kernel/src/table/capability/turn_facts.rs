@@ -13,6 +13,9 @@ pub(super) fn facts_of_the_turn(condition: &Condition) -> Capabilities {
     if matches!(condition, Condition::PutCounterThisTurn(..)) {
         return Capability::LorePutBy.bit();
     }
+    if matches!(condition, Condition::AttackedWithThis(_)) {
+        return Capability::RemembersAttacks.bit() | Capability::ExiledRemembersAttacks.bit();
+    }
     if matches!(condition, Condition::CrewedThisTurnBy(_)) {
         return Capability::ReadsCrewerKinds.bit();
     }

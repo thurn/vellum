@@ -308,9 +308,8 @@ impl Ctx {
             Condition::AttackedWithThisCombat(_, filter) => {
                 self.attacked_this_combat(&[*filter], true)
             }
-            Condition::AttackedWithTotalPower(players, least) => {
-                self.attacked_with_total_power(players, least, true)
-            }
+            Condition::AttackedWithThis(players) => self.attacked_with_this(players, true),
+            Condition::AttackedWithTotalPower(who, n) => self.attacked_with_power(who, n, true),
             Condition::DealtCombatDamageBy { .. }
             | Condition::DealtCombatDamageWith { .. }
             | Condition::DealtCombatDamageWithTypeOfThis
@@ -617,9 +616,8 @@ impl Ctx {
             Condition::AttackedWithThisCombat(_, filter) => {
                 self.attacked_this_combat(&[*filter], false)
             }
-            Condition::AttackedWithTotalPower(players, least) => {
-                self.attacked_with_total_power(players, least, false)
-            }
+            Condition::AttackedWithThis(players) => self.attacked_with_this(players, false),
+            Condition::AttackedWithTotalPower(who, n) => self.attacked_with_power(who, n, false),
             Condition::DealtCombatDamageBy { .. }
             | Condition::DealtCombatDamageWith { .. }
             | Condition::DealtCombatDamageWithTypeOfThis
@@ -706,8 +704,7 @@ impl Ctx {
         {
             return "none of them were cast or no mana was spent to cast them".to_owned();
         }
-        // Unravel's "if the amount of mana spent to cast that spell was less than its mana
-        // value".
+        // "If the amount of mana spent to cast that spell was less than its mana value".
         if let (Amount::ManaSpent(spent), Comparison::LessThan, Amount::ManaValue(value)) =
             (left, comparison, right)
             && spent == value

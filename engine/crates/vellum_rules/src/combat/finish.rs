@@ -91,6 +91,9 @@ pub(super) fn note_declared<L: Layout>(
     }
     if t.can(Capability::RemembersAttacks) {
         s.count_attack(attacker.slot())?;
+        if t.can(Capability::ExiledRemembersAttacks) {
+            s.count_attack_for_exiled(attacker.slot())?;
+        }
     }
     let active = s.turn().active();
     // What kind of creature attacked is read with the effects on attacking creatures up to date.

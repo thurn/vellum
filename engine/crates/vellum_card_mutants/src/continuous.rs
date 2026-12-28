@@ -771,6 +771,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastFromLibraryTopOnceEachTurn { spells } => {
             library_top::once_each_turn(filters(spells), spells)
         }
+        G::CastFromLibraryTopWithHaste(spells) => library_top::with_haste(filters(spells), spells),
         G::CastFromLibraryTopWithParts { spells, parts } => {
             library_top::with_parts(filters(spells), spells, parts)
         }

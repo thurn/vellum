@@ -1,6 +1,6 @@
 //! Neighbours of a permission to cast spells from the top of a library
 //! ([`Governed::CastFromLibraryTop`], [`Governed::CastFromLibraryTopOnceEachTurn`],
-//! [`Governed::CastFromLibraryTopWithParts`]) or to plot
+//! [`Governed::CastFromLibraryTopWithParts`], [`Governed::CastFromLibraryTopWithHaste`]) or to plot
 //! cards from there ([`Governed::PlotFromLibraryTop`]).
 
 use vellum_card::{CostPart, Filter, Governed};
@@ -65,6 +65,23 @@ pub(super) fn with_parts(
         pay_life: false,
     };
     out.push(("for no more than their own costs".to_owned(), no_more));
+    out
+}
+
+/// The permission that gives haste: for other spells, and without the haste.
+pub(super) fn with_haste(
+    filters: Vec<(String, Filter)>,
+    spells: Filter,
+) -> Vec<(String, Governed)> {
+    let mut out: Vec<_> = filters
+        .into_iter()
+        .map(|(name, spells)| (name, Governed::CastFromLibraryTopWithHaste(spells)))
+        .collect();
+    let plain = Governed::CastFromLibraryTop {
+        spells,
+        pay_life: false,
+    };
+    out.push(("without haste".to_owned(), plain));
     out
 }
 

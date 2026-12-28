@@ -532,6 +532,7 @@ impl crate::RuleChange {
             | Governed::PlayMatchingLandsFrom { lands: filter, .. }
             | Governed::CastFromLibraryTop { spells: filter, .. }
             | Governed::CastFromLibraryTopOnceEachTurn { spells: filter }
+            | Governed::CastFromLibraryTopWithHaste(filter)
             | Governed::CastFromZone { spells: filter, .. }
             | Governed::EnterFromZone {
                 objects: filter, ..

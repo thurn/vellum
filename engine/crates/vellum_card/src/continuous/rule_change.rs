@@ -554,19 +554,13 @@ pub enum Governed {
     /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
     CastFromLibraryTopOnceEachTurn { spells: Filter },
     /// "You may cast [filter] spells from the top of your library by [paying `parts`] in addition to
-    /// paying their other costs": as [`Governed::CastFromLibraryTop`], for the card's own costs and
-    /// an additional one ([CR 118.8]): "Some spells and abilities have additional costs." The cost
-    /// joins the spell's total cost ([CR 601.2f]), so it combines with the spell's own additional and
-    /// alternative costs, and the spell is offered only while it can be paid. Another permission that
-    /// asks for nothing more is a way of its own to cast the card. Nothing in the filter may turn on
-    /// the value of X. Falco Spara, Pactweaver.
-    ///
-    /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
-    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    /// paying their other costs". [Rules](land_docs#castfromlibrarytopwithparts).
     CastFromLibraryTopWithParts {
         spells: Filter,
         parts: &'static [CostPart],
     },
+    /// "If you cast a creature spell this way, it gains haste". [Rules](land_docs#castfromlibrarytopwithhaste).
+    CastFromLibraryTopWithHaste(Filter),
     /// "The top card of your library has plot. The plot cost is equal to its mana cost. You may
     /// plot nonland cards from the top of your library." (see CR 702.170f). The card's own plot
     /// ability works there too. Made with [`When::AsUsual`] for "you": Fblthp, Lost on the Range.

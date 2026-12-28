@@ -363,9 +363,11 @@ def record_payment_pick(
         return False
     exile = purpose in ("exile-cost", "exile-other-cost")
     # An activation's cost exiles what its player chooses, "Exile a creature you control"
-    # or "Exile a card from your graveyard".
+    # or "Exile a card from your graveyard". So does a cast that lists its picks, "you may exile
+    # any number of creature cards from your graveyard".
     if (
         exile
+        and "exile-cost" not in paying
         and paying.get("cost") not in ("Escape", "Evoke")
         and paying["op"] != "activate"
     ):

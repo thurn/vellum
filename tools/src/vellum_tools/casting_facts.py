@@ -137,6 +137,10 @@ FACE_DOWN_KEYWORDS = ("Morph", "Megamorph", "Disguise")
 # The options paid any number of times, whose count the cast asks after choosing them.
 REPEATED_KEYWORDS: frozenset[str] = frozenset({"Replicate", "Multikicker", "Squad"})
 
+# The option to exile any number of cards from the graveyard for a lower cost
+# (`CastingOption::ReducingExileFromGraveyard`), whose caster picks the cards during the cast.
+EXILES_FROM_GRAVEYARD = "ReducingExileFromGraveyard"
+
 # The options whose mechanisms Vellum declares but does not play yet: no game offers them, so
 # no scenario casts with one, and an exporter refuses a card that lists one.
 UNBUILT_KEYWORDS: frozenset[str] = frozenset(

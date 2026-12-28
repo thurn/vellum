@@ -307,6 +307,7 @@ impl CastingOption {
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::KeyedParts { .. }
             | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::Aftermath => ManaCost::NONE,
         }
@@ -379,6 +380,7 @@ impl CastingOption {
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::OptionalSacrificeMany { .. }
             | CastingOption::ReducingExileFromHand { .. }
+            | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
             | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::FromExile
