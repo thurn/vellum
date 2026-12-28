@@ -203,6 +203,12 @@ impl Ability {
         self.runs_effect(&|effect| matches!(effect, Effect::Keyword(KeywordEffect::Connive { .. })))
     }
 
+    /// Whether the ability's effect can tell a player to recruit ([`KeywordEffect::Recruit`]),
+    /// as Patient Instructor's does.
+    pub fn recruits(&self) -> bool {
+        self.runs_effect(&|effect| matches!(effect, Effect::Keyword(KeywordEffect::Recruit { .. })))
+    }
+
     /// Whether its effect puts counters of the kinds that made it trigger
     /// ([`Effect::PutOneOfEachTriggeredCounterKind`]), so that it carries them.
     pub fn puts_triggered_counter_kinds(&self) -> bool {

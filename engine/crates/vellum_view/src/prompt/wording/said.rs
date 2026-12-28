@@ -399,6 +399,10 @@ impl Holes<'_> {
             Purpose::Discard if self.does == Does::Connive => {
                 Said::picks(Msg::prompt_discard_connive())
             }
+            // Recruit's discard says what a nonland card creates, as connive's does.
+            Purpose::Discard if self.does == Does::Recruit => {
+                Said::picks(Msg::prompt_discard_recruit())
+            }
             // A cost that names its cards, retrace's "Discard a land card." (`IEXcjBn3BXk 32:07.5`).
             Purpose::Discard if part == Part::Pick && most <= 1 && what.is_some() => {
                 Said::picks(named(

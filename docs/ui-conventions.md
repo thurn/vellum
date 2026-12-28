@@ -3997,6 +3997,12 @@ recordings do not show them.
   Decline; a payment that may be declined has Decline beside Auto Pay
   (UrGalw_f35w 21:13.5, 5UHzpVvUkfI 27:36.5, IHPV6yRaFlk 28:19.5, 0VsYGs88NXA
   56:48.5).
+- **Words: recruit's discard.** No recording shows recruit, the instruction to
+  draw a card, then discard a card, and create a Human Soldier if the discarded
+  card is a nonland card. Its discard says what a nonland card gets, in the
+  words Arena uses for connive's: "Discard a card. (If you discard a nonland
+  card, create a 1/1 white Human Soldier creature token.)", with Submit 0 until
+  a card is picked.
 - **Words: ripple.** As the ability resolves, the player is asked "Reveal the
   top four cards?" with "Take Action" and "Decline", even when no revealed card
   could be cast, because the reveal also changes the order of the library. The

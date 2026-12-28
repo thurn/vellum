@@ -57,6 +57,7 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
     let doing = [
         Does::Nothing,
         Does::Connive,
+        Does::Recruit,
         Does::Modular,
         Does::PutCountersOnIt,
         Does::CopyThatSpell,

@@ -381,6 +381,11 @@
       "at": "prompt:2",
       "shows": "text \"Discard a basic land card or two cards.\""
     },
+    "Words: recruit's discard": {
+      "recording": "patient-instructor/recruiting-creates-a-human-soldier-for-a-nonland-card-discarded-not-for-a-land-0",
+      "at": "prompt:1",
+      "shows": "The discard prompt reads \"Discard a card. (If you discard a nonland card, create a 1/1 white Human Soldier creature token.)\" with Submit 0 disabled until a card is selected."
+    },
     "Words: prompts the recordings lack": {
       "recording": "jace-the-mind-sculptor/2-puts-the-top-of-an-opponents-library-on-the-bottom-ask-2",
       "at": "end",
