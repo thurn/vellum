@@ -659,9 +659,11 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         mana_ability: on_battlefield && has_mana_ability(t, obs, slot),
         attached_to: o.attached_to().map(ObjectId::of),
         exiled_by: obs.memos(slot).exiled_until().map(ObjectId::of),
-        // A card with cipher is shown under the creature it is encoded on.
+        // A card with cipher is shown under the creature it is encoded on, and a card with haunt
+        // under the creature it haunts.
         exiled_with: (obs.memos(slot).exiled_with())
             .or_else(|| obs.memos(slot).encoded_on())
+            .or_else(|| obs.memos(slot).haunts())
             .map(ObjectId::of),
         phased_out: o.is_phased_out(),
         part_of: obs.memos(slot).iter().find_map(|memo| match memo {

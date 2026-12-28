@@ -8,7 +8,7 @@ use crate::common::fixtures::{
 use vellum_cards::names;
 use vellum_cards::props::Prop;
 use vellum_engine::TurnStep;
-use vellum_scenario::prelude::{DecisionKind, ME, Resolve, advance_to, stack};
+use vellum_scenario::prelude::{DecisionKind, ME, Resolve, THEM, advance_to, stack};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_session::protocol::{Facing, ObjectView, PlayerView, Side, ZoneName};
 
@@ -60,6 +60,64 @@ fn both_seats_see_devotion_independently_of_creature_stats() {
         );
         assert_eq!(named(&view, names::SAVANNAH_LIONS)[0].devotion, None);
     }
+}
+
+/// Both players see which creature each card in exile haunts, whoever owns the card, until that
+/// creature dies.
+#[test]
+fn both_seats_see_the_creature_that_each_exiled_card_haunts() {
+    const THRULL: &str = names::ABSOLVER_THRULL;
+    const CRY: &str = names::CRY_OF_CONTRITION;
+    const BOLT: &str = names::LIGHTNING_BOLT;
+    const MOUNTAIN: &str = names::MOUNTAIN;
+    const HAUNTED: &str = Prop::GreenCreature;
+    const PLAYED: Scenario = Scenario::new("two players' cards haunt one creature, which dies")
+        .hand(P0, &[CRY, BOLT, BOLT])
+        .hand(P1, &[names::FOREST, names::ISLAND])
+        .battlefield(P0, &[names::SWAMP, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[THRULL, HAUNTED, Prop::Flier])
+        .actions(&[
+            ME.casts(CRY),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.picks(names::FOREST),
+            ME.targets(HAUNTED),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(THRULL),
+            Resolve,
+            THEM.targets(HAUNTED),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(HAUNTED),
+            Resolve,
+        ]);
+    // For each seat, whether some view had both cards in exile with their creature alive, and
+    // whether some view had both there after it died.
+    let mut haunting = [false; 2];
+    let mut ended = [false; 2];
+    for seats in common::views(&PLAYED, |_, _, _| {}) {
+        for (seat, view) in seats.iter().enumerate() {
+            let exiled: Vec<_> = [THRULL, CRY]
+                .into_iter()
+                .flat_map(|name| named(view, name))
+                .filter(|o| o.zone == ZoneName::Exile)
+                .collect();
+            let creature = named(view, HAUNTED)[0];
+            let alive = creature.zone == ZoneName::Battlefield;
+            for card in &exiled {
+                assert_eq!(card.exiled_with, alive.then_some(creature.slot));
+            }
+            if exiled.len() == 2 {
+                if alive {
+                    haunting[seat] = true;
+                } else {
+                    ended[seat] = true;
+                }
+            }
+        }
+    }
+    assert_eq!((haunting, ended), ([true; 2], [true; 2]));
 }
 
 /// Both players see a Spacecraft's charge counters, none included, and which of its station

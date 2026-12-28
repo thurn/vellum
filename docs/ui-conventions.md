@@ -3138,6 +3138,12 @@ recordings do not show them.
   effect changes. Both players see it. Under a permanent with an ∞ ability is
   that ability, dim until the permanent is harnessed and bright from then on. No
   recording shows harness.
+- **Haunt.** MTG Arena has no card with haunt. The haunt ability asks for its
+  target with the existing prompt for a target creature. Both players see the
+  exiled card tucked under the creature it haunts, and several cards may lie
+  under one creature. When that creature dies, the card goes to its owner's
+  exile pile, and its ability appears on the stack with that card as its
+  picture.
 - **Heroic triggers.** A heroic trigger goes on the stack above the spell that
   caused it, with the usual trigger presentation.
 - **Input section.** In regular-sized desktop windows, Settings ends with an

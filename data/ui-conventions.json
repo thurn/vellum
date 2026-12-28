@@ -5778,6 +5778,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Haunt",
+      "rule": "MTG Arena has no card with haunt. The haunt ability asks for its target with the existing prompt for a target creature. Both players see the exiled card tucked under the creature it haunts, and several cards may lie under one creature. When that creature dies, the card goes to its owner's exile pile, and its ability appears on the stack with that card as its picture."
+    },
+    {
+      "kind": "not-seen",
       "name": "Heroic triggers",
       "rule": "A heroic trigger goes on the stack above the spell that caused it, with the usual trigger presentation."
     },

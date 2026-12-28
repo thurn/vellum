@@ -530,7 +530,8 @@ pub struct ObjectRecord {
     pub exiled_by: Option<ObjectId>,
     /// The object whose linked ability exiled it, if that object's other abilities may still
     /// find it among the cards "exiled with" it
-    /// ([CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).
+    /// ([CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)). For a card with
+    /// cipher or haunt, the creature it is encoded on or haunts.
     pub exiled_with: Option<ObjectId>,
     /// Phased out ([CR 702.26b]): on the battlefield by its zone, and treated as though it
     /// does not exist.
