@@ -28,7 +28,7 @@ use crate::card::{Keywords, Types};
 use crate::casting::color_for_life;
 use crate::combat;
 use crate::continuous::combat_rules::{
-    attacks_for_free, combat_cost_on, combat_rules_for, combat_rules_on, defender_stops,
+    attacks_for_free, combat_rules_for, combat_rules_on, defender_stops,
     tax_per_counter_possible,
 };
 use crate::continuous::rule_change;
