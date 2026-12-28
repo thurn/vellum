@@ -14490,5 +14490,13 @@
       "not"
     ],
     "order": "sacrifice, discard -> discard, discard, sacrifice"
+  },
+  "Benediction of Moons": {
+    "reason": "wording",
+    "note": "\"For each player\" counts the players who meet an empty condition, which is every player; the renderer adds \"for whom\" and names no condition.",
+    "missing": [],
+    "extra": [
+      "whom"
+    ]
   }
 }
