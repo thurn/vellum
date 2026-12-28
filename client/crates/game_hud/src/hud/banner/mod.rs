@@ -308,6 +308,7 @@ impl Banner {
                 visible
                     && up
                     && !layer.screen_text_meets(place)
+                    && !layer.float_text_meets(floats::INSPECTOR, place)
                     && !layer.float_text_meets(floats::BANNER, place)
                     && !floats::SCRY_PILL
                         .iter()
