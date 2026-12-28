@@ -3789,7 +3789,10 @@ public final class VellumForgeHarness {
                 nameRemovedCounters(sa);
                 exileGrantingCard(sa);
                 played = ComputerUtil.handlePlayingSpellAbility(player, sa,
-                        run.scriptedModes(player, sa) ? spell -> run.chooseTargets(player, spell)
+                        // Entwine asks for no mode, but its targets too are on the parts
+                        // Forge attaches as it casts.
+                        run.scriptedModes(player, sa) || sa.isEntwine()
+                                ? spell -> run.chooseTargets(player, spell)
                                 : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell)
                                 : Run.announcesCreatureType(sa)
                                         ? spell -> spell.getHostCard().setChosenType(run.announcedType) : null);

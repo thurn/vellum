@@ -13294,5 +13294,29 @@
     "card": "Spectral Shift",
     "scenario": "Entwined Spectral Shift targets one permanent with both modes",
     "gap": "Forge's harness can't answer the targets of the entwined spell whose two modes each take a target, so the game ends before the first step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plunge into Darkness",
+    "scenario": "generated 18: cast with options 1 from hand",
+    "gap": "Forge asks for the life to pay as a chosen number followed by an unless cost, and the harness has no answer for Vellum's pay-any-life choice made that way."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plunge into Darkness",
+    "scenario": "generated 82: cast with options 1 from hand with two 2/2 creatures of the same name",
+    "gap": "Forge asks for the life to pay as a chosen number followed by an unless cost, and the harness has no answer for Vellum's pay-any-life choice made that way."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plunge into Darkness",
+    "scenario": "generated 18: cast with options 1 from hand",
+    "gap": "XMage asks a choice during the entwined spell that the script queues no answer for, so XMage's test player stops with a missing CHOICE definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plunge into Darkness",
+    "scenario": "Entwined Plunge into Darkness paying no life looks at no cards",
+    "gap": "Forge asks for the life to pay as a chosen number followed by an unless cost, and the harness has no answer for Vellum's pay-any-life choice made that way."
   }
 ]

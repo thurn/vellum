@@ -14548,5 +14548,40 @@
       "red",
       "white"
     ]
+  },
+  "Grab the Reins": {
+    "reason": "wording",
+    "note": "\"Until end of turn, you gain control of target creature and it gains haste\" is printed as two instructions, each lasting until end of turn, and the controller gains control.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Plunge into Darkness": {
+    "reason": "wording",
+    "note": "The player chooses any number of their creatures, none included, sacrifices them and gains 3 life for each; paying any amount of life includes 0.",
+    "missing": [
+      "among"
+    ],
+    "extra": [
+      "1",
+      "may",
+      "permanent"
+    ]
+  },
+  "Rude Awakening": {
+    "reason": "wording",
+    "note": "Adding the creature type and setting base power and toughness to 2/2 leaves the lands lands.",
+    "missing": [
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }
