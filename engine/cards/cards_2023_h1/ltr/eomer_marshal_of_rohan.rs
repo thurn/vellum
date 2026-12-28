@@ -44,24 +44,25 @@ pub mod scenarios {
     const EOMER: &str = Card::EomerMarshalOfRohan;
     const LEGEND: &str = Card::IsamaruHoundOfKonda;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Éomer untaps creatures when another attacking legend dies")
-            .interaction(&[LEGEND])
-            .battlefield(P0, &[EOMER, LEGEND])
-            .battlefield(P1, &[Prop::Flier])
-            .actions(&[
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(EOMER),
-                ME.attacks_with(LEGEND),
-                THEM.chooses(DecisionKind::Blocker, Prop::Flier),
-                THEM.chooses(DecisionKind::BlockTarget, LEGEND),
-                advance_to(1, TurnStep::CombatDamage),
-                ME.has(Zone::Graveyard, LEGEND, 1),
-                ME.tapped(EOMER, 1),
-                stack(1),
-                Resolve,
-                ME.tapped(EOMER, 0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Éomer untaps creatures when another attacking legend dies")
+                .interaction(&[LEGEND])
+                .battlefield(P0, &[EOMER, LEGEND])
+                .battlefield(P1, &[Prop::Flier])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(EOMER),
+                    ME.attacks_with(LEGEND),
+                    THEM.chooses(DecisionKind::Blocker, Prop::Flier),
+                    THEM.chooses(DecisionKind::BlockTarget, LEGEND),
+                    advance_to(1, TurnStep::CombatDamage),
+                    ME.has(Zone::Graveyard, LEGEND, 1),
+                    ME.tapped(EOMER, 1),
+                    stack(1),
+                    Resolve,
+                    ME.tapped(EOMER, 0),
+                ]),
+        ];
 }
