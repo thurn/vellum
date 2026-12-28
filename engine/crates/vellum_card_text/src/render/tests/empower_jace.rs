@@ -8,13 +8,14 @@ use crate::{Effect, KeywordEffect};
 #[test]
 fn empower_jace_spells_its_count_out_in_the_reminder_text() {
     static SIX: Effect = sequence(&[empower_jace(Amount::Fixed(6)), draw(you(), 1)]);
+    static ONE: Effect = Effect::Keyword(&KeywordEffect::EmpowerJace(Amount::Fixed(1)));
+
     assert_eq!(
         render_ability(&Ability::spell().effect(&SIX)),
         "Empower Jace 6. (Put six loyalty counters on a Jace token you control. If you don't \
          control one, first create a blue Jace planeswalker token with \"[−1]: Surveil 1\" and \
          \"[−3]: Draw a card.\") Draw a card."
     );
-    static ONE: Effect = Effect::Keyword(&KeywordEffect::EmpowerJace(Amount::Fixed(1)));
     assert!(
         render_ability(&Ability::spell().effect(&ONE))
             .starts_with("Empower Jace 1. (Put a loyalty counter on a Jace token you control.")
