@@ -223,8 +223,7 @@ pub(super) fn facts_read_by_amount(amount: &Amount) -> Capabilities {
     found
 }
 
-/// The facts the filters of a cost read, as "sacrifice a creature that dealt damage this turn"
-/// does.
+/// The facts a cost's filters read, as "sacrifice a creature that dealt damage this turn" does.
 pub(super) fn facts_read_by_cost_filters(part: &CostPart) -> Capabilities {
     let mut found = Capabilities::when(
         matches!(part, CostPart::ManaForOthersInGraveyard(_)),
@@ -440,10 +439,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Filter::CouldBeTargetedBy(_)
             | Filter::SameNameAs(Objects::TriggeredOn),
         ) => Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit(),
-        // The creature types of a source that left before its ability resolved (see CR 608.2h).
-        Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::This)) => {
-            Capability::SameName.bit() | Capability::ReadsSourceStats.bit()
-        }
+        // Types or colors of a source that left before its ability resolved (see CR 608.2h).
+        Node::Filter(
+            Filter::SharesCreatureTypeWithObjects(Objects::This)
+            | Filter::SharesColorWithObjects(Objects::This),
+        ) => Capability::SameName.bit() | Capability::ReadsSourceStats.bit(),
         // The matchers of a cast and an entry compare names with cards elsewhere.
         Node::Filter(filter @ (Filter::SameNameAs(_) | Filter::SharesOneOf(..)))
             if filter.compares_with_cards() =>
@@ -456,6 +456,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)

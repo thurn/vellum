@@ -409,7 +409,6 @@ pub enum Filter {
     /// "Dealt damage by [this] this turn": a permanent to which the ability's own source dealt
     /// damage this turn, in combat or not. Read only by a "dies" trigger's subject and a replacement
     /// of dying ([`crate::Replacement::dies_to`]), which pass the slot of the source plus one as X.
-    /// Predator Ooze, Incendiary Oracle.
     DealtDamageByThisThisTurn,
     /// "Dealt damage this turn by [a permanent]": a permanent to which a source the filter
     /// accepts dealt damage this turn, combat damage or any other ([CR 120.1]): "An object that
@@ -486,9 +485,8 @@ pub enum Filter {
     ///   static ability of the permanent that chose it read it.
     ///
     /// A chosen player is no characteristic: "the chosen player's" is
-    /// `Filter::Whose(&Players::Chosen)`, and `check` refuses this of a player or a word. A
-    /// source remembers one chosen value, so a filter reads at most one
-    /// ([`Filter::reads_chosen`]).
+    /// `Filter::Whose(&Players::Chosen)`, and `check` refuses this of a player or a word. A source
+    /// remembers one chosen value, so a filter reads at most one ([`Filter::reads_chosen`]).
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
@@ -675,8 +673,7 @@ pub enum Filter {
     /// "Modal", of a spell: the spell ability of the face it was cast as has modes
     /// ([CR 700.2]): "A spell or ability is modal if it has two or more options in a bulleted
     /// list preceded by instructions for a player to choose a number of those options". Spree
-    /// and tiered spells are modal. A permanent is no spell, so it is never modal. Riku of Many
-    /// Paths asks it of the spell cast.
+    /// and tiered spells are modal. A permanent is no spell, so it is never modal.
     ///
     /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
     Modal,
@@ -818,6 +815,9 @@ pub enum Filter {
     /// left the battlefield is read as last known (see CR 608.2h). Only a resolution reads it, and
     /// a cast trigger of cards in your graveyard ([`Filter::shares_type_with_graveyard`]).
     SharesCreatureTypeWithObjects(&'static crate::Objects),
+    /// Has a color in common with one of these objects, which the resolution names (CR 105.2). A
+    /// colorless one shares none. One that left is read as last known (CR 608.2h). Radiance.
+    SharesColorWithObjects(&'static crate::Objects),
     /// Has one of these qualities in common with one of these objects ([`SharedQuality`]).
     SharesOneOf(&'static &'static [SharedQuality], &'static crate::Objects),
     /// Could be every target of this spell: "that spell could target" (see CR 707.10c).

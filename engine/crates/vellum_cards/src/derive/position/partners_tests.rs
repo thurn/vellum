@@ -194,6 +194,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)

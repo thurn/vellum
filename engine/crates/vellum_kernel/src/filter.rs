@@ -392,6 +392,7 @@ impl Evaluate for Filter {
             | Filter::ActivatedThisTurn
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::SpellCastOrdinalThisTurn(_)
@@ -679,6 +680,7 @@ fn matches_printed(
         | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)

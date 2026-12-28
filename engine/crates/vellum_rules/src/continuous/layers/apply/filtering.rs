@@ -251,6 +251,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
@@ -534,6 +535,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // permanent's or the reader.
         Filter::SubtypeWord(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::Chosen(
             ChosenKind::CreatureType | ChosenKind::PlaneswalkerType | ChosenKind::BasicLandType,

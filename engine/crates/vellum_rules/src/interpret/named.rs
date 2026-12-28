@@ -272,6 +272,7 @@ impl<L: Layout> Scene<'_, L> {
             Filter::SharesCreatureTypeWithObjects(others) => {
                 self.shares_creature_type(slot, *others)
             }
+            Filter::SharesColorWithObjects(others) => self.shares_a_color(slot, *others),
             Filter::CouldBeTargetedBy(spells) => {
                 crate::objects::copy::could_target(self, *spells, slot)
             }
@@ -621,5 +622,46 @@ impl<L: Layout> Scene<'_, L> {
             }
         }
         false
+    }
+
+    /// Whether the object in `slot` has a color in common with one of the objects `others` names
+    /// (see CR 105.2). A colorless object shares a color with nothing. A target the effect has
+    /// already moved, a source or triggering object that has left the battlefield and the
+    /// permanent a cost took are read as last known (see [CR 608.2h]): "the effect uses the
+    /// object's last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    fn shares_a_color(&self, slot: L::Slot, others: Objects) -> bool {
+        let mine = self.s.colors(self.t, slot);
+        if mine.is_empty() {
+            return false;
+        }
+        if let Objects::Paid(_) = others
+            && self.paid_gone()
+        {
+            let row = self.paid_object().and_then(|paid| self.s.last_known(paid));
+            return row.is_some_and(|row| mine.intersects(row.derived.colors));
+        }
+        let live = self.objects(others);
+        if live.any(|other| mine.intersects(self.s.colors(self.t, other)))
+            || self
+                .moved(others)
+                .any(|known| mine.intersects(known.colors))
+        {
+            return true;
+        }
+        if !live.is_empty() || self.moved(others).next().is_some() {
+            return false;
+        }
+        let departed = if others == Objects::This {
+            self.subject.of.source
+        } else if others == Objects::TriggeredOn {
+            self.subject.info.object
+        } else {
+            None
+        };
+        (departed.and_then(|object| self.s.last_known(object)))
+            .is_some_and(|row| mine.intersects(row.derived.colors))
     }
 }

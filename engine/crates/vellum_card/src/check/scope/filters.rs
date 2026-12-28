@@ -227,6 +227,7 @@ impl Scope<'_> {
             Filter::SameNameAs(objects)
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
+            | Filter::SharesColorWithObjects(objects)
             | Filter::SharesOneOf(_, objects)
             | Filter::OneOf(objects)
             | Filter::EnchantableByAll(objects)

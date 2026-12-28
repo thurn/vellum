@@ -401,6 +401,17 @@ impl Ctx {
                     format!("that share a creature type with {with}"),
                 );
             }
+            Filter::SharesColorWithObjects(objects) => {
+                let with = if *objects == Objects::TriggeredOn {
+                    "it".to_owned()
+                } else {
+                    self.objects(*objects)
+                };
+                noun.numbered_suffix(
+                    format!("that shares a color with {with}"),
+                    format!("that share a color with {with}"),
+                );
+            }
             Filter::CouldBeTargetedBy(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)

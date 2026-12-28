@@ -153,6 +153,7 @@ impl Filter {
             Filter::SameNameAs(objects)
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
+            | Filter::SharesColorWithObjects(objects)
             | Filter::SharesOneOf(_, objects)
             | Filter::CouldBeTargetedBy(objects)
             | Filter::EnchantableByAll(objects)
