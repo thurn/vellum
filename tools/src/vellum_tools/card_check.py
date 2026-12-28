@@ -307,10 +307,10 @@ def render(target: Card) -> Outcome:
     if len(found) != 1:
         return Outcome("fail", f"rendered {len(found)} cards, not one")
     diff = render_diff.compare(target.name, list(target.oracle), found[0][1])
-    if diff.matches:
-        return Outcome("pass", "matches its Oracle text")
     if why := card_text.accepted(target.name, diff, target.exact):
         return Outcome("pass", why)
+    if diff.matches:
+        return Outcome("pass", "matches its Oracle text")
     return Outcome(
         "fail",
         f"{len(diff.lines)} {'paragraph differs' if len(diff.lines) == 1 else 'paragraphs differ'}"

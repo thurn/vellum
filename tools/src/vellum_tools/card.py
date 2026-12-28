@@ -508,7 +508,7 @@ def run_path(args: argparse.Namespace, sources: Sources = Sources()) -> int:
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = sub.add_parser(
         "card",
-        help="the tools a card is written with: brief, rulings, new, check, render, path, header",
+        help="the tools a card is written with: brief, rulings, new, check, render, prune-text, path, header",
     )
     commands = p.add_subparsers(dest="card_command", required=True)
     b = commands.add_parser(
@@ -556,6 +556,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         card_ingest,
         card_new,
         card_recall,
+        card_text,
         phase_coverage,
         phase_pin,
         render_diff,
@@ -567,6 +568,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     card_check.register(commands)
     card_diverge.register(commands)
     render_diff.register(commands)
+    card_text.register(commands)
     card_header.register(commands)
     card_crates.register(commands)
     card_ingest.register(commands)

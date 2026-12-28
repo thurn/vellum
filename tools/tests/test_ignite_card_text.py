@@ -118,11 +118,10 @@ def test_card_text_narrow_and_full_runs_agree(
     assert commands == [
         (["render", "--json", "--written"], ["Beta", "Gamma // Delta", "Gone"])
     ]
-    assert [r.outcome for r in narrow] == ["fail", "fail", "fail", "fail"]
+    assert [r.outcome for r in narrow] == ["fail", "pass", "fail", "fail"]
     assert "Beta differs from its Oracle text" in narrow[0].message
-    assert (
-        narrow[1].message
-        == "Gamma // Delta now matches its Oracle text: drop its entry"
+    assert narrow[1].message == (
+        "Gamma // Delta now matches its Oracle text: its entry in allowlist.json can go"
     )
     assert "the card store has no card for this file" in narrow[2].message
     assert narrow[3].message == "Gone has an entry but no card file: drop its entry"
@@ -135,7 +134,7 @@ def test_card_text_narrow_and_full_runs_agree(
     # Later commands on the same renderer reuse its full render, and still fail Beta.
     commands.clear()
     assert rust.card_text_run([beta, gamma, deleted, allow]) == narrow
-    assert [r.outcome for r in rust.card_text_run([alpha, gamma])] == ["pass", "fail"]
+    assert [r.outcome for r in rust.card_text_run([alpha, gamma])] == ["pass", "pass"]
     assert commands == []
 
     # A changed face changes the renderer, so it is rendered again.

@@ -24,12 +24,16 @@ Each entry has a `reason`:
 - `partial`: the definition leaves out a clause because the engine lacks the mechanic. The
   `note` names the mechanic, and a ticket holds the work of adding it.
 
-An entry whose card now matches, or that pins something other than what differs, fails the check,
-so the list always says exactly what is pinned.
+An entry that pins something other than what differs fails the check. An entry that its card no
+longer needs doesn't (`unneeded`): the card matches, or has the words of its Oracle text while the
+entry pins something else. A better renderer leaves such entries behind with every card still
+right, so the check passes and says that the entry can go. `just set check --mark` removes those
+of the cards it renders, and `just card prune-text` removes all of them.
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -114,38 +118,70 @@ def suggested(name: str, allowed: Json) -> str:
     return f"  entry: {json.dumps(name)}: {json.dumps(entry, ensure_ascii=False)}"
 
 
+def same_words(name: str, diff: render_diff.Diff, exact: Container[str]) -> bool:
+    """Whether this mismatch passes with no entry: the card doesn't need its exact text, and
+    only the phrasing differs. `pairs` is empty only for a diff that no comparison made, which
+    proves nothing."""
+    return bool(diff.pairs) and card_words.difference(diff).same and name not in exact
+
+
+def held(entry: Json) -> Json:
+    """The keys of an entry that pin a difference."""
+    return {k: v for k, v in entry.items() if k not in ("reason", "note")}
+
+
+def unneeded(
+    diffs: dict[str, render_diff.Diff],
+    allowlist: Json,
+    exact: Container[str],
+) -> dict[str, str]:
+    """The entries that their cards no longer need, each name with what to say about it. An entry
+    that pins the whole word diff of a card with the same words is kept: the card needs it if it
+    must ever match its exact text."""
+    found: dict[str, str] = {}
+    for name, diff in sorted(diffs.items()):
+        entry = cast(Json | None, allowlist.get(name))
+        if entry is None:
+            continue
+        if diff.matches:
+            said = "now matches its Oracle text"
+        elif same_words(name, diff, exact) and held(entry) != {"diff": diff.lines}:
+            said = "now has the words of its Oracle text"
+        else:
+            continue
+        found[name] = f"{name} {said}: its entry in {ALLOWLIST.name} can go"
+    return found
+
+
+def remove_entries(names: Container[str]) -> None:
+    """Rewrites the allowlist without the entries of `names`."""
+    kept = {k: v for k, v in load(ALLOWLIST).items() if k not in names}
+    text = json.dumps(kept, indent=2, ensure_ascii=False) + "\n"
+    ALLOWLIST.write_text(text, encoding="utf-8")
+
+
 def problems(
     diffs: dict[str, render_diff.Diff],
     allowlist: Json,
     exact: Container[str],
 ) -> list[str]:
     """What is wrong with the rendered texts `diffs` against the allowlist: a mismatch it doesn't
-    pin, an entry for a card that matches or has no file, and an entry that is malformed. The
-    cards named in `exact` need their exact text (`needs_exact_text`).
+    pin, an entry for a card that has no file, and an entry that is malformed. The cards named in
+    `exact` need their exact text (`needs_exact_text`).
     """
     found: list[str] = []
     for name, diff in sorted(diffs.items()):
         entry = cast(Json | None, allowlist.get(name))
         if diff.matches:
-            if entry is not None:
-                found.append(f"{name} now matches its Oracle text: drop its entry")
             continue
-        words = card_words.difference(diff)
-        # `pairs` is empty only for a diff that no comparison made, which proves nothing.
-        same = bool(diff.pairs) and words.same and name not in exact
+        same = same_words(name, diff, exact)
         wanted = pins(diff, name in exact)
         if entry is None:
             if same:
                 continue
             said = f"{name} differs from its Oracle text"
         else:
-            held = {k: v for k, v in entry.items() if k not in ("reason", "note")}
-            if held == {"diff": diff.lines} or (held == wanted and not same):
-                continue
-            if same:
-                found.append(
-                    f"{name} now has the words of its Oracle text: drop its entry"
-                )
+            if same or held(entry) in ({"diff": diff.lines}, wanted):
                 continue
             said = f"{name} differs from its Oracle text other than its entry pins"
         if name in exact:
@@ -182,7 +218,12 @@ def accepted(name: str, diff: render_diff.Diff, exact: bool) -> str | None:
     """Why the check allows this card's difference from its Oracle text, or None if it doesn't."""
     allowlist = load(ALLOWLIST)
     pinned: Json = {name: allowlist[name]} if name in allowlist else {}
-    if problems({name: diff}, pinned, {name} if exact else ()):
+    needs: set[str] = {name} if exact else set()
+    if problems({name: diff}, pinned, needs):
+        return None
+    if said := unneeded({name: diff}, pinned, needs):
+        return said[name]
+    if diff.matches:
         return None
     if not pinned:
         return "words its Oracle text differently (`just card render` shows how)"
@@ -203,7 +244,7 @@ def affected(packages: list[str] | None) -> bool:
 
 
 def load(path: Path) -> Json:
-    return cast(Json, json.loads(path.read_text())) if path.exists() else {}
+    return cast(Json, json.loads(path.read_text(encoding="utf-8"))) if path.exists() else {}
 
 
 ALLOWLIST_DIGEST_VERSION = "card-text-allowlist-v1"
@@ -239,6 +280,26 @@ def allowlist_digest(matched: Sequence[str]) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def compare_all(
+    texts: render_diff.Rendered,
+) -> tuple[dict[str, render_diff.Diff], set[str]]:
+    """Every rendered card's comparison with its Oracle text, and the names that need their exact
+    text."""
+    diffs: dict[str, render_diff.Diff] = {}
+    with card_store.Store(card_store.STORE) as store:
+        for name, faces in texts:
+            record = cast(Json, store.card(name))
+            canonical = str(record["name"])
+            diffs[canonical] = render_diff.compare(
+                canonical, render_diff.oracle_faces(record), faces
+            )
+        exact = exact_names(
+            (str(cast(Json, store.card(name))["name"]), path)
+            for name, path in card_files.implemented().items()
+        )
+    return diffs, exact
+
+
 def step(*args: str) -> int:
     """Renders every card file and holds each mismatch to the allowlist, with the binary the
     tests step's build already holds (render_diff.test_build_binary). `args` is unused.
@@ -252,19 +313,11 @@ def step(*args: str) -> int:
     if isinstance(texts, str):
         print(f"card-text: {texts}")
         return 1
-    diffs: dict[str, render_diff.Diff] = {}
-    with card_store.Store(card_store.STORE) as store:
-        for name, faces in texts:
-            record = cast(Json, store.card(name))
-            canonical = str(record["name"])
-            diffs[canonical] = render_diff.compare(
-                canonical, render_diff.oracle_faces(record), faces
-            )
-        exact = exact_names(
-            (str(cast(Json, store.card(name))["name"]), path)
-            for name, path in card_files.implemented().items()
-        )
-    found = problems(diffs, load(ALLOWLIST), exact)
+    diffs, exact = compare_all(texts)
+    allowlist = load(ALLOWLIST)
+    found = problems(diffs, allowlist, exact)
+    for line in unneeded(diffs, allowlist, exact).values():
+        print(f"card-text: {line}")
     for line in found:
         print(f"card-text: {line}")
     if found:
@@ -273,6 +326,31 @@ def step(*args: str) -> int:
             f"difference in {ALLOWLIST.relative_to(paths.REPO)}"
         )
     return 1 if found else 0
+
+
+def run_prune(args: argparse.Namespace) -> int:
+    """Removes every entry that its card no longer needs."""
+    del args
+    texts = render_diff.rendered([])
+    if isinstance(texts, str):
+        print(f"card prune-text: {texts}", file=sys.stderr)
+        return 1
+    diffs, exact = compare_all(texts)
+    found = unneeded(diffs, load(ALLOWLIST), exact)
+    if found:
+        remove_entries(found)
+    for name in found:
+        print(f"removed the entry of {name}")
+    print(f"card prune-text: {len(found)} unneeded entries removed")
+    return 0
+
+
+def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    p = commands.add_parser(
+        "prune-text",
+        help="remove the card-text allowlist entries that no card needs any longer",
+    )
+    p.set_defaults(func=run_prune)
 
 
 if __name__ == "__main__":

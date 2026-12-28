@@ -130,6 +130,7 @@ def tree(
     bulk.write_text(json.dumps(ruling) + "\n")
     monkeypatch.setattr(card, "ruling_bulk", lambda: bulk)
     monkeypatch.setattr(rulings, "GROUPS", tmp_path / "groups.json")
+    monkeypatch.setattr(card_text, "ALLOWLIST", tmp_path / "allowlist.json")
     for name in NAMES:
         if name not in BROKEN:
             fake.path(name).write_text(written(name))
@@ -167,6 +168,20 @@ def test_one_run_says_what_is_wrong_with_each_card_and_marks_the_others(
     assert {WORDY, LOSING, KEPT} <= set(oracle)
     assert not set(BROKEN) & set(oracle)
     assert not list(sources.cards.glob("*/*/*.hidden"))
+
+
+def test_mark_removes_the_entries_that_the_checked_cards_no_longer_need(
+    sources: card.Sources, tree: HandCommands, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pin = {"reason": "wording", "note": "n", "diff": []}
+    other = {"Another Card": pin}
+    card_text.ALLOWLIST.write_text(json.dumps({KEPT: pin, **other}), encoding="utf-8")
+    assert check(sources, KEPT) == 0
+    assert f"{KEPT} now matches its Oracle text" in capsys.readouterr().out
+    assert KEPT in card_text.load(card_text.ALLOWLIST)
+    assert check(sources, KEPT, mark=True) == 0
+    assert f"removed the entry of {KEPT}" in capsys.readouterr().out
+    assert card_text.load(card_text.ALLOWLIST) == other
 
 
 @pytest.mark.parametrize("detect_changes", [False, True])

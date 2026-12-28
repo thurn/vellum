@@ -5335,5 +5335,10 @@
     "label": "`just set list` takes several set codes and reads Scryfall's printings and the card files once for all of them. Before, screening a group of sets read the same 54 MB file once per code.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A card-text allowlist entry that its card no longer needs passes the check and says that it can go, where it used to fail it and hold up landings until someone dropped it. `just set check --mark` and `just card prune-text` remove such entries.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

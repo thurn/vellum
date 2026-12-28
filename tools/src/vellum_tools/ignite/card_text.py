@@ -136,10 +136,12 @@ def results_for(
     rendered card's canonical name when `ALLOWLIST_CHECK` is checked without comparing every card
     (defaulting to `diffs`), and the allowlist is `card_text`'s, as are the
     names in `exact`. A file whose card the store lacks or that did not render fails;
-    `ALLOWLIST_CHECK` fails on entries naming no card file."""
+    `ALLOWLIST_CHECK` fails on entries naming no card file. A check whose card no longer needs
+    its entry says so, whether it passes or fails."""
     known = diffs if present is None else present
     results: list[Result] = []
     for check in wanted:
+        notes: list[str] = []
         if check == ALLOWLIST_CHECK:
             stale = {n: e for n, e in allowlist.items() if n not in known}
             found = card_text.problems({}, stale, exact)
@@ -151,7 +153,9 @@ def results_for(
             name = named[check]
             entry = {name: allowlist[name]} if name in allowlist else {}
             found = card_text.problems({name: diffs[name]}, entry, exact)
-        results.append(Result(check, "fail" if found else "pass", "\n".join(found)))
+            notes = list(card_text.unneeded({name: diffs[name]}, entry, exact).values())
+        outcome = "fail" if found else "pass"
+        results.append(Result(check, outcome, "\n".join(found + notes)))
     return results
 
 

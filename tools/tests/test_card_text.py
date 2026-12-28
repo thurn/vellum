@@ -1,5 +1,6 @@
 """The card-text check: each kind of mismatch it reports, and what passes."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -39,12 +40,71 @@ def test_a_changed_difference_fails() -> None:
     assert "other than its entry pins" in problem
 
 
-def test_an_entry_for_a_matching_or_missing_card_fails() -> None:
-    found = card_text.problems({"Card": MATCH}, {"Card": entry(), "Gone": entry()}, ())
-    assert found == [
-        "Card now matches its Oracle text: drop its entry",
-        "Gone has an entry but no card file: drop its entry",
+def test_an_entry_for_a_matching_card_passes_and_for_a_missing_card_fails() -> None:
+    pinned: Json = {"Card": entry(), "Gone": entry()}
+    found = card_text.problems({"Card": MATCH}, pinned, ())
+    assert found == ["Gone has an entry but no card file: drop its entry"]
+    said = card_text.unneeded({"Card": MATCH}, pinned, ())
+    assert said == {
+        "Card": "Card now matches its Oracle text: its entry in card-text-allowlist.json can go"
+    }
+
+
+def test_an_unneeded_entry_does_not_hide_a_later_mismatch() -> None:
+    old = Diff(lines=["Card: something older"], causes=[])
+    pinned: Json = {"Card": entry(diff=old)}
+    assert card_text.problems({"Card": MATCH}, pinned, ()) == []
+    assert card_text.unneeded({"Card": WORDING}, pinned, ()) == {}
+    (problem,) = card_text.problems({"Card": WORDING}, pinned, ())
+    assert "other than its entry pins" in problem
+
+
+def test_a_malformed_unneeded_entry_still_fails() -> None:
+    bad: Json = {"Card": {"reason": "close enough", "note": "n", "diff": []}}
+    assert card_text.problems({"Card": MATCH}, bad, ()) == [
+        "Card: reason must be one of wording, partial"
     ]
+
+
+def test_accepting_a_card_says_that_its_entry_can_go(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    allowlist = tmp_path / "allowlist.json"
+    allowlist.write_text(json.dumps({"Card": entry()}), encoding="utf-8")
+    monkeypatch.setattr(card_text, "ALLOWLIST", allowlist)
+    why = card_text.accepted("Card", MATCH, False)
+    assert why is not None and why.endswith("its entry in allowlist.json can go")
+    assert card_text.accepted("Other", MATCH, False) is None
+
+
+def test_prune_text_removes_exactly_the_unneeded_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    same = compared("Reveal that card.", "Reveal it.")
+    stale_pins = {"reason": "wording", "note": "n", "missing": ["x"], "extra": []}
+    keeps = {
+        "Pinned": entry(),
+        "Changed": entry(diff=Diff(lines=["something else"], causes=[])),
+        "Whole": entry(diff=same),
+        "Exact": stale_pins,
+        "Gone": entry(),
+    }
+    goes = {"Matching": entry(), "Same words": stale_pins}
+    allowlist = tmp_path / "allowlist.json"
+    allowlist.write_text(json.dumps({**keeps, **goes}), encoding="utf-8")
+    monkeypatch.setattr(card_text, "ALLOWLIST", allowlist)
+    diffs = {
+        "Pinned": WORDING,
+        "Changed": WORDING,
+        "Whole": same,
+        "Exact": same,
+        "Matching": MATCH,
+        "Same words": same,
+    }
+    monkeypatch.setattr(render_diff, "rendered", lambda _names: [])
+    monkeypatch.setattr(card_text, "compare_all", lambda _texts: (diffs, {"Exact"}))
+    assert card_text.run_prune(argparse.Namespace()) == 0
+    assert json.loads(allowlist.read_text(encoding="utf-8")) == keeps
 
 
 def test_a_partial_entry_passes() -> None:
@@ -206,13 +266,18 @@ def test_a_difference_in_what_a_card_does_fails_until_an_entry_pins_its_words(
     assert card_text.problems({"Bear": diff}, printed, {"Bear"})
 
 
-def test_an_entry_for_a_card_that_now_has_the_same_words_fails() -> None:
+def test_an_entry_for_a_card_that_now_has_the_same_words_passes() -> None:
     diff = compared("Reveal that card.", "Reveal it.")
     pinned: Json = {
         "Bear": {"reason": "wording", "note": "n", "missing": ["x"], "extra": []}
     }
-    (problem,) = card_text.problems({"Bear": diff}, pinned, ())
-    assert problem == "Bear now has the words of its Oracle text: drop its entry"
+    assert card_text.problems({"Bear": diff}, pinned, ()) == []
+    said = card_text.unneeded({"Bear": diff}, pinned, ())["Bear"]
+    assert said.startswith("Bear now has the words of its Oracle text")
+    # A card that needs its exact text still needs an entry that pins it.
+    assert card_text.unneeded({"Bear": diff}, pinned, {"Bear"}) == {}
+    (problem,) = card_text.problems({"Bear": diff}, pinned, {"Bear"})
+    assert "other than its entry pins" in problem
 
 
 def test_an_entry_may_not_rely_on_a_game_of_two_players() -> None:

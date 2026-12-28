@@ -56,7 +56,9 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   does what the card says and the renderer has no template for Oracle's words)
   or `partial` (a clause is left out until the engine has the mechanic that the
   `note` names, and a ticket holds that work). Its `note` says why in a
-  sentence. The check prints the entry a card needs.
+  sentence. The check prints the entry a card needs. An entry that its card no
+  longer needs doesn't fail it: `just set check --mark` removes those of the
+  cards it checks, and `just card prune-text` removes all of them.
 - `rulings-ledger.json`: Scryfall rulings for audited cards, by full card name.
   Each entry has the ruling's `published_at` date and `hash` (the first 12
   lowercase hex digits of SHA-256 of the exact UTF-8 comment), plus exactly one

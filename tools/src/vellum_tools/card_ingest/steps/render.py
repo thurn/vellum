@@ -34,6 +34,8 @@ class Render:
         self.scenario = scenario
         # The accepted cards whose text differs from their Oracle text, by name.
         self.differing: dict[str, render_diff.Diff] = {}
+        # Every rendered card's comparison, by its name in the card store.
+        self.compared: dict[str, render_diff.Diff] = {}
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
         if not cards:
@@ -74,6 +76,7 @@ class Render:
                 )
             oracle = render_diff.oracle_faces(card.record)
             diff = render_diff.compare(card.name, oracle, faces)
+            self.compared[str(card.record["name"])] = diff
             if diff.matches:
                 passed.append(card)
                 continue

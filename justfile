@@ -180,7 +180,8 @@ count-gate *args:
 
 # The tools a card is written with: brief <name> prints the packet it is written from, new <name> starts its
 # file, check <name> [--no-oracles] builds it, plays its scenarios in Vellum, XMage and Forge and diffs its
-# rendered text, render <name>...|--all diffs rendered text against Oracle text, path <name> its file,
+# rendered text, render <name>...|--all diffs rendered text against Oracle text, prune-text removes the
+# card-text allowlist entries no card needs, path <name> its file,
 # header <name>|--all rewrites its file's generated header from the card store, diverge <name> <scenario>
 # <xmage|forge> --cr <rule> --reason <text> records an oracle's own fault when the other oracle agrees,
 # rulings <name> [--add] shows rulings and their ledger entries and can add drafts, ingest --crate <crate>

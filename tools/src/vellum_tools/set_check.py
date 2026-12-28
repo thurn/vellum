@@ -8,6 +8,7 @@ batch:
    of the run and always put back, so the other cards are still tested.
 2. `render`: the rules text matches the Oracle text, or differs only as the `card-text` check
    allows (card_text.py). A card that neither oracle confirms needs its exact text.
+   `--mark` also removes the allowlist entries that these cards no longer need.
 3. `play`: `vellum_scenario check`, as the `card-scenarios` family runs it, which also fails a
    card whose emblem creates something the emblem does not list, or whose scenarios name a card
    they may not.
@@ -112,6 +113,8 @@ class Verdicts:
     looks: dict[str, list[str]] = field(default_factory=dict)
     # How the text of each card that passed differs from its Oracle text.
     worded: dict[str, list[str]] = field(default_factory=dict)
+    # Every rendered card's comparison with its Oracle text, by its name in the card store.
+    compared: dict[str, render_diff.Diff] = field(default_factory=dict)
     # The recordings that show something new to the corpus.
     moments: list[str] = field(default_factory=list)
 
@@ -399,6 +402,7 @@ def verify(
         texts = render.Render(pins=True, scenario=build.COMMAND_RUN)
         texts.run(alive, report, True)
         found.worded = {name: diff.lines for name, diff in texts.differing.items()}
+        found.compared = texts.compared
     with begin("play"):
         play(alive, found)
     if fast:
@@ -543,6 +547,21 @@ def packet(found: Verdicts) -> Json:
     }
 
 
+def unneeded_entries(
+    cards: Iterable[HandCard], found: Verdicts
+) -> dict[str, str]:
+    """The allowlist entries that these cards no longer need (`card_text.unneeded`), judged by
+    what their files say now."""
+    exact = {
+        str(one.record["name"])
+        for one in cards
+        if str(one.record["name"]) in found.compared
+        and card_text.needs_exact_text(one.path)
+    }
+    allowlist = card_text.load(card_text.ALLOWLIST)
+    return card_text.unneeded(found.compared, allowlist, exact)
+
+
 def retry_command(
     failed: Iterable[HandCard],
     found: Verdicts,
@@ -612,6 +631,13 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
             print(f"marked {one.name}: {', '.join(words) or 'nothing owed'}")
     elif any(c.name in allowed and c.name in found.debts for c in cards):
         print("\n`--mark` writes what a card owes in its file, so that it may land.")
+    # After marking, which can make a card need its exact text.
+    if stale := unneeded_entries(cards, found):
+        if args.mark:
+            card_text.remove_entries(stale)
+            print("\n".join(f"removed the entry of {name}" for name in stale))
+        else:
+            print("\n".join(["", *stale.values(), "`--mark` removes such entries."]))
     seconds = cast(dict[str, float], report.notes.get("seconds", {}))
     spent = ", ".join(
         f"{name} {seconds[name]:.0f}" for name in STEPS if name in seconds
