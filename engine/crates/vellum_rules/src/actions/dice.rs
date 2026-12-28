@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 706.1, CR 706.2, CR 706.3, CR 706.6
 
-use vellum_card::{Effect, Roll};
+use vellum_card::{Amount, Effect, Roll};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -14,6 +14,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::amounts::extra_dice_ignore_lowest;
 use crate::replacement::event::Event;
+use crate::state::ObjectRef;
 
 /// Rolls `1 + extra` identical `sides`-sided dice for `player` and ignores the `extra` lowest
 /// rolls ([CR 706.6]), returning the kept natural result ([CR 706.2]). Because all dice have the
@@ -55,6 +56,9 @@ pub(crate) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let source = run.resolution().source();
+    if let Some(dice) = roll.dice {
+        return several(run, player, source, *dice, roll);
+    }
     // A roll inside a row of another leaves alone what that row said of its own roll.
     let outer = run.take_roll_again();
     loop {
@@ -71,6 +75,7 @@ pub(crate) fn instruction<L: Layout>(
             result: event_result,
             natural,
             source,
+            leads: true,
         })?;
         let rolled = Outcome::of(Bitboard::EMPTY, u32::from(event_result))?;
         let outcome = if final_result <= 0 {
@@ -89,4 +94,66 @@ pub(crate) fn instruction<L: Layout>(
             return Ok(outcome);
         }
     }
+}
+
+/// The most dice one instruction rolls. A card may name any X ("If X is a very large number,
+/// you may be required to roll more dice than you physically can"), and a game with unbounded
+/// mana must still finish resolving.
+const MOST_DICE: i64 = 10_000;
+
+/// "Roll X six-sided dice. For each odd result, ...": the dice are rolled together, then each
+/// tally row runs once, with "that many" the number of results it counts ([CR 706.3b]). An
+/// effect that ignores a lowest roll adds its die to the whole roll, not to each die of it
+/// ([CR 706.6]): "If a player is instructed to ignore a roll, that roll is considered to have
+/// never happened." The die dropped is never settled, so nothing triggers on it.
+///
+/// [CR 706.3b]: https://yawgatog.com/resources/magic-rules/#R7063b
+/// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
+#[cold]
+#[inline(never)]
+fn several<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    source: Option<ObjectRef<L>>,
+    dice: Amount,
+    roll: Roll,
+) -> Result<Outcome<L>, Stop> {
+    let count = run.scene().value(dice)?.clamp(0, MOST_DICE);
+    if count == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    let extra = extra_dice_ignore_lowest(run.game(), player)?;
+    let count = u16::try_from(count).map_err(|_| Full::here())?;
+    let game = run.game();
+    let faces = chance::roll_several(game.state, game.sink, player, roll.sides, count, extra)?;
+    // Highest first, so that the die that leads has the highest result: "if any of those
+    // results was 10 or higher" reads it.
+    let mut leads = true;
+    for (result, &shown) in (1..=roll.sides).zip(&faces).rev() {
+        for _ in 0..shown {
+            run.game().settle(Event::DieRolled {
+                player,
+                sides: roll.sides,
+                result,
+                natural: result,
+                source,
+                leads,
+            })?;
+            leads = false;
+        }
+    }
+    let mut outcome = Outcome::NOTHING;
+    for row in roll.results {
+        let tally: u32 = (row.each).map_or(0, |parity| {
+            ((1..=roll.sides).zip(&faces))
+                .filter(|&(result, _)| parity.counts(result))
+                .map(|(_, &shown)| u32::from(shown))
+                .sum()
+        });
+        if tally > 0 {
+            let counted = Outcome::of(Bitboard::EMPTY, tally)?;
+            outcome = run.carry_out_sequence_after(counted, row.effect)?;
+        }
+    }
+    Ok(outcome)
 }

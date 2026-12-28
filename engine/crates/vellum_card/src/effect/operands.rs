@@ -186,11 +186,9 @@ impl Effect {
                 Operands::of_players(player)
             }
             Effect::Throw(throw) => Operands::NONE.filter(Some(&throw.onto)),
-            Effect::RollDie(crate::Roll {
-                player, subtract, ..
-            }) => Operands {
-                amount: *subtract,
-                ..Operands::of_players(player)
+            Effect::RollDie(roll) => Operands {
+                amount: roll.amount(),
+                ..Operands::of_players(roll.player)
             },
             Effect::ExchangeLifeAndPower { player, object }
             | Effect::ExchangeLifeAndToughness { player, object } => Operands {

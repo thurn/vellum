@@ -360,12 +360,14 @@ impl<L: Layout> Relayout for Event<L> {
                 result,
                 natural,
                 source,
+                leads,
             } => Event::DieRolled {
                 player,
                 sides,
                 result,
                 natural,
                 source: source.map(|source| source.relayout()),
+                leads,
             },
             &Event::Lose { player, cause } => Event::Lose {
                 player,

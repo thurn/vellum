@@ -497,7 +497,7 @@ impl Scope<'_> {
             ) if !colors.is_multicolored() => Err(Malformed::ManaCombination),
             Effect::ExtraTurn(_, Some(ability)) => self.in_extra_turn(*ability),
             Effect::GetEmblem { emblem, .. } => super::check_emblem(emblem),
-            Effect::RollDie(crate::Roll { sides, results, .. }) => die_table(*sides, results),
+            Effect::RollDie(roll) => die_table(roll),
             Effect::MayPay { cost, .. } => self.offered_cost(cost),
             Effect::FirstToPay { cost, paid, .. } => {
                 if matches!(cost.parts(), [crate::CostPart::Life(_)])

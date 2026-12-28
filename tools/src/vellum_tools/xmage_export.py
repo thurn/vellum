@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import cast
 
+from . import oracle_names
 from .card_facts import Json, Unsupported
 from .oracle_tokens import xmage_token
 from .outlets import refuse_outlet_payments
@@ -44,7 +45,8 @@ def _export_one(entry: Json, index: int, faces: Faces, known: set[str]) -> Expor
         missing = sorted(
             c
             for c in {writer.cards.printed_name(n) for n in setup_cards(entry)}
-            if xmage_spelling(c) not in known and xmage_token(c, named) is None
+            if xmage_spelling(oracle_names.renamed("xmage").get(c, c)) not in known
+            and xmage_token(c, named) is None
         )
         if missing:
             raise Unsupported(f"XMage lacks {', '.join(missing)}")

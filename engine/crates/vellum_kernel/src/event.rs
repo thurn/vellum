@@ -487,9 +487,8 @@ pub enum Event<L: Layout = Small> {
     },
     /// `player` rolled a die with `sides` faces and it came up `result` (see [CR 706.2]): "After the
     /// roll, the number indicated on the top face of the die before any modifiers is the natural
-    /// result." No modifier exists yet, so `result` is the natural result. `source` is the
-    /// object whose ability rolled it, if any. No trigger reads it: the log, the protocol and
-    /// the session's notice do. Appended after the others, so that adding it renumbered none of
+    /// result." `source` is the
+    /// object whose ability rolled it, if any. One event is settled for each die. Appended after the others, so that adding it renumbered none of
     /// them in a hash.
     ///
     /// [CR 706.2]: https://yawgatog.com/resources/magic-rules/#R7062
@@ -501,6 +500,9 @@ pub enum Event<L: Layout = Small> {
         /// The natural result shown on the top face of the die before modifiers (see CR 706.2).
         natural: u8,
         source: Option<ObjectRef<L>>,
+        /// Whether it is the first, and highest, of the dice one instruction rolled, which a
+        /// trigger on "one or more dice" hears alone (see CR 603.2c). One die leads itself.
+        leads: bool,
     },
     /// An attacking creature no blocker was declared for, once the declaration of blockers is
     /// complete, for "attacks and isn't blocked" (see [CR 509.3g]). Only trigger matching reads

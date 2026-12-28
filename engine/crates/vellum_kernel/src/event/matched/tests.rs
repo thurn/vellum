@@ -132,6 +132,7 @@ fn secondary_events_classify_only_through_matched_secondary() {
         ),
         (
             Event::DieRolled {
+                leads: true,
                 player: Seat::P0,
                 sides: 20,
                 result: 7,

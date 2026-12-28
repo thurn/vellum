@@ -12803,3 +12803,21 @@ was not found and fixed in the same session. Newest first.
   attackers and the definition check refuses it in a static ability
   (`BlockedBy::remembers_a_choice`), since neither keeps a choice, and the
   card's scenario has the chosen player's creature unable to block.
+
+- `Key to the Side-Door`'s second ability could never be activated. A cost's
+  filter is read outside any resolution, where `Filter::SameNameAs` of
+  permanents matches nothing, so no card in hand qualified. Every check passed,
+  because no generated scenario pays that cost. Cost eligibility now compares
+  the names with the battlefield itself. Guard: the card's scenarios pay the
+  cost, and are refused it for an opponent's legend and for another name. No
+  check finds a cost that nothing can ever pay.
+
+- `Clown Car` cast with a large X failed as its ability resolved, in any game
+  whose resolutions may pause, because each die took one of the 32 random
+  entries of the pause record. The record now holds how many dice show each
+  face. Guard: `vellum_rules_tests` rolls 40 dice in such a game.
+
+- With `Brazen Dwarf` out, `Clown Car`'s three dice triggered it three times:
+  "one or more dice" triggered on every die's event. `Event::DieRolled` now says
+  which die leads its roll. Guard: a scenario on `Clown Car` with
+  `Brazen Dwarf`.

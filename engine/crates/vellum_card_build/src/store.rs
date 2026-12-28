@@ -109,10 +109,12 @@ impl Store {
         }
         for (name, target) in &aliases {
             let set = sets.get(target.as_str());
-            add(
-                name,
-                set.ok_or(format!("{name}: an alias of {target}, which is no card"))?,
-            )?;
+            let set = set.ok_or(format!("{name}: an alias of {target}, which is no card"))?;
+            // An alias that differs from its card only in case ("Clown Car" for "CLOWN CAR")
+            // is spelled as the card is, and would make that spelling ambiguous.
+            if !name.eq_ignore_ascii_case(target) {
+                add(name, set)?;
+            }
         }
         let cards: Vec<Card> = sets
             .iter()

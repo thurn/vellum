@@ -373,6 +373,7 @@ impl Ctx {
         self.look_then_may_take(effects)
             .or_else(|| self.draw_if_or_else(effects))
             .or_else(|| self.take_one_or_else(effects))
+            .or_else(|| self.unpaid_tap_out(effects))
     }
 
     /// "Put a land card from among them into your hand. If you can't, create a Treasure

@@ -354,6 +354,15 @@ fn the_store_finds_a_card_by_its_file_or_its_constant() {
     assert!(store.by_constant("ILAND").is_err());
 }
 
+/// The store holds "Clown Car" as an alias of "CLOWN CAR": one card, with one file.
+#[test]
+fn an_alias_in_other_capitals_is_the_same_card() {
+    let text = store_text() + "card:ISLAND\t{\"alias\":\"Island\"}\n";
+    let store = Store::parse(&text).unwrap();
+    assert_eq!(store.in_set("lea", "island"), Ok("Island"));
+    assert_eq!(store.by_constant("ISLAND"), Ok("Island"));
+}
+
 /// A second card in a set costs one new file: nothing else lists it.
 #[test]
 fn a_new_file_is_listed_with_no_other_edit() {

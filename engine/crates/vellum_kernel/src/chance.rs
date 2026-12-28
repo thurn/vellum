@@ -34,6 +34,9 @@ use crate::layout::{Layout, Queue};
 use crate::state::{Flag, State, TurnStep, Zone, ZoneKey, hidden_pick_answer, hidden_pick_of};
 use crate::table::GameTable;
 
+mod several;
+pub use several::{MOST_FACES, roll_several};
+
 #[cfg(test)]
 mod tests;
 

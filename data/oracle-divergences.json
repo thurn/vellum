@@ -15697,5 +15697,22 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Key to the Side-Door",
+    "scenario": "Key to the Side-Door can't discard a namesake of their legend",
+    "reason": [
+      "Its cost filter is split at '+', so YouCtrl is read of the card in ",
+      "hand, and a namesake that an opponent controls counts"
+    ],
+    "code": "forge-gui/res/cardsfolder/k/key_to_the_side_door.txt#A",
+    "cr": [
+      "CR 201.2a (https://yawgatog.com/resources/magic-rules/#R2012a): \"Two ",
+      "or more objects have the same name if they have at least one name in ",
+      "common, even if one or more of those objects have additional names. An ",
+      "object with no name doesn't have the same name as any other object, ",
+      "including another object with no name.\""
+    ]
   }
 ]
