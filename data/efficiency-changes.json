@@ -1,5 +1,10 @@
 [
   {
+    "label": "Landings that rank by family share can read up to 32,768 check states and costs per hub response, reducing a 16,385-check history fixture from two requests to one under the same response byte limit.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Tip and idle checks reuse verified headless client executables across landing trees on the same machine. In a paired replay on two trees, unchanged inputs take one build instead of two, and editing a build input runs a fresh build.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

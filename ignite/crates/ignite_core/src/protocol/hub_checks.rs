@@ -402,9 +402,10 @@ impl CheckStatsReply {
 /// The most history rows on a page with area counts or newest results.
 pub const CHECK_STATS_PAGE_SIZE: usize = 8192;
 
-/// Gates that rank by family share need only states and costs. Twice as many of these
-/// smaller rows fit in a typical page. The response byte limit still applies.
-pub const CHECK_COST_PAGE_SIZE: usize = 2 * CHECK_STATS_PAGE_SIZE;
+/// Gates that rank by family share need only states and costs. Request up to 32,768
+/// of these smaller rows together to save round trips. The hub still shortens a page
+/// whose serialized response would exceed the byte limit.
+pub const CHECK_COST_PAGE_SIZE: usize = 4 * CHECK_STATS_PAGE_SIZE;
 
 /// A paged history reply. Only the first page has the family's `runs` and `family_rate`: a later
 /// one has no `runs` and a rate of zero. Older hubs ignore the page parameters and return the

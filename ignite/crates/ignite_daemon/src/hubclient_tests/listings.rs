@@ -351,3 +351,80 @@ fn rechecking_the_same_multipart_listing_sends_fewer_listing_requests() {
         "legacy presence plus three full parts"
     );
 }
+
+#[test]
+fn cloud_gate_history_batches_cost_rows_and_follows_changed_cursors() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use crate::checks::Deadline;
+    use crate::checks::sources::CheckHistory as _;
+    use crate::cloud_hub::CloudHistory;
+    use ignite_core::fakes::FakeClock;
+    use ignite_core::protocol::hub::CheckState;
+
+    let older_hub = Arc::new(AtomicBool::new(true));
+    let older = Arc::clone(&older_hub);
+    let hub = FakeHttpHub::start(move |method, url, _| {
+        assert_eq!(method, "GET");
+        assert!(url.starts_with("/cloud/v1/checks/stats?family=unit&limit="));
+        let with_areas = url.contains("&area=src");
+        let after_first = url.ends_with("&after=unit%3Aa");
+        let fits_together =
+            !older.load(Ordering::SeqCst) && url.contains("limit=32768") && !with_areas;
+        let names: &[_] = match (after_first, fits_together) {
+            (true, _) => &[("unit:b", if with_areas { "off" } else { "on" })],
+            (false, true) => &[("unit:a", "on"), ("unit:b", "on")],
+            (false, false) => &[("unit:a", "on")],
+        };
+        let checks: Vec<_> = names
+            .iter()
+            .map(|(name, state)| {
+                serde_json::json!({
+                    "check": name,
+                    "family": "unit",
+                    "state": state,
+                    "areas": [],
+                    "median_cost": 1.0,
+                    "unit": "billions"
+                })
+            })
+            .collect();
+        let reply = serde_json::json!({
+            "family": "unit",
+            "family_rate": 0.0,
+            "checks": checks,
+            "next_after": (!after_first && !fits_together).then_some("unit:a")
+        });
+        (200, reply.to_string())
+    });
+    let history = CloudHistory(Arc::new(crate::cloud::tests::cloud_hub(hub.port)));
+    let clock = FakeClock::new(Timestamp::EPOCH);
+    let read = |areas: &[String]| {
+        let deadline = Deadline::after(&clock, Duration::from_secs(30));
+        history.stats_by("unit", areas, deadline).unwrap()
+    };
+
+    let no_areas = [String::new()];
+    let before = read(&no_areas);
+    assert_eq!(hub.seen().len(), 2);
+    assert_eq!(before.checks.len(), 2);
+
+    older_hub.store(false, Ordering::SeqCst);
+    assert_eq!(read(&no_areas), before);
+    assert_eq!(
+        hub.seen().len(),
+        3,
+        "the same history now takes one request"
+    );
+
+    let changed = read(&["src".to_owned()]);
+    assert_eq!(changed.checks[1].state, CheckState::Off);
+    let seen = hub.seen();
+    assert_eq!(seen.len(), 5);
+    assert!(seen[1].url.ends_with("&after=unit%3Aa"));
+    assert!(seen[4].url.ends_with("&area=src&after=unit%3Aa"));
+    assert!(
+        seen.iter()
+            .all(|request| request.authorization.as_deref() == Some("Bearer igcw_00ff"))
+    );
+}
