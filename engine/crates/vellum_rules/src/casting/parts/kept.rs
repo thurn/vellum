@@ -15,6 +15,7 @@ use crate::state::{StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
+use super::super::splice;
 use super::candidates;
 
 /// The creatures kept for the parts of casting `face` of the card in `slot` with `costs` that tap a
@@ -34,7 +35,7 @@ pub(in crate::casting) fn reserved<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Bitboard<L::Slot> {
-    if taps(t, face, costs) {
+    if taps(s, t, slot, face, costs) {
         found(s, t, player, slot, face, costs).creatures
     } else {
         Bitboard::EMPTY
@@ -43,8 +44,14 @@ pub(in crate::casting) fn reserved<L: Layout>(
 
 /// Whether casting `face` with `costs` may tap a number of permanents. Most spells cost mana alone.
 #[inline]
-fn taps(t: &GameTable, face: &Face, costs: Castings) -> bool {
-    !(costs.is_empty() && face.additional_cost.is_empty()) && t.can(Capability::UsesPermanentToCast)
+fn taps<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> bool {
+    t.can(Capability::UsesPermanentToCast) && !splice::mana_alone(s, t, slot, face, costs)
 }
 
 /// [`reserved`] for the spell of `entry`, which is being cast. None for an ability.
@@ -90,7 +97,7 @@ fn found<L: Layout>(
         creatures: Bitboard::EMPTY,
         split: None,
     };
-    for part in face.cost_parts(costs, t.keyed_grants()) {
+    for part in splice::cost_parts(s, t, slot, face, costs) {
         let CostPart::Chosen(CostAction::Tap, chosen) = part else {
             continue;
         };
@@ -134,7 +141,10 @@ pub(in crate::casting) fn set_apart<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Result<(), Full> {
-    if L::Multiplicity::SUPPORTED && t.can(Capability::PaysWithObjects) && taps(t, face, costs) {
+    if L::Multiplicity::SUPPORTED
+        && t.can(Capability::PaysWithObjects)
+        && taps(s, t, slot, face, costs)
+    {
         // Each part that taps creatures may need one stack parted.
         while let Some((stack, count)) = found(s, t, player, slot, face, costs).split {
             s.split_token_stack(sink, stack, count)?;

@@ -24,7 +24,7 @@ pub(super) fn pay_with_object<L: Layout>(
     option: Option<Opt<L>>,
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
-    let (action, chosen) = part_being_paid(t, top(s), &c);
+    let (action, chosen) = part_being_paid(s, t, top(s), &c);
     if let Some(among::Taken(kind)) = among::removes(action) {
         return among::perform(s, t, sink, c, kind, option, object);
     }
@@ -128,7 +128,7 @@ pub(super) fn pay_with_object<L: Layout>(
             // CR 601.2h: "The player pays the total cost." The cards stay where they are
             // until the last is chosen, then move at once ([`pay_with_all`]).
             let slot = object.expect("an object to pay with");
-            let materials = materials::is_materials(part_at(t, top(s), paying.part));
+            let materials = materials::is_materials(part_at(s, t, top(s), paying.part));
             if chosen.zone == Zone::Graveyard && s.object(slot).zone() == Zone::Graveyard {
                 remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
             } else {
@@ -141,7 +141,7 @@ pub(super) fn pay_with_object<L: Layout>(
                 materials::pay(s, t, sink, c.player, source, paying.chosen)?;
                 paying.chosen = Bitboard::EMPTY;
             } else if paying.left == 0 {
-                let part = part_at(t, top(s), paying.part);
+                let part = part_at(s, t, top(s), paying.part);
                 let keeps = keeps_paid(t, top(s), action, part);
                 // A card exiled from a hand is a new object in exile, which is the one the effect
                 // names (see CR 400.7), so it is recorded once it is there.
@@ -203,9 +203,9 @@ fn pay_at_least<L: Layout>(
     mut c: Casting<L>,
     picked: Option<L::Slot>,
 ) -> Result<(), Full> {
-    let what = part_being_paid(t, top(s), &c);
+    let what = part_being_paid(s, t, top(s), &c);
     let mut paying = step(&c);
-    let part = part_at(t, top(s), paying.part);
+    let part = part_at(s, t, top(s), paying.part);
     if let Some(slot) = picked {
         // A graveyard card, which craft's materials may be, is one object already.
         let slot = if s.object(slot).on_battlefield() {
@@ -274,7 +274,7 @@ pub(super) fn take_all<L: Layout>(
         super::source::keep_watched_source(s, t, sink)?;
         taken.insert(source.slot);
     }
-    if keeps_paid(t, top(s), action, part_at(t, top(s), index)) {
+    if keeps_paid(t, top(s), action, part_at(s, t, top(s), index)) {
         let kept = if action == CostAction::Sacrifice && top(s).spell().is_some() {
             sacrificed_power(s, t, sink, taken)?
         } else {

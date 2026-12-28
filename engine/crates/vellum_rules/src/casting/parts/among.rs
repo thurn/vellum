@@ -80,7 +80,8 @@ pub(super) fn pay_or_ask<L: Layout>(
     mut left: u8,
 ) -> Result<bool, Full> {
     let entry = top(s);
-    let Some(Paid::Part(CostPart::Chosen(action, chosen))) = part_paid(t, entry, &c, index) else {
+    let Some(Paid::Part(CostPart::Chosen(action, chosen))) = part_paid(s, t, entry, &c, index)
+    else {
         unreachable!("a part paid with counters");
     };
     let Some(Taken(kind)) = removes(*action) else {

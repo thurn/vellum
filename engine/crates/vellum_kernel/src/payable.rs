@@ -297,6 +297,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         ) => context != CostContext::Spell,
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)
+        // Splice costs alone ask for it (see CR 702.47a).
+        | CostPart::OpponentGainsLife(_)
         // "As an additional cost to cast this spell, sacrifice all creatures you control."
         | CostPart::Chosen(
             CostAction::Sacrifice,
@@ -436,7 +438,8 @@ fn is_paid_by_the_solver(a: &Ability) -> bool {
 /// ([`crate::table::is_graveyard_mana`]). It may also be activated at priority as an instant-only mana
 /// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]).
 pub fn ability(a: &Ability) -> Result<(), Unpayable> {
-    if is_paid_apart(a) || is_outlet_mana(a) {
+    // A splice cost is paid as part of the spell spliced onto, and [`check`] reads it so.
+    if is_paid_apart(a) || is_outlet_mana(a) || a.splice().is_some() {
         return Ok(());
     }
     if a.kind() == AbilityKind::Mana && !is_paid_by_the_solver(a) {
@@ -601,6 +604,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::RevealHand
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::OpponentGainsLife(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
@@ -720,10 +724,13 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
                 !optional_waterbend(option, part) && !turns_up_by_reveal(option, part)
             })
         });
+        let splices =
+            (face.abilities.iter().filter_map(Ability::splice)).flat_map(|(_, cost)| cost.parts());
         if let Some(part) = face
             .additional_cost
             .iter()
             .chain(options)
+            .chain(splices)
             .find(|part| !supports(part, CostContext::Spell) && !restricted_x::pays(face, part))
         {
             return Err(Unpayable::Part(*part));

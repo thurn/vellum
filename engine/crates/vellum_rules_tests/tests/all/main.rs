@@ -508,6 +508,7 @@ mod spell_costs;
 mod spell_shield;
 mod spent_on_anything_else;
 mod splice;
+mod splice_costs;
 mod split_second;
 mod stack_abilities;
 mod stack_creation;

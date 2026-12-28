@@ -92,7 +92,7 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             ) || matches!(d.prompt.part, Part::CostedMode)
                 || d.prompt.purpose == Purpose::Sacrifice
                     && matches!((s.pending(), s.stack().last()), (Pending::Casting(c), Some(entry))
-                    if crate::casting::parts::pays_offered_sacrifice(t, entry, c))))
+                    if crate::casting::parts::pays_offered_sacrifice(s, t, entry, c))))
         || (profile.asks_payment.contains(s.decider(d.player))
             && d.kind == DecisionKind::PaymentPlan
             && d.prompt.purpose == Purpose::Mana)

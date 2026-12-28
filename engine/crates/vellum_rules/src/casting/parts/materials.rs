@@ -70,7 +70,7 @@ pub fn choosing_materials<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     let CastStep::Objects(paying) = c.step else {
         return false;
     };
-    is_materials(super::part_at(t, super::top(s), paying.part))
+    is_materials(super::part_at(s, t, super::top(s), paying.part))
 }
 
 /// Whether `player` has the materials a craft ability of the object in `itself` needs

@@ -28,7 +28,6 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 use crate::zones::counters;
-use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::PaymentCost;
 
@@ -36,6 +35,7 @@ use super::activation_payment::{self, ActivationPayment};
 use super::convoke;
 use super::costs::{graveyard_start, remember_cost_pick, total_by_symbol, total_cost};
 use super::delve::{DELVE, DELVE_PART, delve_candidates, delve_most, delves};
+use super::splice;
 use super::steps::{finish, pay_mana, top};
 use super::waterbend;
 
@@ -62,10 +62,13 @@ pub use exact_total::exact_total_being_paid;
 pub(super) use exact_total::{reaches as reaches_total, totals as exact_totals};
 pub(in crate::casting) mod graveyard;
 pub(in crate::casting) mod kept;
+use loyalty::{change_loyalty, loyalty_added_to_top};
+mod loyalty;
 mod materials;
 mod mill;
 mod moving;
 mod object_picks;
+mod opponent;
 mod paid;
 pub(in crate::casting) mod paid_card;
 mod random_discard;
@@ -103,7 +106,6 @@ use source::{pay_with_granter, pay_with_source, removes, reveal_choice};
 
 pub(in crate::casting) use crew::has_crew;
 pub use crew::may_tap_more;
-pub(super) use moving::ordered_parts as ordered;
 pub(crate) use moving::pay_with_all;
 use paid::keyword_purpose;
 pub(crate) use paid::pays_offered_sacrifice;
@@ -114,11 +116,12 @@ pub(super) use paid::{casualty_x, keeps_paid, record_paid};
 /// improvise's at theirs ([`convoke::part`]), and a spell's waterbending at
 /// [`waterbend::PART`].
 fn part_at<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     index: u8,
 ) -> Option<&'static CostPart> {
-    part_listed(t, entry, index)
+    part_listed(s, t, entry, index)
 }
 
 /// What is paid for the part at some index.
@@ -134,12 +137,13 @@ enum Paid {
 /// ([`super::cost_choice::paid_part`]).
 #[inline]
 fn part_paid<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
     index: u8,
 ) -> Option<Paid> {
-    let part = part_at(t, entry, index);
+    let part = part_at(s, t, entry, index);
     if c.pays_nothing() {
         // {0} replaces a cycling cost, and the card is discarded all the same (see CR 702.29a).
         if !entry.ability_in(t).is_some_and(Ability::is_cycling) {
@@ -163,6 +167,7 @@ fn part_paid<L: Layout>(
 
 #[allow(clippy::disallowed_methods, reason = "the face being cast")]
 fn part_listed<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     index: u8,
@@ -189,52 +194,12 @@ fn part_listed<L: Layout>(
     };
     let face = t.def(card).face(face);
     // Most spells cost mana alone.
-    if face.additional_cost.is_empty() && costs.is_empty() {
+    let slot = itself(entry);
+    if splice::mana_alone(s, t, slot, face, costs) {
         return None;
     }
-    let part = moving::ordered_parts(t, face, costs).nth(index)?;
+    let part = moving::ordered_parts(s, t, slot, face, costs).nth(index)?;
     Some(graveyard::with_targets(part, entry.x.to_u8_saturating()))
-}
-
-/// The loyalty counters that static abilities add to the cost of the ability on top of the
-/// stack, for the player activating it. 0 once its source has left the battlefield.
-fn loyalty_added_to_top<L: Layout>(s: &State<L>, t: &GameTable) -> i64 {
-    if t.rules_of(RuleKind::LoyaltyCost).is_empty() {
-        return 0;
-    }
-    let entry = top(s);
-    let source = entry.object().expect("an activated ability's source");
-    if s.permanent(source).is_none() {
-        return 0;
-    }
-    ability_cost::loyalty_added(s, t, entry.controller(), source.slot)
-}
-
-/// Pays `change`, the total loyalty cost of the ability on top of the stack: counters put on its
-/// source, or removed from it, all at once.
-fn change_loyalty<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    change: i64,
-) -> Result<(), Full> {
-    let source = top(s).object().expect("an activated ability's source");
-    let Some(source) = s.permanent(source) else {
-        return Ok(());
-    };
-    if change == 0 {
-        return Ok(());
-    }
-    let amount = L::Count::try_from_u64(change.unsigned_abs()).ok_or(Full::here())?;
-    let game = &mut Game::new(s, t, sink);
-    if change > 0 {
-        // A cost puts these counters, not an effect, so a replacement of only the counters an
-        // effect puts does not apply.
-        let by = counters::Putter::other(game.state.controller(source.slot()));
-        counters::add(game, source, CounterKind::Loyalty, amount, by)
-    } else {
-        counters::remove(game, source, CounterKind::Loyalty, amount)
-    }
 }
 
 /// The object the cost of `entry` is on: the spell's card, or the ability's source.
@@ -247,21 +212,25 @@ fn itself<L: Layout>(entry: &StackEntry<L>) -> L::Slot {
 
 /// The part being paid with objects, and what it does to them.
 /// Whether the casting `c` at [`CastStep::Objects`] is paying a part with objects, rather than
-/// removing counters of any kind from its source ([`removal`]) or beholding ([`behold`]).
+/// choosing an opponent ([`opponent`]), removing counters of any kind from its source ([`removal`]) or beholding ([`behold`]).
 pub(super) fn pays_with_objects<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> bool {
-    !removal::paying(t, entry, c) && behold::quality(t, entry, c).is_none()
+    !removal::paying(s, t, entry, c)
+        && behold::quality(s, t, entry, c).is_none()
+        && opponent::gains(s, t, entry, c).is_none()
 }
 
 pub(super) fn part_being_paid<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> (CostAction, &'static Chosen) {
-    match part_paid(t, entry, c, step(c).part) {
+    match part_paid(s, t, entry, c, step(c).part) {
         Some(Paid::Part(CostPart::Chosen(action, chosen))) => (*action, chosen),
         Some(Paid::Part(CostPart::Materials(chosen))) => (CostAction::Exile, chosen),
         Some(Paid::Part(CostPart::Choose(_))) => (CostAction::Choose, &choose::ONE),
@@ -271,11 +240,12 @@ pub(super) fn part_being_paid<L: Layout>(
 
 /// The objects the part being paid has its payer choose among, if it is one that only chooses.
 pub(super) fn chosen_among<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> Option<&'static vellum_card::Objects> {
-    choose::objects(part_at(t, entry, step(c).part))
+    choose::objects(part_at(s, t, entry, step(c).part))
 }
 
 /// Where the casting at [`CastStep::Objects`], the step every function here but [`pay`] runs
@@ -323,7 +293,7 @@ fn other_parts_payable<L: Layout>(
     costs: Castings,
 ) -> Result<bool, Full> {
     // Most faces are cast with no cost but mana.
-    if face.additional_cost.is_empty() && costs.is_empty() {
+    if splice::mana_alone(s, t, slot, face, costs) {
         return Ok(true);
     }
     spell_parts_payable(s, t, player, slot, face, costs)
@@ -356,12 +326,12 @@ fn spell_parts_payable<L: Layout>(
                 && other_parts_payable(s, t, player, slot, &bare, costs)?,
         );
     }
-    if moving::has_moving_parts(t, face, costs) {
+    if moving::has_moving_parts(s, t, slot, face, costs) {
         return moving::payable(s, t, player, slot, face, costs, 0);
     }
     let mut has_object_cost = false;
     let mut shares_objects = false;
-    for part in face.cost_parts(costs, t.keyed_grants()) {
+    for part in splice::cost_parts(s, t, slot, face, costs) {
         let part = if part.is_evidence_of_targets() {
             graveyard::with_targets(part, graveyard::targets_evidence(s, slot))
         } else {
@@ -386,9 +356,10 @@ fn spell_parts_payable<L: Layout>(
             // The total mana says it for the X announced later ([`super::costs`]).
             | CostPart::SpendOnlyOnX(_) => true,
             CostPart::PayCounters(kind, _) => counter_parts_fit(s, t, player, *kind, || {
-                face.cost_parts(costs, t.keyed_grants())
+                splice::cost_parts(s, t, slot, face, costs)
             }),
             CostPart::Choose(objects) => choose::payable(s, t, player, slot, objects),
+            CostPart::OpponentGainsLife(_) => splice::gainers(s, t, player).next().is_some(),
             // Some alternative's parts can be paid: its mana is the total cost's
             // ([`super::cost_choice::spell_refusal`]).
             CostPart::OneOf(alternatives) => (alternatives.iter())
@@ -579,7 +550,7 @@ pub(super) fn pay<L: Layout>(
         super::counters_for_mana::pay(s, t, sink)?;
     }
     let mut index = from;
-    while let Some(part) = part_paid(t, top(s), &c, index) {
+    while let Some(part) = part_paid(s, t, top(s), &c, index) {
         // An alternative of mana alone was paid with the mana.
         let Paid::Part(part) = part else {
             index += 1;
@@ -592,7 +563,7 @@ pub(super) fn pay<L: Layout>(
             // Counters of any kind ask which kind where the source has more than one.
             CostPart::This(
                 CostAction::RemoveCounter(None) | CostAction::RemoveCounters(None, _),
-            ) if removal::removes(t, top(s), index)
+            ) if removal::removes(s, t, top(s), index)
                 .is_some_and(|n| removal::start(s, c, index, n)) =>
             {
                 return Ok(());
@@ -735,6 +706,11 @@ pub(super) fn pay<L: Layout>(
             | CostPart::LifeFor(_)
             | CostPart::DiscardHand
             | CostPart::RevealHand => pay_with_player(s, t, sink, part)?,
+            CostPart::OpponentGainsLife(n) => {
+                if opponent::pay_or_ask(s, t, sink, c, index, n)? {
+                    return Ok(());
+                }
+            }
             // Paid after every other part, its mana too ([`mill::pay_last`],
             // [`random_discard::pay_last`]), and paid with the mana of the total cost
             // ([`super::own_mana_cost`]).
@@ -807,7 +783,7 @@ pub(super) fn pay_substitutes<L: Layout>(
     };
     if let Some((part, most)) = found {
         // A part that pays for any mana counts the colored symbols too, as convoke does.
-        let counted = match part_at(t, entry, part) {
+        let counted = match part_at(s, t, entry, part) {
             Some(CostPart::Chosen(_, chosen)) if chosen.measure == Measure::ForMana => {
                 convoke::CONVOKE_PART
             }
@@ -837,10 +813,13 @@ pub(super) fn perform<L: Layout>(
     option: Option<Opt<L>>,
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
-    if removal::paying(t, top(s), &c) {
+    if let Some(n) = opponent::gains(s, t, top(s), &c) {
+        return opponent::perform(s, t, sink, c, option, n);
+    }
+    if removal::paying(s, t, top(s), &c) {
         return removal::perform(s, t, sink, c, option);
     }
-    if behold::quality(t, top(s), &c).is_some() {
+    if behold::quality(s, t, top(s), &c).is_some() {
         return behold::perform(s, t, sink, c, object);
     }
     object_picks::pay_with_object(s, t, sink, c, option, object)

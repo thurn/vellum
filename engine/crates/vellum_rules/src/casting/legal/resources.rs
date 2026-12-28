@@ -16,6 +16,7 @@ use crate::table::GameTable;
 use vellum_kernel::reference::Hand;
 
 use super::super::parts;
+use super::super::splice;
 use super::super::x_options::counters_cover_x;
 use super::Situation;
 
@@ -64,6 +65,7 @@ pub(super) fn ability_payable<L: Layout>(
         // `granter_payable` says whether it is there.
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::OpponentGainsLife(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_) => true,
@@ -141,6 +143,7 @@ pub(super) fn player_resources_payable<L: Layout>(
             counters_cover_x(s, t, player, parts, *kind, least_x.into())
         }
         CostPart::Mill(n) => parts::can_mill(s, player, *n),
+        CostPart::OpponentGainsLife(_) => splice::gainers(s, t, player).next().is_some(),
         CostPart::DiscardAtRandom(n) => s.cards_in(player, Hand).slots().count() >= u32::from(*n),
         // [`least_paid_x`] says whether the player has the life for an amount.
         CostPart::LifeFor(_)

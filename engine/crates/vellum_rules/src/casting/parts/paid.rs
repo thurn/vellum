@@ -33,6 +33,7 @@ pub(super) fn keyword_purpose<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -
 /// (see CR 702.166a) or casualty (see CR 702.153a), which its player chose to pay, rather than one
 /// that another cost of the spell sacrifices.
 pub(crate) fn pays_offered_sacrifice<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
@@ -41,7 +42,7 @@ pub(crate) fn pays_offered_sacrifice<L: Layout>(
     let CastStep::Objects(paying) = c.step else {
         return false;
     };
-    super::part_at(t, entry, paying.part).is_some_and(|part| {
+    super::part_at(s, t, entry, paying.part).is_some_and(|part| {
         std::ptr::eq(part, &raw const BARGAIN_PARTS[0])
             || is_casualty_x(part)
             || (CASUALTY_PARTS.iter()).any(|parts| std::ptr::eq(part, &raw const parts[0]))

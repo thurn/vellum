@@ -17,6 +17,7 @@ use crate::state::{State, Zone, ZoneKey};
 use crate::table::GameTable;
 use vellum_kernel::UnsignedNumber as _;
 
+use super::super::splice;
 use super::candidates;
 
 /// `part` with evidence of the mana value of a spell's targets read as evidence `x`, the X the
@@ -101,7 +102,7 @@ impl<L: Layout> Share<L> {
             t,
             player,
             spell,
-            face.cost_parts(costs, t.keyed_grants()),
+            splice::cost_parts(s, t, spell, face, costs),
             x,
         )
     }

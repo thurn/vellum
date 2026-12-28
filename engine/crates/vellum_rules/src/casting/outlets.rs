@@ -91,7 +91,7 @@ fn casting_keeps<L: Layout>(
         let entry = top(after);
         let paying = owed::paying(after, t, &c);
         let spent = spent_by_entry(after, t, entry);
-        if let Some(other) = PermanentCost::of_entry(t, entry, c.cost_choice()) {
+        if let Some(other) = PermanentCost::of_entry(after, t, entry, c.cost_choice()) {
             return other.payable(after, t, cost, spent, paying);
         }
         if let Some(payment) = ActivationPayment::of_entry(after, t, entry, cost, &c) {

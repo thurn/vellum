@@ -139,18 +139,25 @@ impl Ability {
     ///
     /// [CR 702.47a]: https://yawgatog.com/resources/magic-rules/#R70247a
     pub const fn splice_onto(quality: &'static Filter, cost: ManaCost) -> Ability {
+        Ability::splice_onto_cost(quality, Cost::mana(cost))
+    }
+
+    /// [`Ability::splice_onto`] with a splice cost that is not mana alone: "Splice onto
+    /// Arcane—Sacrifice two Mountains" (see CR 702.47a). Torrent of Stone, Horobi's Whisper and
+    /// Roar of Jukai have one.
+    pub const fn splice_onto_cost(quality: &'static Filter, cost: Cost) -> Ability {
         Ability {
             of_kind: OfKind::Splice(quality),
-            cost: Cost::mana(cost),
+            cost,
             ..Ability::of(AbilityKind::Static).in_hand()
         }
     }
 
     /// The spells this card splices onto and its splice cost, if this ability is splice
     /// ([`Ability::splice_onto`]).
-    pub const fn splice(&self) -> Option<(&'static Filter, ManaCost)> {
+    pub const fn splice(&self) -> Option<(&'static Filter, Cost)> {
         if let OfKind::Splice(quality) = self.of_kind {
-            Some((quality, self.cost.mana))
+            Some((quality, self.cost))
         } else {
             None
         }

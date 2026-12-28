@@ -17,8 +17,13 @@ use vellum_card::Removed;
 
 /// The number of counters of any kind the part at `index` of `entry`'s cost removes from its
 /// source, if it is such a part.
-pub(super) fn removes<L: Layout>(t: &GameTable, entry: &StackEntry<L>, index: u8) -> Option<u8> {
-    match part_at(t, entry, index)? {
+pub(super) fn removes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    index: u8,
+) -> Option<u8> {
+    match part_at(s, t, entry, index)? {
         CostPart::This(CostAction::RemoveCounter(None)) => Some(1),
         CostPart::This(CostAction::RemoveCounters(None, Removed::Exactly(n))) => Some(*n),
         CostPart::This(_)
@@ -45,13 +50,19 @@ pub(super) fn removes<L: Layout>(t: &GameTable, entry: &StackEntry<L>, index: u8
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
-        | CostPart::Granter(_) => None,
+        | CostPart::Granter(_)
+        | CostPart::OpponentGainsLife(_) => None,
     }
 }
 
 /// Whether the casting `c` is paying a part that removes counters of any kind.
-pub(super) fn paying<L: Layout>(t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> bool {
-    matches!(c.step, CastStep::Objects(paying) if removes(t, entry, paying.part).is_some())
+pub(super) fn paying<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+) -> bool {
+    matches!(c.step, CastStep::Objects(paying) if removes(s, t, entry, paying.part).is_some())
 }
 
 /// Starts paying the part at `index`, which removes `n` counters of any kind: it asks which

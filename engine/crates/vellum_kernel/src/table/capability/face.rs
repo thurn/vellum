@@ -642,10 +642,14 @@ fn casting_capabilities(face: &Face) -> Capabilities {
     let mut found = Capabilities::when(searching, Capability::CastWhileSearching)
         | Capabilities::when(face.cost.snow() > 0, Capability::MarksMana)
         | Capabilities::when(face.x_mana().is_some(), Capability::SpendOnlyOnX);
+    // A splice cost is an additional cost of the spell spliced onto (see CR 702.47a).
+    let splice_parts =
+        || (face.abilities.iter().filter_map(Ability::splice)).flat_map(|(_, cost)| cost.parts());
     if face
         .additional_cost
         .iter()
         .chain(face.casting.iter().flat_map(|option| option.parts()))
+        .chain(splice_parts())
         .any(CostPart::requires_permanent)
     {
         found |= Capability::UsesPermanentToCast.bit();
@@ -663,6 +667,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         .additional_cost
         .iter()
         .chain(face.casting.iter().flat_map(|option| option.parts()))
+        .chain(splice_parts())
     {
         found |= facts_read_by_cost_filters(part);
     }

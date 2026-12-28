@@ -69,6 +69,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::DiscardAtRandom(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::OpponentGainsLife(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_) => None,
@@ -104,7 +105,7 @@ pub(super) fn options<L: Layout>(
     let left = paying_objects.left;
     let delving = paying_objects.part == DELVE_PART;
     let no_mana = super::forbids_mana(t, entry);
-    let (action, chosen) = part_being_paid(t, entry, c);
+    let (action, chosen) = part_being_paid(s, t, entry, c);
     let by_symbol = ForObjects::of_entry(s, t, entry, c, cost, None)?;
     if chosen.measure == Measure::ForMana {
         return convoke::options(s, t, c, entry, by_symbol);
@@ -194,7 +195,7 @@ fn object_options<L: Layout>(
     let paying_objects = step(c);
     let left = paying_objects.left;
     let delving = paying_objects.part == DELVE_PART;
-    let (action, chosen) = part_being_paid(t, entry, c);
+    let (action, chosen) = part_being_paid(s, t, entry, c);
     let mut objects: L::Queue<Opt<L>, OPTIONS> = Default::default();
     // What another part of a spell's cost taps pays for none of its mana.
     let kept = super::kept::reserved_by(s, t, entry);

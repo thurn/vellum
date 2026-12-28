@@ -8,6 +8,7 @@ use super::Paying;
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, Keywords, Types};
 use crate::casting::parts::escalate;
+use crate::casting::splice;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{StackEntry, StackItem, State, Zone, ZoneKey};
@@ -112,6 +113,7 @@ impl<L: Layout> Paying<L> {
     /// that cost cannot be exchanged freely for another that makes the same mana.
     pub(crate) fn with_tap_cost(
         mut self,
+        s: &State<L>,
         t: &GameTable,
         slot: L::Slot,
         face: FaceIx,
@@ -119,7 +121,7 @@ impl<L: Layout> Paying<L> {
         costs: Castings,
     ) -> Self {
         let taps = |part: &CostPart| part.required_tap().is_some();
-        if def.cost_parts(costs, t.keyed_grants()).any(taps)
+        if splice::cost_parts(s, t, slot, def, costs).any(taps)
             || escalate::part_of(t, def, costs).is_some_and(taps)
         {
             self.tap_cost = Some((slot, face, costs));
@@ -163,8 +165,7 @@ impl<L: Layout> Paying<L> {
         let (slot, face, costs) = self.tap_cost?;
         let def = s.copiable(slot).turned(t, face).face(t);
         let mut eligible = Bitboard::EMPTY;
-        for chosen in def
-            .cost_parts(costs, t.keyed_grants())
+        for chosen in splice::cost_parts(s, t, slot, def, costs)
             .chain(escalate::part_of(t, def, costs))
             .filter_map(CostPart::required_tap)
         {

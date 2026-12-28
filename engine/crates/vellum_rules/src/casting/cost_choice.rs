@@ -222,6 +222,7 @@ pub(crate) fn parts_payable<L: Layout>(
         CostPart::Behold(quality) => {
             super::parts::behold_payable(s, t, player, itself, quality, words)
         }
+        CostPart::OpponentGainsLife(_) => super::splice::gainers(s, t, player).next().is_some(),
         CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
         CostPart::PayCounters(kind, _) => {
             super::parts::counter_parts_fit(s, t, player, *kind, || cost.parts().iter())

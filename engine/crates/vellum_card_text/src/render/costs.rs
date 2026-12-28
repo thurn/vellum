@@ -402,6 +402,7 @@ impl Ctx {
 
     /// One part of a cost as an instruction. Parts printed elsewhere, such as a loyalty
     /// change or a restriction on spending mana for X, return `None`.
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of cost part")]
     pub(super) fn cost_part(&mut self, part: CostPart) -> Option<String> {
         Some(match part {
             CostPart::This(CostAction::Tap) => "{T}".to_owned(),
@@ -461,6 +462,7 @@ impl Ctx {
                 return None;
             }
             CostPart::Life(n) => format!("pay {n} life"),
+            CostPart::OpponentGainsLife(n) => format!("an opponent gains {n} life"),
             CostPart::LifeX => "pay X life".to_owned(),
             CostPart::LifeFor(&amount) => format!("pay {}", self.quantity(amount, "life")),
             CostPart::ManaForOthersInGraveyard(&filter) => self.graveyard_payment(filter),

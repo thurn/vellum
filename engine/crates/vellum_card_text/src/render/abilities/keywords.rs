@@ -4,6 +4,8 @@
 mod game;
 mod ripple;
 
+mod splice;
+
 use super::encore::encore_line;
 use super::{Ability, AbilityKind, Amount, Behavior, Ctx, Effect, Filter, Objects};
 use super::{Measure, Replacement, Rewrite, TriggerEvent, mana_text};
@@ -324,27 +326,6 @@ impl Ctx {
         } else {
             said
         }
-    }
-
-    /// Splice's keyword line ([CR 702.47a]), "Splice onto Arcane {1}{R}", with Oracle's
-    /// reminder text. The quality is said as the spell's adjectives, as Oracle says "Arcane".
-    ///
-    /// [CR 702.47a]: https://yawgatog.com/resources/magic-rules/#R70247a
-    fn splice(&mut self, quality: &Filter, cost: crate::ManaCost, reminder: bool) -> String {
-        // The keyword names the quality alone ("Splice onto Arcane"), and its reminder the
-        // spell that has it ("an Arcane spell").
-        let spell = self.noun(*quality, Kind::Spell).singular(Kind::Spell);
-        let named = spell.strip_suffix(" spell").unwrap_or(&spell);
-        let cost = mana_text(cost);
-        if !reminder {
-            return format!("Splice onto {named} {cost}");
-        }
-        let article = crate::render::words::article(&spell);
-        format!(
-            "Splice onto {named} {cost} (As you cast {article} {spell}, you may reveal this card \
-             from your hand and pay its splice cost. If you do, add this card's effects to that \
-             spell.)"
-        )
     }
 
     /// Suspend's keyword line (CR 702.62a), which says its three abilities, with Oracle's

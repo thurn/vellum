@@ -579,10 +579,10 @@ pub fn chosen_cost_being_paid<L: Layout>(
     if !matches!(c.step, CastStep::Objects(_)) {
         return None;
     }
-    if !super::parts::pays_with_objects(t, entry, c) {
+    if !super::parts::pays_with_objects(s, t, entry, c) {
         return None;
     }
-    let (action, chosen) = super::parts::part_being_paid(t, entry, c);
+    let (action, chosen) = super::parts::part_being_paid(s, t, entry, c);
     Some((action, chosen, s.entry_words(entry)))
 }
 
@@ -621,7 +621,7 @@ pub fn objects_being_chosen<L: Layout>(
     };
     let entry = top(s);
     Some((
-        super::parts::chosen_among(t, entry, c)?,
+        super::parts::chosen_among(s, t, entry, c)?,
         s.entry_words(entry),
     ))
 }

@@ -13,6 +13,7 @@ impl CostPart {
             | CostPart::LoyaltyX
             | CostPart::Life(_)
             | CostPart::LifeX
+            | CostPart::OpponentGainsLife(_)
             | CostPart::PayCounters(..)
             | CostPart::PayCountersX(_)
             | CostPart::Mill(_)

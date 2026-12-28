@@ -29,14 +29,14 @@ pub(super) fn choices<L: Layout>(
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> Result<Bitboard<L::Slot>, Full> {
-    let (action, chosen) = part_being_paid(t, entry, c);
+    let (action, chosen) = part_being_paid(s, t, entry, c);
     let paying = step(c);
     let PayingObjects {
         chosen: picked,
         left,
         ..
     } = paying;
-    if materials::is_materials(part_at(t, entry, paying.part)) {
+    if materials::is_materials(part_at(s, t, entry, paying.part)) {
         let words = s.entry_words(entry);
         let able = materials::candidates(s, t, c.player, itself(entry), chosen, words);
         let able = if let Measure::EachOf(kinds) = chosen.measure {
@@ -47,7 +47,7 @@ pub(super) fn choices<L: Layout>(
         };
         return Ok(collapse(s, able));
     }
-    if let Some(objects) = choose::objects(part_at(t, entry, paying.part)) {
+    if let Some(objects) = choose::objects(part_at(s, t, entry, paying.part)) {
         let words = s.entry_words(entry);
         let able = choose::candidates(s, t, c.player, itself(entry), objects, words);
         return Ok(collapse(s, able & !picked));
@@ -234,13 +234,16 @@ pub(in crate::casting) fn decision<L: Layout>(
     c: &Casting<L>,
 ) -> Result<Decision<L>, Full> {
     let entry = top(s);
-    if super::removal::paying(t, entry, c) {
+    if super::opponent::gains(s, t, entry, c).is_some() {
+        return super::opponent::decision(s, t, c);
+    }
+    if super::removal::paying(s, t, entry, c) {
         return super::removal::decision(s, c);
     }
-    if let Some(quality) = super::behold::quality(t, entry, c) {
+    if let Some(quality) = super::behold::quality(s, t, entry, c) {
         return Ok(super::behold::decision(s, t, c, quality));
     }
-    let (action, chosen) = part_being_paid(t, entry, c);
+    let (action, chosen) = part_being_paid(s, t, entry, c);
     if matches!(action, CostAction::RemoveCounter(_))
         && let Some(question) = super::among::kind_question(s, c, action)?
     {
@@ -249,7 +252,7 @@ pub(in crate::casting) fn decision<L: Layout>(
     // Craft's materials are never the craft permanent, which its cost exiles first: "exile".
     // Only a tap of creatures by power or of one creature can be saddle's or station's. A
     // spell's tap of a number of creatures, conspire's, is asked as harmonize's tap is.
-    let purpose = if materials::is_materials(part_at(t, entry, step(c).part)) {
+    let purpose = if materials::is_materials(part_at(s, t, entry, step(c).part)) {
         Purpose::ExileCost
     } else if action == CostAction::Tap
         && entry.spell().is_some()
@@ -426,7 +429,7 @@ pub(super) fn end_substitutes<L: Layout>(
 ) -> Result<(), Full> {
     let mut paying = step(&c);
     if !paying.chosen.is_empty() {
-        let (action, chosen) = part_being_paid(t, top(s), &c);
+        let (action, chosen) = part_being_paid(s, t, top(s), &c);
         pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
         if paying.part == DELVE_PART {
             super::super::delve::link_exiled(s, t, sink, paying.chosen)?;
@@ -523,7 +526,7 @@ fn left_to_pick<L: Layout>(
     chosen: &Chosen,
 ) -> u16 {
     let words = s.entry_words(entry);
-    let mut every = if materials::is_materials(part_at(t, entry, step(c).part)) {
+    let mut every = if materials::is_materials(part_at(s, t, entry, step(c).part)) {
         materials::candidates(s, t, c.player, itself(entry), chosen, words)
     } else {
         let mut able = candidates_through(s, t, c.player, itself(entry), action, chosen, words);
