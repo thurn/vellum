@@ -5,6 +5,19 @@ use crate::Filter;
 use crate::effect::{Objects, Players};
 
 impl Ctx {
+    /// "Recruit", or "you recruit" where the card records that it says "you" (The Queen of Dale),
+    /// with the reminder text that every card with it prints.
+    pub(super) fn recruit(&mut self, player: Players) -> String {
+        let clause = self.clause(player, ("recruit", "recruits"), |_| String::new());
+        if player != Players::You {
+            return clause;
+        }
+        format!(
+            "{clause}. (Draw a card, then discard a card. If you discarded a nonland card, create \
+             a 1/1 white Human Soldier creature token.)"
+        )
+    }
+
     pub(super) fn collect_evidence_x(&mut self, player: Players) -> String {
         // What "when you do" carries is the X.
         self.paid_x = true;

@@ -16,6 +16,7 @@ pub mod fight;
 pub mod manifest;
 pub mod manifest_dread;
 pub mod monstrosity;
+pub mod recruit;
 pub mod sacrifice;
 pub mod search;
 pub mod shuffle;

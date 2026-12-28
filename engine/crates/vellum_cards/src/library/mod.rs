@@ -426,6 +426,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     actions::manifest::BY_CARD,
     actions::manifest_dread::BY_CARD,
     actions::monstrosity::BY_CARD,
+    actions::recruit::BY_CARD,
     actions::sacrifice::BY_CARD,
     actions::search::BY_CARD,
     actions::shuffle::BY_CARD,

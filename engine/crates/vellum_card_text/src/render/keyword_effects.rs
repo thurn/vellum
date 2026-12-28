@@ -343,6 +343,7 @@ impl Ctx {
             } => vec![self.next_resolve_to_hand(player, spells, from)],
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
             KeywordEffect::Endure { objects, count, .. } => vec![self.endure(objects, count)],
+            KeywordEffect::Recruit { player, .. } => vec![self.recruit(player)],
             KeywordEffect::Learn(player) => vec![self.learn(player)],
             KeywordEffect::DestroyThenDamageByPower { objects, player } => {
                 let mut clauses = self.destroy(objects, crate::effect::Regeneration::Allowed);

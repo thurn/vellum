@@ -25,6 +25,7 @@ impl KeywordEffect {
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Exploit

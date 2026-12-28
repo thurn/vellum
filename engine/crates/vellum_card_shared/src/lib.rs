@@ -7,6 +7,7 @@
 pub use vellum_card::designations;
 pub mod props;
 pub use props::Prop;
+mod recruit;
 pub mod tokens;
 
 include!(concat!(env!("OUT_DIR"), "/printed.rs"));

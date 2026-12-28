@@ -50,6 +50,13 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             count,
             token,
         } => endure(objects, count, token, add),
+        KeywordEffect::Recruit { player, token } => {
+            other_players(
+                player,
+                |player| KeywordEffect::Recruit { player, token },
+                add,
+            );
+        }
         KeywordEffect::Learn(player) => other_players(player, KeywordEffect::Learn, add),
         // Fabricate's neighbours are the N on each side of it.
         KeywordEffect::Fabricate { count, token } => {

@@ -115,56 +115,69 @@ pub(super) fn replaced(
                 emblem: made,
             })
         }
-        Effect::Keyword(keyword) => match *keyword {
-            KeywordEffect::Incubate {
-                player,
-                count,
-                token,
-            } if std::ptr::eq(token, old) => Some(Effect::Keyword(leak(KeywordEffect::Incubate {
-                player,
-                count,
-                token: made,
-            }))),
-            KeywordEffect::Investigate {
-                player,
-                count,
-                token,
-            } if std::ptr::eq(token, old) => {
-                Some(Effect::Keyword(leak(KeywordEffect::Investigate {
-                    player,
-                    count,
-                    token: made,
-                })))
-            }
-            KeywordEffect::InvestigateTimes {
-                player,
-                times,
-                token,
-            } if std::ptr::eq(token, old) => {
-                Some(Effect::Keyword(leak(KeywordEffect::InvestigateTimes {
-                    player,
-                    times,
-                    token: made,
-                })))
-            }
-            KeywordEffect::Endure {
-                objects,
-                count,
-                token,
-            } if std::ptr::eq(token, old) => Some(Effect::Keyword(leak(KeywordEffect::Endure {
-                objects,
-                count,
-                token: made,
-            }))),
-            KeywordEffect::CreateAttached { player, token, to } if std::ptr::eq(token, old) => {
-                Some(Effect::Keyword(leak(KeywordEffect::CreateAttached {
-                    player,
-                    token: made,
-                    to,
-                })))
-            }
-            _ => None,
-        },
+        Effect::Keyword(keyword) => replaced_in_keyword(keyword, old, made),
         _ => None,
     })
+}
+
+/// [`replaced`] for the instruction of one keyword.
+fn replaced_in_keyword(
+    keyword: &'static KeywordEffect,
+    old: &'static CardDef,
+    made: &'static CardDef,
+) -> Option<Effect> {
+    match *keyword {
+        KeywordEffect::Incubate {
+            player,
+            count,
+            token,
+        } if std::ptr::eq(token, old) => Some(Effect::Keyword(leak(KeywordEffect::Incubate {
+            player,
+            count,
+            token: made,
+        }))),
+        KeywordEffect::Recruit { player, token } if std::ptr::eq(token, old) => {
+            Some(Effect::Keyword(leak(KeywordEffect::Recruit {
+                player,
+                token: made,
+            })))
+        }
+        KeywordEffect::Investigate {
+            player,
+            count,
+            token,
+        } if std::ptr::eq(token, old) => Some(Effect::Keyword(leak(KeywordEffect::Investigate {
+            player,
+            count,
+            token: made,
+        }))),
+        KeywordEffect::InvestigateTimes {
+            player,
+            times,
+            token,
+        } if std::ptr::eq(token, old) => {
+            Some(Effect::Keyword(leak(KeywordEffect::InvestigateTimes {
+                player,
+                times,
+                token: made,
+            })))
+        }
+        KeywordEffect::Endure {
+            objects,
+            count,
+            token,
+        } if std::ptr::eq(token, old) => Some(Effect::Keyword(leak(KeywordEffect::Endure {
+            objects,
+            count,
+            token: made,
+        }))),
+        KeywordEffect::CreateAttached { player, token, to } if std::ptr::eq(token, old) => {
+            Some(Effect::Keyword(leak(KeywordEffect::CreateAttached {
+                player,
+                token: made,
+                to,
+            })))
+        }
+        _ => None,
+    }
 }
