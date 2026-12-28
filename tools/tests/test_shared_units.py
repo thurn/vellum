@@ -9,18 +9,23 @@ which a profile override or a feature that only one side's builds turn on would 
 `cargo build --unit-graph` builds nothing, and prints the units a command would compile.
 """
 
-import json
-import os
-import subprocess
-import tempfile
 import tomllib
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 
 from vellum_tools import paths, workspace
+from vellum_tools.cargo_units import (
+    Settings,
+    Unit,
+    UnitKey,
+    all_units,
+    differences,
+    package,
+    settings,
+    unit_graph,
+)
 from vellum_tools.ignite import client_build
 
 from .test_cli_build import cli_commands, package_selection
@@ -31,43 +36,6 @@ RUST_TESTS_BUILD: list[str] = [
     *workspace.build_scope(),
 ]
 CLIENT_DIR: Path = paths.CLIENT
-Unit = dict[str, Any]
-# A unit's identity for comparing: package, target, compile mode and platform.
-UnitKey = tuple[str, str, str, str, str | None]
-Settings = tuple[str, ...]
-
-
-def unit_graph(command: list[str], cwd: Path) -> list[Unit]:
-    """The units that `command` would compile, from Cargo's unstable unit graph.
-
-    A `config.toml` in Cargo's home directory overrides the manifests' profile settings (a cloud
-    container's sets `debug` for `test`), so the graph is read through a home directory that holds
-    the real one's registry and git sources but none of its configuration.
-    """
-    real = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
-    with tempfile.TemporaryDirectory() as home:
-        for entry in real.iterdir() if real.is_dir() else []:
-            if not entry.name.startswith("config"):
-                (Path(home) / entry.name).symlink_to(entry)
-        env = {**os.environ, "RUSTC_BOOTSTRAP": "1", "CARGO_HOME": home}
-        graph = subprocess.run(
-            [*command, "--unit-graph", "-Z", "unstable-options"],
-            cwd=cwd,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-    return json.loads(graph)["units"]
-
-
-def package(pkg_id: str) -> tuple[str, str, str]:
-    """A package's name, version and source from a `pkg_id`."""
-    source, _, fragment = pkg_id.partition("#")
-    name, at, version = fragment.partition("@")
-    if not at:
-        name, version = source.rstrip("/").rsplit("/", 1)[-1], fragment
-    return name, version, source
 
 
 def is_shared(pkg_id: str) -> bool:
@@ -78,70 +46,8 @@ def is_shared(pkg_id: str) -> bool:
     return source.startswith("path+file://") and "/engine/" in source
 
 
-def settings(unit: Unit) -> Settings:
-    profile = unit["profile"]
-    names = (
-        "opt_level",
-        "debuginfo",
-        "codegen_units",
-        "split_debuginfo",
-        "lto",
-        "incremental",
-        "debug_assertions",
-        "overflow_checks",
-        "panic",
-        "strip",
-    )
-    return (
-        *[f"{name}={json.dumps(profile.get(name), sort_keys=True)}" for name in names],
-        "features=" + ",".join(sorted(unit["features"])),
-    )
-
-
 def shared_units(graph: list[Unit]) -> dict[UnitKey, set[Settings]]:
-    found: dict[UnitKey, set[Settings]] = {}
-    for unit in graph:
-        if not is_shared(unit["pkg_id"]):
-            continue
-        name, version, source = package(unit["pkg_id"])
-        if source.startswith("registry+"):
-            identity = f"{name} {version}"
-        else:
-            identity = name
-        target = unit["target"]
-        key = (
-            identity,
-            f"{','.join(target['kind'])}:{target['name']}",
-            unit["mode"],
-            unit["platform"] or "host",
-            None,
-        )
-        found.setdefault(key, set()).add(settings(unit))
-    return found
-
-
-def differences(
-    left: dict[UnitKey, set[Settings]],
-    right: dict[UnitKey, set[Settings]],
-    labels: tuple[str, str] = ("engine", "client"),
-) -> list[str]:
-    lines: list[str] = []
-    for key in sorted(left.keys() & right.keys(), key=str):
-        if left[key] == right[key]:
-            continue
-        a = sorted(left[key])
-        b = sorted(right[key])
-        for x, y in zip(a, b, strict=False):
-            for one, two in zip(x, y, strict=True):
-                if one != two:
-                    lines.append(
-                        f"{key[0]} {key[1]} ({key[2]}): {labels[0]} {one}, {labels[1]} {two}"
-                    )
-        if len(a) != len(b):
-            lines.append(
-                f"{key[0]} {key[1]} ({key[2]}): {len(a)} {labels[0]} units, {len(b)} {labels[1]}"
-            )
-    return lines
+    return all_units([unit for unit in graph if is_shared(unit["pkg_id"])])
 
 
 def package_versions(units: dict[UnitKey, set[Settings]]) -> dict[str, set[str]]:
@@ -183,24 +89,6 @@ def test_the_shared_build_and_the_engines_builds_compile_shared_packages_alike()
         " features, so the build directory they share holds each of them twice:\n"
         + "\n".join(found)
     )
-
-
-def all_units(graph: list[Unit]) -> dict[UnitKey, set[Settings]]:
-    """Every unit of `graph` by its identity, the client's own packages included."""
-    found: dict[UnitKey, set[Settings]] = {}
-    for unit in graph:
-        name, version, source = package(unit["pkg_id"])
-        identity = f"{name} {version}" if source.startswith("registry+") else name
-        target = unit["target"]
-        key = (
-            identity,
-            f"{','.join(target['kind'])}:{target['name']}",
-            unit["mode"],
-            unit["platform"] or "host",
-            None,
-        )
-        found.setdefault(key, set()).add(settings(unit))
-    return found
 
 
 def test_the_client_tests_build_compiles_the_shared_builds_libraries_alike() -> None:
