@@ -17466,5 +17466,14 @@
     "extra": [
       "opponent"
     ]
+  },
+  "Ant-Man's Army": {
+    "reason": "wording",
+    "note": "Creating one token or the other is creating your choice of them.",
+    "missing": [],
+    "extra": [
+      "choice",
+      "your"
+    ]
   }
 }

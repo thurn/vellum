@@ -1,6 +1,12 @@
 [
   {
     "oracle": "xmage",
+    "card": "Ant-Man's Army",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks whether to create a Food or a Treasure as a yes-or-no question, and the script answers by naming the token, so XMage takes its default and makes the other one."
+  },
+  {
+    "oracle": "xmage",
     "card": "Booby Trap",
     "scenario": "only the opponent chosen for Booby Trap is dealt damage for drawing the named card",
     "gap": "XMage asks for the card name before the opponent, and the script answers in the order of the card's text, so the opponent's name is given to the question about a card name."
