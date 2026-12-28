@@ -14341,5 +14341,11 @@
     "card": "Klaw, Sonic Subjugator",
     "scenario": "generated 12: cast from hand with filter partners",
     "gap": "XMage asks the targeted player to choose the cards to reveal through a target prompt that the harness does not script, so it stops with a missing TARGET definition for PlayerB."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thranduil, Sindarin Liege",
+    "scenario": "generated 10: cast back face from hand with filter partners",
+    "gap": "XMage's test player finds no ability to activate for \"Cast Silvan Rally\" when its hybrid mana has to come through the filter-partner lands of this scenario."
   }
 ]
