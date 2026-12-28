@@ -596,6 +596,15 @@ impl<L: Layout> Paying<L> {
         self.colors
     }
 
+    /// The same payment, distinguishing plans that spend different colors of mana.
+    #[inline]
+    pub(crate) fn reading_colors(self) -> Self {
+        Self {
+            colors: true,
+            ..self
+        }
+    }
+
     /// The same payment, for the ability `ability` being activated, which may ask whether mana from
     /// a permanent of some subtype was spent on it (`Condition::ActivationSpentFrom`).
     #[inline]

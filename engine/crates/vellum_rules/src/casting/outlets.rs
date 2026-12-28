@@ -711,11 +711,12 @@ pub(super) fn pay_resolving<L: Layout>(
     player: Seat,
     cost: PaymentCost<L>,
     paying: Paying<L>,
-) -> crate::card::Flow {
+) -> Result<[L::Mana; mana::KINDS], crate::card::Stop> {
     let (t, none) = (game.table, Bitboard::EMPTY);
     let payment = game.state.profile().payment;
     let greedy = payment == Payment::Greedy;
     let mut remaining = cost;
+    let mut spent = [L::Mana::ZERO; mana::KINDS];
     loop {
         let mut plans = Plans::default();
         let matched = crate::continuous::rule_change::as_paid(game.state, t, player, remaining)?;
@@ -727,7 +728,7 @@ pub(super) fn pay_resolving<L: Layout>(
         let mut as_paid = matched;
         let option = if payment == Payment::Manual {
             if remaining.is_zero() {
-                return Ok(());
+                return Ok(spent);
             }
             let options =
                 manual_options_keeping(game.state, t, player, matched, none, paying, &keeps)?;
@@ -769,8 +770,11 @@ pub(super) fn pay_resolving<L: Layout>(
             sink.enter_action(player);
             let paid = mana::pay(s, t, sink, player, as_paid, Bitboard::EMPTY, plan, paying);
             sink.leave();
-            paid?;
-            return Ok(());
+            let paid = paid?;
+            for (total, &n) in spent.iter_mut().zip(&paid) {
+                *total = total.checked_add(n).ok_or(crate::fixed::Full::here())?;
+            }
+            return Ok(spent);
         }
         if let Opt::Activate { slot, ability } = option
             && is_outlet(s, t, slot, ability)
@@ -788,10 +792,14 @@ pub(super) fn pay_resolving<L: Layout>(
             sink.enter_action(player);
             let left = mana::manual_pay(s, t, sink, player, owed, option, paying);
             sink.leave();
+            let (unpaid, color) = left?;
+            if let Some(color) = color {
+                spent[color.index()] = spent[color.index()]
+                    .checked_add(L::Mana::ONE)
+                    .ok_or(crate::fixed::Full::here())?;
+            }
             if payment == Payment::Manual {
-                remaining = crate::continuous::rule_change::unpaid(remaining, matched, left?.0);
-            } else {
-                left?;
+                remaining = crate::continuous::rule_change::unpaid(remaining, matched, unpaid);
             }
         }
     }

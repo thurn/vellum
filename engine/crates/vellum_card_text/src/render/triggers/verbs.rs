@@ -186,6 +186,8 @@ impl Ctx {
             | TriggerEvent::Draws(_)
             | TriggerEvent::RolledDice
             | TriggerEvent::WinsCoinFlip
+            | TriggerEvent::LosesCoinFlip
+            | TriggerEvent::CumulativeUpkeepPaid
             | TriggerEvent::RolledNatural(_)
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. }

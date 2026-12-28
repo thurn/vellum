@@ -301,6 +301,7 @@ impl Ctx {
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
+            | Amount::UpkeepManaSpent(_)
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::ColorSpent(..)

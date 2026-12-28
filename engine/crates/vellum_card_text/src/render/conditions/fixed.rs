@@ -406,6 +406,7 @@ impl Ctx {
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
+            | Amount::UpkeepManaSpent(_)
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
             | Amount::PlayersWithMore(..)

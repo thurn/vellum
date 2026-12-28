@@ -164,6 +164,7 @@ impl Ctx {
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
+            | Amount::UpkeepManaSpent(_)
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop

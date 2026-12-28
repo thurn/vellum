@@ -146,6 +146,7 @@ pub enum EventlessTrigger {
     Reflexive,
     Room,
     ReturnedByThis,
+    CumulativeUpkeepPaid,
 }
 
 /// A [`TriggerEvent`] grouped under the single [`EventKind`] that indexes it.
@@ -301,6 +302,8 @@ pub enum ClassifiedTrigger {
     RolledNatural(u8),
     /// A player wins a coin flip ([`TriggerEvent::WinsCoinFlip`]).
     FlipWon,
+    /// A player loses a coin flip ([`TriggerEvent::LosesCoinFlip`]).
+    FlipLost,
     /// A player chooses a creature as their Ring-bearer ([`TriggerEvent::ChoosesRingBearer`]).
     RingBearerChosen,
     /// A player loses life ([`TriggerEvent::LosesLife`]).
@@ -364,6 +367,12 @@ pub enum ClassifiedTrigger {
 }
 
 impl ClassifiedTrigger {
+    /// Whether this trigger listens for a coin flip with outcome `won`.
+    #[inline]
+    pub const fn hears_flip(self, won: bool) -> bool {
+        matches!((self, won), (Self::FlipWon, true) | (Self::FlipLost, false))
+    }
+
     /// Classifies `event` under the [`EventKind`] that indexes it, or returns the
     /// [`EventlessTrigger`] kind for triggers invoked directly without an event listener.
     #[inline]
@@ -464,6 +473,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Draws(draws) => Self::Draw(draws),
             TriggerEvent::RolledDice => Self::RolledDice,
             TriggerEvent::WinsCoinFlip => Self::FlipWon,
+            TriggerEvent::LosesCoinFlip => Self::FlipLost,
             TriggerEvent::RolledNatural(n) => Self::RolledNatural(n),
             TriggerEvent::State(condition) => Self::State(condition),
             TriggerEvent::PermanentState { filter, condition } => {
@@ -518,6 +528,9 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::Reflexive => return Err(EventlessTrigger::Reflexive),
             TriggerEvent::ReturnedByThis => return Err(EventlessTrigger::ReturnedByThis),
+            TriggerEvent::CumulativeUpkeepPaid => {
+                return Err(EventlessTrigger::CumulativeUpkeepPaid);
+            }
             TriggerEvent::Room(_) => return Err(EventlessTrigger::Room),
             TriggerEvent::BecomesBlocked { by } => {
                 Self::Blocked(BlockedTrigger::BecomesBlocked { by })
@@ -652,7 +665,7 @@ impl ClassifiedTrigger {
             Self::Crime => EventKind::Crime,
             Self::RingTempted | Self::RingBearerChosen => EventKind::RingTempted,
             Self::RolledDice | Self::RolledNatural(_) => EventKind::DieRolled,
-            Self::FlipWon => EventKind::FlipWon,
+            Self::FlipWon | Self::FlipLost => EventKind::FlipWon,
             Self::CastOrCopy => EventKind::SpellCopied,
             Self::PlaysFrom { .. } | Self::PlaysExiledWithThis => EventKind::Played,
             Self::LifeGained | Self::LifeGainedFromSpell(_) => EventKind::LifeGained,

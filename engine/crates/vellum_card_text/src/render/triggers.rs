@@ -393,6 +393,14 @@ impl Ctx {
                 format!("whenever {} {card}", player_verb("draw"))
             }
             TriggerEvent::WinsCoinFlip => format!("whenever {} a coin flip", player_verb("win")),
+            TriggerEvent::LosesCoinFlip => format!("whenever {} a coin flip", player_verb("lose")),
+            TriggerEvent::CumulativeUpkeepPaid => {
+                if trigger.whose == Players::You {
+                    format!("whenever you pay {}'s cumulative upkeep", self.this)
+                } else {
+                    format!("whenever {}'s cumulative upkeep is paid", self.this)
+                }
+            }
             TriggerEvent::RolledDice => super::dice::rolled(&player_verb("roll"), None),
             TriggerEvent::RolledNatural(n) => super::dice::rolled(&player_verb("roll"), Some(n)),
             TriggerEvent::GainsLife => format!("whenever {} life", player_verb("gain")),
@@ -508,6 +516,8 @@ impl Ctx {
             | TriggerEvent::Draws(_)
             | TriggerEvent::RolledDice
             | TriggerEvent::WinsCoinFlip
+            | TriggerEvent::LosesCoinFlip
+            | TriggerEvent::CumulativeUpkeepPaid
             | TriggerEvent::RolledNatural(_)
             | TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
             | TriggerEvent::LeavesGraveyard

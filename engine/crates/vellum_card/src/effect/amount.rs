@@ -342,6 +342,10 @@ pub enum Amount {
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     ColorSpent(Objects, crate::ManaColor),
+    /// "For each {B} or {R} spent this way": how much mana of any of these colors was spent to
+    /// pay the permanent's cumulative upkeep, carried on a [`crate::TriggerEvent::CumulativeUpkeepPaid`]
+    /// trigger. Balduvian Fallen.
+    UpkeepManaSpent(crate::Colors),
     /// The nonnegative value of `of` divided by `by`, rounded down.
     DividedBy { of: &'static Amount, by: u8 },
     /// "For each time its replicate cost was paid", replicate's copy count ([CR 702.56a]):
@@ -694,6 +698,7 @@ impl Amount {
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::UpkeepManaSpent(_)
             | Amount::WereAttached(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }

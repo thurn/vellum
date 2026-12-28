@@ -64,7 +64,7 @@ impl Ctx {
             return Some(self.affinity(rule, quality, reminder));
         }
         if ability.is_cumulative_upkeep() {
-            return Some(cumulative_upkeep(ability, reminder));
+            return Some(self.cumulative_upkeep(ability, reminder));
         }
         if ability.is_echo() {
             return Some(super::permanent_costs::echo_line(self, ability, reminder));
@@ -565,21 +565,100 @@ pub(in crate::render) fn attachment_keyword(
 }
 
 /// Cumulative upkeep's whole ability (CR 702.24a): a mana cost follows the keyword after a
-/// space, and a cost of life after a dash, as a sentence. The definition check takes mana
-/// alone or life alone.
-fn cumulative_upkeep(ability: &Ability, reminder: bool) -> String {
-    let cost = ability.cost();
-    let keyword = match cost.parts() {
-        [crate::CostPart::Life(n)] => format!("Cumulative upkeep\u{2014}Pay {n} life."),
-        _ => format!("Cumulative upkeep {}", mana_text(cost.mana)),
-    };
-    if !reminder {
-        return keyword;
+/// space, and a cost of life or an action after a dash, as a sentence.
+impl Ctx {
+    fn cumulative_upkeep(&mut self, ability: &Ability, reminder: bool) -> String {
+        let keyword = if let Behavior::Data(Effect::Keyword(
+            crate::KeywordEffect::CumulativeUpkeepAction(upkeep),
+        )) = ability.body()
+        {
+            let action = self.cumulative_upkeep_action_text(upkeep);
+            format!("Cumulative upkeep\u{2014}{action}")
+        } else {
+            let cost = ability.cost();
+            match cost.parts() {
+                [crate::CostPart::Life(n)] => {
+                    format!("Cumulative upkeep\u{2014}Pay {n} life.")
+                }
+                _ => format!("Cumulative upkeep {}", mana_text(cost.mana)),
+            }
+        };
+        if !reminder {
+            return keyword;
+        }
+        format!(
+            "{keyword} (At the beginning of your upkeep, put an age counter on this permanent, \
+             then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+        )
     }
-    format!(
-        "{keyword} (At the beginning of your upkeep, put an age counter on this permanent, then \
-         sacrifice it unless you pay its upkeep cost for each age counter on it.)"
-    )
+
+    fn cumulative_upkeep_action_text(&mut self, upkeep: &crate::UpkeepAction) -> String {
+        if let crate::UpkeepLimit::CardsOfOneGraveyard(n) = upkeep.limit
+            && matches!(
+                upkeep.each,
+                Effect::Sequence([
+                    Effect::ChooseCards { .. },
+                    Effect::PutIntoLibrary {
+                        objects: Objects::Those,
+                        position: crate::LibraryPosition::Bottom
+                            | crate::LibraryPosition::BottomAnyOrder,
+                    },
+                ])
+            )
+        {
+            let cards = crate::render::words::counted(n, "card", "cards");
+            return format!(
+                "Put {cards} from a single graveyard on the bottom of their owner's library."
+            );
+        }
+        if let Effect::Sequence(
+            [
+                Effect::ChooseValue {
+                    player: crate::Players::You,
+                    kind: crate::ChosenKind::Opponent,
+                    among: None,
+                },
+                Effect::GainLife {
+                    player: crate::Players::Chosen,
+                    amount,
+                },
+            ],
+        ) = upkeep.each
+        {
+            return format!("An opponent gains {} life.", self.amount(*amount));
+        }
+        if let Effect::Sequence(
+            [
+                Effect::Choose { among, .. },
+                Effect::Modify {
+                    objects: Objects::Those,
+                    modifications: [crate::Modification::ControlBy(crate::Players::You)],
+                    ..
+                },
+            ],
+        ) = upkeep.each
+        {
+            return format!("Gain control of {}.", self.one_of(*among));
+        }
+        if let Effect::Sequence(
+            [
+                Effect::Choose { among, .. },
+                Effect::AddCounters {
+                    objects: Objects::Those,
+                    kind,
+                    count: Amount::Fixed(n),
+                },
+            ],
+        ) = upkeep.each
+        {
+            let singular = format!("{} counter", kind.name());
+            let plural = format!("{} counters", kind.name());
+            let counters = crate::render::words::counted(*n, &singular, &plural);
+            return format!("Put {counters} on {}.", self.one_of(*among));
+        }
+        let clauses = self.effect(upkeep.each);
+        super::sentences(&clauses)
+    }
 }
 
 impl Ctx {

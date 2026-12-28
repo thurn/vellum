@@ -207,6 +207,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::RolledDice
         // A flip won, or any spell the player casts.
         | Event::WinsCoinFlip
+        | Event::LosesCoinFlip
         // An act or expend, or any spell the player casts.
         | Event::Acts(_)
         | Event::Expends(_) => Event::Casts,
@@ -376,6 +377,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::DiesOrExiled if !trigger.delayed => Event::Dies,
         Event::Room(_)
         | Event::ReturnedByThis
+        | Event::CumulativeUpkeepPaid
         | Event::DiesOrExiled
         | Event::HauntedCreatureDies
         | Event::PutIntoGraveyardByResolving => return None,

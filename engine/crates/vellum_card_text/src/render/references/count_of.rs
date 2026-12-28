@@ -246,6 +246,11 @@ impl Ctx {
                 "{} for each {{S}} spent to cast this spell",
                 super::super::words::with_article(singular)
             ),
+            Amount::UpkeepManaSpent(colors) => format!(
+                "{} for each {} spent this way",
+                super::super::words::with_article(singular),
+                upkeep_color_symbols(colors)
+            ),
             // "Draw a card for each card you've discarded this turn."
             Amount::Tally(Players::You, Tally::CardsDiscarded, Span::ThisTurn) => format!(
                 "{} for each card you've discarded this turn",
@@ -444,5 +449,27 @@ impl Ctx {
                 format!("{lead}{plural} equal to {}", self.amount(other))
             }
         }
+    }
+}
+
+/// Formats `colors` as mana symbols joined by `" or "`, e.g. `"{B} or {R}"`.
+pub(in crate::render) fn upkeep_color_symbols(colors: crate::Colors) -> String {
+    let mut parts = Vec::new();
+    for (color, sym) in [
+        (crate::Colors::WHITE, "{W}"),
+        (crate::Colors::BLUE, "{U}"),
+        (crate::Colors::BLACK, "{B}"),
+        (crate::Colors::RED, "{R}"),
+        (crate::Colors::GREEN, "{G}"),
+    ] {
+        if colors.contains(color) {
+            parts.push(sym);
+        }
+    }
+    match parts.as_slice() {
+        [] => "mana".to_owned(),
+        [one] => (*one).to_owned(),
+        [a, b] => format!("{a} or {b}"),
+        [head @ .., last] => format!("{}, or {last}", head.join(", ")),
     }
 }

@@ -259,9 +259,10 @@ pub enum MatchedEvent<L: Layout> {
         player: Seat,
         bearer: Option<ObjectRef<L>>,
     },
-    /// `player` won a coin flip ([`Event::CoinFlip`]).
-    FlipWon {
+    /// `player` won or lost a coin flip ([`Event::CoinFlip`]).
+    CoinFlip {
         player: Seat,
+        won: bool,
         source: ObjectRef<L>,
     },
     /// `player` rolled a die ([`Event::DieRolled`]).
@@ -421,7 +422,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Crime { .. } => EventKind::Crime,
             Self::RingTempted { .. } => EventKind::RingTempted,
             Self::DieRolled { .. } => EventKind::DieRolled,
-            Self::FlipWon { .. } => EventKind::FlipWon,
+            Self::CoinFlip { .. } => EventKind::FlipWon,
             Self::Copied { .. } => EventKind::SpellCopied,
             Self::Acted { .. } => EventKind::Acted,
             Self::TappedForMana { .. } => EventKind::TappedForMana,
@@ -685,12 +686,15 @@ impl<L: Layout> Event<L> {
                 count: amount,
                 by,
             },
-            // A flip lost is no event a trigger names.
             Event::CoinFlip {
                 player,
-                won: true,
+                won,
                 source,
-            } => MatchedEvent::FlipWon { player, source },
+            } => MatchedEvent::CoinFlip {
+                player,
+                won,
+                source,
+            },
             Event::DieRolled {
                 player,
                 sides,
@@ -735,7 +739,6 @@ impl<L: Layout> Event<L> {
             | Event::StepBegins { .. }
             | Event::TurnPlanChanged(_)
             | Event::GainControl { .. }
-            | Event::CoinFlip { .. }
             | Event::Lose { .. }
             | Event::LeftGame { .. }
             | Event::Targeted { .. }

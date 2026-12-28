@@ -216,6 +216,7 @@ impl Scope<'_> {
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
             | Amount::SnowManaSpent
+            | Amount::UpkeepManaSpent(_)
             | Amount::X
             | Amount::ChosenNumber
                 if self.casting() =>
@@ -240,6 +241,21 @@ impl Scope<'_> {
             }
             Amount::ColorSpent(..) => Err(Malformed::NotYet(
                 "Amount::ColorSpent outside the object's own entering",
+            )),
+            Amount::UpkeepManaSpent(_)
+                if !self.casting()
+                    && matches!(
+                        self.ability.trigger(),
+                        Some(Trigger {
+                            event: TriggerEvent::CumulativeUpkeepPaid,
+                            ..
+                        })
+                    ) =>
+            {
+                Ok(())
+            }
+            Amount::UpkeepManaSpent(_) => Err(Malformed::NotYet(
+                "Amount::UpkeepManaSpent outside a cumulative upkeep paid trigger",
             )),
             // Only a permanent's own memo says what it devoured.
             Amount::Fixed(_)

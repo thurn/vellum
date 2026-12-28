@@ -398,7 +398,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 ("mana from any source".to_owned(), Amount::ManaSpent(of)),
             ]
         }
-        Amount::SnowManaSpent => vec![
+        Amount::SnowManaSpent | Amount::UpkeepManaSpent(_) => vec![
             ("one, not mana spent".to_owned(), Amount::Fixed(1)),
             (
                 "mana from any source".to_owned(),

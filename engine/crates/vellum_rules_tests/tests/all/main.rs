@@ -541,6 +541,7 @@ mod unspent_of_color;
 mod untap_chosen;
 mod untap_costs;
 mod untargetable_host;
+mod upkeep_actions;
 mod upkeep_costs;
 mod ward;
 mod warp;

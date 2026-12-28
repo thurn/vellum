@@ -28,6 +28,7 @@ impl Amount {
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::SnowManaSpent
+            | Amount::UpkeepManaSpent(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked => false,

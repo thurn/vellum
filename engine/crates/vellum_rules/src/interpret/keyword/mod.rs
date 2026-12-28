@@ -212,6 +212,10 @@ pub(crate) fn keyword<L: Layout>(
             crate::keywords::echo::instruction(run)?;
             Ok(run.outcome())
         }
+        KeywordEffect::CumulativeUpkeepAction(upkeep) => {
+            crate::keywords::cumulative_upkeep::action(run, upkeep)?;
+            Ok(run.outcome())
+        }
         KeywordEffect::Recover => {
             crate::keywords::recover::instruction(run)?;
             Ok(run.outcome())

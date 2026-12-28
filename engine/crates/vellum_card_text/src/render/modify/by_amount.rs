@@ -42,6 +42,18 @@ impl Ctx {
             let second = self.one_of_counted(**b);
             return format!("+1/+0 for each {first} and each {second}");
         }
+        // "+1/+0 for each {B} or {R} spent this way".
+        if !self.where_x
+            && !signs.lowers_power()
+            && !signs.lowers_toughness()
+            && let Amount::UpkeepManaSpent(colors) = power
+            && toughness == Amount::Fixed(0)
+        {
+            return format!(
+                "+1/+0 for each {} spent this way",
+                super::super::references::count_of::upkeep_color_symbols(colors)
+            );
+        }
         let mut said = self.raised_pt_by(power, toughness);
         // The raised form starts "+[power]/+[toughness]"; a lowered side swaps its "+".
         if signs.lowers_power() && said.starts_with('+') {

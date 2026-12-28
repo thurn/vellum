@@ -32,6 +32,7 @@ impl KeywordEffect {
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
+            | KeywordEffect::CumulativeUpkeepAction(_)
             | KeywordEffect::Recover
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
@@ -99,6 +100,7 @@ impl KeywordEffect {
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
+            | KeywordEffect::CumulativeUpkeepAction(_)
             | KeywordEffect::Recover
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }

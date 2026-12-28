@@ -824,6 +824,10 @@ pub enum TriggerEvent {
     RolledNatural(u8),
     /// "Whenever [whose] win a coin flip" (see CR 705.2): once for each flip won.
     WinsCoinFlip,
+    /// "Whenever [whose] lose a coin flip" (see CR 705.2): once for each flip lost.
+    LosesCoinFlip,
+    /// "Whenever [this]'s cumulative upkeep is paid" / "Whenever you pay [this]'s cumulative upkeep".
+    CumulativeUpkeepPaid,
     /// "When a spell or ability an opponent controls causes you to discard this card"
     /// ([`Trigger::DISCARDED_BY_OPPONENT`]).
     DiscardedByOpponent,

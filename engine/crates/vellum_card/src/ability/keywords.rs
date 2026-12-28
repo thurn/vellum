@@ -588,10 +588,25 @@ impl Ability {
         }
     }
 
-    /// Whether this ability is cumulative upkeep ([`Ability::cumulative_upkeep`]), whatever
-    /// its cost.
+    /// Cumulative upkeep whose cost is an action ([CR 702.24a]), taking the whole
+    /// `Effect::Keyword(&KeywordEffect::CumulativeUpkeepAction(..))` because a `const fn` cannot
+    /// make a static from its argument.
+    ///
+    /// [CR 702.24a]: https://yawgatog.com/resources/magic-rules/#R70224a
+    pub const fn cumulative_upkeep_action(effect: &'static Effect) -> Ability {
+        Ability::triggered(&YOUR_UPKEEP).effect(effect)
+    }
+
+    /// Whether this ability is cumulative upkeep ([`Ability::cumulative_upkeep`] or
+    /// [`Ability::cumulative_upkeep_action`]), whatever its cost.
     pub const fn is_cumulative_upkeep(&self) -> bool {
-        matches!(self.body(), Behavior::Data(Effect::CumulativeUpkeep))
+        matches!(
+            self.body(),
+            Behavior::Data(
+                Effect::CumulativeUpkeep
+                    | Effect::Keyword(crate::KeywordEffect::CumulativeUpkeepAction(_))
+            )
+        )
     }
 
     /// Ward ([CR 702.21a]): "Ward is a triggered ability. Ward [cost] means “Whenever this

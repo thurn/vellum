@@ -33,6 +33,7 @@ impl KeywordEffect {
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Echo
+            | KeywordEffect::CumulativeUpkeepAction(_)
             | KeywordEffect::Recover
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }

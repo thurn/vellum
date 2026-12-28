@@ -12229,5 +12229,41 @@
     "card": "Trusted Advisor",
     "scenario": "generated 42: discard to maximum hand size at 1 cleanup on the battlefield",
     "gap": "Vellum returns the only blue creature without asking, so the script names no choice for XMage's upkeep trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Balduvian Fallen",
+    "scenario": "generated 53: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage's exporter auto-pays generic {1} for Balduvian Fallen's cumulative upkeep without matching the {B} or {R} mana Vellum spent, so power stays 3 instead of 4. Forge plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Herald of Leshrac",
+    "scenario": "generated 21: destroy a creature on the battlefield",
+    "gap": "Forge's harness ends the game before the ChooseObject ('choose') step for Herald of Leshrac's cumulative upkeep land choice. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Herald of Leshrac",
+    "scenario": "generated 6: attack on the battlefield",
+    "gap": "Forge's harness ends the game before the ChooseObject ('choose') step for Herald of Leshrac's cumulative upkeep land choice. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Herald of Leshrac",
+    "scenario": "generated 79: return the source to hand on the battlefield",
+    "gap": "Forge's harness ends the game before the ChooseObject ('choose') step for Herald of Leshrac's cumulative upkeep land choice. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sheltering Ancient",
+    "scenario": "generated 32: reach P0's upkeep before drawing on the battlefield",
+    "gap": "Forge's harness ends the game before the ChooseObject ('choose') step for Sheltering Ancient's cumulative upkeep creature choice. XMage plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wall of Shards",
+    "scenario": "generated 13: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage requires a TARGET def for Wall of Shards's opponent choice during upkeep, which the exporter does not emit. Forge plays this scenario."
   }
 ]

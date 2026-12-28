@@ -98,20 +98,34 @@ fn may_pay_for<L: Layout>(
     about: Bitboard<L::Slot>,
     paying: mana::Paying<L>,
 ) -> Result<bool, Stop> {
+    Ok(may_pay_spent(game, resolution, player, cost, prompt, about, paying)?.is_some())
+}
+
+/// [`may_pay`] for `paying`, returning how much of each kind of mana was spent if the player
+/// paid, or `None` if they declined or could not pay.
+pub(crate) fn may_pay_spent<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    cost: ManaCost,
+    prompt: Prompt,
+    about: Bitboard<L::Slot>,
+    paying: mana::Paying<L>,
+) -> Result<Option<[L::Mana; mana::KINDS]>, Stop> {
     let paying = paying.or_colorless(game.table, &cost);
     let none = Bitboard::EMPTY;
     if has_left(game.state, player)
         || !payable(game.state, game.table, player, cost, none, paying)?
         || !choices::yes_no(game, resolution, player, prompt.cost(cost), about)?
     {
-        return Ok(false);
+        return Ok(None);
     }
-    pay_owing(game, resolution, player, cost, paying)?;
+    let spent = pay_owing(game, resolution, player, cost, paying)?;
     game.sink.note(Event::ResolutionPayment {
         player,
         item: resolution.entry.clone(),
     });
-    Ok(true)
+    Ok(Some(spent))
 }
 
 /// `player` pays `amount` life or does not, as an effect offers (CR 118.12). They are asked
@@ -165,23 +179,25 @@ pub fn pay<L: Layout>(
     player: Seat,
     cost: ManaCost,
 ) -> Flow {
-    pay_owing(game, resolution, player, cost, mana::Paying::NOTHING)
+    pay_owing(game, resolution, player, cost, mana::Paying::NOTHING)?;
+    Ok(())
 }
 
 /// [`pay`] for `paying`, which says how much life the player still pays once the mana is, and
-/// whether the cost the effect asks for has {X} in it.
+/// whether the cost the effect asks for has {X} in it. Returns how much of each kind of mana
+/// was spent.
 fn pay_owing<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     cost: ManaCost,
     paying: mana::Paying<L>,
-) -> Flow {
+) -> Result<[L::Mana; mana::KINDS], Stop> {
     let paying = paying.or_colorless(game.table, &cost);
     let asked = cost;
     let cost = super::color_for_life::choose(game, resolution, player, asked, paying)?;
     if cost.is_zero() && !asked.is_zero() {
-        return Ok(());
+        return Ok([L::Mana::ZERO; mana::KINDS]);
     }
     let (none, mana) = (Bitboard::EMPTY, Prompt::new(Purpose::Mana));
     if super::outlets::offered(game.state, game.table, player) {
@@ -197,6 +213,7 @@ fn pay_owing<L: Layout>(
     }
     if game.state.profile().payment == Payment::Manual {
         let mut remaining = cost;
+        let mut spent = [L::Mana::ZERO; mana::KINDS];
         while !remaining.is_zero() {
             let matched = as_paid(game.state, game.table, player, remaining)?;
             let options = mana::ManualOption::<L>::into_opts(mana::manual_options(
@@ -209,9 +226,15 @@ fn pay_owing<L: Layout>(
             sink.enter_action(player);
             let left = mana::manual_pay(s, t, sink, player, matched, option, paying);
             sink.leave();
-            remaining = crate::continuous::rule_change::unpaid(remaining, matched, left?.0);
+            let (unpaid, color) = left?;
+            if let Some(color) = color {
+                spent[color.index()] = spent[color.index()]
+                    .checked_add(L::Mana::ONE)
+                    .ok_or(crate::fixed::Full::here())?;
+            }
+            remaining = crate::continuous::rule_change::unpaid(remaining, matched, unpaid);
         }
-        return Ok(());
+        return Ok(spent);
     }
     let greedy = game.state.profile().payment == Payment::Greedy;
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
@@ -235,8 +258,7 @@ fn pay_owing<L: Layout>(
     sink.enter_action(player);
     let paid = mana::pay(s, t, sink, player, cost, none, plan, paying);
     sink.leave();
-    paid?;
-    Ok(())
+    Ok(paid?)
 }
 
 /// `player` discards one of `cards`, cards in their hand, or does not, as an effect offers

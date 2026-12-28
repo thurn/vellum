@@ -13,7 +13,7 @@ use crate::trigger::Subject;
 
 mod aggregate;
 mod carried;
-mod count_of;
+pub(super) mod count_of;
 mod counted;
 mod one;
 mod players;
@@ -595,6 +595,10 @@ impl Ctx {
             ),
             // "The amount of {S} spent to cast this spell".
             Amount::SnowManaSpent => "the amount of {S} spent to cast this spell".into(),
+            Amount::UpkeepManaSpent(colors) => format!(
+                "the amount of {} spent this way",
+                count_of::upkeep_color_symbols(colors)
+            ),
             Amount::ThoseOf(players) => {
                 let who = self.player(players);
                 format!("the number of them {who} controlled")

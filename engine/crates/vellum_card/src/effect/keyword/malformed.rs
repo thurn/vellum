@@ -74,6 +74,15 @@ impl KeywordEffect {
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
+            KeywordEffect::CumulativeUpkeepAction(upkeep) => match upkeep.limit {
+                super::UpkeepLimit::CardsOfOneGraveyard(0) => {
+                    Err(crate::Malformed::NotYet("zero cards in upkeep limit"))
+                }
+                super::UpkeepLimit::None
+                | super::UpkeepLimit::AnyOf(_)
+                | super::UpkeepLimit::OnceEach(_)
+                | super::UpkeepLimit::CardsOfOneGraveyard(_) => Ok(()),
+            },
             KeywordEffect::NextResolveToHand { spells, from, .. } => {
                 next_resolve::check(spells, *from)
             }

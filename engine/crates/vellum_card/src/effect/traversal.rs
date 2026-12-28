@@ -58,6 +58,9 @@ impl Effect {
             Effect::Discover {
                 then: Some(then), ..
             } => Branches::Within(then),
+            Effect::Keyword(crate::KeywordEffect::CumulativeUpkeepAction(upkeep)) => {
+                Branches::Within(upkeep.each)
+            }
             Effect::RollDie(crate::Roll {
                 zero_or_less,
                 results,

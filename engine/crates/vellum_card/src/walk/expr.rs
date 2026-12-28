@@ -337,6 +337,7 @@ impl Amount {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
             | Amount::SnowManaSpent
+            | Amount::UpkeepManaSpent(_)
             | Amount::Divided {
                 total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
                 ..

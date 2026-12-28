@@ -11,6 +11,9 @@ mod malformed;
 mod next_resolve;
 mod placed;
 mod started;
+mod upkeep;
+
+pub use upkeep::{UpkeepAction, UpkeepLimit};
 
 use crate::CardDef;
 use crate::characteristics::Keywords;
@@ -118,6 +121,10 @@ pub enum KeywordEffect {
     /// [`KeywordEffect::ReturnFaceDown`], under the control of the one player named and not of
     /// their owners. Ashcloud Phoenix.
     ReturnFaceDownUnder(Objects, Players),
+    /// Cumulative upkeep whose cost is an action ([CR 702.24a]).
+    ///
+    /// [CR 702.24a]: https://yawgatog.com/resources/magic-rules/#R70224a
+    CumulativeUpkeepAction(&'static UpkeepAction),
     /// "[Objects] connives [count]" ([CR 701.50a], [CR 701.50e]): for each permanent, its
     /// controller draws `count` cards, then discards `count` cards, then puts a +1/+1 counter
     /// on it for each nonland card discarded this way. A permanent that has left the
@@ -506,6 +513,7 @@ impl KeywordEffect {
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
+            | KeywordEffect::CumulativeUpkeepAction(_)
             | KeywordEffect::Recover
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Champion { .. }
@@ -704,6 +712,13 @@ impl KeywordEffect {
                 objects: Some(to),
                 ..Operands::NONE
             },
+            KeywordEffect::CumulativeUpkeepAction(upkeep) => match &upkeep.limit {
+                UpkeepLimit::AnyOf(objects) | UpkeepLimit::OnceEach(objects) => Operands {
+                    objects: Some(objects),
+                    ..Operands::NONE
+                },
+                UpkeepLimit::None | UpkeepLimit::CardsOfOneGraveyard(_) => Operands::NONE,
+            },
         }
     }
 
@@ -758,6 +773,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Echo
+            | KeywordEffect::CumulativeUpkeepAction(_)
             | KeywordEffect::Recover
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }

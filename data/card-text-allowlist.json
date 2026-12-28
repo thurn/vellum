@@ -13352,5 +13352,16 @@
       "dealt"
     ],
     "order": "deal -> "
+  },
+  "Herald of Leshrac": {
+    "reason": "wording",
+    "note": "The renderer says \"for each land you control, its owner gains control of it\" and \"they don't own\" for \"each player gains control of each land they own that you control\" and \"but don't own\".",
+    "missing": [
+      "but",
+      "player"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }

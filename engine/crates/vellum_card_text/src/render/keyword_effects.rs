@@ -156,6 +156,9 @@ impl Ctx {
             }
             KeywordEffect::Exploit => vec!["you may sacrifice a creature".to_owned()],
             KeywordEffect::Echo => vec!["sacrifice it unless you pay its echo cost".to_owned()],
+            KeywordEffect::CumulativeUpkeepAction(_) => {
+                vec!["sacrifice it unless you pay its cumulative upkeep cost".to_owned()]
+            }
             KeywordEffect::Recover => vec![
                 "you may pay its recover cost".to_owned(),
                 "if you do, return this card from your graveyard to your hand".to_owned(),

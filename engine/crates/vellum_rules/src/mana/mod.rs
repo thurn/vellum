@@ -149,7 +149,7 @@ pub(crate) fn amounts_pay(
 }
 
 /// The kinds of mana, W U B R G and C, as [`ManaColor`] indices.
-const KINDS: usize = 6;
+pub(crate) const KINDS: usize = 6;
 /// Classes of interchangeable sources one solve considers in [`Small`]; [`crate::Large`] holds
 /// any number.
 const CLASSES: usize = 16;

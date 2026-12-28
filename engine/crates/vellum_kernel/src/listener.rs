@@ -294,8 +294,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The player who rolled the dice.
         | ClassifiedTrigger::RolledDice
         | ClassifiedTrigger::RolledNatural(_)
-        // The player who won the flip.
+        // The player who won or lost the flip.
         | ClassifiedTrigger::FlipWon
+        | ClassifiedTrigger::FlipLost
         // The controller of the Saga whose final chapter ability resolved.
         | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
         // An ability triggered as a permanent entered, and nothing says which permanent.

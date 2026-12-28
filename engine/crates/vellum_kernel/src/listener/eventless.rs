@@ -48,5 +48,15 @@ pub(super) fn check(
         // A room ability waits for no event: venturing moves the venture marker into its room
         // and makes it trigger (see CR 309.4c), so no object listens for it.
         EventlessTrigger::Room => Ok(()),
+        // Queued directly when the permanent's cumulative upkeep is paid (see CR 702.24a).
+        EventlessTrigger::CumulativeUpkeepPaid => {
+            if zones != ZoneSet::BATTLEFIELD {
+                return Err(Unmatched::Zone);
+            }
+            if !matches!(trigger.subject, Subject::This) {
+                return Err(Unmatched::Subject);
+            }
+            Ok(())
+        }
     }
 }
