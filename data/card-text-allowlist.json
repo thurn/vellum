@@ -17033,5 +17033,55 @@
     "extra": [
       "become"
     ]
+  },
+  "Obeka, Brute Chronologist": {
+    "reason": "wording",
+    "note": "Only one player has the turn, so asking each player whose turn it is asks exactly that player.",
+    "missing": [
+      "whose"
+    ],
+    "extra": [
+      "attacking"
+    ]
+  },
+  "Dáin Ironfoot": {
+    "reason": "wording",
+    "note": "The card calls itself by the first word of its name, which means this permanent.",
+    "missing": [
+      "dáin"
+    ],
+    "extra": []
+  },
+  "Goblin Plate Mail": {
+    "reason": "wording",
+    "note": "\"It\" is the Army that was just amassed, and the two instructions happen in the printed order.",
+    "missing": [
+      "amassed",
+      "army"
+    ],
+    "extra": []
+  },
+  "The Black Arrow": {
+    "reason": "wording",
+    "note": "The condition reads the permanents this damage was dealt to, so it holds only for a Dragon dealt damage this way.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Thorin, Mountain-king": {
+    "reason": "wording",
+    "note": "The ability triggers only if the attach instruction moved at least one Equipment onto that creature, which is when one or more become attached this way.",
+    "missing": [
+      "1",
+      "attached",
+      "become",
+      "least"
+    ],
+    "extra": [
+      "when-done"
+    ]
   }
 }
