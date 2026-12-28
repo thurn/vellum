@@ -17510,5 +17510,23 @@
     "extra": [
       "additional"
     ]
+  },
+  "Chandra, Chill of Compliance": {
+    "reason": "wording",
+    "note": "The card surveil 1 put into your graveyard returns to your hand only if it is neither a creature card nor a land card, and nothing moves otherwise, which is what the conditional sentence says.",
+    "missing": [
+      "graveyard",
+      "noncreature",
+      "nonland",
+      "you",
+      "your"
+    ],
+    "extra": [
+      "among",
+      "creature",
+      "land",
+      "not",
+      "owner"
+    ]
   }
 }
