@@ -15,6 +15,7 @@
 
 use vellum_card::Governed;
 
+use super::crowded;
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
@@ -23,8 +24,8 @@ use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
 
 /// What a creature declared as an attacker can attack: [`super::attack_targets`] less the
-/// planeswalkers that can't be attacked by another creature. Three tests while no card of the game
-/// says so.
+/// planeswalkers and players that can't be attacked by another creature. Four tests while no card of
+/// the game says so.
 pub(crate) fn declared_targets<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -37,6 +38,9 @@ pub(crate) fn declared_targets<L: Layout>(
         list.retain(
             |opt| !matches!(*opt, Opt::Defender(Some(slot)) if cant_be_attacked(s, t, slot)),
         );
+        if crowded::possible(t) {
+            keep_players_with_room(s, t, 1, &mut list);
+        }
     }
     Ok(list)
 }
@@ -70,10 +74,34 @@ fn kind_protected<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool
     })
 }
 
-/// Whether a card of the game limits how many creatures can attack a planeswalker.
+/// Whether a card of the game limits how many creatures can attack a planeswalker or a player.
 #[inline]
 pub(super) fn limits_possible(t: &GameTable) -> bool {
-    !t.rules_of(RuleKind::AttackersLimited).is_empty()
+    !t.rules_of(RuleKind::AttackersLimited).is_empty() || crowded::possible(t)
+}
+
+/// Removes from `targets` each player with no room for `many` more attackers
+/// ([`crowded::player_room`]).
+#[cold]
+#[inline(never)]
+fn keep_players_with_room<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    many: u64,
+    targets: &mut L::Queue<Opt<L>, OPTIONS>,
+) {
+    targets.retain(|opt| {
+        let player = if let Opt::AttackPlayer(player) = *opt {
+            Some(player)
+        } else if *opt == Opt::Defender(None) {
+            s.defending_players().sole()
+        } else {
+            None
+        };
+        player
+            .and_then(|player| crowded::player_room(s, t, player))
+            .is_none_or(|room| room >= many)
+    });
 }
 
 /// How many more creatures can be declared attacking the planeswalker in `slot`, if an ability of
@@ -87,7 +115,7 @@ pub(crate) fn room<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Opt
     Some(u64::from(most).saturating_sub(s.count_objects(attacking)))
 }
 
-/// Removes from `targets` each planeswalker with no room for all the tokens of the stack
+/// Removes from `targets` each planeswalker and player with no room for all the tokens of the stack
 /// `attacker`, which attack one thing together.
 #[cold]
 #[inline(never)]
@@ -102,4 +130,7 @@ pub(super) fn keep_room<L: Layout>(
         !matches!(*opt, Opt::Defender(Some(slot))
             if room(s, t, slot).is_some_and(|room| room < many))
     });
+    if crowded::possible(t) {
+        keep_players_with_room(s, t, many, targets);
+    }
 }

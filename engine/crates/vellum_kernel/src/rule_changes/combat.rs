@@ -376,6 +376,18 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         {
             Ok(RuleKind::CombatLimit)
         }
+        // "Each opponent can't block with more than one creature this combat.": each of them blocks
+        // apart from the others, and has the limit alone (see CR 802.4).
+        Governed::CombatLimit {
+            attackers: None,
+            blockers: Some(_),
+        } if matches!(rule.players, Players::EachOpponent) => Ok(RuleKind::CombatLimit),
+        // Of the attackers of any player, against the controller of the permanent that says it.
+        Governed::AttackLimitAgainst(Players::You, _)
+            if matches!(rule.players, Players::EachPlayer) =>
+        {
+            Ok(RuleKind::PlayerAttackersLimited)
+        }
         Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostWithPlaneswalkersBy(_)
@@ -440,6 +452,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::UnlessGreaterPower { .. }
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
+        | Governed::AttackLimitAgainst(..)
         | Governed::BlockCost(_)
         | Governed::AttackCostPart { .. }
         | Governed::CombatCostOn(_, _)
@@ -470,6 +483,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
+        | Governed::AttackItsOwnerOrPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
         | Governed::ActivateAbilitiesOf(_)

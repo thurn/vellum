@@ -292,6 +292,9 @@ pub(crate) fn step_actions<L: Layout>(
             if t.can(Capability::RemembersCombats) {
                 s.begin_remembered_combat();
             }
+            if t.can(Capability::WaitsForAddedCombat) {
+                s.begin_added_combat();
+            }
         }
         TurnStep::DeclareAttackers => combat::begin_attackers(s, t),
         TurnStep::DeclareBlockers => combat::begin_blockers(s, t, sink)?,
@@ -501,6 +504,7 @@ fn advance_plan<L: Layout>(
         if !skip && !rule_change::skips(s, t, sink, &skipped)? && !s.skip_next(Skip::Step(next)) {
             if t.can(Capability::WaitsForAddedCombat) {
                 crate::stack::delayed_triggers::drop_skipped_phases(s, t);
+                s.end_skipped_combats();
             }
             return Ok(s.take_planned_step(t));
         }
@@ -779,6 +783,10 @@ fn finish_cleanup<L: Layout>(
         clear_damage_not_kept(s, t, sink)?;
     }
     s.expire(Duration::EndOfTurn);
+    if t.can(Capability::WaitsForAddedCombat) {
+        // The turn ended before an added combat phase that a rule change waits for.
+        s.expire(Duration::AddedCombat);
+    }
     if t.can(Capability::OffersSideboard) {
         s.withdraw_offered()?;
     }

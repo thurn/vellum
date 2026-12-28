@@ -15,6 +15,7 @@
 //! Implements: CR 702.111b
 
 use super::attack_cost::{self, AttackCosts, AttackSource};
+use super::crowded as limits;
 use super::unattackable::limits_possible;
 use super::{
     attack_parts, attackable, attacks_others, attacks_permanent, attacks_player, block_cost,
@@ -39,6 +40,7 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 
 mod attack_scores;
 mod blocks;
+mod crowded;
 mod hosts;
 mod places;
 mod solitary;
@@ -71,11 +73,20 @@ pub(super) fn attack_options<L: Layout>(
     t: &GameTable,
     list: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
+    if crowded::applies(s, t) {
+        return crowded::attack_options(s, t, list);
+    }
     let attackers = collapse(s, eligible_attackers::<L, false>(s, t).collect());
-    let limit = attack_limit(s, t, s.turn().active());
     let declared = attack_cost::attacking(s);
     let has_alone = !t.rules_of(RuleKind::Alone).is_empty();
     let count = usize::try_from(s.count_objects(declared)).unwrap_or(usize::MAX);
+    let mut limit = attack_limit(s, t, s.turn().active());
+    if limits::possible(t)
+        && let Some(places) = limits::places_left(s, t)?
+    {
+        let places = usize::try_from(places).unwrap_or(usize::MAX);
+        limit = limit.min(count.saturating_add(places));
+    }
     // With no room for another attacker, the requirements already obeyed are maximal.
     if !has_alone && (count >= limit || attackers.is_empty()) {
         if count <= limit {
@@ -157,7 +168,7 @@ pub(super) fn attack_options<L: Layout>(
             let pick = rules(slot)?;
             chosen = chosen.with(pick.required, pick.alone, pick.power, pick.needs_greater);
         }
-        let free = if costs.is_some() && limits_possible(t) {
+        let free = if (costs.is_some() && limits_possible(t)) || limits::possible(t) {
             free_places(s, t)?
         } else {
             None
@@ -252,7 +263,8 @@ pub(super) fn attack_options<L: Layout>(
     } else {
         (done, kept)
     };
-    if done {
+    // A creature that needs one with greater power beside it may have taken its last place.
+    if done || (kept.is_empty() && limits::possible(t)) {
         list.push(Opt::Done)?;
     }
     Candidates::<L>::extend_options(list, kept, |out, slot| {
@@ -264,7 +276,7 @@ pub(super) fn attack_options<L: Layout>(
             // A stack may be too many for the one planeswalker that is free to attack.
             if mult > 1
                 && !owes_for_itself
-                && !(costs.is_some() && limits_possible(t))
+                && !(limits_possible(t) && (costs.is_some() || limits::possible(t)))
                 && count.saturating_add(usize::try_from(mult).unwrap_or(usize::MAX)) <= limit
             {
                 let payable = match costs {

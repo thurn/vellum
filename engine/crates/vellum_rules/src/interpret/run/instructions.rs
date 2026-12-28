@@ -672,7 +672,13 @@ impl<L: Layout> Run<'_, '_, L> {
             } => {
                 let entry = &self.resolution().entry;
                 let by = (entry.card(), entry.controller());
-                crate::turn::additional_phases(self.game(), by, after, phases, only)?
+                // "Those creatures" are still the ones the instruction before named.
+                let those = self.outcome().objects;
+                let added = crate::turn::additional_phases(self.game(), by, after, phases, only)?;
+                Outcome {
+                    objects: those,
+                    ..added
+                }
             }
             Effect::PhasesAfterSecondMain(phases) => {
                 crate::turn::second_main::phases_after(self.game(), phases)?

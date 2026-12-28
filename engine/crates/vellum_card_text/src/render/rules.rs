@@ -155,6 +155,12 @@ impl Ctx {
             Governed::AttackItsOwner(attackers) => {
                 return format!("{} can't attack its owner", self.objects(attackers));
             }
+            Governed::AttackItsOwnerOrPlaneswalkers(attackers) => {
+                return format!(
+                    "{} can't attack its owner or planeswalkers its owner controls",
+                    self.objects(attackers)
+                );
+            }
             // "You may choose not to untap this artifact during your untap step."
             Governed::UntapInUntapStep(objects) if rule.when == When::Optionally => {
                 return format!(
@@ -760,6 +766,7 @@ impl Ctx {
             | Governed::PlayersCreaturesAttackPermanentIfAble(_)
             | Governed::AttacksOthersIfAble(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::AttackLimitAgainst(..)
             | Governed::AllAttackIfAnyDoes
             | Governed::GoadedMatching(_)
             | Governed::Goaded

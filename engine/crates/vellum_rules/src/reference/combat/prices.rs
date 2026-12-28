@@ -14,9 +14,9 @@ use crate::layout::Layout;
 use crate::state::{AttackTarget, State};
 use crate::table::GameTable;
 
-/// Something a creature may attack: what that costs, and the planeswalker it is if only so many more
-/// creatures can attack it.
-pub(super) type Place<L> = (Price, Option<(<L as Layout>::Slot, u64)>);
+/// Something a creature may attack: what that costs, and the planeswalker or player it is if only so
+/// many more creatures can attack it.
+pub(super) type Place<L> = (Price, Option<(AttackTarget<L>, u64)>);
 
 /// What a creature owes to attack: the mana, and its Phyrexian symbols apart, which the mana
 /// holds as plain ones and life may pay (see CR 107.4f).
@@ -37,6 +37,21 @@ fn counter_tax<L: Layout>(
 ) -> Option<ManaCost> {
     let tax = tax_per_counter(s, t, slot, target).ok()?;
     Some(ManaCost::generic(u8::try_from(tax).ok()?))
+}
+
+/// What the creature in `slot` owes for attacking `target`. `None` where a cost can't be said.
+pub(super) fn of_target<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    target: AttackTarget<L>,
+) -> Option<Price> {
+    let life = attack_life_symbols_of(s, t, target).ok()?;
+    let tax = counter_tax(s, t, slot, target)?;
+    together(
+        (attack_cost_of(s, t, target).ok()?, life),
+        (tax, ManaCost::NONE),
+    )
 }
 
 /// What attacking costs, for the creatures of one declaration.
@@ -110,7 +125,7 @@ impl Prices {
                 let tax = counter_tax(s, t, slot, place)?;
                 let cost = together(cost, (tax, ManaCost::NONE))?;
                 if let Some(room) = combat::room(s, t, walker) {
-                    limited.push((cost, Some((walker, room))));
+                    limited.push((cost, Some((place, room))));
                 } else if !costs.contains(&cost) {
                     costs.push(cost);
                 }
@@ -120,9 +135,12 @@ impl Prices {
             (self.players.iter()).filter(|&&(p, _)| may_attack(p) && !barred.alone.contains(p))
         {
             let cost = together(cost, on)?;
-            let tax = counter_tax(s, t, slot, AttackTarget::Player(player))?;
+            let place = AttackTarget::Player(player);
+            let tax = counter_tax(s, t, slot, place)?;
             let cost = together(cost, (tax, ManaCost::NONE))?;
-            if !costs.contains(&cost) {
+            if let Some(room) = combat::player_room(s, t, player) {
+                limited.push((cost, Some((place, room))));
+            } else if !costs.contains(&cost) {
                 costs.push(cost);
             }
         }
@@ -143,7 +161,8 @@ impl Prices {
         added: impl Iterator<Item = (&'a Vec<Place<L>>, bool)>,
     ) -> Option<Vec<(Price, bool)>> {
         // Each total with the planeswalkers of limited room attacked for it.
-        let mut totals: Vec<(Price, bool, Vec<L::Slot>)> = vec![(self.owed, true, Vec::new())];
+        let mut totals: Vec<(Price, bool, Vec<AttackTarget<L>>)> =
+            vec![(self.owed, true, Vec::new())];
         for (choices, required) in added {
             let mut next = Vec::new();
             for (sum, free, taken) in &totals {

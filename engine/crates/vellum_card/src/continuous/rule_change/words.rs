@@ -82,6 +82,9 @@ pub(super) fn combat_words(what: Governed) -> String {
                 .collect();
             format!("with {} creatures each combat", limits.join(" and "))
         }
+        Governed::AttackLimitAgainst(_, most) => {
+            format!("who attack one player with at most {most} creatures each combat")
+        }
         Governed::AttackCost(cost) => {
             format!("attacked only by creatures whose controller pays {cost:?} for each")
         }
@@ -132,6 +135,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
+        | Governed::AttackItsOwnerOrPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
         | Governed::ActivateAbilitiesOf(_)
@@ -407,15 +411,10 @@ impl RuleChange {
             (
                 Governed::AttackYouOrYourPlaneswalkers(_)
                 | Governed::AttackYou(_)
-                | Governed::AttackItsOwner(_),
-                When::Never,
-            ) => "with creatures that can't attack some players".to_owned(),
-            (
-                Governed::AttackYouOrYourPlaneswalkers(_)
-                | Governed::AttackYou(_)
-                | Governed::AttackItsOwner(_),
-                When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,
-            ) => "with creatures that attack some players at a changed time".to_owned(),
+                | Governed::AttackItsOwner(_)
+                | Governed::AttackItsOwnerOrPlaneswalkers(_),
+                When::Never | When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,
+            ) => "with creatures that can't always attack some players".to_owned(),
             (Governed::AttackOrBlock(_), When::Never) => {
                 "with creatures that can't attack or block".to_owned()
             }
@@ -652,6 +651,7 @@ impl RuleChange {
                 | Governed::PlayersCreaturesAttackPermanentIfAble(_)
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::MustAttackYouOrPlaneswalkers
+                | Governed::AttackLimitAgainst(..)
                 | Governed::AllAttackIfAnyDoes
                 | Governed::GoadedMatching(_)
                 | Governed::Goaded

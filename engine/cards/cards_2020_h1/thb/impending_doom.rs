@@ -6,7 +6,7 @@
 //! Enchanted creature gets +3/+3 and attacks each combat if able.
 //! When enchanted creature dies, this Aura deals 3 damage to that creature's controller.
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -76,6 +76,21 @@ pub mod scenarios {
                 THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
                 ME.life(17),
                 THEM.life(20),
+            ]),
+        // The creature's controller, not the Aura's.
+        Scenario::new("Impending Doom damages the opponent whose enchanted creature dies")
+            .interaction(&[Card::Murder])
+            .hand(P0, &[DOOM, Card::Murder])
+            .battlefield(P0, &LANDS)
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.casts(DOOM),
+                Resolve,
+                ME.casts(Card::Murder),
+                Resolve,
+                Resolve,
+                THEM.life(17),
+                ME.life(20),
             ]),
         // A token leaves no card behind to read.
         Scenario::new("Impending Doom damages the last controller of a dead stolen token")

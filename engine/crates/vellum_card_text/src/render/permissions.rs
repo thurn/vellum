@@ -127,6 +127,7 @@ impl Ctx {
             }
             Duration::WhileAttached => "until it becomes unattached, ".to_owned(),
             Duration::EndOfCombat => "until end of combat, ".to_owned(),
+            Duration::ThatCombat => "during that combat, ".to_owned(),
             Duration::ControllersNextCombat => {
                 "during its controller's next combat phase, ".to_owned()
             }
@@ -295,6 +296,9 @@ impl Ctx {
     /// turn if able".
     fn combat_this_turn(&mut self, rule: &RuleChange, duration: Duration) -> Option<String> {
         if let Some(clause) = self.attacks_during(rule.what, duration) {
+            return Some(clause);
+        }
+        if let Some(clause) = self.attacks_player_this_combat(rule, duration) {
             return Some(clause);
         }
         if duration != Duration::EndOfTurn {
@@ -638,6 +642,7 @@ impl Ctx {
             Duration::EndOfCombat
             | Duration::UntilThisCardCastFromExile
             | Duration::ControllersNextCombat
+            | Duration::ThatCombat
             | Duration::WhileSource(_)
             | Duration::WhileMonarch(_)
             | Duration::WhileAffectedHas(_)

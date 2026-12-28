@@ -1,0 +1,524 @@
+//! The declaration of attackers while a player has room for only so many of them
+//! ([`crate::combat::crowded`]), as "No more than one creature can attack you each combat." says.
+//!
+//! Which creature takes a place there decides what the others can still obey (see [CR 508.1d]): "If
+//! the number of requirements that are being obeyed is fewer than the maximum possible number of
+//! requirements that could be obeyed without disobeying any restrictions, the declaration of
+//! attackers is illegal." So the creatures not declared yet are sent to the places left, each at
+//! most once, in the way that obeys the most requirements ([`Field::most`]): the maximum of a flow
+//! from the creatures through the places, found by adding the path that gains the most until none
+//! gains anything. Creatures that obey the same number at each place are counted together.
+//!
+//! A creature that can't attack alone is counted only with another that has a place beside it, and
+//! one that can only attack alone only by itself (see CR 508.1c).
+//!
+//! A place that costs something to attack has room for as many as can be paid for, and attacking it
+//! obeys nothing (see CR 508.1d). A creature is offered only while some place of its own can be paid
+//! for.
+//!
+//! This finds the picks where no creature needs one with greater power beside it ([`applies`]). The other declarations count the places left as a whole (`places`), and
+//! this chooses among what a creature may attack for them too ([`keep_targets`]).
+//!
+//! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+//!
+//! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
+
+use super::hosts::{self, attacked, obeyed_at};
+use super::solitary::{cant_attack_alone, may_join, only_attacks_alone};
+use super::{attack_limit, needs_greater_power_to_attack, toll};
+use crate::bitboard::Bitboard;
+use crate::combat::attack_cost;
+use crate::combat::unattackable::declared_targets;
+use crate::combat::{attackable, banding, crowded, eligible_attackers};
+use crate::continuous::combat_rules::{attack_cost_of, attacks_for_free};
+use crate::decision::{Candidates, OPTIONS, Opt};
+use crate::engine::collapse;
+use crate::fixed::Full;
+use crate::layout::{Layout, Queue};
+use crate::state::{AttackTarget, RuleKind, State};
+use crate::table::{Capability, GameTable};
+use vellum_kernel::stacks::TokenMultiplicity as _;
+
+/// Room for any number, small enough that adding to it never overflows.
+const UNLIMITED: u64 = u64::MAX / 4;
+
+/// Whether this module finds the picks of the declaration under way.
+#[inline]
+pub(super) fn applies<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    crowded::possible(t) && applies_in_force(s, t)
+}
+
+#[cold]
+#[inline(never)]
+fn applies_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    let active = s.turn().active();
+    let needs_greater = || {
+        !t.rules_of(RuleKind::Alone).is_empty()
+            && (s.permanents_with_derived()).any(|(slot, d)| {
+                d.controller == active && needs_greater_power_to_attack(s, t, slot)
+            })
+    };
+    t.rules_of(RuleKind::AttackCostPart).is_empty() && crowded::in_force(s, t) && !needs_greater()
+}
+
+/// Something that can be attacked.
+#[derive(Clone)]
+struct Place<L: Layout> {
+    target: AttackTarget<L>,
+    room: u64,
+    /// The player nobody attacks yet whom one creature must attack, by number, if attacking this
+    /// attacks them ([`hosts`]).
+    host: Option<usize>,
+}
+
+/// Creatures not declared yet that obey the same number of requirements at each place.
+#[derive(Clone)]
+struct Class<L: Layout> {
+    /// How many of its own requirements one obeys at each place. `None` where it can't attack.
+    toward: Vec<Option<u32>>,
+    /// Whether one can't attack alone, and whether one can only attack alone.
+    company: (bool, bool),
+    many: u64,
+    members: Bitboard<L::Slot>,
+}
+
+/// What is left of the declaration.
+#[derive(Clone)]
+struct Field<L: Layout> {
+    places: Vec<Place<L>>,
+    /// The requirements that the first creature sent to each host obeys. 0 once one was sent.
+    hosts: Vec<u32>,
+    classes: Vec<Class<L>>,
+    /// How many more creatures can be declared.
+    left: u64,
+    /// Whether nothing is declared yet.
+    empty: bool,
+    /// Whether what is declared is one creature that can't attack alone.
+    lonely: bool,
+}
+
+impl<L: Layout> Field<L> {
+    /// What is left with `others` declared, and with a creature just chosen beside them if
+    /// `declared` has one more.
+    fn of(
+        s: &State<L>,
+        t: &GameTable,
+        others: Bitboard<L::Slot>,
+        declared: Bitboard<L::Slot>,
+    ) -> Result<Field<L>, Full> {
+        let concerned = !t.rules_of(RuleKind::Alone).is_empty();
+        let count = s.count_objects(declared);
+        let unmet = hosts::unmet(s, t, others);
+        let priced = attack_cost::possible(t);
+        let able = s.count_objects(eligible_attackers::<L, false>(s, t).collect());
+        // A creature just chosen takes one place of its own.
+        let able = able.saturating_add(1);
+        let mut places = Vec::new();
+        for &opt in declared_targets(s, t)?.as_slice() {
+            let target = attack_cost::target_of(s, opt);
+            let host = attacked(s, target)
+                .and_then(|player| unmet.iter().position(|host| host.player == player));
+            let mut room = crowded::room_at(s, t, target).unwrap_or(UNLIMITED);
+            // A place that costs something has room for as many as can be paid for.
+            if priced && !attack_cost_of(s, t, target)?.is_zero() {
+                room = attack_cost::affordable(s, t, others, target, room.min(able))?;
+            }
+            places.push(Place { target, room, host });
+        }
+        let mut classes: Vec<Class<L>> = Vec::new();
+        for slot in eligible_attackers::<L, false>(s, t) {
+            if !may_join(s, t, declared, slot) {
+                continue;
+            }
+            let toward = Self::toward(s, t, &places, slot)?;
+            let company = (
+                concerned && cant_attack_alone(s, t, slot),
+                only_attacks_alone(s, t, slot),
+            );
+            let many = s.multiplicity(slot).min(UNLIMITED);
+            if let Some(class) = (classes.iter_mut())
+                .find(|class| class.toward == toward && class.company == company)
+            {
+                class.many = class.many.saturating_add(many).min(UNLIMITED);
+                class.members.insert(slot);
+            } else {
+                classes.push(Class {
+                    toward,
+                    company,
+                    many,
+                    members: Bitboard::single(slot),
+                });
+            }
+        }
+        let limit = attack_limit(s, t, s.turn().active());
+        Ok(Field {
+            places,
+            hosts: unmet.iter().map(|host| host.permanents.into()).collect(),
+            classes,
+            left: u64::try_from(limit)
+                .unwrap_or(u64::MAX)
+                .saturating_sub(count)
+                .min(UNLIMITED),
+            empty: count == 0,
+            lonely: count == 1 && concerned && declared.any(|slot| cant_attack_alone(s, t, slot)),
+        })
+    }
+
+    /// [`Class::toward`] of the creature in `slot`.
+    fn toward(
+        s: &State<L>,
+        t: &GameTable,
+        places: &[Place<L>],
+        slot: L::Slot,
+    ) -> Result<Vec<Option<u32>>, Full> {
+        let mut toward = vec![None; places.len()];
+        for &opt in attackable::targets(s, t, slot)?.as_slice() {
+            let target = attack_cost::target_of(s, opt);
+            if let Some(at) = places.iter().position(|place| place.target == target) {
+                toward[at] = Some(obeyed_for_free(s, t, slot, target)?);
+            }
+        }
+        Ok(toward)
+    }
+
+    /// Sends `many` creatures, each of which obeys `own` there, to the place numbered `at`: what they
+    /// obey, and what is left then. `None` if there is no room for them. They are of the class `of`,
+    /// or were declared already.
+    fn send(&self, of: Option<usize>, own: u32, at: usize, many: u64) -> Option<(i128, Field<L>)> {
+        let mut rest = self.clone();
+        let place = &mut rest.places[at];
+        if place.room < many {
+            return None;
+        }
+        if place.room < UNLIMITED {
+            place.room -= many;
+        }
+        let host = place.host;
+        if let Some(of) = of {
+            rest.left = rest.left.checked_sub(many)?;
+            rest.classes[of].many = rest.classes[of].many.checked_sub(many)?;
+            let (cant, only) = rest.classes[of].company;
+            rest.lonely = self.empty && many == 1 && cant;
+            if only {
+                rest.left = 0;
+            }
+            rest.empty = false;
+        }
+        let first = host.map_or(0, |host| std::mem::take(&mut rest.hosts[host]));
+        Some((i128::from(own) * i128::from(many) + i128::from(first), rest))
+    }
+
+    /// The most requirements that a declaration can still obey with one of the class `of` in it.
+    /// `None` if no legal declaration has one.
+    fn with_one_of(&self, of: usize) -> Option<i128> {
+        // One that can only attack alone is no company for another.
+        if !self.empty && self.classes[of].company.1 {
+            return None;
+        }
+        (self.classes[of].toward.iter().enumerate())
+            .filter_map(|(at, own)| {
+                let (obeyed, rest) = self.send(Some(of), (*own)?, at, 1)?;
+                Some(obeyed + rest.goal()?)
+            })
+            .max()
+    }
+
+    /// The most requirements that the rest of a legal declaration can obey. `None` if none is legal:
+    /// the one creature declared can't attack alone, and no other has a place.
+    fn goal(&self) -> Option<i128> {
+        // Whether some creature may only be declared with another, or only without one.
+        let concerned = || {
+            self.classes
+                .iter()
+                .any(|class| class.company != (false, false))
+        };
+        if !(self.lonely || self.empty && concerned()) {
+            return Some(self.most());
+        }
+        let more = (0..self.classes.len())
+            .filter_map(|of| self.with_one_of(of))
+            .max();
+        if self.lonely {
+            more
+        } else {
+            Some(more.unwrap_or(0).max(0))
+        }
+    }
+
+    /// The same with `toll` fewer requirements on each creature ([`toll`]).
+    fn less(&self, toll: u32) -> Field<L> {
+        let mut field = self.clone();
+        for own in (field.classes.iter_mut()).flat_map(|class| class.toward.iter_mut().flatten()) {
+            *own = own.saturating_sub(toll);
+        }
+        field
+    }
+
+    /// The most requirements that the creatures not declared yet can obey together, those that can
+    /// only attack alone left out.
+    fn most(&self) -> i128 {
+        let gains = self.hosts.iter().any(|&first| first > 0)
+            || (self.classes.iter()).any(|class| class.toward.iter().flatten().any(|&own| own > 0));
+        if !gains {
+            return 0;
+        }
+        let (class, place) = (2, 2 + self.classes.len());
+        let host = place + self.places.len();
+        let mut flow = Flow::new(host + self.hosts.len());
+        let together = self
+            .classes
+            .iter()
+            .enumerate()
+            .filter(|(_, of)| !of.company.1);
+        for (i, of) in together {
+            flow.edge(Flow::SOURCE, class + i, of.many, 0);
+            for (at, own) in of.toward.iter().enumerate() {
+                if let Some(own) = *own {
+                    flow.edge(class + i, place + at, of.many, own.into());
+                }
+            }
+        }
+        for (at, of) in self.places.iter().enumerate() {
+            let next = of.host.map_or(Flow::SINK, |number| host + number);
+            flow.edge(place + at, next, of.room, 0);
+        }
+        for (number, &first) in self.hosts.iter().enumerate() {
+            flow.edge(host + number, Flow::SINK, 1, first.into());
+            flow.edge(host + number, Flow::SINK, UNLIMITED, 0);
+        }
+        flow.most(self.left)
+    }
+}
+
+/// An edge that has `room` left for creatures, each of which obeys `gain` requirements by taking it.
+struct Edge {
+    from: usize,
+    to: usize,
+    room: u64,
+    gain: i64,
+}
+
+/// A network from the creatures to what they attack. The edge at an odd place in the list takes back
+/// what the one before it carries.
+struct Flow {
+    nodes: usize,
+    edges: Vec<Edge>,
+}
+
+impl Flow {
+    const SOURCE: usize = 0;
+    const SINK: usize = 1;
+
+    fn new(nodes: usize) -> Flow {
+        Flow {
+            nodes,
+            edges: Vec::new(),
+        }
+    }
+
+    fn edge(&mut self, from: usize, to: usize, room: u64, gain: i64) {
+        self.edges.push(Edge {
+            from,
+            to,
+            room,
+            gain,
+        });
+        self.edges.push(Edge {
+            from: to,
+            to: from,
+            room: 0,
+            gain: -gain,
+        });
+    }
+
+    /// The most that up to `left` creatures gain. Each step sends creatures along the path that gains
+    /// the most for each, and no later path gains more, so it stops at the first that gains nothing.
+    fn most(mut self, mut left: u64) -> i128 {
+        let mut total = 0;
+        while left > 0 {
+            let Some((gain, path)) = self.best_path() else {
+                break;
+            };
+            let carried = (path.iter())
+                .map(|&edge| self.edges[edge].room)
+                .fold(left, u64::min);
+            for &edge in &path {
+                self.edges[edge].room -= carried;
+                self.edges[edge ^ 1].room += carried;
+            }
+            left -= carried;
+            total += i128::from(gain) * i128::from(carried);
+        }
+        total
+    }
+
+    /// The path from the source to the sink that gains the most for each creature, if one gains
+    /// anything. No cycle gains, so a node is reached the best way after as many rounds as there are
+    /// nodes at most.
+    fn best_path(&self) -> Option<(i64, Vec<usize>)> {
+        let mut reached: Vec<Option<(i64, usize)>> = vec![None; self.nodes];
+        reached[Self::SOURCE] = Some((0, usize::MAX));
+        for _ in 0..self.nodes {
+            let mut changed = false;
+            for (at, edge) in self
+                .edges
+                .iter()
+                .enumerate()
+                .filter(|(_, edge)| edge.room > 0)
+            {
+                let Some((so_far, _)) = reached[edge.from] else {
+                    continue;
+                };
+                let gain = so_far + edge.gain;
+                if reached[edge.to].is_none_or(|(best, _)| gain > best) {
+                    reached[edge.to] = Some((gain, at));
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        let (gain, mut edge) = reached[Self::SINK]?;
+        if gain <= 0 {
+            return None;
+        }
+        let mut path = Vec::new();
+        while edge != usize::MAX {
+            path.push(edge);
+            edge = reached[self.edges[edge].from]?.1;
+        }
+        Some((gain, path))
+    }
+}
+
+/// How many of its own requirements the creature in `slot` obeys by attacking `target`: none if that
+/// costs something (see CR 508.1d).
+fn obeyed_for_free<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    target: AttackTarget<L>,
+) -> Result<u32, Full> {
+    if attacks_for_free(s, t, slot, target)? {
+        obeyed_at(s, t, slot, target)
+    } else {
+        Ok(0)
+    }
+}
+
+/// The picks of the declaration ([`super::attack_options`]): each creature with which it can still
+/// obey the most requirements, and done if nothing more can be obeyed.
+#[cold]
+#[inline(never)]
+pub(super) fn attack_options<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    list: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<(), Full> {
+    let attackers = collapse(s, eligible_attackers::<L, false>(s, t).collect());
+    let declared = attack_cost::attacking(s);
+    let field = Field::of(s, t, declared, declared)?;
+    // A creature that can't attack alone is offered only while another has a place beside it.
+    let legal = field.goal();
+    let goal = legal.unwrap_or(0);
+    // Requirements that count only once some creature attacks leave no attack at all legal.
+    let toll = toll::count(s, t);
+    let can_stay_home = || toll > 0 && field.empty && field.less(toll).goal() == Some(0);
+    let done = legal.is_none() || (!field.lonely && (goal == 0 || can_stay_home()));
+    let mut kept = Bitboard::EMPTY;
+    for (of, class) in field.classes.iter().enumerate() {
+        if field.with_one_of(of).is_some_and(|most| most >= goal) {
+            kept |= class.members.filter(|slot| attackers.contains(slot));
+        }
+    }
+    let priced = attack_cost::possible(t);
+    if priced {
+        let mut payable = Bitboard::EMPTY;
+        for &slot in s.battlefield() {
+            if kept.contains(slot) && attackable::payable(s, t, slot)? {
+                payable.insert(slot);
+            }
+        }
+        kept = payable;
+    }
+    // A creature that would tap for the mana that pays for another may be all that is left.
+    if done || kept.is_empty() {
+        list.push(Opt::Done)?;
+    }
+    Candidates::<L>::extend_options(list, kept, |out, slot| {
+        out.push(Opt::attack(slot))?;
+        let many = s.multiplicity(slot);
+        if L::Multiplicity::SUPPORTED && many > 1 && !priced && goal == 0 && many <= field.left {
+            let class = field
+                .classes
+                .iter()
+                .find(|class| class.members.contains(slot));
+            let fits = class.is_some_and(|class| {
+                (class.toward.iter().zip(&field.places))
+                    .any(|(own, place)| own.is_some() && place.room >= many)
+            });
+            if fits {
+                out.push(Opt::AttackAll(slot))?;
+            }
+        }
+        Ok(())
+    })?;
+    if t.can(Capability::Banding) {
+        banding::append_attack_options(s, t, kept, list, |slot, first| {
+            // The creature attacks what the band does.
+            let at = (s.object(first).attack_target())
+                .and_then(|target| field.places.iter().position(|place| place.target == target));
+            let of = (field.classes.iter()).position(|class| class.members.contains(slot));
+            let (Some(at), Some(of)) = (at, of) else {
+                return Ok(false);
+            };
+            let most = (field.classes[of].toward[at])
+                .and_then(|own| field.send(Some(of), own, at, 1))
+                .and_then(|(obeyed, rest)| Some(obeyed + rest.goal()?));
+            Ok(most.is_some_and(|most| most >= goal)
+                && (!priced || attack_cost::pays_to_join(s, t, slot, first)?))
+        })?;
+    }
+    Ok(())
+}
+
+/// Keeps of the targets offered to `attacker`, just chosen, those that leave a declaration that obeys
+/// the most requirements without paying, and all of them if none leaves a legal one.
+#[cold]
+#[inline(never)]
+pub(super) fn keep_targets<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attacker: L::Slot,
+    targets: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<(), Full> {
+    let declared = attack_cost::attacking(s);
+    let others = declared.filter(|slot| slot != attacker);
+    let field = Field::of(s, t, others, declared)?;
+    let many = s.multiplicity(attacker);
+    let mut values: Vec<(Opt<L>, i128)> = Vec::new();
+    for &opt in targets.as_slice() {
+        let target = attack_cost::target_of(s, opt);
+        let Some(at) = field.places.iter().position(|place| place.target == target) else {
+            continue;
+        };
+        let own = obeyed_for_free(s, t, attacker, target)?;
+        if let Some((obeyed, rest)) = field.send(None, own, at, many)
+            && let Some(more) = rest.goal()
+        {
+            values.push((opt, obeyed + more));
+        }
+    }
+    let Some(most) = values.iter().map(|&(_, value)| value).max() else {
+        return Ok(());
+    };
+    let mut kept: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for (opt, value) in values {
+        if value == most {
+            kept.push(opt)?;
+        }
+    }
+    *targets = kept;
+    Ok(())
+}

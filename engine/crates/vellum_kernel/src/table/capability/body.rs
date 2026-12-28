@@ -617,10 +617,9 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
         | super::given_costs::next_spell_storm(keyword)
 }
 
-/// What a game needs for an effect that lasts for `duration`. "Until you lose control" (see
-/// CR 702.62a), "for as long as [this permanent] ..." (see CR 611.2b), and "until end of combat"
-/// (see CR 500.5a) end at state-based checks or as the combat phase ends, and "until the next end
-/// step" as any end step begins.
+/// What a game needs for an effect that lasts for `duration`. "Until you lose control", "for as long
+/// as [this permanent] ..." (see CR 611.2b) and "until end of combat" (see CR 500.5a) end at
+/// state-based checks or as the phase ends, and "until the next end step" as any end step begins.
 fn duration_capabilities(duration: vellum_card::Duration) -> Capabilities {
     use vellum_card::Duration;
     Capabilities::when(
@@ -645,6 +644,7 @@ fn duration_capabilities(duration: vellum_card::Duration) -> Capabilities {
             duration == Duration::UntilYourNextUpkeep,
             Capability::UntilYourNextUpkeep,
         )
+        | super::turn_facts::that_combat(duration)
 }
 
 /// The capabilities needed by the rule changes `effect` makes: a combat requirement or

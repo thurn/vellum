@@ -833,7 +833,8 @@ with_first_capabilities! {
     BegunExtraTurn = 339,
     /// A triggered ability asks as it resolves whether a cost was paid for its source's spell
     /// ([`vellum_card::Condition::Paid`] in its instructions), so the source's last-known row keeps
-    /// the costs if it leaves while the ability waits ([`crate::state::LastKnown::paid`]).
+    /// the costs if it leaves while the ability waits ([`crate::state::LastKnown::paid`]). Or an
+    /// ability's instructions name its source's controller, who the row keeps too.
     ReadsDepartedCosts = 340,
     /// Damage dealt to a permanent may heal it of the damage marked before
     /// ([`vellum_card::Rewrite::DealAndClearPriorDamage`]).

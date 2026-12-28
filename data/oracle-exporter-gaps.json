@@ -14484,5 +14484,11 @@
     "card": "Thriving Moor",
     "scenario": "generated 5: tap ability 2 for mana on the battlefield",
     "gap": "The exporter cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Illusionist's Gambit",
+    "scenario": "Illusionist's Gambit turns an attacker on the third player",
+    "gap": "XMage addresses commands by turn and step, so a repeated phase in the same turn cannot be distinguished from its earlier occurrence"
   }
 ]

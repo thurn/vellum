@@ -6,7 +6,7 @@
 //! When enchanted creature dies, this Aura deals damage equal to that creature's toughness to the
 //! creature's controller.
 // End of the generated card header.
-// Provisional (unread c0472f306a4b, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -31,3 +31,27 @@ pub static CARD: CardDef = Printed::CreatureBond
         (3, Reference::The(ReferenceNoun::Creature)),
     ])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The creature's controller, not the Aura's.
+        Scenario::new("an opponent's enchanted creature that dies deals damage to that opponent")
+            .interaction(&[Card::LightningBolt])
+            .hand(P0, &[Card::CreatureBond, Card::LightningBolt])
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Mountain])
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.casts(Card::CreatureBond),
+                Resolve,
+                ME.casts(Card::LightningBolt),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                Resolve,
+                THEM.life(19),
+                ME.life(20),
+            ]),
+    ];
+}

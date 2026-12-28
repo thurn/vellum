@@ -411,7 +411,8 @@ impl RuleKind {
             // "Each of those creatures can't attack you ...": started on each with "you" beside it.
             (
                 Governed::AttackYouOrYourPlaneswalkers(Objects::Target(_) | Objects::Those)
-                | Governed::AttackItsOwner(Objects::This),
+                | Governed::AttackItsOwner(Objects::This)
+                | Governed::AttackItsOwnerOrPlaneswalkers(Objects::This),
                 When::Never,
             ) => {
                 for_controller(RuleKind::CantAttackYou)
@@ -572,6 +573,7 @@ impl RuleKind {
                 | Governed::UnlessGreaterPower { .. }
                 | Governed::OnlyAttacksAlone(_)
                 | Governed::CombatLimit { .. }
+                | Governed::AttackLimitAgainst(..)
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
@@ -704,6 +706,7 @@ impl RuleKind {
                 | Governed::AttackYouOrYourPlaneswalkers(_)
                 | Governed::AttackYou(_)
                 | Governed::AttackItsOwner(_)
+                | Governed::AttackItsOwnerOrPlaneswalkers(_)
                 | Governed::ActivateAbilities { .. }
                 | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
                 | Governed::ActivateAbilitiesOf(_)

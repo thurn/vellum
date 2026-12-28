@@ -14,7 +14,7 @@ use vellum_card::{GOADED, Objects};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::combat::{attackable, attacks_others, attacks_permanent, attacks_player};
+use crate::combat::{attackable, attacks_others, attacks_permanent, attacks_player, player_room};
 use crate::continuous::combat_rules::{attacks_for_free, combat_rules_on};
 use crate::continuous::start;
 use crate::decision::{OPTIONS, Opt};
@@ -109,7 +109,7 @@ pub(crate) fn obeyed_by_attacking<L: Layout>(
     let barred = attackable::barred(s, t, attacker).unattackable();
     let mut best = 0;
     for player in s.defending_players().in_seat_order() {
-        if barred.contains(player) {
+        if barred.contains(player) || player_room(s, t, player) == Some(0) {
             continue;
         }
         best = best.max(of_a_player(s, t, attacker, goaders, player, &toward)?);

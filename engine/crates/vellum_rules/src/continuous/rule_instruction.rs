@@ -16,7 +16,7 @@ use crate::state::{Continuous, Duration, Subject};
 use super::rule_change::named;
 use super::{
     bound, change_rule_about, change_rule_by, chosen, combat_rules, lasting, settled_protection,
-    spell_cost, start,
+    spell_cost, start, that_combat,
 };
 
 /// [`Effect::ChangeRule`](vellum_card::Effect::ChangeRule): "[Rule change] [duration]"
@@ -44,6 +44,9 @@ fn started<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     if let Governed::PlayersCreaturesAttackPermanentIfAble(permanent) = rule.what {
         return attack_permanent(run, rule, permanent, duration);
+    }
+    if duration == vellum_card::Duration::ThatCombat {
+        return that_combat::started(run, rule);
     }
     let duration = if let vellum_card::Duration::UntilTheirNextTurn(players) = duration {
         // The player is found once, as the effect begins (see CR 611.2a).

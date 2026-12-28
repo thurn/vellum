@@ -60,6 +60,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
+        | Governed::AttackItsOwnerOrPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
         | Governed::ActivateAbilitiesOf(_)
@@ -148,6 +149,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
+        | Governed::AttackLimitAgainst(..)
         | Governed::AllAttackIfAnyDoes
         | Governed::GoadedMatching(_)
         | Governed::Goaded

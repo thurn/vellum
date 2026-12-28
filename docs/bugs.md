@@ -38,6 +38,15 @@ was not found and fixed in the same session. Newest first.
   `first_power_ups.rs`. No type tells a cost with its increases from one
   without, since both are a `ManaCost`.
 
+- "This creature's controller" named nobody once the creature had left the
+  battlefield while its ability was on the stack, so `Xantcha, Sleeper Agent`'s
+  controller lost no life. The rules read the last known controller of a
+  triggering, enchanted or granting permanent, but not of the ability's own
+  source, and the source's last known information was kept only for abilities
+  that ask about costs. Guard: the scenario on `Xantcha, Sleeper Agent`. No type
+  stops another reference from lacking last known information, since each
+  reference finds its row its own way.
+
 - An Aura's "target creature other than enchanted creature" could target the
   enchanted creature (`Due Diligence`, `Kjeldoran Pride`). The target search
   applied that filter only to "any target" specs, because a filter alone can't
@@ -75,6 +84,7 @@ was not found and fixed in the same session. Newest first.
   `an opponent's Warrior token attacks Najeela's controller` and its
   three-player counterpart. The type has none, because every other card names
   the attacking player as the controller.
+
 - While `Scourge of the Throne` was being written, a scenario showed that an
   attacker destroyed in response to its own ability was forgotten, so "if it's
   attacking the player with the most life" failed and nothing untapped. The
@@ -12849,6 +12859,7 @@ was not found and fixed in the same session. Newest first.
   "one or more dice" triggered on every die's event. `Event::DieRolled` now says
   which die leads its roll. Guard: a scenario on `Clown Car` with
   `Brazen Dwarf`.
+
 - A game panicked when a forecast ability was activated from a hand, because the
   record that an ability had been used this turn was only allowed on a
   permanent. It may now sit on an object in any zone. Guard: the scenario

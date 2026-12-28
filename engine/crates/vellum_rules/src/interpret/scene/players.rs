@@ -203,6 +203,14 @@ impl<L: Layout> Scene<'_, L> {
         {
             who.insert(row.derived.controller);
         }
+        // "This creature's controller", once it has left with its ability on the stack: the player
+        // who last controlled it, who need not be the one who activated the ability.
+        if objects == Objects::This
+            && who == PlayerSet::NOBODY
+            && let Some(row) = (self.subject.of.source).and_then(|it| self.s.last_known(it))
+        {
+            who.insert(row.derived.controller);
+        }
         // "Enchanted permanent's controller", once that permanent has left: the player
         // who last controlled it, who may not own it, and also a token's.
         if objects == Objects::AttachedTo

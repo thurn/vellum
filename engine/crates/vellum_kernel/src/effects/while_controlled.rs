@@ -395,6 +395,7 @@ impl<L: Layout> State<L> {
                             | Duration::WhileTapped
                             | Duration::WhileSuspected
                             | Duration::ControllersNextCombat
+                            | Duration::AddedCombat
                             | Duration::ControllersNextTurn
                             | Duration::WhileStaticApplies
                             | Duration::WhileMatches

@@ -7,7 +7,7 @@
 //! Enchanted creature can't block.
 //! Whenever enchanted creature deals damage, its controller loses that much life.
 // End of the generated card header.
-// Provisional (unread dba482d14ebf, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
@@ -32,3 +32,28 @@ pub static CARD: CardDef = Printed::VisionsOfBrutality
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The creature's controller, not the Aura's.
+        Scenario::new(
+            "an opponent's enchanted creature costs that opponent life as it deals damage",
+        )
+        .hand(P0, &[Card::VisionsOfBrutality])
+        .battlefield(P0, &[Card::Swamp, Card::Swamp])
+        .battlefield(P1, &[Prop::Vanilla])
+        .actions(&[
+            ME.casts(Card::VisionsOfBrutality),
+            Resolve,
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(Prop::Vanilla),
+            advance_to(2, TurnStep::PostcombatMain),
+            THEM.life(18),
+            ME.life(18),
+        ]),
+    ];
+}

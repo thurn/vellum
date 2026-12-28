@@ -329,6 +329,9 @@ fn number_for(
                         | vellum_card::Players::OpponentsControllingMore(_)
                         | vellum_card::Players::DefendingPlayer
                 )
+                // The player an instruction before chose is kept only as the one to attack.
+                || (matches!(rule.players, vellum_card::Players::Chosen)
+                    && !matches!(rule.what, Governed::AttacksPlayerIfAble(_)))
                 || matches!(
                     rule.what,
                     Governed::PreventDamageBy { .. }

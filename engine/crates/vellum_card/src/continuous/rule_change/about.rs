@@ -219,6 +219,7 @@ impl Governed {
             | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::AttackYou(objects)
             | Governed::AttackItsOwner(objects)
+            | Governed::AttackItsOwnerOrPlaneswalkers(objects)
             | Governed::StationsWith {
                 creatures: objects, ..
             }
@@ -350,6 +351,7 @@ impl Governed {
             | Governed::GetAnyCounters
             | Governed::VentureCap(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::AttackLimitAgainst(..)
             | Governed::AllAttackIfAnyDoes
             | Governed::MoreSpellsThisTurn(_)
             | Governed::CastExiledWithThis { .. }

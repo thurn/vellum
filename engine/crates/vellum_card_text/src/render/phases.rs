@@ -2,8 +2,6 @@
 //! triggered ability, an extra turn, phase or step, an emblem, and control of a player's turn.
 
 use super::Ctx;
-use crate::TurnPhase;
-use crate::Types;
 use crate::ability::Behavior;
 use crate::continuous::Duration;
 use crate::definition::CardDef;
@@ -11,6 +9,7 @@ use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 use crate::trigger::{Subject, TriggerEvent};
+use crate::{TurnPhase, Types};
 
 impl Ctx {
     /// "For each -1/-1 counter you put on a creature this way, remove a -1/-1 counter from that
@@ -243,6 +242,7 @@ impl Ctx {
                 "during its controller's next combat phase".to_owned()
             }
             (Some(Duration::EndOfCombat), _) => "until end of combat".to_owned(),
+            (Some(Duration::ThatCombat), _) => "that combat".to_owned(),
             (Some(Duration::UntilTurnedFaceDown), _) => {
                 format!("until {} is turned face down", self.this)
             }

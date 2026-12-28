@@ -115,6 +115,8 @@ pub enum Governed {
     AttackYou(Objects),
     /// Attacking their owner with these creatures. [Rules](combat_docs#attackitsowner).
     AttackItsOwner(Objects),
+    /// Its owner or their planeswalkers. [Rules](combat_docs#attackitsownerorplaneswalkers).
+    AttackItsOwnerOrPlaneswalkers(Objects),
     /// Activating the activated abilities of the sources these name, as "Activated
     /// abilities of sources with the chosen name can't be activated unless they're mana
     /// abilities." and "Activated abilities of artifacts can't be activated." say
@@ -401,12 +403,9 @@ pub enum Governed {
     /// "You may spend mana as though it were mana of any color." Made with [`When::AsUsual`]
     /// for "you", or for every player (Mycosynth Lattice). Like [`Governed::SpendAsAnyColorToCast`], but for every cost (see CR 609.4b).
     SpendAsAnyColorForAnything,
-    /// "All creatures able to block [objects] do so.": each creature able to block one of
-    /// these attackers has, for each of them, a requirement to block it.
-    /// [Rules](combat_docs#mustblock).
+    /// "All creatures able to block [objects] do so." [Rules](combat_docs#mustblock).
     MustBlock(Objects),
-    /// "[Objects] must be blocked if able": one requirement for each of these attackers,
-    /// obeyed when one or more creatures block it. [Rules](combat_docs#mustbeblocked).
+    /// "[Objects] must be blocked if able". [Rules](combat_docs#mustbeblocked).
     MustBeBlocked(Objects),
     /// For each attacker, at least one able creature in the named set must block it.
     RequireBlock {
@@ -465,6 +464,8 @@ pub enum Governed {
         attackers: Option<u8>,
         blockers: Option<u8>,
     },
+    /// Limit creatures attacking these players. [Rules](combat_docs#attacklimitagainst).
+    AttackLimitAgainst(Players, u8),
     /// "Creatures can't attack you unless their controller pays [cost] for each creature they
     /// control that's attacking you": a cost to attack the players it applies to.
     /// [Rules](combat_docs#attackcost).

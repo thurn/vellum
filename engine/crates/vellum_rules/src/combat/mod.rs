@@ -36,6 +36,7 @@ mod banding;
 pub(crate) mod battles;
 pub(crate) mod block_cost;
 mod blocks;
+pub(crate) mod crowded;
 pub mod damage;
 pub(super) mod defenders;
 mod departed;
@@ -54,6 +55,7 @@ pub use assignment::{begin_damage, divide};
 pub(crate) use assignment::{division_decision, exact_decision, settle_damage, settle_exact};
 use blocks::blocks_declared;
 pub use blocks::finish_blocks;
+pub(crate) use crowded::player_room;
 pub use defenders::blocking_player;
 pub(crate) use departed::withdraw_blocks;
 pub(crate) use departed::{pass_over, settle_attack, settle_block_payment, settle_blocks};
@@ -121,7 +123,7 @@ fn eligible_attackers<'a, L: Layout, const NEW_COMBAT: bool>(
                 && !o.is_tapped()
                 && (!o.is_summoning_sick() || derived.keywords.contains(Keywords::HASTE))
                 && (NEW_COMBAT || !o.is_attacking())
-                && !(gated && kept_from_attacking(s, t, slot, restricted)))
+                && !(gated && kept_from_attacking::<L, NEW_COMBAT>(s, t, slot, restricted)))
             .then_some(slot)
         })
 }
@@ -129,13 +131,14 @@ fn eligible_attackers<'a, L: Layout, const NEW_COMBAT: bool>(
 /// Whether defender ([CR 702.3b]: "A creature with defender can't attack."), a restriction a
 /// card of the game says (`restricted`, [`rule_change::cant_attack`]), or being a battle too
 /// (see CR 508.1a: "they can't also be battles"), or a cost to attack that its controller can't
-/// pay with permanents ([`attack_parts`]) keeps the creature in `slot` from attacking. No creature has defender in a game without
+/// pay with permanents ([`attack_parts`]), or having only places to attack that no more creatures
+/// can ([`crowded`]) keeps the creature in `slot` from attacking. No creature has defender in a game without
 /// [`Capability::CombatRequirements`], so [`eligible_attackers`] asks only behind it.
 ///
 /// [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
 #[cold]
 #[inline(never)]
-fn kept_from_attacking<L: Layout>(
+fn kept_from_attacking<L: Layout, const NEW_COMBAT: bool>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
@@ -145,6 +148,8 @@ fn kept_from_attacking<L: Layout>(
         || s.derived(slot).types.contains(Types::BATTLE)
         || (restricted && rule_change::cant_attack(s, t, slot))
         || attack_parts::cant_pay(s, t, slot)
+        // A later combat has room again.
+        || (!NEW_COMBAT && crowded::possible(t) && crowded::nowhere_to_attack(s, t, slot))
 }
 
 /// Whether the active player has a creature that can attack now, so that declaring attackers
@@ -188,7 +193,8 @@ pub fn attack_refusal<L: Layout>(
     if t.can(Capability::CombatRequirements)
         && (combat_rules::defender_stops(s, t, slot)
             || attack_parts::cant_pay(s, t, slot)
-            || attackable::cant_pay(s, t, slot))
+            || attackable::cant_pay(s, t, slot)
+            || (crowded::possible(t) && crowded::nowhere_to_attack(s, t, slot)))
     {
         return Some(crate::decision::Refusal::CantAttack);
     }
@@ -283,6 +289,7 @@ pub fn attack_decision<L: Layout>(
                 .union(t.rules_of(crate::state::RuleKind::AttacksPermanent))
                 .union(t.rules_of(crate::state::RuleKind::AttacksHostsController))
                 .union(t.rules_of(crate::state::RuleKind::MustAttackYouOrPlaneswalkers))
+                .union(t.rules_of(crate::state::RuleKind::PlayerAttackersLimited))
                 .is_empty()
             && !requirements::keep_targets(s, t, attacker, &mut list)?
         {

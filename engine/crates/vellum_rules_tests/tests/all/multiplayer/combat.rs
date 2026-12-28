@@ -34,6 +34,7 @@ mod attacked_permanent;
 mod barred;
 mod by_opponent;
 mod chooser;
+mod crowded;
 mod defending;
 mod enchanted;
 mod hosted;
@@ -189,6 +190,10 @@ static CARDS: CardTable = CardTable::new(&[
     &barred::EXILE,
     &by_opponent::ASSESSOR,
     &by_opponent::GLUTTON,
+    &crowded::GATE,
+    &crowded::SIREN,
+    &crowded::FLUNKY,
+    &crowded::HERMIT,
     &chooser::CHIEF,
     &chooser::USHER,
     &chooser::WARDEN,

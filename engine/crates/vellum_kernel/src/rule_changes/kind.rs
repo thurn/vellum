@@ -762,6 +762,10 @@ pub enum RuleKind {
     /// A creature in a sector can be blocked only by creatures in the same sector (see CR 509.1b, see
     /// CR 702.158e). Asked of each attacker with a sector as blockers are declared.
     BlocksSameSector,
+    /// Only so many creatures can attack the controller of the permanent that says it each combat
+    /// ([`vellum_card::Governed::AttackLimitAgainst`], see CR 508.1c). Only a static ability makes
+    /// it. Asked of the permanents that say it as attackers are declared.
+    PlayerAttackersLimited,
 }
 
 impl RuleKind {
@@ -769,5 +773,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::BlocksSameSector as usize + 1;
+    pub(super) const COUNT: usize = Self::PlayerAttackersLimited as usize + 1;
 }

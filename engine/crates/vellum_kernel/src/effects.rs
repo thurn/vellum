@@ -34,6 +34,7 @@ use crate::stack::{AbilityRef, TriggeredAbility};
 use crate::state::State;
 use crate::store::{Duration, Ended};
 
+pub mod added_combat;
 mod card_ability;
 mod cast_limit;
 mod change;

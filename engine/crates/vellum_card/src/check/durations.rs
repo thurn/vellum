@@ -201,10 +201,8 @@ impl Scope<'_> {
                 Effect::Modify { modifications, .. } if !changes_control(modifications) => Ok(()),
                 _ => Err(Malformed::UntilCastFromExile),
             },
-            // Its waiting part is only read of a requirement on creatures the effect names.
-            Some(Duration::ControllersNextCombat) if !matches!(effect, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::MustAttack(Objects::Target(_) | Objects::Those))) => {
-                Err(Malformed::ControllersNextCombat)
-            }
+            Some(Duration::ControllersNextCombat) => next_combat(effect),
+            Some(Duration::ThatCombat) => that_combat(effect),
             // Its waiting part is only read of a ban on casting and a skipped step or phase that a
             // resolved effect makes, and of a requirement on creatures the effect names.
             Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if (matches!(rule.what, Governed::CastSpells(_)) || rule.what.takes_part_of_turn()) && matches!(rule.when, When::Never) || matches!(rule.what, Governed::PlayersCreaturesAttackPermanentIfAble(_)) || rule.what.awaits_controllers_turn()) => {
@@ -289,6 +287,33 @@ impl Scope<'_> {
             return Err(malformed);
         }
         self.rule(extra.rule)
+    }
+}
+
+/// Whether `effect` may last for its permanents' controller's next combat phase: its waiting part is
+/// only read of a requirement on creatures the effect names.
+const fn next_combat(effect: &Effect) -> Checked {
+    if let Effect::ChangeRule { rule, .. } = effect
+        && let Governed::MustAttack(Objects::Target(_) | Objects::Those) = rule.what
+    {
+        Ok(())
+    } else {
+        Err(Malformed::ControllersNextCombat)
+    }
+}
+
+/// Whether `effect` may last for "that combat": its waiting part is only read of whether those
+/// creatures attack, and whom.
+const fn that_combat(effect: &Effect) -> Checked {
+    if let Effect::ChangeRule { rule, .. } = effect
+        && let Governed::MustAttack(Objects::Those)
+        | Governed::AttackYouOrYourPlaneswalkers(Objects::Those) = rule.what
+    {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "`Duration::ThatCombat` on another instruction than a rule change of whether those creatures attack",
+        ))
     }
 }
 

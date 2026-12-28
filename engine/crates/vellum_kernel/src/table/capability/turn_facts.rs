@@ -194,6 +194,16 @@ fn asking(defs: &[&CardDef], asked: fn(&Condition) -> bool) -> Vec<usize> {
         .collect()
 }
 
+/// What a game needs for an effect that lasts for "that combat" ([`Duration::ThatCombat`]): it waits
+/// for the combat phase that its ability added, and then ends as an effect until end of combat does.
+///
+/// [`Duration::ThatCombat`]: vellum_card::Duration::ThatCombat
+pub(super) fn that_combat(duration: vellum_card::Duration) -> Capabilities {
+    let waits = duration == vellum_card::Duration::ThatCombat;
+    Capabilities::when(waits, Capability::WaitsForAddedCombat)
+        | Capabilities::when(waits, Capability::BoundDurations)
+}
+
 /// What a triggered ability needs that asks, as it resolves, which costs were paid for its source's
 /// spell. One that asks only as an intervening "if" triggers only where the cost was paid, so its
 /// answer needs no source.
@@ -207,11 +217,29 @@ pub(super) fn departed_costs(ability: &vellum_card::Ability) -> Capabilities {
         });
         found.get()
     };
+    // "This creature's controller loses 2 life", once this creature has left (see CR 608.2h).
+    let names_controller = |effect: &vellum_card::Effect| {
+        let found = std::cell::Cell::new(false);
+        effect.walk(&mut |node| {
+            if let Node::Players(vellum_card::Players::ControllerOf(vellum_card::Objects::This)) =
+                node
+            {
+                found.set(true);
+            }
+        });
+        found.get()
+    };
+    let controller = matches!(ability.body(), vellum_card::Behavior::Data(effect) if names_controller(effect))
+        && matches!(
+            ability.kind(),
+            vellum_card::AbilityKind::Triggered | vellum_card::AbilityKind::Activated
+        );
     let instructions =
         matches!(ability.body(), vellum_card::Behavior::Data(effect) if asks(effect));
     let modes = || (ability.modes()).is_some_and(|m| m.modes.iter().any(|mode| asks(mode.effect)));
     Capabilities::when(
-        ability.kind() == vellum_card::AbilityKind::Triggered && (instructions || modes()),
+        controller
+            || ability.kind() == vellum_card::AbilityKind::Triggered && (instructions || modes()),
         Capability::ReadsDepartedCosts,
     )
 }
