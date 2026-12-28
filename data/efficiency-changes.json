@@ -5380,5 +5380,10 @@
     "label": "The `cifix` skill no longer tells the worker on a regression ticket to reproduce the failure at the culprit commit as well as at the staging tip. Ignite searches for the culprit itself, and each older commit compiles `engine-scenario` again: in the week to December 28, 2026, one repair ran 11 such builds, 29 minutes in all.",
     "metric": "repeated-command agent-hours a week for build engine-scenario in tier:none",
     "expect": "down"
+  },
+  {
+    "label": "`ignite test` lists a family whose listing plays every check (`script`) only for the groups of the checks that its names match, also for names without a `<family>:` prefix, and prints the cost before a whole listing. Five such runs in the 24 hours to 1 PM Pacific on December 28, 2026 used 67,300 CPU-seconds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

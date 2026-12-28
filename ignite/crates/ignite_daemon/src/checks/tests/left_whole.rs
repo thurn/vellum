@@ -640,3 +640,65 @@ fn a_stale_narrowed_listing_is_made_again_with_the_groups_it_must_name() {
     assert_eq!(second.evidence.required.len(), 2);
     assert!(seals(&second.evidence));
 }
+
+/// A fleet machine whose newest listing of `unit` is not kept for the tree's inputs, as after
+/// an edit, with the verb that tests it and the whole listing's one command already made.
+fn edited_since_listed(changed: &[&str]) -> (World, TestVerb) {
+    let w = fleet(changed);
+    *w.launcher.listing.lock().unwrap() = r#"{"check":"unit:red/play/a","digest":"1"}
+{"check":"unit:blue/play/b","digest":"2"}"#
+        .into();
+    let verb = TestVerb {
+        checks: w.checks.clone(),
+        express: None,
+    };
+    let reply = verb.run(&w.ctx, &super::named::test_request(&w, &["unit:*"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    w.git.set_object("src", Oid::new("e".repeat(40)).unwrap());
+    *w.launcher.listing.lock().unwrap() = r#"{"check":"unit:red/play/a","digest":"3"}"#.into();
+    (w, verb)
+}
+
+#[test]
+fn a_test_of_unqualified_names_lists_only_their_groups() {
+    for words in [vec!["red/play"], vec!["red/play", "unit:red/play/a"]] {
+        let (w, verb) = edited_since_listed(&[]);
+        let reply = verb.run(&w.ctx, &super::named::test_request(&w, &words));
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        let listed = w.launcher.commands("lister");
+        assert_eq!(listed[1..], [["lister", "red"]], "{words:?}");
+        assert!(!reply.text.contains("CPU-minutes"), "{}", reply.text);
+    }
+}
+
+#[test]
+fn a_test_of_a_name_no_listing_holds_does_not_list_a_costly_family() {
+    let (w, verb) = edited_since_listed(&[]);
+    let reply = verb.run(&w.ctx, &super::named::test_request(&w, &["a_new_name"]));
+    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+    assert!(reply.text.contains("unit not listed"), "{}", reply.text);
+    assert_eq!(w.launcher.commands("lister").len(), 1);
+}
+
+#[test]
+fn a_test_of_a_misspelled_group_does_not_list_a_costly_family() {
+    let (w, verb) = edited_since_listed(&[]);
+    let reply = verb.run(&w.ctx, &super::named::test_request(&w, &["unit:rde/"]));
+    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+    assert_eq!(w.launcher.commands("lister").len(), 1);
+}
+
+#[test]
+fn a_test_that_lists_a_costly_family_whole_says_the_cost_and_the_edited_groups() {
+    let (w, verb) = edited_since_listed(&["src/cards/red.py"]);
+    let reply = verb.run(&w.ctx, &super::named::test_request(&w, &["unit:*"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(w.launcher.commands("lister")[1], ["lister"]);
+    let cost = format!("about {} CPU-minutes", HEAVY.div_ceil(60));
+    assert!(reply.text.contains(&cost), "{}", reply.text);
+    assert!(
+        reply.text.contains("`ignite test unit:red/`"),
+        "{}",
+        reply.text
+    );
+}

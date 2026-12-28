@@ -91,15 +91,16 @@ impl Verb for TestVerb {
         };
         run.stage(ctx, "finding families", finding);
         let listing = Stopwatch::start(ctx);
-        let (families, scopes) = (&found.families, &found.scopes);
-        let mut prepared = checks.prepare_scoped(ctx, &tree, families, scopes, &options, &mut run);
+        let list = |named, run: &mut CheckRun, hints: &mut Vec<_>| {
+            checks.prepare_named(ctx, &tree, &words, named, &options, run, hints)
+        };
+        let first = (found.families.clone(), found.scopes.clone());
+        let mut prepared = list(first, &mut run, &mut hints);
         let mut unmatched = unmatched_words(&words, &prepared);
         let failed_build = !run.listing_build_failures.is_empty();
         let bare_matched = unmatched.iter().all(|w| family_named(&checks, w).is_some());
         if let Some(deferred) = found.second_round(bare_matched, failed_build) {
-            let none = BTreeMap::new();
-            prepared
-                .extend(checks.prepare_scoped(ctx, &tree, &deferred, &none, &options, &mut run));
+            prepared.extend(list((deferred, BTreeMap::new()), &mut run, &mut hints));
             unmatched = unmatched_words(&words, &prepared);
         }
         run.stage(ctx, "listing", listing);
