@@ -184,7 +184,7 @@ pub(crate) fn begin_cast<L: Layout>(
         && t.can(Capability::CastsFromGraveyard);
     // The rule change that lets the player cast it from there, if one does, says what more it
     // costs and how its permanent enters, so it is noted on the spell.
-    let by_rule = graveyard::rule_to_cast(s, t, player, option, from_graveyard_permission);
+    let under = graveyard::to_cast_under(s, t, player, option, from_graveyard_permission);
     if cfg!(debug_assertions) {
         hit_graveyard_cast_coverage(s, t, slot, face, costs, from, escaped);
         flashback::hit_granted(s, t, slot, permission);
@@ -254,7 +254,7 @@ pub(crate) fn begin_cast<L: Layout>(
         player,
         spell,
         card,
-        (by_rule, from_graveyard_permission),
+        (under, from_graveyard_permission),
     )?;
     if from == Zone::Graveyard
         && let Some(way) = costs.added_way()

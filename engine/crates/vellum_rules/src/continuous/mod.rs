@@ -245,7 +245,10 @@ pub(crate) fn instruction<L: Layout>(
     // "You" in what it says is the ability's controller as it resolves.
     let you = run.resolution().entry.controller();
     let holder = bound::attachment(run, duration);
-    let (duration, exiled) = until_cast::begins(run, lasting(duration, you));
+    let Some(duration) = bound::of_modification(run, duration, you) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (duration, exiled) = until_cast::begins(run, duration);
     // An effect on a permanent spell also applies to the permanent it becomes: see CR 400.7a.
     // One until end of turn names a spell as the one that was cast ("When you next cast a
     // creature spell this turn, it gains haste until end of turn"), and any other names
@@ -550,9 +553,11 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // A rule change for each player's own next turn names that player as it starts
         // (`rule_instruction::during_next_turns`).
         // So does "until that player's next turn" (`rule_instruction::started`).
+        // "For as long as they're the monarch" does too (`bound::of_modification`).
         // Only a delayed ability lasts while what it carries is exiled.
         vellum_card::Duration::EndOfTheirNextTurn
         | vellum_card::Duration::UntilTheirNextTurn(_)
+        | vellum_card::Duration::WhileMonarch(_)
         | vellum_card::Duration::DuringTheirNextTurn
         | vellum_card::Duration::WhileAnyCarriedExiled => crate::interpret::no_primitive(&duration),
         vellum_card::Duration::Indefinite => Duration::Indefinite,

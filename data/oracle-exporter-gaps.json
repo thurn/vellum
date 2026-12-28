@@ -5146,6 +5146,25 @@
   },
   {
     "oracle": "forge",
+    "card": "Exploration Broodship",
+    "scenario": "at eight counters a permanent spell is cast by sacrificing a land",
+    "gap": "A static ability adds the sacrifice as Forge casts the spell, too late for the harness to script which land pays it, so Forge's AI chooses and the harness reports the scripted pick as unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Exploration Broodship",
+    "scenario": "the permission is for one spell a turn",
+    "gap": "A static ability adds the sacrifice as Forge casts the spell, too late for the harness to script which land pays it, so Forge's AI chooses and the harness reports the scripted pick as unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Exploration Broodship",
+    "scenario": "with no land to sacrifice nothing is cast from the graveyard",
+    "failure": "Ornithopter cast available from GRAVEYARD expected:<false> but was:<true>",
+    "gap": "The harness tests membership in getPlayable without attempting payment. It lists the Ornithopter even though its caster controls no land to sacrifice for it."
+  },
+  {
+    "oracle": "forge",
     "card": "Falco Spara, Pactweaver",
     "scenario": "Falco Spara asks no more of X than the spell does beside another permission",
     "gap": "The spell on top of the library may be cast under Glarb's permission or under Falco Spara's. Forge has a cast for each, and the harness has no way to say which one the script means. In one run of two Forge took Glarb's before X was chosen, so no counter was removed."

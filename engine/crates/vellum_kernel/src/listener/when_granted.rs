@@ -50,6 +50,14 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         // poison counters equal to that creature's total toxic value, in addition to the
         // damage's other results."
         AbilityKind::Static if ability.toxic_value().is_some() => true,
+        // Casting finds a permission for one spell each turn from its controller's graveyard among
+        // the abilities the permanent has, too.
+        AbilityKind::Static
+            if ability.graveyard_cast_paying().is_some()
+                || ability.graveyard_cast().is_some() && ability.graveyard_play().is_none() =>
+        {
+            true
+        }
         AbilityKind::Static => {
             ability
                 .layer()

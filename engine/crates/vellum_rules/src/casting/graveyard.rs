@@ -19,7 +19,7 @@
 //!
 //! A permanent's permission may instead say only "If a spell cast this way would be put into your
 //! graveyard, exile it instead" ([`vellum_card::Ability::exiles_graveyard_cast`]). The cast uses it as
-//! it begins too, and the spell is exiled whatever becomes of the permanent ([`begin_marked`]).
+//! it begins too, and the spell is exiled whatever becomes of the permanent ([`use_marking`]).
 //!
 //! "You may cast a creature spell from your graveyard this turn." is such a rule change for one
 //! spell ([`vellum_card::Governed::CastOnceFromGraveyard`]). Each effect that says it is an entry of the Effects
@@ -28,7 +28,10 @@
 //!
 //! A permanent's permission may also say "If you cast a spell this way, that artifact creature enters
 //! with a finality counter on it" ([`vellum_card::Ability::cast_from_graveyard_each_turn_entering`]).
-//! It is used as the cast begins in the same way, and the counter is noted on the spell.
+//! It is used as the cast begins in the same way, and the counter is noted on the spell. So is one whose
+//! artifact "enters tapped" ([`vellum_card::Ability::cast_from_graveyard_each_turn_tapped`]), and one for
+//! only some of the graveyard's cards, which must be asked before the card leaves the graveyard
+//! ([`vellum_card::Ability::cast_from_graveyard_each_turn_among`]).
 //!
 //! Another permission is for a land and a spell of each permanent type each turn ([`each_type`]),
 //! and another for either a land or a spell ([`shared`]), which may come from outside the game too
@@ -37,8 +40,8 @@
 //! Implements: none. Finds the permissions a static ability gives for casting legality.
 
 use vellum_card::{
-    AddedBy, AddedGrant, Castings, CostPart, CounterKind, Face, FaceIx, GraveyardCasts,
-    Modification, Words,
+    AddedBy, AddedGrant, Castings, CostPart, CounterKind, EachTurnSays, Face, FaceIx,
+    GraveyardCasts, Modification, Words,
 };
 use vellum_kernel::effects::{LayerChange, Resolved};
 use vellum_kernel::reference::Spell;
@@ -61,26 +64,35 @@ use super::steps::top;
 mod each_type;
 pub(super) use each_type::{asks, choose, decision};
 pub(super) mod keyed;
+mod marked;
+pub(super) use marked::to_cast_under;
+use marked::{Under, use_marking};
 pub(super) mod outside;
 mod shared;
 pub(super) use shared::{lands, play_land};
 
-/// The permanent whose unused permission lets `player` cast `face` from their graveyard with
-/// `x` as the value of X, if one does: the first such permanent in battlefield order, and one
+/// The permanent whose unused permission lets `player` cast the card in `card` as `face` from their
+/// graveyard with `x` as the value of X, if one does: the first such permanent in battlefield order, and one
 /// whose permission is for a spell alone and leaves it be before one that could let them play a
 /// land instead ([`shared`]) or that says something of the spell ([`vellum_card::Ability::marks_graveyard_cast`]). None outside `player`'s own turn,
 /// since each permission is for "each of your turns".
+///
+/// A permission for only some cards of the graveyard ([`EachTurnSays::Among`]) finds a card only while
+/// it is there, so it must be used as the cast begins. It then comes before one that a larger X would
+/// put the spell out of reach of, so that the caster may still announce any X, and before one that has
+/// the permanent enter tapped or with a counter.
 pub(super) fn permitter<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    card: L::Slot,
     face: &Face,
     x: u8,
 ) -> Option<L::Slot> {
     if s.turn().active() != player {
         return None;
     }
-    let mut for_more = None;
+    let (mut for_more, mut among, mut limited) = (None, None, None);
     for &slot in s.battlefield() {
         if s.controller(slot) != player || s.cast_from_graveyard_this_turn(slot) {
             continue;
@@ -89,19 +101,34 @@ pub(super) fn permitter<L: Layout>(
             ability.graveyard_cast().is_some_and(|spells| {
                 let words: Words = s.ability_words(t, slot, index);
                 crate::filter::matches_cast_face(spells, face, player, &words, x)
+                    && marked::may_take(s, t, player, card, ability, &words)
             })
         });
         match accepting {
-            Some((_, ability))
+            Some((index, ability))
                 if ability.graveyard_play().is_none() && !ability.marks_graveyard_cast() =>
             {
-                return Some(slot);
+                if !t.can(Capability::ReadsGraveyardArrivals)
+                    || marked::whatever_x(s, t, player, face, (slot, index, ability))
+                {
+                    return Some(slot);
+                }
+                limited = limited.or(Some(slot));
+            }
+            Some((_, ability))
+                if matches!(ability.graveyard_cast_says(), EachTurnSays::Among(_)) =>
+            {
+                among = among.or(Some(slot));
             }
             Some(_) => for_more = for_more.or(Some(slot)),
             None => {}
         }
     }
-    for_more
+    if among.is_none() && limited.is_some() {
+        limited
+    } else {
+        among.or(for_more)
+    }
 }
 
 /// The rule change in force for `player` that lets them cast `face` from a graveyard with `x`
@@ -228,61 +255,6 @@ fn exile_afterwards<L: Layout>(
     s.start_effect(card, goes, Duration::Indefinite)
 }
 
-/// Uses the permission of `permitter` for `spell`, just begun or becoming cast under it, if that is
-/// one that says something of the spell ([`vellum_card::Ability::marks_graveyard_cast`]), starts what
-/// it says, and says whether it is.
-fn use_marking<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    permitter: L::Slot,
-    spell: Spell<L>,
-    card: L::Card,
-) -> Result<bool, Full> {
-    let marking = (s.abilities(t, permitter)).find(|(_, ability)| ability.marks_graveyard_cast());
-    let Some((_, ability)) = marking else {
-        return Ok(false);
-    };
-    #[cfg(debug_assertions)]
-    crate::coverage::hit(ability);
-    let counter = ability.graveyard_cast_counter();
-    s.remember(permitter, Memo::CastFromGraveyard(None))?;
-    match counter {
-        Some(kind) => super::exiled::begin_with_counters(s, spell, card, (kind, 1))?,
-        None => exile_afterwards(s, spell, card)?,
-    }
-    Ok(true)
-}
-
-/// Uses a permanent's permission that says something of the spell for `spell`, the spell on top of
-/// the stack, just begun from `player`'s graveyard, if it is cast under one, and says whether it is.
-/// Nothing in such a permission's filter turns on X, so it is settled now: the permanent may leave the
-/// battlefield to pay for the spell, and another of its kind keeps its own use.
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face being cast (see CR 709.3b)"
-)]
-fn begin_marked<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    spell: Spell<L>,
-    card: L::Card,
-) -> Result<bool, Full> {
-    let entry = top(s);
-    let costs = entry.costs();
-    let StackItem::Spell { face, .. } = entry.item else {
-        return Ok(false);
-    };
-    let face = t.def(card).face(face);
-    let x = least_x(s, t, player, face, costs);
-    match permitter(s, t, player, face, x) {
-        Some(permitter) => use_marking(s, t, permitter, spell, card),
-        None => Ok(false),
-    }
-}
-
 /// The terms of the rule change `id`, which lets a player cast spells from their graveyard.
 fn terms(t: &GameTable, id: RuleId) -> GraveyardCasts {
     (t.rule(id).what.graveyard_casts()).expect("a rule of kind CastFromGraveyard")
@@ -316,8 +288,15 @@ fn life_in<'a>(parts: impl Iterator<Item = &'a CostPart>) -> u8 {
 /// Whether a permanent's permission for each turn lets `player` cast `face` from their graveyard
 /// with `x` as the value of X: one for a spell ([`permitter`]), or one for a spell of each
 /// permanent type ([`each_type::open_types`]).
-fn by_permanent<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face, x: u8) -> bool {
-    permitter(s, t, player, face, x).is_some()
+fn by_permanent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    card: L::Slot,
+    face: &Face,
+    x: u8,
+) -> bool {
+    permitter(s, t, player, card, face, x).is_some()
         || !each_type::open_types(s, t, player, face).is_empty()
 }
 
@@ -336,7 +315,7 @@ pub(super) fn allows<L: Layout>(
     if !own {
         return rule(s, t, player, slot, face, x, false).is_some();
     }
-    by_permanent(s, t, player, face, x)
+    by_permanent(s, t, player, slot, face, x)
         || rule(s, t, player, slot, face, x, true).is_some()
         || paid_with_objects(s, t, player, face)
 }
@@ -358,7 +337,7 @@ pub(super) fn relied_on<L: Layout>(
 ) -> Option<(RuleId, u8)> {
     let own = rule_change::plays_as_held(s, t, player, slot);
     rule(s, t, player, slot, face, x, own).filter(|&(id, life)| {
-        !own || (life == 0 && !terms(t, id).once) || !by_permanent(s, t, player, face, x)
+        !own || (life == 0 && !terms(t, id).once) || !by_permanent(s, t, player, slot, face, x)
     })
 }
 
@@ -383,7 +362,7 @@ pub(super) fn permits<L: Layout>(
 ) -> bool {
     let Some((_, asked)) = relied_on(s, t, player, slot, face, x) else {
         return rule_change::plays_as_held(s, t, player, slot)
-            && by_permanent(s, t, player, face, x);
+            && by_permanent(s, t, player, slot, face, x);
     };
     asked == 0 || {
         let parts = life_in(face.cost_parts(costs, t.keyed_grants()));
@@ -405,23 +384,6 @@ pub(super) fn permits<L: Layout>(
             player,
             asked.saturating_add(parts).saturating_add(symbols),
         )
-    }
-}
-
-/// The rule change `player` relies on ([`relied_on`]) for the cast `option` of a card still in
-/// their graveyard, if it is cast under a permanent's permission (`permitted`).
-#[inline]
-pub(super) fn rule_to_cast<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    option: Opt<L>,
-    permitted: bool,
-) -> Option<RuleId> {
-    if permitted {
-        rule_of_cast(s, t, player, option)
-    } else {
-        None
     }
 }
 
@@ -462,7 +424,7 @@ pub(super) fn least_x<L: Layout>(
 /// Notes on `spell`, just put on the stack from a graveyard, the rule change it is cast under,
 /// if it is cast under one, and starts what that says of it. `permitted` says that no way of its
 /// own lets it be cast from there, so that without a rule change it is cast under a permanent's
-/// permission, which may say something of it too ([`shared::begin`], [`begin_marked`]).
+/// permission, which may say something of it too ([`shared::begin`], [`use_marking`]).
 ///
 /// Returns whether a permission is still to be used as the spell becomes cast ([`use_permission`]).
 #[inline]
@@ -472,12 +434,11 @@ pub(super) fn begin<L: Layout>(
     player: Seat,
     spell: Spell<L>,
     card: L::Card,
-    (rule, permitted): (Option<RuleId>, bool),
+    ((rule, marking), permitted): (Under<L>, bool),
 ) -> Result<bool, Full> {
     let Some(rule) = rule else {
-        if permitted
-            && t.can(Capability::MarksGraveyardCasts)
-            && begin_marked(s, t, player, spell, card)?
+        if let Some(permitter) = marking
+            && use_marking(s, t, permitter, spell, card)?
         {
             return Ok(false);
         }
@@ -553,7 +514,10 @@ pub(super) fn still_permits<L: Layout>(
     };
     let face = t.def(card).face(face);
     s.cast_from_graveyard_by(object).map_or_else(
-        || s.graveyard_type_of(object).is_some() || by_permanent(s, t, player, face, x),
+        || {
+            s.graveyard_type_of(object).is_some()
+                || by_permanent(s, t, player, object.slot, face, x)
+        },
         |id| accepts(s, t, id, object.slot, face, x),
     )
 }
@@ -767,8 +731,8 @@ pub(super) fn use_permission<L: Layout>(
     if let Some(card_type) = s.graveyard_type_of(object) {
         return each_type::use_type(s, t, player, card_type);
     }
-    if let Some(permitter) = permitter(s, t, player, face, x) {
-        // One that says something of the spell is used as the cast begins ([`begin_marked`]), unless the least X
+    if let Some(permitter) = permitter(s, t, player, object.slot, face, x) {
+        // One that says something of the spell is used as the cast begins ([`begin`]), unless the least X
         // was one that another permission accepts and the X chosen is not.
         if t.can(Capability::MarksGraveyardCasts)
             && let Some(spell) = s.spell(object)

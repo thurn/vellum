@@ -376,7 +376,7 @@ pub enum Event<L: Layout = Small> {
         object: ObjectRef<L>,
         count: L::Count,
     },
-    /// `player` became the monarch or took the initiative, even if they already held it (see
+    /// `player` became the monarch, or took the initiative even if they already had it (see
     /// CR 727.5): [`crate::State::take_designation`].
     DesignationTaken {
         player: Seat,

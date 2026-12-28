@@ -61,12 +61,12 @@ pub(in crate::ability) enum OfKind {
     OpeningHand(HandAction),
     /// Static abilities: once during each of its controller's turns, permission to cast a
     /// spell the filter accepts from their graveyard ([`Ability::cast_from_graveyard_each_turn`]),
-    /// and the counter that the permanent the spell becomes enters with, if any
-    /// ([`Ability::cast_from_graveyard_each_turn_entering`]).
-    CastFromGraveyard(&'static Filter, Option<crate::CounterKind>),
+    /// and how the permanent the spell becomes enters, if it says so.
+    CastFromGraveyard(&'static Filter, Option<super::each_turn::Entering>),
     /// The same with a cost beside the spell's other costs, or with the spell exiled afterwards
-    /// ([`Ability::cast_from_graveyard_each_turn_paying`]).
-    CastFromGraveyardPaying(&'static super::EachTurnCast),
+    /// ([`Ability::cast_from_graveyard_each_turn_paying`]), or for only some of the cards there
+    /// ([`Ability::cast_from_graveyard_each_turn_among`]).
+    CastFromGraveyardPaying(super::each_turn::OnTerms),
     /// Static abilities: during each of its controller's turns, permission to play a land and
     /// cast a spell of each permanent type from their graveyard
     /// ([`Ability::PLAY_FROM_GRAVEYARD_EACH_TYPE`]).

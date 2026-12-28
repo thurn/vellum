@@ -139,7 +139,7 @@ pub(super) fn begin<L: Layout>(
     spell: Spell<L>,
 ) -> Result<(), Full> {
     if let Some((face, None)) = spell_on_top(s, t)
-        && let Some(permitter) = permitter(s, t, player, face, 0)
+        && let Some(permitter) = permitter(s, t, player, spell.slot(), face, 0)
     {
         return change(s, t, permitter, spell);
     }

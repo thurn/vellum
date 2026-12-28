@@ -604,6 +604,7 @@ fn durations() {
             1,
         ),
         (Duration::during_next_turn(Seat::P5), 1),
+        (Duration::while_monarch(Seat::P5), 1),
         (Duration::Indefinite, 2),
         (Duration::WhileControlled, 3),
         (Duration::WhileAttached, 4),

@@ -96,6 +96,9 @@ impl Ability {
         for part in self.cost().parts() {
             part.walk(visit);
         }
+        if let crate::EachTurnSays::Among(cards) = self.graveyard_cast_says() {
+            cards.walk(visit);
+        }
         if let Some(terms) = self.graveyard_cast_terms() {
             terms.spells.walk(visit);
             for part in terms.parts {

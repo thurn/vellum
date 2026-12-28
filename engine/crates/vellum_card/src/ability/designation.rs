@@ -317,14 +317,32 @@ impl Ability {
     /// the filter: a card that is being cast is on the stack, so its ability works in neither zone.
     /// The Ur-Sphinx.
     ///
+    /// Or on a triggered ability: "Whenever another nontoken Wizard you control enters, if [this] is
+    /// in the command zone or on the battlefield, ...", an intervening "if" that this adds
+    /// ([`Condition::EMINENT`]) to an ability that has no condition yet. It is asked again as the ability resolves, of the same object, so
+    /// an ability whose source has gone from one of these zones to the other does nothing (see
+    /// CR 400.7). Inalla, Archmage Ritualist.
+    ///
     /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
     ///
     /// # Panics
     ///
-    /// If it is no static ability that changes what spells cost, or already has a designation.
+    /// If it is neither a static ability that changes what spells cost nor a triggered ability, or
+    /// already has a designation.
     #[must_use]
     pub const fn eminence(self) -> Self {
         assert!(matches!(self.designation, Designation::None));
+        if matches!(self.kind, AbilityKind::Triggered) {
+            let asks = match self.condition() {
+                None => self.only_if(&Condition::EMINENT),
+                Some(_) => self,
+            };
+            return Self {
+                designation: Designation::Eminence,
+                zones: ZoneSet::COMMAND_OR_BATTLEFIELD,
+                ..asks
+            };
+        }
         assert!(
             matches!(self.kind, AbilityKind::Static)
                 && matches!(

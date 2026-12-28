@@ -220,7 +220,7 @@ pub(crate) fn away_controllers<L: Layout>(s: &State<L>, slot: L::Slot) -> Player
 }
 
 /// The objects outside the battlefield with a triggered ability that works where they are: the
-/// cards in a graveyard, in exile or on the stack whose card the game's table says has one for
+/// cards in a graveyard, in exile, in the command zone or on the stack whose card the game's table says has one for
 /// that zone ([`GameTable::works_away`]). A game none of whose cards has such an ability reads
 /// nothing ([`GameTable::zones_away`]), and a game with one reads the zones' membership, which the
 /// zone move keeps, and the table, so the state keeps no set of its own.

@@ -304,8 +304,8 @@ pub enum TriggerEvent {
     ///
     /// [CR 509.3b]: https://yawgatog.com/resources/magic-rules/#R5093b
     Blocks { what: Option<&'static Filter> },
-    /// "Whenever [whose] become the monarch", "whenever [whose] take the initiative": each
-    /// time a player takes the designation, even one who already held it (see CR 727.5).
+    /// "Whenever [whose] become the monarch", from not being it (see CR 603.2e), or "take the
+    /// initiative", even one who already had it (see CR 727.5).
     /// No subject. The player is the one who takes it.
     Takes(crate::PlayerDesignation),
     /// "Whenever one or more [subject] deal combat damage to [whose]": once for the creatures

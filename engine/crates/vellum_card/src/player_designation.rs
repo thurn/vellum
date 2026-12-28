@@ -13,8 +13,9 @@
 ///
 /// A player takes a designation from whoever holds it
 /// ([CR 726.3](https://yawgatog.com/resources/magic-rules/#R7263)): "As a player becomes the
-/// monarch, the current monarch ceases to be the monarch." A player who already holds it can
-/// take it again, which triggers what waits for a player to take it
+/// monarch, the current monarch ceases to be the monarch." A player who is the monarch
+/// can't become the monarch again, but one who has the initiative can take it again, which triggers
+/// what waits for a player to take it
 /// ([CR 727.5](https://yawgatog.com/resources/magic-rules/#R7275)): "this causes the last
 /// triggered ability in 727.2 to trigger but does not create a second initiative
 /// designation."

@@ -275,7 +275,7 @@ fn a_creature_that_dies_before_the_monarchs_ability_resolves_still_makes_its_con
 }
 
 #[test]
-fn becoming_the_monarch_again_still_triggers_what_waits_for_it() {
+fn the_monarch_does_not_become_the_monarch_again() {
     let mut g = game();
     let me = g.me;
     g.give(me, HERALD.name, Zone::Battlefield);
@@ -286,8 +286,8 @@ fn becoming_the_monarch_again_still_triggers_what_waits_for_it() {
     assert_eq!(g.s.holder(PlayerDesignation::Monarch), Some(me));
     assert_eq!(
         g.s.player(me).life(),
-        life + 2,
-        "the monarch becoming the monarch again is an event of its own"
+        life + 1,
+        "abilities that trigger as you become the monarch don't if you already are"
     );
 }
 

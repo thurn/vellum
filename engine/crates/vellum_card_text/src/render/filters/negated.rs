@@ -160,6 +160,10 @@ impl Ctx {
             Filter::PutIntoGraveyardThisCombat => {
                 noun.suffix("that wasn't put into a graveyard this combat".to_owned());
             }
+            // So is "from anywhere other than the battlefield", of a card put there this turn.
+            Filter::PutIntoGraveyardThisTurn {
+                from: Some(Zone::Battlefield),
+            } if kind == Kind::Card(Some(Zone::Graveyard)) => {}
             Filter::PutIntoGraveyardThisTurn { .. } => {
                 noun.suffix("that wasn't put into a graveyard this turn".to_owned());
             }

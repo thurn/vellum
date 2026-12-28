@@ -146,6 +146,7 @@ impl Scope<'_> {
     /// [`Duration::UntilThisCardCastFromExile`] is only for an [`Effect::Modify`] that changes no
     /// controller. [`Duration::EndOfTheirNextTurn`] is only for a permission to one player,
     /// [`Duration::UntilTheirNextTurn`] for a change of a rule, of one player,
+    /// [`Duration::WhileMonarch`] for an [`Effect::Modify`], of one player,
     /// [`Duration::DuringTheirNextTurn`] for "can't cast [spells]" and "attacks if able", and
     /// [`Duration::ControllersNextCombat`] for "attacks if able". A replacement of each draw of a
     /// player ([`Effect::ReplaceNextDraw`]) lasts for a time that turns alone end.
@@ -240,6 +241,12 @@ impl Scope<'_> {
                     self.players(players)
                 }
                 _ => Err(Malformed::UntilTheirNextTurn),
+            },
+            Some(Duration::WhileMonarch(players)) => match (effect, players) {
+                (Effect::Modify { .. }, Players::Target(_) | Players::ThatPlayer) => {
+                    self.players(players)
+                }
+                _ => Err(Malformed::WhileMonarch),
             },
             Some(Duration::WhileAttachedToIt(objects)) => {
                 let kept = if let Effect::Modify { modifications, .. } = effect {

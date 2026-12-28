@@ -72,10 +72,8 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
     if let Some(terms) = ability.graveyard_cast_terms() {
         out.extend(graveyard::each_turn_paying(terms));
     }
-    if let (Some(&spells), Some(counter)) =
-        (ability.graveyard_cast(), ability.graveyard_cast_counter())
-    {
-        out.extend(graveyard::each_turn_entering(spells, counter));
+    if let Some(&spells) = ability.graveyard_cast() {
+        out.extend(graveyard::each_turn_saying(spells, ability));
     }
     if ability.plays_from_outside()
         && let Some(play) = ability.graveyard_play()
@@ -239,6 +237,7 @@ pub(super) fn modify_neighbours(
         Duration::WhileSource(_)
         | Duration::WhileAffectedHas(_)
         | Duration::WhileAffectedTapped
+        | Duration::WhileMonarch(_)
         | Duration::WhileAffectedMatches(_)
         | Duration::WhileAttachedToIt(_)
         | Duration::UntilAnotherExiledWithThis

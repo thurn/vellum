@@ -13,6 +13,7 @@ use vellum_card::{
     Prompt, Purpose, Trigger,
 };
 
+mod crown;
 mod durations;
 
 use crate::LAND;
@@ -209,9 +210,14 @@ struct Pod {
 
 /// A game of `seats` seats at P0's first precombat main phase, P0 holding priority.
 fn pod(seats: usize) -> Pod {
-    let decks = vec![DECK; seats];
+    pod_of(seats, &CARDS, DECK)
+}
+
+/// [`pod`] with `deck` of `cards` for each player.
+fn pod_of(seats: usize, cards: &'static CardTable, deck: &Decklist) -> Pod {
+    let decks = vec![deck; seats];
     let sideboards: Vec<&Decklist> = vec![&[]; seats];
-    let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &decks, &sideboards).unwrap();
+    let t = GameTable::for_seats(Format::CONSTRUCTED, cards, &decks, &sideboards).unwrap();
     let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
     s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
     Pod {

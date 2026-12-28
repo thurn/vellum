@@ -771,6 +771,7 @@ pub(super) const fn granted(
                             | Duration::UntilNextEndStep
                             | Duration::EndOfTheirNextTurn
                             | Duration::UntilTheirNextTurn(_)
+                            | Duration::WhileMonarch(_)
                             | Duration::DuringTheirNextTurn
                             | Duration::WhileAffectedHas(_)
                             | Duration::WhileAffectedTapped

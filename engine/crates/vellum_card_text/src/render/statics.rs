@@ -247,8 +247,8 @@ impl Ctx {
         } else if let Some(terms) = ability.graveyard_cast_terms() {
             (None, self.cast_from_graveyard_each_turn_paying(terms))
         } else if let Some(spells) = ability.graveyard_cast() {
-            let counter = ability.graveyard_cast_counter();
-            (None, self.cast_from_graveyard_each_turn(*spells, counter))
+            let says = ability.graveyard_cast_says();
+            (None, self.cast_from_graveyard_each_turn(*spells, says))
         } else if ability.grants_each_type_from_graveyard() {
             (
                 None,

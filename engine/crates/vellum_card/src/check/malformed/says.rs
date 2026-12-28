@@ -178,6 +178,9 @@ impl Malformed {
             Malformed::UntilTheirNextTurn => {
                 "`Duration::UntilTheirNextTurn` is only for `Effect::ChangeRule`, and names one player, `Players::Target` or `Players::ThatPlayer`: say `Duration::UntilYourNextTurn` where the ability's controller is meant"
             }
+            Malformed::WhileMonarch => {
+                "`Duration::WhileMonarch` is only for `Effect::Modify`, and names one player, `Players::Target` or `Players::ThatPlayer`"
+            }
             Malformed::DuringTheirNextTurn => {
                 "`Duration::DuringTheirNextTurn` is only for `Effect::ChangeRule` with `Governed::CastSpells` and `When::Never`, or of a requirement to attack about a target or `Objects::Those`: nothing else waits for a player's next turn to begin"
             }

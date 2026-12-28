@@ -7,7 +7,7 @@ use super::abilities::sentences;
 use super::filters::{Kind, names_noncreatures};
 use super::words::{is_it, list, with_article};
 use crate::CounterKind;
-use crate::ability::{Ability, EachTurnCast};
+use crate::ability::{Ability, EachTurnCast, EachTurnSays};
 use crate::continuous::{Governed, Modification, RuleChange, When};
 use crate::cost::{Cost, CostPart};
 use crate::effect::{Amount, Objects, Players};
@@ -175,23 +175,32 @@ impl Ctx {
     /// "Once during each of your turns, you may cast an artifact creature spell from your graveyard. If
     /// you cast a spell this way, that artifact creature enters with a finality counter on it"
     /// ([`Ability::cast_from_graveyard_each_turn_entering`]), or its first sentence alone
-    /// ([`Ability::cast_from_graveyard_each_turn`]).
+    /// ([`Ability::cast_from_graveyard_each_turn`]). Or that it "enters tapped", or that it is cast
+    /// "from among cards in your graveyard that were put there ... this turn" ([`EachTurnSays`]).
     pub(super) fn cast_from_graveyard_each_turn(
         &mut self,
         spells: Filter,
-        enters_with: Option<CounterKind>,
+        says: EachTurnSays,
     ) -> String {
         let spell = with_article(&self.noun(spells, Kind::Spell).singular(Kind::Spell));
-        let text =
-            format!("once during each of your turns, you may cast {spell} from your graveyard");
-        let Some(kind) = enters_with else {
-            return text;
+        let may = format!("once during each of your turns, you may cast {spell} from");
+        let enters = match says {
+            EachTurnSays::Nothing => return format!("{may} your graveyard"),
+            EachTurnSays::Among(cards) => {
+                let kind = Kind::Card(Some(Zone::Graveyard));
+                let noun = self.noun(*cards, kind).plural(kind);
+                let there = super::zone_moves::put_there(*cards, true)
+                    .map_or_else(String::new, |there| format!(" {there}"));
+                return format!("{may} among {noun} in your graveyard{there}");
+            }
+            EachTurnSays::EntersTapped => "tapped".to_owned(),
+            EachTurnSays::EntersWith(kind) => {
+                format!("with {} counter on it", with_article(kind.name()))
+            }
         };
         let permanent = self.noun(spells, Kind::Permanent).singular(Kind::Permanent);
-        let counter = with_article(kind.name());
         format!(
-            "{text}. If you cast a spell this way, that {permanent} enters with {counter} counter \
-             on it"
+            "{may} your graveyard. If you cast a spell this way, that {permanent} enters {enters}"
         )
     }
 

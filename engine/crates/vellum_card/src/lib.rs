@@ -61,9 +61,9 @@ pub mod words;
 pub use ability::{
     Ability, AbilityKind, ActivationReduction, Behavior, CommanderKeyword, Custom, DeckCondition,
     DeckRule, Designation, EARTHBEND_BECOMES, EARTHBEND_RETURN, EMBALMED, ETERNALIZED,
-    EachTurnCast, ExtraModes, GIVEN_MADNESS_CAST, GraveyardCopy, GraveyardPlay, Limit,
-    MADNESS_CAST, MYRIAD_EXILE, Modal, Mode, ModeCount, ModePicks, OpeningHand, SUSPECTED_KEYWORDS,
-    SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP, Says, Timing,
+    EachTurnAmong, EachTurnCast, EachTurnSays, ExtraModes, GIVEN_MADNESS_CAST, GraveyardCopy,
+    GraveyardPlay, Limit, MADNESS_CAST, MYRIAD_EXILE, Modal, Mode, ModeCount, ModePicks,
+    OpeningHand, SUSPECTED_KEYWORDS, SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP, Says, Timing,
 };
 pub use characteristics::{
     BasicLandTypes, Colors, DistinctTypes, Keywords, Subtype, Subtypes, Supertypes, Types,
@@ -205,10 +205,10 @@ pub mod prelude {
         Choose, ChooseTotal, Chosen, ChosenKind, CoinFlips, Colors, CombatSide, CommanderKeyword,
         Comparison, Condition, CopyChange, CopyException, Cost, CostAction, CostPart,
         CostedAbilities, CounterKind, CounteredTokens, CrewPower, DamageMatch, DeckCondition,
-        DeckRule, Declared, Departure, DieResult, Duration, EMBALMED, ETERNALIZED, EachTurnCast,
-        Effect, EquipRule, ExceptIx, ExileMatch, ExtraModes, Face, FaceIx, Filter, FlashbackCost,
-        FlavorWord, Found, Governed, GrantIx, GraveyardPlay, HandSize, Join, KeepEffect,
-        KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder,
+        DeckRule, Declared, Departure, DieResult, Duration, EMBALMED, ETERNALIZED, EachTurnAmong,
+        EachTurnCast, Effect, EquipRule, ExceptIx, ExileMatch, ExtraModes, Face, FaceIx, Filter,
+        FlashbackCost, FlavorWord, Found, Governed, GrantIx, GraveyardPlay, HandSize, Join,
+        KeepEffect, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder,
         LibraryPosition, LibraryRest, ManaChange, ManaColor, ManaCost, ManaGain, ManaRestriction,
         ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named, NextSpellFlash, NextTime,
         NumberRank, Objects, OpeningHand, OptionKind, PerPlayer, PickLimit, Place,

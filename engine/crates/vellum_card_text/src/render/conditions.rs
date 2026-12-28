@@ -61,6 +61,9 @@ impl Ctx {
         if condition == BURIED {
             return format!("{} is in your graveyard", self.this);
         }
+        if condition == Condition::EMINENT {
+            return format!("{} is in the command zone or on the battlefield", self.this);
+        }
         match condition {
             Condition::AbilityNotUsedThisTurn => {
                 "you haven't added mana with this ability this turn".to_owned()

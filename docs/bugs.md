@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Garland, Royal Kidnapper` took a second creature from a player who already
+  was the monarch when another effect told them to become it. The engine treated
+  the monarch as it treats the initiative, which a player who has it can take
+  again (CR 727.5). An ability that triggers as a player "becomes the monarch"
+  does not trigger for one who already is (CR 603.2e and the rulings of
+  `Custodi Lich`). Guard: the test
+  `the_monarch_does_not_become_the_monarch_again` in `vellum_rules_tests`, which
+  had asserted the opposite. No type can say which designation may be taken
+  again.
+
 - `Burn Together` costs {R}, but a copy on the stack was black, the color of the
   creature it is printed on. The inset spells of 41 Adventure, Omen and
   preparation cards had their creature's colors, so protection, hexproof from a
@@ -46,6 +56,7 @@ was not found and fixed in the same session. Newest first.
   now recorded only for an ability that names them
   (`Ability::names_the_attacked_player`). Guard: the scenario "two attacked
   players that an ability does not name give no order to choose".
+
 - A creature that `Out of Time` had phased out phased in as `Out of Time` left
   the battlefield, even while the last ability of `Teferi, Timeless Voyager`
   said that it couldn't. The untap step asked which permanents can't phase in,
@@ -112,11 +123,13 @@ was not found and fixed in the same session. Newest first.
   `Filter::AttackedThisTurn`, which also makes the game keep the row. Guard: the
   scenario of `Targ Wrangler` destroyed with its trigger on the stack. No type
   makes a filter that a row cannot answer an error for a source that can leave.
-- While `Champions of the Perfect` was being written, a cast of it with the delve
-  that `Teval, Arbiter of Virtue` gives would have returned the delved cards to
-  their owner's hand along with the beheld Elf. The cards that delve exiled were
-  linked to any spell whose permanent speaks of cards "exiled with" it, but
-  CR 607.2q links only what an ability printed on the spell exiled.
+
+- While `Champions of the Perfect` was being written, a cast of it with the
+  delve that `Teval, Arbiter of Virtue` gives would have returned the delved
+  cards to their owner's hand along with the beheld Elf. The cards that delve
+  exiled were linked to any spell whose permanent speaks of cards "exiled with"
+  it, but CR 607.2q links only what an ability printed on the spell exiled.
+
 - While `Champions of the Perfect` was being written, a cast of it with the
   delve that `Teval, Arbiter of Virtue` gives would have returned the delved
   cards to their owner's hand along with the beheld Elf. The cards that delve
@@ -126,6 +139,7 @@ was not found and fixed in the same session. Newest first.
   Guard: `only_the_card_beheld_returns_after_a_granted_delve` in
   `vellum_rules_tests/tests/all/behold_and_exile.rs`. No type tells a printed
   keyword from a given one once the cost is being paid.
+
 - A player who had left a game of three still lost life to an effect that said
   "that player loses 2 life", so an ability that triggers on life loss could see
   it. `life::change` went through the players an effect named without asking
@@ -141,6 +155,7 @@ was not found and fixed in the same session. Newest first.
   uses `Run::chooser`, which picks another opponent (CR 800.4g). Guard:
   `another_opponent_faces_the_choice_of_a_player_the_damage_eliminated` in
   `vellum_cards/tests/departed_chooser.rs`.
+
 - In a game that had moved to the `Large` layout, two token copies of a creature
   with a prepare spell, created together, shared one slot. When an effect
   prepared them, only one copy of the prepare spell appeared in exile, and
@@ -12618,6 +12633,7 @@ was not found and fixed in the same session. Newest first.
   removal to save its own. `vellum_search` now skips such a planeswalker
   wherever it compares power with loyalty. No guard: an attack that gains
   nothing breaks no rule, so no check can tell it from a poor choice.
+
 - The creature that a Warrior of `Sosuke, Son of Seshiro` damaged survived the
   end of combat, and so did a creature that `Stone-Tongue Basilisk` damaged. The
   delayed ability read `that_card()`, the object an ability triggered on, but an
