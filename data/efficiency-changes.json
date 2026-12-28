@@ -5375,5 +5375,10 @@
     "label": "Skipping splice costs and rare mana abilities where no card has them, testing filter groups' types and controllers without a call, and copying funds and scores less reduced the champion benchmark on the cloud verifier from 839,177,655 to 816,452,191 instructions.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "The `cifix` skill no longer tells the worker on a regression ticket to reproduce the failure at the culprit commit as well as at the staging tip. Ignite searches for the culprit itself, and each older commit compiles `engine-scenario` again: in the week to December 28, 2026, one repair ran 11 such builds, 29 minutes in all.",
+    "metric": "repeated-command agent-hours a week for build engine-scenario in tier:none",
+    "expect": "down"
   }
 ]

@@ -24,9 +24,12 @@ remote branch `origin/staging` (`git rev-parse origin/staging` after
 `git fetch origin staging`). A fix lands with `ignite land`, never by a push to
 `staging`.
 
-1. **Reproduce** it with `ignite test <check>` in your tree, at the culprit
-   commit the ticket names and at the staging tip. Read the ticket that landed
-   the culprit commit.
+1. **Reproduce** it with `ignite test <check>` in your tree at the staging tip.
+   Read the culprit commit with `git show` and the ticket that landed it. Don't
+   check out older commits to find or confirm the culprit: Ignite runs that
+   search itself, and each old commit compiles the engine again, which takes
+   minutes. Test an older commit only when the failure output and the diffs do
+   not explain the failure.
 2. **Find the cause.** When the product broke, fix the product: a rules engine
    bug also gets an entry in `docs/bugs.md` (root `AGENTS.md`, Conventions), and
    a UI break adds the broken state as a fixture or spec moment (root
