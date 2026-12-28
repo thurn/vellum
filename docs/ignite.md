@@ -6984,11 +6984,11 @@ checks that the repair fixed. `master` already has that repair, so:
   repair. A train repair limited to those inherited failures does not start a
   second staging copy. A repair of unrelated failures still propagates.
 
-A successful staging replay starts another generation if it changes the head.
-A conflicting replay leaves the train to repair the failed checks directly.
-Only an actual staging receipt settles the earlier obligation. Until then,
-later cuts inherit the same checks. If the ticket is closed without a landing,
-nominate the landing that replaced it.
+A successful staging replay starts another generation if it changes the head. A
+conflicting replay leaves the train to repair the failed checks directly. Only
+an actual staging receipt settles the earlier obligation. Until then, later cuts
+inherit the same checks. If the ticket is closed without a landing, nominate the
+landing that replaced it.
 
 Trains cannot be turned off while a repair that shipped is still missing from
 `staging`, because the promotion that follows would remove it from `master`.
