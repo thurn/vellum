@@ -13841,5 +13841,53 @@
       "An activated ability's analog to a spell's mana cost (as referenced in ",
       "rule 601.2f) is its activation cost.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reweave",
+    "scenario": [
+      "generated 12: target a permanent stolen from the opponent from hand"
+    ],
+    "reason": [
+      "The loop over the library breaks only out of its inner loop over card ",
+      "types, so it keeps the last permanent card that shares a type instead ",
+      "of stopping at the first."
+    ],
+    "code": "Mage.Sets/src/mage/cards/r/Reweave.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reweave",
+    "scenario": "generated 4: cast from hand",
+    "reason": [
+      "The loop over the library breaks only out of its inner loop over card ",
+      "types, so it keeps the last permanent card that shares a type instead ",
+      "of stopping at the first."
+    ],
+    "code": "Mage.Sets/src/mage/cards/r/Reweave.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

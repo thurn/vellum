@@ -1261,3 +1261,12 @@ def test_damage_a_creature_would_deal_is_damage_that_would_be_dealt_by_it() -> N
     assert card_words.spoken(
         "prevent all damage a source would deal to you ."
     ) != card_words.spoken("prevent all damage that would be dealt to you .")
+
+
+def test_a_creature_dealt_damage_this_way_is_it() -> None:
+    assert card_words.spoken(
+        "if a creature dealt damage this way would die this turn , exile it instead ."
+    ) == card_words.spoken("if it would die this turn , exile it instead .")
+    assert card_words.spoken(
+        "if a creature dealt damage this way gains flying ."
+    ) != card_words.spoken("if it gains flying .")

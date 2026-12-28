@@ -13204,5 +13204,29 @@
     "card": "Mesmeric Fiend",
     "scenario": "generated 5: target the source with removal from hand",
     "gap": "XMage asks for the card to exile as a choice while the enters ability resolves, and the exporter queues no answer it accepts."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sift Through Sands",
+    "scenario": "Sift Through Sands fetches The Unspeakable after both named spells",
+    "gap": "XMage searches without asking whether to, so the script's yes is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sift Through Sands",
+    "scenario": "Sift Through Sands fetches The Unspeakable after both named spells",
+    "gap": "The harness finds no search question for The Unspeakable and the game ends while it waits."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Toils of Night and Day",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks whether to tap and then, on a no, whether to untap, and the script's one yes taps the permanent that Vellum untaps."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Toils of Night and Day",
+    "scenario": "generated 30: untap a tapped permanent from hand",
+    "gap": "XMage asks whether to tap and then, on a no, whether to untap, and the script's one yes taps the permanent that Vellum untaps."
   }
 ]

@@ -4807,14 +4807,6 @@
       "before"
     ]
   },
-  "Draconic Intervention": {
-    "reason": "wording",
-    "note": "Writing \"deals damage equal to the exiled card's mana value to each non-Dragon creature. if it would die this turn, exile it instead\" gives the same damage and exile replacement as naming X.",
-    "missing": [
-      "dealt"
-    ],
-    "extra": []
-  },
   "Professor Onyx": {
     "reason": "wording",
     "note": "Saying \"they control\" matches \"that player controls\", and repeating \"each opponent loses 3 life unless they discard a card\" 7 times gives the same choices and life loss as repeating the may-discard/lose-3 process six more times.",
@@ -6376,14 +6368,6 @@
       "less",
       "many"
     ]
-  },
-  "Crush the Weak": {
-    "reason": "wording",
-    "note": "The renderer says \"it\" for each permanent the damage was dealt to, which is the creature dealt damage this way.",
-    "missing": [
-      "dealt"
-    ],
-    "extra": []
   },
   "Svella, Ice Shaper": {
     "reason": "wording",
@@ -9315,14 +9299,6 @@
       "zone"
     ]
   },
-  "Anger of the Gods": {
-    "reason": "wording",
-    "note": "The renderer calls each creature that the instruction before dealt damage to \"it\", which is the \"creature dealt damage this way\".",
-    "missing": [
-      "dealt"
-    ],
-    "extra": []
-  },
   "Bow of Nylea": {
     "reason": "wording",
     "note": "Putting up to four target cards from your graveyard on the bottom of your library uses LibraryPosition::BottomAnyOrder, which lets their owner put them in any order.",
@@ -10351,12 +10327,11 @@
   },
   "Red Sun's Zenith": {
     "reason": "wording",
-    "note": "The permanents the damage was dealt to are read, so \"if it's a creature card\" holds only for a creature that was dealt damage this way.",
-    "missing": [
-      "dealt"
-    ],
+    "note": "The exile applies only if the target is a creature card, which is the creature dealt damage this way.",
+    "missing": [],
     "extra": [
-      "card"
+      "card",
+      "creature"
     ]
   },
   "Septic Rats": {
@@ -14435,5 +14410,73 @@
       "not"
     ],
     "order": "sacrifice, discard -> discard, sacrifice"
+  },
+  "Reweave": {
+    "reason": "wording",
+    "note": "The sacrificed permanent is the target, its controller is the player, and the search that reveals ends in a shuffle.",
+    "missing": [
+      "sacrificed",
+      "shuffle"
+    ],
+    "extra": [
+      "back",
+      "rest"
+    ],
+    "order": "sacrifice, reveal, reveal, shuffle -> sacrifice, reveal, reveal"
+  },
+  "Sideswipe": {
+    "reason": "wording",
+    "note": "Choosing new targets lets each target stay or change, as changing any targets does (see CR 115.7c and 115.7d).",
+    "missing": [
+      "any",
+      "change"
+    ],
+    "extra": [
+      "new"
+    ]
+  },
+  "Sift Through Sands": {
+    "reason": "wording",
+    "note": "The renderer does not say the two names each condition counts; both are in the definition and a scenario casts them.",
+    "missing": [
+      "depth",
+      "mist",
+      "peer",
+      "reach",
+      "spell",
+      "through"
+    ],
+    "extra": [
+      "1",
+      "1"
+    ]
+  },
+  "Sway of the Stars": {
+    "reason": "wording",
+    "note": "Every permanent is shuffled into its owner's library, which is each player shuffling the permanents they own.",
+    "missing": [
+      "own"
+    ],
+    "extra": []
+  },
+  "Twist Allegiance": {
+    "reason": "wording",
+    "note": "The two gains are said one after the other, the second of all but the creatures just taken, so the target opponent gets exactly your own creatures.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Rally the Horde": {
+    "reason": "wording",
+    "note": "\"It\" after three exiles is the last card exiled, and the process repeats if it was nonland.",
+    "missing": [
+      "land",
+      "last",
+      "not"
+    ],
+    "extra": [
+      "was"
+    ]
   }
 }

@@ -51,6 +51,9 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # "If a creature dealt damage this way would die this turn" is said of what the damage
+    # just before was dealt to, which the renderer calls "it".
+    (r"\bif a creature dealt damage this way would die\b", "if it would die"),
     # An Aura's land that becomes a creature "in addition to its other types" is still a land
     # (CR 205.1b). This comes before the rules below, which drop those words.
     (
