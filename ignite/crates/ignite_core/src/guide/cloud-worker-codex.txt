@@ -29,7 +29,7 @@ Rules, and why:
   not ignite wait emergency, which holds a cloud slot until the freeze ends.
 - Commit often. Deliver only by ignite land or release, never a branch or PR.
 - Do not run ignite check first: land runs the same gate. After a refused
-  landing, follow its next line, which says when a separate ignite test is required.
+  landing, follow its next line. It says when to run a separate ignite test.
 - A landing outlives its shell command. If ignite land is stopped, run it again
   at once: it joins that landing and starts no second one. ignite stop ends it.
 - If a tool is missing, comment on your ticket with the setup_codex: log lines.
