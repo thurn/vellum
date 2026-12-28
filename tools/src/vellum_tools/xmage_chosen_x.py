@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .additional_costs import (
     exiles_any_number_from_graveyard,
     sacrifices_any_number,
@@ -70,6 +71,16 @@ def exile(exporter: Exporter, who: str, p: Position, card: str | None) -> None:
     exporter.emit(end)
 
 
+def takes_without_x(card: str) -> bool:
+    """Whether XMage's class for `card` sacrifices any number as one target that takes permanents
+    until it is told to stop, as Devouring Greed's `SacrificeTargetCost` does. Its
+    `SacrificeXTargetCost` announces X first.
+    """
+    return xmage_classes.uses(
+        card, "new TargetSacrifice(0, Integer.MAX_VALUE"
+    ) and not xmage_classes.uses(card, "SacrificeXTargetCost")
+
+
 def any_number(
     exporter: Exporter, who: str, p: Position, card: str | None, purpose: str
 ) -> None:
@@ -102,7 +113,8 @@ def answered(
     "exile one or more other artifacts you control with total mana value X": its cost takes
     artifacts until it is told to stop, and checks that they come to the target's mana value. It
     asks for no X of "exile one or more creature cards from your graveyard" either, a target of
-    the cost that takes cards until it is told to stop.
+    the cost that takes cards until it is told to stop. A sacrifice that XMage `takes_without_x`
+    ends the same way.
     """
     pick = cast(Json, action["pick"])
     if (
@@ -144,6 +156,14 @@ def answered(
         or (source is not None and sacrifices_any_number(exporter.cards, source))
     ):
         return False
+    if source is not None and takes_without_x(source):
+        if pick.get("card") is not None:
+            return False
+        # XMage stops asking once no permanent is left, so the skip may go unasked.
+        exporter.emit(
+            f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
+        )
+        return True
     if pick.get("card") is None:
         # "Sacrifice any number of creatures", and none of them: XMage takes 0 for its X.
         if not picked_from(exporter, -1):

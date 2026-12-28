@@ -3,6 +3,9 @@
 from types import SimpleNamespace
 from typing import cast
 
+import pytest
+
+from vellum_tools import xmage_classes
 from vellum_tools.card_facts import Json
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_chosen_x import answered, exile
@@ -58,7 +61,10 @@ def test_one_or_more_cards_of_a_graveyard_are_named_and_then_ended() -> None:
     assert not answered(exporter, "playerA", craft, position, "Weft", "exile-cost")
 
 
-def test_a_spell_that_sacrifices_any_number_says_how_many_before_naming_them() -> None:
+def test_a_spell_that_sacrifices_any_number_says_how_many_before_naming_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(xmage_classes, "uses", lambda _card, _name: False)
     cost: Json = {"action": "Sacrifice", "of": "Chosen", "at_least": 0}
     # "You may sacrifice any number of creatures. This spell costs {2} less for each."
     reducing: Json = {"casting": [{"keyword": "ReducingSacrifice"}]}
@@ -106,6 +112,50 @@ def test_a_spell_that_sacrifices_any_number_says_how_many_before_naming_them() -
         assert lines == [
             f'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "X={x}");'
         ]
+
+
+def test_a_sacrifice_that_xmage_takes_without_an_x_is_ended_after_the_picks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # `SacrificeTargetCost(new TargetSacrifice(0, Integer.MAX_VALUE, filter))`.
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda _card, name: name.startswith("new TargetSacrifice"),
+    )
+    face: Json = {"additional_cost": [{"action": "Sacrifice", "at_least": 0}]}
+    for cards in (["Runeclaw Bear", "Hill Giant"], []):
+        lines: list[str] = []
+        picks: list[Json] = [{"card": card} for card in cards]
+        picks.append({})
+        actions: list[Json] = [
+            {"action": "Answer", "kind": "ChooseUpTo", "pick": pick} for pick in picks
+        ]
+        exporter = SimpleNamespace(
+            lines=lines,
+            emit=lines.append,
+            at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
+            index=0,
+            actions=actions,
+            trace=[SimpleNamespace(purpose="sacrifice") for _ in actions],
+            cards=SimpleNamespace(
+                abilities=lambda _: list[Json](), faces={"Greed": [face]}
+            ),
+        )
+        position = cast(Position, SimpleNamespace(object_name=lambda card: card))
+        for index, action in enumerate(actions):
+            vars(exporter)["index"] = index
+            ended = answered(
+                cast(Exporter, exporter),
+                "playerA",
+                action,
+                position,
+                "Greed",
+                "sacrifice",
+            )
+            # The exporter's ordinary answer names each permanent.
+            assert ended == (index == len(cards))
+        assert lines == [END]
 
 
 def test_any_number_of_graveyard_cards_for_a_lower_cost_are_counted_first() -> None:
