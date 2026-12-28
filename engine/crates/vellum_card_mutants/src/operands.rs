@@ -683,8 +683,8 @@ fn references(which: Objects) -> Neighbours<Objects> {
         Objects::AttachedTo | Objects::Carried | Objects::CarriedYouControl => {
             vec![named(Objects::This)]
         }
-        // Dropping the zone test would still find the same object until it
-        // moves again. Ask for it in a different zone instead.
+        Objects::CarriedPart(part) => vec![named(Objects::CarriedPart(part.other()))],
+        // Without the zone test it is the same object until it moves again. Ask in another zone.
         Objects::TriggeredOnIn(zone) => {
             let other = if zone == Zone::Exile {
                 Zone::Graveyard

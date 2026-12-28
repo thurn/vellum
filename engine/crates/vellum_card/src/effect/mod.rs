@@ -110,7 +110,7 @@ pub use next_time::NextTime;
 pub use one_color::{ColorChooser, KeptManaInColors, ManaInColorsOf, OneColorTerms, TwoColorMana};
 pub use operands::Operands;
 pub use pick_limit::PickLimit;
-pub use reference::{Objects, Players, Recipients};
+pub use reference::{CarriedPart, Objects, Players, Recipients};
 pub use stack::{StackEffect, TargetChange};
 pub use tally::{Span, Tally, ZoneMoves};
 pub use terms::CastSubstitute;

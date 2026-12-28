@@ -375,6 +375,12 @@ impl Ability {
             && self.names(|objects| matches!(objects, Objects::Carried))
     }
 
+    /// Whether its effect names one of the objects it carries apart from the others
+    /// ([`Objects::CarriedPart`]).
+    pub fn names_carried_part(&self) -> bool {
+        self.names(|objects| matches!(objects, Objects::CarriedPart(_)))
+    }
+
     /// Whether its effect names the cards that a "one or more ... are put into exile" trigger is
     /// about: "you may choose a creature card from among them" ([`Objects::Carried`]).
     pub fn names_exiled_batch(&self) -> bool {

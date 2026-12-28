@@ -11,12 +11,14 @@ use vellum_kernel::query::Copiable;
 
 use super::super::{Move, answer};
 use super::{entering_player, entering_values, named_copies};
+use crate::actions::coins;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityIx, ExceptIx, FaceIx, Replaced, Rewrite};
 use crate::continuous::layers;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::profile::Stops;
@@ -39,7 +41,7 @@ use crate::table::{Capability, GameTable};
     reason = "reads the face the permanent enters with (see CR 614.12)"
 )]
 pub(super) fn entering_copy<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     proposal: &mut Move<L>,
@@ -186,6 +188,10 @@ pub(in crate::replacement) type Taken<L> = (Copiable<L>, Duration);
 /// enters face down has none. The decision is about the object in `listing`, whose face says the
 /// forms: the entering permanent, or the one it copies ([`shown_with_face`]).
 ///
+/// Where a coin decides the form ([`Rewrite::EntersAsFlippedForm`]), that player flips it here instead
+/// (see CR 705.2), so the players see the coin before the permanent. A permanent that enters as a copy
+/// of one with such a form has that form and then the one of its own coin.
+///
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 #[cold]
 #[inline(never)]
@@ -194,7 +200,7 @@ pub(in crate::replacement) type Taken<L> = (Copiable<L>, Duration);
     reason = "reads the face the permanent enters with (see CR 614.12)"
 )]
 fn form_to_enter<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     proposal: &Move<L>,
@@ -208,44 +214,57 @@ fn form_to_enter<L: Layout>(
     };
     let values = entering_values(s, t, slot, entry, copy);
     let face = values.face(t);
-    let Some((n, ability, forms)) = (0u8..).zip(face.abilities).find_map(|(n, a)| {
+    let Some((n, ability, rewrite, forms)) = (0u8..).zip(face.abilities).find_map(|(n, a)| {
         let r = a.replacement()?;
         (r.replaces == vellum_card::Replaced::ThisEnters)
             .then(|| r.rewrite.forms())
             .flatten()
-            .map(|forms| (n, a, forms))
+            .map(|forms| (n, a, r.rewrite, forms))
     }) else {
         return Ok(None);
     };
     if layers::lost_entering(s, t, slot, entry, face, copy)?.contains(AbilityIx::new(n)) {
         return Ok(None);
     }
+    let player = entering_player(s, slot, entry.controller);
+    let (card, face_up) = values.record(t);
+    let form = if let Rewrite::EntersAsFlippedForm(&[heads, tails]) = rewrite {
+        let source = s.object_ref(slot);
+        if coins::flip_face(&mut Game::new(s, t, sink), player, source)? {
+            heads
+        } else {
+            tails
+        }
+    } else {
+        let shown = shown_with_face(s, t, listing, (card, face_up));
+        chosen_form(s, sink, player, forms, shown)?
+    };
+    crate::coverage::hit(ability);
+    let values = (values.recorded(t)).with_addition(Addition::new(card, face_up, form))?;
+    Ok(Some((values, duration)))
+}
+
+/// The one of `forms` that `player` chooses, whose words the object in `shown` has
+/// ([`Rewrite::EntersAsForm`]).
+fn chosen_form<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    player: Seat,
+    forms: &[ExceptIx],
+    shown: L::Slot,
+) -> Result<ExceptIx, Full> {
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     for form in forms {
         options.push(Opt::Number(L::Count::from(form.get())))?;
     }
-    let player = entering_player(s, slot, entry.controller);
-    let (card, face_up) = values.record(t);
-    let d = Decision::options(
-        player,
-        DecisionKind::Mode,
-        options,
-        Prompt::new(Purpose::Form),
-    )
-    .about(Bitboard::single(shown_with_face(
-        s,
-        t,
-        listing,
-        (card, face_up),
-    )));
+    let prompt = Prompt::new(Purpose::Form);
+    let d = Decision::options(player, DecisionKind::Mode, options, prompt)
+        .about(Bitboard::single(shown));
     let choice = answer(s, sink, &d)?;
-    let form = (choice.as_index())
+    Ok((choice.as_index())
         .and_then(|i| forms.get(i))
         .copied()
-        .unwrap_or(forms[0]);
-    crate::coverage::hit(ability);
-    let values = (values.recorded(t)).with_addition(Addition::new(card, face_up, form))?;
-    Ok(Some((values, duration)))
+        .unwrap_or(forms[0]))
 }
 
 /// The object whose face shows the players what they choose among as a permanent enters with the

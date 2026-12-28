@@ -89,6 +89,15 @@ was not found and fixed in the same session. Newest first.
   tests. No type makes a new memo of what a spell's caster paid follow the
   spell's copies.
 
+- `Flickerform` would have returned a creature that `Swords to Plowshares`
+  exiled in response to its ability, and an ability activated twice could strand
+  the Auras in exile. The delayed ability looked for the enchanted creature's
+  card in exile and did not ask which effect had put it there. It now carries
+  the card only if the exiling instruction of the same ability moved it. Guard:
+  the two `Flickerform` scenarios with a response and with two activations. No
+  type tells an object this effect moved from one that something else moved the
+  same way.
+
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers
   now distinguish cards from spells, and the Null Profusion scenarios cover both

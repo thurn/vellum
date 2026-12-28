@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Reads what the parent module's rules carried.
 
+use vellum_card::{CarriedPart, Objects};
+
 use super::Scene;
 use crate::bitboard::Bitboard;
 use crate::layout::Layout;
@@ -65,5 +67,30 @@ impl<L: Layout> Scene<'_, L> {
         } else {
             carried
         }
+    }
+
+    /// The object a delayed ability names apart from the others it carries, or those others
+    /// ([`Objects::CarriedPart`]), each only while it has the same incarnation, as
+    /// [`Scene::carried_objects`] says.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn carried_part(&self, part: CarriedPart) -> Bitboard<L::Slot> {
+        let first = self.s.first_carried(self.subject.info) & !self.s.phased_out();
+        match part {
+            CarriedPart::First => first,
+            CarriedPart::Others => self.carried_objects(false) & !first,
+        }
+    }
+
+    /// The one card in exile that `objects` names: as it is, or as what the permanent it named became
+    /// when an instruction of this effect exiled it (see CR 400.7j).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn exiled_as(&self, objects: Objects) -> Option<L::Slot> {
+        let named = match self.departed_permanent(objects) {
+            Some(left) => self.found_in(left, Zone::Exile),
+            None => self.objects(objects) & self.s.in_zone(Zone::Exile),
+        };
+        named.sole()
     }
 }

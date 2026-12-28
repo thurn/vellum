@@ -42,6 +42,27 @@ pub fn flip<L: Layout>(
     Ok(won)
 }
 
+/// `player` flips a coin for `source`, of which only the face matters (CR 705.2): "No player wins or
+/// loses a coin flip for this kind of effect." So nothing triggers on it, and it is only shown.
+/// Returns whether it came up heads, which it does if an effect says so of the player's coins
+/// (CR 705.3).
+#[cold]
+#[inline(never)]
+pub(crate) fn flip_face<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    source: ObjectRef<L>,
+) -> Result<bool, Full> {
+    let heads = crate::replacement::wins_flips(game, player)?
+        || chance::flip(game.state, game.sink, player)?;
+    game.sink.note(Event::CoinFlip {
+        player,
+        won: heads,
+        source,
+    });
+    Ok(heads)
+}
+
 /// [`Effect::FlipCoin`](vellum_card::Effect::FlipCoin): "[Player] flips a coin" (CR 705.2),
 /// for the source of what is resolving. The outcome is the flips won, so it did something
 /// when the player won theirs

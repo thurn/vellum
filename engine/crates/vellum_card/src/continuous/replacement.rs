@@ -375,6 +375,14 @@ pub enum Rewrite {
     /// exceptions of the face, each a power, a toughness and keywords
     /// ([`Replacement::enters_as_form`]).
     EntersAsForm(&'static [ExceptIx]),
+    /// "As this enters, flip a coin": it enters as the first of these exceptions of the face if the
+    /// coin comes up heads, and as the second if it comes up tails
+    /// ([`Replacement::enters_as_flipped_form`]).
+    EntersAsFlippedForm(&'static [ExceptIx; 2]),
+    /// "As this enters, choose a [permanent the filter accepts] you control it could be attached
+    /// to. If you do, it enters attached to that permanent"
+    /// ([`Replacement::enters_attached_to_chosen`]).
+    EntersAttachedToChosen(&'static Filter),
     /// Gives an entering permanent its prepared designation (see CR 723.3a).
     EntersPrepared,
     /// "As this permanent enters, note your life total."

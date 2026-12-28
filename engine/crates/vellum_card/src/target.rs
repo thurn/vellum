@@ -130,6 +130,19 @@ impl TargetKind {
         }
     }
 
+    /// Whether it may be a permanent, among whatever else it may be.
+    pub const fn allows_permanent(self) -> bool {
+        self.permanent_or_player()
+            || matches!(
+                self,
+                TargetKind::Permanent
+                    | TargetKind::SpellOrPermanent
+                    | TargetKind::PermanentOrGraveyardCard
+                    | TargetKind::PermanentOrExiledCard
+                    | TargetKind::SpellPermanentOrGraveyardCard
+            )
+    }
+
     /// Whether it may be a permanent or a player.
     pub const fn permanent_or_player(self) -> bool {
         matches!(

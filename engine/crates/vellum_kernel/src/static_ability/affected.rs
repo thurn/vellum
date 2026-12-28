@@ -51,6 +51,7 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::Creator
         | Objects::AttachedToOf(_)
         | Objects::Carried
+        | Objects::CarriedPart(_)
         | Objects::CarriedYouControl
         | Objects::ExiledWithThis
         | Objects::LibraryTop { .. }

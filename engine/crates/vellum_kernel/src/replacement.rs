@@ -103,12 +103,13 @@ fn kinds(
                     return Err(Unreplaced::Rewrite);
                 }
             }
-            // A land being played asks what it chooses before it moves, as a catalog
-            // (`Pending::EnterChoosing`), which a permanent is not. The move keeps one permanent
-            // chosen for each that enters.
+            // A land being played asks before it moves, as a catalog (`Pending::EnterChoosing`),
+            // which a permanent is not. The move keeps one chosen permanent for each that enters.
             (
                 Replaced::ThisEnters,
-                Rewrite::ChoosePermanent { .. } | Rewrite::PutCounterOnControlled { .. },
+                Rewrite::ChoosePermanent { .. }
+                | Rewrite::PutCounterOnControlled { .. }
+                | Rewrite::EntersAttachedToChosen(_),
             ) if (def.faces.iter())
                 .any(|face| face.types.contains(Types::LAND) || permanents_chosen(face) > 1) =>
             {
@@ -228,6 +229,7 @@ fn kinds(
                 | Rewrite::EntersWithCountersAnd(..)
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseRandomNumber { .. }
+                | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::ForEach { .. }
@@ -239,6 +241,7 @@ fn kinds(
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
+                | Rewrite::EntersAsFlippedForm(_)
                 | Rewrite::EntersAsForm(_),
             )
             // Madness works from a hand, as its card is discarded: the discard reads the face of
@@ -750,6 +753,7 @@ fn kinds(
                 | Rewrite::Tribute(_)
                 | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::EntersUnder(_)
+                | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::LookAtHand(_)
@@ -835,6 +839,7 @@ fn kinds(
                 | Rewrite::SearchTop(_)
                 | Rewrite::MayRevealToLibraryTop
                 | Rewrite::EntersUnless { .. }
+                | Rewrite::EntersAsFlippedForm(_)
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }

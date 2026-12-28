@@ -79,6 +79,7 @@ impl Effect {
                 | Effect::AddManaKeptInColors(_)
                 | Effect::AddManaOfOneColor { .. }
                 | Effect::AddManaTwoColors(_)
+                | Effect::Choice(crate::ChoiceEffect::AddManaCostOf(_))
                 | Effect::AddProduct { .. }
         )
     }
@@ -630,6 +631,7 @@ impl Effect {
                 | Effect::AddManaKeptInColors(_)
                 | Effect::AddManaOfOneColor { .. }
                 | Effect::AddManaTwoColors(_)
+                | Effect::Choice(crate::ChoiceEffect::AddManaCostOf(_))
                 | Effect::AddProduct { .. }
         ) {
             changed |= Quantities::MANA;

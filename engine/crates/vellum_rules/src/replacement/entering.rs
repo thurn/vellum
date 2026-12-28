@@ -354,6 +354,13 @@ pub(super) fn entering<L: Layout>(
             Rewrite::ChoosePermanent { among, optional } => {
                 choose::permanent(s, t, sink, slot, controller, (among, optional))?;
             }
+            // It changes how the permanent enters, so what an effect would have it enter attached to
+            // gives way to the one chosen.
+            Rewrite::EntersAttachedToChosen(among) => {
+                if let Some(host) = choose::host(s, t, sink, slot, controller, (entry, copied), among)? {
+                    entry.attach = Some(vellum_kernel::Attachment::Object(host));
+                }
+            }
             Rewrite::PutCounterOnControlled { among, .. } => {
                 choose::controlled(s, t, sink, slot, controller, among)?;
             }
@@ -367,7 +374,7 @@ pub(super) fn entering<L: Layout>(
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
                 as_enters::also(s, t, sink, slot, controller, (ability, kicks))?;
             }
-            // `EntersUnderChosenOpponent` and `EntersAsForm` are applied before these ([`copying::entering_copy`]), after `EnterAsCopy`.
+            // `EntersUnderChosenOpponent`, `EntersAsForm` and `EntersAsFlippedForm` are applied before these ([`copying::entering_copy`]), after `EnterAsCopy`.
             // `EnterAsCopy` is applied first ([`copy_to_enter`]), a copied one of another
             // ability among them (see CR 616.1f). `EntersUnless`
             // and `Devour` are applied last, by whatever moves the permanent, which can pay
@@ -375,6 +382,7 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
+            | Rewrite::EntersAsFlippedForm(_)
             | Rewrite::EntersAsForm(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }

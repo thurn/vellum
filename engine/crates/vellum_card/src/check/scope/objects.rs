@@ -136,7 +136,7 @@ impl Scope<'_> {
                 }
                 None => Err(Malformed::TriggeredOn),
             },
-            Objects::Carried | Objects::CarriedYouControl => {
+            Objects::Carried | Objects::CarriedYouControl | Objects::CarriedPart(_) => {
                 trigger::carried(self.ability, objects)
             }
             Objects::Target(target) => match self.target(*target) {

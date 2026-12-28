@@ -127,11 +127,13 @@ impl Count {
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent
             | Rewrite::EntersUnder(_)
+            | Rewrite::EntersAttachedToChosen(_)
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
             | Rewrite::NameFromHands(..)
             | Rewrite::MayAddCounter { .. }
+            | Rewrite::EntersAsFlippedForm(_)
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }

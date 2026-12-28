@@ -1,0 +1,119 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Flickerform {1}{W}
+//! Enchantment — Aura
+//!
+//! Enchant creature
+//! {2}{W}{W}: Exile enchanted creature and all Auras attached to it. At the beginning of the next
+//! end step, return that card to the battlefield under its owner's control. If you do, return the
+//! other cards exiled this way to the battlefield under their owners' control attached to that
+//! creature.
+// End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::Flickerform
+    .abilities(&[
+        Ability::spell().target(&TargetSpec::creature()),
+        Ability::activated(Cost::mana(mana("{2}{W}{W}"))).effect(&sequence(&[
+            exile(Objects::And(
+                &Objects::AttachedTo,
+                &permanents(Filter::All(&[
+                    Filter::Subtype(Subtype::Aura),
+                    Filter::AttachedTo(&Objects::AttachedTo),
+                ])),
+            )),
+            delay_with(2, Objects::And(&Objects::AttachedTo, &Objects::Those)),
+        ])),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next()).effect(
+            &sequence(&[
+                return_to_battlefield(first_carried()),
+                if_then(
+                    if_you_do(),
+                    &put_onto_attached(
+                        &onto_battlefield(other_carried()),
+                        &Filter::OneOf(&Objects::Those),
+                    ),
+                ),
+            ]),
+        ),
+    ])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const FORM: &str = Card::Flickerform;
+    const LANDS_AND_CREATURE: &[&str] = &[
+        Prop::Vanilla,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+        Card::Plains,
+    ];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Flickerform returns the creature and then every Aura attached to it")
+            .interaction(&[Card::Pacifism])
+            .hand(P0, &[FORM, Card::Pacifism])
+            .battlefield(P0, LANDS_AND_CREATURE)
+            .actions(&[
+                ME.casts(FORM),
+                Resolve,
+                ME.casts(Card::Pacifism),
+                Resolve,
+                ME.activates(FORM, 1),
+                Resolve,
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                ME.has(Zone::Exile, FORM, 1),
+                ME.has(Zone::Exile, Card::Pacifism, 1),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.controls(Prop::Vanilla, 1),
+                ME.controls(FORM, 1),
+                ME.controls(Card::Pacifism, 1),
+            ]),
+        // What something else exiled in response is no card "exiled this way".
+        Scenario::new("Flickerform returns no creature that another effect exiled in response")
+            .interaction(&[Card::SwordsToPlowshares])
+            .hand(P0, &[FORM])
+            .battlefield(P0, LANDS_AND_CREATURE)
+            .hand(P1, &[Card::SwordsToPlowshares])
+            .battlefield(P1, &[Card::Plains])
+            .actions(&[
+                ME.casts(FORM),
+                Resolve,
+                ME.activates(FORM, 1),
+                ME.passes(),
+                THEM.casts(Card::SwordsToPlowshares),
+                Resolve,
+                Resolve,
+                advance_to(1, TurnStep::End),
+                stack(0),
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                ME.has(Zone::Graveyard, FORM, 1),
+            ]),
+        // The second ability exiles nothing, so it leaves the first one's cards alone.
+        Scenario::new("Flickerform activated twice returns the creature and itself once")
+            .hand(P0, &[FORM])
+            .battlefield(P0, LANDS_AND_CREATURE)
+            .actions(&[
+                ME.casts(FORM),
+                Resolve,
+                ME.activates(FORM, 1),
+                ME.activates(FORM, 1),
+                Resolve,
+                Resolve,
+                advance_to(2, TurnStep::Upkeep),
+                ME.controls(Prop::Vanilla, 1),
+                ME.controls(FORM, 1),
+            ]),
+    ];
+}

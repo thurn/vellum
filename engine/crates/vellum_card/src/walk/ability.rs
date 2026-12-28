@@ -299,6 +299,7 @@ impl Ability {
                 }
                 Rewrite::EnterAsCopy { of: filter, .. }
                 | Rewrite::ChoosePermanent { among: filter, .. }
+                | Rewrite::EntersAttachedToChosen(filter)
                 | Rewrite::EntersTappedUnlessRevealOrControl(filter)
                 | Rewrite::EntersTappedUnlessReveal(filter) => filter.walk(visit),
                 Rewrite::PutCounterOnControlled { among, kind } => {
@@ -359,6 +360,7 @@ impl Ability {
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersUnless { .. }
+                | Rewrite::EntersAsFlippedForm(_)
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::ReturnToBattlefield

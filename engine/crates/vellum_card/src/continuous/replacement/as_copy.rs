@@ -175,6 +175,18 @@ impl Replacement {
         Replacement::this_enters(Rewrite::EntersAsForm(forms))
     }
 
+    /// "As this enters, flip a coin. If the coin comes up heads, this enters as [the first form].
+    /// If it comes up tails, this enters as [the second]", each the exception at that place among
+    /// the face's. It is [`Replacement::enters_as_form`] with the coin in the place of the choice, so
+    /// the form is part of its copiable values, and a permanent that enters as a copy of it flips a
+    /// coin of its own. Only the face matters ([CR 705.2]): "No player wins or loses a coin flip for
+    /// this kind of effect." Molten Sentry.
+    ///
+    /// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
+    pub const fn enters_as_flipped_form(forms: &'static [ExceptIx; 2]) -> Replacement {
+        Replacement::this_enters(Rewrite::EntersAsFlippedForm(forms))
+    }
+
     /// "You may have this enter tapped as a copy of any [card the filter accepts] in a
     /// graveyard", any player's, "except [the exception at `except`]". The rules are those of
     /// [`Replacement::enter_as_copy`]. It enters tapped only as a copy: one whose controller

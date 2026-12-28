@@ -325,6 +325,13 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectObjects, name, random(objects));
             }
         }
+        // The mana cost of another permanent.
+        ChoiceEffect::AddManaCostOf(permanent) => {
+            let of = |objects| Effect::Choice(ChoiceEffect::AddManaCostOf(objects));
+            for (name, objects) in objects_in(permanent, &of) {
+                add(Kind::EffectObjects, name, of(objects));
+            }
+        }
         // Each way up without the choice, and the choice for other cards.
         ChoiceEffect::ReturnEitherFace(cards) => {
             let down = Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards)));

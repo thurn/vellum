@@ -4,7 +4,7 @@
 use super::Ctx;
 use super::filters::{Kind, zone_name, zone_of};
 use super::words::{list, plural};
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, CarriedPart, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::SpecIx;
@@ -86,7 +86,9 @@ impl Ctx {
                 (None, false) => "it",
             }
             .to_owned(),
-            Objects::LastOfThose => "that card".to_owned(),
+            Objects::LastOfThose | Objects::CarriedPart(CarriedPart::First) => {
+                "that card".to_owned()
+            }
             Objects::LookedAt => "the rest".to_owned(),
             Objects::Sacrificed if self.sacrificed_this => self.objects_named(Objects::This),
             Objects::Sacrificed => self.sacrificed_noun(),
@@ -101,7 +103,8 @@ impl Ctx {
             Objects::Tapped => "the permanents tapped this way".to_owned(),
             Objects::Milled | Objects::Discarded => "those cards".to_owned(),
             Objects::ExiledThisWay => "cards exiled this way".to_owned(),
-            Objects::ExceptThose(&Objects::ExiledThisWay) => {
+            Objects::ExceptThose(&Objects::ExiledThisWay)
+            | Objects::CarriedPart(CarriedPart::Others) => {
                 "the other cards exiled this way".to_owned()
             }
             // The two that one instruction exiled together: "exile this artifact and target
@@ -348,6 +351,7 @@ impl Ctx {
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::Carried
+            | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::CardsIn { .. }
             | Objects::Everywhere(_)
@@ -361,6 +365,7 @@ impl Ctx {
         match objects {
             Objects::Target(n) => self.target_is_plural(n),
             Objects::Those => self.plural,
+            Objects::CarriedPart(part) => part == CarriedPart::Others,
             // "That permanent": one target ability has one source.
             // Nor does the one card in either of two zones.
             Objects::CounteredSources

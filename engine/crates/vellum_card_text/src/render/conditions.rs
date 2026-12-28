@@ -463,6 +463,7 @@ impl Ctx {
             | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
+            | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::All { .. }
             | Objects::InZoneOf { .. }

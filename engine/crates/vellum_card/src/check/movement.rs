@@ -320,6 +320,7 @@ impl Moved {
             Objects::And(one, other) => Moved::bit(one) | Moved::bit(other),
             Objects::AttachedToOf(inner) => Moved::bit(inner),
             Objects::Target(_)
+            | Objects::CarriedPart(_)
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
@@ -360,8 +361,7 @@ impl Moved {
         }
     }
 
-    /// These and `objects`. A source that has left is attached to nothing
-    /// ([`Objects::AttachedTo`]).
+    /// These and `objects`. A source that left is attached to nothing ([`Objects::AttachedTo`]).
     pub(super) const fn with(self, objects: &Objects) -> Moved {
         let attached = match objects {
             Objects::And(one, other) => return self.with(one).with(other),
@@ -405,6 +405,7 @@ impl Moved {
             | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
+            | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::All { .. }
             | Objects::InZoneOf { .. }
@@ -446,8 +447,7 @@ impl Moved {
 }
 
 impl super::Scope<'_> {
-    /// Whether no instruction before has moved `objects`: what it was is then asked of it
-    /// where it is.
+    /// Whether no instruction before has moved `objects`: what it was is then asked where it is.
     pub(super) const fn unmoved(self, objects: &Objects) -> Checked {
         if self.moved.has(objects) {
             Err(Malformed::LastKnown)
@@ -503,6 +503,7 @@ impl super::Scope<'_> {
             | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
+            | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::All { .. }
             | Objects::InZoneOf { .. }
@@ -795,8 +796,7 @@ pub(super) const fn enters_changed(changed: &[crate::Modification]) -> bool {
     true
 }
 
-/// Whether each ability that `changed` grants is among the `grants` abilities its face lists
-/// ([`crate::Face::grants`]).
+/// Whether each ability `changed` grants is one of the `grants` its face lists ([`crate::Face`]).
 pub(super) const fn grants_listed(changed: &[crate::Modification], grants: usize) -> bool {
     let mut i = 0;
     while i < changed.len() {
@@ -810,11 +810,10 @@ pub(super) const fn grants_listed(changed: &[crate::Modification], grants: usize
     true
 }
 
-/// Whether the spec at `i` restricts its targets by who has them in a way no spec of its kind
-/// can: "from a single graveyard" is said of graveyard cards, any number of them or a fixed one,
-/// "that opponent controls" of permanents, and "from their graveyard"
-/// ([`crate::TargetSpec::owned_by_target`]) of graveyard cards after one required target
-/// player.
+/// Whether the spec at `i` restricts its targets by who has them in a way no spec of its kind can:
+/// "from a single graveyard" is said of graveyard cards, any number of them or a fixed one, "that
+/// opponent controls" of permanents, and "from their graveyard"
+/// ([`crate::TargetSpec::owned_by_target`]) of graveyard cards after one required target player.
 pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
     let spec = &targets[i];
     let cards = matches!(spec.kind, TargetKind::GraveyardCard);
@@ -852,6 +851,7 @@ pub(super) const fn attaches_each(put: &PutOnto, ability: &crate::Ability) -> bo
                 | Objects::Those
                 | Objects::LastOfThose
                 | Objects::LookedAt
+                | Objects::CarriedPart(_)
                 | Objects::InZoneOf { .. }
                 | Objects::CardsIn { .. }
         )

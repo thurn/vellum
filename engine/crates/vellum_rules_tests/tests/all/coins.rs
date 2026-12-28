@@ -117,8 +117,33 @@ static COUNT_HEADS: CardDef = card(
         ))])],
 );
 
+/// "As this creature enters, flip a coin. If the coin comes up heads, this creature enters as a 5/2
+/// creature with haste. If it comes up tails, this creature enters as a 2/5 creature with defender."
+static TWO_FORMS: CardDef = card(
+    "Test Two Forms",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::CREATURE)
+        .power_toughness(0, 0)
+        .excepts(&[
+            CopyException(&[
+                CopyChange::PowerToughness(5, 2),
+                CopyChange::AddKeywords(Keywords::HASTE),
+            ]),
+            CopyException(&[
+                CopyChange::PowerToughness(2, 5),
+                CopyChange::AddKeywords(Keywords::DEFENDER),
+            ]),
+        ])
+        .abilities(&[Ability::replacing(&Replacement::enters_as_flipped_form(&[
+            ExceptIx::new(0),
+            ExceptIx::new(1),
+        ]))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
+    &TWO_FORMS,
     &COSTLY,
     &FLIPPER,
     &ONE_COIN,
@@ -128,6 +153,7 @@ static CARDS: CardTable = CardTable::new(&[
 ]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
+    (1, TWO_FORMS.name),
     (1, COSTLY.name),
     (1, FLIPPER.name),
     (1, ONE_COIN.name),
@@ -303,5 +329,28 @@ fn winning_every_flip_lets_spells_be_cast_free() {
         activate(&mut game, flipper);
         choose_coins(&mut game, 5);
         assert_eq!(game.offers_cast(costly), free, "the fifth flip won: {last}");
+    }
+}
+
+/// The coin is flipped once as the creature enters, and decides its power, toughness and keyword.
+/// Nobody wins a flip of which only the face matters (see CR 705.2), so a trigger on a flip won
+/// doesn't see it.
+#[test]
+fn a_coin_decides_the_form_a_creature_enters_as() {
+    for (heads, power, toughness, keyword) in [
+        (true, 5, 2, Keywords::HASTE),
+        (false, 2, 5, Keywords::DEFENDER),
+    ] {
+        let (mut g, _) = game(WATCHER.name, &[heads]);
+        let slot = g.give(g.me, TWO_FORMS.name, Zone::Hand);
+        happened(&mut g);
+        g.pick(super::cast::cast(slot));
+        g.pass_both();
+        assert_eq!(happened(&mut g).0, [heads]);
+        assert!(g.s.stack().is_empty(), "the flip is won by nobody");
+        let now = *g.s.derived(slot);
+        assert_eq!((now.power, now.toughness), (power, toughness));
+        let both = Keywords::HASTE.union(Keywords::DEFENDER);
+        assert_eq!(now.keywords.intersection(both), keyword);
     }
 }

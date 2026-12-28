@@ -721,7 +721,7 @@ fn name(phase: TurnPhase) -> &'static str {
 fn names_carried(effect: &Effect) -> bool {
     matches!(
         effect.operands().objects,
-        Some(Objects::Carried | Objects::CarriedYouControl)
+        Some(Objects::Carried | Objects::CarriedYouControl | Objects::CarriedPart(_))
     )
 }
 

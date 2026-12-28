@@ -440,6 +440,16 @@ pub enum ChoiceEffect {
     /// [CR 701.9a]: https://yawgatog.com/resources/magic-rules/#R7019a
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     BalanceToFewest,
+    /// "Add mana equal to [permanent]'s mana cost": the ability's controller adds the mana that each
+    /// symbol of the mana cost of the one permanent named represents, or of what it was as it left the
+    /// battlefield. A generic symbol {N} adds N colorless mana, a snow symbol one colorless mana, a
+    /// Phyrexian symbol one of its color, and {X} none. For each hybrid symbol the player chooses a
+    /// half ([CR 106.8]) as the instruction is reached ([CR 608.2d]). A permanent with no mana cost
+    /// adds none. The outcome is the mana added. Elemental Resonance.
+    ///
+    /// [CR 106.8]: https://yawgatog.com/resources/magic-rules/#R1068
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    AddManaCostOf(Objects),
 }
 
 impl ChoiceEffect {

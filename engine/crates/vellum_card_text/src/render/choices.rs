@@ -219,6 +219,12 @@ impl Ctx {
                 let who = self.player(whose);
                 format!("separate all {what} {who} controls into two piles")
             }
+            &ChoiceEffect::AddManaCostOf(objects) => {
+                format!(
+                    "add mana equal to {} mana cost",
+                    self.objects_possessive(objects)
+                )
+            }
             &ChoiceEffect::ControlAtRandom(objects) => {
                 let each = self.each_of(objects);
                 self.plural = true;

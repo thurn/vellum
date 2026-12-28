@@ -12469,5 +12469,23 @@
     "card": "Blizzard Specter",
     "scenario": "generated 15: face an opponent attack on the battlefield",
     "gap": "XMage asks the damaged player for the permanent to return as a target, and the exporter sends Vellum's pick as a choice, so XMage stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grifter's Blade",
+    "scenario": "Grifter's Blade enters attached to the creature chosen for it",
+    "gap": "XMage asks which creature the Blade enters attached to, and the exported script defines no answer for a permanent chosen as another enters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elemental Resonance",
+    "scenario": "Elemental Resonance adds a half of each hybrid symbol, chosen apart",
+    "gap": "Vellum asks for the half of each hybrid symbol apart. XMage asks once, among {R}{R}, {R}{W} and {W}{W}, and the script's answers name one color each."
+  },
+  {
+    "oracle": "forge",
+    "card": "Elemental Resonance",
+    "scenario": "Elemental Resonance adds two colorless mana for the generic half of a symbol",
+    "gap": "Vellum asks for a color or colorless for each monocolored hybrid symbol. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
   }
 ]

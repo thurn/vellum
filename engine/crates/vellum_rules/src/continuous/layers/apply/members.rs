@@ -115,6 +115,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::Creator
         | Objects::AttachedToOf(_)
         | Objects::Carried
+        | Objects::CarriedPart(_)
         | Objects::CarriedYouControl
         | Objects::ExiledWithThis
         | Objects::LibraryTop { .. }

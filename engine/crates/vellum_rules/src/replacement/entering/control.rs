@@ -32,7 +32,7 @@ use crate::table::GameTable;
 /// [CR 616.1b]: https://yawgatog.com/resources/magic-rules/#R6161b
 #[inline]
 pub(in crate::replacement) fn entering_as<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     proposal: &mut Move<L>,
