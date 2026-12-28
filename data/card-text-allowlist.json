@@ -13395,17 +13395,6 @@
       "your"
     ]
   },
-  "Blackmail": {
-    "reason": "wording",
-    "note": "The target player chooses three cards from their own hand and reveals them, you choose one of those, and its owner, who is that player, discards it.",
-    "missing": [
-      "you"
-    ],
-    "extra": [
-      "among",
-      "owner"
-    ]
-  },
   "Exhaustion": {
     "reason": "wording",
     "note": "\"Their\" next untap step is the next untap step of the target opponent, whom the renderer names \"that player\".",
@@ -15771,5 +15760,142 @@
     "extra": [
       "control"
     ]
+  },
+  "Animal Magnetism": {
+    "reason": "wording",
+    "note": "The other revealed cards, or all five when no creature card was chosen, go to the graveyard before the chosen card moves from the top of the library.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "5",
+      "5",
+      "5",
+      "control",
+      "if-done",
+      "other",
+      "otherwise",
+      "owner"
+    ]
+  },
+  "Chain of Plasma": {
+    "reason": "wording",
+    "note": "The renderer names \"that player or that planeswalker's controller\" again where the card says \"the player\" and \"they\"; a creature's controller is offered it too.",
+    "missing": [],
+    "extra": [
+      "planeswalker"
+    ]
+  },
+  "False Cure": {
+    "reason": "wording",
+    "note": "Losing twice as much life as was gained is 2 life for each 1 life gained, and \"this turn\" is until end of turn.",
+    "missing": [
+      "1",
+      "2",
+      "end",
+      "gained",
+      "until"
+    ],
+    "extra": [
+      "many",
+      "twice"
+    ],
+    "order": "lose 2 -> lose"
+  },
+  "Kamahl's Summons": {
+    "reason": "wording",
+    "note": "The prompt takes any number of creature cards, and one Bear is created for each, under its owner's control, who is the player who revealed it.",
+    "missing": [
+      "any",
+      "revealed"
+    ],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Karona, False God": {
+    "reason": "wording",
+    "note": "The same player untaps Karona and gains control of it, and the creature type is chosen as the attack ability resolves.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": []
+  },
+  "Long-Term Plans": {
+    "reason": "wording",
+    "note": "The card goes into its owner's library, which is the searched one.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Parallel Thoughts": {
+    "reason": "wording",
+    "note": "Nobody may look at a shuffled face-down pile, so taking its top card is taking one of the exiled cards at random. Only the player who exiled the pile owns its cards.",
+    "missing": [
+      "face-down",
+      "pile",
+      "top"
+    ],
+    "extra": [
+      "down",
+      "face",
+      "own",
+      "owner",
+      "random"
+    ]
+  },
+  "Prowling Pangolin": {
+    "reason": "wording",
+    "note": "Only a player who controls two creatures can sacrifice two, so \"any player may\" is offered to each of those in turn order until one does.",
+    "missing": [
+      "any"
+    ],
+    "extra": [
+      "2",
+      "2",
+      "control",
+      "least",
+      "many",
+      "you"
+    ]
+  },
+  "Read the Runes": {
+    "reason": "wording",
+    "note": "One discard for each card drawn less one for each permanent sacrificed, with every sacrifice before the discards, as the card's ruling says.",
+    "missing": [
+      "drawn",
+      "unless"
+    ],
+    "extra": [
+      "among",
+      "control",
+      "difference",
+      "many",
+      "up"
+    ],
+    "order": "draw x, discard, sacrifice -> draw x, sacrifice, discard"
+  },
+  "Spy Network": {
+    "reason": "wording",
+    "note": "The renderer says each thing looked at in its own sentence, and the same three things are looked at.",
+    "missing": [],
+    "extra": [],
+    "order": "look, look -> look, look, look, look"
+  },
+  "Strongarm Tactics": {
+    "reason": "wording",
+    "note": "A player who owns none of the creature cards discarded this way didn't discard a creature card this way.",
+    "missing": [],
+    "extra": [
+      "1",
+      "among",
+      "least",
+      "own",
+      "true",
+      "you"
+    ],
+    "order": "discard, discard, lose 4 -> discard, lose 4"
   }
 }

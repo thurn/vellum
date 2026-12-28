@@ -177,6 +177,9 @@
       "docs/sample-decks",
       "engine/cards"
     ],
+    "tools/tests/test_card_phrases.py": [
+      "data/catalogs.json"
+    ],
     "tools/tests/test_card_recall.py": [
       "data/phase-data.json",
       "data/set-groups.json"

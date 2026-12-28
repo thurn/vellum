@@ -14024,5 +14024,77 @@
     "card": "The Ur-Sphinx",
     "scenario": "generated 10: attack on the battlefield with filter partners",
     "gap": "Forge has the controller choose one milled card of every player, which can't be declined, and only then offers to cast them all, where Vellum and XMage offer one player's milled cards at a time, so the script's answers don't fit Forge's questions."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Animal Magnetism",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for a choice that has a single legal answer, which Vellum makes without asking, so the script queues none and XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cabal Interrogator",
+    "scenario": "generated 15: activate ability 0 on the battlefield",
+    "gap": "XMage asks for a choice that has a single legal answer, which Vellum makes without asking, so the script queues none and XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain of Plasma",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks for the card to discard through chooseTarget, and the script queues no answer for a choice Vellum makes without asking."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chain of Plasma",
+    "scenario": "generated 10: cast from hand",
+    "gap": "The script stops with the opponent's new target for the copy unanswered, as for Chain of Vapor."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chain of Plasma",
+    "scenario": "Chain of Plasma lets a creature's controller discard to copy it",
+    "gap": "The script stops with the opponent's new target for the copy unanswered, as for Chain of Vapor."
+  },
+  {
+    "oracle": "forge",
+    "card": "Read the Runes",
+    "scenario": "Read the Runes takes a discard for each card not paid with a sacrifice",
+    "gap": "Forge asks about each drawn card in turn, to sacrifice or discard, while Vellum asks for all the sacrifices at once, so the script's answers don't fit Forge's questions."
+  },
+  {
+    "oracle": "forge",
+    "card": "Read the Runes",
+    "scenario": "generated 13: cast from hand",
+    "gap": "Forge asks about each drawn card in turn, to sacrifice or discard, while Vellum asks for all the sacrifices at once, so the script's answers don't fit Forge's questions."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hollow Specter",
+    "scenario": "generated 68: stay back while another creature hits on the battlefield",
+    "gap": "XMage takes the value of X for this payment through a question the script does not answer, so it pays 0 and nothing is discarded."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain of Plasma",
+    "scenario": "Chain of Plasma lets a creature's controller discard to copy it",
+    "gap": "XMage asks once whether to discard and copy (CR 608.2d gives the copy its own choice), so the script's second answer is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Animal Magnetism",
+    "scenario": "Animal Magnetism puts the creature onto the battlefield and bins the rest",
+    "gap": "XMage asks for a choice that has a single legal answer, which Vellum makes without asking, so the script queues none and XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Animal Magnetism",
+    "scenario": "Animal Magnetism leaves a creature Grafdigger's Cage stops in the library",
+    "gap": "XMage asks for a choice that has a single legal answer, which Vellum makes without asking, so the script queues none and XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Parallel Thoughts",
+    "scenario": "Parallel Thoughts draws from its pile and then skips draws",
+    "gap": "The script's passes and answers across several turns don't line up with XMage's priority in the draw step, so XMage ends with queued actions left."
   }
 ]
