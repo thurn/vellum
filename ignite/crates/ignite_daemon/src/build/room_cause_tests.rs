@@ -86,3 +86,47 @@ fn a_waiting_build_records_its_limiting_cause_and_rechecks_when_room_returns() {
     };
     assert!(fs::read_to_string(output).unwrap().starts_with(NOT_STARTED));
 }
+
+#[test]
+fn a_shared_build_waits_for_its_reader_before_asking_for_disk_space() {
+    let room = FakeRoom::new(&[Some(7 * GB), Some(9 * GB)]);
+    let f = with_room("room-shared-reader", false, &room);
+    f.manager.seed_growth("lint", &[4 * GB, 4 * GB]);
+    f.manager.hold_other_build();
+    reserve_held(&f, 4 * GB, 7 * GB);
+
+    let reader = hold_outputs(&f.dir, &names(&["target"]), &Use::Read).unwrap();
+    let steps = Steps::new(Arc::new(FakeClock::new(Timestamp::EPOCH)));
+    let work = steps.begin(Kind::Verb("test".to_owned()), Work::default());
+    let first = {
+        let manager = f.manager.clone();
+        let work = work.clone();
+        thread::spawn(move || {
+            let _entered = work.enter();
+            manager.ensure(&tree(), "lint", &[])
+        })
+    };
+    while !work
+        .waits()
+        .iter()
+        .any(|wait| wait.contains("published products in use"))
+    {
+        thread::yield_now();
+    }
+    let second = spawn_ensure(&f, "lint");
+    until_waiting(&f.manager, (1, 0));
+    let early_reads = room.reads();
+    let early_pauses = room.pauses();
+    assert!(f.launcher.builds().is_empty());
+    assert_eq!(f.manager.reserved_bytes(), 4 * GB);
+
+    // Once the reader finishes, the build still needs 5 GB beyond the other
+    // writer's 4 GB. Only the second reading permits it to start.
+    room.set(&[Some(7 * GB), Some(9 * GB)]);
+    drop(reader);
+    assert!(matches!(first.join().unwrap(), BuildResult::Built { .. }));
+    assert!(matches!(second.join().unwrap(), BuildResult::Current));
+    assert_eq!(f.launcher.builds().len(), 1);
+    assert_eq!(room.pauses() - early_pauses, pauses_per_reading());
+    assert_eq!((early_reads, early_pauses), (0, 0));
+}

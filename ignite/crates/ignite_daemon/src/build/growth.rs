@@ -196,8 +196,10 @@ impl State {
     /// Ends `key`'s claim on the volume, returning the growth to remember when `built`.
     pub(super) fn release_room(&mut self, key: &FlightKey, built: bool) -> Option<Sample> {
         self.waiting_for_room.remove(key);
-        let reservation = self.reservations.remove(key)?;
+        // A flight can stand aside for a reader before its first reservation.
+        // Wake peers that counted it as a running build in either case.
         self.room_epoch = self.room_epoch.wrapping_add(1);
+        let reservation = self.reservations.remove(key)?;
         built.then(|| reservation.growth(self.started)).flatten()
     }
 }

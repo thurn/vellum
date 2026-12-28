@@ -295,19 +295,9 @@ impl BuildManager {
         retry_failure: bool,
         cancelled: &dyn Fn() -> bool,
     ) -> BuildResult {
-        let mut prepared = match self.prepare_space(plan, &guard, cancelled) {
-            Ok(prepared) => prepared,
-            Err(result) => {
-                if plan.measurement.is_some() {
-                    guard.finish_measurement(&result, None);
-                } else {
-                    guard.finish(&result, false);
-                }
-                return result;
-            }
-        };
+        let mut prepared = None;
         let writer = self
-            .writer(plan, &guard, &mut prepared, cancelled)
+            .prepare_writer(plan, &guard, &mut prepared, cancelled)
             .and_then(|held| match programs::before_build(plan) {
                 Ok(()) => Ok(held),
                 Err(error) => Err(self.failure(

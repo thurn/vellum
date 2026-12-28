@@ -411,6 +411,30 @@ impl BuildManager {
         Ok(())
     }
 
+    /// A build blocked by a reader used to make room twice. It gave up its first
+    /// reservation as soon as it tried to write, after it could already have waited
+    /// for disk space or discarded caches. Check for contention before that first
+    /// admission. Keep no lock across cleanup, and let `writer` check again for
+    /// readers that arrived meanwhile and report any lock error after cleanup.
+    pub(super) fn prepare_writer(
+        &self,
+        plan: &Plan,
+        guard: &FlightGuard<'_>,
+        prepared: &mut Option<PreparedBuild>,
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<Option<OutputLocks>, BuildResult> {
+        if self.tracks_compiled_outputs(plan)
+            && matches!(self.try_writer(&plan.path, &plan.product.outputs), Ok(None))
+        {
+            guard.stand_aside();
+            if !self.wait_for_turn(plan, guard, stopped) {
+                return Err(self.stopped_waiting(plan, Some("published products")));
+            }
+        }
+        *prepared = self.prepare_space(plan, guard, stopped)?;
+        self.writer(plan, guard, prepared, stopped)
+    }
+
     /// Holds the outputs of `plan` for its build, whose slot and room are `prepared`.
     ///
     /// While commands read them, the build cannot start, so it gives up what it reserved: its

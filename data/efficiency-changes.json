@@ -5055,5 +5055,10 @@
     "label": "Light-tier tickets run the pytest files that cover a change once, in one call after the last edit, and leave the rest to the landing gate.",
     "metric": "repeated-command agent-hours a week for test pytest in tier:light",
     "expect": "down"
+  },
+  {
+    "label": "Ignite waits for readers of a shared build's outputs before reserving disk space, avoiding a second admission and cleanup pass.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
