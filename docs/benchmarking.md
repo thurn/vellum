@@ -51,21 +51,20 @@ just bench -p vellum_bench --bench example_timing
   (`x86_64-unknown-linux-musl` or `aarch64-unknown-linux-musl`) with Rust's
   self-contained linking and no `target-cpu`, so no host C library or C compiler
   takes part in them and a build from one x86-64 machine runs and counts the
-  same on another. `just bench --counts` runs the same command.
-  The build passes `--cfg=deck_cards`, with which each set crate's build script
-  writes only the cards that the decklists of `vellum_card_names` need
-  (`deck_cards.rs` in `vellum_card_build`). Every set crate depends on
-  `vellum_card`, which most landings change, so without it nearly every count
-  compiled over 26,000 card files again to play a few hundred. The same cards
-  play the same games, and each engine and search function counts the same. Only
-  the allocator's own instructions depend on it, by about 0.01% of the total,
-  because the lookup of cards by name leaves the heap in another state. The
-  gate's own build also leaves line tables out of the workspace's crates, which
-  does not change a count.
-  `just bench-count` and `just bench` build `-p vellum_bench` unless the flags
-  name a package: from the whole workspace, Cargo would build in the features
-  other members' tests turn on, such as `coverage`, which no app or search build
-  has.
+  same on another. `just bench --counts` runs the same command. The build passes
+  `--cfg=deck_cards`, with which each set crate's build script writes only the
+  cards that the decklists of `vellum_card_names` need (`deck_cards.rs` in
+  `vellum_card_build`). Every set crate depends on `vellum_card`, which most
+  landings change, so without it nearly every count compiled over 26,000 card
+  files again to play a few hundred. The same cards play the same games, and
+  each engine and search function counts the same. Only the allocator's own
+  instructions depend on it, by about 0.01% of the total, because the lookup of
+  cards by name leaves the heap in another state. The gate's own build also
+  leaves line tables out of the workspace's crates, which does not change a
+  count. `just bench-count` and `just bench` build `-p vellum_bench` unless the
+  flags name a package: from the whole workspace, Cargo would build in the
+  features other members' tests turn on, such as `coverage`, which no app or
+  search build has.
 
 - `just bench [--force] [cargo bench flags] [-- harness flags]` builds, checks
   that the CPU is not slowed (battery, Low Power Mode, throttling), then times

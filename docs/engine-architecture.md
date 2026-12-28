@@ -3147,12 +3147,12 @@ engine decision and the oracle harnesses need nothing.
   takes any action other than passing, the run stops there and the game goes on
   normally. If every player accepts, no iteration is live.
 - **The save entry.** A run is one `ShortcutEntry`
-  (`vellum_save/src/save/shortcut.rs`) in the choice log: the proposer's
-  seat, the shortcut's card and pieces, the count, the picks, the opponent, each
-  other player's answer and how many iterations ran. The live iteration's
-  answers follow it as ordinary entries. Replay finds the shortcut again among
-  the kept ones and re-runs it from the same state with the same seed and the
-  recorded answers, and one Undo takes back the whole run.
+  (`vellum_save/src/save/shortcut.rs`) in the choice log: the proposer's seat,
+  the shortcut's card and pieces, the count, the picks, the opponent, each other
+  player's answer and how many iterations ran. The live iteration's answers
+  follow it as ordinary entries. Replay finds the shortcut again among the kept
+  ones and re-runs it from the same state with the same seed and the recorded
+  answers, and one Undo takes back the whole run.
 - **Script and log.** The first iteration animates as normal. The later ones
   produce one script segment showing the net change, and the game log gets one
   line for the loop and its count.

@@ -8301,12 +8301,12 @@ was not found and fixed in the same session. Newest first.
   `vellum_bench` reaches positions of that pairing.
 
 - **A shared-deck game rebuilt from a turn's beginning put cards in the wrong
-  zones.** `Checkpoint::arrange` in `vellum_save/src/checkpoint.rs` rebuilt
-  each side's graveyard and library on its own. In the shared-deck format both
-  sides list the one shared graveyard and library, so the graveyard's cards were
-  taken out of the library twice. The first library was also ordered before the
-  second player's exile had been placed, and the cards put into the second
-  player's hand, battlefield or exile went to the first player's, because a
+  zones.** `Checkpoint::arrange` in `vellum_save/src/checkpoint.rs` rebuilt each
+  side's graveyard and library on its own. In the shared-deck format both sides
+  list the one shared graveyard and library, so the graveyard's cards were taken
+  out of the library twice. The first library was also ordered before the second
+  player's exile had been placed, and the cards put into the second player's
+  hand, battlefield or exile went to the first player's, because a
   shared-library card that nobody has claimed belongs to the first seat. A
   Dandân save could not be rebuilt from any board after the first card reached
   the graveyard, and a rebuilt board gave the first player both hands. `arrange`
@@ -12033,8 +12033,8 @@ was not found and fixed in the same session. Newest first.
   hand onto the battlefield when the Bat left. The recorded board kept which
   permanent the card was exiled until, but not the mark
   (`ObjectMarks::RETURNS_TO_HAND`) that sends it back to the hand. The save now
-  keeps it (`Exiled::to_hand` in
-  `engine/crates/vellum_save/src/checkpoint.rs`). Guard:
+  keeps it (`Exiled::to_hand` in `engine/crates/vellum_save/src/checkpoint.rs`).
+  Guard:
   `a_card_exiled_from_a_hand_until_a_permanent_leaves_returns_there_after_recovery`
   in `engine/crates/vellum_session_tests/tests/checkpoints.rs`.
 
