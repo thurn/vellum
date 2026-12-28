@@ -174,7 +174,11 @@ pub(in crate::specs) fn with_libraries(scenario: &Scenario) -> Scenario {
 }
 
 /// Life off 20, graveyards, and the opponent's lands and hand, where it has none of its own.
+/// A game that has not begun keeps its setup: its tables are empty (CR 103).
 fn with_table(scenario: &Scenario) -> Scenario {
+    if scenario.setup.turn == 0 {
+        return *scenario;
+    }
     const THEIRS: &[Permanent] = &[
         Permanent::new(ISLAND),
         Permanent::new(ISLAND),

@@ -48,3 +48,56 @@ pub static CARD: CardDef = Printed::ThePhasingOfZhalfir
     ])
     .card()
     .creating(&[&PHYREXIAN]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ZHALFIR: &str = Card::ThePhasingOfZhalfir;
+    const TOKEN: &str = "Phyrexian Token";
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("chapter III gives each player a token for each creature they lost")
+            .hand(P0, &[ZHALFIR])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Prop::Flier,
+                    Prop::Vanilla,
+                ],
+            )
+            .library(P0, &[Card::Island; 3])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P1, &[Card::Island; 3])
+            .actions(&[
+                ME.casts(ZHALFIR),
+                Resolve,
+                ME.starts_on_chapter(3),
+                Resolve,
+                ME.controls(Prop::Flier, 0),
+                ME.controls(Prop::Vanilla, 0),
+                THEM.controls(Prop::Vanilla, 0),
+                ME.controls(TOKEN, 2),
+                THEM.controls(TOKEN, 1),
+            ]),
+        Scenario::new("chapter I phases out a permanent that stays out over its untap step")
+            .hand(P0, &[ZHALFIR])
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
+            .library(P0, &[Card::Island; 3])
+            .battlefield(P1, &[Prop::Vanilla])
+            .library(P1, &[Card::Island; 3])
+            .actions(&[
+                ME.casts(ZHALFIR),
+                Resolve,
+                ME.starts_on_chapter(1),
+                Resolve,
+                THEM.controls(Prop::Vanilla, 0),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.controls(Prop::Vanilla, 0),
+            ]),
+    ];
+}

@@ -1127,6 +1127,21 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * Brings `player`'s answer for `purpose` ahead of the other player's answer for it, for
+         * two choices that Vellum asks in turn order (CR 101.4) and Forge in another, such as a
+         * clash, where Forge asks the player who clashed first.
+         */
+        void answerFirst(Player player, String purpose) {
+            if (next + 1 < steps.size() && isAnswerFor(steps.get(next + 1), player, purpose)) {
+                JsonObject other = steps.get(next);
+                if (op(other).equals("answer") && other.get("player").getAsInt() != seat(player)
+                        && other.has("purpose") && purpose.equals(other.get("purpose").getAsString())) {
+                    Collections.swap(steps, next, next + 1);
+                }
+            }
+        }
+
+        /**
          * A single search for one of each kind can ask for the kinds in any order.
          * Match only picks from this search, leaving other answers in place.
          */
@@ -5125,6 +5140,7 @@ public final class VellumForgeHarness {
         @Override
         public boolean willPutCardOnTop(Card c) {
             // A clash: each clashing player's top or bottom, a yes for the top as Vellum's prompt is.
+            run.answerFirst(player, "top-or-bottom");
             return yes(YES_NO, "put " + c + " on top of the library", true);
         }
 
