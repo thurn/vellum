@@ -7,7 +7,7 @@ use vellum_card::{Amount, Face, Governed, Named, Objects, RuleChange, SpellCost}
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::Rules;
 
-use super::super::rule_change::{Spelled, accepts_spelled, total_after};
+use super::super::rule_change::{Spelled, accepts_through, total_after};
 use super::super::settled_protection;
 use super::changes::CostChanges;
 use super::{cast_from_its_zone, would_be_the_nth};
@@ -37,11 +37,11 @@ pub(super) fn add<L: Layout>(
     x: u64,
     changes: &mut CostChanges,
 ) {
-    for (id, by) in s.started_rules_each(player, rules) {
+    for (id, by, words) in s.started_rules_worded(player, rules) {
         let Governed::SpellCosts { spells, change, .. } = t.rule(id).what else {
             unreachable!("a rule change about what a spell costs");
         };
-        if accepts_spelled(spells, face, spelled, x)
+        if accepts_through(spells, face, spelled, x, &words)
             && cast_from_its_zone(s, t, player, spell, spells)
             && would_be_the_nth(s, t, id, player)
         {

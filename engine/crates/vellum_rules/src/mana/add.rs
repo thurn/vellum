@@ -205,7 +205,12 @@ pub(crate) fn add_product_instruction<L: Layout>(
         } else {
             term.amount
         };
-        let count = run.scene().amount(amount)?;
+        let mut scene = run.scene();
+        if term.kinds == vellum_card::Kinds::DevotionColor {
+            // The color was chosen, and is no word for a text change to replace.
+            scene.direct_words = Some(vellum_card::Words::NONE);
+        }
+        let count = scene.amount(amount)?;
         let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
         for player in run.in_turn_order(players) {
             add(run.game(), player, source, kind, amount)?;

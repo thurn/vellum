@@ -213,6 +213,10 @@ fn match_batched_leaving<L: Layout>(
             }
             let controller = of.controller.seat();
             let source = of.source.map(|source| source.slot);
+            // What leaves with its words changed reads as printed by the time the ability is put on
+            // the stack.
+            let words = words
+                .or_else(|| (source.filter(|_| s.changes_text())).map(|slot| s.words_of(slot)));
             let is_one = |s: &State<L>, (slot, to, reason): (L::Slot, Zone, Reason)| {
                 let subject = MatchSubject {
                     state: s,
@@ -339,7 +343,8 @@ fn leaving_info<L: Layout>(
 /// are those of its source. The trigger carries the permanent and the player who controls it,
 /// who for a sacrifice is the player who sacrificed it (see CR 701.21a), and whom a sacrifice
 /// trigger's players must include. An exploit trigger, indexed with the sacrifice triggers, waits
-/// for no zone change ([`super::exploited`]). A `granted` ability keeps `words`, those of the
+/// for no zone change ([`super::exploited`]). Any ability keeps `words` while a text change is in
+/// force, since its source may be leaving with them, and a `granted` ability always keeps `words`, those of the
 /// effect that grants it, for its resolution, as one matched as its event happens does
 /// ([`super::fire_through`]).
 pub(super) fn look_back<L: Layout>(
@@ -425,7 +430,9 @@ pub(super) fn look_back<L: Layout>(
             s.with_piles(crate::bitboard::Bitboard::single(left.slot)),
         )?;
     }
-    let words = if granted {
+    // Its source reads as printed once it is a card in another zone, before the ability is put on
+    // the stack.
+    let words = if granted || s.changes_text() {
         Some(s.capture_ability_words(*words)?)
     } else {
         None

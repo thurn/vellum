@@ -7,7 +7,7 @@ use vellum_card::{ChosenKind, Face, Filter, Words, Zone};
 use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::layout::Layout;
 
-use super::super::rule_change::{Spelled, accepts_spelled as accepts};
+use super::super::rule_change::{Spelled, accepts_through};
 use crate::interpret;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
@@ -45,6 +45,7 @@ pub(super) fn accepts_with_maker<L: Layout>(
     spelled: Option<&Spelled>,
     x: u64,
 ) -> bool {
+    let words = s.words_of(source);
     let one = |part: Filter| {
         if let Filter::Chosen(kind) = part {
             has_chosen_value(s, t, (source, kind), spell, face, spelled)
@@ -53,7 +54,7 @@ pub(super) fn accepts_with_maker<L: Layout>(
             (spelled.map_or(face.types, |c| c.types))
                 .intersects(interpret::types_among_for(s, t, source, you, cards))
         } else {
-            accepts(part, face, spelled, x)
+            accepts_through(part, face, spelled, x, &words)
         }
     };
     if let Filter::All(parts) = spells {

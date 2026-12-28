@@ -180,8 +180,12 @@ impl<'a, L: Layout> XTargets<'a, L> {
         }
         if self.t.rules_can_change_x_options()
             && let Of::Spell(face, _) = self.of
-            && let Some(last) =
-                SpellCosts::of(self.s, self.t, self.player).last_x_cost_drop(self.t, face)
+            && let Some(last) = SpellCosts::of(self.s, self.t, self.player).last_x_cost_drop(
+                self.s,
+                self.t,
+                self.player,
+                face,
+            )
         {
             starts.extend(least + 1..=last);
         }

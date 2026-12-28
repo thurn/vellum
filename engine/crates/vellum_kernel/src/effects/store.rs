@@ -151,6 +151,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::Regeneration
                 | Payload::Prevent(_)
                 | Payload::Text(_)
+                | Payload::RuleWords(..)
                 | Payload::Control(..)
                 | Payload::ExtraTurn(..)
                 | Payload::InPhase(..)
@@ -192,6 +193,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                             Payload::Rule(_)
                                 | Payload::RuleBy(..)
                                 | Payload::RuleWith(..)
+                                | Payload::RuleWords(..)
                                 | Payload::Prevent(_)
                                 | Payload::Control(..)
                                 | Payload::ExtraTurn(..)

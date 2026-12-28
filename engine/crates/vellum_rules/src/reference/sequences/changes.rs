@@ -353,13 +353,15 @@ fn product_terms<L: Layout>(
 ) -> Option<Vec<(u8, u8, bool)>> {
     let mut terms = Vec::new();
     for term in a.product() {
-        let amount = if term.kinds == vellum_card::Kinds::DevotionColor {
-            Amount::Devotion {
+        // The color of a devotion is chosen, so no text change reads it otherwise.
+        let (amount, words) = if term.kinds == vellum_card::Kinds::DevotionColor {
+            let devotion = Amount::Devotion {
                 players: vellum_card::Players::You,
                 colors: vellum_card::Colors(color),
-            }
+            };
+            (devotion, &Words::NONE)
         } else {
-            term.amount
+            (term.amount, words)
         };
         let n = if let Amount::Fixed(n) = amount {
             n

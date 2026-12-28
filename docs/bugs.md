@@ -12067,3 +12067,20 @@ was not found and fixed in the same session. Newest first.
   same fault. Both now go through `combat::block_undeclared`, which spreads the
   block. Guard: the scenario "a token created blocking one member blocks the
   whole band" of `Benalish Hero`.
+
+- With `Swirl the Mists` on the battlefield and white chosen, `Jet Medallion`
+  still made black spells cheaper and not white ones, "your devotion to black"
+  still counted black mana symbols, and a creature's own "When this creature
+  dies, destroy target nonblack creature" read "nonblack" although it was
+  "nonwhite" as the creature died. `Glamerdye` and `Mind Bend` on the one
+  permanent had the same faults. The filter of a rule change in force was read
+  as printed, because the rule is known by a number that every permanent with
+  the same text shares; a devotion took the printed colors; and only a granted
+  ability kept its words as its permanent left. A filter is now read through the
+  words of each permanent that makes the rule (`rule_change::any_accepts`), a
+  resolved effect keeps the words it began with (`Payload::RuleWords`), a
+  devotion goes through `Words::colors_of`, and every ability that looks back in
+  time captures its words while a text change is in force. Guard: the tests in
+  `vellum_rules_tests/tests/all/land_types/words_of_all.rs`, one for each
+  reader. No type stops the next reader from passing `Words::NONE`, since that
+  is right for an emblem and for a color that a player chose.

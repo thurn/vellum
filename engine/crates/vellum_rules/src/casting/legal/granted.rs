@@ -16,7 +16,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{RuleId, RuleKind, StackItem, State, Zone};
+use crate::state::{RuleId, RuleKind, Rules, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
@@ -112,7 +112,9 @@ fn accepts<L: Layout>(
     else {
         unreachable!("a rule of kind KeyedCost")
     };
-    rule_change::accepts_spelled(spells, face, spelled, 0)
+    rule_change::any_accepts(s, t, player, Rules::NONE.with(id), &|_, words| {
+        rule_change::accepts_through(spells, face, spelled, 0, words)
+    })
 }
 
 /// The amount that limits the mana value of the spells `what` gives a cost to, counted on the

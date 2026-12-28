@@ -20,7 +20,7 @@
 //!
 //! Implements: none. Stores resolved effects and indexes them by what they do.
 
-use vellum_card::{ControlSpan, CounterKind, GrantIx, TextChange};
+use vellum_card::{ControlSpan, CounterKind, GrantIx, TextChange, Words};
 
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
@@ -32,7 +32,6 @@ use crate::rule_changes::{RuleId, Rules};
 use crate::stack::{AbilityRef, TriggeredAbility};
 use crate::state::State;
 use crate::store::{Duration, Ended};
-use crate::table::GameTable;
 
 mod card_ability;
 mod cast_limit;
@@ -372,6 +371,9 @@ pub enum Payload<L: Layout = Small> {
     /// [`Payload::Replacing`] about this permanent as well ([`Continuous::ReplacingAbout`]), as it
     /// was then, and the X it remembered: it may have left since.
     ReplacingAbout(LastingReplacement, ObjectRef<L>, L::Count),
+    /// The words that the text of an effect which changes this rule for the affected player had as it
+    /// began ([`State::word_latest_rule`]). It has the timestamp and the duration of that effect.
+    RuleWords(RuleId, Words),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -833,26 +835,6 @@ impl<L: Layout> State<L> {
                 };
                 Some(rule)
             })
-    }
-
-    /// Whether the rule change the game numbered `rule` applies to `to` now, a player or a
-    /// permanent, whoever makes it: for tools and tests. The rules ask for the sets, by
-    /// kind ([`State::rules_for`], [`State::effect_rules_on`]).
-    ///
-    /// # Panics
-    ///
-    /// In debug builds, for a player while the layer results are stale.
-    #[inline]
-    pub fn rule_applies(&self, t: &GameTable, rule: RuleId, to: Subject<L>) -> bool {
-        match to {
-            Subject::Player(player) => self.rules_for(player).contains(rule),
-            Subject::Object(object) => {
-                let own = self.definition(object.slot).rules(t);
-                own.without(t.player_rules())
-                    .union(self.effect_rules_on(object))
-                    .contains(rule)
-            }
-        }
     }
 }
 

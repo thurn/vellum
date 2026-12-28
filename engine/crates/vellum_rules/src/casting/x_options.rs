@@ -569,7 +569,7 @@ fn x_options_under_rules<L: Layout>(
     can_pay: impl Fn(u64) -> Result<bool, Full>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let last_drop = SpellCosts::of(s, t, c.player)
-        .last_x_cost_drop(t, face)
+        .last_x_cost_drop(s, t, c.player, face)
         .filter(|&last| last > least);
     let cast_probe = rule_change::CastProbe::new();
     let dynamic_limit = t.can(Capability::DynamicCastLimit);

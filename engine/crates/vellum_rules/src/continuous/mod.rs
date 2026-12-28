@@ -169,12 +169,16 @@ fn change_rule_by<L: Layout>(
     duration: Duration,
 ) -> Result<(), Full> {
     let id = (game.table.rule_id(rule)).expect("a rule change its ability names");
+    let words = game.state.entry_words(&resolution.entry);
     for player in game.state.players_in_turn_order(players) {
         let subject = Subject::Player(player);
         let change = by.map_or(Continuous::Rule(subject, id), |by| {
             Continuous::RuleBy(subject, id, by)
         });
         start(game, resolution, change, duration)?;
+        if !words.is_none() {
+            game.state.word_latest_rule(player, id, words)?;
+        }
     }
     Ok(())
 }

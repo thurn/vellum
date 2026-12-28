@@ -5,10 +5,11 @@
 
 use vellum_card::{
     CastingKind, CastingOption, Castings, CostKeyword, Face, FaceIx, Governed, Supertypes, Types,
+    Words,
 };
 use vellum_kernel::subtypes::GameSubtypes;
 
-use super::accepts_spelled;
+use super::{accepts_through, any_accepts};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, State};
@@ -138,9 +139,10 @@ fn is_given_freerunning<L: Layout>(
     spelled: &Spelled,
 ) -> bool {
     let in_force = (s.rules_for(player)).common(t.rules_of(RuleKind::KeyedCost));
-    in_force.iter().any(|id| {
+    let gives = |id, words: &Words| {
         matches!(t.rule(id).what, Governed::KeyedCost { spells, keyword, .. }
             if keyword == CostKeyword::Freerunning
-                && accepts_spelled(spells, face, Some(spelled), 0))
-    })
+                && accepts_through(spells, face, Some(spelled), 0, words))
+    };
+    any_accepts(s, t, player, in_force, &gives)
 }

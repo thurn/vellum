@@ -423,9 +423,9 @@ impl<L: Layout> State<L> {
             Amount::Devotion {
                 players: Players::You,
                 colors,
-            } => you.map_or(0, |you| self.devotion_of(t, you, colors)),
+            } => you.map_or(0, |you| self.devotion_of(t, you, words.colors_of(colors))),
             Amount::ManaSymbols { objects, colors } => {
-                self.mana_symbols_elsewhere(t, (&objects, colors), you, words)
+                self.mana_symbols_elsewhere(t, (&objects, words.colors_of(colors)), you, words)
             }
             // Archpriest of Iona in a hand counts its owner's party (see CR 700.8).
             Amount::Party(Players::You) => {

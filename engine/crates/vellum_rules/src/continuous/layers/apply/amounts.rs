@@ -316,9 +316,9 @@ pub(super) fn defined<L: Layout>(
         Amount::Devotion {
             players: crate::card::Players::You,
             colors,
-        } => devotion(s, t, colors, by.you),
+        } => devotion(s, t, by.words.colors_of(colors), by.you),
         Amount::ManaSymbols { objects, colors } => {
-            mana_symbols(s, t, (&objects, colors), by, member)
+            mana_symbols(s, t, (&objects, by.words.colors_of(colors)), by, member)
         }
         Amount::Party(crate::card::Players::You) => party(s, t, by.you),
         // "Your life total", of the controller as layer 2 left the permanent. A life change

@@ -3,13 +3,15 @@
 //!
 //! Implements: none. Adds up the spell-cost rule changes that read what a spell targets.
 
-use vellum_card::{Castings, Condition, Face, Filter, Governed, Players, Recipients, SpellCost};
+use vellum_card::{
+    Castings, Condition, Face, Filter, Governed, Players, Recipients, SpellCost, Words,
+};
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::RuleKind;
 
 use super::casters::is_for_caster;
 use super::changes::CostChanges;
-use super::{Spelled, accepts_spelled as accepts, cost_rule_holds, count_of, own, types_of};
+use super::{Spelled, accepts_through as accepts, cost_rule_holds, count_of, own, types_of};
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -57,6 +59,10 @@ enum PerTarget {
     Creature,
 }
 
+/// The object that makes a rule, its controller and the text changes on it, which the rule's filter is
+/// read through.
+pub(super) type Maker<'w, L> = (<L as Layout>::Slot, Seat, &'w Words);
+
 /// One rule that changes what the spell being cast costs if its targets are the right ones.
 struct PricedRule<L: Layout> {
     spells: Filter,
@@ -66,6 +72,8 @@ struct PricedRule<L: Layout> {
     /// The rule's maker, "this" of its filter, and the player its filter is read for.
     source: L::Slot,
     you: Seat,
+    /// The text changes on the maker.
+    words: Words,
     /// What it adds, or takes away where its mana is negative.
     by: Raise,
     /// Whether `by` is added once for each different target (or creature target).
@@ -84,6 +92,12 @@ pub(crate) struct TargetPrices<'a, L: Layout> {
     rules: Vec<PricedRule<L>>,
 }
 
+impl<L: Layout> PricedRule<L> {
+    fn maker(&self) -> Maker<'_, L> {
+        (self.source, self.you, &self.words)
+    }
+}
+
 impl<'a, L: Layout> TargetPrices<'a, L> {
     /// The rules that may change what `player` pays for `face` of `spell` cast with
     /// the options `costs`, the spell's own abilities among them. `increased` says whether the
@@ -91,6 +105,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_lines, reason = "one block per kind of maker")]
     pub(crate) fn of(
         s: &'a State<L>,
         t: &'a GameTable,
@@ -102,73 +117,84 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
     ) -> Result<Self, Full> {
         let mut rules = Vec::new();
         let spelled = spell.and_then(|spell| Spelled::of(s, t, player, spell, face, costs));
-        let mut add = |spells, source, you, change: SpellCost| -> Result<(), Full> {
-            let mut changes = CostChanges::default();
-            // A change for each target is priced for one, and multiplied as targets are tried.
-            let by = if change.counts_targets() {
-                1
-            } else {
-                let types = types_of(face, spelled.as_ref());
-                let cast = spell.map(|spell| (spell, face));
-                count_of(s, t, source, you, player, cast, types, change)?
-            };
-            changes.add(change, by);
-            let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
-            let by = Raise {
-                mana: wide(changes.more).saturating_sub(wide(changes.less_in_all())),
-                life: if let SpellCost::Life(n) = change {
-                    n
+        let mut add =
+            |spells, (source, you, words): Maker<L>, change: SpellCost| -> Result<(), Full> {
+                let mut changes = CostChanges::default();
+                // A change for each target is priced for one, and multiplied as targets are tried.
+                let by = if change.counts_targets() {
+                    1
                 } else {
-                    0
-                },
-            };
-            if by != Raise::NONE {
-                rules.push(PricedRule {
-                    spells,
-                    controller: change.target_controller_condition(),
-                    source,
-                    you,
-                    by,
-                    per_target: if matches!(change, SpellCost::LessPerCreatureTarget(_)) {
-                        PerTarget::Creature
-                    } else if change.counts_targets() {
-                        PerTarget::Any
+                    let types = types_of(face, spelled.as_ref());
+                    let cast = spell.map(|spell| (spell, face));
+                    count_of(s, t, source, you, player, cast, types, change)?
+                };
+                changes.add(change, by);
+                let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
+                let by = Raise {
+                    mana: wide(changes.more).saturating_sub(wide(changes.less_in_all())),
+                    life: if let SpellCost::Life(n) = change {
+                        n
                     } else {
-                        PerTarget::None
+                        0
                     },
-                });
-            }
-            Ok(())
-        };
-        let may_apply =
-            |spells: Filter, source: L::Slot, change: SpellCost, players: &Players, you| {
-                (spells.reads_spell_targets() || change.counts_targets())
-                    && is_for_caster(s, source, players, player, you)
-                    && verdict(spells, face, spelled.as_ref(), x, &mut |_, _| None) != Some(false)
+                };
+                if by != Raise::NONE {
+                    rules.push(PricedRule {
+                        spells,
+                        controller: change.target_controller_condition(),
+                        source,
+                        you,
+                        words: *words,
+                        by,
+                        per_target: if matches!(change, SpellCost::LessPerCreatureTarget(_)) {
+                            PerTarget::Creature
+                        } else if change.counts_targets() {
+                            PerTarget::Any
+                        } else {
+                            PerTarget::None
+                        },
+                    });
+                }
+                Ok(())
             };
+        let may_apply = |spells: Filter,
+                         (source, you, words): Maker<L>,
+                         change: SpellCost,
+                         players: &Players| {
+            (spells.reads_spell_targets() || change.counts_targets())
+                && is_for_caster(s, source, players, player, you)
+                && verdict(spells, face, spelled.as_ref(), x, words, &mut |_, _| None)
+                    != Some(false)
+        };
         if t.can(Capability::SelfCostReduction)
             && let Some(spell) = spell
         {
+            let words = s.words_as_spell(spell);
+            let this = (spell, player, &words);
             for ability in face.abilities {
                 if let Some(rule) = ability.rule()
                     && let Governed::SpellCosts { spells, change, .. } = rule.what
                     && ability.is_static_on_the_stack()
-                    && may_apply(spells, spell, change, &rule.players, player)
+                    && may_apply(spells, this, change, &rule.players)
                     && own::condition_holds(s, t, spell, player, face, costs, ability)
                 {
-                    add(spells, spell, player, change)?;
+                    add(spells, this, change)?;
                 }
             }
             if let Some((spells, change)) = own::by_permission(s, t, spell, player, face, increased)
-                && may_apply(spells, spell, change, &Players::You, player)
+                && may_apply(spells, this, change, &Players::You)
             {
-                add(spells, spell, player, change)?;
+                add(spells, this, change)?;
             }
         }
         if t.can(Capability::GrantsRule) {
             for (id, slot) in super::granted_taxes(s, t, player) {
                 if let Governed::SpellCosts { spells, change, .. } = t.rule(id).what {
-                    add(spells, slot, s.derived(slot).controller, change)?;
+                    add(
+                        spells,
+                        (slot, s.derived(slot).controller, &s.words_of(slot)),
+                        change,
+                    )?;
                 }
             }
         }
@@ -180,10 +206,12 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 let Governed::SpellCosts { spells, change, .. } = rule.what else {
                     unreachable!("a rule change about what a spell costs");
                 };
-                if may_apply(spells, slot, change, &rule.players, d.controller)
+                let words = s.words_of(slot);
+                let maker = (slot, d.controller, &words);
+                if may_apply(spells, maker, change, &rule.players)
                     && cost_rule_holds(s, t, slot, id, lost)
                 {
-                    add(spells, slot, d.controller, change)?;
+                    add(spells, maker, change)?;
                 }
             }
         }
@@ -289,6 +317,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 self.face,
                 self.spelled.as_ref(),
                 self.x,
+                &rule.words,
                 &mut |what, _| {
                     answers.push(self.matches(rule, &[target], what, false));
                     None
@@ -314,6 +343,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             self.face,
             self.spelled.as_ref(),
             self.x,
+            &rule.words,
             &mut asks,
         )
     }
@@ -325,10 +355,10 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         what: &Recipients,
         only: bool,
     ) -> bool {
-        targets_match(self.s, self.t, rule.source, rule.you, targets, what, only)
+        targets_match(self.s, self.t, rule.maker(), targets, what, only)
             && rule.controller.is_none_or(|condition| {
                 let (s, t) = (self.s, self.t);
-                controller_satisfies(s, t, rule.source, rule.you, targets, rule.spells, condition)
+                controller_satisfies(s, t, rule.maker(), targets, rule.spells, condition)
             })
     }
 }
@@ -372,8 +402,7 @@ pub(crate) fn lowers_per_target(t: &GameTable) -> bool {
 }
 
 /// Whether a rule's `spells`, which asks what a spell targets ([`Filter::Targets`]), accepts
-/// the spell with `face` whose targets are `targets`, for the rule's maker `source` and its
-/// controller `you`. The rest of the filter asks only for the spell's characteristics
+/// the spell with `face` whose targets are `targets`, for the rule's `maker`. The rest of the filter asks only for the spell's characteristics
 /// ([`accepts`]). The total cost is determined after the targets are announced (see
 /// [CR 601.2f]): "The player determines the total cost of the spell."
 ///
@@ -388,12 +417,11 @@ pub(super) fn targeted<L: Layout>(
     face: &Face,
     spelled: Option<&Spelled>,
     x: u64,
-    source: L::Slot,
-    you: Seat,
+    maker: Maker<L>,
     targets: &[Target<L>],
 ) -> bool {
-    verdict(spells, face, spelled, x, &mut |what, only| {
-        Some(targets_match(s, t, source, you, targets, what, only))
+    verdict(spells, face, spelled, x, maker.2, &mut |what, only| {
+        Some(targets_match(s, t, maker, targets, what, only))
     }) == Some(true)
 }
 
@@ -410,8 +438,7 @@ pub(super) fn targeted<L: Layout>(
 pub(super) fn controller_satisfies<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    source: L::Slot,
-    you: Seat,
+    maker: Maker<L>,
     targets: &[Target<L>],
     spells: Filter,
     condition: &Condition,
@@ -421,25 +448,23 @@ pub(super) fn controller_satisfies<L: Layout>(
     };
     targets.iter().any(|&target| {
         target.as_object().is_some_and(|object| {
-            targets_match(s, t, source, you, &[target], what, false)
-                && interpret::holds_for(s, t, source, s.controller(object.slot), condition)
+            targets_match(s, t, maker, &[target], what, false)
+                && interpret::holds_for(s, t, maker.0, s.controller(object.slot), condition)
         })
     })
 }
 
-/// Whether a spell with `targets` targets `what`, asked by a rule of `source` read for `you`.
+/// Whether a spell with `targets` targets `what`, asked by a rule of the maker given.
 fn targets_match<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    source: L::Slot,
-    you: Seat,
+    (source, you, words): Maker<L>,
     targets: &[Target<L>],
     what: &Recipients,
     only: bool,
 ) -> bool {
-    let words = s.words_of(source);
     let source = filter::source_as_x(source);
-    filter::targets_match(s, t, targets, what, only, you, &words, source)
+    filter::targets_match(s, t, targets, what, only, you, words, source)
 }
 
 /// Whether `spells` accepts the spell with `face`, where `targets` answers each question about
@@ -451,6 +476,7 @@ fn verdict(
     face: &Face,
     spelled: Option<&Spelled>,
     x: u64,
+    words: &Words,
     targets: &mut dyn FnMut(&Recipients, bool) -> Option<bool>,
 ) -> Option<bool> {
     /// The answer of filters of which one that says `settles` settles all of them.
@@ -471,9 +497,15 @@ fn verdict(
     }
     match spells {
         Filter::Targets { what, only } => targets(what, only),
-        Filter::Not(inner) => verdict(*inner, face, spelled, x, targets).map(|answer| !answer),
-        Filter::All(filters) => joined(filters, false, |f| verdict(f, face, spelled, x, targets)),
-        Filter::AnyOf(filters) => joined(filters, true, |f| verdict(f, face, spelled, x, targets)),
+        Filter::Not(inner) => {
+            verdict(*inner, face, spelled, x, words, targets).map(|answer| !answer)
+        }
+        Filter::All(filters) => joined(filters, false, |f| {
+            verdict(f, face, spelled, x, words, targets)
+        }),
+        Filter::AnyOf(filters) => joined(filters, true, |f| {
+            verdict(f, face, spelled, x, words, targets)
+        }),
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -606,6 +638,6 @@ fn verdict(
         | Filter::ProtectedBy(_)
         | Filter::Unblocked
         | Filter::Blocking
-        | Filter::Blocked => Some(accepts(spells, face, spelled, x)),
+        | Filter::Blocked => Some(accepts(spells, face, spelled, x, words)),
     }
 }

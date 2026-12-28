@@ -19,7 +19,8 @@ use vellum_kernel::chosen::ChosenValue;
 
 /// `player`'s devotion to `color` as the board is now (see CR 700.5): "A player's devotion to
 /// [color] is equal to the number of mana symbols of that color among the mana costs of
-/// permanents that player controls."
+/// permanents that player controls." The player chose the color, so it is no word of a card's text
+/// and no text change reads it otherwise.
 #[cold]
 #[inline(never)]
 pub(super) fn to_color<L: Layout>(
@@ -28,13 +29,13 @@ pub(super) fn to_color<L: Layout>(
     source: ObjectRef<L>,
     player: Seat,
     color: ManaColor,
-    words: Words,
 ) -> Result<u64, Full> {
     let amount = Amount::Devotion {
         players: Players::You,
         colors: Colors(1 << color.index()),
     };
-    let devotion = crate::interpret::mana_product_amount(s, t, source, player, amount, words)?;
+    let devotion =
+        crate::interpret::mana_product_amount(s, t, source, player, amount, Words::NONE)?;
     Ok(devotion.to_u64())
 }
 
@@ -47,11 +48,10 @@ pub(super) fn colors<L: Layout>(
     t: &GameTable,
     source: ObjectRef<L>,
     player: Seat,
-    words: Words,
 ) -> Result<u8, Full> {
     let mut bits = 0;
     for color in ManaColor::ALL {
-        if color != ManaColor::Colorless && to_color(s, t, source, player, color, words)? > 0 {
+        if color != ManaColor::Colorless && to_color(s, t, source, player, color)? > 0 {
             bits |= 1 << color.index();
         }
     }
@@ -104,12 +104,11 @@ pub(super) fn most<L: Layout>(
     t: &GameTable,
     source: ObjectRef<L>,
     player: Seat,
-    words: Words,
 ) -> Result<u64, Full> {
     let mut most = 0;
     for color in ManaColor::ALL {
         if color != ManaColor::Colorless {
-            most = most.max(to_color(s, t, source, player, color, words)?);
+            most = most.max(to_color(s, t, source, player, color)?);
         }
     }
     Ok(most)
@@ -123,13 +122,12 @@ pub(super) fn alternatives<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    words: Words,
 ) -> Result<Vec<(u8, u64, bool)>, Full> {
     let (source, player) = (s.object_ref(slot), s.controller(slot));
     let mut out = Vec::new();
     for color in ManaColor::ALL {
         if color != ManaColor::Colorless {
-            let amount = to_color(s, t, source, player, color, words)?;
+            let amount = to_color(s, t, source, player, color)?;
             if amount > 0 {
                 out.push((1 << color.index(), amount, true));
             }

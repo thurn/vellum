@@ -332,14 +332,15 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
         let (player, source) = (activation.of.controller.seat(), activation.of.source);
         let slot = source.filter(|&r| s.is_current(r)).map(|r| r.slot);
         for term in ability.product() {
-            // Devotion to the color chosen alone, not to all five.
-            let amount_read = if term.kinds == vellum_card::Kinds::DevotionColor {
-                vellum_card::Amount::Devotion {
+            // Devotion to the color chosen alone, not to all five. That color is no word of the text.
+            let (amount_read, words) = if term.kinds == vellum_card::Kinds::DevotionColor {
+                let devotion = vellum_card::Amount::Devotion {
                     players: Players::You,
                     colors: vellum_card::Colors(1 << color.index()),
-                }
+                };
+                (devotion, None)
             } else {
-                term.amount
+                (term.amount, words)
             };
             let amount = if let vellum_card::Amount::Fixed(n) = term.amount {
                 u64::from(n)

@@ -6,15 +6,14 @@
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Amount, Castings, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
-use vellum_card::{Comparison, Stat, StatValue, Types};
+use vellum_card::{Comparison, Stat, StatValue, Types, Words};
 use vellum_kernel::layout::{Layout, UnsignedNumber as _};
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
 
 use super::rule_change::{
-    Spelled, accepts, accepts_spelled, any_maker_holds, in_a_scene, maker_of, merged_rules,
+    Spelled, accepts_through, any_maker_holds, in_a_scene, maker_of, merged_rules,
 };
-use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret;
@@ -24,7 +23,9 @@ use crate::table::{Capability, GameTable};
 mod casters;
 mod changes;
 mod counted;
+mod emblems;
 use counted::count_of;
+use emblems::{add_emblem_changes, add_emblem_rules};
 mod chosen;
 mod nth;
 mod own;
@@ -239,33 +240,42 @@ impl<L: Layout> SpellCosts<L> {
     }
 
     /// The last X where a mana-value filter can make the cost drop.
-    pub(crate) fn last_x_cost_drop(&self, t: &GameTable, face: &Face) -> Option<u64> {
+    pub(crate) fn last_x_cost_drop(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        face: &Face,
+    ) -> Option<u64> {
         if face.cost.x == 0 {
             return None;
         }
-        let drop_at = |rule: &vellum_card::RuleChange| {
+        let drop_at = |rule: &vellum_card::RuleChange, words: &Words| {
             let Governed::SpellCosts { spells, change, .. } = rule.what else {
                 return None;
             };
-            last_drop_in_filter(spells, spells, face, change)
+            last_drop_in_filter(spells, spells, face, change, words)
         };
         let external = if self.overflow {
             t.rules_of(RuleKind::SpellCost)
                 .iter()
-                .filter_map(|id| drop_at(t.rule(id)))
+                .filter_map(|id| drop_at(t.rule(id), &Words::NONE))
                 .max()
         } else {
-            (self.active[..usize::from(self.len)].iter().flatten())
-                .map(|&(id, _)| id)
-                .chain(self.started.iter())
-                .filter_map(|id| drop_at(t.rule(id)))
+            let made = (self.active[..usize::from(self.len)].iter().flatten())
+                .filter_map(|&(id, slot)| drop_at(t.rule(id), &s.words_of(slot)));
+            let started = (!self.started.is_empty())
+                .then(|| s.started_rules_worded(player, self.started))
+                .into_iter()
+                .flatten();
+            made.chain(started.filter_map(|(id, _, words)| drop_at(t.rule(id), &words)))
                 .max()
         };
         let own = face
             .abilities
             .iter()
             .filter(|ability| ability.is_static_on_the_stack())
-            .filter_map(|ability| ability.rule().and_then(drop_at))
+            .filter_map(|ability| ability.rule().and_then(|rule| drop_at(rule, &Words::NONE)))
             .max();
         external.max(own)
     }
@@ -322,9 +332,11 @@ impl<L: Layout> SpellCosts<L> {
             } else if spells.reads_spell_targets() {
                 let controller = s.derived(*source).controller;
                 let targets = chosen(s, spell);
-                targeted(s, t, spells, face, spelled, x, *source, controller, targets)
+                let words = s.words_of(*source);
+                let maker = (*source, controller, &words);
+                targeted(s, t, spells, face, spelled, x, maker, targets)
             } else {
-                accepts_spelled(spells, face, spelled, x)
+                accepts_through(spells, face, spelled, x, &s.words_of(*source))
             };
             if applies && changes::for_cast(change, t, face, costs) {
                 let by = match change {
@@ -394,6 +406,7 @@ fn last_drop_in_filter(
     whole: Filter,
     face: &Face,
     change: SpellCost,
+    words: &Words,
 ) -> Option<u64> {
     match filter {
         Filter::Stat {
@@ -413,8 +426,8 @@ fn last_drop_in_filter(
                 }
             };
             let drops = |x: &u64| {
-                let (before, after) = (accepts(whole, face, x - 1), accepts(whole, face, *x));
-                is_drop(change, before, after)
+                let accepted = |x| accepts_through(whole, face, None, x, words);
+                is_drop(change, accepted(x - 1), accepted(*x))
             };
             (changes.iter())
                 .filter_map(|value| value.checked_sub(least).filter(|&more| more > 0))
@@ -422,10 +435,10 @@ fn last_drop_in_filter(
                 .filter(drops)
                 .max()
         }
-        Filter::Not(inner) => last_drop_in_filter(*inner, whole, face, change),
+        Filter::Not(inner) => last_drop_in_filter(*inner, whole, face, change, words),
         Filter::All(filters) | Filter::AnyOf(filters) => filters
             .iter()
-            .filter_map(|&inner| last_drop_in_filter(inner, whole, face, change))
+            .filter_map(|&inner| last_drop_in_filter(inner, whole, face, change, words))
             .max(),
         Filter::Any
         | Filter::Types(_)
@@ -696,20 +709,23 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     if first_spell_has_no_tax(s, t, player, rules) {
         return Ok(changes.apply(cost));
     }
-    let mut matching = Rules::NONE;
-    for id in rules.iter() {
+    // Whether the rule may change this cost, its words read through `words`. What asks its maker or
+    // the targets is read of each maker below.
+    let fits = |id, words: &Words| {
         let Governed::SpellCosts { spells, change, .. } = t.rule(id).what else {
             unreachable!("a rule change about what a spell costs");
         };
-        if changes::for_cast(change, t, face, costs)
+        changes::for_cast(change, t, face, costs)
             && (reads_maker(t, spells)
                 || spells.reads_spell_targets()
-                || accepts_spelled(spells, face, spelled, x)
+                || accepts_through(spells, face, spelled, x, words)
                     && cast_from_its_zone(s, t, player, spell, spells))
-        {
-            matching = matching.with(id);
-        }
-    }
+    };
+    let printed =
+        (rules.iter().filter(|&id| fits(id, &Words::NONE))).fold(Rules::NONE, Rules::with);
+    // Two permanents that make one rule may say it with other words once a text change is in force.
+    let worded = s.changes_text();
+    let matching = if worded { rules } else { printed };
     if matching.is_empty() {
         return Ok(changes.apply(cost));
     }
@@ -730,11 +746,13 @@ fn changed_cost<L: Layout, S: SymbolCount>(
             };
             if is_for_caster(s, slot, &rule.players, player, d.controller)
                 && would_be_the_nth(s, t, id, player)
+                && (!worded || fits(id, &s.words_of(slot)))
                 && (!reads_maker(t, spells)
                     || accepts_with_maker(s, t, slot, spell, face, spells, spelled, x))
                 && (!spells.reads_spell_targets() || {
                     let targets = chosen(s, spell);
-                    targeted(s, t, spells, face, spelled, x, slot, d.controller, targets)
+                    let maker = (slot, d.controller, &s.words_of(slot));
+                    targeted(s, t, spells, face, spelled, x, maker, targets)
                 })
                 && cost_rule_holds(s, t, slot, id, lost)
             {
@@ -758,99 +776,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         }
     }
     if t.can(Capability::EmblemStatics) {
-        add_emblem_changes(s, t, player, matching, &mut changes);
+        add_emblem_changes(s, t, player, printed, &mut changes);
     }
     Ok(changes.apply(cost))
-}
-
-/// Adds the spell-cost rule changes of each player's emblems that apply to `player` (see
-/// [CR 114.4]): "Abilities of emblems function in the command zone." Returns `false` if `active`
-/// overflows so the caller falls back to [`changed_cost`].
-///
-/// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
-#[cold]
-#[inline(never)]
-#[allow(clippy::disallowed_methods, reason = "an emblem's one face")]
-fn add_emblem_rules<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    rules: Rules,
-    any: &mut CostChanges,
-    active: &mut [Option<(RuleId, L::Slot)>; 8],
-    len: &mut usize,
-) -> bool {
-    for holder in s.players().in_seat_order() {
-        for (at, &card) in s.player(holder).emblems().iter().enumerate() {
-            for ability in t.def(card).faces.iter().flat_map(|face| face.abilities) {
-                let (vellum_card::AbilityKind::Static, Some(rule)) =
-                    (ability.kind(), ability.rule())
-                else {
-                    continue;
-                };
-                let Some(id) = t.rule_id(rule).filter(|&id| rules.contains(id)) else {
-                    continue;
-                };
-                if !filter::is_for(&rule.players, player, holder)
-                    || !would_be_the_nth(s, t, id, player)
-                {
-                    continue;
-                }
-                crate::coverage::hit(ability);
-                let Governed::SpellCosts { spells, change, .. } = rule.what else {
-                    unreachable!("a rule change about what a spell costs");
-                };
-                if matches!(spells, Filter::Any) {
-                    any.add(change, 0);
-                } else {
-                    if *len == active.len() {
-                        return false;
-                    }
-                    let object = s
-                        .emblem_object(holder, at)
-                        .expect("each emblem is an object in the command zone");
-                    active[*len] = Some((id, object.slot));
-                    *len += 1;
-                }
-            }
-        }
-    }
-    true
-}
-
-/// Adds the spell-cost changes of each player's emblems whose rule is in `matching` and applies
-/// to `player` (see CR 114.4).
-#[cold]
-#[inline(never)]
-#[allow(clippy::disallowed_methods, reason = "an emblem's one face")]
-fn add_emblem_changes<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    matching: Rules,
-    changes: &mut CostChanges,
-) {
-    for holder in s.players().in_seat_order() {
-        for &card in s.player(holder).emblems() {
-            for ability in t.def(card).faces.iter().flat_map(|face| face.abilities) {
-                let (vellum_card::AbilityKind::Static, Some(rule)) =
-                    (ability.kind(), ability.rule())
-                else {
-                    continue;
-                };
-                let Some(id) = t.rule_id(rule).filter(|&id| matching.contains(id)) else {
-                    continue;
-                };
-                let Governed::SpellCosts { change, .. } = rule.what else {
-                    unreachable!("a rule change about what a spell costs");
-                };
-                if filter::is_for(&rule.players, player, holder)
-                    && would_be_the_nth(s, t, id, player)
-                {
-                    crate::coverage::hit(ability);
-                    changes.add(change, 0);
-                }
-            }
-        }
-    }
 }

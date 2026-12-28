@@ -16,7 +16,7 @@
 use vellum_card::{Amount, Comparison, Condition, Governed, Objects, Players, RuleChange};
 use vellum_kernel::query::Copiable;
 
-use crate::card::Face;
+use crate::card::{Face, Words};
 use crate::combat::attackable;
 use crate::continuous::layers;
 use crate::filter::{self, Evaluate, Filter};
@@ -54,6 +54,7 @@ mod stations;
 mod stays_tapped;
 mod suspicion;
 mod umbra;
+mod worded;
 mod zone;
 
 use composed::accepts_composed;
@@ -124,6 +125,8 @@ pub use stays_tapped::stays_tapped_in_untap;
 pub(crate) use stays_tapped::{static_untap_lock, untap_lock_apart};
 pub(crate) use suspicion::cant_become_suspected;
 pub(crate) use umbra::umbra_armors;
+use worded::accepts_by_any_maker;
+pub(crate) use worded::any_accepts;
 pub(crate) use zone::{
     graveyard_to_play, may_use, played_from, plays_as_held, prohibits_cast_from_zone,
     prohibits_entry_move, prohibits_land_from_zone, prohibits_play_land_from_zone,
@@ -203,7 +206,13 @@ fn governs_cast<L: Layout>(
     let in_force = s.rules_for(player).common(t.rules_of(kind));
     !in_force.is_empty()
         && (!in_force.common(t.rules_of_every_spell()).is_empty()
-            || governs_a_cast_of(t, in_force, face))
+            || if s.changes_text() {
+                accepts_by_any_maker(s, t, player, in_force, &|id, words| {
+                    accepts_through(spells_of(t.rule(id)), face, None, 0, words)
+                })
+            } else {
+                governs_a_cast_of(t, in_force, face)
+            })
 }
 
 /// Whether one of `rules`, which govern casting, governs casting the spell `face` would be.
@@ -407,10 +416,16 @@ fn spells_of(rule: &RuleChange) -> Filter {
 
 /// Whether a spell with `face` passes a filter of its own characteristics. `x` is the
 /// announced X for a spell on the stack, including while probing the cost of a cast. The
-/// card table admits only these filters (`vellum_kernel`'s `rule_changes::RuleKind::of`).
+/// card table admits only these filters (`vellum_kernel`'s `rule_changes::RuleKind::of`). The
+/// filter's words read as printed ([`accepts_through`] takes text changes).
+#[inline]
+pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
+    accepts_face(filter, face, x, &Words::NONE)
+}
+
 #[inline]
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
-pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
+fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
     match filter {
         Filter::Any => true,
         Filter::Types(types) => face.types.intersects(types),
@@ -549,7 +564,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Not(_)
         | Filter::All(_)
         | Filter::AnyOf(_)
-        | Filter::InZone(_)) => accepts_composed(filter, face, None, x),
+        | Filter::InZone(_)) => accepts_composed(filter, face, None, x, words),
     }
 }
 
@@ -561,9 +576,22 @@ pub(crate) fn accepts_spelled(
     spelled: Option<&Spelled>,
     x: u64,
 ) -> bool {
+    accepts_through(filter, face, spelled, x, &Words::NONE)
+}
+
+/// [`accepts_spelled`], with the filter's color words and subtypes read through `words`, the text
+/// changes on the permanent, spell or effect that says it.
+#[inline]
+pub(crate) fn accepts_through(
+    filter: Filter,
+    face: &Face,
+    spelled: Option<&Spelled>,
+    x: u64,
+    words: &Words,
+) -> bool {
     match spelled {
-        None => accepts(filter, face, x),
-        Some(_) => accepts_composed(filter, face, spelled, x),
+        None => accepts_face(filter, face, x, words),
+        Some(_) => accepts_composed(filter, face, spelled, x, words),
     }
 }
 
@@ -824,7 +852,7 @@ pub(crate) fn maker<L: Layout>(
             made.iter().any(|id| {
                 let rule = t.rule(id);
                 layers::rule_of_permanent_applies(s, t, &rule.players, player, (slot, d.controller))
-                    && accepts(spells_of(rule), face, 0)
+                    && accepts_through(spells_of(rule), face, None, 0, &s.words_of(slot))
             })
         })
         .map(|(slot, _)| slot)

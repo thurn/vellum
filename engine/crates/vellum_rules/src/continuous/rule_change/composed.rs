@@ -7,15 +7,17 @@ use crate::card::{Face, Words};
 use crate::filter::Filter;
 use vellum_card::{CostKeyword, Players, Stat, StatValue, Subtype};
 
-/// [`super::accepts`], for a filter made of others: out of line, as it calls itself.
+/// [`super::accepts`], for a filter made of others: out of line, as it calls itself. `words` are the
+/// text changes on what says the filter.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn accepts_composed(
     filter: Filter,
     face: &Face,
     spelled: Option<&Spelled>,
     x: u64,
+    words: &Words,
 ) -> bool {
-    let inner = |filter| accepts_composed(filter, face, spelled, x);
+    let inner = |filter| accepts_composed(filter, face, spelled, x, words);
     let types = spelled.map_or(face.types, |c| c.types);
     let supertypes = spelled.map_or(face.supertypes, |c| c.supertypes);
     let has = |subtype: Subtype| match spelled {
@@ -35,10 +37,8 @@ pub(super) fn accepts_composed(
         Filter::SharesCardTypeWith(_) => u64::from(types.0) & x != 0,
         Filter::Supertypes(asked) => supertypes.intersects(asked),
         Filter::Historic => Filter::is_historic(types, supertypes, || has(Subtype::Saga)),
-        // A rule in force is known by its card, not by the permanent whose text says it, so its
-        // words read as printed.
-        Filter::SubtypeWord(word) => has(word.read(&Words::NONE)),
-        Filter::ColorWords(colors) => face.defined_colors().intersects(colors.read(&Words::NONE)),
+        Filter::SubtypeWord(word) => has(word.read(words)),
+        Filter::ColorWords(colors) => face.defined_colors().intersects(colors.read(words)),
         Filter::Colorless => face.defined_colors().is_empty(),
         // X is the colors of the spell the filter is part of (see CR 702.78a).
         Filter::SharesColorWithThis => u64::from(face.defined_colors().0) & x != 0,

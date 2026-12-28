@@ -6,12 +6,12 @@
 
 use vellum_card::{Castings, Governed};
 
-use crate::card::{Face, Keywords};
+use crate::card::{Face, Keywords, Words};
 use crate::continuous::rule_change::{self, Spelled};
 use crate::continuous::spell_cost::cast_from_its_zone;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{RuleKind, State};
+use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 
 /// The keywords of a spell of `face` that `player` casts, delve, convoke and improvise among them
@@ -53,9 +53,11 @@ fn granted<L: Layout>(
         let Governed::GrantPayment { spells, keyword } = t.rule(id).what else {
             unreachable!("a rule of kind GrantPayment");
         };
-        if rule_change::accepts_spelled(spells, face, spelled.as_ref(), 0)
-            && cast_from_its_zone(s, t, player, spell, spells)
-        {
+        let gives = |_, words: &Words| {
+            rule_change::accepts_through(spells, face, spelled.as_ref(), 0, words)
+        };
+        let accepted = rule_change::any_accepts(s, t, player, Rules::NONE.with(id), &gives);
+        if accepted && cast_from_its_zone(s, t, player, spell, spells) {
             given.union(keyword)
         } else {
             given

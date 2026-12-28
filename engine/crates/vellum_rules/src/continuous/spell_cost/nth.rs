@@ -5,9 +5,9 @@
 
 use vellum_card::{Castings, Face, Governed};
 use vellum_kernel::layout::{Layout, UnsignedNumber as _};
-use vellum_kernel::rule_changes::RuleId;
+use vellum_kernel::rule_changes::{RuleId, Rules};
 
-use super::super::rule_change::{Spelled, accepts_spelled};
+use super::super::rule_change::{Spelled, accepts_through, any_accepts};
 use super::cast_from_its_zone;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -40,7 +40,8 @@ pub(crate) fn would_be_the_nth<L: Layout>(
 /// Counts `spell`, with `face`, that `player` just cast with the options `costs` and `x` for each rule change that is about
 /// the nth such spell of a turn ([`would_be_the_nth`]), whether or not a permanent that says it
 /// is on the battlefield yet: "the first ... spell you cast during each of your turns" is the
-/// first of the turn, not the first since the permanent arrived. Out of line: only a game with
+/// first of the turn, not the first since the permanent arrived. The count is of the rule change, so
+/// a spell counts if it is one by the words of any permanent that says it now. Out of line: only a game with
 /// such a card comes here.
 #[cold]
 #[inline(never)]
@@ -60,8 +61,9 @@ pub(crate) fn count_matching_casts<L: Layout>(
         else {
             unreachable!("a rule change about what a spell costs");
         };
-        if accepts_spelled(spells, face, spelled.as_ref(), x)
-            && cast_from_its_zone(s, t, player, spell, spells)
+        if any_accepts(s, t, player, Rules::NONE.with(id), &|_, words| {
+            accepts_through(spells, face, spelled.as_ref(), x, words)
+        }) && cast_from_its_zone(s, t, player, spell, spells)
         {
             s.count_matching(t, id, player)?;
         }

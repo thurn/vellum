@@ -57,6 +57,7 @@ pub(super) fn apply<L: Layout>(
     changes: &mut CostChanges,
 ) {
     for (id, slot) in granted_taxes(s, t, player) {
+        let words = s.words_of(slot);
         if let Governed::SpellCosts { spells, change, .. } = t.rule(id).what
             && super::changes::for_cast(change, t, face, costs)
             && targeted(
@@ -66,8 +67,7 @@ pub(super) fn apply<L: Layout>(
                 face,
                 spelled,
                 x,
-                slot,
-                s.derived(slot).controller,
+                (slot, s.derived(slot).controller, &words),
                 chosen(s, spell),
             )
         {

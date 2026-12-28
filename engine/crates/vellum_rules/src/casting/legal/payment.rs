@@ -685,7 +685,7 @@ pub(super) fn higher_x_is_payable<L: Layout, const TARGETS: bool>(
     let last_drop = now
         .spell_costs
         .get_or_init(|| rule_change::SpellCosts::of(s, t, now.player))
-        .last_x_cost_drop(t, face);
+        .last_x_cost_drop(s, t, now.player, face);
     let limited = t.can(Capability::DynamicCastLimit);
     last_drop.is_some_and(|last| {
         // Where the last drop's own X is stopped, the next one allowed has the drop too.

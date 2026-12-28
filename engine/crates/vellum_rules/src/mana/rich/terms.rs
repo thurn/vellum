@@ -586,7 +586,7 @@ fn eval_activation<L: Layout>(
     let mut different = Vec::new();
     for term in a.product() {
         if term.kinds == vellum_card::Kinds::DevotionColor {
-            devotion = super::super::devotion::alternatives(s, t, slot, words())?;
+            devotion = super::super::devotion::alternatives(s, t, slot)?;
             continue;
         }
         let amount = if let Amount::Fixed(n) = term.amount {

@@ -10,7 +10,7 @@ use super::changes::CostChanges;
 use super::raises::controller_satisfies;
 use super::{cast_from_its_zone, chosen, count_of, targeted, types_of, would_be_the_nth};
 use crate::casting;
-use crate::continuous::rule_change::{Spelled, accepts_spelled};
+use crate::continuous::rule_change::{Spelled, accepts_through};
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -72,6 +72,9 @@ pub(super) fn own_changes<L: Layout>(
     x: u64,
     changes: &mut CostChanges,
 ) -> Result<(), Full> {
+    // The spell's own text, as the spell the card would be while it is not on the stack yet.
+    let words = s.words_as_spell(spell);
+    let this = (spell, player, &words);
     for ability in face.abilities {
         let Some(rule) = ability.rule() else {
             continue;
@@ -91,24 +94,15 @@ pub(super) fn own_changes<L: Layout>(
         // before the spell is cast ([`super::TargetPrices`] finds what choosing some would
         // change).
         let applies = if spells.reads_spell_targets() {
-            targeted(
-                s,
-                t,
-                spells,
-                face,
-                spelled,
-                x,
-                spell,
-                player,
-                chosen(s, spell),
-            ) && change
-                .target_controller_condition()
-                .is_none_or(|condition| {
-                    let targets = chosen(s, spell);
-                    controller_satisfies(s, t, spell, player, targets, spells, condition)
-                })
+            targeted(s, t, spells, face, spelled, x, this, chosen(s, spell))
+                && change
+                    .target_controller_condition()
+                    .is_none_or(|condition| {
+                        let targets = chosen(s, spell);
+                        controller_satisfies(s, t, this, targets, spells, condition)
+                    })
         } else {
-            accepts_spelled(spells, face, spelled, x)
+            accepts_through(spells, face, spelled, x, &words)
         };
         let applies = applies && cast_from_its_zone(s, t, player, spell, spells);
         if !filter::is_for(&rule.players, player, player)
@@ -137,7 +131,7 @@ pub(super) fn own_changes<L: Layout>(
     }
     if let Some((spells, change)) = by_permission(s, t, spell, player, face, false) {
         let targets = chosen(s, spell);
-        if targeted(s, t, spells, face, spelled, x, spell, player, targets) {
+        if targeted(s, t, spells, face, spelled, x, this, targets) {
             changes.add(change, 0);
         }
     }

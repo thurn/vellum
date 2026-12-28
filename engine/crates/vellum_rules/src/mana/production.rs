@@ -413,7 +413,7 @@ fn product_amount<L: Layout>(
     let mut total = 0u64;
     for term in terms {
         if term.kinds == Kinds::DevotionColor {
-            let most = super::devotion::most(s, t, source, player, words)?;
+            let most = super::devotion::most(s, t, source, player)?;
             total = total.saturating_add(most);
             continue;
         }
@@ -466,7 +466,7 @@ fn continue_product<L: Layout>(
     while let Some((term, later)) = production.terms.split_first() {
         production.terms = later;
         if term.kinds == Kinds::DevotionColor {
-            let kinds = super::devotion::colors(s, t, source, player, words)?;
+            let kinds = super::devotion::colors(s, t, source, player)?;
             if kinds == 0 {
                 continue;
             }
@@ -716,8 +716,8 @@ pub(crate) fn choose_mana_type<L: Layout>(
     if let Some(production) = choice.production
         && made.is_zero()
     {
-        let (source, player, words) = (choice.source, choice.player, production.words);
-        let devotion = super::devotion::to_color(s, t, source, player, color, words)?;
+        let (source, player) = (choice.source, choice.player);
+        let devotion = super::devotion::to_color(s, t, source, player, color)?;
         let scaled = devotion
             .checked_mul(production.multiplier.to_u64())
             .ok_or(Full::here())?;

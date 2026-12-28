@@ -712,6 +712,7 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     fn devotion(&self, players: Players, colors: Colors) -> i64 {
+        let colors = self.words().colors_of(colors);
         let who = self.players(players);
         let extra_kind = self
             .t

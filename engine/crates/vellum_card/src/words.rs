@@ -115,6 +115,14 @@ impl Words {
         }
     }
 
+    /// The colors that `printed`, colors a text names in words, read as: "devotion to white". Colors
+    /// that a player chose or that an object has are no words, and never go through this.
+    #[inline]
+    #[must_use]
+    pub fn colors_of(&self, printed: Colors) -> Colors {
+        ColorWords::new(printed).read(self)
+    }
+
     /// What one color reads as.
     fn color(&self, color: Colors) -> Colors {
         let colors = u16::from_le_bytes(self.colors);

@@ -4,7 +4,10 @@
 //!
 //! Implements: none. Reads the Effects store's rule changes, cited where the rules read them.
 
-use super::{Affects, ContinuousEffect, Kinds, Payload};
+use vellum_card::Words;
+
+use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::object::ObjectRef;
@@ -12,6 +15,7 @@ use crate::player_set::PlayerSet;
 use crate::rule_changes::{RuleId, Rules};
 use crate::state::State;
 use crate::store::SeatBoundKind;
+use crate::table::GameTable;
 
 mod goaded;
 
@@ -67,6 +71,66 @@ impl<L: Layout> State<L> {
             };
             (whose == player && among.contains(rule)).then_some((rule, by))
         })
+    }
+
+    /// [`State::started_rules_each`], each with the words that the effect's text had as it began (see
+    /// CR 611.2c), whatever text changes have begun or ended since.
+    #[cold]
+    #[inline(never)]
+    pub fn started_rules_worded(
+        &self,
+        player: Seat,
+        among: Rules,
+    ) -> impl Iterator<Item = (RuleId, u32, Words)> + '_ {
+        let words = move |timestamp, rule| {
+            (self.effects.of(Kinds::TEXT).iter())
+                .find_map(|e| {
+                    let Payload::RuleWords(of, words) = e.payload else {
+                        return None;
+                    };
+                    (of == rule
+                        && e.timestamp == timestamp
+                        && e.affected == Affects::Player(player))
+                    .then_some(words)
+                })
+                .unwrap_or(Words::NONE)
+        };
+        (self.effects.of(Kinds::RULE).iter()).filter_map(move |e| {
+            let (whose, rule) = e.player_rule()?;
+            let by = if let Payload::RuleBy(_, by) = e.payload {
+                by
+            } else {
+                0
+            };
+            (whose == player && among.contains(rule)).then(|| (rule, by, words(e.timestamp, rule)))
+        })
+    }
+
+    /// Notes that the effect started last, which changes `rule` for `player`, reads its text through
+    /// `words`, the text changes on the spell or ability that started it. A second entry beside the
+    /// effect keeps them, since an entry has no room for both.
+    ///
+    /// # Errors
+    ///
+    /// When the store is full.
+    #[cold]
+    #[inline(never)]
+    pub fn word_latest_rule(
+        &mut self,
+        player: Seat,
+        rule: RuleId,
+        words: Words,
+    ) -> Result<(), Full> {
+        let begun = self.effects.entries.iter().last().copied();
+        let Some(begun) = begun.filter(|e| e.stated_player_rule() == Some((player, rule))) else {
+            return Ok(());
+        };
+        self.effects.entries.push(ContinuousEffect {
+            payload: Payload::RuleWords(rule, words),
+            ..begun
+        })?;
+        self.effects.kinds.0 |= Kinds::TEXT;
+        Ok(())
     }
 
     /// [`State::started_rules_each`], each with the object the effect leaves out of what the rule
@@ -189,8 +253,12 @@ impl<L: Layout> State<L> {
             e.affected == Affects::Player(player)
                 && matches!(e.payload, Payload::Rule(id) | Payload::RuleBy(id, _) if id == rule)
         };
+        let words = |e: &ContinuousEffect<L>| {
+            e.affected == Affects::Player(player)
+                && matches!(e.payload, Payload::RuleWords(id, _) if id == rule)
+        };
         let source = self.effects.entries.iter().find(|e| held(e))?.source;
-        let done = self.effects.end(|e| !held(e));
+        let done = self.effects.end(|e| !held(e) && !words(e));
         self.settle_ended(done);
         Some(source)
     }
@@ -220,7 +288,8 @@ impl<L: Layout> State<L> {
         let done = self.effects.end(|e| {
             !(e.affected == Affects::Player(player)
                 && e.timestamp == began
-                && e.payload == Payload::RuleBy(rule, number))
+                && (e.payload == Payload::RuleBy(rule, number)
+                    || matches!(e.payload, Payload::RuleWords(id, _) if id == rule)))
         });
         self.settle_ended(done);
         Some((source, number))
@@ -240,7 +309,11 @@ impl<L: Layout> State<L> {
         let Some(latest) = entries.iter().rfind(|e| held(e)).map(|e| e.timestamp) else {
             return;
         };
-        let done = (self.effects).end(|e| !(held(e) && e.timestamp == latest));
+        let done = (self.effects).end(|e| {
+            let words = matches!(e.payload, Payload::RuleWords(id, _) if id == rule)
+                && e.affected == Affects::Player(player);
+            !((held(e) || words) && e.timestamp == latest)
+        });
         self.settle_ended(done);
     }
 
@@ -268,5 +341,25 @@ impl<L: Layout> State<L> {
             }
         }
         goaders
+    }
+
+    /// Whether the rule change the game numbered `rule` applies to `to` now, a player or a
+    /// permanent, whoever makes it: for tools and tests. The rules ask for the sets, by
+    /// kind ([`State::rules_for`], [`State::effect_rules_on`]).
+    ///
+    /// # Panics
+    ///
+    /// In debug builds, for a player while the layer results are stale.
+    #[inline]
+    pub fn rule_applies(&self, t: &GameTable, rule: RuleId, to: Subject<L>) -> bool {
+        match to {
+            Subject::Player(player) => self.rules_for(player).contains(rule),
+            Subject::Object(object) => {
+                let own = self.definition(object.slot).rules(t);
+                own.without(t.player_rules())
+                    .union(self.effect_rules_on(object))
+                    .contains(rule)
+            }
+        }
     }
 }

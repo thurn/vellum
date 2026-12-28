@@ -106,11 +106,11 @@ fn each_giver<L: Layout>(
     if in_force.is_empty() {
         return;
     }
-    let accepts = |&id: &RuleId| {
+    let accepts = |&id: &RuleId, words: &Words| {
         let Governed::GrantReplicate(spells) = t.rule(id).what else {
             unreachable!("a rule of kind GrantReplicate");
         };
-        spells.matches(s, t, slot, player, &Words::NONE)
+        spells.matches(s, t, slot, player, words)
     };
     let mut unmade = in_force;
     rule_change::each_maker(
@@ -118,13 +118,17 @@ fn each_giver<L: Layout>(
         t,
         RuleKind::GrantReplicate,
         &mut |maker, id, controller| {
-            if filter::is_for(&t.rule(id).players, player, controller) && accepts(&id) {
+            if !filter::is_for(&t.rule(id).players, player, controller) {
+                return;
+            }
+            // Whatever its words accept, this maker accounts for the rule.
+            unmade = unmade.without(Rules::NONE.with(id));
+            if accepts(&id, &maker.map_or(Words::NONE, |maker| s.words_of(maker))) {
                 found(maker);
-                unmade = unmade.without(Rules::NONE.with(id));
             }
         },
     );
-    for _ in unmade.iter().filter(accepts) {
+    for _ in unmade.iter().filter(|id| accepts(id, &Words::NONE)) {
         found(None);
     }
 }

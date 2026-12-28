@@ -58,7 +58,7 @@ impl<L: Layout> Payload<L> {
             Payload::Regeneration => Kinds::REGENERATION,
             Payload::Prevent(_) => Kinds::PREVENTION,
             Payload::Copy(_) => Kinds::COPY,
-            Payload::Text(_) => Kinds::TEXT,
+            Payload::Text(_) | Payload::RuleWords(..) => Kinds::TEXT,
             Payload::Control(..) => Kinds::CONTROL,
             Payload::ExtraTurn(..) => Kinds::EXTRA_TURN,
             Payload::Mana(_) => Kinds::MANA,

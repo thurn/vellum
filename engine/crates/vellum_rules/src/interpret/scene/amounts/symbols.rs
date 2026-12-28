@@ -17,6 +17,7 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn mana_symbols(&self, objects: Objects, colors: Colors) -> i64 {
+        let colors = self.words().colors_of(colors);
         let of = |values: Copiable<L>| -> i64 {
             i64::from(devotion_symbols(values.mana_cost(self.t), colors))
         };

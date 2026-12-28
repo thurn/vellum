@@ -11,7 +11,7 @@ use crate::layout::Layout;
 use crate::state::{Permitted, RuleKind, Rules, State, Zone, ZoneKey};
 use crate::table::GameTable;
 
-use super::{accepts, permissions};
+use super::{accepts_through, any_accepts, permissions};
 use crate::casting::land::face::only_prohibited_names;
 use crate::continuous::land_plays::cant_play_lands;
 
@@ -28,7 +28,9 @@ pub(crate) fn prohibits_cast_from_zone<L: Layout>(
     let kind = t.rules_of(RuleKind::CantCastFromZone);
     !kind.is_empty()
         && cast_from_zone(
+            s,
             t,
+            player,
             s.rules_for(player).common(kind),
             zone_for(s, player, slot),
             face,
@@ -126,12 +128,20 @@ pub(crate) fn zone_for<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot) -> 
 
 #[cold]
 #[inline(never)]
-fn cast_from_zone(t: &GameTable, rules: Rules, (from, own): (Zone, bool), face: &Face) -> bool {
-    rules.iter().any(|id| {
+fn cast_from_zone<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    rules: Rules,
+    (from, own): (Zone, bool),
+    face: &Face,
+) -> bool {
+    let stops = |id, words: &Words| {
         matches!(t.rule(id).what, Governed::CastFromZone { zones, spells }
-            if zones.takes_cast_from(from) && accepts(spells, face, 0))
+            if zones.takes_cast_from(from) && accepts_through(spells, face, None, 0, words))
             || own && stops_playing(t.rule(id), from)
-    })
+    };
+    any_accepts(s, t, player, rules, &stops)
 }
 
 /// Whether `rule` stops a player from playing the cards of their own `from`, as "players can't play

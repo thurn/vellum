@@ -16,6 +16,7 @@ use crate::profile::Profile;
 use crate::relayout::Relayout;
 use crate::rule_changes::fixtures::{self, FLASH, LIMIT, LOYALTY};
 use crate::store::Store;
+use crate::table::GameTable;
 use crate::{CardIx, LargeCardIx, LargeSlot, Slot};
 
 const PUMP: Payload = Payload::Layer(LayerChange::ModifyPt(2, 2));

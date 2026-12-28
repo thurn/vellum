@@ -16,6 +16,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Move(replacement) => Payload::Move(replacement),
             Payload::Rule(rule) => Payload::Rule(rule),
             Payload::RuleBy(rule, by) => Payload::RuleBy(rule, by),
+            Payload::RuleWords(rule, words) => Payload::RuleWords(rule, words),
             Payload::Cast(terms) => Payload::Cast(terms),
             Payload::Cost(change) => Payload::Cost(change),
             Payload::Regeneration => Payload::Regeneration,

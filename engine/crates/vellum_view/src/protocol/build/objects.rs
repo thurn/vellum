@@ -354,6 +354,7 @@ pub(super) fn devotion<L: Layout>(
         });
         found
     })?;
+    let colors = state.words_of(slot).colors_of(colors);
     let count = state.devotion_of(t, obs.controller(slot), colors);
     Some(u64::try_from(count).unwrap_or(u64::MAX))
 }
