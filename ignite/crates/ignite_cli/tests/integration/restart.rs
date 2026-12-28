@@ -126,17 +126,19 @@ impl Drill {
     /// The repository, the remote and the hub, under a short temporary path so the daemon's
     /// socket path stays short.
     fn new() -> Drill {
-        Drill::with("", "", "b\n")
+        let drill = Drill::with("", "", "b\n");
+        fs::copy(crate::bin::ignite_path(), &drill.executable).unwrap();
+        drill
     }
 
     /// [`Drill::new`] in a directory of its own for `name`, with the lines `more` in
-    /// `ignite.toml` and the text `b` in `src/b.txt`.
+    /// `ignite.toml` and the text `b` in `src/b.txt`. The caller installs the executable.
     fn with(name: &str, more: &str, b: &str) -> Drill {
         let root =
             ignite_core::test_files::temp_dir().join(format!("irst{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("marks")).unwrap();
-        let executable = copy_executable(&root);
+        let executable = root.join(crate::bin::ignite_path().file_name().unwrap());
         let placeholder =
             Config::parse("ignite.toml", &config("http://127.0.0.1:1", more)).unwrap();
         let hub = HubServer {

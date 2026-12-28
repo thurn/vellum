@@ -45,12 +45,14 @@ impl Landings {
         commit_file(&seed, landing_code, "// fixed\n");
         let new = head(&seed);
         git(&seed, &["switch", "-q", "staging"]);
-        let plain = drill.executable.clone();
-        for build in [&old, &new] {
-            fs::create_dir_all(stored(&drill, build).parent().unwrap()).unwrap();
-            fs::copy(&plain, stored(&drill, build)).unwrap();
-        }
-        drill.executable = stored(&drill, &old);
+        let previous = stored(&drill, &old);
+        let replacement = stored(&drill, &new);
+        fs::create_dir_all(previous.parent().unwrap()).unwrap();
+        fs::create_dir_all(replacement.parent().unwrap()).unwrap();
+        fs::copy(crate::bin::ignite_path(), &previous).unwrap();
+        // Copy the second executable within the same volume so APFS can clone its blocks.
+        fs::copy(&previous, &replacement).unwrap();
+        drill.executable = previous;
         drill.start_daemon();
         let session = Some("local_land");
         let (code, out) = drill.run(&drill.repo, session, &["--json", "start", "A landing"]);
@@ -260,6 +262,11 @@ fn a_landing_in_its_gate_lands_under_its_own_build() {
 #[test]
 fn a_landing_in_its_recheck_first_lands_under_its_own_build() {
     let mut landings = Landings::new("first", "", "BROKEN");
+    let name = crate::bin::ignite_path().file_name().unwrap();
+    assert!(
+        !landings.drill.root.join(name).try_exists().unwrap(),
+        "the two stored builds need no intermediate executable"
+    );
     landings.open_gate(&[]);
     let (code, out) = finish("the first landing is refused", landings.land());
     assert_eq!(code, Some(2), "{out}\n{}", landings.drill.log());
