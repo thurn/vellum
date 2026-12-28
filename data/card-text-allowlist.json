@@ -17945,5 +17945,62 @@
       "long",
       "not"
     ]
+  },
+  "Black Widow, Intel Expert": {
+    "reason": "wording",
+    "note": "You and that player each drawing two cards is you drawing two and then that player drawing two, the order in which the rules make them draw.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "2"
+    ],
+    "order": "deal, draw 2 -> deal, draw 2, draw 2"
+  },
+  "Captain Marvel, Shooting Star": {
+    "reason": "wording",
+    "note": "\"Another creature\" is a creature other than Captain Marvel.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "another"
+    ]
+  },
+  "Crimson Cowl, Master of Evil": {
+    "reason": "wording",
+    "note": "\"You attack a player with one or more nontoken Villains\" is one or more nontoken Villains you control attacking a player, once for each player attacked.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Daredevil, Fearless Fighter": {
+    "reason": "wording",
+    "note": "The trigger matches any source you control, spells included; the renderer calls it a permanent.",
+    "missing": [
+      "source"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Doctor Jane Foster": {
+    "reason": "wording",
+    "note": "The renderer says the life-gain case first and the return to hand after \"otherwise\", where Oracle replaces the return to hand. Exactly one of the two happens.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Endless Ranks of HYDRA": {
+    "reason": "wording",
+    "note": "A commander you own is your commander, and one token for each opponent is a number of tokens equal to your opponents.",
+    "missing": [],
+    "extra": [
+      "own"
+    ]
   }
 }
