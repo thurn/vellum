@@ -3998,11 +3998,12 @@ recordings do not show them.
   (UrGalw_f35w 21:13.5, 5UHzpVvUkfI 27:36.5, IHPV6yRaFlk 28:19.5, 0VsYGs88NXA
   56:48.5).
 - **Words: ripple.** As the ability resolves, the player is asked "Reveal the
-  top four cards?" with "Take Action" and "Decline", even when no revealed card
-  could be cast, because the reveal also changes the order of the library. The
-  revealed cards are shown to every player. Those with the spell's name are then
-  offered one after another in the usual offer to cast a card, and the rest go
-  to the bottom of the library through "Order Cards".
+  top {most:words} cards?" with "Take Action" and "Decline" (the number is the
+  ripple value, so ripple 4 asks about the top four cards), even when no
+  revealed card could be cast, because the reveal also changes the order of the
+  library. The revealed cards are shown to every player. Those with the spell's
+  name are then offered one after another in the usual offer to cast a card, and
+  the rest go to the bottom of the library through "Order Cards".
 - **Words: what a card's text would say.** Arena words many prompts from the
   text of the card that asks, which a prompt's record does not carry. A look, a
   search or an optional search whose cards a filter of the asking spell or
