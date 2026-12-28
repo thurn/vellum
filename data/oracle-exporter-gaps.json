@@ -1332,18 +1332,6 @@
     "gap": "XMage reads the pick of an Equipment from the hand as a queued choice, where the exporter queues a target."
   },
   {
-    "oracle": "xmage",
-    "card": "Batterskull",
-    "scenario": "Batterskull under Doubling Season attaches to one of two Germs",
-    "gap": "XMage asks the Equipment's controller which of the two Germs to attach to, where Vellum attaches to the lowest slot, and the exporter has no answer to that question."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Nettlecyst",
-    "scenario": "Nettlecyst under Doubling Season attaches to one of two Germs",
-    "gap": "XMage asks the Equipment's controller which of the two Germs to attach to, where Vellum attaches to the lowest slot, and the exporter has no answer to that question."
-  },
-  {
     "oracle": "forge",
     "card": "Nethergoyf",
     "scenario": "Nethergoyf escapes with four card types in the graveyard",
@@ -2485,12 +2473,6 @@
     "gap": "The script cannot cast a card for its own flashback cost in XMage, so no Robot Warrior token is created there."
   },
   {
-    "oracle": "xmage",
-    "card": "Spider-Woman, Stunning Savior",
-    "scenario": "generated 3: return a creature from exile on the battlefield",
-    "gap": "XMage puts the starting permanents onto the battlefield as if they entered, so the opponent's Geist of the Moors enters tapped under Spider-Woman. The exporter does not untap it, and Vellum starts it untapped."
-  },
-  {
     "oracle": "forge",
     "card": "Valley Rally",
     "scenario": "generated 12: cast with options 1 from hand with exclusive partners",
@@ -2567,12 +2549,6 @@
     "card": "Muerra, Trash Tactician",
     "scenario": "generated 45: expend mana on spells on the battlefield",
     "gap": "XMage asks a color for the mana of the first main phase trigger in a way the exporter gives no answer to."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Ruthless Negotiation",
-    "scenario": "generated 10: cast graveyard option 0 from the graveyard",
-    "gap": "XMage asks a target while the spell is cast for its flashback cost that the exporter does not answer."
   },
   {
     "oracle": "forge",
@@ -2723,12 +2699,6 @@
     "card": "Soul-Shackled Zombie",
     "scenario": "generated 2: cast from hand",
     "gap": "The graveyard of the first target holds no second card, so XMage stops asking for targets after one. The script still queues a skip for the second, which XMage leaves unused. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Rottenmouth Viper",
-    "scenario": "Rottenmouth Viper costs {1} less for each permanent sacrificed",
-    "gap": "XMage asks for the number of permanents to sacrifice before it asks which ones. Vellum asks for one permanent at a time and then whether to stop, and the exporter writes each answer as it comes, so it has no number to give."
   },
   {
     "oracle": "forge",
@@ -3906,13 +3876,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Unscrupulous Agent",
-    "scenario": "generated 1: cast from hand",
-    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
-    "gap": "XMage asks the targeted opponent which card to exile, and the exporter does not answer the opponent's choice."
-  },
-  {
-    "oracle": "xmage",
     "card": "Aurelia's Vindicator",
     "scenario": "Aurelia's Vindicator exiles X creatures and creature cards and gives them back",
     "gap": "The script gives XMage's test player two targets of one `TargetCardInGraveyardBattlefieldOrStack`, a permanent and a card in a graveyard, and the permanent is not exiled as the ability resolves. XMage plays the scenarios that target one permanent and one card in a graveyard, and Forge plays this one. Why the two together fail was not found."
@@ -3976,12 +3939,6 @@
     "card": "Dauntless Dismantler",
     "scenario": "generated 13: activate ability 1 on the battlefield with regeneration shields",
     "gap": "The payment includes Dryad Arbor, a land creature, and XMage chooses which lands to tap itself, so it leaves Dryad Arbor untapped."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Skullcap Snail",
-    "scenario": "generated 1: cast from hand",
-    "gap": "XMage asks the opponent for the card to exile as a target choice that the exporter does not answer."
   },
   {
     "oracle": "xmage",
@@ -5558,12 +5515,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Sphinx of Clear Skies",
-    "scenario": "Sphinx of Clear Skies gives the pile its controller picks",
-    "gap": "XMage has the opponent separate the piles with its own pile questions, which the exporter does not answer for revealed cards an opponent separates. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Threats Undetected",
     "scenario": "Threats Undetected finds different powers and keeps what is not chosen",
     "gap": "XMage takes the cards of this search as targets of one library search, and the exporter queues them as choices. Forge plays the scenario."
@@ -6816,12 +6767,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Extus, Oriq Overlord",
-    "scenario": "generated 21: cast back face from hand with filter partners",
-    "gap": "XMage asks a choice as Awaken the Blood Avatar is cast and resolved that the exporter has no answer for. Vellum has nothing to ask there."
-  },
-  {
-    "oracle": "xmage",
     "card": "Wandering Archaic",
     "scenario": "generated 10: cast back face from hand with no creature among the top six cards",
     "gap": "XMage asks each player which card to reveal for Explore the Vastlands even where Vellum asks nothing, and the exporter has no answer."
@@ -7217,12 +7162,6 @@
     "card": "Loaming Shaman",
     "scenario": "generated 3: cast from hand",
     "gap": "XMage asks for the graveyard cards as a target choice even when none are chosen. The exporter gives no answer that skips that choice."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Yarok's Fenlurker",
-    "scenario": "generated 1: cast from hand",
-    "gap": "XMage asks the opponent to target the card to exile even when they hold one card. Vellum exiles it without asking, so the exporter has no answer to this extra choice."
   },
   {
     "oracle": "forge",
@@ -8159,12 +8098,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Fact or Fiction",
-    "scenario": "generated 17: take the last of 5 cards looked at from hand",
-    "gap": "XMage asks the opponent to make the two piles through a choice the exporter never answers (\"Missing CHOICE def\" for that player)."
-  },
-  {
-    "oracle": "xmage",
     "card": "Planebound Accomplice",
     "scenario": "generated 18: put a permanent from hand with only P0 holding a match on the battlefield",
     "gap": "XMage picks the planeswalker card with an untargeted choice, and the exporter answers it with a target command, which is left over."
@@ -8297,27 +8230,9 @@
   },
   {
     "oracle": "xmage",
-    "card": "Nicol Bolas, God-Pharaoh",
-    "scenario": "generated 10: activate ability 1 on the battlefield",
-    "gap": "XMage has each opponent pick the cards to exile as targets, and the exporter queues them as choices, so XMage finds no target answer. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Nissa, Genesis Mage",
     "scenario": "generated 61: activate ability 2 on the battlefield with no creature among the top six cards",
     "gap": "The exporter's answer to XMage's look-and-put choice does not put the chosen creature onto the battlefield, so XMage's library holds one card more. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Unesh, Criosphinx Sovereign",
-    "scenario": "generated 1: cast from hand",
-    "gap": "XMage has the opponent separate the piles with its own pile questions, which the exporter does not answer for revealed cards an opponent separates. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Unesh, Criosphinx Sovereign",
-    "scenario": "generated 17: cast a matching spell on the battlefield",
-    "gap": "XMage has the opponent separate the piles with its own pile questions, which the exporter does not answer for revealed cards an opponent separates. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -8781,18 +8696,6 @@
     "card": "Elfhame Druid",
     "scenario": "generated 3: tap ability 1 for mana on the battlefield",
     "gap": "Vellum names a mana activation at priority by the color it makes, so this scenario taps for the plain {G}. The exporter taps the restricted ability and adds {G}{G}."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Torgaar, Famine Incarnate",
-    "scenario": "generated 22: cast from hand with the payer at exactly the life it pays",
-    "gap": "XMage asks for the optional sacrifice with choices of its own, where Vellum asks one question that ends when the player is done, and the exporter has no answer to them. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Torgaar, Famine Incarnate",
-    "scenario": "generated 9: cast from hand with three creatures",
-    "gap": "XMage asks for the optional sacrifice with choices of its own, where Vellum asks one question that ends when the player is done, and the exporter has no answer to them. Forge plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -9790,13 +9693,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Witness the End",
-    "scenario": "an opponent with no cards in hand still loses 2 life",
-    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
-    "gap": "XMage asks the target opponent for the card to exile as a target even when they hold none. Vellum asks nothing, so the exporter has no answer to this extra choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Bane Alley Broker",
     "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
     "gap": "XMage asks for the card to exile from the hand as a target, which the driver scripts as a choice."
@@ -9836,13 +9732,6 @@
     "card": "Mogis, God of Slaughter",
     "scenario": "generated 20: to Upkeep of turn 4 on the battlefield with four red symbols",
     "gap": "XMage does not ask a player who can't sacrifice a creature whether to sacrifice one, so the script's answer declining to is left unused."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Sphinx of Uthuun",
-    "scenario": "generated 19: take the last of 5 cards looked at from hand",
-    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerB",
-    "gap": "XMage asks the opponent a question while they separate the revealed cards into piles, and the exporter scripts no answer for it in this scenario."
   },
   {
     "oracle": "xmage",
@@ -11061,12 +10950,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Sutured Ghoul",
-    "scenario": "generated 1: cast from hand",
-    "gap": "XMage asks which cards the Ghoul exiles as it enters where the script queued no answer, since Vellum asked nothing."
-  },
-  {
-    "oracle": "xmage",
     "card": "Archive Trap",
     "scenario": "An opponent who searched their library makes the Trap free",
     "gap": "The exporter names the alternative cost \"Cast without paying its mana cost\", because the definition holds a cost of no mana. XMage lists it as \"Cast with alternative cost: {0}\", so the script finds no such cost. Forge plays the scenario."
@@ -11295,12 +11178,6 @@
     "card": "Duergar Hedge-Mage",
     "scenario": "generated 10: cast from hand with regeneration shields",
     "gap": "The script orders the two enters triggers, one of which has no enchantment to target, and Forge then offers no card at the pick of the artifact target."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Merrow Bonegnawer",
-    "scenario": "generated 11: pay exactly for ability 0 on the battlefield",
-    "gap": "The exporter writes no XMage target command for the player this activation targets, and XMage stops with \"Missing TARGET def\"."
   },
   {
     "oracle": "xmage",
@@ -12573,12 +12450,6 @@
     "gap": "XMage still asks which cards to find when the caster's empty hand makes the search one for no cards, and stops with \"Missing TARGET def\". Vellum asks nothing, so the script has no answer. Forge plays the scenario."
   },
   {
-    "oracle": "xmage",
-    "card": "Neverending Torment",
-    "scenario": "generated 17: cast from hand with seven cards in hand",
-    "gap": "XMage asks for exactly seven cards from a library of six, so it wants one more answer after all six are chosen and stops with \"Missing TARGET def\". Forge plays the scenario."
-  },
-  {
     "oracle": "forge",
     "card": "Primeval Force",
     "scenario": "generated 2: cast from hand",
@@ -13261,12 +13132,6 @@
     "card": "Chlorophant",
     "scenario": "generated 58: observe the ability on the battlefield with 7 counted cards in the graveyard",
     "gap": "The printed and the granted upkeep triggers begin with the same words, and the script cannot tell Forge which of the two to put on the stack first."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Decaying Soil",
-    "scenario": "generated 11: to Upkeep of turn 4 on the battlefield with filter partners",
-    "gap": "XMage asks for the card to exile as a target during the upkeep trigger, and the exporter queues no target answer."
   },
   {
     "oracle": "xmage",

@@ -18,6 +18,7 @@ from .card_facts import (
 from . import xmage_guards
 from .casting_facts import (
     EXILES_FROM_GRAVEYARD,
+    SACRIFICES_ANY_NUMBER,
     GIVEN_COST,
     GIVEN_COST_FROM,
     NAMED_BY_THE_CAST,
@@ -680,12 +681,12 @@ def cast_answers(
     answers: list[tuple[str, str | None]] = []
     for option in cards.casting(card, face):
         keyword = cast(str, option["keyword"])
-        # Repeated costs, and the cards exiled for a lower one, are asked as a count, not as a yes
-        # or no.
+        # Repeated costs, and the cards exiled or permanents sacrificed for a lower one, are asked
+        # as a count, not as a yes or no.
         if (
             keyword in REPEATED_KEYWORDS
             or keyword in NAMED_BY_THE_CAST
-            or keyword == EXILES_FROM_GRAVEYARD
+            or keyword in (EXILES_FROM_GRAVEYARD, SACRIFICES_ANY_NUMBER)
         ):
             answers.append(("", None))
         elif not option["alternative"]:

@@ -60,9 +60,14 @@ def test_one_or_more_cards_of_a_graveyard_are_named_and_then_ended() -> None:
 
 def test_a_spell_that_sacrifices_any_number_says_how_many_before_naming_them() -> None:
     cost: Json = {"action": "Sacrifice", "of": "Chosen", "at_least": 0}
-    for cards, x in (
-        (["Runeclaw Bear", "Hill Giant"], 2),
-        ([], 0),
+    # "You may sacrifice any number of creatures. This spell costs {2} less for each."
+    reducing: Json = {"casting": [{"keyword": "ReducingSacrifice"}]}
+    required: Json = {"additional_cost": [cost]}
+    for face, cards, x in (
+        (required, ["Runeclaw Bear", "Hill Giant"], 2),
+        (required, [], 0),
+        (reducing, ["Runeclaw Bear", "Hill Giant"], 2),
+        (reducing, [], 0),
     ):
         lines: list[str] = []
         answers: list[Json] = []
@@ -86,7 +91,7 @@ def test_a_spell_that_sacrifices_any_number_says_how_many_before_naming_them() -
                 trace=[SimpleNamespace(purpose="sacrifice") for _ in answers],
                 cards=SimpleNamespace(
                     abilities=lambda _: [],
-                    faces={"Betrayal": [{"additional_cost": [cost]}]},
+                    faces={"Betrayal": [face]},
                 ),
             ),
         )

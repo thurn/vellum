@@ -140,6 +140,9 @@ REPEATED_KEYWORDS: frozenset[str] = frozenset({"Replicate", "Multikicker", "Squa
 # The option to exile any number of cards from the graveyard for a lower cost
 # (`CastingOption::ReducingExileFromGraveyard`), whose caster picks the cards during the cast.
 EXILES_FROM_GRAVEYARD = "ReducingExileFromGraveyard"
+# "As an additional cost to cast this spell, you may sacrifice any number of creatures. This spell
+# costs {2} less to cast for each creature sacrificed this way." (`CastingOption::ReducingSacrifice`).
+SACRIFICES_ANY_NUMBER = "ReducingSacrifice"
 
 # The options whose mechanisms Vellum declares but does not play yet: no game offers them, so
 # no scenario casts with one, and an exporter refuses a card that lists one.

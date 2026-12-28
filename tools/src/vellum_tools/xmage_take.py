@@ -310,7 +310,12 @@ def look_take(
         dig = exporter.cards.instruction(source or "", "Dig")
         shuffled = dig is not None and dig.get("rest") == "Shuffled"
         taken = None if dig is None else dig.get("take")
-        shown = taken in ("FaceDownPile", "RevealedPiles", "SeparatedBy") or (
+        shown = taken in (
+            "FaceDownPile",
+            "RevealedPiles",
+            "SeparatedBy",
+            "OpponentSeparatesPiles",
+        ) or (
             isinstance(taken, dict)
             and bool(taken.get("revealed") or taken.get("looked"))
         )
@@ -410,9 +415,13 @@ def names_revealed_card(exporter: Exporter, source: str) -> bool:
 
 def exiles_as_target(source: str) -> bool:
     """Whether resolving `source` has a player exile a card with XMage's
-    `ExileFromZoneTargetEffect` ("target opponent exiles a card from their hand"), which
-    asks that player with `chooseTarget` though the card is no target."""
-    return bool(source) and xmage_classes.uses(source, "ExileFromZoneTargetEffect")
+    `ExileFromZoneTargetEffect` ("target opponent exiles a card from their hand"), or with an
+    effect of its own that does the same for each opponent, as Yarok's Fenlurker's does. Both
+    ask that player with `chooseTarget` though the card is no target."""
+    return bool(source) and (
+        xmage_classes.uses(source, "ExileFromZoneTargetEffect")
+        or xmage_classes.uses(source, "opponent.chooseTarget(Outcome.Exile, target,")
+    )
 
 
 def chooses_put_back(source: str) -> bool:

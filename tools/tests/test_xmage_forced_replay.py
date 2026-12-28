@@ -7,6 +7,7 @@ from vellum_tools.card_facts import Cards
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_java import ORDER, Export, Faces
 from vellum_tools.xmage_optional import optional_graveyard_exile
+from vellum_tools.xmage_take import look_take
 from vellum_tools.xmage_trace import Position
 
 Json = dict[str, object]
@@ -47,6 +48,12 @@ def replay_writer(name: str, abilities: list[Json]) -> Exporter:
             "blight",
             "North Pole Patrol",
             ".chooseTarget(Outcome.UnboostCreature,",
+        ),
+        (
+            "Yarok's Fenlurker",
+            "choose",
+            "Island",
+            "opponent.chooseTarget(Outcome.Exile, target,",
         ),
     ],
 )
@@ -134,3 +141,69 @@ def test_a_declined_graveyard_exile_is_optional_when_xmage_may_skip_the_prompt(
     assert writer.lines == [
         'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "No");'
     ]
+
+
+def test_a_forced_pick_from_a_target_players_library_uses_the_target_queue() -> None:
+    source = "Extract"
+    writer = replay_writer(source, [])
+    writer.cards.oracle[source] = (
+        "Search target player's library for a card and exile it. "
+        "Then that player shuffles."
+    )
+    position = Position(
+        3,
+        "PrecombatMain",
+        0,
+        "Priority",
+        "priority",
+        [{"name": source}],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [1, 1],
+    )
+    writer.trace = [position]
+    writer.forced(
+        {
+            "turn": 3,
+            "step": "PrecombatMain",
+            "player": 0,
+            "kind": "ChooseObject",
+            "purpose": "search",
+            "pick": {"pick": "Card", "card": "Island"},
+        },
+        position,
+    )
+    assert writer.lines == ['addTarget(playerA, "Island");']
+
+
+@pytest.mark.parametrize("picks", [["Island", "Swamp"], []])
+def test_an_opponent_separates_revealed_piles_from_the_choice_queue(
+    monkeypatch: pytest.MonkeyPatch, picks: list[str]
+) -> None:
+    monkeypatch.setattr(xmage_classes, "uses", lambda name, code: False)
+    monkeypatch.setattr(xmage_classes, "reveal_pick_optional", lambda _: False)
+    source = "Fact or Fiction"
+    dig: Json = {"kind": "Dig", "count": 5, "take": "OpponentSeparatesPiles"}
+    writer = replay_writer(source, [{"kind": "Spell", "instructions": [dig]}])
+    position = Position(
+        3,
+        "PrecombatMain",
+        1,
+        "ChooseUpTo",
+        "separate-revealed",
+        [{"name": source}],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [0, 0],
+    )
+    for card in [*picks, None]:
+        look_take(writer, "playerB", position, card, source)
+    assert writer.lines[-1] == "setChoice(playerB, TestPlayer.CHOICE_SKIP);"
+    assert all(line.startswith("setChoice(playerB, ") for line in writer.lines)
+    assert all(any(card in line for line in writer.lines) for card in picks)
