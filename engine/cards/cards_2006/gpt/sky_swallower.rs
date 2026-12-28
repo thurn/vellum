@@ -5,6 +5,7 @@
 //! Flying
 //! When this creature enters, target opponent gains control of all other permanents you control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

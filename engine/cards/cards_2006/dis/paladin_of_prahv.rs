@@ -6,6 +6,7 @@
 //! Forecast — {1}{W}, Reveal this card from your hand: Whenever target creature deals damage this
 //! turn, you gain that much life. (Activate only during your upkeep and only once each turn.)
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

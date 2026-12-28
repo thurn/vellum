@@ -7,6 +7,7 @@
 //! {1}{G}: Until end of turn, target creature with a +1/+1 counter on it gains "Whenever this
 //! creature deals combat damage to a creature, destroy that creature at end of combat."
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

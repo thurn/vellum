@@ -6,6 +6,7 @@
 //! this creature gets +X/+Y until end of turn, where X is the exiled creature card's power and Y is
 //! its toughness.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

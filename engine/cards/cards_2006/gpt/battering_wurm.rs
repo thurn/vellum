@@ -6,6 +6,7 @@
 //! counter on it.)
 //! Creatures with power less than this creature's power can't block it.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! Whenever another creature you control dies, it deals damage equal to its power to target player
 //! or planeswalker.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

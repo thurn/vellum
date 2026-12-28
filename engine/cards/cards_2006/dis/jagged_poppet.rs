@@ -6,6 +6,7 @@
 //! Hellbent — Whenever this creature deals combat damage to a player, if you have no cards in hand,
 //! that player discards cards equal to the damage.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

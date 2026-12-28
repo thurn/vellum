@@ -6,6 +6,7 @@
 //! Whenever this creature blocks a creature, tap that creature. That creature doesn't untap during
 //! its controller's next untap step.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
