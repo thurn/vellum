@@ -14924,5 +14924,22 @@
       "modular"
     ],
     "extra": []
+  },
+  "Drooling Ogre": {
+    "reason": "wording",
+    "note": "The player who casts the artifact spell is that spell's controller.",
+    "missing": [],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Myr Servitor": {
+    "reason": "wording",
+    "note": "\"Each player returns ... from their graveyard\" and returning those cards from each player's graveyard under their owners' control move the same cards to the same controllers at once.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }
