@@ -23,6 +23,7 @@ impl Ctx {
             Stat::Power => "power",
             Stat::Toughness => "toughness",
             Stat::PowerPlusToughness => "total power and toughness",
+            Stat::BasePower => "base power",
         };
         // "A creature card with the same total power and toughness", as the creature that the
         // ability triggered on.

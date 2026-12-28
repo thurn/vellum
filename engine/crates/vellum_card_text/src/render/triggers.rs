@@ -501,6 +501,7 @@ impl Ctx {
                 // deals combat damage": what each is compared with is its own.
                 if let Subject::A(filter) | Subject::Another(filter) = trigger.subject
                     && filter.reads_base_power()
+                    && creatures.contains(" with power")
                 {
                     let creatures = creatures.replacen(" with power", " each with power", 1);
                     return format!(

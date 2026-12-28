@@ -254,6 +254,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::OwnedByController
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked

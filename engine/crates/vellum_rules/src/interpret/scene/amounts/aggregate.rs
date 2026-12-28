@@ -79,7 +79,9 @@ impl<L: Layout> Scene<'_, L> {
         match stat {
             Stat::Power => self.s.power(self.t, slot).to_i64(),
             Stat::Toughness => self.s.toughness(self.t, slot).to_i64(),
-            Stat::ManaValue | Stat::PowerPlusToughness => self.s.filter_stat(self.t, slot, stat),
+            Stat::ManaValue | Stat::PowerPlusToughness | Stat::BasePower => {
+                self.s.filter_stat(self.t, slot, stat)
+            }
         }
     }
 
@@ -297,7 +299,8 @@ impl<L: Layout> Scene<'_, L> {
 /// The `stat` an object that has moved last had (see CR 608.2h).
 fn known_stat<L: Layout>(stat: Stat, known: &Known<L>) -> i64 {
     match stat {
-        Stat::Power => known.power.to_i64(),
+        // The definition check refuses an amount of base power (`Stat::is_of_a_filter_alone`).
+        Stat::Power | Stat::BasePower => known.power.to_i64(),
         Stat::Toughness => known.toughness.to_i64(),
         Stat::ManaValue => i64::from(known.mana_value),
         Stat::PowerPlusToughness => (known.power.to_i64()).saturating_add(known.toughness.to_i64()),

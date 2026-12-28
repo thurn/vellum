@@ -24,10 +24,7 @@ fn chosen_by<L: Layout>(s: &Rederive<'_, L>, by: Reader) -> Option<crate::ids::S
 
 /// Whether the permanent at battlefield position `i` passes `filter` using the layer results so
 /// far. Layers do not change tapped status or mana value, so those are read from the object.
-#[allow(
-    clippy::too_many_lines,
-    reason = "every filter is read or refused explicitly"
-)]
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn passes<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
@@ -217,6 +214,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasLevelUp
         | Filter::HasModular
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::HasWarp
         | Filter::WasKicked
         | Filter::Warped
@@ -397,6 +395,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Tapped
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked

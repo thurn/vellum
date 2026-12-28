@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   now recorded only for an ability that names them
   (`Ability::names_the_attacked_player`). Guard: the scenario "two attacked
   players that an ability does not name give no order to choose".
+
 - A creature that `Out of Time` had phased out phased in as `Out of Time` left
   the battlefield, even while the last ability of `Teferi, Timeless Voyager`
   said that it couldn't. The untap step asked which permanents can't phase in,
@@ -23,6 +24,25 @@ was not found and fixed in the same session. Newest first.
   `a_permanent_released_while_none_can_phase_in_waits_for_an_untap_step` and a
   scenario of `The City on the Edge of Forever`. No type tells one way of
   phasing in from another.
+
+- While `Okoye, Mighty and Adored` was being written, the game crashed when the
+  creature that her delayed ability watches ("whenever that creature attacks the
+  monarch this turn") left the battlefield. The code that asks whether a leaving
+  permanent triggers the ability read whose permanent the trigger names before
+  it asked what event the ability waits for, and "the monarch" there names the
+  player attacked. It now asks for the event first. Guard: the card's generated
+  scenarios, in which that creature leaves.
+
+- While `The Spear of Bashenga` was being written, a definition that says
+  "whenever equipped creature attacks the monarch" passed the card table's check
+  and would then have crashed the game as attackers were declared. The check
+  admitted a trigger on attacking `Players::Who`, the players for whom a
+  condition holds, but the matcher read the attacked player with `is_for`, which
+  can't evaluate a condition and says it is unreachable. The matcher now asks
+  the interpreter who those players are. Guard: the scenarios of
+  `vellum_cards/src/library/monarch.rs`, where the player attacked is the
+  monarch, is not, and becomes the monarch after the attack. No type can hold
+  this, because `is_for` takes every `Players` value.
 
 - `Graceful Reprieve`, `Saffi Eriksdotter` and `Adarkar Valkyrie` returned
   nothing when the creature they watched died. A trigger on a creature's death
@@ -61,11 +81,13 @@ was not found and fixed in the same session. Newest first.
   `Filter::AttackedThisTurn`, which also makes the game keep the row. Guard: the
   scenario of `Targ Wrangler` destroyed with its trigger on the stack. No type
   makes a filter that a row cannot answer an error for a source that can leave.
-- While `Champions of the Perfect` was being written, a cast of it with the delve
-  that `Teval, Arbiter of Virtue` gives would have returned the delved cards to
-  their owner's hand along with the beheld Elf. The cards that delve exiled were
-  linked to any spell whose permanent speaks of cards "exiled with" it, but
-  CR 607.2q links only what an ability printed on the spell exiled.
+
+- While `Champions of the Perfect` was being written, a cast of it with the
+  delve that `Teval, Arbiter of Virtue` gives would have returned the delved
+  cards to their owner's hand along with the beheld Elf. The cards that delve
+  exiled were linked to any spell whose permanent speaks of cards "exiled with"
+  it, but CR 607.2q links only what an ability printed on the spell exiled.
+
 - While `Champions of the Perfect` was being written, a cast of it with the
   delve that `Teval, Arbiter of Virtue` gives would have returned the delved
   cards to their owner's hand along with the beheld Elf. The cards that delve
@@ -75,6 +97,7 @@ was not found and fixed in the same session. Newest first.
   Guard: `only_the_card_beheld_returns_after_a_granted_delve` in
   `vellum_rules_tests/tests/all/behold_and_exile.rs`. No type tells a printed
   keyword from a given one once the cost is being paid.
+
 - A player who had left a game of three still lost life to an effect that said
   "that player loses 2 life", so an ability that triggers on life loss could see
   it. `life::change` went through the players an effect named without asking
@@ -90,6 +113,7 @@ was not found and fixed in the same session. Newest first.
   uses `Run::chooser`, which picks another opponent (CR 800.4g). Guard:
   `another_opponent_faces_the_choice_of_a_player_the_damage_eliminated` in
   `vellum_cards/tests/departed_chooser.rs`.
+
 - In a game that had moved to the `Large` layout, two token copies of a creature
   with a prepare spell, created together, shared one slot. When an effect
   prepared them, only one copy of the prepare spell appeared in exile, and
@@ -12567,6 +12591,7 @@ was not found and fixed in the same session. Newest first.
   removal to save its own. `vellum_search` now skips such a planeswalker
   wherever it compares power with loyalty. No guard: an attack that gains
   nothing breaks no rule, so no check can tell it from a poor choice.
+
 - The creature that a Warrior of `Sosuke, Son of Seshiro` damaged survived the
   end of combat, and so did a creature that `Stone-Tongue Basilisk` damaged. The
   delayed ability read `that_card()`, the object an ability triggered on, but an

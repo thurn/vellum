@@ -440,6 +440,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::InZone(_)
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingAlone
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)
             | Filter::Unblocked

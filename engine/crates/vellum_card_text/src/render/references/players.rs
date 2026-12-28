@@ -181,6 +181,12 @@ impl Ctx {
             {
                 "the player who has the most cards in hand".to_owned()
             }
+            // [`Players::Monarch`]
+            crate::Condition::Holds(Players::You, crate::PlayerDesignation::Monarch)
+                if players == Players::EachPlayer =>
+            {
+                "the monarch".to_owned()
+            }
             crate::Condition::Compare(
                 crate::Amount::Life(Players::You),
                 crate::Comparison::Equal,

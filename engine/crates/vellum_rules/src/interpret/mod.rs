@@ -35,6 +35,7 @@ use vellum_card::ManaGain;
 use vellum_card::{Amount, Condition, Effect, Objects, Players};
 use vellum_kernel::chosen::ChosenValue;
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::bodies::Bodies;
 use crate::card::{Ability, Behavior, FaceIx, Flow, ManaColor, ObjectAbility, Stop, Words};
@@ -815,6 +816,23 @@ pub(crate) fn holds<L: Layout>(
     condition: &Condition,
 ) -> bool {
     holds_through(s, t, subject, condition, None)
+}
+
+/// The players that `players` names for the triggered ability `of`, read before it triggers: with
+/// its source as "this" and its controller as "you", and no event or resolution to name one.
+pub(crate) fn players_named<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    players: Players,
+) -> PlayerSet {
+    let subject = PendingTrigger {
+        of: *of,
+        info: TriggerInfo::default(),
+        words: None,
+        batch: Default::default(),
+    };
+    without_resolution(s, t, &subject, None, |scene| scene.players(players))
 }
 
 /// [`holds`] with the condition read through `words`, those of the text that granted the ability,

@@ -227,7 +227,9 @@ impl<L: Layout> Qualities<L> {
                 };
                 !stats.iter().any(|&stat| match stat {
                     Stat::ManaValue => self.mana_value == u64::from(chosen),
-                    Stat::Power | Stat::Toughness | Stat::PowerPlusToughness => false,
+                    Stat::Power | Stat::Toughness | Stat::PowerPlusToughness | Stat::BasePower => {
+                        false
+                    }
                 })
             }
             Filter::ChosenNumberIs(stats) => {
@@ -237,7 +239,9 @@ impl<L: Layout> Qualities<L> {
                 };
                 stats.iter().any(|&stat| match stat {
                     Stat::ManaValue => self.mana_value == u64::from(chosen),
-                    Stat::Power | Stat::Toughness | Stat::PowerPlusToughness => false,
+                    Stat::Power | Stat::Toughness | Stat::PowerPlusToughness | Stat::BasePower => {
+                        false
+                    }
                 })
             }
             Filter::Not(filter) => !self.pass(s, t, filter, reader),

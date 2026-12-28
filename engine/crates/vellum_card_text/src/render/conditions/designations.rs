@@ -179,6 +179,10 @@ impl Ctx {
 /// holding a designation or not, said of "you" when `you`.
 pub(super) fn holding(who: &str, designation: PlayerDesignation, you: bool, holds: bool) -> String {
     match (designation, you, holds) {
+        // Of [`Players::Monarch`], who is nobody while there is no monarch.
+        (PlayerDesignation::Monarch, false, _) if who == "the monarch" => {
+            format!("there is {} monarch", if holds { "a" } else { "no" })
+        }
         (PlayerDesignation::CitysBlessing, true, true) => "you have the city's blessing".to_owned(),
         (PlayerDesignation::CitysBlessing, true, false) => {
             "you don't have the city's blessing".to_owned()

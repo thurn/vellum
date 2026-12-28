@@ -332,14 +332,17 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
     let cast_on_the_stack = trigger.event.is_cast() && zones.contains(Zone::Stack);
     let subject = match (about, trigger.subject) {
-        // The delayed-trigger store compares the carried object with the source
-        // or the recipient of each damage event for the stated duration (see CR 603.7b).
+        // The delayed-trigger store compares the carried object with the source or the recipient
+        // of each damage event, or each attacker, for the stated duration (see CR 603.7b).
         (About::This | About::Either, Subject::Carried(_))
             if trigger.delayed
                 && trigger.until.is_some()
                 && matches!(
                     kind,
-                    EventKind::Damage | EventKind::DealtDamage | EventKind::DealtTotal
+                    EventKind::Damage
+                        | EventKind::DealtDamage
+                        | EventKind::DealtTotal
+                        | EventKind::Attack
                 ) =>
         {
             Ok(())
@@ -526,7 +529,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             if matches!(
                 classified,
                 ClassifiedTrigger::Attack(AttackTrigger::Attacks)
-            ) && !trigger.delayed =>
+            ) =>
         {
             Ok(())
         }

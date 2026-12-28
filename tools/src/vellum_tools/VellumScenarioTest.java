@@ -2782,7 +2782,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     }
 
     protected void assertDesignation(Player player, mage.designations.DesignationType type, boolean held) {
-        Assert.assertEquals(type + " for " + player.getName(), held, player.hasDesignation(type));
+        // The game, not the player, remembers who holds one that only a single player has.
+        boolean holds = type == mage.designations.DesignationType.THE_MONARCH
+                ? player.getId().equals(currentGame.getMonarchId())
+                : type == mage.designations.DesignationType.THE_INITIATIVE
+                        ? player.getId().equals(currentGame.getInitiativeId())
+                        : player.hasDesignation(type);
+        Assert.assertEquals(type + " for " + player.getName(), held, holds);
     }
 
     protected void assertPlayerCounters(Player player, CounterType type, long count) {

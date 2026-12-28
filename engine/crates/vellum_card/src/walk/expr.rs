@@ -50,6 +50,7 @@ impl Filter {
             | Filter::Colored
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingAlone
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked

@@ -214,16 +214,41 @@ impl Scope<'_> {
                     self.set_filters(filters)
                 }
             }
+            // Only a printed number: each other value is one a reader passes, and none passes it
+            // beside the base powers the layers keep.
+            Filter::Stat {
+                stat: Stat::BasePower,
+                value:
+                    value @ (StatValue::X
+                    | StatValue::XPlus(_)
+                    | StatValue::SourcePower
+                    | StatValue::OwnPower
+                    | StatValue::BasePower
+                    | StatValue::ControllerGraveyardCount
+                    | StatValue::Amount(_)),
+                ..
+            }
+            | Filter::Stat {
+                stat: Stat::ManaValue | Stat::Toughness | Stat::PowerPlusToughness,
+                value: value @ StatValue::BasePower,
+                ..
+            } => Err(Malformed::StatValue(*value)),
             Filter::Stat {
                 stat,
                 cmp,
                 value: value @ StatValue::Amount(amount),
             } => self.stat_amount(*stat, *cmp, *value, amount),
-            Filter::Stat {
-                stat: Stat::ManaValue | Stat::Toughness | Stat::PowerPlusToughness,
-                value: value @ StatValue::BasePower,
-                ..
-            } => Err(Malformed::StatValue(*value)),
+            Filter::Greatest(stat, _)
+            | Filter::Least(stat, ..)
+            | Filter::GreatestOfController(stat, _)
+            | Filter::LeastOfController(stat, _)
+                if stat.is_of_a_filter_alone() =>
+            {
+                Err(Malformed::NotYet("the greatest or the least base power"))
+            }
+            Filter::ChosenNumberIs(stats) if any_of_a_filter_alone(stats) => {
+                Err(Malformed::NotYet("a base power equal to a chosen number"))
+            }
             Filter::SameNameAs(objects)
             | Filter::SameNameAsSplicedOnto(objects)
             | Filter::SharesCardTypeWith(objects)
@@ -295,6 +320,7 @@ impl Scope<'_> {
             | Filter::OwnedByController
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingAlone
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -391,4 +417,17 @@ impl Scope<'_> {
             | Filter::InZone(_) => Ok(()),
         }
     }
+}
+
+/// Whether a stat of `stats` is one only a [`Filter::Stat`] compares
+/// ([`Stat::is_of_a_filter_alone`]).
+const fn any_of_a_filter_alone(stats: &[Stat]) -> bool {
+    let mut i = 0;
+    while i < stats.len() {
+        if stats[i].is_of_a_filter_alone() {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }

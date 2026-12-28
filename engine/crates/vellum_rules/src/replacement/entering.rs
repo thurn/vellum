@@ -239,6 +239,10 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(kind, Amount::X) => {
                 entry.enters_with(kind, entry.x)?;
             }
+            // "Twice X +1/+1 counters".
+            Rewrite::EntersWithCounters(kind, &amount @ Amount::Times(_, Amount::X)) => {
+                entry.enters_with(kind, as_enters::multiple::<L>(amount, entry.x)?)?;
+            }
             Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => {
                 entry.enters_with(kind, n.into())?;
             }
@@ -258,7 +262,7 @@ pub(super) fn entering<L: Layout>(
                 &amount @ (Amount::TimesKicked | Amount::Times(_, Amount::TimesKicked)),
             ) => {
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
-                entry.enters_with(kind, as_enters::per_kick::<L>(amount, kicks)?)?;
+                entry.enters_with(kind, as_enters::multiple::<L>(amount, kicks)?)?;
             }
             Rewrite::EntersWithCounters(kind, Amount::ManaValue(Objects::Paid(_))) => {
                 entry.enters_with(kind, entry.returned)?;

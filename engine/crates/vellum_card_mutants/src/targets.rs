@@ -526,7 +526,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::Attacking | Filter::Blocking | Filter::Blocked | Filter::Unblocked => {
             role_parts(filter, scope)
         }
-        Filter::AttackingYouOrYourPlaneswalkers => {
+        Filter::AttackingYouOrYourPlaneswalkers | Filter::AttackingAlone => {
             vec![("filter attacking anyone".to_owned(), Filter::Attacking)]
         }
         Filter::Modified | Filter::Equipped | Filter::Multicolored | Filter::ColorCount(_) => {

@@ -242,6 +242,7 @@ pub mod met_this_turn;
 mod modal_rules;
 pub mod modal_triggers;
 pub mod modified;
+pub mod monarch;
 pub mod mounted;
 pub mod moved_and_equipped;
 pub mod moved_and_noted;
@@ -686,6 +687,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     modal_triggers::BY_CARD,
     modified::BY_CARD,
     loyalty_payments::BY_CARD,
+    monarch::BY_CARD,
     mounted::BY_CARD,
     refused_and_exiled_spells::BY_CARD,
     remembered_objects::BY_CARD,

@@ -128,6 +128,7 @@ impl Ctx {
     }
 
     /// A trigger whose subject is the object the event happens to or the object that acts.
+    #[allow(clippy::too_many_lines, reason = "one arm per subject")]
     pub(in crate::render) fn object_trigger_text(&mut self, trigger: &Trigger) -> String {
         let duration = if matches!(
             trigger.event,
@@ -173,13 +174,20 @@ impl Ctx {
                 self.attached_to(),
             ),
             // "When it dies under your control this turn": the spell has just named its target.
-            Subject::Carried(_) if trigger.whose != Players::EachPlayer => {
+            Subject::Carried(_)
+                if trigger.whose != Players::EachPlayer
+                    && trigger.event != TriggerEvent::Attacks =>
+            {
                 ("when", "it".to_owned())
             }
             // "Whenever that creature deals combat damage this turn": only a creature deals
-            // combat damage, and it may do so more than once.
+            // combat damage, and it may do so more than once. So too "whenever that creature
+            // attacks the monarch this turn".
             Subject::Carried(crate::Filter::Any)
-                if matches!(trigger.event, TriggerEvent::DealsDamage { .. }) =>
+                if matches!(
+                    trigger.event,
+                    TriggerEvent::DealsDamage { .. } | TriggerEvent::Attacks
+                ) =>
             {
                 ("whenever", "that creature".to_owned())
             }

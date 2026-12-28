@@ -21,6 +21,7 @@ impl Filter {
             | Filter::OwnedByController
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingAlone
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked

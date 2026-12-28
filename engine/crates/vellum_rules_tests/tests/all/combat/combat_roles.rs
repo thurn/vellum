@@ -241,6 +241,9 @@ fn combat_roles_an_unblocked_attacker_is_neither_blocked_nor_blocking() {
     let f = combat(OGRE.name, None, KNIGHT.name, TurnStep::DeclareBlockers);
     assert!(passes(&f.g, Filter::Unblocked, f.attacker));
     assert!(!passes(&f.g, Filter::Blocked, f.attacker));
+    // See CR 506.5: it is the only creature attacking.
+    assert!(passes(&f.g, Filter::AttackingAlone, f.attacker));
+    assert!(!passes(&f.g, Filter::AttackingAlone, f.bystander));
     assert!(!passes(&f.g, Filter::Blocking, f.attacker));
 }
 

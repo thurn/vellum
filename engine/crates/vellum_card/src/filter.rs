@@ -23,8 +23,7 @@ pub enum Filter {
     /// Has this subtype: "Aura", "a Mountain". The word is read through the text changes of
     /// the object the filter is printed on ([`crate::words`]); [`Filter::Subtype`] builds it.
     SubtypeWord(SubtypeWord),
-    /// Is at least one of these colors: "a blue card". The words are read as
-    /// [`Filter::SubtypeWord`]'s is; [`Filter::Colors`] builds it.
+    /// Is one of these colors, read as [`Filter::SubtypeWord`]'s word is; [`Filter::Colors`] builds it.
     ColorWords(ColorWords),
     /// Has no color ([CR 105.2c]): "A colorless object has no color." Read of the object's
     /// colors after characteristic-defining abilities and effects, so a card with devoid is
@@ -41,8 +40,7 @@ pub enum Filter {
     /// read for the controller of the spell or ability the filter is part of: "you control", "an
     /// opponent controls", "your graveyard" ([CR
     /// 109.4](https://yawgatog.com/resources/magic-rules/#R1094)): "Only objects on the stack or on
-    /// the battlefield have a controller." Held by reference, as a [`Players`] names objects and so
-    /// filters.
+    /// the battlefield have a controller." Held by reference, as a [`Players`] names filters.
     ///
     /// The players are the card's words, not what they come to in a two-player game. "You don't
     /// control" is `Filter::Not(&Filter::Whose(&Players::You))`, which a teammate's object passes
@@ -250,8 +248,7 @@ pub enum Filter {
     /// only names objects in a zone needs none, so only an effect that reaches every zone
     /// ([`crate::Objects::Everywhere`]) says one.
     InZone(Zone),
-    /// Is currently attacking. This includes creatures that entered the battlefield
-    /// attacking and ends when the creature leaves combat.
+    /// Is attacking now, even if it entered the battlefield so, until it leaves combat.
     Attacking,
     /// Is attacking "you" or a planeswalker "you" control, never a battle you protect (see [CR
     /// 508.1b]): the active player "announces which player, planeswalker, or battle each of the
@@ -837,6 +834,8 @@ pub enum Filter {
     /// Is a prepared permanent, or a prepare spell on the stack ([`prepared`]).
     Prepared,
     Goaded, // By anyone (see CR 701.15b).
+    /// Attacks while no other creature does ([`crate::Condition::AttackingAlone`], see CR 506.5).
+    AttackingAlone,
 }
 
 mod builders;

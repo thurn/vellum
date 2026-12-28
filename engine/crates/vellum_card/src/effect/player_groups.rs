@@ -11,6 +11,16 @@ impl Players {
     /// Mask.
     pub const EACH_TEAMMATE: Players = Players::EachOther(&Players::EachPlayer);
 
+    /// "The monarch" (see [CR 726.3](https://yawgatog.com/resources/magic-rules/#R7263)): "Only one
+    /// player can be the monarch at a time." Nobody while there is no monarch
+    /// ([`crate::Condition::NoMonarch`]). It is read as it is asked, so a trigger on attacking the
+    /// monarch ([`crate::Trigger::attacking`]) asks who that is as attackers are declared.
+    #[allow(non_upper_case_globals, reason = "card files name it as a variant")]
+    pub const Monarch: Players = Players::Who(
+        &Players::EachPlayer,
+        &crate::Condition::Holds(Players::You, crate::PlayerDesignation::Monarch),
+    );
+
     /// Whether this is a group told to do something: "each player", "each opponent" or "each
     /// other" one. A discard counts for each of them apart, as "that player"
     /// ([`crate::Effect::Discard`]).

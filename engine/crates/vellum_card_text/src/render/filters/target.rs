@@ -132,8 +132,11 @@ impl Ctx {
                 noun.suffix("from that player's graveyard".to_owned());
             } else if spec.whose_carried {
                 // The player a trigger on one creature's attack or block carries is the defending
-                // player (see CR 508.5).
-                let attacks = (self.trigger).is_some_and(crate::Trigger::records_defending_player);
+                // player (see CR 508.5). A trigger that says which player it attacks, "attacks
+                // the monarch", has named them already.
+                let attacks = (self.trigger).is_some_and(|trigger| {
+                    trigger.records_defending_player() && trigger.whose == Players::EachPlayer
+                });
                 let who = ["that player", "defending player"][usize::from(attacks)];
                 noun.suffix(format!("{who} controls"));
             }

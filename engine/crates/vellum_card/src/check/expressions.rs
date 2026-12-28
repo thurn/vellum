@@ -533,6 +533,9 @@ impl Scope<'_> {
             {
                 Err(Malformed::ReadsSacrificed)
             }
+            Amount::Greatest(stat, _) | Amount::Least(stat, _) if stat.is_of_a_filter_alone() => {
+                Err(Malformed::NotYet("the greatest or the least base power"))
+            }
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
             | Amount::Least(_, objects)

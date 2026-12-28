@@ -310,6 +310,7 @@ impl Evaluate for Filter {
             | Filter::LeastOfController(..)
             | Filter::Least(..)
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingAlone
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)
             | Filter::SharesNameWithAnother(_)
@@ -548,7 +549,7 @@ fn matches_printed(
         Filter::Stat { stat, cmp, value } => {
             let have = match stat {
                 Stat::ManaValue => i64::try_from(mana_value()).unwrap_or(i64::MAX),
-                Stat::Power => i64::from(front.power.unwrap_or(0)),
+                Stat::Power | Stat::BasePower => i64::from(front.power.unwrap_or(0)),
                 Stat::Toughness => i64::from(front.toughness.unwrap_or(0)),
                 Stat::PowerPlusToughness => {
                     i64::from(front.power.unwrap_or(0)) + i64::from(front.toughness.unwrap_or(0))
@@ -611,6 +612,7 @@ fn matches_printed(
         Filter::Attacking
         | Filter::CouldProduceColorless
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked

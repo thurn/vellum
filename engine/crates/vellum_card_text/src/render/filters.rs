@@ -360,6 +360,7 @@ impl Ctx {
             Filter::Attacking | Filter::Unblocked | Filter::Blocking | Filter::Blocked => {
                 combat::add_adjective(noun, filter);
             }
+            Filter::AttackingAlone => noun.suffix("that's attacking alone".to_owned()),
             Filter::AttackingYouOrYourPlaneswalkers => {
                 noun.suffix(ATTACKING_YOU.to_owned());
             }
