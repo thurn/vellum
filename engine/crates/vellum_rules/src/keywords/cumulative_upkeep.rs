@@ -8,7 +8,8 @@
 //! whose cost is an action. Its effect, [`Effect::CumulativeUpkeep`] or
 //! [`KeywordEffect::CumulativeUpkeepAction`], puts the counter on, then asks one question with
 //! the cost for every age counter on the permanent: mana with [`Purpose::UnlessPays`], life
-//! with [`Purpose::UnlessPaysLife`], or an action with [`Purpose::May`].
+//! with [`Purpose::UnlessPaysLife`], permanents to sacrifice with [`Purpose::MaySacrifice`],
+//! cards to discard with [`Purpose::MayPay`], or an action with [`Purpose::May`].
 //!
 //! Implements: CR 702.24
 //!
@@ -19,11 +20,15 @@
 //! [`Purpose::UnlessPays`]: vellum_card::Purpose::UnlessPays
 //! [`Purpose::UnlessPaysLife`]: vellum_card::Purpose::UnlessPaysLife
 //! [`Purpose::May`]: vellum_card::Purpose::May
+//! [`Purpose::MaySacrifice`]: vellum_card::Purpose::MaySacrifice
+//! [`Purpose::MayPay`]: vellum_card::Purpose::MayPay
+
+mod mana_total;
 
 use vellum_card::{
     Ability, Amount, ChosenKind, Colors, CostPart, CounterKind, DecisionKind, Effect, Filter,
-    ManaColor, ManaCost, Node, Objects, Players, Prompt, Purpose, TriggerEvent, UpkeepAction,
-    UpkeepLimit, Zone,
+    ManaColor, Node, Objects, Players, Prompt, Purpose, TriggerEvent, UpkeepAction, UpkeepLimit,
+    Zone,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -31,7 +36,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Stop};
 use crate::casting::payment;
-use crate::continuous::{combat_rules, rule_change};
+use crate::continuous::rule_change;
 use crate::decision::{Decision, Opt};
 use crate::filter::is_for;
 use crate::fixed::Full;
@@ -67,7 +72,10 @@ static ALL_GRAVEYARDS: Objects = Objects::InZoneOf {
 /// on the permanent at the time that ability resolves." The whole cost is paid at once or not
 /// at all (CR 702.24a): "Partial payments aren't allowed." So it is one question with the
 /// total, which a player who can't pay all of it is not asked. A permanent that has left the
-/// battlefield gets no counter and is not paid for.
+/// battlefield gets no counter and is not paid for. One that no counter could be put on, and that
+/// has none, owes nothing and is kept without a question.
+///
+/// The permanent may itself be sacrificed for its cost, and is then not sacrificed again.
 ///
 /// [CR 702.24a]: https://yawgatog.com/resources/magic-rules/#R70224a
 /// [CR 702.24b]: https://yawgatog.com/resources/magic-rules/#R70224b
@@ -81,31 +89,21 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Flow {
     let ages = run
         .scene()
         .amount(Amount::Counters(Objects::This, CounterKind::Age))?;
+    if ages.to_u64() == 0 {
+        return run.carry_out_or_nothing(None);
+    }
     // The question is about the permanent the payment keeps.
     let about = run.scene().objects(Objects::This);
     let (game, resolution) = run.resolving();
     let (cost, player) = (resolution.ability.cost(), resolution.controller());
     let spent = match cost.parts() {
         [] => {
-            let total = if cost.mana.is_zero() {
-                ManaCost::NONE
-            } else {
-                combat_rules::times(cost.mana, ages.to_u64())?
-            };
             let paying = if reads_upkeep_mana_colors(game.state, game.table, about) {
                 mana::Paying::NOTHING.reading_colors()
             } else {
                 mana::Paying::NOTHING
             };
-            payment::may_pay_spent(
-                game,
-                resolution,
-                player,
-                total,
-                payment::UNLESS,
-                about,
-                paying,
-            )?
+            mana_total::may_pay(game, resolution, player, ages.to_u64(), about, paying)?
         }
         [CostPart::Life(n)] if cost.mana.is_zero() => {
             let ages = L::Life::try_from_i64(ages.to_i64()).ok_or(Full::here())?;
@@ -118,6 +116,11 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Flow {
                 payment::UNLESS_LIFE,
                 about,
             )?;
+            paid.then_some([L::Mana::ZERO; mana::KINDS])
+        }
+        [CostPart::Chosen(action, chosen)] if cost.mana.is_zero() => {
+            let times = ages.to_u64();
+            let paid = payment::may_give_up_times(run, player, (*action, chosen), times, about)?;
             paid.then_some([L::Mana::ZERO; mana::KINDS])
         }
         _ => no_primitive(&cost),

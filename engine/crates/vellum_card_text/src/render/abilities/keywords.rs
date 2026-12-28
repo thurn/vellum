@@ -592,31 +592,41 @@ pub(in crate::render) fn attachment_keyword(
     Some((keyword, token))
 }
 
-/// Cumulative upkeep's whole ability (CR 702.24a): a mana cost follows the keyword after a
-/// space, and a cost of life or an action after a dash, as a sentence.
 impl Ctx {
+    /// Cumulative upkeep's whole ability (CR 702.24a): a mana cost follows the keyword after a
+    /// space, and any other cost or an action after a dash, as a sentence. A lone symbol of two
+    /// colors is said as a choice of them, "{G} or {W}".
     fn cumulative_upkeep(&mut self, ability: &Ability, reminder: bool) -> String {
+        let cost = ability.cost();
         let keyword = if let Behavior::Data(Effect::Keyword(
             crate::KeywordEffect::CumulativeUpkeepAction(upkeep),
         )) = ability.body()
         {
             let action = self.cumulative_upkeep_action_text(upkeep);
             format!("Cumulative upkeep\u{2014}{action}")
+        } else if cost.parts().is_empty() {
+            let mana = mana_text(cost.mana);
+            let lone = cost.mana.hybrid.pairs().count() == 1 && cost.mana.symbol_count() == 1;
+            let mana = if lone {
+                mana.replace('/', "} or {")
+            } else {
+                mana
+            };
+            format!("Cumulative upkeep {mana}")
         } else {
-            let cost = ability.cost();
-            match cost.parts() {
-                [crate::CostPart::Life(n)] => {
-                    format!("Cumulative upkeep\u{2014}Pay {n} life.")
-                }
-                _ => format!("Cumulative upkeep {}", mana_text(cost.mana)),
-            }
+            format!("Cumulative upkeep\u{2014}{}.", self.cost_text(cost))
         };
         if !reminder {
             return keyword;
         }
+        let snow = if cost.mana.snow() > 0 {
+            " {S} can be paid with one mana from a snow source."
+        } else {
+            ""
+        };
         format!(
             "{keyword} (At the beginning of your upkeep, put an age counter on this permanent, \
-             then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+             then sacrifice it unless you pay its upkeep cost for each age counter on it.{snow})"
         )
     }
 
@@ -687,9 +697,7 @@ impl Ctx {
         let clauses = self.effect(upkeep.each);
         super::sentences(&clauses)
     }
-}
 
-impl Ctx {
     /// Ward's whole ability (CR 702.21a): a cost of mana alone follows the keyword after a
     /// space, "Ward {4}", and any other cost after a dash, as a sentence, "Ward—Pay 2 life.".
     /// Oracle prints no reminder text for it.

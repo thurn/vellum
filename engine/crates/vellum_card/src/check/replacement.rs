@@ -278,6 +278,16 @@ impl Scope<'_> {
                 | Rewrite::PlusAmount(amount)
                 | Rewrite::PreventCounted(amount)
                 | Rewrite::AtLeast(amount) => self.amount(amount),
+                // What one source deals at one time is put in order only as combat damage is dealt.
+                Rewrite::PreventCountedPerSource(amount) => {
+                    if let Replaced::Damage(matching) = replacement.replaces
+                        && matches!(matching.combat, Some(true))
+                    {
+                        self.amount(amount)
+                    } else {
+                        Err(Malformed::PreventionRider)
+                    }
+                }
                 // The question names the player who would be dealt the damage.
                 Rewrite::MayPreventCounted(amount) => {
                     if let Replaced::Damage(matching) = replacement.replaces

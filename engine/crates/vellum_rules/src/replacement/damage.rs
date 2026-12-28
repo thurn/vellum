@@ -26,6 +26,7 @@ mod alike;
 pub(crate) mod lasting;
 mod may_prevent;
 mod modifiers;
+mod per_source;
 mod prevented;
 mod redirect_all;
 mod redirect_event;
@@ -35,6 +36,9 @@ mod shields;
 pub(crate) use shields::but_one;
 
 pub(crate) use modifiers::{accepts_source, redirects};
+pub(crate) use per_source::{
+    most_prevented as most_prevented_of_source, prevents as prevents_of_source,
+};
 pub(crate) use prevented::{Prevented, Removal, puts_counters};
 pub(super) use shields::{shown, shown_of};
 
@@ -233,6 +237,9 @@ enum Change {
     /// [`Change::PreventEach`], if the controller of the permanent with the ability chooses to
     /// ([`may_prevent`]).
     MayPreventEach(u32),
+    /// Prevents N of it, or of what each token of a stack deals of it, and counts that against what
+    /// the ability prevents of all the damage of its source at one time ([`per_source`]).
+    PreventOfSource(u32),
     /// Prevents all but N of it, or of what each token of a stack deals of it.
     PreventAllBut(u8),
     /// Prevents half of it, rounded up, or half of what each token of a stack deals of it.
@@ -420,7 +427,7 @@ fn rewritten<L: Layout>(
 ) -> Result<Damage<L>, Full> {
     while p.amount > L::Count::default() {
         let (s, t, sources) = (game.state(), game.table(), counters.sources());
-        let mut found = candidates(s, t, &p, (sources, counters.spent()), applied.as_slice())?;
+        let mut found = candidates(s, t, &p, counters, applied.as_slice())?;
         counters.keep_choice(s, found.as_mut_slice());
         let Some(c) = modifiers::choose(game, &p, found.as_slice())? else {
             break;
@@ -449,6 +456,7 @@ fn rewritten<L: Layout>(
                     p.amount
                 }
             }
+            Change::PreventOfSource(n) => per_source::prevent(counters, c.key, &p, n)?,
             Change::PreventAllBut(n) => remaining::all_but::<L>(p.amount, n, sources)?,
             Change::PreventHalf => remaining::half::<L>(p.amount, sources)?,
             Change::Multiply(n) => {
@@ -626,16 +634,18 @@ fn prevented_by_shield<L: Layout>(
 
 /// The effects that apply to `p` now and are not among `applied`, protection first, then the
 /// shields in the order they began, then the static abilities in the order of the
-/// battlefield. `sources` tokens of a stack deal the damage together, or 1. `used_up` are the
-/// shields for the next time a source would deal damage that already met damage of this time
-/// ([`Prevented::spent`]). They prevent the rest of what it deals, so no other such shield does.
+/// battlefield. `counters` says how many tokens of a stack deal the damage together, or 1, and what was
+/// prevented of the damage dealt at the same time, with the shields for the next time a source would
+/// deal damage that already met some of it ([`Prevented::spent`]). They prevent the rest of what it
+/// deals, so no other such shield does.
 fn candidates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     p: &Damage<L>,
-    (sources, used_up): (u64, &[u16]),
+    counters: &Prevented<L>,
     applied: &[Option<Key<L::Slot>>],
 ) -> Result<Candidates<L>, Full> {
+    let used_up = counters.spent();
     let mut found = Candidates::<L>::default();
     let mut add = |c: Candidate<L::Slot>| {
         if applied.contains(&Some(c.key)) {
@@ -706,9 +716,9 @@ fn candidates<L: Layout>(
     if s.replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Damage))
     {
-        modifiers::changed(s, t, p, (preventable, sources), &mut add)?;
+        modifiers::changed(s, t, p, (preventable, counters), &mut add)?;
         if preventable && t.can(Capability::EmblemLimitsDamage) {
-            shields::limited_by_emblems(s, t, p, sources, &mut add)?;
+            shields::limited_by_emblems(s, t, p, counters.sources(), &mut add)?;
         }
         modifiers::redirected(s, t, p, &mut add)?;
     }

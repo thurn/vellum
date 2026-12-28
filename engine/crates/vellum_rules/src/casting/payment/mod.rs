@@ -47,7 +47,9 @@ pub(crate) use either::{each_may_pay, give_up, lose_life_unless_each};
 pub use optional::forage_objects;
 use optional::may_pay_mana_and_life;
 pub use optional::one_of::offered_costs;
-pub(crate) use optional::{may_collect_evidence_x, may_exile_and_collect_evidence};
+pub(crate) use optional::{
+    may_collect_evidence_x, may_exile_and_collect_evidence, may_give_up_times,
+};
 pub(crate) use optional::{
     may_pay_any_counters, may_pay_any_life, may_pay_instruction, may_pay_repeated, pay_any_life,
 };

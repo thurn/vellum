@@ -14,6 +14,7 @@ pub(super) fn amount_rewrites(
             Rewrite::PlusAmount(amount) => (amount, Rewrite::PlusAmount),
             Rewrite::AtLeast(amount) => (amount, Rewrite::AtLeast),
             Rewrite::PreventCounted(amount) => (amount, Rewrite::PreventCounted),
+            Rewrite::PreventCountedPerSource(amount) => (amount, Rewrite::PreventCountedPerSource),
             Rewrite::MayPreventCounted(amount) => (amount, Rewrite::MayPreventCounted),
             _ => return Vec::new(),
         };

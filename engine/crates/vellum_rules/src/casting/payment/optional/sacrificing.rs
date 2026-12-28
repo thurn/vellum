@@ -10,7 +10,7 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::casting::payment::pay_owing;
 use crate::continuous::rule_change;
-use crate::decision::Opt;
+use crate::decision::{Decision, DecisionKind, Opt};
 use crate::filter::Evaluate as _;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
@@ -138,7 +138,8 @@ pub(super) fn sacrificed_by<L: Layout>(
 /// time, or declines at the first pick, and they are sacrificed or returned together. A player with too few is not asked ([CR 118.3]): "A player can't pay a
 /// cost without having the necessary resources to pay it fully." With `other`, the ability's
 /// source is not among them while it is still the permanent the ability is from. The outcome
-/// records whether they paid, for a following "if you do", and what with.
+/// records whether they paid, for a following "if you do", and what with. The question is about the
+/// objects `about`: none, or what the payment keeps.
 ///
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 #[cold]
@@ -148,6 +149,7 @@ pub(super) fn may_give_up<L: Layout>(
     player: crate::ids::Seat,
     action: CostAction,
     chosen: &Chosen,
+    about: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {
     let Measure::Count(n) = chosen.measure else {
         unreachable!("the load check accepts only a number of permanents");
@@ -174,10 +176,12 @@ pub(super) fn may_give_up<L: Layout>(
         if picked.is_empty() {
             list.push(Opt::Done)?;
         }
+        let question = Decision::options(player, DecisionKind::ChooseUpTo, list, prompt);
+        let question = question.about(about);
         let answer = resolution.described_by(chosen.filter, |resolution| {
-            choices::pick_among(game, resolution, player, list, prompt)
+            resolution.answer(game, &question)
         })?;
-        let Opt::Object(slot) = answer else {
+        let Some(Opt::Object(slot)) = question.candidates.option(answer) else {
             return Ok(Outcome::NOTHING);
         };
         // One of a stack of like tokens, which leaves the rest to pick from.

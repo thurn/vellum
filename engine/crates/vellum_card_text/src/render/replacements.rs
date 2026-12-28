@@ -637,6 +637,7 @@ impl Ctx {
                 | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::PreventCountedPerSource(_)
                 | Rewrite::MayPreventCounted(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusToken(_)

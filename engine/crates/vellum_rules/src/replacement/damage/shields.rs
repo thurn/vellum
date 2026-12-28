@@ -549,7 +549,12 @@ pub(super) fn partial<S: Copy>(
 ) -> [Option<Candidate<S>>; 2] {
     let all_but = (found.clone()).find(|c| matches!(c.change, Change::PreventAllBut(_)));
     let shield = (found.clone())
-        .find(|c| matches!(c.change, Change::PreventEach(_) | Change::MayPreventEach(_)))
+        .find(|c| {
+            matches!(
+                c.change,
+                Change::PreventEach(_) | Change::PreventOfSource(_) | Change::MayPreventEach(_)
+            )
+        })
         .or_else(|| found.clone().find(|c| c.change == Change::PreventSome))
         .filter(|c| all_but.is_none() || c.shown.is_some());
     [all_but, shield]

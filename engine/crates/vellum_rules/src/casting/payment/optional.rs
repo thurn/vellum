@@ -39,6 +39,8 @@ pub use forage::forage_objects;
 pub(in crate::casting) mod one_of;
 mod processing;
 mod sacrificing;
+mod times;
+pub(crate) use times::may_give_up_times;
 
 /// The cost an [`vellum_card::Effect::MayPay`] offers: `who` pays `cost` or does not, as the instruction is
 /// reached (see CR 118.12). Mana is asked as [`Purpose::MayPay`], life alone, fixed or an amount, as
@@ -110,7 +112,7 @@ pub(crate) fn may_pay_instruction<L: Layout>(
                 ref chosen,
             ),
         ] if cost.mana.is_zero() => {
-            return sacrificing::may_give_up(run, player, action, chosen);
+            return sacrificing::may_give_up(run, player, action, chosen, none);
         }
         [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
             return sacrificing::may_pay_and_sacrifice(run, player, cost.mana, chosen);
@@ -119,7 +121,7 @@ pub(crate) fn may_pay_instruction<L: Layout>(
             return processing::may_process(run, player, chosen);
         }
         [CostPart::Chosen(action @ (CostAction::Exile | CostAction::Discard), ref chosen)] => {
-            return may_pay_with_cards(run, player, cost.mana, (action, chosen));
+            return may_pay_with_cards(run, player, cost.mana, (action, chosen), none);
         }
         _ => unreachable!("the load check refuses any other optional cost"),
     };
@@ -269,7 +271,8 @@ fn leaves_payable<L: Layout>(
 /// effect resolves (see CR 118.12): one question for the whole cost, then the cards, then the mana. A player who can't pay both parts is
 /// not asked (see CR 118.3). The question's count is the number of cards, and for a
 /// discard its place is the graveyard. The outcome records whether they paid, for a following "if
-/// you do", and the cards exiled or discarded.
+/// you do", and the cards exiled or discarded. The question is about the objects `about`: none, or
+/// what the payment keeps.
 #[cold]
 #[inline(never)]
 fn may_pay_with_cards<L: Layout>(
@@ -277,6 +280,7 @@ fn may_pay_with_cards<L: Layout>(
     player: crate::ids::Seat,
     mana: vellum_card::ManaCost,
     (action, chosen): (CostAction, &Chosen),
+    about: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {
     let Measure::Count(n) = chosen.measure else {
         unreachable!("the load check accepts only a number of cards");
@@ -303,7 +307,7 @@ fn may_pay_with_cards<L: Layout>(
     let prompt = (Prompt::new(Purpose::MayPay).cost(mana))
         .count(u16::from(n))
         .places(put, Place::None);
-    if !choices::yes_no(game, resolution, player, prompt, none)? {
+    if !choices::yes_no(game, resolution, player, prompt, about)? {
         return Ok(Outcome::NOTHING);
     }
     let mut picked = Bitboard::EMPTY;

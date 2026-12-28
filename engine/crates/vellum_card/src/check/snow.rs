@@ -5,8 +5,8 @@ use crate::definition::Face;
 use crate::{Ability, AbilityKind, Cost, CostPart, ManaCost};
 
 /// Whether the abilities of `face` have {S} only where the engine can pay it: an activated ability
-/// with no cost beside its mana but what its own permanent and its controller's life pay. A spell's
-/// costs may have it wherever they have mana.
+/// with no cost beside its mana but what its own permanent and its controller's life pay, and
+/// cumulative upkeep. A spell's costs may have it wherever they have mana.
 pub(super) const fn face(face: &Face) -> Checked {
     both(abilities(face.abilities), abilities(face.grants))
 }
@@ -43,9 +43,9 @@ const fn ability(ability: &Ability) -> Checked {
         return Ok(());
     }
     // A mana ability's price is paid while another cost is, which counts no snow mana.
-    if !matches!(ability.kind(), AbilityKind::Activated) {
+    if !matches!(ability.kind(), AbilityKind::Activated) && !ability.is_cumulative_upkeep() {
         return Err(Malformed::NotYet(
-            "{S} in the cost of anything but an activated ability that is no mana ability",
+            "{S} in the cost of anything but cumulative upkeep or an activated ability that is no mana ability",
         ));
     }
     // What a chosen object costs may be the snow source itself, and the payments that weigh the two
@@ -98,6 +98,10 @@ mod tests {
         let discards = Cost::of(mana("{1}{S}"), &[CostPart::DiscardAtRandom(1)]);
         let discards = of(Ability::activated(discards).effect(&ONE));
         assert!(matches!(discards, Err(Malformed::NotYet(_))));
+        assert_eq!(
+            of(Ability::cumulative_upkeep(Cost::mana(mana("{S}")))),
+            Ok(())
+        );
         let blue = ManaSet::one(ManaColor::Blue);
         let makes = of(Ability::mana(Cost::of(mana("{S}"), &[]), blue));
         assert!(matches!(makes, Err(Malformed::NotYet(_))));
