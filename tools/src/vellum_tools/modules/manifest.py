@@ -306,8 +306,7 @@ def validate_crate(
     validate_dependencies(crate, role, data, workspace.get("dependencies", {}))
 
 
-def discover(root: Path) -> list[Module]:
-    """Read eligible module directories before generating or writing any outputs."""
+def read_workspace(root: Path) -> dict[str, Any]:
     if root.is_symlink() or root.is_junction():
         raise ValueError(f"{root}: symlinks and junctions are not allowed")
     workspace_path = root.parent / "Cargo.toml"
@@ -317,6 +316,28 @@ def discover(root: Path) -> list[Module]:
     inherited = workspace.get("dependencies", {})
     if not isinstance(inherited, dict):
         raise ValueError(f"{workspace_path}: expected a workspace dependencies table")
+    return workspace
+
+
+def validate_module(
+    directory: Path, workspace: dict[str, Any], seen: set[str] | None = None
+) -> Module:
+    validate_id(directory.name, directory)
+    validate_tree(directory, tuple(directory / role / "build.rs" for role in ROLES))
+    path = directory / "module.toml"
+    data = table(path)
+    declared = validate_id(data.get("id"), path)
+    if seen is not None and declared in seen:
+        raise ValueError(f"{path}: duplicate module id {declared!r}")
+    module = read_module(directory, declared, data)
+    for role in module.roles:
+        validate_crate(directory, module, role, workspace)
+    return module
+
+
+def discover(root: Path) -> list[Module]:
+    """Read eligible module directories before generating or writing any outputs."""
+    workspace = read_workspace(root)
     found: list[Module] = []
     ids: set[str] = set()
     for directory in sorted(root.iterdir()):
@@ -324,18 +345,8 @@ def discover(root: Path) -> list[Module]:
             continue
         if directory.is_symlink() or directory.is_junction():
             raise ValueError(f"{directory}: symlinks and junctions are not allowed")
-        if not directory.is_dir():
-            continue
-        validate_id(directory.name, directory)
-        validate_tree(directory, tuple(directory / role / "build.rs" for role in ROLES))
-        path = directory / "module.toml"
-        data = table(path)
-        declared = validate_id(data.get("id"), path)
-        if declared in ids:
-            raise ValueError(f"{path}: duplicate module id {declared!r}")
-        module = read_module(directory, declared, data)
-        for role in module.roles:
-            validate_crate(directory, module, role, workspace)
-        ids.add(module.id)
-        found.append(module)
+        if directory.is_dir():
+            module = validate_module(directory, workspace, ids)
+            ids.add(module.id)
+            found.append(module)
     return found
