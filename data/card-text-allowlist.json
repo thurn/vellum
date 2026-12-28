@@ -7348,6 +7348,7 @@
     "reason": "wording",
     "note": "The creatures whose combat damage is prevented are those that are neither enchanted nor enchantments, which is every combat damage source except the ones the card excepts.",
     "missing": [
+      "dealt",
       "except"
     ],
     "extra": [
@@ -9293,17 +9294,6 @@
     "extra": [
       "was"
     ]
-  },
-  "Dazzling Reflection": {
-    "reason": "wording",
-    "note": "The renderer writes \"the next time damage would be dealt by it this turn\" instead of \"the next time that creature would deal damage this turn\", which prevents the same next damage event from that creature.",
-    "missing": [
-      "deal"
-    ],
-    "extra": [
-      "dealt"
-    ],
-    "order": "deal -> "
   },
   "Sweep Away": {
     "reason": "wording",
@@ -12460,17 +12450,6 @@
       "control",
       "owner"
     ]
-  },
-  "Luminesce": {
-    "reason": "wording",
-    "note": "\"Damage that black sources and red sources would deal\" and \"damage that would be dealt by black or red sources\" are the same damage.",
-    "missing": [
-      "deal"
-    ],
-    "extra": [
-      "dealt"
-    ],
-    "order": "deal -> "
   },
   "Scalpelexis": {
     "reason": "wording",

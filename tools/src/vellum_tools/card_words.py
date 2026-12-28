@@ -61,7 +61,7 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     ),
     # "Damage that would be dealt by it" is the damage it would deal. Only the verb is changed, so
     # that no other words move.
-    (r"\bwould be dealt by\b", "would deal by"),
+    (r"\bwould be dealt( this turn)? by\b", r"would deal\1 by"),
     # "Sacrifice it unless you sacrifice two Mountains" is a choice to make that sacrifice, with
     # the permanent sacrificed if it isn't made. A definition says it as the choice followed by
     # "if you don't".
