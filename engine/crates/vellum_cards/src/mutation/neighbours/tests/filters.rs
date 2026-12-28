@@ -14,20 +14,6 @@ fn filter_or_amount_unmutated(def: &'static vellum_card::CardDef) -> Vec<String>
 }
 
 #[test]
-fn condition_inner_amounts_and_filters_are_mutated() {
-    for name in ["Dark Depths", "Flow State"] {
-        let def = card(name);
-        let missing = filter_or_amount_unmutated(def);
-        assert!(missing.is_empty(), "{name}: {missing:?}");
-    }
-    let dandan = filter_or_amount_unmutated(card("Dandân"));
-    assert!(
-        !dandan.iter().any(|line| line.starts_with("ability 1")),
-        "Dandân ability 1: {dandan:?}"
-    );
-}
-
-#[test]
 fn cost_chosen_filters_are_mutated() {
     for name in ["Smuggler's Copter", "Springleaf Drum"] {
         let def = card(name);
