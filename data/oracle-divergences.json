@@ -14634,5 +14634,23 @@
       "An activated ability's analog to a spell's mana cost (as referenced in ",
       "rule 601.2f) is its activation cost.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Join the Collective",
+    "scenario": "generated 2: cast from hand with regeneration shields",
+    "reason": [
+      "XMage puts the Borg tokens onto the battlefield tapped; the card does ",
+      "not say tapped."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/j/JoinTheCollective.java",
+      "#JoinTheCollectiveEffect.apply"
+    ],
+    "cr": [
+      "CR 111.1 (https://yawgatog.com/resources/magic-rules/#R1111): \"Some ",
+      "effects put tokens onto the battlefield. A token is a marker used to ",
+      "represent any permanent that isn't represented by a card.\""
+    ]
   }
 ]

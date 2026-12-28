@@ -16390,5 +16390,75 @@
       "fewer",
       "name"
     ]
+  },
+  "Herald's Horn": {
+    "reason": "wording",
+    "note": "The renderer words the optional take as choosing a matching card from the card looked at, then revealing it and returning it to hand. The player sees the card either way and may leave it on top.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "B'Elanna Torres, Scrapper": {
+    "reason": "wording",
+    "note": "An artifact card is revealed only if the player takes the reveal and the card is an artifact. The two counters are printed once for a failed draw and once for no artifact revealed, which together are every case with no card drawn this way.",
+    "diff": [
+      "B'Elanna Torres, Scrapper: {2} , {T} : surveil 2 [-, then-] {+.+} you may reveal the top card of your library . if {+you do and it was+} an artifact card [-is revealed this way-] , draw a card . if you don't [-draw a card this way-] , put two +1/+1 counters on ~ . {+otherwise , put two +1/+1 counters on ~ .+}"
+    ]
+  },
+  "Join the Collective": {
+    "reason": "wording",
+    "note": "The cards the count reads are the permanents this destroy instruction removed, so the nonartifact ones among them are the nonartifact creatures destroyed this way.",
+    "missing": [
+      "destroyed"
+    ],
+    "extra": [
+      "among",
+      "card"
+    ]
+  },
+  "Sins of the Father": {
+    "reason": "wording",
+    "note": "One token per opponent is printed as a number of tokens equal to the number of opponents, and the cards counted are those the exile instruction just exiled.",
+    "diff": [
+      "Sins of the Father: II — [-for each opponent ,-] you create a {+number of+} 2/1 red Klingon Warrior creature [-token-] {+tokens+} with haste {+equal to the number of opponents you have+} .",
+      "Sins of the Father: III — exile target player's graveyard . each opponent loses life equal to the number of {+the+} creature cards [-exiled this way-] {+among them+} ."
+    ]
+  },
+  "Kes, Evolving Telepath": {
+    "reason": "wording",
+    "note": "The condition is printed as whether there are nine or more time counters on Kes, which is the card's question of whether she has that many.",
+    "diff": [
+      "Kes, Evolving Telepath: at the beginning of your end step , put a time counter on ~ , then draw cards equal to the number of time counters on it . then if [-it has-] {+there are+} nine or more time counters on it , sacrifice it ."
+    ]
+  },
+  "Lt. Arex, Ever-Adapting": {
+    "reason": "wording",
+    "note": "Putting up to three land cards onto the battlefield allows putting none, which is what \"you may put up to three\" allows.",
+    "diff": [
+      "Lt. Arex, Ever-Adapting: whenever ~ enters , draw three cards . [-you may-] put up to three land cards from your hand onto the battlefield tapped ."
+    ]
+  },
+  "Planet Killer": {
+    "reason": "wording",
+    "note": "The counters are printed as one for each land they control, put on the creature itself, where they are the damaged player.",
+    "diff": [
+      "Planet Killer: whenever ~ deals combat damage to a player , put a +1/+1 counter [-on it-] for each land [-that player controls-] {+they control on ~+} ."
+    ]
+  },
+  "Reg Barclay, Fidgety Fantasist": {
+    "reason": "wording",
+    "note": "The token gets the same exceptions, listed with the subtype and the card type each as an addition, and the same delayed exile of that token.",
+    "diff": [
+      "Reg Barclay, Fidgety Fantasist: seek out — whenever you draw your second card each turn , create a token that's a copy of another target creature you control , except it isn't legendary [-,-] {+and+} it's an Illusion {+in addition to its other types and it's an+} artifact in addition to its other types [-,-] and it has haste . exile [-that token-] {+it+} at the beginning of the next end step ."
+    ]
+  },
+  "Shore Leave Planet": {
+    "reason": "wording",
+    "note": "The copy gets the same exceptions, listed with the subtype and the card type each as an addition to its other types.",
+    "diff": [
+      "Shore Leave Planet: {4} {U} : ~ becomes a copy of target creature you control until end of turn , except it isn't legendary and it's a Robot {+in addition to its other types and it's an+} artifact in addition to its other types ."
+    ]
   }
 }
