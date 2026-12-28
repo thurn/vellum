@@ -589,7 +589,8 @@ pub enum RuleKind {
     CantSearchLibraryByOpponents,
     /// The players this applies to can't search libraries (see CR 701.23, see CR 101.2), whoever
     /// controls the spell or ability that tells them to. Asked of the permanents that say it, as a
-    /// player would search, since a player may ignore one of them ([`RuleKind::Ignored`]).
+    /// player would search, since a player may ignore one of them ([`RuleKind::Ignored`]), and of
+    /// the resolved effects that do.
     CantSearchLibraries,
     /// The players this applies to can't cycle cards (see CR 702.29a, see CR 101.2).
     CantCycleCards,
@@ -684,6 +685,10 @@ pub enum RuleKind {
     /// The players this applies to may play the cards in other players' graveyards as though those
     /// were in their own (see CR 609.4). Asked of each permission to play a card from a graveyard.
     PlaysOtherGraveyards,
+    /// The players this applies to can't play lands with the card name chosen as a resolved effect
+    /// began (see CR 101.2), which is its number ([`crate::state::Continuous::RuleBy`]). Asked of
+    /// each land that something lets them play.
+    CantPlayLandsNamed,
 }
 
 impl RuleKind {
@@ -691,5 +696,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::PlaysOtherGraveyards as usize + 1;
+    pub(super) const COUNT: usize = Self::CantPlayLandsNamed as usize + 1;
 }

@@ -67,6 +67,7 @@ fn list_resolved<L: Layout>(
         let grant_source = matches!(
             change,
             LayerChange::Grant(..)
+                | LayerChange::ProtectChosen { .. }
                 | LayerChange::Protect { .. }
                 | LayerChange::LoseProtectionFrom(_)
                 | LayerChange::LendCard { .. }

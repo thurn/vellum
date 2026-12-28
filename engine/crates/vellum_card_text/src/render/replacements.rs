@@ -46,6 +46,7 @@ impl Ctx {
             (_, Rewrite::EntersTapped) => vec![format!("{this} enters tapped")],
             (
                 Replaced::Mill(_)
+                | Replaced::GainLifeByOwnSpellOrAbility
                 | Replaced::GainLife(_)
                 | Replaced::LoseLife(_)
                 | Replaced::Proliferate(_)
@@ -589,6 +590,7 @@ impl Ctx {
                 | Replaced::TokensOfSubtypes(_)
                 | Replaced::ModularCounters(_)
                 | Replaced::Mill(_)
+                | Replaced::GainLifeByOwnSpellOrAbility
                 | Replaced::GainLife(_)
                 | Replaced::LosingGame(_)
                 | Replaced::LifeReducedToZeroOrLess

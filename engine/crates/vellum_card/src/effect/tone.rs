@@ -660,6 +660,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
             rule: PermanentRule::CantGetAnyCounters,
         } if matches_obj(permanents) => harmful,
         Governed::TakeStep(_)
+        | Governed::PlayLandsNamed(_)
         | Governed::PlayLands
         | Governed::CycleCards
         | Governed::GetAnyCounters
@@ -788,6 +789,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlocksShadow(_)
         | Governed::ChooseBlocks(_)
         | Governed::ExtraLandPlays(_)
+        | Governed::PlayLandsNamed(_)
         | Governed::PlayLands
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)

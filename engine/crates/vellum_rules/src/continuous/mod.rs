@@ -15,6 +15,7 @@ use vellum_kernel::reference::{Permanent, Permanents};
 
 pub(crate) mod ability_cost;
 pub(crate) mod arrival_timestamps;
+mod borrowed_at_once;
 pub(crate) mod bound;
 mod by_choice;
 mod chosen;
@@ -268,6 +269,7 @@ pub(crate) fn instruction<L: Layout>(
     {
         multiply::start(run, permanents, modifications, duration)?;
     }
+    let borrowed = borrowed_at_once::find(run, modifications);
     let mut changes = [LayerChange::SwitchPt; MODIFY_PARTS];
     let mut parts = 0;
     let words = {
@@ -278,7 +280,9 @@ pub(crate) fn instruction<L: Layout>(
         let change = match modification {
             Modification::Control
             | Modification::ControlBy(_)
-            | Modification::MultiplyPt { .. } => continue,
+            | Modification::MultiplyPt { .. }
+            | Modification::BorrowKeywords { .. }
+            | Modification::BorrowProtection(_) => continue,
             Modification::Grant(index) => grants::resolving_grant(run, index, words),
             Modification::Lend(lent) => match grants::card_loan(run, lent) {
                 Some(change) => change,
@@ -359,9 +363,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantToCards(_)
             | Modification::SetName(_)
             | Modification::CopyEntryChoice
-            | Modification::AddEveryCreatureType
-            | Modification::BorrowKeywords { .. }
-            | Modification::BorrowProtection(_)) => {
+            | Modification::AddEveryCreatureType) => {
                 let chosen = || unreachable!("each chosen value is settled above");
                 match LayerChange::resolve(modification, run.game().table, you, &words, &chosen)? {
                     vellum_kernel::effects::Resolved::Apply(change) => change,
@@ -391,6 +393,9 @@ pub(crate) fn instruction<L: Layout>(
         if let Some((card, since)) = exiled {
             game.state.hold_until_cast(card, since)?;
         }
+    }
+    if let Some(borrowed) = borrowed {
+        borrowed_at_once::start(run, &borrowed, permanents, duration)?;
     }
     Ok(Outcome::acted_on(run.state(), permanents.slots()))
 }

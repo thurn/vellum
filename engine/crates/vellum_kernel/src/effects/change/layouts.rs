@@ -59,6 +59,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SwitchPt
             | LayerChange::Read { .. }
             | LayerChange::AddProtection(_)
+            | LayerChange::ProtectChosen { .. }
             | LayerChange::Protect { .. }
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
@@ -127,6 +128,15 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::Protect { number, you, words } => {
                 LayerChange::Protect { number, you, words }
             }
+            LayerChange::ProtectChosen {
+                number,
+                you,
+                chosen,
+            } => LayerChange::ProtectChosen {
+                number,
+                you,
+                chosen: chosen.relayout(),
+            },
             LayerChange::GrantEscape => LayerChange::GrantEscape,
             LayerChange::GrantRetrace => LayerChange::GrantRetrace,
             LayerChange::GrantJumpStart => LayerChange::GrantJumpStart,

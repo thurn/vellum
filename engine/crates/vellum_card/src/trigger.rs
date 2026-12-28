@@ -357,6 +357,10 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     LeavesGraveyard,
+    /// "When [subject] is put into [whose] hand from [whose] graveyard": as
+    /// [`TriggerEvent::LeavesGraveyard`], of a card that goes to a hand, whatever puts it there
+    /// ([`Trigger::RETURNED_FROM_GRAVEYARD_TO_HAND`]). A card goes to its owner's hand (CR 400.3).
+    ReturnedFromGraveyardToHand,
     /// "Whenever one or more [subject] are put into exile from [zones]", cards that move there
     /// together from any of the zones. The player is the owner of the library or graveyard: "from
     /// your library and/or your graveyard", whoever exiles them. It looks back in time

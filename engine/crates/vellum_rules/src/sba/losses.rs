@@ -338,7 +338,11 @@ fn replace<L: Layout>(
     }
     let total = i64::from(game.table.format().starting_life());
     for player in game.state.players_in_turn_order(restored) {
-        life::set_total(game, player, total)?;
+        // The ability of their own permanent sets it, whatever would have had them lose.
+        let outer = game.sink.resolving_for.replace(player);
+        let done = life::set_total(game, player, total);
+        game.sink.resolving_for = outer;
+        done?;
     }
     for (player, instead) in instructed {
         if game.state.outcome().is_none() {

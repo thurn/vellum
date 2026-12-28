@@ -115,17 +115,18 @@ impl Ctx {
                     };
                     format!("whenever {cast} {whose} {} spell each turn", ordinal(n))
                 }
+                CastNumber::InTurnMatching(n) => format!(
+                    "whenever the {} {} of a turn is cast",
+                    ordinal(n),
+                    self.counted_spell(trigger)
+                ),
                 CastNumber::ByCasterMatching(n) => {
                     let whose = if trigger.whose == Players::You {
                         "your"
                     } else {
                         "their"
                     };
-                    let spell = if let Subject::A(filter) = trigger.subject {
-                        self.noun(filter, Kind::Spell).singular(Kind::Spell)
-                    } else {
-                        "spell".to_owned()
-                    };
+                    let spell = self.counted_spell(trigger);
                     format!("whenever {cast} {whose} {} {spell} each turn", ordinal(n))
                 }
                 CastNumber::ByCasterAtLeast(n) => {
@@ -569,6 +570,10 @@ impl Ctx {
             }
             TriggerEvent::PutIntoGraveyardFrom(zones) => {
                 super::super::words::list(&zones.iter().map(origin).collect::<Vec<_>>(), "or")
+            }
+            TriggerEvent::ReturnedFromGraveyardToHand => {
+                let hand = format!("{} hand", self.zone_owner(trigger.whose));
+                return format!("{word} {card} is put into {hand} from {graveyard}");
             }
             _ => {
                 let verb = if trigger.batched { "leave" } else { "leaves" };

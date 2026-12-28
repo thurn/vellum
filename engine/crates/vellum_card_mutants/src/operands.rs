@@ -194,6 +194,7 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
         Replaced::DamageTo(who) => changed(who, Replaced::DamageTo),
         Replaced::Mill(who) => changed(who, Replaced::Mill),
         Replaced::GainLife(who) => changed(who, Replaced::GainLife),
+        Replaced::GainLifeByOwnSpellOrAbility => effects::any_gain(),
         Replaced::BeginExtraTurn(who) => changed(who, Replaced::BeginExtraTurn),
         Replaced::LoseLife(who) => changed(who, Replaced::LoseLife),
         Replaced::Proliferate(who) => changed(who, Replaced::Proliferate),

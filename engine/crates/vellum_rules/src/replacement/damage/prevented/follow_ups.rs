@@ -338,7 +338,7 @@ pub(super) fn spread_counters<L: Layout>(
 pub(super) fn gain_life<L: Layout>(game: &mut Game<'_, L>, row: &Cards<L>) -> Result<(), Full> {
     let amount = row.amount.to_layout().ok_or_else(Full::here)?;
     by_the_permanent(game, row, |game| {
-        crate::game::life::gain(game, row.you, amount)
+        crate::game::life::gain_by(game, row.you, row.you, amount)
     })
 }
 

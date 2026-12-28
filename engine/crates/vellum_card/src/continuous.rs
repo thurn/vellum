@@ -398,6 +398,12 @@ pub enum Modification {
     /// flying. The same is true for ...". Borrows each keyword in `keywords` that any matching
     /// card in `from` has on its front face.
     ///
+    /// A resolving effect borrows from permanents ([`LentFrom::Battlefield`]) what they have as it
+    /// begins, and keeps it (see CR 608.2h), as Concerted Effort's "Creatures you control gain flying
+    /// until end of turn if a creature you control has flying." says. Every landwalk
+    /// ([`Keywords::ANY_LANDWALK`]) among `keywords` takes the landwalks that no keyword names too,
+    /// such as nonbasic landwalk ([`crate::BlockedBy::DefendingPlayerControls`]).
+    ///
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     BorrowKeywords {
         /// The keywords that may be borrowed.
@@ -411,7 +417,8 @@ pub enum Modification {
     /// Layer 6: "has protection as long as a card [from] has protection" ([CR 613.1f]), as Eater
     /// of Virtue's "The same is true for ... protection" says. Borrows each protection that any
     /// card in `from` has on its front face, from the same quality ([CR 702.16a]). It stands beside
-    /// a [`Modification::BorrowKeywords`] of the same cards, whose sentence names it.
+    /// a [`Modification::BorrowKeywords`] of the same cards, whose sentence names it. A resolving
+    /// effect borrows each protection that the permanents have as it begins.
     ///
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a

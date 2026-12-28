@@ -7,11 +7,12 @@ use vellum_card::{FaceIx, Filter, Types, Words};
 use vellum_kernel::filter::Evaluate as _;
 
 use crate::bitboard::Bitboard;
+use crate::continuous::rule_change::plays_a_prohibited_name;
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{State, Zone};
+use crate::state::{RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
 /// The first face of a card that is a land, which is the face [`Opt::PlayLand`] plays it with.
@@ -55,6 +56,21 @@ pub(super) fn land_faces<L: Layout>(
     [land_face(s, t, slot), further_land_face(s, t, slot)]
 }
 
+/// Whether each face of the card in `slot` that is a land has a name that `player` can't play lands
+/// with ([`vellum_card::Governed::PlayLandsNamed`]), so that nothing lets them play it. One test
+/// while no card of the game says that.
+#[inline]
+pub(crate) fn only_prohibited_names<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> bool {
+    !(t.rules_of(RuleKind::CantPlayLandsNamed)).is_empty()
+        && (land_faces(s, t, slot).into_iter().flatten())
+            .all(|face| plays_a_prohibited_name(s, t, player, slot, face))
+}
+
 /// Lists each way to play the cards in `slots` as lands, in a game with a card that has two land
 /// faces: one for each land face that `player` may play now. Something lets them play each card as
 /// a land already, with one face at least. Out of line: only a game with such a card comes here.
@@ -81,23 +97,32 @@ pub(crate) fn offer<L: Layout>(
     })
 }
 
-/// Lists the further land face of the card in `slot`, if it has one, beside the first: a resolving
-/// effect lets its player play the card as a land, whichever face they choose.
-pub(in crate::casting) fn offer_further<L: Layout>(
+/// Lists each way to play the card in `slot` as a land: a resolving effect lets `player` do so,
+/// whichever land face they choose, except one whose name they can't play lands with
+/// ([`plays_a_prohibited_name`]).
+pub(in crate::casting) fn offer_while_resolving<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     slot: L::Slot,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
-    match further_land_face(s, t, slot) {
-        Some(face) => out.push(Opt::PlayLandFace { slot, face }),
-        None => Ok(()),
+    let further = further_land_face(s, t, slot);
+    if further.is_none() || !plays_a_prohibited_name(s, t, player, slot, FaceIx::FRONT) {
+        out.push(Opt::PlayLand(slot))?;
+    }
+    match further {
+        Some(face) if !plays_a_prohibited_name(s, t, player, slot, face) => {
+            out.push(Opt::PlayLandFace { slot, face })
+        }
+        _ => Ok(()),
     }
 }
 
 /// Whether `player`, whom something lets play the card in `slot` as a land, may play it with its
 /// face `face`. In a hand, the player's own or an opponent's, or in exile every land face may be played. A rule change may let them play
-/// only some lands from a graveyard or a library ([`super::rule_lands`]), and the permission a card
+/// only some lands from a graveyard or a library ([`super::rule_lands`]) or none with the face's name
+/// ([`plays_a_prohibited_name`]), and the permission a card
 /// gives for itself is printed on one face ([`own_permission`]), while a permanent's permission and
 /// one for the top of an opponent's library are for the card.
 fn may_play<L: Layout>(
@@ -107,6 +132,9 @@ fn may_play<L: Layout>(
     slot: L::Slot,
     face: FaceIx,
 ) -> bool {
+    if plays_a_prohibited_name(s, t, player, slot, face) {
+        return false;
+    }
     match s.object(slot).zone() {
         Zone::Graveyard => {
             super::rule_lands(s, t, player, Some(face)).contains(slot)

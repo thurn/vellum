@@ -12,6 +12,7 @@ use crate::state::{Permitted, RuleKind, Rules, State, Zone, ZoneKey};
 use crate::table::GameTable;
 
 use super::{accepts, permissions};
+use crate::casting::land::face::only_prohibited_names;
 use crate::continuous::land_plays::cant_play_lands;
 
 /// A casting permission loses to a prohibition (see CR 601.3): "no rule or effect
@@ -140,8 +141,9 @@ fn stops_playing(rule: &RuleChange, from: Zone) -> bool {
 }
 
 /// Whether `player` can't play the land in `slot` from `from`, the zone it is in: because they
-/// can't play lands from there ([`prohibits_play_land_from_zone`]), or because it can't enter the
-/// battlefield from there ([`prohibits_enter_from_zone`]).
+/// can't play lands from there ([`prohibits_play_land_from_zone`]), because it can't enter the
+/// battlefield from there ([`prohibits_enter_from_zone`]), or because of its name
+/// ([`only_prohibited_names`]).
 #[inline]
 pub(crate) fn prohibits_land_from_zone<L: Layout>(
     s: &State<L>,
@@ -152,6 +154,7 @@ pub(crate) fn prohibits_land_from_zone<L: Layout>(
 ) -> bool {
     prohibits_play_land_from_zone(s, t, player, zone_for(s, player, slot))
         || prohibits_enter_from_zone(s, t, slot, from, Some(player))
+        || only_prohibited_names(s, t, player, slot)
 }
 
 /// Whether a rule change in force stops `player` from playing lands from a zone, `from.1` saying

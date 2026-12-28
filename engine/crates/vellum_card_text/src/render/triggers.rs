@@ -383,6 +383,7 @@ impl Ctx {
             }
             TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::PutIntoGraveyardFrom(_)
+            | TriggerEvent::ReturnedFromGraveyardToHand
             | TriggerEvent::LeavesGraveyard => self.graveyard_trigger_text(trigger),
             TriggerEvent::PutIntoExile { from } => self.exile_trigger_text(trigger, from),
             TriggerEvent::PermanentOrCardPutIntoExile { from } => {
@@ -510,6 +511,7 @@ impl Ctx {
             | TriggerEvent::WinsCoinFlip
             | TriggerEvent::RolledNatural(_)
             | TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
+            | TriggerEvent::ReturnedFromGraveyardToHand
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
@@ -650,5 +652,15 @@ impl Ctx {
             TriggerEvent::DealsDamage { to, .. } => damage::damaged(to),
         }
         .to_owned()
+    }
+
+    /// The kind of spell that a cast's number counts ([`crate::CastNumber::counts_matching`]):
+    /// "noncreature spell".
+    fn counted_spell(&mut self, trigger: &Trigger) -> String {
+        if let Subject::A(filter) = trigger.subject {
+            self.noun(filter, Kind::Spell).singular(Kind::Spell)
+        } else {
+            "spell".to_owned()
+        }
     }
 }

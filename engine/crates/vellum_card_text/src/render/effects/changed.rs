@@ -14,6 +14,9 @@ impl Ctx {
         modifications: &'static [Modification],
         duration: Duration,
     ) -> Vec<String> {
+        if let Some(said) = self.borrowed_at_once(objects, modifications, duration) {
+            return vec![said];
+        }
         if let Some(said) = self.shrinks_by_paid(objects, modifications, duration) {
             return vec![said];
         }

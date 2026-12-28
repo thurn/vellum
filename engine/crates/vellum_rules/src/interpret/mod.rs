@@ -7,6 +7,7 @@
 //!
 //! Implements: CR 101.4, CR 608.2c
 
+mod apart;
 pub(crate) mod bring;
 pub(crate) mod catalog;
 pub mod choices;
@@ -45,6 +46,7 @@ use crate::state::TriggeredAbility;
 use crate::state::{AbilityRef, PendingTrigger, State, Target, TriggerInfo};
 use crate::table::GameTable;
 
+pub(crate) use apart::{instead_of_drawing, resolve_apart};
 pub(crate) use keyword::protect_next_spell;
 pub(crate) use may::agrees;
 pub(crate) use own_amount::{amount_for_x, amount_of_source, without_a_scene};
@@ -62,11 +64,13 @@ pub(crate) use widths::{counted_amount_through, mana_product_amount};
 /// spell or ability follows its instructions in the order written."
 ///
 /// Until it ends, the sink names the spell that causes what happens
-/// ([`Sink::resolving_spell`](crate::replacement::event::Sink::resolving_spell)).
+/// ([`Sink::resolving_spell`](crate::replacement::event::Sink::resolving_spell)) and who controls the
+/// spell or ability ([`Sink::resolving_for`](crate::replacement::event::Sink::resolving_for)).
 #[inline]
 pub fn resolve<'a, L: Layout>(game: &mut Game<'a, L>, resolution: &mut Resolution<'a, L>) -> Flow {
     let spell = resolution.entry.spell();
     let outer = std::mem::replace(&mut game.sink.resolving_spell, spell);
+    let outer_for = (game.sink.resolving_for).replace(resolution.entry.controller());
     let flow = if let Some(spell) = spell
         && crate::casting::splice::has_spliced(game.state, game.table, spell.slot)
     {
@@ -75,6 +79,7 @@ pub fn resolve<'a, L: Layout>(game: &mut Game<'a, L>, resolution: &mut Resolutio
         resolve_own(game, resolution)
     };
     game.sink.resolving_spell = outer;
+    game.sink.resolving_for = outer_for;
     flow
 }
 
@@ -108,22 +113,6 @@ fn data<'a, L: Layout>(
     effect: &'static Effect,
 ) -> Flow {
     Run::new(game, resolution).carry_out(effect)
-}
-
-/// Carries out `effect`, the instructions of a replacement of draws, in place of `player`'s draw, as a
-/// resolution carries out instructions, with `player` as "that player"
-/// (see [CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use the
-/// word 'instead' are replacement effects." The card table holds only such replacements whose
-/// body is data (`vellum_kernel::replacement::instead_of_drawing`).
-pub(crate) fn instead_of_drawing<'a, L: Layout>(
-    game: &mut Game<'a, L>,
-    resolution: &mut Resolution<'a, L>,
-    player: Seat,
-    effect: &'static Effect,
-) -> Flow {
-    Run::new(game, resolution)
-        .for_player(player)
-        .carry_out(effect)
 }
 
 /// Ends a resolution that came to `flow`, with a layer refresh for what follows. Returns
@@ -244,6 +233,7 @@ fn resolve_mana<L: Layout>(
     let outer = event::interrupt(s, t);
     // Nor of a spell that resolves meanwhile, whose controller pays with it.
     let spell = sink.resolving_spell.take();
+    let outer_for = sink.resolving_for.replace(activation.of.controller.seat());
     let mut game = Game::new(s, t, sink);
     let flow = carry_out(&mut game, &mut resolution);
     let done = if let Some(question) = resolution.question.take() {
@@ -254,6 +244,7 @@ fn resolve_mana<L: Layout>(
         finish(&mut game, flow).map(|_| ())
     };
     sink.resolving_spell = spell;
+    sink.resolving_for = outer_for;
     event::resume(s, outer);
     if activation.of.source.is_some() {
         sink.leave();

@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With `Rain of Gore` on the battlefield, `Exquisite Archangel` still raised its
+  controller's life total as they would lose the game. A gain is replaced only
+  when a spell or ability of the player who gains the life causes it, and the
+  engine named that spell or ability only while one resolved. It now names the
+  permanent's controller there too, and wherever the replacement effect of an
+  ability that is on no stack has a player gain life (`life::gain_by`,
+  `interpret::resolve_apart`). Guard: the `Rain of Gore` scenario with the
+  Archangel. No type makes a new caller of `life::gain` say what causes the
+  gain.
+
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers
   now distinguish cards from spells, and the Null Profusion scenarios cover both

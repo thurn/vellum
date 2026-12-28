@@ -23,6 +23,7 @@ mod stored;
 mod text;
 mod together;
 
+pub(super) use apply::asked_of;
 use applying::Applying;
 use inspect::{Stage, Trace};
 use key::{Apply, Target};
@@ -452,7 +453,9 @@ fn apply_layers<L: Layout>(
                 );
             applied.protection |= matches!(
                 a.change,
-                LayerChange::AddProtection(_) | LayerChange::Protect { .. }
+                LayerChange::AddProtection(_)
+                    | LayerChange::Protect { .. }
+                    | LayerChange::ProtectChosen { .. }
             ) || apply::borrows_protection(t, a.source, a.change).is_some();
         }
     } else {

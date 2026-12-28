@@ -168,7 +168,11 @@ pub enum ClassifiedTrigger {
     PutIntoGraveyard {
         from: ZoneSet,
     },
-    LeavesGraveyard,
+    /// A card leaves a graveyard, only for a hand with `to_hand`
+    /// ([`TriggerEvent::ReturnedFromGraveyardToHand`]).
+    LeavesGraveyard {
+        to_hand: bool,
+    },
     /// Cards, or permanents and cards, go to exile from the zones of the set
     /// ([`TriggerEvent::PutIntoExile`], [`TriggerEvent::PermanentOrCardPutIntoExile`]).
     PutIntoExile {
@@ -458,7 +462,8 @@ impl ClassifiedTrigger {
                 },
             },
             TriggerEvent::PutIntoGraveyardFrom(from) => Self::PutIntoGraveyard { from },
-            TriggerEvent::LeavesGraveyard => Self::LeavesGraveyard,
+            TriggerEvent::LeavesGraveyard => Self::LeavesGraveyard { to_hand: false },
+            TriggerEvent::ReturnedFromGraveyardToHand => Self::LeavesGraveyard { to_hand: true },
             TriggerEvent::PutIntoExile { from }
             | TriggerEvent::PermanentOrCardPutIntoExile { from } => Self::PutIntoExile { from },
             TriggerEvent::Draws(draws) => Self::Draw(draws),
@@ -617,7 +622,7 @@ impl ClassifiedTrigger {
                 from: ZoneSet::BATTLEFIELD,
             } => EventKind::Dies,
             Self::PutIntoGraveyard { .. } => EventKind::PutIntoGraveyard,
-            Self::LeavesGraveyard => EventKind::LeavesGraveyard,
+            Self::LeavesGraveyard { .. } => EventKind::LeavesGraveyard,
             Self::PutIntoExile { .. } => EventKind::PutIntoExile,
             Self::Draw(_) => EventKind::Draw,
             Self::Targeted(_) | Self::YouTargeted { .. } => EventKind::Targeted,

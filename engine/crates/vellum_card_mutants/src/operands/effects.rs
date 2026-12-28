@@ -160,3 +160,10 @@ pub(in super::super) fn preparation(
         add,
     );
 }
+
+/// "If a spell or ability would cause its controller to gain life" read as any gain of life,
+/// whatever causes it.
+pub(super) fn any_gain() -> Neighbours<vellum_card::Replaced> {
+    let every = vellum_card::Replaced::GainLife(vellum_card::Players::EachPlayer);
+    vec![("any gain".to_owned(), every)]
+}

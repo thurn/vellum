@@ -53,7 +53,7 @@ pub(super) fn add<L: Layout>(
 /// The amount that `rule` counts, if it counts one, for the effect of `run` that starts it now:
 /// what it takes off what spells cost ("cost {X} less to cast, where X is the amount of life you
 /// lost this turn"), or the mana value of the spells it stops ("spells with the same mana value
-/// as that spell"), or the number of the card name just chosen, whose spells it stops
+/// as that spell"), or the number of the card name just chosen, whose spells or lands it stops
 /// ([`Named::SpellChosen`]), or the spells that its controller may have cast this turn in all
 /// ([`Governed::MoreSpellsThisTurn`]), or the seat of the opponent whose cards a player may play
 /// ([`Governed::PlayFromHandOf`]), or the colors that a player gains protection from
@@ -74,7 +74,9 @@ pub(in super::super) fn amount<L: Layout>(
     } = rule.what
     {
         *amount
-    } else if let Governed::CastNamed(Named::SpellChosen) = rule.what {
+    } else if let Governed::CastNamed(Named::SpellChosen)
+    | Governed::PlayLandsNamed(Named::SpellChosen) = rule.what
+    {
         // The name chosen earlier in the same resolution, as `ChosenValue::x` numbers it.
         return Ok(Some(u32::from(run.chosen_name_number()) + 1));
     } else if let Governed::MoreSpellsThisTurn(more) = rule.what {

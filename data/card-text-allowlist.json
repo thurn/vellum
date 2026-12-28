@@ -12369,20 +12369,6 @@
     ],
     "order": "sacrifice, deal -> sacrifice"
   },
-  "Cairn Wanderer": {
-    "reason": "wording",
-    "note": "Landwalk is listed as each basic land type's landwalk, which are all the landwalks the game has.",
-    "missing": [
-      "landwalk"
-    ],
-    "extra": [
-      "forestwalk",
-      "islandwalk",
-      "mountainwalk",
-      "plainswalk",
-      "swampwalk"
-    ]
-  },
   "Gaddock Teeg": {
     "reason": "wording",
     "note": "A rule that each player can't cast a spell is the same as the spell not being able to be cast.",

@@ -226,8 +226,8 @@ fn offer_spell<L: Layout>(
             let lands =
                 super::land::playable_during_resolution(game.state, game.table, cards, player);
             for &slot in game.state.in_game_order(game.table, lands)?.iter() {
-                options.push(Opt::PlayLand(slot))?;
-                super::land::face::offer_further(game.state, game.table, slot, &mut options)?;
+                let (s, t) = (&*game.state, game.table);
+                super::land::face::offer_while_resolving(s, t, player, slot, &mut options)?;
             }
             options
         }

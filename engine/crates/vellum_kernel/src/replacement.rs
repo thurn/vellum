@@ -436,6 +436,9 @@ fn kinds(
                     mask = mask | ReplacementKind::LifeGainPlus;
                 }
             }
+            (Replaced::GainLifeByOwnSpellOrAbility, Rewrite::LoseThatMuchLife) => {
+                mask = mask | ReplacementKind::LifeGain | ReplacementKind::LifeGainPlus;
+            }
             (Replaced::LosingGame(Players::You), Rewrite::ExileSourceAndSetLife(
                 vellum_card::Amount::StartingLife(Players::You),
             )) => {
@@ -710,6 +713,7 @@ fn kinds(
                 | Replaced::TokensOfSubtypes(_)
                 | Replaced::ModularCounters(_)
                 | Replaced::Mill(_)
+                | Replaced::GainLifeByOwnSpellOrAbility
                 | Replaced::GainLife(_)
                 | Replaced::LosingGame(_)
                 | Replaced::LifeReducedToZeroOrLess

@@ -755,6 +755,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::Read { .. }
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
+        | LayerChange::ProtectChosen { .. }
         | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace

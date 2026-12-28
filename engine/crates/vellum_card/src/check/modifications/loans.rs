@@ -25,6 +25,32 @@ impl Scope<'_> {
         }
     }
 
+    /// Checks what a resolving effect borrows as it begins: some `keywords`, or protections, of
+    /// permanents. The mana abilities of basic land types are no keyword that one has.
+    pub(super) const fn borrowed_at_once(
+        self,
+        keywords: Option<crate::Keywords>,
+        from: &crate::LentFrom,
+    ) -> Checked {
+        if let Some(keywords) = keywords
+            && (keywords.is_empty() || keywords.0 & crate::Keywords::INTRINSIC_MANA.0 != 0)
+        {
+            return Err(Malformed::LostKeywords);
+        }
+        match from {
+            crate::LentFrom::Battlefield(filter) => self.filter(filter),
+            crate::LentFrom::ExiledWithThis(_)
+            | crate::LentFrom::Graveyards(_)
+            | crate::LentFrom::LastChosen
+            | crate::LentFrom::LibraryTop(_)
+            | crate::LentFrom::ChosenPermanent
+            | crate::LentFrom::DelvePayment
+            | crate::LentFrom::Carried => Err(Malformed::NotYet(
+                "keywords that a resolving effect borrows from cards",
+            )),
+        }
+    }
+
     /// Checks what a resolving effect lends: the activated abilities of the card whose casting
     /// the ability triggered on, to its own permanent.
     pub(super) const fn resolved_loan(self, objects: &Objects, lent: &crate::Lent) -> Checked {

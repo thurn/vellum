@@ -44,4 +44,5 @@ fn a_trigger_names_only_a_number_that_a_spell_remembers() {
     assert_eq!(casts!(CastNumber::ByCaster(1)), Ok(()));
     assert!(casts!(CastNumber::ByCasterAtLeast(2)).is_err());
     assert!(casts!(CastNumber::ByCasterMatching(1)).is_err());
+    assert!(casts!(CastNumber::InTurnMatching(1)).is_err());
 }

@@ -4,7 +4,7 @@ use super::super::Ctx;
 use super::super::abilities::sentences;
 use super::super::filters::Kind;
 use crate::ability::Ability;
-use crate::continuous::{Governed, RuleChange};
+use crate::continuous::{Governed, Named, RuleChange};
 use crate::effect::{Effect, Objects};
 use crate::{Duration, When};
 
@@ -64,6 +64,55 @@ impl Ctx {
         };
         let mut clauses = vec![format!("{who} can't {first} or {second} this turn")];
         clauses.extend(self.sequence(rest));
+        Some(clauses)
+    }
+
+    /// "[Before]. Until your next turn, spells with the chosen name can't be cast and lands with the
+    /// chosen name can't be played.": two bans on one name chosen as the effect resolves, for as
+    /// long, and what comes before and after them.
+    pub(in crate::render) fn joined_name_bans(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let at = effects.windows(2).position(|pair| {
+            matches!(
+                pair,
+                [
+                    Effect::ChangeRule {
+                        rule: RuleChange {
+                            what: Governed::CastNamed(Named::SpellChosen),
+                            players: first,
+                            ..
+                        },
+                        duration: spells,
+                    },
+                    Effect::ChangeRule {
+                        rule: RuleChange {
+                            what: Governed::PlayLandsNamed(Named::SpellChosen),
+                            players: second,
+                            ..
+                        },
+                        duration: lands,
+                    },
+                ] if first == second && spells == lands
+            )
+        })?;
+        let (before, bans) = effects.split_at(at);
+        let (spells, rest) = bans.split_first()?;
+        let (
+            Effect::ChangeRule {
+                rule: played,
+                duration: _,
+            },
+            after,
+        ) = rest.split_first()?
+        else {
+            return None;
+        };
+        let mut clauses = self.sequence(before);
+        let spells = self.effect(spells).join(" ");
+        clauses.push(format!("{spells} and {}", self.rule_change(played)));
+        clauses.extend(self.sequence(after));
         Some(clauses)
     }
 

@@ -114,6 +114,7 @@ fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
         kind,
         RuleKind::ExtraLandPlays
             | RuleKind::CantPlayLands
+            | RuleKind::CantPlayLandsNamed
             | RuleKind::PlayLandsFrom
             | RuleKind::PlayFromExile
             | RuleKind::PlayOpponentLibraryTop

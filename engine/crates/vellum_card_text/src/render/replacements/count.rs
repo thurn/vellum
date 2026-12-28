@@ -184,6 +184,7 @@ impl Ctx {
             | Replaced::Damage(_)
             | Replaced::DamageTo(_)
             | Replaced::Mill(_)
+            | Replaced::GainLifeByOwnSpellOrAbility
             | Replaced::GainLife(_)
             | Replaced::LosingGame(_)
             | Replaced::LifeReducedToZeroOrLess

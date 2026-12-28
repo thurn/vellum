@@ -643,6 +643,9 @@ impl RuleKind {
                     .then_some(RuleKind::CantPlayLands)
                     .ok_or(Unchecked::Players)
             }
+            (Governed::PlayLandsNamed(vellum_card::Named::SpellChosen), When::Never) => {
+                for_players(RuleKind::CantPlayLandsNamed)
+            }
             (Governed::PayLifeFromLibrary, When::AsUsual) => for_players(RuleKind::PayLife),
             (Governed::PlayLandsFrom(Zone::Graveyard), When::Never) => {
                 for_players(RuleKind::CantCastFromZone)
@@ -779,6 +782,7 @@ impl RuleKind {
                 | Governed::UnlockCosts(_)
                 | Governed::MorphCost(_)
                 | Governed::ExtraLandPlays(_)
+                | Governed::PlayLandsNamed(_)
                 | Governed::PlayLands
                 | Governed::PayLifeFromLibrary
                 | Governed::PlayLandsFrom(_)

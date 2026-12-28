@@ -790,7 +790,7 @@ fn carry_out<L: Layout>(game: &mut Game<'_, L>, row: &Cards<L>, on: On<L>) -> Re
     if let Some(by) = row.by {
         game.sink.enter_source(|| by);
     }
-    let flow = interpret::resolve_own(game, &mut resolution);
+    let flow = interpret::resolve_apart(game, &mut resolution);
     if row.by.is_some() {
         game.sink.leave();
     }

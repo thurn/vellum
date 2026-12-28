@@ -125,7 +125,9 @@ impl<L: Layout> State<L> {
                 match number {
                     CastNumber::InTurn(n) => in_turn == L::Count::from(n),
                     CastNumber::ByCaster(n) => by_caster == L::Count::from(n),
-                    CastNumber::ByCasterMatching(_) | CastNumber::ByCasterAtLeast(_) => {
+                    CastNumber::ByCasterMatching(_)
+                    | CastNumber::ByCasterAtLeast(_)
+                    | CastNumber::InTurnMatching(_) => {
                         unreachable!("the definition check refuses the other numbers of a spell")
                     }
                 }

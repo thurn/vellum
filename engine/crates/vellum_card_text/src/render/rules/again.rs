@@ -48,6 +48,7 @@ pub(in super::super) const fn says_this_turn_last(what: Governed) -> bool {
                 zones: ZoneSet::GRAVEYARD,
             }
             | Governed::PlayerBeAttacked
+            | Governed::SearchLibraries
             | Governed::Block(Objects::Target(_))
             | Governed::CantBeTargetedByOpponents(Objects::All { .. })
             | Governed::CantBeTargetedByOpponentsSpells { .. }

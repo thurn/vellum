@@ -257,6 +257,7 @@ impl Scope<'_> {
                 CastNumber::InTurn(0)
                 | CastNumber::ByCaster(0)
                 | CastNumber::ByCasterMatching(_)
+                | CastNumber::InTurnMatching(_)
                 | CastNumber::ByCasterAtLeast(_),
             ) => Err(Malformed::NotYet(
                 "a spell by its number among those a filter accepts, or before the first of the turn",

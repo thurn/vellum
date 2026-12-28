@@ -13482,5 +13482,57 @@
       "haunts' refers to the object targeted by the haunt ability, regardless ",
       "of whether or not that object is still a creature.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Nullstone Gargoyle",
+    "scenario": [
+      "a spell cast in response to the first is safe, whoever casts it"
+    ],
+    "reason": [
+      "Forge writes \"the first noncreature spell of a turn\" as a condition ",
+      "on the number of such spells cast this turn and checks it again as the ",
+      "ability resolves. A second spell cast in response makes the number 2, ",
+      "so the ability does nothing and the first spell resolves."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/trigger/WrappedAbility.java#resolve"
+    ],
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rain of Gore",
+    "scenario": [
+      "an ability that would set its controller's life total higher lowers it"
+    ],
+    "reason": [
+      "XMage replaces a gain only while the player who gains the life ",
+      "controls the top object on the stack. A static ability that sets its ",
+      "controller's life total as a player would lose the game is on no ",
+      "stack, so XMage has the player gain the life."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/r/RainOfGore.java#RainOfGoreEffect.applies"
+    ],
+    "cr": [
+      "CR 119.5 (https://yawgatog.com/resources/magic-rules/#R1195): \"If an ",
+      "effect sets a player's life total to a specific number, the player ",
+      "gains or loses the necessary amount of life to end up with the new ",
+      "total.\""
+    ]
   }
 ]

@@ -494,6 +494,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
             if land_drop
                 && face.playable()
                 && face.types.intersects(Types::LAND)
+                && !rule_change::plays_a_prohibited_name(s, t, player, slot, f)
                 && (enters_untapped(s, t, player, face) || told_to_untap(s, t, player, slot, f))
                 && let ManaFace::Plain { kinds, amount, .. } = t.facts(card, f).mana
                 && !ahead.lands.iter().any(|&l| l == (kinds, amount))

@@ -489,6 +489,8 @@ pub enum Governed {
     ExtraLandPlays(u8),
     /// "You can't play lands", with [`When::Never`]. [Rules](land_docs#playlands).
     PlayLands,
+    /// "Lands with the chosen name can't be played." [Rules](land_docs#playlandsnamed).
+    PlayLandsNamed(Named),
     /// "You may play lands from your graveyard". [Rules](land_docs#playlandsfrom).
     PlayLandsFrom(Zone),
     /// [`Governed::PlayLandsFrom`] for the lands that a filter accepts, as Crystal Skull, Isu

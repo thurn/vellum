@@ -210,7 +210,7 @@ fn carry_out<L: Layout>(
     let game = run.game();
     let mut resolution = own_resolution(permanent, controller, of, ability);
     game.sink.enter_source(|| source);
-    let flow = interpret::resolve_own(game, &mut resolution);
+    let flow = interpret::resolve_apart(game, &mut resolution);
     game.sink.leave();
     flow
 }

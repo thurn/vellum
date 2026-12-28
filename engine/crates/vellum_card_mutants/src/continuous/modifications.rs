@@ -146,6 +146,10 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 for (_, filter) in super::filters(filter) {
                     add(M::BorrowProtection(leak(LentFrom::Graveyards(filter))));
                 }
+            } else if let LentFrom::Battlefield(filter) = *from {
+                for (_, filter) in super::filters(filter) {
+                    add(M::BorrowProtection(leak(LentFrom::Battlefield(filter))));
+                }
             }
         }
         M::BorrowKeywords { keywords, from } => {
@@ -161,6 +165,13 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                     add(M::BorrowKeywords {
                         keywords,
                         from: leak(LentFrom::Graveyards(filter)),
+                    });
+                }
+            } else if let LentFrom::Battlefield(filter) = *from {
+                for (_, filter) in super::filters(filter) {
+                    add(M::BorrowKeywords {
+                        keywords,
+                        from: leak(LentFrom::Battlefield(filter)),
                     });
                 }
             }

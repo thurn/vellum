@@ -189,6 +189,57 @@ impl Ctx {
         ))
     }
 
+    /// "Creatures you control gain flying until end of turn if a creature you control has flying. The
+    /// same is true for ... landwalk, protection ...": what a resolving effect borrows from the
+    /// permanents a filter accepts.
+    pub(super) fn borrowed_at_once(
+        &mut self,
+        objects: Objects,
+        modifications: &[crate::Modification],
+        duration: crate::Duration,
+    ) -> Option<String> {
+        let [
+            crate::Modification::BorrowKeywords {
+                keywords,
+                from: crate::LentFrom::Battlefield(filter),
+            },
+            protection @ ..,
+        ] = modifications
+        else {
+            return None;
+        };
+        let protection = match protection {
+            [] => false,
+            [crate::Modification::BorrowProtection(crate::LentFrom::Battlefield(from))]
+                if from == filter =>
+            {
+                true
+            }
+            _ => return None,
+        };
+        let names = borrowed_names(*keywords, protection);
+        let (first, rest) = names.split_first()?;
+        let gain = if self.is_plural(objects) {
+            "gain"
+        } else {
+            "gains"
+        };
+        let who = self.modified_objects(objects);
+        let lender = self
+            .noun(*filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let lasts = super::words::duration_suffix(duration, &self.this);
+        let said = format!("{who} {gain} {first}{lasts} if {lender} has {first}");
+        Some(if rest.is_empty() {
+            said
+        } else {
+            format!(
+                "{said}. The same is true for {}",
+                super::words::list(rest, "and")
+            )
+        })
+    }
+
     /// "If a creature card with flying was exiled with this creature's delve ability, this creature
     /// has flying. The same is true for ..." ([`crate::LentFrom::DelvePayment`]).
     pub(super) fn keywords_delved(&mut self, layer: &crate::LayerSpec) -> Option<String> {
@@ -298,15 +349,22 @@ fn borrowed_names(set: crate::Keywords, protection: bool) -> Vec<String> {
     if set.contains(crate::Keywords::HEXPROOF) {
         names.retain(|name| !name.starts_with("hexproof from"));
     }
+    // Every landwalk is "landwalk".
+    if set.contains(crate::Keywords::ANY_LANDWALK) {
+        let walks = super::words::keywords(crate::Keywords::ANY_LANDWALK);
+        names.retain(|name| !walks.contains(name));
+        names.push("landwalk".to_owned());
+    }
     if protection {
         names.push("protection".to_owned());
     }
     names.sort_by(|a, b| {
         let rank = |s: &str| match s {
             "flying" => 0,
-            "first strike" => 1,
-            "double strike" => 2,
-            _ => 3,
+            "fear" => 1,
+            "first strike" => 2,
+            "double strike" => 3,
+            _ => 4,
         };
         rank(a).cmp(&rank(b)).then_with(|| a.cmp(b))
     });

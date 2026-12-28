@@ -201,6 +201,15 @@ impl Replacement {
         }
     }
 
+    /// "If a spell or ability would cause its controller to gain life, that player loses that much
+    /// life instead." (Rain of Gore). It replaces each such gain of every player as
+    /// [`Replacement::lose_instead_of_gain`] does, and leaves alone what a player gains by the
+    /// lifelink of combat damage or because of another player's spell or ability.
+    pub const LOSE_INSTEAD_OF_OWN_GAIN: Replacement = Replacement {
+        replaces: Replaced::GainLifeByOwnSpellOrAbility,
+        rewrite: Rewrite::LoseThatMuchLife,
+    };
+
     /// "If [players] would gain life, draw that many cards instead." (Nefarious Lich). Each life gain
     /// event is replaced by one instruction to draw ([CR 614.6]): "If an event is replaced, it never
     /// happens." Where something has the player gain life instead of one of those draws, this does not

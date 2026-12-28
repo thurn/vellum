@@ -49,6 +49,11 @@ impl Ctx {
                 };
                 format!("if {who} would gain life, {player} {loses} that much life instead")
             }
+            (Replaced::GainLifeByOwnSpellOrAbility, Rewrite::LoseThatMuchLife) => {
+                "if a spell or ability would cause its controller to gain life, that player loses \
+                 that much life instead"
+                    .to_owned()
+            }
             (Replaced::GainLife(players), Rewrite::DrawInstead) => {
                 let (who, they) = self.who_would(players);
                 let draw = if they == "you" { "" } else { "they " };

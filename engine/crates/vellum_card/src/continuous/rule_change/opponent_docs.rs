@@ -50,7 +50,9 @@
 //! or ability that tells them to and whoever owns the library. A search that is stopped finds
 //! nothing, shows no card and is no search for the abilities that trigger on one. The instructions
 //! after it, such as shuffling, still happen. Asked of the permanents that say it, so that a player
-//! can ignore one of them ([`Governed::Ignored`]) and not another. Leonin Arbiter.
+//! can ignore one of them ([`Governed::Ignored`]) and not another. Leonin Arbiter. A resolving effect
+//! says it for a while, as Shadow of Doubt's "Players can't search libraries this turn.", which
+//! nobody ignores.
 //!
 //! # `Ignored`
 //!

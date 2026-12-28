@@ -477,12 +477,12 @@ pub(super) fn fires<L: Layout>(
             }
             graveyard::arrival(s, object, &trigger.whose, &subject, words)
         }
-        MatchedEvent::LeavesGraveyard { object, .. } => {
-            let ClassifiedTrigger::LeavesGraveyard = classified else {
+        MatchedEvent::LeavesGraveyard { object, to, .. } => {
+            let ClassifiedTrigger::LeavesGraveyard { to_hand } = classified else {
                 return Ok(None);
             };
             // "One or more cards" are matched together (`look_back`).
-            if trigger.batched {
+            if trigger.batched || (to_hand && to != Zone::Hand) {
                 return Ok(None);
             }
             graveyard::departure(s, object, &trigger.whose, &subject, words)
