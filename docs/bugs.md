@@ -12,6 +12,7 @@ was not found and fixed in the same session. Newest first.
   instruction to destroy did nothing. It now names `Objects::SourcesToCounter`.
   Guard: `an_uncounterable_abilitys_artifact_is_still_destroyed` in
   `vellum_cards/tests/uncounterable_source.rs`.
+
 - A creature that was a Ninja as it unattached `Shuriken` to pay for the
   ability, and had lost that type by the time the ability resolved, gave
   `Shuriken` away, and a creature that gained the type in response kept it. The
