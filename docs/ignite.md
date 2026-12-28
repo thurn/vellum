@@ -2979,17 +2979,17 @@ The fields:
   the directory of that root file or below it. For example,
   `vellum_kernel_tests` compiles `vellum_kernel/src/lib.rs` with its unit tests,
   so an edit under `vellum_kernel/src/` lints both packages. Changes that edit
-  no member
-  package, touch a non-crate input of the family or its product, or repair a
-  regression of the family still build the whole product. A replay under
-  `[land] recheck_builds` follows the same rule for the change: of the family's
-  checks whose inputs both sides touch, it runs those of the packages that the
-  change edits, counted in the same way, plus `scope_dependents`, leaving downstream packages edited only
-  by landed commits to tip and train verification. If the change itself touches
-  a non-crate input, the replay runs every check whose inputs both sides touch.
-  Until December 25, 2026, replays first ignored the setting and then included
-  packages edited by landed commits, which pulled high-fan-in downstream
-  packages and all 44 card packages back into small card and engine replays.
+  no member package, touch a non-crate input of the family or its product, or
+  repair a regression of the family still build the whole product. A replay
+  under `[land] recheck_builds` follows the same rule for the change: of the
+  family's checks whose inputs both sides touch, it runs those of the packages
+  that the change edits, counted in the same way, plus `scope_dependents`,
+  leaving downstream packages edited only by landed commits to tip and train
+  verification. If the change itself touches a non-crate input, the replay runs
+  every check whose inputs both sides touch. Until December 25, 2026, replays
+  first ignored the setting and then included packages edited by landed commits,
+  which pulled high-fan-in downstream packages and all 44 card packages back
+  into small card and engine replays.
 - `build_cfg = "<name>"` says that the family's build passes `--cfg=<name>` to
   the compiler. A package can keep a dependency under
   `[target.'cfg(not(<name>))'.dependencies]`, and then that build does not
