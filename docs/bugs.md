@@ -11620,3 +11620,17 @@ was not found and fixed in the same session. Newest first.
   on `ChosenValue` and `ManaActionStart` say to add there, as those on `Opt` and
   `Pending` did. Guard: `corpus_never_changes` in `vellum_bench`, which found it
   and passes with its old pins.
+
+- `New Way Forward`'s prevention shield panicked in
+  `replacement::damage::shields::with_rider` with "the card check asks for the
+  one ability that gains or deals" (introduced by `4e51c73d4b`).
+  `prevent_instruction` created `ShieldFilter::SourceDealsToPlayer` whenever a
+  spell prevented the next time a chosen source would deal damage to its
+  controller and had any `then` ability, without checking whether that `then`
+  ability was an `IF_PREVENTED` rider (`gains_prevented` or `deals_prevented`)
+  rather than a reflexive trigger (`Trigger::REFLEXIVE`). As a result,
+  `New Way Forward` skipped `wait_for_prevention` and entered `with_rider` with
+  neither rider ability. `prevent_instruction` now checks
+  `is_inline_player_rider` before creating `ShieldFilter::SourceDealsToPlayer`.
+  Guard: `rust:vellum_cards::cards::dump::scoped_dump_preserves_witnesses_and_generated_seeds_in_order`
+  runs all hand-written card scenarios including `New Way Forward`.
