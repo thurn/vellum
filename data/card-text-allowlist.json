@@ -16460,5 +16460,36 @@
     "diff": [
       "Shore Leave Planet: {4} {U} : ~ becomes a copy of target creature you control until end of turn , except it isn't legendary and it's a Robot {+in addition to its other types and it's an+} artifact in addition to its other types ."
     ]
+  },
+  "Captain James T. Kirk": {
+    "reason": "wording",
+    "note": "The renderer names the card \"~\" where the text uses the short name \"Captain Kirk\".",
+    "missing": [
+      "captain",
+      "kirk"
+    ],
+    "extra": []
+  },
+  "Dr. Leonard \"Bones\" McCoy": {
+    "reason": "wording",
+    "note": "The renderer names the card \"~\" for the short name \"Dr. McCoy\", and says \"that creature\" and \"it\" where the text says \"it\" and \"that card\"; each names the chosen creature and then its card.",
+    "diff": [
+      "Dr. Leonard \"Bones\" McCoy: whenever [-Dr . mcCoy-] {+~+} enters , choose one —",
+      "Dr. Leonard \"Bones\" McCoy: • Choose up to one other target creature . when [-it-] {+that creature+} dies this turn , return [-that card-] {+it+} to the battlefield under its owner's control with a +1/+1 counter on it at the beginning of the next end step ."
+    ]
+  },
+  "Rules of Acquisition": {
+    "reason": "wording",
+    "note": "The renderer names the permanent's controller before the control change, who is the opponent the text calls \"that opponent\"; that player draws the three cards.",
+    "diff": [
+      "Rules of Acquisition: choose one — • Follow the 3rd Rule — [-gain control of-] {+for each+} target nonland permanent an opponent [-controls-] {+controls's controller , gain control of it+} . that [-opponent-] {+player+} draws three cards . • Follow the 98th Rule — target opponent gains control of target nonland permanent you control . if they do , [-you-] draw three cards ."
+    ]
+  },
+  "Worf, Intelligence Contractor": {
+    "reason": "wording",
+    "note": "The renderer moves \"for each opponent\" to the untap sentence and says \"them\" and \"they each become a Warrior\"; it is still up to one creature of each opponent, and each of those is untapped, becomes a Warrior and gains haste.",
+    "diff": [
+      "Worf, Intelligence Contractor: whenever ~ enters [-, for each opponent-] , gain control of up to one target creature [-that player controls-] with mana value 3 or less {+that player controls+} until end of turn . {+for each opponent ,+} untap [-those creatures-] {+them+} . they {+each+} become [-Warriors-] {+a Warrior+} in addition to [-their-] {+its+} other types and gain haste until end of turn ."
+    ]
   }
 }
