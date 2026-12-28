@@ -11,10 +11,11 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PhantomNomad
-    .abilities(&[Ability::replacing(&Replacement::enters_with_counters(
-        CounterKind::PlusOne,
-        &Amount::Fixed(2),
-    )),
+    .abilities(&[
+        Ability::replacing(&Replacement::enters_with_counters(
+            CounterKind::PlusOne,
+            &Amount::Fixed(2),
+        )),
         Ability::replacing(&Replacement::prevents_damage_always_remove_one_counter(
             CounterKind::PlusOne,
         )),

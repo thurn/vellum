@@ -9,28 +9,27 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ShadowbloodEgg
-    .abilities(&[
-        Ability::mana_of_then(
-            Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]),
-            &[Term::one(ManaColor::Black), Term::one(ManaColor::Red)],
-            &sequence(&[Effect::AddProduct { player: you() }, draw(you(), 1)]),
-        ),
-    ])
+    .abilities(&[Ability::mana_of_then(
+        Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]),
+        &[Term::one(ManaColor::Black), Term::one(ManaColor::Red)],
+        &sequence(&[Effect::AddProduct { player: you() }, draw(you(), 1)]),
+    )])
     .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Shadowblood Egg adds both its colors and draws a card",
-    )
-    .battlefield(P0, &[Card::ShadowbloodEgg, Card::Island, Card::Island])
-    .actions(&[
-        ME.activates(Card::ShadowbloodEgg, 0),
-        ME.mana(ManaColor::Black, 1),
-        ME.mana(ManaColor::Red, 1),
-        ME.has(Zone::Graveyard, Card::ShadowbloodEgg, 1),
-        ME.has(Zone::Hand, Card::Island, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Shadowblood Egg adds both its colors and draws a card")
+                .battlefield(P0, &[Card::ShadowbloodEgg, Card::Island, Card::Island])
+                .actions(&[
+                    ME.activates(Card::ShadowbloodEgg, 0),
+                    ME.mana(ManaColor::Black, 1),
+                    ME.mana(ManaColor::Red, 1),
+                    ME.has(Zone::Graveyard, Card::ShadowbloodEgg, 1),
+                    ME.has(Zone::Hand, Card::Island, 1),
+                ]),
+        ];
 }

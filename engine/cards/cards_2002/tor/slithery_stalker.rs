@@ -20,10 +20,7 @@ pub static CARD: CardDef = Printed::SlitheryStalker
                 Filter::All(&[
                     Filter::Types(Types::CREATURE),
                     Filter::Whose(&Players::EachOpponent),
-                    Filter::AnyOf(&[
-                        Filter::Colors(Colors::GREEN),
-                        Filter::Colors(Colors::WHITE),
-                    ]),
+                    Filter::AnyOf(&[Filter::Colors(Colors::GREEN), Filter::Colors(Colors::WHITE)]),
                 ]),
             ))
             .effect(&exile_linked(target())),

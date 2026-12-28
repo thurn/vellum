@@ -20,13 +20,12 @@ pub static CARD: CardDef = Printed::PhantomNishoba
             CounterKind::PlusOne,
             &Amount::Fixed(7),
         )),
-        Ability::triggered(&Trigger::deals_in_all(
-            Subject::This,
-            Dealing::Any,
-        )).effect(&Effect::GainLife {
-            player: you(),
-            amount: Amount::Carried,
-        }),
+        Ability::triggered(&Trigger::deals_in_all(Subject::This, Dealing::Any)).effect(
+            &Effect::GainLife {
+                player: you(),
+                amount: Amount::Carried,
+            },
+        ),
         Ability::replacing(&Replacement::prevents_damage_always_remove_one_counter(
             CounterKind::PlusOne,
         )),

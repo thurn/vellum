@@ -13,10 +13,11 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PhantomFlock
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::replacing(&Replacement::enters_with_counters(
-        CounterKind::PlusOne,
-        &Amount::Fixed(3),
-    )),
+    .abilities(&[
+        Ability::replacing(&Replacement::enters_with_counters(
+            CounterKind::PlusOne,
+            &Amount::Fixed(3),
+        )),
         Ability::replacing(&Replacement::prevents_damage_always_remove_one_counter(
             CounterKind::PlusOne,
         )),
