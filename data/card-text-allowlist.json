@@ -16368,5 +16368,27 @@
       "back"
     ],
     "order": "reveal, reveal, shuffle -> reveal, reveal"
+  },
+  "Georgiou, Terran Emperor": {
+    "reason": "wording",
+    "note": "\"You have no life\" is the renderer's phrase for a life total of 0 or less.",
+    "diff": [
+      "Georgiou, Terran Emperor: at the beginning of your end step , you lose 3 life and draw a card . then if [-your-] {+you have no+} life [-total is 0 or less-] , create ten 1/1 red Officer creature tokens ."
+    ]
+  },
+  "Seven of Nine, Unassimilated": {
+    "reason": "wording",
+    "note": "Discarding if you control fewer than five lands with different names is discarding unless you control five or more differently named lands, and \"has base power and toughness\" with no duration is what \"become\" says.",
+    "missing": [
+      "become",
+      "differently",
+      "named",
+      "not"
+    ],
+    "extra": [
+      "different",
+      "fewer",
+      "name"
+    ]
   }
 }

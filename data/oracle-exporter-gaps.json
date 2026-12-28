@@ -14254,5 +14254,11 @@
     "card": "Uldaros Theorix",
     "scenario": "A copy that would pass the total mana value is offered no more",
     "gap": "Forge asks for a target of each card type in turn, those with no card to target included, and the script answers one question for each target chosen. The answer that names the sorcery card meets Forge's empty question about another type."
+  },
+  {
+    "oracle": "xmage",
+    "card": "DOT-7 Repair Squad",
+    "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage's test player reads the \"DOT-\" at the start of the card's name as a set code, so it looks for a card named \"7 Repair Squad\" and can't set the scenario up."
   }
 ]

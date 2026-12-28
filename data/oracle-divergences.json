@@ -14534,5 +14534,105 @@
       "CR 700.4 (https://yawgatog.com/resources/magic-rules/#R7004): \"The ",
       "term dies means 'is put into a graveyard from the battlefield.'\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "A Good Day to Die",
+    "scenario": "generated 1: cast from hand",
+    "reason": [
+      "Forge lets the spell target only a creature its controller controls, ",
+      "so it can't be cast on the opponent's creature."
+    ],
+    "code": "forge-gui/res/cardsfolder/a/a_good_day_to_die.txt#A",
+    "cr": [
+      "CR 115.1a (https://yawgatog.com/resources/magic-rules/#R1151a): \"An ",
+      "instant or sorcery spell is targeted if its spell ability identifies ",
+      "something it will affect by using the phrase 'target [something],' ",
+      "where the 'something' is a phrase that describes an object and/or ",
+      "player. The target(s) are chosen as the spell is cast; see rule ",
+      "601.2c. (If an activated or triggered ability of an instant or sorcery ",
+      "uses the word target, that ability is targeted, but the spell is ",
+      "not.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "A Good Day to Die",
+    "scenario": "generated 3: cast and on to the next upkeep from hand",
+    "reason": [
+      "Forge lets the spell target only a creature its controller controls, ",
+      "so it can't be cast on the opponent's creature."
+    ],
+    "code": "forge-gui/res/cardsfolder/a/a_good_day_to_die.txt#A",
+    "cr": [
+      "CR 115.1a (https://yawgatog.com/resources/magic-rules/#R1151a): \"An ",
+      "instant or sorcery spell is targeted if its spell ability identifies ",
+      "something it will affect by using the phrase 'target [something],' ",
+      "where the 'something' is a phrase that describes an object and/or ",
+      "player. The target(s) are chosen as the spell is cast; see rule ",
+      "601.2c. (If an activated or triggered ability of an instant or sorcery ",
+      "uses the word target, that ability is targeted, but the spell is ",
+      "not.)\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Kirk, Commanding Officer",
+    "scenario": [
+      "generated 23: activate ability 1 on the battlefield with exclusive ",
+      "partners"
+    ],
+    "reason": [
+      "Forge's activation cost is only the sacrifice and leaves out {2}, so ",
+      "the floating mana is never spent."
+    ],
+    "code": "forge-gui/res/cardsfolder/upcoming/kirk_commanding_officer.txt#A",
+    "cr": [
+      "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The ",
+      "remainder of the process for activating an ability is identical to the ",
+      "process for casting a spell listed in rules 601.2b-i. Those rules ",
+      "apply to activating an ability just as they apply to casting a spell. ",
+      "An activated ability's analog to a spell's mana cost (as referenced in ",
+      "rule 601.2f) is its activation cost.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Kirk, Commanding Officer",
+    "scenario": "generated 25: pay exactly for ability 1 on the battlefield",
+    "reason": [
+      "Forge's activation cost is only the sacrifice and leaves out {2}, so ",
+      "the floating mana is never spent."
+    ],
+    "code": "forge-gui/res/cardsfolder/upcoming/kirk_commanding_officer.txt#A",
+    "cr": [
+      "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The ",
+      "remainder of the process for activating an ability is identical to the ",
+      "process for casting a spell listed in rules 601.2b-i. Those rules ",
+      "apply to activating an ability just as they apply to casting a spell. ",
+      "An activated ability's analog to a spell's mana cost (as referenced in ",
+      "rule 601.2f) is its activation cost.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Kirk, Commanding Officer",
+    "scenario": [
+      "generated 6: activate ability 1 on the battlefield with regeneration ",
+      "shields"
+    ],
+    "reason": [
+      "Forge's activation cost is only the sacrifice and leaves out {2}, so ",
+      "the floating mana is never spent."
+    ],
+    "code": "forge-gui/res/cardsfolder/upcoming/kirk_commanding_officer.txt#A",
+    "cr": [
+      "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The ",
+      "remainder of the process for activating an ability is identical to the ",
+      "process for casting a spell listed in rules 601.2b-i. Those rules ",
+      "apply to activating an ability just as they apply to casting a spell. ",
+      "An activated ability's analog to a spell's mana cost (as referenced in ",
+      "rule 601.2f) is its activation cost.\""
+    ]
   }
 ]
