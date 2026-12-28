@@ -14982,5 +14982,29 @@
       "it. If it's an attacking or blocking creature, remove it from ",
       "combat.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Verdant Kraken",
+    "scenario": [
+      "generated 53: reach P0's upkeep before drawing on the battlefield"
+    ],
+    "reason": [
+      "XMage names the token Forest Tentacle, but a token whose creator gives ",
+      "it no name is named for its subtypes plus the word Token, so effects ",
+      "that compare or choose names see the wrong name."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/permanent/token/ForestTentacleToken.java",
+      "#ForestTentacleToken"
+    ],
+    "cr": [
+      "CR 111.4 (https://yawgatog.com/resources/magic-rules/#R1114): \"A ",
+      "spell or ability that creates a token sets both its name and its ",
+      "subtype(s). If the spell or ability doesn't specify the name of the ",
+      "token, its name is the same as its subtype(s) plus the word 'Token.' ",
+      "Once a token is on the battlefield, changing its name doesn't change ",
+      "its subtype(s), and vice versa.\""
+    ]
   }
 ]
