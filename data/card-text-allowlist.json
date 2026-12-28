@@ -5048,13 +5048,6 @@
       "Austere Command: choose two — • Destroy all artifacts . • Destroy all enchantments . • Destroy [-all creatures-] {+each creature+} with mana value 3 or less . • Destroy all creatures with mana value 4 or greater ."
     ]
   },
-  "Compass Gnome": {
-    "reason": "wording",
-    "note": "The second article in \"a basic land card or a Gate card\" (or Cave card) changes nothing.",
-    "diff": [
-      "Compass Gnome: whenever ~ enters , you may search your library for a basic land card or {+a+} Cave card , reveal it , then shuffle and put that card on top ."
-    ]
-  },
   "Desolation Giant": {
     "reason": "wording",
     "note": "\"All\" and \"each\" name the same set of objects, which one instruction changes at once.",
@@ -5157,13 +5150,6 @@
     "note": "\"All\" and \"each\" name the same set of objects, which one instruction changes at once.",
     "diff": [
       "Ruinous Rampage: choose one — • ~ deals 3 damage to each opponent . • Exile [-all artifacts-] {+each artifact+} with mana value 3 or less ."
-    ]
-  },
-  "Scampering Surveyor": {
-    "reason": "wording",
-    "note": "The second article in \"a basic land card or a Gate card\" (or Cave card) changes nothing.",
-    "diff": [
-      "Scampering Surveyor: whenever ~ enters , search your library for a basic land card or {+a+} Cave card , put it onto the battlefield tapped , then shuffle ."
     ]
   },
   "Warren Pilferers": {
