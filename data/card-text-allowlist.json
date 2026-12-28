@@ -14959,5 +14959,37 @@
       "same"
     ],
     "extra": []
+  },
+  "Glory": {
+    "reason": "wording",
+    "note": "The ability functions only in the graveyard, which is what the activation restriction says; the renderer does not print an ability's zones.",
+    "missing": [
+      "activate",
+      "graveyard",
+      "only",
+      "your"
+    ],
+    "extra": [],
+    "order": "activate -> "
+  },
+  "Flaming Gambit": {
+    "reason": "wording",
+    "note": "The renderer prints the choice before the damage: the targeted player or the planeswalker's controller may choose a creature they control, which then takes the damage; otherwise the target does.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "if-done",
+      "otherwise",
+      "x"
+    ]
+  },
+  "Insidious Dreams": {
+    "reason": "wording",
+    "note": "A search for any card must find as many as the library holds up to X (CR 701.23b), so the renderer's \"up to X cards\" is the same search.",
+    "missing": [],
+    "extra": [
+      "up"
+    ]
   }
 }
