@@ -318,60 +318,83 @@ impl<L: Layout> State<L> {
 
     /// Adds one payment to a granted replicate of the spell in `slot`
     /// ([`Memo::GrantedReplicate`]), or makes the spell remember the first one. It serves to try
-    /// what one more payment costs, which is the same for every instance.
+    /// what one more payment costs, which is the same for every instance, so it names no giver.
     #[cold]
     #[inline(never)]
     pub fn add_granted_replicate(&mut self, slot: L::Slot) -> Result<(), Full> {
-        let one = L::Count::from(1_u8);
         for e in self.memos.entries.as_mut_slice() {
             if e.slot == slot
-                && let Memo::GrantedReplicate(had) = e.memo
+                && let Memo::GrantedReplicate(had, _) = &mut e.memo
             {
-                let total = (had.to_u64().checked_add(1))
+                *had = (had.to_u64().checked_add(1))
                     .and_then(L::Count::try_from_u64)
                     .ok_or_else(Full::here)?;
-                e.memo = Memo::GrantedReplicate(total);
                 return Ok(());
             }
         }
-        self.remember(slot, Memo::GrantedReplicate(one))
+        self.remember(slot, Memo::GrantedReplicate(L::Count::from(1_u8), None))
     }
 
     /// The total number of times granted replicate was paid on the spell in `slot`
     /// ([`Memo::GrantedReplicate`]).
     #[inline]
     pub fn granted_replicate_total(&self, slot: L::Slot) -> u64 {
-        if self.memos.kinds.0 & Kinds::MANA_SPENT == 0 {
+        if self.memos.kinds.0 & Kinds::CONVOKED == 0 {
             return 0;
         }
-        let mut total = 0u64;
-        for e in self.memos.entries.as_slice() {
-            if e.slot == slot
-                && let Memo::GrantedReplicate(count) = e.memo
-            {
-                total = total.saturating_add(count.to_u64());
-            }
-        }
-        total
+        (self.granted_replicates(slot))
+            .fold(0, |total, (count, _)| total.saturating_add(count.to_u64()))
     }
 
-    /// Each separate granted replicate payment count on the spell in `slot`
-    /// ([`Memo::GrantedReplicate`]).
-    pub fn granted_replicates(&self, slot: L::Slot) -> impl Iterator<Item = L::Count> + '_ {
-        let slice = if self.memos.kinds.0 & Kinds::MANA_SPENT == 0 {
-            &[]
-        } else {
-            self.memos.entries.as_slice()
-        };
-        slice.iter().filter_map(move |e| {
-            if let Memo::GrantedReplicate(count) = e.memo
+    /// Each separate granted replicate payment count on the spell in `slot`, with the permanent
+    /// that gives the instance paid for, if one does ([`Memo::GrantedReplicate`]).
+    pub fn granted_replicates(
+        &self,
+        slot: L::Slot,
+    ) -> impl Iterator<Item = (L::Count, Option<L::Slot>)> + '_ {
+        (self.memos.of(Kinds::CONVOKED).iter()).filter_map(move |e| {
+            if let Memo::GrantedReplicate(count, giver) = e.memo
                 && e.slot == slot
             {
-                Some(count)
+                Some((count, giver))
             } else {
                 None
             }
         })
+    }
+
+    /// How many of the Phyrexian symbols that the granted replicate costs of the spell in `slot`
+    /// repeat are paid with life ([`Memo::GrantedReplicateLife`]).
+    #[inline]
+    pub fn granted_replicate_life(&self, slot: L::Slot) -> u8 {
+        let symbols = |memo: Memo<L>| {
+            if let Memo::GrantedReplicateLife(symbols) = memo {
+                Some(symbols)
+            } else {
+                None
+            }
+        };
+        self.memos
+            .find(Kinds::MANA_SPENT, slot, symbols)
+            .unwrap_or(0)
+    }
+
+    /// Has the spell in `slot` remember that `symbols` of those symbols are paid with life, in place
+    /// of the number it remembered ([`State::granted_replicate_life`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn set_granted_replicate_life(&mut self, slot: L::Slot, symbols: u8) -> Result<(), Full> {
+        let done = (self.memos)
+            .end(|e| e.slot != slot || !matches!(e.memo, Memo::GrantedReplicateLife(_)));
+        self.settle_ended(done);
+        if symbols == 0 {
+            return Ok(());
+        }
+        self.remember(slot, Memo::GrantedReplicateLife(symbols))
     }
 
     /// The total amount of mana spent to cast the spell in `slot`, or the spell that became

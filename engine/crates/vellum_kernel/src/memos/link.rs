@@ -184,6 +184,8 @@ impl<L: Layout> Memo<L> {
             copy
         } else if let Memo::PartOf(of) = self {
             Some(of)
+        } else if let Memo::GrantedReplicate(_, giver) = self {
+            giver
         } else {
             self.link().map(|link| link.slot)
         }
@@ -280,7 +282,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledBy(_)
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
-            | Memo::GrantedReplicate(_)
+            | Memo::GrantedReplicate(..)
+            | Memo::GrantedReplicateLife(_)
             | Memo::Prepared(_)
             | Memo::PartOf(_) => None,
             Memo::ExiledWith(link)

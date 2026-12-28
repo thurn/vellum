@@ -727,7 +727,8 @@ pub fn cast_payable<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         .and_then(|pays| {
             Ok(pays
                 || (t.can(Capability::UsesPermanentToCast)
-                    && super::reduced::pays(s, t, c, entry, 0)?))
+                    && super::reduced::pays(s, t, c, entry, 0)?)
+                || super::given_replicate::still_payable(s, t, c)?)
         })
         .unwrap_or(true)
 }

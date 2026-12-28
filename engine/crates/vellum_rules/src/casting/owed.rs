@@ -20,6 +20,7 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 
 use super::cost_choice;
+use super::given_replicate;
 use super::parts;
 use super::steps::top;
 
@@ -144,11 +145,11 @@ fn mana_first<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> 
 }
 
 /// What the choices of the casting `c` add to what `entry` takes: 2 life for each symbol
-/// paid with life, the life its targets add, the life or energy of the alternative it chose of a
-/// choice of costs, and that of a replicate cost as often as it is paid.
+/// paid with life, those of a granted replicate among them, the life its targets add, the life or
+/// energy of the alternative it chose of a choice of costs, and that of a replicate cost as often as it is paid.
 #[cold]
 #[inline(never)]
-fn chosen<L: Layout>(t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> Toll {
+fn chosen<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> Toll {
     let choice = (c.cost_choice())
         .and_then(|i| cost_choice::of_entry(t, entry).get(usize::from(i)))
         .map_or(Toll::NONE, |cost| of_cost(t, cost, 0));
@@ -159,14 +160,15 @@ fn chosen<L: Layout>(t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> To
     };
     choice
         .and(replicated)
-        .and_life(2 * c.symbols_for_life())
+        .and_life(2 * (c.symbols_for_life() + given_replicate::symbols_for_life(s, t, entry)))
         .and_life(c.target_life.into())
 }
 
 /// The life the cost of the spell or ability `entry` takes beside the symbols of a color that `c`
 /// may still choose to pay with life ([`super::color_for_life`]), whatever the game's mana
 /// abilities take: its parts, the alternative chosen of a choice of costs, the Phyrexian symbols
-/// chosen, what its targets add, and what a permission to cast it asks.
+/// chosen, those of a granted replicate among them, what its targets add, and what a permission to
+/// cast it asks.
 #[cold]
 #[inline(never)]
 #[allow(
@@ -206,7 +208,8 @@ pub(super) fn beside<L: Layout>(
     } else {
         2 * u64::from(c.phyrexian_life())
     };
-    u64::from(parts) + u64::from(choice) + asked + symbols + u64::from(c.target_life)
+    let repeated = 2 * u64::from(given_replicate::symbols_for_life(s, t, entry));
+    u64::from(parts) + u64::from(choice) + asked + symbols + repeated + u64::from(c.target_life)
 }
 
 /// The life that casting `face` of the card in `slot` with the options `costs` takes beside any
@@ -254,7 +257,7 @@ pub(super) fn paying<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> 
     if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {
         return paying;
     }
-    paying.owing_all(all(s, t, entry).and(chosen(t, entry, c)))
+    paying.owing_all(all(s, t, entry).and(chosen(s, t, entry, c)))
 }
 
 /// `paying`, a payment for `entry` that no part of its cost has been paid for yet, as `c` makes
@@ -270,5 +273,5 @@ pub(super) fn before<L: Layout>(
     if !t.can(Capability::LifeOrUnlimitedMana) {
         return paying;
     }
-    paying.owing_all(all(s, t, entry).and(chosen(t, entry, c)))
+    paying.owing_all(all(s, t, entry).and(chosen(s, t, entry, c)))
 }

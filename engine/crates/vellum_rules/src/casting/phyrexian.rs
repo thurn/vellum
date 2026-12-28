@@ -211,7 +211,8 @@ pub(super) fn decision<L: Layout>(
     ))
 }
 
-/// Pays 2 life for each symbol the casting `c` chose to pay with life, and the life its targets add
+/// Pays 2 life for each symbol the casting `c` chose to pay with life, those that a granted replicate
+/// repeats among them ([`super::given_replicate`]), and the life its targets add
 /// ([`super::target_life`]) or its caster chose to pay for a lower cost ([`super::life_for_less`]), as the first of the cost's parts that are not mana, whose payment
 /// begins at part `from` (see CR 119.4):
 /// "If a player pays life, the payment is subtracted from their life total".
@@ -223,7 +224,9 @@ pub(super) fn pay_life<L: Layout>(
     c: &Casting<L>,
     from: u8,
 ) -> Result<(), Full> {
-    if from == 0 && c.symbols_for_life() > 0 {
+    if from == 0
+        && (c.symbols_for_life() > 0 || super::given_replicate::symbols_for_life(s, t, top(s)) > 0)
+    {
         lose_life(s, t, sink, c)?;
     }
     if from == 0 && c.target_life > 0 {
@@ -265,6 +268,7 @@ fn lose_life<L: Layout>(
     } else {
         c.symbols_for_life()
     };
+    let symbols = symbols + super::given_replicate::symbols_for_life(s, t, top(s));
     if symbols == 0 {
         return Ok(());
     }

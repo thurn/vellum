@@ -125,9 +125,13 @@ pub(super) fn settle<L: Layout>(
     counter: CounterKind,
     left: u8,
 ) -> Result<(), Full> {
-    let max = extra_payments::most(s, t, c, |trial, spell| {
-        trial.add_paid_counters(spell, counter, L::Count::from(1_u8))
-    })?;
+    let max = extra_payments::most(
+        s,
+        t,
+        c,
+        |trial, spell| trial.add_paid_counters(spell, counter, L::Count::from(1_u8)),
+        &mut |trial, chosen| extra_payments::payable(trial, t, chosen),
+    )?;
     if max.is_zero() {
         c.step = super::modal::first(s, t, top(s));
     } else {

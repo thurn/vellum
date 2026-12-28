@@ -292,6 +292,7 @@ fn numbers() {
             113,
         ),
         (Memo::InBlockThisTurnWith(link), 116),
+        (Memo::GrantedReplicateLife(1), 117),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

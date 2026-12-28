@@ -617,10 +617,17 @@ pub enum Memo<L: Layout = Small> {
     AttackedOrBlockedSinceUpkeep(PlayerSet),
     /// Extra mana paid as an additional cost for additional counters on the entering permanent.
     PaidCounters(vellum_card::CounterKind, L::Count),
-    /// Times a granted replicate cost was paid for one instance on the spell.
-    GrantedReplicate(L::Count),
+    /// Times a granted replicate cost was paid for one instance on the spell, with the permanent
+    /// that gives the instance, or `None` for one that an emblem or a resolved effect gives. A slot
+    /// names it, since an entry has no room for a [`Link`] beside the count: the slot is not used
+    /// again while the memo names it.
+    GrantedReplicate(L::Count, Option<L::Slot>),
     /// This creature and the linked one were in a block with each other this turn.
     InBlockThisTurnWith(Link<L>),
+    /// How many of the Phyrexian symbols that the spell's granted replicate costs repeat are paid
+    /// with 2 life each (see CR 107.4f), never 0. Those of its own mana cost are in
+    /// [`crate::state::Casting::phyrexian_life`].
+    GrantedReplicateLife(u8),
 }
 
 impl<L: Layout> Memo<L> {
@@ -721,7 +728,8 @@ impl<L: Layout> Memo<L> {
             | Memo::WasAttachedTo(_)
             | Memo::BuriedWith(_)
             | Memo::ExiledFaceDownWith(_)
-            | Memo::ReducedWith(_) => Kinds::CONVOKED,
+            | Memo::ReducedWith(_)
+            | Memo::GrantedReplicate(..) => Kinds::CONVOKED,
             Memo::Modes(_) | Memo::Spliced(_) | Memo::CastRank(..) | Memo::CastOrdinal(..) => {
                 Kinds::MODES
             }
@@ -734,7 +742,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DelvedHexproof(_)
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
-            | Memo::GrantedReplicate(_) => Kinds::MANA_SPENT,
+            | Memo::GrantedReplicateLife(_) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
         }

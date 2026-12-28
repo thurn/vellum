@@ -608,6 +608,7 @@ impl<L: Layout> State<L> {
             | CastStep::OpponentTarget(_)
             | CastStep::Reduced
             | CastStep::CostChoice
+            | CastStep::GrantedReplicateLife
             | CastStep::Gift => None,
         };
         if let Some(cost) = remaining {

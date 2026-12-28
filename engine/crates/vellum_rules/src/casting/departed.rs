@@ -87,6 +87,7 @@ fn goes_on<L: Layout>(
         | CastStep::Replicate { .. }
         | CastStep::PayMoreForCounters { .. }
         | CastStep::GrantedReplicate { .. }
+        | CastStep::GrantedReplicateLife
         | CastStep::Splice
         | CastStep::GraveyardType
         | CastStep::TargetType
