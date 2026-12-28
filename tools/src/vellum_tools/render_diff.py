@@ -58,6 +58,7 @@ from .render_order import (
     trail_time,
     trail_your_turn,
 )
+from .render_clauses import unify_equivalent_clauses
 from .render_phrases import (
     count_bonus_as_x,
     join_life_and_tokens,
@@ -550,6 +551,7 @@ NORMALIZATIONS: list[Normalization] = [
     say_the_amount,
     count_tokens_last,
     share_where_x,
+    unify_equivalent_clauses,
     sort_mana_choices,
     unify_mana_symbols,
     lower_sentence_starts,

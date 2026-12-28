@@ -17,6 +17,8 @@ from .render_amounts import (
     share_where_x,
 )
 
+from .render_clauses import unify_equivalent_clauses
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -317,6 +319,7 @@ def trail_condition(text: str, context: Context) -> str:
 # it chooses a draft's wording marks by which of a card's words the draft says.
 ONLY_COMPARED: frozenset[Callable[[str, Context], str]] = frozenset(
     {
+        unify_equivalent_clauses,
         trail_your_turn,
         say_one_condition,
         trail_time,
