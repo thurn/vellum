@@ -265,11 +265,33 @@ impl Track {
         self.segments.push(segment);
     }
 
-    /// Moves each segment later by what `later` gives for it, keeping them sorted by start and,
-    /// of two that start together, in the order they were added. Allocates nothing.
-    pub fn shift(&mut self, later: impl Fn(&Segment) -> u64) {
+    /// Moves each segment later by what `later` gives for it. A continuous join takes the pose
+    /// the preceding segment now reaches at the join, and `reanchored` receives the original
+    /// segment and its new start pose. This keeps a delayed flight from jumping back to a
+    /// position the card passed while the preceding slide continued. Keeps start order, with
+    /// ties in their original order. Allocates nothing.
+    pub fn shift(
+        &mut self,
+        later: impl Fn(&Segment) -> u64,
+        mut reanchored: impl FnMut(Segment, Pose),
+    ) {
+        let mut previous: Option<(Segment, Segment)> = None;
         for segment in self.segments_mut() {
-            segment.start += later(segment);
+            let original = *segment;
+            let delay = later(&original);
+            segment.start += delay;
+            if let Some((before, shifted)) = previous
+                && shifted.start <= segment.start
+                && (before.start + delay != shifted.start || before.from != shifted.from)
+                && same_place(original.from, before.pose_at(original.start))
+            {
+                let from = shifted.pose_at(segment.start);
+                if !same_place(original.from, from) {
+                    segment.start_at(from);
+                    reanchored(original, from);
+                }
+            }
+            previous = Some((original, *segment));
         }
         // An insertion sort, which is stable and allocates nothing; the segments are almost
         // always in order already.

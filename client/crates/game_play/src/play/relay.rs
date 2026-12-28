@@ -10,9 +10,8 @@
 //! When a script with such a step starts, every beat is laid out again with both answered, and
 //! each thing the script holds that has a time (segments, spans, streaks, notices, effects,
 //! counts, turn steps and sounds) moves by how much later the step it keeps to
-//! now plays. No pose is worked out again, which is exact because the steps that wait move
-//! nothing: the session ends a span in a beat of its own before the beat that moves either of
-//! its ends (`vellum_protocol::script`, "Spans"), and a coin moves no card.
+//! now plays. A flight that began during an earlier slide starts from the pose the slide
+//! reaches at its new start time.
 
 use vellum_protocol::script::{self, Act, Script, StepTiming};
 
@@ -276,11 +275,25 @@ fn shift(compiled: &mut Compiled, end: u64) {
     };
     let start = |number: usize| later_of(StepTime::new(number, Follows::Start));
     let segment_later = |segment: &kit_base::pose::Segment| segment.step.map_or(0, later_of);
-    for track in tracks
-        .iter_mut()
-        .chain(ability_tracks.iter_mut().map(|(_, track)| track))
-    {
-        track.shift(segment_later);
+    for (slot, track) in tracks.iter_mut().enumerate() {
+        track.shift(segment_later, |original, from| {
+            if let Some(record) = segments.iter_mut().rev().find(|record| {
+                if record.slot != slot {
+                    return false;
+                }
+                let mut recorded = record.segment;
+                // Cutting a future segment marks only the live track's preceding segment.
+                if let (Some(time), Some(original_time)) = (&mut recorded.step, original.step) {
+                    time.cut = original_time.cut;
+                }
+                recorded == original
+            }) {
+                record.segment.start_at(from);
+            }
+        });
+    }
+    for (_, track) in ability_tracks {
+        track.shift(segment_later, |_, _| {});
     }
     for record in segments.iter_mut() {
         record.segment.start += segment_later(&record.segment);
