@@ -313,6 +313,14 @@ pub enum Tally {
     ///
     /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
     OpponentsAttacked,
+    /// The dilemmas the player faced ([CR 700.17]): "An effect that refers to the number of
+    /// dilemmas a player has faced in a turn counts the number of spells and/or abilities the
+    /// player has chosen one or more modes for that turn." Captain Benjamin Sisko's "for each
+    /// dilemma you've faced this turn" and The Caretaker's "if you faced a dilemma this turn",
+    /// which compares it with 1. A copy is no dilemma, since nobody chooses its modes.
+    ///
+    /// [CR 700.17]: https://yawgatog.com/resources/magic-rules/#R70017
+    DilemmasFaced,
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.

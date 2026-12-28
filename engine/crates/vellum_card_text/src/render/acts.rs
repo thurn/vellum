@@ -256,6 +256,7 @@ fn player_acts(acts: Acts, third: bool) -> String {
         (Act::Exerts, "exert a creature", "exerts a creature"),
         (Act::Clashes, "clash", "clashes"),
         (Act::WinsClash, "clash and win", "clashes and wins"),
+        (Act::FacesDilemma, "face a dilemma", "faces a dilemma"),
         (
             Act::CompletesDungeon,
             "complete a dungeon",

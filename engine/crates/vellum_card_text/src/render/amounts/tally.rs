@@ -121,6 +121,10 @@ impl Ctx {
             }
             Tally::Descended => format!("the number of times {who} descended {when}"),
             Tally::Crimes => format!("the number of crimes {who} committed {when}"),
+            Tally::DilemmasFaced => {
+                let faced = has_done(you, span, "faced", "faced");
+                format!("the number of dilemmas {who}{faced} {when}")
+            }
             // A flag kind is a number only in a comparison with 0 or 1, which `check` keeps to
             // conditions (`render::conditions::tally`).
             Tally::PermanentsLeft => self.left_amount("permanents", players, when),

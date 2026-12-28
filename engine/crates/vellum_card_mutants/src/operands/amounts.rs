@@ -585,6 +585,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                     Some(Tally::CountersRemoved(CounterKind::Oil))
                 }
                 Tally::CountersRemoved(_) => Some(Tally::CountersRemoved(CounterKind::PlusOne)),
+                // A spell with no modes.
+                Tally::DilemmasFaced => Some(Tally::SpellsCast),
                 // What a player pays beside energy.
                 Tally::EnergyPaidOrLost => Some(Tally::ManaSpentOnSpells),
                 // The damage of sources of another color.

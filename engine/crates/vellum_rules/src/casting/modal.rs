@@ -794,6 +794,7 @@ pub(super) fn finish<L: Layout>(
     x: bool,
 ) -> Result<CastStep<L>, Full> {
     s.choose_modes(picks)?;
+    super::dilemma::face(s, t, picks)?;
     // An ability that is countered was activated all the same, and its mode was chosen.
     if let Some(modal) = definition(t, top(s)).filter(|modal| modal.choose.unchosen) {
         match top(s).item {
