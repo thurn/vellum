@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Three new prompt purposes were added in the middle of `purposes!`, which
+  renumbered every later purpose and so changed the hash of each game state with
+  such a question pending. They are now at the end of the list. Guard: the test
+  `purposes_keep_their_numbers` already catches this, but the landing left it to
+  tip verification, so it did not stop the change.
+
 - A choice of one land for each basic land type offered one of two identical
   dual lands twice over, so the other could not be chosen and only one was
   destroyed. A pick collapses identical permanents into one answer without
