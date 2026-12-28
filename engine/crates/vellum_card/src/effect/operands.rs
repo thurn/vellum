@@ -692,6 +692,7 @@ impl Effect {
                     | Taken::ChooseTotal(_)
                     | Taken::MayTakeRevealed(_)
                     | Taken::RevealAllMatching { .. }
+                    | Taken::RandomRevealed { .. }
                     | Taken::MayCastFreeBelow(_)
                     | Taken::MayCastFree
                     | Taken::RevealMayCastBelowOrHand(_)

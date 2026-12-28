@@ -370,7 +370,7 @@ impl Malformed {
                 "`Effect::PutOntoAttached` puts one card, the cards chosen before it, or the cards in a zone matching a filter onto the battlefield, never attacking: name one target, `Objects::Those`, `Objects::InZoneOf`, or `Objects::CardsIn`, or wrap it in `for_each_object(...)` with `Objects::Each`"
             }
             Malformed::WhileSource => {
-                "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` doesn't take `Duration::EndOfCombat`"
+                "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` doesn't take `Duration::EndOfCombat`, and a shield that lasts while its source remains works only in such an ability, on a target or the source itself"
             }
             Malformed::KeptMana => {
                 "mana kept by `ManaGain::Kept`, `ManaGain::KeptInColors` or `OneColorTerms::kept` lasts until `Duration::EndOfTurn` or `Duration::EndOfCombat`, and has no restriction; mana kept by `ManaGain::KeptRestricted` lasts until `Duration::EndOfTurn`"

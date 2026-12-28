@@ -400,6 +400,12 @@ impl Ctx {
             (Replaced::Dies(&objects), Rewrite::ExileLinked) => {
                 vec![self.exiled_dying(objects, ability)]
             }
+            (Replaced::Dies(&objects), Rewrite::ExileThenTrigger(then)) => {
+                let what = (self.noun(objects, Kind::Permanent)).indefinite(Kind::Permanent);
+                let mut clauses = vec![would_die(&what, Zone::Exile)];
+                clauses.extend(self.reflexive_after(None, then, true));
+                clauses
+            }
             (Replaced::Dies(&objects), Rewrite::ToZone(instead)) => {
                 let what = (self.noun(objects, Kind::Permanent)).indefinite(Kind::Permanent);
                 vec![would_die(&what, instead)]
@@ -665,6 +671,7 @@ impl Ctx {
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
+                | Rewrite::ExileThenTrigger(_)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
                 | Rewrite::ExileAndTakeTurn

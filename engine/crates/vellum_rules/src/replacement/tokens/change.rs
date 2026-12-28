@@ -103,6 +103,7 @@ impl Change {
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::ToZoneWithCounters(..)
             | Rewrite::ExileLinked
+            | Rewrite::ExileThenTrigger(_)
             | Rewrite::EntersTapped
             | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersUntapped

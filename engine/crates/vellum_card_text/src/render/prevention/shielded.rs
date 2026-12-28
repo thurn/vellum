@@ -10,7 +10,9 @@ impl Ctx {
     pub(super) fn shielded(&mut self, to: Recipients, prevention: Prevention) -> String {
         match (prevention, to) {
             (
-                Prevention::All | Prevention::AllUntilYourNextTurn,
+                Prevention::All
+                | Prevention::AllUntilYourNextTurn
+                | Prevention::AllWhileSourceRemains,
                 Recipients::Permanents(Objects::Target(n)),
             ) if let Some(spec) = self.targets.get(n.index()).copied()
                 && !spec.several() =>

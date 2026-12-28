@@ -152,6 +152,7 @@ impl Ctx {
                 | Taken::ExiledOneOfEachType
                 | Taken::MayTakeRevealed(_)
                 | Taken::RevealAllMatching { .. }
+                | Taken::RandomRevealed { .. }
                 | Taken::ChooseRevealed(_)
                 | Taken::RevealMayCastFreeAtMost(_)
                 | Taken::ChooseThenRevealed(..)
@@ -335,6 +336,20 @@ impl Ctx {
                 let whose = self.possessive(player);
                 let rest = dig_rest_place(rest, &whose);
                 return vec![format!("{looks}, {puts}, then put the rest {rest}")];
+            }
+            // "Put a random creature card from among them onto the battlefield. Put the rest
+            // on the bottom of your library in a random order."
+            Taken::RandomRevealed { filter, to } => {
+                let kind = Kind::Card(None);
+                let card = self.noun(filter, kind).indefinite(kind);
+                let card = card.split_once(' ').map_or(card.as_str(), |(_, noun)| noun);
+                let puts = self.clause(player, ("put", "puts"), |c| {
+                    let place = c.put_to(player, to);
+                    format!("a random {card} from among them {place}")
+                });
+                let whose = self.possessive(player);
+                let rest = dig_rest_place(rest, &whose);
+                return vec![looks, puts, format!("put the rest {rest}")];
             }
             Taken::MayTakeRevealed(filter) => {
                 self.may = true;

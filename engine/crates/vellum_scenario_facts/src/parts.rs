@@ -158,6 +158,7 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         }),
         Taken::MayTakeRevealed(_) => Value::from("MayTakeRevealed"),
         Taken::RevealAllMatching { to, .. } => Value::from(format!("RevealAllMatching {to:?}")),
+        Taken::RandomRevealed { to, .. } => Value::from(format!("RandomRevealed {to:?}")),
         Taken::RevealMayCastFreeAtMost(amount) => {
             Value::from(format!("RevealMayCastFreeAtMost {amount:?}"))
         }

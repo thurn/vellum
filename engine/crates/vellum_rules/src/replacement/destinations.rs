@@ -88,7 +88,7 @@ pub(super) fn static_destinations<'a, L: Layout>(
         // exiled.
         (
             Replaced::Dies(objects) | Replaced::OtherDies(objects),
-            rewrite @ (Rewrite::ExileLinked | Rewrite::ToZone(_)),
+            rewrite @ (Rewrite::ExileLinked | Rewrite::ExileThenTrigger(_) | Rewrite::ToZone(_)),
         ) if from == Zone::Battlefield
             && to == Zone::Graveyard
             && (p != slot || matches!(r.replaces, Replaced::Dies(_))) =>
@@ -129,7 +129,11 @@ pub(super) fn static_destinations<'a, L: Layout>(
             let rewrite = a.replacement().map(|r| r.rewrite);
             let linked = matches!(
                 rewrite,
-                Some(Rewrite::ExileLinked | Rewrite::ExileAndTakeTurn)
+                Some(
+                    Rewrite::ExileLinked
+                        | Rewrite::ExileThenTrigger(_)
+                        | Rewrite::ExileAndTakeTurn
+                )
             ) || rewrite == Some(Rewrite::ToZone(Zone::Exile))
                 && may_replace(s, t, p, ReplacementKind::ExileLink);
             let then = linked.then_some((p, ability));

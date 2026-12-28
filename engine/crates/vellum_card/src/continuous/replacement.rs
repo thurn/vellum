@@ -216,6 +216,13 @@ pub enum Rewrite {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     ExileLinked,
+    /// "Exile it instead. When you do, [effect]": the object is exiled, and the face's reflexive
+    /// ability at this place then triggers, once for each object this replacement exiled
+    /// ([CR 603.12]). One that another replacement applied to instead triggers nothing
+    /// ([`Replacement::exiles_dying_then`]). Head of the Hunt.
+    ///
+    /// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
+    ExileThenTrigger(AbilityIx),
     /// [`Replacement::ENTERS_UNDER_CHOSEN_OPPONENT`].
     EntersUnderChosenOpponent,
     /// They enter under this player's control instead ([`Replacement::enter_under`]).

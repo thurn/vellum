@@ -343,6 +343,10 @@ fn kinds(
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
             // The body is done once the batch has moved, where nothing can be asked.
+            // Its reflexive ability triggers once the batch has moved.
+            (Replaced::Dies(_), Rewrite::ExileThenTrigger(_)) => {
+                mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
+            }
             (Replaced::Dies(_), Rewrite::ExileLinked)
                 if matches!(ability.body(), Behavior::Data(effect) if !effect.asks()) =>
             {
@@ -703,6 +707,7 @@ fn kinds(
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
+                | Rewrite::ExileThenTrigger(_)
                 | Rewrite::EntersTapped
                 | Rewrite::EntersTappedAndAttacking
                 | Rewrite::EntersUntapped

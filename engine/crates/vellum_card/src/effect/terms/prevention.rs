@@ -54,6 +54,10 @@ pub enum Prevention {
     /// controller begins and not only for this turn (see CR 611.2a)
     /// ([`crate::effect::build::prevent_all_damage_until_your_next_turn`]).
     AllUntilYourNextTurn,
+    /// As [`Prevention::All`], but the shield lasts for as long as the permanent whose ability
+    /// made it remains on the battlefield, and not only for this turn (see CR 611.2b)
+    /// ([`crate::effect::build::prevent_all_damage_while_source_remains`]).
+    AllWhileSourceRemains,
     /// All damage this turn from the object(s) named by `Objects` to `to`
     /// ([`crate::effect::build::prevent_from_to`]). Both source and recipient identities are
     /// captured when the shield is created (see CR 615.1a).
@@ -98,7 +102,8 @@ impl Prevention {
             | Prevention::AllFromAnySource
             | Prevention::AllFromOthersToYouAndYours
             | Prevention::AllThen(_)
-            | Prevention::AllUntilYourNextTurn => to.operands(),
+            | Prevention::AllUntilYourNextTurn
+            | Prevention::AllWhileSourceRemains => to.operands(),
         }
     }
 

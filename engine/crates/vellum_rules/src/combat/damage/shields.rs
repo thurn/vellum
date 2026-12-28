@@ -484,6 +484,9 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
             let until = Duration::until_your_next_turn(controller);
             (until, until)
         }
+        Prevention::AllWhileSourceRemains => {
+            (Duration::WhileSourceHere, Duration::WhileSourceHere)
+        }
         Prevention::All
         | Prevention::AllFrom(_)
         | Prevention::AllFromSources
@@ -705,7 +708,8 @@ fn limit_of<L: Layout>(
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::AllThen(_)
-        | Prevention::AllUntilYourNextTurn => ShieldLimit::All,
+        | Prevention::AllUntilYourNextTurn
+        | Prevention::AllWhileSourceRemains => ShieldLimit::All,
         Prevention::NextTime
         | Prevention::NextTimeDealtBack
         | Prevention::NextTimeFromSources
