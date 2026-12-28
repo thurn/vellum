@@ -1,9 +1,12 @@
-//! What a rule change that gives spells a cost to pay rather than their mana cost needs.
+//! What a rule change that gives spells a cost to pay rather than their mana cost needs, and what
+//! an effect that gives the next spell storm does.
 //!
 //! Implements: none. Reads the rule changes of card definitions.
 
 use vellum_card::cost::{CONSPIRE_PARTS, COPY_ON_CAST};
-use vellum_card::{Ability, CostPart, GIVEN_MADNESS_CAST, Governed, RuleChange, Zone};
+use vellum_card::{
+    Ability, CostPart, GIVEN_MADNESS_CAST, Governed, KeywordEffect, RuleChange, Zone,
+};
 
 use super::{Capabilities, Capability};
 
@@ -153,4 +156,17 @@ pub(super) fn reduced(keyword: vellum_card::ReducingKeyword) -> Capabilities {
         found |= Capability::FlashConditions.bit();
     }
     found
+}
+
+/// What a game needs for an instruction that gives a player's next spell storm
+/// ([`KeywordEffect::NextSpellHasStorm`]): the mark is taken off the player as that spell becomes
+/// cast, and the spell's ability is that of a printed storm (see CR 702.40a).
+pub(super) fn next_spell_storm(keyword: &KeywordEffect) -> Capabilities {
+    const STORM: Ability = Ability::storm();
+    if !matches!(keyword, KeywordEffect::NextSpellHasStorm(..)) {
+        return Capabilities::NONE;
+    }
+    Capability::ProtectsNextSpell.bit()
+        | super::body::body_capabilities(STORM.body())
+        | super::facts::facts_read_by(&STORM)
 }

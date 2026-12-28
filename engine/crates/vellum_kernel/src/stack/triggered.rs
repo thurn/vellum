@@ -11,9 +11,10 @@ use crate::layout::Small;
 /// A triggered ability's identity in one byte, as the stack and waiting triggers store it.
 /// The face's own abilities occupy 0 through 63. Grants start at 128, as in
 /// [`FaceAbility::number`]. The space between them holds delayed abilities from casting
-/// options, by index in the face's casting options, and, at its top, seven abilities that no face
+/// options, by index in the face's casting options, and, at its top, eight abilities that no face
 /// lists: that of a madness a rule change gave the card ([`TriggeredAbility::given_madness`]),
-/// that of a replicate one gave the spell ([`TriggeredAbility::given_replicate`]), and five delayed
+/// those of a replicate and a storm that an effect gave the spell
+/// ([`TriggeredAbility::given_replicate`], [`TriggeredAbility::given_storm`]), and five delayed
 /// ones, the return of a spell exiled as it resolved
 /// ([`TriggeredAbility::exiled_spell_return`]), a rebound's that an effect gave the spell
 /// ([`TriggeredAbility::given_rebound`]), a warp's that a rule change gave the card
@@ -26,7 +27,7 @@ pub struct TriggeredAbility(u8);
 
 const _: () = assert!(
     (TriggeredAbility::CASTING_START as usize) + Castings::MOST
-        <= TriggeredAbility::MYRIAD_EXILE as usize
+        <= TriggeredAbility::GIVEN_STORM as usize
 );
 
 /// An activated ability is named as a triggered one is, by the number its face gives it, where a
@@ -49,6 +50,7 @@ impl TriggeredAbility {
     const EXILED_SPELL_RETURN: u8 = 123;
     const GIVEN_REPLICATE: u8 = 122;
     const MYRIAD_EXILE: u8 = 121;
+    const GIVEN_STORM: u8 = 120;
 
     /// The delayed triggered ability that returns the card of a spell an effect exiled as it
     /// resolved (see CR 603.7). It is [`vellum_card::Ability::exiled_spell_return`], whatever the
@@ -130,6 +132,18 @@ impl TriggeredAbility {
         self.0 == Self::MYRIAD_EXILE
     }
 
+    /// The triggered ability of a spell that an effect gave storm as it was cast (see CR 702.40a).
+    /// It is [`vellum_card::Ability::storm`], whatever the card.
+    pub const fn given_storm() -> TriggeredAbility {
+        TriggeredAbility(Self::GIVEN_STORM)
+    }
+
+    /// Whether this is [`TriggeredAbility::given_storm`].
+    #[inline]
+    pub const fn is_given_storm(self) -> bool {
+        self.0 == Self::GIVEN_STORM
+    }
+
     /// The ability the face's casting option at `option` supplies: a delayed ability it
     /// creates on resolution, or one that triggers as the spell is cast. Past the options the face
     /// lists, that of an option a rule change gave the spell ([`vellum_card::Castings::granted`]).
@@ -190,6 +204,9 @@ impl TriggeredAbility {
         }
         if self.is_myriad_exile() {
             return &vellum_card::MYRIAD_EXILE;
+        }
+        if self.is_given_storm() {
+            return const { &vellum_card::Ability::storm() };
         }
         let option = CastingIx::new(self.0 - Self::CASTING_START);
         match face.casting_option(option).trigger() {

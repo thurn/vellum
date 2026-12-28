@@ -1,6 +1,6 @@
 //! "The next spell you cast this turn can't be countered", "... has improvise", "... costs {1}
-//! less to cast", "... can be cast as though it had flash", and "... can be cast without paying its
-//! mana cost".
+//! less to cast", "... can be cast as though it had flash", "... can be cast without paying its
+//! mana cost", and "... has storm".
 //!
 //! Each is an entry of the Effects store on the player until end of turn, which the player's next
 //! spell ends as it becomes cast ([`protect`]). The protection changes nothing while it is there,
@@ -16,6 +16,8 @@
 //! ([`end_reductions`]).
 //! So does a permission to cast the next spell of some kind as though it had flash
 //! ([`NextSpellFlash`]), which keeps with it what else is said of that spell ([`Riders`]).
+//! One that gives the next spell of some kind storm ([`storm`]) is such a mark too, and the ability
+//! triggers as the spell takes it.
 //! One to cast it without paying its mana cost ([`free`]) waits for such a spell too.
 //! One that says where the spell goes as it resolves is [`next_resolve`]'s.
 //!
@@ -37,7 +39,11 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::lasting::next_resolve;
-use crate::state::{Continuous, Duration, RuleId, State, Subject, Zone};
+use crate::stack::trigger;
+use crate::state::{
+    AbilityRef, Continuous, Duration, PendingTrigger, RuleId, State, Subject, TriggerInfo,
+    TriggeredAbility, Zone,
+};
 use crate::table::GameTable;
 
 /// The game's number for [`CANT_BE_COUNTERED`], if a card of it protects a spell.
@@ -121,7 +127,7 @@ pub(super) fn costs_less<L: Layout>(
     mark(run, players, |player| Continuous::Rule(player, rule))
 }
 
-/// What a mark for a spell cast as though it had flash says of that spell besides, kept as the
+/// What a mark for the next spell of some kind says of that spell besides, kept as the
 /// number of its rule change ([`Continuous::RuleBy`]). The number is never 0, so that a mark is
 /// told from a permission for every spell of the turn, which has none.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -130,12 +136,15 @@ struct Riders {
     cant_be_countered: bool,
     /// "That creature enters with an additional [kind] counter on it."
     enters_with: Option<CounterKind>,
+    /// "[That spell] has storm."
+    storm: bool,
 }
 
 impl Riders {
     /// Set in the number of every mark.
     const MARK: u32 = 1;
     const CANT_BE_COUNTERED: u32 = 1 << 1;
+    const STORM: u32 = 1 << 2;
     /// Where the kind of counter starts: its place in [`CounterKind::ALL`] counted from 1, or 0.
     const COUNTER: u32 = 8;
 
@@ -145,8 +154,9 @@ impl Riders {
         } else {
             0
         };
+        let storm = if self.storm { Riders::STORM } else { 0 };
         let counter = self.enters_with.map_or(0, |kind| kind as u32 + 1);
-        Riders::MARK | protected | counter << Riders::COUNTER
+        Riders::MARK | protected | storm | counter << Riders::COUNTER
     }
 
     /// The riders of the mark with this number.
@@ -155,6 +165,7 @@ impl Riders {
         Riders {
             cant_be_countered: number & Riders::CANT_BE_COUNTERED != 0,
             enters_with: (counter.checked_sub(1)).map(|index| CounterKind::ALL[index]),
+            storm: number & Riders::STORM != 0,
         }
     }
 }
@@ -172,10 +183,61 @@ pub(super) fn may_flash<L: Layout>(
     let riders = Riders {
         cant_be_countered: next.cant_be_countered,
         enters_with: next.enters_with,
+        storm: false,
     };
     mark(run, next.players, |player| {
         Continuous::RuleBy(player, rule, riders.to_number())
     })
+}
+
+/// [`KeywordEffect::NextSpellHasStorm`](vellum_card::KeywordEffect::NextSpellHasStorm): marks each
+/// player `players` names until end of turn. The next spell they cast that the mark accepts has
+/// storm ([`take_flash`]).
+pub(super) fn storm<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    spells: &'static RuleChange,
+) -> Result<Outcome<L>, Stop> {
+    let rule = (run.game().table)
+        .rule_id(spells)
+        .expect("the card table numbers the rule change of every spell given storm");
+    let riders = Riders {
+        cant_be_countered: false,
+        enters_with: None,
+        storm: true,
+    };
+    mark(run, players, |player| {
+        Continuous::RuleBy(player, rule, riders.to_number())
+    })
+}
+
+/// Has storm of `spell`, the last on the stack, trigger as `player` casts it (see CR 702.40a): "When
+/// you cast this spell, copy it for each other spell that was cast before it this turn." The spell
+/// was counted before this, as it became cast, and the trigger carries how many came before it. The
+/// spell is the source, and its caster controls the ability.
+fn storm_triggers<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: Spell<L>,
+) -> Result<(), Full> {
+    let object = spell.into();
+    let entry = s.stack().last().expect("the spell being cast");
+    let of = AbilityRef {
+        source: Some(object),
+        card: entry.card(),
+        face: entry.face(),
+        ability: TriggeredAbility::given_storm(),
+        controller: player.into(),
+    };
+    let before = crate::casting::cast_before(s, t)?;
+    let pending = PendingTrigger {
+        of,
+        info: TriggerInfo::new(Some(object), player, before),
+        words: None,
+        batch: Default::default(),
+    };
+    trigger::enqueue(s, t, pending)
 }
 
 /// The number of a mark for a free spell ([`Continuous::RuleBy`]), which tells it from a permission
@@ -304,7 +366,7 @@ fn is_one_of<L: Layout>(
 /// Moves onto `spell` what each mark of `player` for a spell of its kind says of it
 /// ([`Riders`]), as it becomes cast (see CR 601.2i), and ends those marks: the spell was the next
 /// one for all of them (see CR 611.2f), even if it could have been cast without flash. Each mark
-/// gives a counter of its own. A mark for another kind of spell stays.
+/// gives a counter or a storm of its own (see CR 702.40b). A mark for another kind of spell stays.
 fn take_flash<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -332,6 +394,9 @@ fn take_flash<L: Layout>(
             if let Some(kind) = riders.enters_with {
                 let change = Continuous::EntersWith(spell, kind, L::Count::from(1));
                 s.start_effect(source, change, Duration::Indefinite)?;
+            }
+            if riders.storm {
+                storm_triggers(s, t, player, spell)?;
             }
         }
     }

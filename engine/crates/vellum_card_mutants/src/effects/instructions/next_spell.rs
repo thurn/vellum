@@ -1,7 +1,7 @@
 //! Neighbours of "the next sorcery spell you cast this turn can be cast as though it had flash",
-//! and of "... can be cast without paying its mana cost".
+//! of "... can be cast without paying its mana cost" and of "... has storm".
 
-use vellum_card::effect::free_spells;
+use vellum_card::effect::{free_spells, storm_spells};
 use vellum_card::{Effect, KeywordEffect, NextSpellFlash, Players, RuleChange};
 
 use super::super::super::continuous::rules;
@@ -84,6 +84,29 @@ pub(super) fn free(
     for (kind, name, rule) in rules(free) {
         let rule: &'static RuleChange = leak(rule);
         if free_spells(rule).is_some() {
+            add(kind, name, with(player, rule));
+        }
+    }
+}
+
+/// The next spell without storm, other players' next spells, and the next spell of another kind.
+pub(super) fn storm(
+    player: Players,
+    mark: &'static RuleChange,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    add(
+        Kind::Keyword,
+        "next spell is as any other".to_owned(),
+        Effect::NOTHING,
+    );
+    let with = |player, mark| Effect::Keyword(leak(KeywordEffect::NextSpellHasStorm(player, mark)));
+    for (name, other) in players(player) {
+        add(Kind::EffectPlayers, name, with(other, mark));
+    }
+    for (kind, name, rule) in rules(mark) {
+        let rule: &'static RuleChange = leak(rule);
+        if storm_spells(rule).is_some() {
             add(kind, name, with(player, rule));
         }
     }

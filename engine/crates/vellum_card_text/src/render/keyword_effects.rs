@@ -349,6 +349,9 @@ impl Ctx {
                 let next = self.next_spell_of(player, &spell);
                 vec![format!("{next} can be cast without paying its mana cost")]
             }
+            KeywordEffect::NextSpellHasStorm(player, mark) => {
+                self.next_spell_has_storm(player, mark)
+            }
             KeywordEffect::NextSpellMayFlash(next) => self.next_spell_may_flash(next),
             KeywordEffect::NextResolveToHand {
                 player,

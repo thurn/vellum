@@ -483,6 +483,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     casting::SNEAK_PERMITS,
     casting::DURING_NEXT_TURN,
     casting::NEXT_SPELL_FLASH,
+    casting::NEXT_SPELL_STORM,
     casting::SPELL_GRANTS,
     clues_and_found::BY_CARD,
     investigations::BY_CARD,

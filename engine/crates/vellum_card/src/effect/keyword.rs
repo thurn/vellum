@@ -13,6 +13,7 @@ mod malformed;
 mod next_resolve;
 mod placed;
 mod started;
+mod subject;
 mod upkeep;
 
 pub use jace::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
@@ -453,6 +454,8 @@ pub enum KeywordEffect {
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     /// [CR 611.2f]: https://yawgatog.com/resources/magic-rules/#R6112f
     NextSpellFree(Players, &'static crate::RuleChange),
+    /// Give the next matching spell this turn one instance of storm as it is cast ([`super::storm_spells`]).
+    NextSpellHasStorm(Players, &'static crate::RuleChange),
     /// "The next time [player] casts [a spell] from [zone] this turn, put that card into [their]
     /// hand instead of into [their] graveyard as it resolves" (see CR 614.1a). It waits for a
     /// spell that `spells` accepts, cast from `from`, and every one that waits for that spell ends
@@ -722,6 +725,11 @@ impl KeywordEffect {
                 filter: super::free_spells(free),
                 ..Operands::NONE
             },
+            KeywordEffect::NextSpellHasStorm(player, spells) => Operands {
+                players: Some(player),
+                filter: super::storm_spells(spells),
+                ..Operands::NONE
+            },
             KeywordEffect::NextSpellMayFlash(next) => Operands {
                 players: Some(&next.players),
                 filter: next.spells(),
@@ -757,98 +765,6 @@ impl KeywordEffect {
             crate::ability::SUSPECTED
         } else {
             &[]
-        }
-    }
-
-    /// The player who carries it out, for rendering a clause about them.
-    pub const fn subject(&self) -> Option<Players> {
-        match self {
-            KeywordEffect::Ante(ante) => ante.subject(),
-            KeywordEffect::Players(effect) => Some(*effect.players()),
-            KeywordEffect::Bolster { player, .. }
-            | KeywordEffect::Blight { player, .. }
-            | KeywordEffect::Learn(player)
-            | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
-            | KeywordEffect::NextTime(
-                NextTime::SkipUntapStep(player)
-                | NextTime::SkipDrawStep(player)
-                | NextTime::SkipPhase(player, _)
-                | NextTime::SkipTurn(player),
-            )
-            | KeywordEffect::Populate { player }
-            | KeywordEffect::CollectEvidenceX(player)
-            | KeywordEffect::DiscardSharingNames { player, .. }
-            | KeywordEffect::ManaOfMilledSymbols(player)
-            | KeywordEffect::Investigate { player, .. }
-            | KeywordEffect::Recruit { player, .. }
-            | KeywordEffect::InvestigateTimes { player, .. }
-            | KeywordEffect::Incubate { player, .. }
-            | KeywordEffect::CreateAttached { player, .. } => Some(*player),
-            KeywordEffect::Clash { .. }
-            | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishUnrevealed { .. }
-            | KeywordEffect::ChooseRandomNumber { .. }
-            | KeywordEffect::AuraSwap
-            | KeywordEffect::EndCombatPhase
-            | KeywordEffect::EmpowerJace(_)
-            | KeywordEffect::ChooseSector
-            | KeywordEffect::ExileAndCollectEvidence { .. } => Some(Players::You),
-            KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::PairedWith(_)
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ManifestShuffled(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::ReturnFaceDownUnder(..)
-            | KeywordEffect::Connive { .. }
-            | KeywordEffect::Fabricate { .. }
-            | KeywordEffect::Endure { .. }
-            | KeywordEffect::Exploit
-            | KeywordEffect::Echo
-            | KeywordEffect::CumulativeUpkeepAction(_)
-            | KeywordEffect::Recover
-            | KeywordEffect::BecomeRenowned(_)
-            | KeywordEffect::Pair { .. }
-            | KeywordEffect::Champion { .. }
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::IgnoreThis
-            | KeywordEffect::Unsuspect(_)
-            | KeywordEffect::RepeatDamageWatch(_, _)
-            | KeywordEffect::DelayForCountersPut(_)
-            | KeywordEffect::ReselectAttackTarget { .. }
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::MoveBlocker { .. }
-            | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
-            | KeywordEffect::Cipher
-            | KeywordEffect::Myriad
-            | KeywordEffect::Haunt
-            | KeywordEffect::GainSuspend(_)
-            | KeywordEffect::GainInExile(_)
-            | KeywordEffect::GrantSpellAbility(_)
-            | KeywordEffect::LinkExiled { .. }
-            | KeywordEffect::DigBothAndFight { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::CantBeCountered(_)
-            | KeywordEffect::MoveAllCounters { .. }
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::NextSpellFree(..)
-            | KeywordEffect::NextSpellMayFlash(_)
-            | KeywordEffect::NextResolveToHand { .. }
-            | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::DestroyThenDamageByPower { .. }
-            // Its permanents are the subject of the sentence, not the player.
-            | KeywordEffect::NextTime(
-                NextTime::AdaptAsBare(_)
-                | NextTime::KeepTapped(..)
-                | NextTime::KeepAllTapped(..)
-                | NextTime::TapAndSkipUntapOf { .. }
-                | NextTime::SkipUntapOf { .. },
-            ) => None,
         }
     }
 }

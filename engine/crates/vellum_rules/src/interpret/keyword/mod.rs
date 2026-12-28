@@ -199,6 +199,7 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::NextSpellFree(players, free) => next_spell::free(run, players, free),
         KeywordEffect::NextSpellMayFlash(next) => next_spell::may_flash(run, next),
+        KeywordEffect::NextSpellHasStorm(players, mark) => next_spell::storm(run, players, mark),
         KeywordEffect::NextResolveToHand { player, .. } => Ok(
             crate::replacement::lasting::next_resolve::instruction(run, effect, player)?,
         ),

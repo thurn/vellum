@@ -68,6 +68,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellFree(..)
+            | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }

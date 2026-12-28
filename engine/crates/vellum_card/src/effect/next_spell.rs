@@ -1,5 +1,6 @@
 //! The next spell of some kind that a player casts may be cast as though it had flash
-//! ([`NextSpellFlash`]) or without paying its mana cost ([`free_spells`]).
+//! ([`NextSpellFlash`]) or without paying its mana cost ([`free_spells`]), or has storm
+//! ([`storm_spells`]).
 
 use super::Players;
 use crate::continuous::{Governed, RuleChange, When};
@@ -61,6 +62,33 @@ pub const fn free_spells(rule: &'static RuleChange) -> Option<&'static Filter> {
                 own_turn: false,
                 once_each_turn: false,
             },
+        when: When::AsUsual,
+    } = rule
+    {
+        Some(spells)
+    } else {
+        None
+    }
+}
+
+/// "The next [kind of] spell [player] casts this turn has storm"
+/// ([`crate::KeywordEffect::NextSpellHasStorm`]): the spells that `rule` names, if it is the mark
+/// that needs, [`Governed::CastSpells`] of them for "you" with [`When::AsUsual`], which permits
+/// nothing.
+///
+/// Until end of turn, or until such a spell becomes cast, the player is under the mark. The spell
+/// takes every such mark at once, since each was about their next spell ([CR 611.2f]), and has one
+/// instance of storm for each ([CR 702.40b]): "If a spell has multiple instances of storm, each
+/// triggers separately." The ability is the spell's, so it goes on whatever becomes of the source
+/// of the mark or of the spell. A spell of another kind leaves the mark, and a copy that is put on
+/// the stack is not cast, so it takes none. Storm, Force of Nature.
+///
+/// [CR 611.2f]: https://yawgatog.com/resources/magic-rules/#R6112f
+/// [CR 702.40b]: https://yawgatog.com/resources/magic-rules/#R70240b
+pub const fn storm_spells(rule: &'static RuleChange) -> Option<&'static Filter> {
+    if let RuleChange {
+        players: Players::You,
+        what: Governed::CastSpells(spells),
         when: When::AsUsual,
     } = rule
     {

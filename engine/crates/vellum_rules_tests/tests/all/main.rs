@@ -394,6 +394,7 @@ mod next_affinity;
 mod next_damage_event;
 mod next_enter;
 mod next_resolve;
+mod next_storm;
 mod next_time;
 mod ninjutsu;
 mod no_mana_cost;

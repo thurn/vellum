@@ -72,8 +72,9 @@ impl KeywordEffect {
             | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
-            // The check reads more of these two (`check::Scope::{check_keyword, turn_with_rule}`).
+            // The check reads more of these three (`check::Scope::{check_keyword, turn_with_rule}`).
             | KeywordEffect::NextSpellFree(..)
+            | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
@@ -84,15 +85,7 @@ impl KeywordEffect {
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
-            KeywordEffect::CumulativeUpkeepAction(upkeep) => match upkeep.limit {
-                super::UpkeepLimit::CardsOfOneGraveyard(0) => {
-                    Err(crate::Malformed::NotYet("zero cards in upkeep limit"))
-                }
-                super::UpkeepLimit::None
-                | super::UpkeepLimit::AnyOf(_)
-                | super::UpkeepLimit::OnceEach(_)
-                | super::UpkeepLimit::CardsOfOneGraveyard(_) => Ok(()),
-            },
+            KeywordEffect::CumulativeUpkeepAction(upkeep) => upkeep_limit(&upkeep.limit),
             KeywordEffect::WishUnrevealed { to, .. } => wished_to(*to),
             KeywordEffect::NextResolveToHand { spells, from, .. } => {
                 next_resolve::check(spells, *from)
@@ -123,5 +116,18 @@ const fn wished_to(to: Zone) -> Result<(), crate::Malformed> {
         Err(crate::Malformed::NotYet(
             "a wish for a card that goes anywhere but a hand or a library",
         ))
+    }
+}
+
+/// A cumulative upkeep of cards from one graveyard asks for at least one.
+const fn upkeep_limit(limit: &super::UpkeepLimit) -> Result<(), crate::Malformed> {
+    match limit {
+        super::UpkeepLimit::CardsOfOneGraveyard(0) => {
+            Err(crate::Malformed::NotYet("zero cards in upkeep limit"))
+        }
+        super::UpkeepLimit::None
+        | super::UpkeepLimit::AnyOf(_)
+        | super::UpkeepLimit::OnceEach(_)
+        | super::UpkeepLimit::CardsOfOneGraveyard(_) => Ok(()),
     }
 }
