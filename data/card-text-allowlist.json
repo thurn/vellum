@@ -14171,5 +14171,74 @@
       "exiled"
     ],
     "extra": []
+  },
+  "Michiko Konda, Truth Seeker": {
+    "reason": "wording",
+    "note": "The renderer calls the opponent's damage source a permanent and \"that player\" its controller; the filter matches any source that player controls, including a spell.",
+    "missing": [
+      "player",
+      "source"
+    ],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Sakashima the Impostor": {
+    "reason": "wording",
+    "note": "The renderer words the copy exceptions as \"except its name is ~ and it's legendary\", which adds the legendary supertype and keeps the copied types, and \"that card\" is Sakashima itself.",
+    "missing": [
+      "addition",
+      "other",
+      "type"
+    ],
+    "extra": []
+  },
+  "Sakiko, Mother of Summer": {
+    "reason": "wording",
+    "note": "\"An amount of {G} equal to that amount\" is the same mana as \"that much {G}\".",
+    "missing": [
+      "much"
+    ],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Shimatsu the Bloodcloaked": {
+    "reason": "wording",
+    "note": "The renderer prints this as devour permanent 1, which is defined as sacrificing any number of permanents as it enters and entering with one +1/+1 counter for each.",
+    "missing": [
+      "+1/+1",
+      "any",
+      "counter",
+      "enter",
+      "many",
+      "sacrifice"
+    ],
+    "extra": [
+      "1",
+      "devour"
+    ],
+    "order": "sacrifice -> "
+  },
+  "Shirei, Shizo's Caretaker": {
+    "reason": "wording",
+    "note": "The delayed ability returns the card only if Shirei (\"it\") is on the battlefield at that end step. Its owner is Shirei's controller when it dies, since it went to \"your\" graveyard.",
+    "missing": [
+      "still"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Tomorrow, Azami's Familiar": {
+    "reason": "wording",
+    "note": "The renderer says \"one of them\" for \"one of those cards\" and names you as the player who looks.",
+    "missing": [
+      "among"
+    ],
+    "extra": [
+      "1"
+    ]
   }
 }

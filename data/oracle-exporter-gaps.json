@@ -12916,5 +12916,17 @@
     "card": "Hokori, Dust Drinker",
     "scenario": "generated 74: reach P1's upkeep before drawing on the battlefield",
     "gap": "XMage asks the upkeep's player to choose the land to untap as a target while the ability resolves, and the script gives that choice as an object answer, so XMage finds no target for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shimatsu the Bloodcloaked",
+    "scenario": "generated 2: cast from hand",
+    "gap": "XMage asks which permanents to sacrifice as Shimatsu enters through chooseTarget, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tomorrow, Azami's Familiar",
+    "scenario": "generated 2: draw outside the draw step on the battlefield",
+    "gap": "XMage asks which of the looked-at cards to take through a target choice, and the script queues no answer, so XMage stops with a missing target."
   }
 ]
