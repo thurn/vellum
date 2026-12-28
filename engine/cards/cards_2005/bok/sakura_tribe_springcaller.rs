@@ -10,12 +10,14 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SakuraTribeSpringcaller
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(
-        &Effect::AddManaKept {
-            player: Players::You,
-            color: ManaColor::Green,
-            amount: Amount::Fixed(1),
-            until: Duration::EndOfTurn,
-        },
-    )])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(
+            &Effect::AddManaKept {
+                player: Players::You,
+                color: ManaColor::Green,
+                amount: Amount::Fixed(1),
+                until: Duration::EndOfTurn,
+            },
+        ),
+    ])
     .card();

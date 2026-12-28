@@ -12,5 +12,8 @@ use crate::prelude::*;
 const BURNED: Filter = Filter::All(&[creature(), Filter::DealtDamageByThisThisTurn]);
 
 pub static CARD: CardDef = Printed::KumanosPupils
-    .abilities(&[Ability::replacing(&Replacement::dies_to(&BURNED, Zone::Exile))])
+    .abilities(&[Ability::replacing(&Replacement::dies_to(
+        &BURNED,
+        Zone::Exile,
+    ))])
     .card();

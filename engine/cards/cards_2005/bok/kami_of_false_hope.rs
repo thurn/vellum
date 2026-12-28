@@ -9,17 +9,19 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::KamiOfFalseHope
-    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE])).effect(&prevent_damage(
-        Recipients::Both(
-            Players::EachPlayer,
-            Objects::All {
-                zone: Zone::Battlefield,
-                filter: Filter::Any,
-            },
-        ),
-        Prevention::All,
-        None,
-        PreventSide::To,
-        true,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE])).effect(&prevent_damage(
+            Recipients::Both(
+                Players::EachPlayer,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Any,
+                },
+            ),
+            Prevention::All,
+            None,
+            PreventSide::To,
+            true,
+        )),
+    ])
     .card();

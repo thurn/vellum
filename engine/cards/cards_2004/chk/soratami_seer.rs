@@ -24,16 +24,16 @@ pub static CARD: CardDef = Printed::SoratamiSeer
             },
         )],
     ))
-        .effect(&sequence(&[
-            Effect::Discard {
-                player: you(),
-                count: Amount::Count(&hand_of(&Players::You)),
-            },
-            Effect::Draw {
-                player: you(),
-                count: Amount::ThatMany,
-            },
-        ]))])
+    .effect(&sequence(&[
+        Effect::Discard {
+            player: you(),
+            count: Amount::Count(&hand_of(&Players::You)),
+        },
+        Effect::Draw {
+            player: you(),
+            count: Amount::ThatMany,
+        },
+    ]))])
     .wordings(&[Wording::of(0)
         .joined(&[Join::Then])
         .refers(&[(0, Reference::The(ReferenceNoun::Card))])])

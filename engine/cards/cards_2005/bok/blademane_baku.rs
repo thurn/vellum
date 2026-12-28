@@ -20,15 +20,17 @@ pub static CARD: CardDef = Printed::BlademaneBaku
             ]),
         ))
         .effect(&may(you(), &add_counters(this(), CounterKind::Ki, 1))),
-        Ability::activated(Cost::of(mana("{1}"), &[CostPart::remove_x(CounterKind::Ki)])).effect(
-            &modify(
-                this(),
-                &[Modification::plus_pt_by(
-                    &Amount::Times(2, &Amount::X),
-                    &Amount::Fixed(0),
-                )],
-                Duration::EndOfTurn,
-            ),
-        ),
+        Ability::activated(Cost::of(
+            mana("{1}"),
+            &[CostPart::remove_x(CounterKind::Ki)],
+        ))
+        .effect(&modify(
+            this(),
+            &[Modification::plus_pt_by(
+                &Amount::Times(2, &Amount::X),
+                &Amount::Fixed(0),
+            )],
+            Duration::EndOfTurn,
+        )),
     ])
     .card();

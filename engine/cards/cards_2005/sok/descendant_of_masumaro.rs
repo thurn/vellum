@@ -11,21 +11,23 @@ use crate::prelude::*;
 use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::DescendantOfMasumaro
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-        .target(&TargetSpec::opponent())
-        .effect(&sequence(&[
-            Effect::AddCounters {
-                objects: this(),
-                kind: CounterKind::PlusOne,
-                count: Amount::Count(&hand_of(&Players::You)),
-            },
-            Effect::RemoveCounters {
-                objects: this(),
-                kind: Some(CounterKind::PlusOne),
-                count: Amount::Count(&hand_of(&Players::Target(SpecIx::new(0)))),
-                up_to: false,
-            },
-        ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+            .target(&TargetSpec::opponent())
+            .effect(&sequence(&[
+                Effect::AddCounters {
+                    objects: this(),
+                    kind: CounterKind::PlusOne,
+                    count: Amount::Count(&hand_of(&Players::You)),
+                },
+                Effect::RemoveCounters {
+                    objects: this(),
+                    kind: Some(CounterKind::PlusOne),
+                    count: Amount::Count(&hand_of(&Players::Target(SpecIx::new(0)))),
+                    up_to: false,
+                },
+            ])),
+    ])
     .wordings(&[Wording::of(0)
         .joined(&[Join::Then])
         .refers(&[(1, Reference::Name)])])

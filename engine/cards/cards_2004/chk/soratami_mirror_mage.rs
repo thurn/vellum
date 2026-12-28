@@ -24,6 +24,6 @@ pub static CARD: CardDef = Printed::SoratamiMirrorMage
             },
         )],
     ))
-        .target(&TargetSpec::creature())
-        .effect(&return_to_hand(target()))])
+    .target(&TargetSpec::creature())
+    .effect(&return_to_hand(target()))])
     .card();
