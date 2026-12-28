@@ -107,11 +107,7 @@ impl Ctx {
     }
 
     /// "Target opponent skips all combat phases of their next turn."
-    fn skips_next_turn(
-        &mut self,
-        rule: &RuleChange,
-        duration: Duration,
-    ) -> Option<String> {
+    fn skips_next_turn(&mut self, rule: &RuleChange, duration: Duration) -> Option<String> {
         if !rule.what.takes_part_of_turn() || duration != Duration::DuringTheirNextTurn {
             return None;
         }
