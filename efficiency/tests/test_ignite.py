@@ -264,7 +264,14 @@ def test_upgrade_takes_imported_commands_out_of_the_checks(
     def rows_then(r: dict[str, object], host: str, cores: int) -> list[ingest.Row]:
         rows = rows_now(r, host, cores)
         return [
-            (t, {k: v for k, v in row.items() if (t, k) != ("ignite_records", "refusal")})
+            (
+                t,
+                {
+                    k: v
+                    for k, v in row.items()
+                    if (t, k) != ("ignite_records", "refusal")
+                },
+            )
             for t, row in rows
         ]
 
