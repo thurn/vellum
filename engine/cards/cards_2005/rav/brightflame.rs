@@ -53,7 +53,10 @@ pub mod scenarios {
                     Card::SavannahLions,
                 ],
             )
-            .battlefield(P1, &[Card::Watchwolf, Card::GrizzlyBears, Card::RagingGoblin])
+            .battlefield(
+                P1,
+                &[Card::Watchwolf, Card::GrizzlyBears, Card::RagingGoblin],
+            )
             .hand(P0, &[Card::Brightflame])
             .actions(&[
                 ME.casts(Card::Brightflame),

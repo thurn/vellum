@@ -20,7 +20,11 @@ const RADIANCE: Objects = Objects::And(
 pub static CARD: CardDef = Printed::WojekSiren
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
-        .effect(&modify(RADIANCE, &[Modification::ModifyPt(1, 1)], Duration::EndOfTurn))])
+        .effect(&modify(
+            RADIANCE,
+            &[Modification::ModifyPt(1, 1)],
+            Duration::EndOfTurn,
+        ))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .flavor_words(&[FlavorWord::new(0, "Radiance")])
     .card();
