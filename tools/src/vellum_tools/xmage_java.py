@@ -511,28 +511,6 @@ def setup_cards(entry: Json) -> Iterable[str]:
             yield cast(str, permanent["card"])
 
 
-def taps_others(cards: Cards) -> bool:
-    """Whether a card of the scenario makes other permanents enter tapped."""
-    return any(
-        "enter tapped" in p for name in cards.faces for p in cards.paragraphs(name)
-    )
-
-
-def counts_on_entering(cards: Cards, name: str) -> bool:
-    """Whether XMage's `addCard` may give the permanent `name` +1/+1 counters that depend on
-    what else is in play, which Vellum's setup does not give it: its own "enters with a +1/+1
-    counter on it for each ..." (Luxknight Breacher), or another card's "creatures you control
-    enter with an additional +1/+1 counter" (Grumgully, the Generous)."""
-    if re.search(
-        r"enters with [^.]*\+1/\+1 counters? on it for each", cards.oracle.get(name, "")
-    ):
-        return True
-    return any(
-        re.search(r"enters? with (?:an|\w+) additional \+1/\+1 counters?", text)
-        for text in cards.oracle.values()
-    )
-
-
 def battlefield_card(
     faces: Faces,
     cards: Cards,
@@ -543,6 +521,8 @@ def battlefield_card(
     source_alias: str | None = None,
 ) -> list[str]:
     """The setup commands for one permanent and the counters it starts with."""
+    from . import xmage_start  # It reads this module's names.
+
     lines: list[str] = []
     card = cast(str, permanent["card"])
     if cards.shapes.get(card) == "Room":
@@ -590,7 +570,7 @@ def battlefield_card(
     )
     riot = re.search(r"(?m)^Riot\b", cards.oracle.get(name, "")) is not None
     saga = lore is not None or name in faces.sagas
-    clear = riot or (not saga and counts_on_entering(cards, name))
+    clear = riot or (not saga and xmage_start.counts_on_entering(cards, name))
     silent_alias = source_alias or (
         f"vellum_counters_{who}_{index}"
         if clear or counters is not None
@@ -615,7 +595,7 @@ def battlefield_card(
             f"tapAtStart({who}, PhaseStep.{STEPS[start]}, {java_string(alias) if alias else quoted});"
         )
     elif not permanent["tapped"] and (
-        "enters tapped" in cards.oracle.get(name, "") or taps_others(cards)
+        "enters tapped" in cards.oracle.get(name, "") or xmage_start.taps_others(cards)
     ):
         # XMage's setup applies replacement effects to the permanents it places, as Bojuka
         # Bog's "enters tapped" and Zhao's "Nonbasic lands enter tapped", and either player's
@@ -627,43 +607,7 @@ def battlefield_card(
         lines.append(
             f"sickAtStart(playerA, {who}, PhaseStep.{STEPS[start]}, {quoted});"
         )
-    from . import xmage_start  # It reads this module's names.
-
-    oracle = cards.oracle.get(name, "")
-    lines += xmage_start.reveal_skip(oracle, who)
-    looks_at_hand = "enters, look at an opponent's hand" in oracle
-    choose_type_after_look = (
-        looks_at_hand and "then choose a card type other than creature" in oracle
-    )
-    if looks_at_hand:
-        opponent = "PlayerB" if who == "playerA" else "PlayerA"
-        lines.append(f"setChoice({who}, {java_string(opponent)});")
-        if not choose_type_after_look:
-            lines.append(f"setChoice({who}, true);")
-    if choose_type_after_look:
-        # XMage's card-type chooser asks no confirmation. Land is a neutral choice
-        # for a setup permanent that would otherwise tax spells of its chosen type.
-        lines.append(f'setChoice({who}, "Land");')
-    elif cards.chooses_as_it_enters(name, "card name", "nonland card name"):
-        lines.append(f"setChoice({who}, {java_string(ANOTHER_CARD)});")
-    elif "cast a creature spell of the chosen type" in oracle:
-        # Vellum's setup chooses no type, which pays as a type no card names does: changelings.
-        lines.append(f'setChoice({who}, "Kithkin");')  # As `creature_type` does.
-    elif choice := cards.skipped_enter_choice(name):
-        answer = xmage_start.setup_choice(oracle, choice)
-        lines.append(f"setChoice({who}, {java_string(answer)});")
-    elif mode := cards.mode_chosen_as_it_enters(name):
-        # XMage asks for one of the two modes; Vellum's setup chooses neither, so the test
-        # player forgets the answer before any mode can do something.
-        lines.append(f"setChoice({who}, {java_string(mode)});")
-        lines.append(f"clearModeAtStart({who}, {quoted});")
-    elif cards.enters_as_copy(name):
-        lines.append(f"setChoice({who}, false);")
-    elif re.search(r"(?m)^Tribute \d+\b", oracle):
-        opponent = "playerB" if who == "playerA" else "playerA"
-        lines.append(f"setChoice({opponent}, false);")
-    elif re.search(r"(?m)^Unleash\b", oracle):
-        lines.append(f"setChoice({who}, false);")
+    lines.extend(xmage_start.entry_choices(cards, name, who))
     if riot:
         # XMage applies riot as it places a setup permanent. Choose the counter so the creature
         # does not gain haste. Clear the counter before restoring the fixture's counters.
@@ -676,7 +620,7 @@ def battlefield_card(
         )
     if lore is not None:
         return lines
-    kind, count = counters_to_add(faces, name, counters)
+    kind, count = xmage_start.counters_to_add(faces, name, counters)
     if clear and counters is not None and kind == "PlusOne":
         # The clearing took the counters XMage's `addCard` put on too.
         count = cast(int, counters["count"])
@@ -687,29 +631,6 @@ def battlefield_card(
             f"CounterType.{COUNTERS[kind]}, {count});"
         )
     return lines
-
-
-def counters_to_add(faces: Faces, name: str, counters: Json | None) -> tuple[str, int]:
-    """The kind and number of counters to add to the permanent `name` that a scenario starts
-    with `counters`, beyond those XMage's `addCard` puts on it: a planeswalker's printed
-    loyalty, a battle's printed defense, and the counters a permanent enters with ("enters with ten ice counters").
-    """
-    kind = cast(str, counters["kind"]) if counters else "Loyalty"
-    if counters is not None and kind not in COUNTERS:
-        raise Unsupported(f"starting {kind} counters on a permanent")
-    count = cast(int, counters["count"]) if counters else 0
-    oracle = faces.oracle.get(name, "")
-    if counters is None:
-        entered = max((entering_counters(oracle, k) for k in COUNTERS), default=0)
-    elif kind == "Loyalty":
-        entered = faces.loyalty.get(name, 0)
-    elif kind == "Defense":
-        entered = faces.defense.get(name, 0)
-    else:
-        entered = entering_counters(oracle, kind)
-    if count < entered:
-        raise Unsupported(f"{name} starts with fewer counters than it enters with")
-    return kind, count - entered
 
 
 # XMage selects these abilities in the cast command instead of asking which

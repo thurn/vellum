@@ -8,7 +8,16 @@ from collections.abc import Callable, Mapping
 from typing import cast
 
 from .card_facts import Cards, Unsupported
-from .xmage_java import ORDER, STEPS, Json
+from .xmage_java import (
+    ANOTHER_CARD,
+    COUNTERS,
+    ORDER,
+    STEPS,
+    Faces,
+    Json,
+    entering_counters,
+    java_string,
+)
 
 
 def refuse_day_made_by_setup(setup: Json, oracle: Mapping[str, str]) -> None:
@@ -126,6 +135,92 @@ def setup_choice(oracle: str, skipped: str) -> str:
     for the chosen color: XMage finds no payable mana at all beside such a land with none.
     """
     return "White" if "Add one mana of the chosen color" in oracle else skipped
+
+
+def entry_choices(cards: Cards, name: str, who: str) -> list[str]:
+    """Answers XMage asks when it places a permanent from the starting position."""
+    quoted = java_string(name)
+    oracle = cards.oracle.get(name, "")
+    lines = reveal_skip(oracle, who)
+    looks_at_hand = "enters, look at an opponent's hand" in oracle
+    choose_type_after_look = (
+        looks_at_hand and "then choose a card type other than creature" in oracle
+    )
+    if looks_at_hand:
+        opponent = "PlayerB" if who == "playerA" else "PlayerA"
+        lines.append(f"setChoice({who}, {java_string(opponent)});")
+        if not choose_type_after_look:
+            lines.append(f"setChoice({who}, true);")
+    if choose_type_after_look:
+        # XMage's card-type chooser asks no confirmation. Land is a neutral choice
+        # for a setup permanent that would otherwise tax spells of its chosen type.
+        lines.append(f'setChoice({who}, "Land");')
+    elif cards.chooses_as_it_enters(name, "card name", "nonland card name"):
+        lines.append(f"setChoice({who}, {java_string(ANOTHER_CARD)});")
+    elif "cast a creature spell of the chosen type" in oracle:
+        # Vellum's setup chooses no type, which pays as a type no card names does: changelings.
+        lines.append(f'setChoice({who}, "Kithkin");')  # As `creature_type` does.
+    elif choice := cards.skipped_enter_choice(name):
+        answer = setup_choice(oracle, choice)
+        lines.append(f"setChoice({who}, {java_string(answer)});")
+    elif mode := cards.mode_chosen_as_it_enters(name):
+        # XMage asks for one of the two modes; Vellum's setup chooses neither, so the test
+        # player forgets the answer before any mode can do something.
+        lines.append(f"setChoice({who}, {java_string(mode)});")
+        lines.append(f"clearModeAtStart({who}, {quoted});")
+    elif cards.enters_as_copy(name):
+        lines.append(f"setChoice({who}, false);")
+    elif re.search(r"(?m)^Tribute \d+\b", oracle):
+        opponent = "playerB" if who == "playerA" else "playerA"
+        lines.append(f"setChoice({opponent}, false);")
+    elif re.search(r"(?m)^Unleash\b", oracle):
+        lines.append(f"setChoice({who}, false);")
+    return lines
+
+
+def taps_others(cards: Cards) -> bool:
+    """Whether a card of the scenario makes other permanents enter tapped."""
+    return any(
+        "enter tapped" in p for name in cards.faces for p in cards.paragraphs(name)
+    )
+
+
+def counts_on_entering(cards: Cards, name: str) -> bool:
+    """Whether XMage's `addCard` may give the permanent `name` +1/+1 counters that depend on
+    what else is in play, which Vellum's setup does not give it: its own "enters with a +1/+1
+    counter on it for each ..." (Luxknight Breacher), or another card's "creatures you control
+    enter with an additional +1/+1 counter" (Grumgully, the Generous)."""
+    if re.search(
+        r"enters with [^.]*\+1/\+1 counters? on it for each", cards.oracle.get(name, "")
+    ):
+        return True
+    return any(
+        re.search(r"enters? with (?:an|\w+) additional \+1/\+1 counters?", text)
+        for text in cards.oracle.values()
+    )
+
+
+def counters_to_add(faces: Faces, name: str, counters: Json | None) -> tuple[str, int]:
+    """The kind and number of counters to add to the permanent `name` that a scenario starts
+    with `counters`, beyond those XMage's `addCard` puts on it: a planeswalker's printed
+    loyalty, a battle's printed defense, and the counters a permanent enters with ("enters with ten ice counters").
+    """
+    kind = cast(str, counters["kind"]) if counters else "Loyalty"
+    if counters is not None and kind not in COUNTERS:
+        raise Unsupported(f"starting {kind} counters on a permanent")
+    count = cast(int, counters["count"]) if counters else 0
+    oracle = faces.oracle.get(name, "")
+    if counters is None:
+        entered = max((entering_counters(oracle, k) for k in COUNTERS), default=0)
+    elif kind == "Loyalty":
+        entered = faces.loyalty.get(name, 0)
+    elif kind == "Defense":
+        entered = faces.defense.get(name, 0)
+    else:
+        entered = entering_counters(oracle, kind)
+    if count < entered:
+        raise Unsupported(f"{name} starts with fewer counters than it enters with")
+    return kind, count - entered
 
 
 # The trigger events of a step, as the card facts name them.
