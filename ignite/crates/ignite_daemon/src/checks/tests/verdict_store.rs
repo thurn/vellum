@@ -257,6 +257,7 @@ fn in_verdict_mode_check_refuses_a_change_mixing_ignites_source_with_other_files
         dir: "ignite".to_owned(),
         commands: vec!["cargo test".to_owned()],
         non_build_commands: Vec::new(),
+        formatting: Vec::new(),
         families: Vec::new(),
         inert: Vec::new(),
     });

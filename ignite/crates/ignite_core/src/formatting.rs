@@ -39,6 +39,21 @@ pub struct FormatRule {
 /// The word in a command that stands for the files it formats.
 pub const FILES: &str = "{files}";
 
+/// An express command that only checks formatting. A pass is reused while the command, the
+/// files matching `inputs` and the tool's version stay the same (see
+/// `ignite_daemon::land::express`), so `inputs` must name every file the formatter reads: the
+/// files it checks and its configuration.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FormatCheck {
+    /// The command, spelled as in `[express] commands`.
+    pub command: String,
+    /// Path patterns, relative to the checkout's root.
+    pub inputs: Vec<String>,
+    /// A quick command, run in `[express] dir`, that prints the formatter's version. When it
+    /// fails, the check runs.
+    pub version: String,
+}
+
 impl FormatRule {
     /// Whether the rule formats `path`.
     pub fn matches(&self, path: &str) -> bool {

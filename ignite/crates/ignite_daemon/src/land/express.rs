@@ -183,6 +183,8 @@ pub struct ExpressRun {
     pub reused_on: Option<Commit>,
     /// Build commands that passed on the same inputs in this working tree.
     pub reused_builds: usize,
+    /// Formatting checks that passed on the same inputs (see `[express] formatting`).
+    pub reused_formatting: usize,
 }
 
 impl ExpressRun {
@@ -229,14 +231,14 @@ impl ExpressRun {
         } else {
             ""
         };
-        let reused = if self.reused_builds == 0 {
-            String::new()
-        } else {
-            format!(
-                ", reused {} build commands with unchanged inputs",
-                self.reused_builds
-            )
-        };
+        let reused: String = [
+            (self.reused_builds, "build commands"),
+            (self.reused_formatting, "formatting checks"),
+        ]
+        .iter()
+        .filter(|(count, _)| *count > 0)
+        .map(|(count, what)| format!(", reused {count} {what} with unchanged inputs"))
+        .collect();
         line(
             "express",
             format!(
@@ -610,7 +612,15 @@ impl ExpressLane for MachineExpress {
             run.failure = Some(("checking out the express tree".to_owned(), why));
             return run;
         }
-        self.run_commands(&self.tree, &self.dir, &self.commands, &[], false, &mut run);
+        self.run_commands(
+            &self.tree,
+            &self.dir,
+            &self.commands,
+            &[],
+            false,
+            None,
+            &mut run,
+        );
         run
     }
 
@@ -643,6 +653,11 @@ impl ExpressLane for MachineExpress {
                 .is_some_and(|(memory, snapshot)| {
                     memory.build_inputs_match(tree, express, &section, &snapshot.commit)
                 });
+        let formatting = self
+            .memory
+            .as_ref()
+            .zip(snapshot.as_ref())
+            .map(|(memory, snapshot)| Formatting::new(memory, &section, tree, express, snapshot));
         // No lock: each tree has its own target directory, so runs in different trees share
         // nothing, and a lock made every landing and check wait for every other one.
         self.run_commands(
@@ -651,6 +666,7 @@ impl ExpressLane for MachineExpress {
             &express.commands,
             &express.non_build_commands,
             reuse_builds,
+            formatting.as_ref(),
             &mut run,
         );
         if let (Some(memory), Some(snapshot)) = (&self.memory, &snapshot)
@@ -696,6 +712,10 @@ fn tail(mut file: File, start: u64) -> String {
 
 #[path = "express_commands.rs"]
 mod commands;
+
+#[path = "express_formatting.rs"]
+mod formatting;
+use formatting::Formatting;
 
 #[path = "express_memory.rs"]
 mod memory;

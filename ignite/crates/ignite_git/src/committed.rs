@@ -11,6 +11,20 @@ use crate::{cmd, treehash};
 pub(crate) const IGNITE_NAME: &str = "ignite";
 pub(crate) const IGNITE_EMAIL: &str = "ignite@localhost";
 
+/// Every file in `commit`'s tree, at any depth, as its path and its mode and object name,
+/// which together say whether two commits hold the same file.
+pub fn entries(repo: &Path, commit: &Commit) -> Result<Vec<(String, String)>> {
+    let listing = cmd::run(
+        repo,
+        ["ls-tree", "-r", "-z", "--full-tree", commit.as_str()],
+    )?;
+    Ok(listing
+        .split_terminator('\0')
+        .filter_map(|entry| entry.split_once('\t'))
+        .map(|(object, path)| (path.to_owned(), object.to_owned()))
+        .collect())
+}
+
 /// Reads regular files with an extension from one directory of a commit. The working copy
 /// may contain edits or be updating to another commit.
 pub fn text_files(

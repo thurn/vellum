@@ -709,6 +709,7 @@ fn an_ignite_only_landing_passes_a_landings_freeze_but_not_a_full_emergency() {
         dir: "ignite".to_owned(),
         commands: vec!["cargo test".to_owned()],
         non_build_commands: Vec::new(),
+        formatting: Vec::new(),
         families: Vec::new(),
         inert: Vec::new(),
     });

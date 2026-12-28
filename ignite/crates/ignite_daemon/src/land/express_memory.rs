@@ -17,6 +17,17 @@ use super::{EarlierPass, is_build_input};
 /// How long a passing run is remembered, in seconds.
 const REMEMBER_S: f64 = 60.0 * 60.0;
 
+/// FNV-1a of `text`: stable across runs and Rust versions, unlike the standard library's
+/// hasher.
+pub(super) fn fnv(text: &str) -> String {
+    let mut digest: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in text.bytes() {
+        digest ^= u64::from(byte);
+        digest = digest.wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{digest:016x}")
+}
+
 /// What the express lane remembers of the runs that passed: the daemon's database, the clock
 /// and a digest of the `[express]` section, so that an edited section never matches a pass.
 pub struct PassMemory {
@@ -32,15 +43,7 @@ impl PassMemory {
     /// The digest of `express`, covering every setting that decides what runs where, with the
     /// machine's `cores`. It is of the section a run used, which is the tree's own.
     pub fn digest(express: &ignite_core::config::Express, cores: u32) -> String {
-        // FNV-1a over the serialized section: stable across runs and Rust versions, unlike
-        // the standard library's hasher.
-        let text = serde_json::to_string(express).unwrap_or_default() + &cores.to_string();
-        let mut digest: u64 = 0xcbf2_9ce4_8422_2325;
-        for byte in text.bytes() {
-            digest ^= u64::from(byte);
-            digest = digest.wrapping_mul(0x0100_0000_01b3);
-        }
-        format!("{digest:016x}")
+        fnv(&(serde_json::to_string(express).unwrap_or_default() + &cores.to_string()))
     }
 
     /// How many seconds ago the commands passed on `tree_id`, if they did within the hour.

@@ -117,9 +117,81 @@ fn section(lane: &MachineExpress) -> ignite_core::config::Express {
         dir: lane.dir.clone(),
         commands: lane.commands.clone(),
         non_build_commands: Vec::new(),
+        formatting: Vec::new(),
         families: Vec::new(),
         inert: Vec::new(),
     }
+}
+
+/// A lane whose first command is a formatting check of `tool/**/*.txt` and `tool/fmt.toml`,
+/// and whose second stands for the build: it fails until `tool/built` exists. The check's
+/// version is what the file `version` holds, and the check itself fails without `tool/lib.txt`.
+fn formatting_lane(name: &str) -> (PathBuf, MachineExpress, ignite_core::config::Express) {
+    let (check, build) = ("git hash-object lib.txt", "git hash-object built");
+    let (root, mut lane, _) = lane(name, &[check, build]);
+    let clock = Arc::new(ignite_core::fakes::FakeClock::new(
+        ignite_core::time::Timestamp::parse("2026-11-18T10:00:00Z").unwrap(),
+    ));
+    remembering(&mut lane, &clock);
+    fs::write(lane.repo.join("tool/fmt.toml"), "width = 80").unwrap();
+    fs::write(lane.repo.join("version"), "1").unwrap();
+    let mut express = section(&lane);
+    express.non_build_commands = vec![check.to_owned()];
+    express.formatting = vec![ignite_core::formatting::FormatCheck {
+        command: check.to_owned(),
+        inputs: vec!["tool/**/*.txt".to_owned(), "tool/fmt.toml".to_owned()],
+        version: "git hash-object ../version".to_owned(),
+    }];
+    (root, lane, express)
+}
+
+/// How often the formatting check and the build ran.
+fn invocations(run: &ExpressRun) -> (usize, usize) {
+    let count = |name: &str| run.ran.iter().filter(|(c, _)| c.ends_with(name)).count();
+    (count("lib.txt"), count("built"))
+}
+
+#[test]
+fn a_formatting_pass_is_reused_until_its_inputs_configuration_or_version_change() {
+    let (root, lane, express) = formatting_lane("format-reuse");
+    let run = || lane.run_in(&lane.repo, &express, &own());
+    let write = |file: &str, text: &str| fs::write(lane.repo.join(file), text).unwrap();
+
+    let first = run();
+    assert!(!first.passed(), "{first:?}");
+    assert_eq!(invocations(&first), (1, 1));
+    // The retry adds what the build lacked, which the formatter does not read.
+    write("tool/built", "yes");
+    let retry = run();
+    assert!(retry.passed(), "{retry:?}");
+    assert_eq!(invocations(&retry), (0, 1));
+    assert!(retry.line().1.contains("reused 1 formatting checks"));
+    write("outside.md", "outside the workspace");
+    assert_eq!(invocations(&run()), (0, 1));
+
+    for (file, text) in [
+        ("tool/lib.txt", "edited"),
+        ("tool/new.txt", "added"),
+        ("tool/fmt.toml", "width = 100"),
+        ("version", "2"),
+    ] {
+        write(file, text);
+        assert_eq!(invocations(&run()), (1, 1), "{file}");
+    }
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
+fn a_failed_formatting_check_runs_again() {
+    let (root, lane, express) = formatting_lane("format-fail");
+    fs::remove_file(lane.repo.join("tool/lib.txt")).unwrap();
+    let first = lane.run_in(&lane.repo, &express, &own());
+    let second = lane.run_in(&lane.repo, &express, &own());
+    for run in [first, second] {
+        assert!(!run.passed(), "{run:?}");
+        assert_eq!(invocations(&run), (1, 0));
+    }
+    let _ = fs::remove_dir_all(root);
 }
 
 #[test]
@@ -472,6 +544,7 @@ fn the_tree_s_ignite_toml_is_read_for_its_express_section_with_the_daemons_as_fa
         dir: "a".to_owned(),
         commands: vec!["daemon".to_owned()],
         non_build_commands: Vec::new(),
+        formatting: Vec::new(),
         families: Vec::new(),
         inert: Vec::new(),
     };

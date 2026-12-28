@@ -219,6 +219,9 @@ pub struct Express {
     /// but do not reserve build space or measure outputs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub non_build_commands: Vec<String>,
+    /// The commands whose pass is remembered on its own, with what decides their result.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub formatting: Vec<crate::formatting::FormatCheck>,
     /// The check families the commands stand in for. `ignite test` of checks only in these
     /// families, and `ignite check`, run the commands on the express cores in the agent's own
     /// tree when the tree changes only `paths`, instead of asking the scheduler for cores.
