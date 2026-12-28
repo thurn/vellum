@@ -297,8 +297,11 @@ pub struct DamageSplit {
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Offer {
-    /// How many answers are offered.
+    /// How many choices are offered, excluding the option to decline.
     pub count: u16,
+    /// Whether declining is an answer alongside the instructions.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
     /// The doors offered, at a door question.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub doors: Vec<DoorOffer>,

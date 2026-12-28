@@ -10031,7 +10031,7 @@
   {
     "oracle": "xmage",
     "card": "Arashin Sovereign",
-    "scenario": "generated 11: destroy a creature on the battlefield",
+    "scenario": "generated 10: destroy a creature on the battlefield",
     "gap": "XMage asks whether to put the card on top or bottom as a yes-or-no question. The exporter scripts Vellum's one-of choice as a mode, which XMage never asks for."
   },
   {
@@ -10039,12 +10039,6 @@
     "card": "Arashin Sovereign",
     "scenario": "generated 10: destroy a creature on the battlefield",
     "gap": "Forge does not ask top or bottom as the one-of choice that the script answers."
-  },
-  {
-    "oracle": "forge",
-    "card": "Arashin Sovereign",
-    "scenario": "its controller may leave it in the graveyard",
-    "gap": "Vellum answers the optional instruction chooser with Done. Forge asks a yes-or-no confirmation, and the harness reads one-of answers only when Forge asks which effect to run."
   },
   {
     "oracle": "xmage",

@@ -63,6 +63,7 @@ pub(crate) fn choice_label<L: Layout>(
                 None => Msg::prompt_candidate_previous_object(number),
             })
         }
+        Opt::Done if d.prompt.purpose == Purpose::OneOf => Some(Msg::prompt_decline()),
         Opt::Number(place) if d.prompt.purpose == Purpose::OneOf => {
             let place = vellum_engine::UnsignedNumber::to_u8_saturating(place);
             if returned_either_face(t, obs).is_some() {

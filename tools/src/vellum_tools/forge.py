@@ -44,6 +44,7 @@ from .forge_positions import (
     place,
     payment_doubt,
     resolve_cast_before,
+    split_optional_choice,
 )
 from .moved_counters import add_moved, replays_move
 from .oracle_choices import forge_purpose
@@ -699,6 +700,8 @@ def export(
                     purpose = "enters-exile"
                 converted = step(action, described, purpose)
                 if converted is not None:
+                    if converted.get("purpose") == "one-of":
+                        split_optional_choice(steps, converted, position)
                     if purpose == "madness" and not resolves(steps):
                         steps.append({"op": "resolve"})
                     add_position_details(converted, position)
