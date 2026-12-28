@@ -2471,6 +2471,16 @@
       "covered": "CastingOption::Bargain"
     }
   ],
+  "Biblioplex Tomekeeper": [
+    {
+      "published_at": "2026-03-20",
+      "hash": "242252cd86f9",
+      "scenario": [
+        "A creature without a prepare spell cannot become prepared",
+        "Preparing a prepared creature leaves it with just one spell copy"
+      ]
+    }
+  ],
   "Black Mana Battery": [
     {
       "published_at": "2004-10-04",
