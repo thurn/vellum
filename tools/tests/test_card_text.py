@@ -1198,3 +1198,30 @@ def test_a_card_with_a_time_counter_is_suspended() -> None:
     assert card_words.spoken("activate only if ~ is suspended.") == card_words.spoken(
         "activate only if ~ has a time counter on it."
     )
+
+
+def test_sacrificing_unless_you_sacrifice_is_a_choice_and_then_the_sacrifice() -> None:
+    oracle = "when ~ enters , sacrifice it unless you sacrifice two mountains ."
+    assert card_words.spoken(oracle) == card_words.spoken(
+        "when ~ enters , you may sacrifice two mountains . if you don't , sacrifice it ."
+    )
+    assert card_words.spoken(oracle) != card_words.spoken(
+        "when ~ enters , you may sacrifice two mountains ."
+    )
+
+
+def test_a_look_that_may_take_a_fitting_card_is_a_choice_from_among_it() -> None:
+    assert card_words.spoken(
+        "if that card is snow , you may reveal it and put it into your hand ."
+    ) == card_words.spoken(
+        "you may choose a snow card from among it . reveal it . return it to its owner's hand ."
+    )
+
+
+def test_damage_a_creature_would_deal_is_damage_that_would_be_dealt_by_it() -> None:
+    assert card_words.spoken(
+        "prevent all combat damage it would deal ."
+    ) == card_words.spoken("prevent all combat damage that would be dealt by ~ .")
+    assert card_words.spoken(
+        "prevent all damage a source would deal to you ."
+    ) != card_words.spoken("prevent all damage that would be dealt to you .")

@@ -7014,15 +7014,6 @@
       "zone"
     ]
   },
-  "Frost Augur": {
-    "reason": "wording",
-    "note": "\"You may choose a snow card from among it\" offers the looked-at card only if it is a snow card, and the chosen card is revealed and returned to its owner's hand, which is yours.",
-    "missing": [],
-    "extra": [
-      "among",
-      "owner"
-    ]
-  },
   "Search for Glory": {
     "reason": "wording",
     "note": "Life equal to the amount of {S} spent is 1 life for each {S} spent.",
@@ -8202,15 +8193,6 @@
       "amount"
     ]
   },
-  "Vivien's Grizzly": {
-    "reason": "wording",
-    "note": "The renderer spells out the same look, optional reveal to hand, and otherwise put on the bottom, naming the card among the one looked at.",
-    "missing": [],
-    "extra": [
-      "among",
-      "owner"
-    ]
-  },
   "Kroxa, Titan of Death's Hunger": {
     "reason": "wording",
     "note": "\"Sacrifice it if it didn't escape\" is \"sacrifice it unless it escaped\", and the discard and the loss of life are two instructions in the same order whether joined by \"then\" or by a period.",
@@ -8961,13 +8943,9 @@
     "note": "The renderer says the creature is chosen as the ability resolves and then prevents all combat damage dealt by it, which is what \"a creature of your choice would deal\" means.",
     "missing": [
       "choice",
-      "deal",
       "your"
     ],
-    "extra": [
-      "dealt"
-    ],
-    "order": "sacrifice, deal -> sacrifice"
+    "extra": []
   },
   "Scrap Trawler": {
     "reason": "wording",
@@ -11819,17 +11797,6 @@
       "owner"
     ]
   },
-  "Haze Frog": {
-    "reason": "wording",
-    "note": "The renderer says \"combat damage that would be dealt by each other creature\" instead of \"combat damage that other creatures would deal\". Both prevent the combat damage of every creature but the Frog.",
-    "missing": [
-      "deal"
-    ],
-    "extra": [
-      "dealt"
-    ],
-    "order": "deal -> "
-  },
   "Prince of Thralls": {
     "reason": "wording",
     "note": "A permanent dying is being put into a graveyard from the battlefield, and paying 3 life or else returning the card is the same as returning it unless that opponent pays.",
@@ -13066,15 +13033,6 @@
     ],
     "extra": []
   },
-  "Zealot il-Vec": {
-    "reason": "wording",
-    "note": "\"Prevent all combat damage that would be dealt by it\" is \"prevent all combat damage it would deal\".",
-    "missing": [],
-    "extra": [
-      "dealt"
-    ],
-    "order": "deal, deal -> deal"
-  },
   "Trickbind": {
     "reason": "wording",
     "note": "\"That permanent's activated abilities\" names the sources of the countered ability, which exist only if a permanent's ability was countered.",
@@ -13439,5 +13397,62 @@
     "diff": [
       "Stormscale Anarch: {2} {R} , Discard a card at random : [-~ deals 2 damage to any target .-] if the discarded card was multicolored , ~ deals 4 damage [-instead-] {+to any target+} . {+otherwise , ~ deals 2 damage to it .+}"
     ]
+  },
+  "Arcum Dagsson": {
+    "reason": "wording",
+    "note": "Only a permanent's controller can sacrifice it, so sacrificing the target is its controller sacrificing it, and the same player then searches.",
+    "missing": [
+      "controller"
+    ],
+    "extra": []
+  },
+  "Brooding Saurian": {
+    "reason": "wording",
+    "note": "Giving each nontoken permanent's owner control of it is the same as each player gaining control of all nontoken permanents they own.",
+    "missing": [
+      "own",
+      "player"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Counterbalance": {
+    "reason": "wording",
+    "note": "\"If its mana value is equal to that spell's mana value\" compares the revealed card with the spell that was cast, as \"the same mana value as the revealed card\" does.",
+    "missing": [
+      "revealed",
+      "same"
+    ],
+    "extra": []
+  },
+  "Stalking Yeti": {
+    "reason": "wording",
+    "note": "The Yeti and the target each deal damage equal to their power to the other, at the same time, which is what the two clauses of Oracle say.",
+    "missing": [],
+    "extra": [
+      "other"
+    ],
+    "order": "deal, deal -> deal"
+  },
+  "Thermal Flux": {
+    "reason": "wording",
+    "note": "\"Is snow\" until end of turn is \"becomes snow\". The delayed draw is shared by both modes, so the one chosen mode sets it up once.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Vanish into Memory": {
+    "reason": "wording",
+    "note": "The delayed return is set up right after the exile, before the draw, with nothing able to happen between. The draw leaves out \"you\", and \"that many cards\" is the number carried from the exile, which is the exiled creature's toughness.",
+    "missing": [
+      "toughness",
+      "you"
+    ],
+    "extra": [
+      "many"
+    ],
+    "order": "exile, draw, discard -> exile, discard, draw"
   }
 }

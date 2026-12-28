@@ -51,6 +51,24 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # "If it's a snow card, you may reveal it and put it into your hand", said of the one card
+    # looked at, is a choice of that card only if it fits, which the renderer words as choosing
+    # one from among it. The card is yours, so your hand is its owner's.
+    (
+        r"\bif (?:it's an? ([^.,]+?) card|that card is (snow)) ?, you may reveal it and put it "
+        r"into your hand\b",
+        r"you may choose a \1\2 card from among it . reveal it and put it into its owner's hand",
+    ),
+    # "Damage that would be dealt by it" is the damage it would deal. Only the verb is changed, so
+    # that no other words move.
+    (r"\bwould be dealt by\b", "would deal by"),
+    # "Sacrifice it unless you sacrifice two Mountains" is a choice to make that sacrifice, with
+    # the permanent sacrificed if it isn't made. A definition says it as the choice followed by
+    # "if you don't".
+    (
+        r"\bsacrifice it unless you sacrifice ([^.]+?) ?\.",
+        r"you may sacrifice \1 . if you don't , sacrifice it .",
+    ),
     # A card with suspend that is exiled with a time counter on it is suspended (CR 702.62b),
     # and the renderer says the counter. Its abilities that ask work only in exile.
     (r"\bif ~ has a time counter on it\b", "if ~ is suspended"),

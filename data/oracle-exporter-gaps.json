@@ -12439,5 +12439,35 @@
     "card": "Neverending Torment",
     "scenario": "generated 17: cast from hand with seven cards in hand",
     "gap": "XMage asks for exactly seven cards from a library of six, so it wants one more answer after all six are chosen and stops with \"Missing TARGET def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Primeval Force",
+    "scenario": "generated 2: cast from hand",
+    "gap": "Forge makes \"sacrifice it unless you sacrifice lands\" an unless cost that its AI answers, and the exporter does not hand it Vellum's may-sacrifice answers, so Forge keeps or sacrifices other than scripted."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rathi Dragon",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge makes \"sacrifice it unless you sacrifice lands\" an unless cost that its AI answers, and the exporter does not hand it Vellum's may-sacrifice answers, so Forge keeps or sacrifices other than scripted."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jokulmorder",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge makes \"sacrifice it unless you sacrifice lands\" an unless cost that its AI answers, and the exporter does not hand it Vellum's may-sacrifice answers, so Forge keeps or sacrifices other than scripted."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jokulmorder",
+    "scenario": "generated 19: cast from hand with filter partners",
+    "gap": "Forge makes \"sacrifice it unless you sacrifice lands\" an unless cost that its AI answers, and the exporter does not hand it Vellum's may-sacrifice answers, so Forge keeps or sacrifices other than scripted."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blizzard Specter",
+    "scenario": "generated 15: face an opponent attack on the battlefield",
+    "gap": "XMage asks the damaged player for the permanent to return as a target, and the exporter sends Vellum's pick as a choice, so XMage stops with a missing TARGET definition."
   }
 ]
