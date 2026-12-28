@@ -565,8 +565,9 @@ vellum_card_store = ["data/card-store.tsv"]
 # recording-references checks). Each is a product of its own, so a gate that runs only one of
 # them does not link the other, and does not compile the `vellum_cli` library for
 # `vellum_scenario`. In one product, a card edit whose gate ran no script check still linked
-# `vellum_cli`. Both commands name the same packages, profile and `--lib`, so Cargo resolves the
-# same features and compiles each library once, whichever builds first. When both requests are
+# `vellum_cli`. Both commands name the same packages and profile, so Cargo resolves the same
+# features and reuses the libraries whichever builds first. Selecting only binary targets
+# leaves the workspace hack's unused libraries out of cold builds. When both requests are
 # pending, Ignite gives Cargo both `--bin` targets and saves each program under its own hash.
 # tools/tests/test_cli_build.py holds the two commands to that and to
 # `CLI_BUILD` (tools/src/vellum_tools/paths.py). `engine-scenario` omits the CLI-only crates and
@@ -593,7 +594,7 @@ vellum_card_store = ["data/card-store.tsv"]
 # program that way, because a build may replace the one in `engine/target/debug` while the
 # adapter runs.
 [product.engine-scenario]
-build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --lib --bin vellum_scenario"
+build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --bin vellum_scenario"
 dir = "engine"
 # Cargo follows the growing grant through its jobserver, so the build starts on available cores
 # instead of waiting for a full grant and takes every core of a cloud container when alone.
@@ -615,7 +616,7 @@ used_outputs = ["engine/target/debug"]
 programs = ["engine/target/debug/vellum_scenario"]
 
 [product.engine-cli]
-build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --lib --bin vellum_cli"
+build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --bin vellum_cli"
 dir = "engine"
 # Cargo follows the growing grant through its jobserver, matching `engine-scenario`.
 grows = true

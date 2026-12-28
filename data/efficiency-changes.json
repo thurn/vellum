@@ -10,6 +10,11 @@
     "expect": "down"
   },
   {
+    "label": "The scenario product schedules 209 Cargo units instead of 348 on a cold build by selecting only its binary and the libraries it uses.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "On a 24,750-card checkout, repeated script inventory requests reuse all card-name lookups and fixture discovery reuses the spelling index for 34,272 store names.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

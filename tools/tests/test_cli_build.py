@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from vellum_tools import paths, workspace, workspace_hack
+from vellum_tools.cargo_units import all_units, unit_graph
 from vellum_tools.card_ingest.steps import build
 
 
@@ -128,7 +129,7 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
     for label, command in cli_commands().items():
         assert package_selection(command) == paths.CLI_SCOPE, label
         assert command[command.index("--profile") + 1] == "test", label
-        assert "--lib" in command, label
+        assert ("--lib" in command) == (label not in PRODUCT_PROGRAMS), label
     # The oracle lane's dump also uses CLI_BUILD's scenario binary.
     assert "vellum_scenario" in paths.CLI_BUILD
 
@@ -145,7 +146,9 @@ def test_each_program_has_a_product_that_builds_only_it() -> None:
     for name, program in PRODUCT_PROGRAMS.items():
         (other,) = set(PRODUCT_PROGRAMS.values()) - {program}
         command = shlex.split(products[name]["build"])
-        assert command == without_bin(paths.CLI_BUILD, other), name
+        expected = without_bin(paths.CLI_BUILD, other)
+        expected.remove("--lib")
+        assert command == expected, name
         assert products[name]["programs"] == [f"engine/target/debug/{program}"], name
     for field in ("dir", "outputs", "used_outputs", "grows"):
         assert scenario[field] == cli[field], field
@@ -194,6 +197,23 @@ def test_cli_products_match_the_rust_test_features_on_both_sides() -> None:
         )
     }
     assert not found, "\n".join(workspace_hack.describe(found))
+
+
+@pytest.mark.parametrize("product", PRODUCT_PROGRAMS)
+def test_binary_products_skip_unused_libraries_and_share_retained_units(
+    product: str,
+) -> None:
+    """The binary target keeps its dependencies and leaves the hack's unused libraries out."""
+    command = cli_commands()[product]
+    wide = command.copy()
+    wide.insert(wide.index("--bin"), "--lib")
+    built = all_units(unit_graph(command, paths.ENGINE))
+    eager = all_units(unit_graph(wide, paths.ENGINE))
+    assert built.keys() < eager.keys()
+    assert built == {key: eager[key] for key in built}
+    hack = "vellum_workspace_hack"
+    assert all(key[0] != hack for key in built)
+    assert any(key[0] == hack for key in eager)
 
 
 def test_adapters_run_the_copies_of_the_engines_programs() -> None:
