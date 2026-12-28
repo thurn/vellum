@@ -444,7 +444,8 @@ with_first_capabilities! {
     Compleated = 214,
     /// A card asks what is in a block with a creature, so that is kept as one leaves.
     ReadsBlocks = 215,
-    /// An ability has its permanent explore ([`vellum_card::Ability::explores`]).
+    /// An ability has its permanent explore or connive
+    /// ([`vellum_card::Ability::explores_or_connives`]).
     ExploresAfterLeaving = 216,
     /// A card asks what kind of source damaged a permanent this turn ([`crate::Memo::Met`]).
     ReadsDamagedByKinds = 217,

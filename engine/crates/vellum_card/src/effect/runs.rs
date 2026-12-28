@@ -373,18 +373,27 @@ impl Ability {
     }
 
     /// Whether the ability's effect, or one of its modes, has `objects` explore
-    /// ([`Effect::Explore`]), so who last controlled a permanent that has left explores.
-    pub fn explores(&self, objects: Objects) -> bool {
-        let explores = |effect: &Effect| {
-            effect.any(
-                &|instruction| matches!(instruction, Effect::Explore(these) if *these == objects),
-            )
+    /// ([`Effect::Explore`]) or connive ([`KeywordEffect::Connive`]), so who last controlled a
+    /// permanent that has left does it.
+    pub fn explores_or_connives(&self, objects: Objects) -> bool {
+        let acts = |effect: &Effect| {
+            effect.any(&|instruction| {
+                matches!(instruction, Effect::Explore(these)
+                    | Effect::Keyword(KeywordEffect::Connive { objects: these, .. })
+                    if *these == objects)
+            })
         };
         if let Some(modal) = self.modes() {
-            return modal.shared.is_some_and(explores)
-                || modal.modes.iter().any(|mode| explores(mode.effect));
+            return modal.shared.is_some_and(acts)
+                || modal.modes.iter().any(|mode| acts(mode.effect));
         }
-        matches!(self.body(), Behavior::Data(effect) if explores(effect))
+        matches!(self.body(), Behavior::Data(effect) if acts(effect))
+    }
+
+    /// Whether the ability has its own source or what it triggered on explore or connive
+    /// ([`Ability::explores_or_connives`]), either of which may have left by then.
+    pub fn explores_or_connives_after_leaving(&self) -> bool {
+        self.explores_or_connives(Objects::This) || self.explores_or_connives(Objects::TriggeredOn)
     }
 
     fn runs_effect(&self, is: &dyn Fn(&Effect) -> bool) -> bool {

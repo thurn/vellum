@@ -132,7 +132,8 @@ const EXPLORER: &str = names::MERFOLK_BRANCHWALKER;
 /// Lesson airbends a vanilla creature of theirs and Earthbending Lesson earthbends 4. Merfolk
 /// Branchwalker explores as it enters, Hit the Mother Lode discovers 10, Steady Progress
 /// proliferates, Thraben Inspector investigates as it enters, Gilt-Leaf Ambush clashes, which
-/// the player wins, and Goblin Surprise has the player choose one of its modes. `None` for an act no spell performs.
+/// the player wins, Raffine's Informant connives as it
+/// enters, and Goblin Surprise has the player choose one of its modes. `None` for an act no spell performs.
 pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -> Option<Opening> {
     let (label, land, lands, spell) = match act {
         Act::Scry => ("scry", names::PLAINS, 2, names::ERA_OF_ENLIGHTENMENT),
@@ -158,6 +159,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         Act::Proliferates => ("proliferate", names::ISLAND, 3, names::STEADY_PROGRESS),
         Act::Investigate => ("investigate", names::PLAINS, 1, names::THRABEN_INSPECTOR),
         Act::Clashes | Act::WinsClash => ("win a clash", names::FOREST, 3, names::GILT_LEAF_AMBUSH),
+        Act::Connives => ("connive", names::PLAINS, 2, names::RAFFINES_INFORMANT),
         // Neither of its modes has a target.
         Act::FacesDilemma => ("face a dilemma", names::MOUNTAIN, 3, names::GOBLIN_SURPRISE),
         Act::Crews

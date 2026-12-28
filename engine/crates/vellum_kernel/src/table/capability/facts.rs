@@ -52,7 +52,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     {
         found |= Capability::ReadsSourceStats.bit() | Capability::ReadsDepartedHost.bit();
     }
-    if ability.explores(Objects::This) || ability.explores(Objects::TriggeredOn) {
+    if ability.explores_or_connives_after_leaving() {
         found |= Capability::ExploresAfterLeaving.bit();
     }
     if let Some(trigger) = ability.trigger() {

@@ -51,8 +51,27 @@ static LEADER: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SCHEMER, &LEADER]);
-const DECK: &Decklist = &[(50, "Test Land"), (4, "Test Schemer"), (4, "Test Leader")];
+/// "Whenever a creature you control connives, you gain 1 life."
+static WATCHER: CardDef = card(
+    "Test Watcher",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::triggered(&Trigger::connives(vellum_card::Subject::A(YOURS)))
+                .effect(&gain_life(you(), 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &SCHEMER, &LEADER, &WATCHER]);
+const DECK: &Decklist = &[
+    (50, "Test Land"),
+    (4, "Test Schemer"),
+    (4, "Test Leader"),
+    (4, "Test Watcher"),
+];
 
 /// A game in which each player controls that many Test Leaders, and a Test Schemer of yours.
 fn game(mine: usize, theirs: usize) -> (Game, Slot) {
@@ -134,4 +153,51 @@ fn conniving_zero_is_no_event_to_replace() {
 fn a_creature_that_has_left_connives_for_its_last_controller() {
     let (mut g, schemer) = game(1, 0);
     assert_eq!(activated(&mut g, schemer, 3), (2, 0, 1));
+}
+
+/// How much life you and your opponent gain by "whenever a creature you control connives" when the
+/// Test Schemer's ability at `index` resolves, with `mine` and `theirs` of the enchantment.
+fn life_gained(mine: usize, theirs: usize, index: u8) -> (i32, i32) {
+    let (mut g, schemer) = game(0, 0);
+    let (me, them) = (g.me, g.them);
+    for _ in 0..mine {
+        g.give(me, WATCHER.name, Zone::Battlefield);
+    }
+    for _ in 0..theirs {
+        g.give(them, WATCHER.name, Zone::Battlefield);
+    }
+    let life = |g: &Game| {
+        (
+            i32::from(g.s.player(me).life()),
+            i32::from(g.s.player(them).life()),
+        )
+    };
+    let before = life(&g);
+    activated(&mut g, schemer, index);
+    let after = life(&g);
+    (after.0 - before.0, after.1 - before.1)
+}
+
+/// Each ability of the creature's controller triggers once, and none of the opponent's.
+#[test]
+fn only_its_controllers_abilities_trigger() {
+    assert_eq!(life_gained(2, 1, 0), (2, 0));
+}
+
+/// "Connives 2" is one event, however many cards it draws (see CR 701.50d).
+#[test]
+fn conniving_two_triggers_once() {
+    assert_eq!(life_gained(1, 0, 1), (1, 0));
+}
+
+/// "If a permanent would connive 0, no connive event occurs" (see CR 701.50e).
+#[test]
+fn conniving_zero_triggers_nothing() {
+    assert_eq!(life_gained(1, 0, 2), (0, 0));
+}
+
+/// The creature was sacrificed for the cost, and connived as you last controlled it.
+#[test]
+fn a_creature_that_has_left_triggers_too() {
+    assert_eq!(life_gained(1, 1, 3), (1, 0));
 }

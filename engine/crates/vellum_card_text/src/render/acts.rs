@@ -190,11 +190,14 @@ pub(super) fn act_verb(acts: Acts) -> String {
     } else if acts.has(Act::ExploresNonland) {
         verbs.push("explores a nonland card");
     }
+    if acts.has(Act::Connives) {
+        verbs.push("connives");
+    }
     verbs.join(" or ")
 }
 
 /// What an act trigger's effect calls the object it records: the Vehicle or Mount a creature
-/// crewed or saddled ("that Vehicle", "that Mount"), the creature it enlisted, the ability a player activated, called "that
+/// crewed or saddled ("that Vehicle", "that Mount"), the creature it enlisted, the creature that connived, the ability a player activated, called "that
 /// ability" where the trigger says what it targets and "it" where it doesn't, or "it" for an act
 /// with no object.
 pub(super) fn act_object(acts: Acts, subject: Subject) -> &'static str {
@@ -204,7 +207,7 @@ pub(super) fn act_object(acts: Acts, subject: Subject) -> &'static str {
         (false, true) => "that Mount",
         (true, true) => "that permanent",
         (false, false) if aimed && acts.has(Act::ActivatesAbility) => "that ability",
-        (false, false) if acts.has(Act::Enlists) => "that creature",
+        (false, false) if acts.has(Act::Enlists) || acts.has(Act::Connives) => "that creature",
         (false, false) => "it",
     }
 }
