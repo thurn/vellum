@@ -7,6 +7,7 @@
 //! (Only creatures with prepare spells can become prepared.)
 //! {4}, {T}: Target creature becomes prepared.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

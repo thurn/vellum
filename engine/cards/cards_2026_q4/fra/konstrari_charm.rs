@@ -7,6 +7,7 @@
 //! • Put two +1/+1 counters on target creature. It gains trample until end of turn.
 //! • Add {C}{C}{C}.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
