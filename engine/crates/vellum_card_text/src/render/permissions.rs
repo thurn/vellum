@@ -313,7 +313,7 @@ impl Ctx {
 
     /// A rule change from a resolving spell or ability, with how long it lasts.
     pub(super) fn change_rule(&mut self, rule: &RuleChange, duration: Duration) -> Vec<String> {
-        if let Some(clause) = self.attack_next_turn(rule, duration) {
+        if let Some(clause) = self.during_next_turn(rule, duration) {
             return vec![clause];
         }
         let lock = self.untap_lock(rule, duration);

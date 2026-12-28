@@ -272,11 +272,11 @@ fn a_replacement_of_the_next_entry_gives_fixed_counters_this_turn() {
     assert!(matches!(checked(ALWAYS), Err(Malformed::NotYet(_))));
 }
 
-/// "During that player's next turn" is said only of a ban on casting, and "during its controller's
-/// next turn" of a requirement to attack on a creature an effect names: those alone wait for a turn
+/// "During that player's next turn" is said only of a ban on casting and of a skipped step or
+/// phase, and "during its controller's next turn" of a requirement to attack on a creature an effect names: those alone wait for a turn
 /// to begin.
 #[test]
-fn only_a_casting_ban_or_an_attack_requirement_waits_for_a_players_next_turn() {
+fn only_a_casting_ban_a_skip_or_an_attack_requirement_waits_for_a_players_next_turn() {
     const fn next_turn(rule: &'static RuleChange) -> Effect {
         change_rule(rule, Duration::DuringTheirNextTurn)
     }
@@ -295,6 +295,19 @@ fn only_a_casting_ban_or_an_attack_requirement_waits_for_a_players_next_turn() {
         }),
         when: When::Never,
     };
+    const fn no_combat(when: When) -> RuleChange {
+        RuleChange {
+            players: Players::Target(crate::SpecIx::new(0)),
+            what: Governed::TakePhase(crate::TurnPhase::Combat),
+            when,
+        }
+    }
+    const SKIP: &[Ability] = &[Ability::spell()
+        .targeting(&[crate::TargetSpec::opponent()])
+        .effect(&next_turn(&no_combat(When::Never)))];
+    const COMBAT: &[Ability] = &[Ability::spell()
+        .targeting(&[crate::TargetSpec::opponent()])
+        .effect(&next_turn(&no_combat(When::AsUsual)))];
     const BAN: &[Ability] = &[Ability::spell().effect(&next_turn(&casting(When::Never)))];
     const FLASH: &[Ability] = &[Ability::spell().effect(&next_turn(&casting(When::AsInstant)))];
     const ATTACKS: &[Ability] = &[Ability::spell().effect(&next_turn(&NO_ATTACKS))];
@@ -312,8 +325,9 @@ fn only_a_casting_ban_or_an_attack_requirement_waits_for_a_players_next_turn() {
             when: When::AsUsual,
         }))];
     assert_eq!(checked(BAN), Ok(()));
+    assert_eq!(checked(SKIP), Ok(()));
     assert_eq!(checked(LURE), Ok(()));
-    for refused in [FLASH, ATTACKS, LARGER] {
+    for refused in [FLASH, COMBAT, ATTACKS, LARGER] {
         assert_eq!(checked(refused), Err(Malformed::DuringTheirNextTurn));
     }
 }

@@ -114,8 +114,12 @@ pub enum Duration {
     /// Of a requirement on a creature it is "during its controller's next turn": the next turn to
     /// begin of whoever controls that creature as the turn begins, and each combat of that turn.
     ///
-    /// Only an [`crate::Effect::ChangeRule`] takes it: with [`crate::Governed::CastSpells`] and
-    /// [`crate::When::Never`] (Sphinx's Decree; Azor, the Lawbringer), or with
+    /// Of a skipped kind of phase it is "all combat phases of their next turn": every one of that
+    /// turn, those an effect adds to it too.
+    ///
+    /// Only an [`crate::Effect::ChangeRule`] takes it: with [`crate::When::Never`] and
+    /// [`crate::Governed::CastSpells`] (Sphinx's Decree; Azor, the Lawbringer),
+    /// [`crate::Governed::TakeStep`] or [`crate::Governed::TakePhase`] (Empty City Ruse), or with
     /// [`crate::Governed::AttacksPermanentIfAble`] or [`crate::Governed::MustAttack`] of what an
     /// instruction names (Gideon, Battle-Forged).
     ///

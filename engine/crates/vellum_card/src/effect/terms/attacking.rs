@@ -49,7 +49,11 @@ impl Attacking {
 /// the 48 of a [`Players`] so that [`crate::Effect`] keeps its size.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Defenders {
-    /// [`Players::EachOpponent`]: any opponent, as Hero of Bladehold's Soldiers attack.
+    /// "Attacking" with no player named: any defending player, as Hero of Bladehold's Soldiers
+    /// attack. Those are the opponents of the attacking player, who may be an opponent of the
+    /// ability's controller ([CR 508.4]). Najeela, the Blade-Blossom.
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     EachOpponent,
     /// [`Players::ThatPlayer`]: Adeline, Resplendent Cathar's "that player".
     ThatPlayer,

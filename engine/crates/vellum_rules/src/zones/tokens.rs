@@ -24,7 +24,7 @@ pub(crate) use together::{
     create_by_each, create_copies_for_controllers, create_group, create_on_each,
 };
 
-use vellum_card::{Amount, Arrival, Attacking, CostAction, ExceptIx, Objects, Players};
+use vellum_card::{Amount, Arrival, CostAction, ExceptIx, Objects, Players};
 
 use vellum_kernel::Number as _;
 
@@ -413,12 +413,10 @@ fn create_predefined<L: Layout>(
     Ok(Outcome::acted_on(run.state(), tokens))
 }
 
-/// The players that permanents arriving as `arrival` says may attack, or none.
+/// The players that permanents arriving as `arrival` says may attack, or none
+/// ([`arrival::defending`]).
 fn attacked_players<L: Layout>(run: &mut Run<'_, '_, L>, arrival: Arrival) -> PlayerSet {
-    match arrival.attacking.and_then(Attacking::defenders) {
-        Some(players) => run.scene().players(*players),
-        None => PlayerSet::NOBODY,
-    }
+    (arrival.attacking).map_or(PlayerSet::NOBODY, |how| arrival::defending(run, how))
 }
 
 /// [`Effect::CreateSizedTokens`](vellum_card::Effect::CreateSizedTokens): "[Player] creates

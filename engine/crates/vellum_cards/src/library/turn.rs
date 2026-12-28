@@ -11,6 +11,8 @@ use crate::{names, props};
 
 mod added_steps;
 mod combat_control;
+mod extra_combats;
+mod skipped_combats;
 mod skipped_extra_turns;
 
 pub use combat_control::COMBAT_CONTROL;
@@ -352,6 +354,9 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (skipped_extra_turns::NEXUS, skipped_extra_turns::EXILED),
     (added_steps::OBEKA, added_steps::UPKEEPS_AFTER_COMBAT),
     (combat_control::SECRET, COMBAT_CONTROL),
+    (skipped_combats::RUSE, skipped_combats::SKIPPED),
+    (extra_combats::NAJEELA, extra_combats::EXTRA_COMBATS),
+    (extra_combats::NAJEELA, extra_combats::TOKEN_OF_ANOTHER_SEAT),
     (names::ISLAND, FIRST_DRAW),
     (names::ISLAND, LAND_PLAY),
     (names::PLAINS, CLEANUP),

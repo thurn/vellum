@@ -5,7 +5,7 @@ use super::Ctx;
 use super::clauses::subject_of;
 use super::filters::Kind;
 use super::words::{capitalized, list};
-use crate::continuous::{Duration, Governed, Modification, When};
+use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
 use crate::effect::{DoorChange, Effect, Objects, Players};
 use crate::ids::Zone;
 use crate::words::Words;
@@ -90,6 +90,36 @@ impl Ctx {
         }
         let either = self.either_instruction(effects).join(", ");
         format!("{who} chooses {either}")
+    }
+}
+
+impl Ctx {
+    /// What a rule change says of a player's next turn in words of its own: "During target opponent's
+    /// next turn, creatures that player controls attack this planeswalker if able", or "target
+    /// opponent skips all combat phases of their next turn".
+    pub(super) fn during_next_turn(
+        &mut self,
+        rule: &RuleChange,
+        duration: Duration,
+    ) -> Option<String> {
+        self.attack_next_turn(rule, duration)
+            .or_else(|| self.skips_next_turn(rule, duration))
+    }
+
+    /// "Target opponent skips all combat phases of their next turn."
+    fn skips_next_turn(
+        &mut self,
+        rule: &RuleChange,
+        duration: Duration,
+    ) -> Option<String> {
+        if !rule.what.takes_part_of_turn() || duration != Duration::DuringTheirNextTurn {
+            return None;
+        }
+        let skipped = super::words::skipped_noun(rule.what);
+        Some(self.clause(rule.players, ("skip", "skips"), |ctx| {
+            let whose = ctx.possessive(rule.players);
+            format!("all {skipped}s of {whose} next turn")
+        }))
     }
 }
 
