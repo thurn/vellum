@@ -177,13 +177,10 @@ fn a_compact_table_merges_what_one_press_reaches() {
         host.rect.encloses(aura, Rect::ROUNDING),
         "the creature's target covers the aura's edge\n{about}"
     );
-    // A phone's lands are too small to press by themselves, and each is still a target.
+    // The two unstacked lands each have their own focus target on your battlefield.
     for land in LANDS {
         let target = listed(&targets, land).expect("each land is a target");
-        assert!(
-            !frame.resolved[target.index as usize].interactive,
-            "the phone's lands cannot be pressed\n{about}"
-        );
+        assert_eq!(target.group, YOURS, "{about}");
     }
 }
 

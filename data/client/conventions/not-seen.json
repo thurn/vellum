@@ -681,7 +681,7 @@
       "layout": "phone",
       "shows": "The focused opponent's commander, Griselbrand, stands face up in the badge strip right of the opponents' badges, and that opponent's hand cards are not drawn."
     },
-    "A flanking or bushido trigger": {
+    "A flanking, bushido or frenzy trigger": {
       "recording": "zhalfirin-knight/blocked-by-balduvian-bears-shrinks-and-kills-the-bears",
       "at": "step:6.1.1",
       "still": false,
