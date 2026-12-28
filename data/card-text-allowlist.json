@@ -2634,6 +2634,20 @@
       "non-god"
     ]
   },
+  "Jhoira's Timebug": {
+    "reason": "wording",
+    "note": "The ability declares its one target, a permanent you control or suspended card you own, so the rendered \"it\" is that target; the renderer leaves out the separate \"Choose target\" sentence before an \"if\", and another time counter is one more time counter.",
+    "missing": [
+      "another",
+      "card",
+      "control",
+      "own",
+      "permanent",
+      "suspended",
+      "target"
+    ],
+    "extra": []
+  },
   "Jin-Gitaxias // The Great Synthesis": {
     "reason": "wording",
     "note": "The hand size clause only puts its duration first, and casting spells from among your hand is casting spells from your hand. The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",

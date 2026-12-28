@@ -50,10 +50,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("It removes a time counter from a permanent you control")
             .battlefield(P0, &[BUG])
-            .permanents(
-                P0,
-                &[Permanent::new(TIMER).counters(CounterKind::Time, 2)],
-            )
+            .permanents(P0, &[Permanent::new(TIMER).counters(CounterKind::Time, 2)])
             .actions(&[
                 ME.activates(BUG, 0),
                 ME.targets(TIMER),
@@ -78,10 +75,7 @@ pub mod scenarios {
             ]),
         Scenario::new("You may leave the time counters as they are")
             .battlefield(P0, &[BUG])
-            .permanents(
-                P0,
-                &[Permanent::new(TIMER).counters(CounterKind::Time, 2)],
-            )
+            .permanents(P0, &[Permanent::new(TIMER).counters(CounterKind::Time, 2)])
             .actions(&[
                 ME.activates(BUG, 0),
                 ME.targets(TIMER),
