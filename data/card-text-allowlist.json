@@ -13847,5 +13847,54 @@
       "order"
     ],
     "extra": []
+  },
+  "Hit // Run": {
+    "reason": "wording",
+    "note": "Every affected creature is attacking, so its count of other attacking creatures is the number of attacking creatures minus one; Hit's permanent is the one sacrificed.",
+    "missing": [
+      "+1/+0",
+      "other"
+    ],
+    "extra": [
+      "+x/+0",
+      "difference"
+    ]
+  },
+  "Swift Silence": {
+    "reason": "wording",
+    "note": "That many is the number of spells this countered.",
+    "missing": [
+      "countered"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Trial // Error": {
+    "reason": "wording",
+    "note": "It is the target creature, which the rendered text names once.",
+    "missing": [
+      "target"
+    ],
+    "extra": []
+  },
+  "Mimeofacture": {
+    "reason": "wording",
+    "note": "The player whose library is searched is the target's controller, and the card found goes onto the battlefield under your control.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Siege of Towers": {
+    "reason": "wording",
+    "note": "Becoming a creature in addition to its other types leaves it a land.",
+    "missing": [
+      "land",
+      "still"
+    ],
+    "extra": []
   }
 }

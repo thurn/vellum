@@ -12583,5 +12583,41 @@
     "card": "Quash",
     "scenario": "generated 5: respond to Death Ward spell from hand",
     "gap": "XMage asks the countered spell's controller for a choice that the exported script does not define, so XMage stops with a missing CHOICE definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quickchange",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through its own color dialogs, which the script cannot answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quickchange",
+    "scenario": "generated 26: cast and on to the next upkeep from hand",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through its own color dialogs, which the script cannot answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Quickchange",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
+  },
+  {
+    "oracle": "forge",
+    "card": "Quickchange",
+    "scenario": "generated 26: cast and on to the next upkeep from hand",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quickchange",
+    "scenario": "Quickchange gives the chosen color only and draws a card",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through its own color dialogs, which the script cannot answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Quickchange",
+    "scenario": "Quickchange gives the chosen color only and draws a card",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
   }
 ]
