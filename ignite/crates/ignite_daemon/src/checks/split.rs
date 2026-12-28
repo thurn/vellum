@@ -25,8 +25,8 @@ use std::path::PathBuf;
 
 use ignite_core::ids::{CheckName, RecordId};
 use ignite_core::manifest::{Adapter, Family, Kind};
-use ignite_core::protocol::{Class, Outcome};
 use ignite_core::protocol::hub::ResultCost;
+use ignite_core::protocol::{Class, Outcome};
 use ignite_core::traits::RunResult;
 
 use super::execute::{build_failure, interrupted};
