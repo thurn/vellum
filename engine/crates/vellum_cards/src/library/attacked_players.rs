@@ -317,7 +317,7 @@ const NAMELESS_ATTACKED_PLAYERS: &[Scenario] =
                 ME.attacks_with(WURM),
                 attacks(ME, Player(P2)),
                 advance_to(1, TurnStep::PostcombatMain),
-ME.has(Zone::Hand, ISLAND, 2),
+                ME.has(Zone::Hand, ISLAND, 2),
             ]),
     ];
 
