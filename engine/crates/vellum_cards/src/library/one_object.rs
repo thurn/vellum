@@ -5,7 +5,7 @@
 use vellum_card::CounterKind;
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -50,6 +50,46 @@ pub const SET_NAME: &[Scenario] =
                 THEM.picks(JEDIT),
                 THEM.controls(JEDIT, 1),
                 THEM.controls(JASMINE, 0),
+            ]),
+    ];
+
+/// A permanent put onto the battlefield with a name has only that one from the start
+/// ([CR 612.8](https://yawgatog.com/resources/magic-rules/#R6128)): "That object loses any
+/// names it had and has only the specified name." So the legend rule lets a player keep Princess
+/// Yue beside the land named Moon that an earlier one returned as, but not two Moons.
+pub const ENTERS_NAMED: &[Scenario] =
+    &[
+        Scenario::new("Princess Yue and Moon have different names, and two Moons are one too many")
+            .interaction(&[names::SHOCK])
+            .battlefield(
+                P0,
+                &[
+                    names::PRINCESS_YUE,
+                    names::MOUNTAIN,
+                    names::MOUNTAIN,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            .hand(P0, &[names::SHOCK, names::SHOCK, names::PRINCESS_YUE])
+            .actions(&[
+                ME.casts(names::SHOCK),
+                ME.targets(names::PRINCESS_YUE),
+                Resolve,
+                Resolve,
+                ME.casts(names::PRINCESS_YUE),
+                Resolve,
+                ME.controls(names::PRINCESS_YUE, 2),
+                ME.casts(names::SHOCK),
+                ME.targets(names::PRINCESS_YUE),
+                Resolve,
+                Resolve,
+                ME.picks(names::PRINCESS_YUE),
+                ME.controls(names::PRINCESS_YUE, 1),
+                ME.creature(names::PRINCESS_YUE, false),
+                ME.has(Zone::Graveyard, names::PRINCESS_YUE, 1),
+                stack(0),
             ]),
     ];
 
@@ -256,6 +296,7 @@ pub const LAST_CHOSEN_CARD: &[Scenario] = &[
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::HONEST_WORK, SET_NAME),
+    (names::PRINCESS_YUE, ENTERS_NAMED),
     (names::IROH_TEA_MASTER, GIVE_CONTROL),
     (names::TURTLE_DUCK, BASE_POWER),
     (names::IROH_GRAND_LOTUS, GRANTED_FLASHBACK),

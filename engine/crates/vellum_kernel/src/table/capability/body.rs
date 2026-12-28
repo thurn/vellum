@@ -552,10 +552,9 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             };
             walked.set(walked.get() | any_mana | until | for_life);
         }
-        // "It becomes a legendary creature named Mileva, the Stalwart" (see CR 612.8).
-        if let Effect::Modify { modifications, .. } = instruction
-            && (modifications.iter()).any(|m| m.sets_name().is_some())
-        {
+        // "It becomes a legendary creature named Mileva, the Stalwart", or "return this card to
+        // the battlefield. She's a land named Moon" (see CR 612.8).
+        if (instruction.modifications().iter()).any(|m| m.sets_name().is_some()) {
             walked.set(walked.get() | Capability::SetsNames.bit());
         }
         if let Effect::Modify { duration, .. }

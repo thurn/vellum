@@ -23,6 +23,37 @@ fn a_creature_returns_as_an_enchantment() {
 }
 
 #[test]
+fn a_nonland_creature_returns_as_a_land_with_a_name() {
+    static MOON: PutOnto = PutOnto {
+        tapped: true,
+        changed: &[
+            Modification::SetTypes(Types::LAND),
+            Modification::SetName("Moon"),
+            Modification::grant(0),
+        ],
+        ..onto_battlefield_under(Objects::TriggeredOnIn(Zone::Graveyard), Players::You)
+    };
+    static PRINCESS: CardDef = one_face(
+        "Test Princess",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(3, 2)
+            .abilities(&[Ability::triggered(&Trigger::DIES)
+                .only_if(&Condition::Is(
+                    Objects::TriggeredOn,
+                    Filter::All(&[creature(), Filter::Not(&Filter::Types(Types::LAND))]),
+                ))
+                .effect(&put_onto_battlefield(&MOON))])
+            .grants(&[Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 1))])],
+    );
+    assert_eq!(
+        render(&PRINCESS),
+        "When this creature dies, if it was a nonland creature, return it to the battlefield \
+         tapped under your control. It's a land named Moon. It gains \"{T}: Add {C}.\""
+    );
+}
+
+#[test]
 fn cards_exiled_with_an_artifact_return_as_spirits() {
     static SPIRITS: PutOnto = PutOnto {
         objects: matching(&exiled_with_this(), creature()),

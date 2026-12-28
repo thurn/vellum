@@ -374,6 +374,16 @@ impl Ctx {
             let it = self.naming(objects, "it".to_owned());
             return format!("{it} was {}", crate::render::words::a_types(set));
         }
+        // "When this dies, if it was a nonland creature", likewise.
+        if let (Objects::TriggeredOn, Filter::All(parts)) = (objects, filter)
+            && (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Dies)
+            && (parts.iter())
+                .all(|part| matches!(part, Filter::Types(_) | Filter::Not(Filter::Types(_))))
+        {
+            let it = self.naming(objects, "it".to_owned());
+            let noun = self.noun(filter, Kind::Permanent);
+            return format!("{it} was {}", noun.indefinite(Kind::Permanent));
+        }
         if let (
             Objects::This,
             Filter::All([Filter::InZone(Zone::Exile), Filter::WithCounter(Some(kind))]),

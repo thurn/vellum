@@ -15410,5 +15410,103 @@
       "have any characteristics not defined by the spell or ability that ",
       "created it.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Princess Yue",
+    "scenario": "The land Yue returns as has none of her creature types",
+    "reason": [
+      "PrincessYueTypeEffect removes the card types and leaves the creature ",
+      "types, so the land is still a Human Noble Ally."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PrincessYue.java#PrincessYueTypeEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Princess Yue",
+    "scenario": "Yue returns to the player who controlled her as she died",
+    "reason": [
+      "The card says \"under your control\", but PrincessYueReturnEffect ",
+      "passes true for byOwner to moveCards, so a stolen Princess Yue returns ",
+      "to her owner."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PrincessYue.java#PrincessYueReturnEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 110.2a (https://yawgatog.com/resources/magic-rules/#R1102a): \"If ",
+      "an effect instructs a player to put an object onto the battlefield, ",
+      "that object enters the battlefield under that player's control unless ",
+      "the effect states otherwise.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Princess Yue",
+    "scenario": "Yue stays gone if her card left the graveyard first",
+    "reason": [
+      "PrincessYueReturnEffect moves the card without checking that it is ",
+      "still in the graveyard, so it also returns a card that was exiled in ",
+      "response."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PrincessYue.java#PrincessYueReturnEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Princess Yue",
+    "scenario": "Yue returns tapped as a land that makes colorless mana",
+    "reason": [
+      "PrincessYueTypeEffect removes the card types and leaves the creature ",
+      "types, so the land is still a Human Noble Ally."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PrincessYue.java#PrincessYueTypeEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"Some ",
+      "effects set an object's card type. In most such cases, the new card ",
+      "type(s) replaces any existing card types. However, an object with ",
+      "either the instant or sorcery card type retains that type. Counters, ",
+      "stickers, effects, and damage marked on the object remain with it, ",
+      "even if they are meaningless to the new card type. Similarly, when an ",
+      "effect sets one or more of an object's subtypes, the new subtype(s) ",
+      "replaces any existing subtypes from the appropriate set (creature ",
+      "types, land types, artifact types, enchantment types, planeswalker ",
+      "types, or spell types). If an object's card type is removed, the ",
+      "subtypes correlated with that card type will remain if they are also ",
+      "the subtypes of a card type the object currently has; otherwise, they ",
+      "are also removed for the entire time the object's card type is ",
+      "removed. Removing an object's subtype doesn't affect its card types at ",
+      "all.\""
+    ]
   }
 ]

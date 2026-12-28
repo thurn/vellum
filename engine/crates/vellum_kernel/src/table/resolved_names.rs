@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Reads card definitions.
 
-use vellum_card::{CardDef, Effect, Modification};
+use vellum_card::{CardDef, Modification};
 
 /// The names, each once, in the order of the cards.
 ///
@@ -19,11 +19,12 @@ pub(super) fn of(defs: &[&CardDef]) -> Vec<&'static str> {
         .flat_map(vellum_card::Ability::data_effects)
     {
         effect.any(&|instruction| {
-            if let Effect::Modify { modifications, .. } = instruction {
-                for name in modifications.iter().filter_map(Modification::sets_name) {
-                    if !names.borrow().contains(&name) {
-                        names.borrow_mut().push(name);
-                    }
+            // What a permanent is put onto the battlefield as counts too, as "return this card to
+            // the battlefield. She's a land named Moon" does.
+            let modifications = instruction.modifications().iter();
+            for name in modifications.filter_map(Modification::sets_name) {
+                if !names.borrow().contains(&name) {
+                    names.borrow_mut().push(name);
                 }
             }
             false

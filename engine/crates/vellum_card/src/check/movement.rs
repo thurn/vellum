@@ -679,19 +679,23 @@ pub(super) const fn outlasts_no_exile(effect: &Effect) -> bool {
 pub(super) const fn enters_changed(changed: &[crate::Modification]) -> bool {
     let mut i = 0;
     while i < changed.len() {
-        if !matches!(
-            changed[i],
-            crate::Modification::AddSubtypeWord(_)
-                | crate::Modification::AddKeywords(_)
-                | crate::Modification::AddTypes(_)
-                | crate::Modification::AddColorWords(_)
-                | crate::Modification::SetColorWords(_)
-                | crate::Modification::LoseAllAbilities
-                | crate::Modification::SetTypes(_)
-                | crate::Modification::SetSubtypeWord(_)
-                | crate::Modification::Grant(_)
-                | crate::Modification::SetBasePt(&Amount::Fixed(_), &Amount::Fixed(_))
-        ) {
+        // An object has a name to set, never none.
+        let named = matches!(changed[i], crate::Modification::SetName(name) if !name.is_empty());
+        if !named
+            && !matches!(
+                changed[i],
+                crate::Modification::AddSubtypeWord(_)
+                    | crate::Modification::AddKeywords(_)
+                    | crate::Modification::AddTypes(_)
+                    | crate::Modification::AddColorWords(_)
+                    | crate::Modification::SetColorWords(_)
+                    | crate::Modification::LoseAllAbilities
+                    | crate::Modification::SetTypes(_)
+                    | crate::Modification::SetSubtypeWord(_)
+                    | crate::Modification::Grant(_)
+                    | crate::Modification::SetBasePt(&Amount::Fixed(_), &Amount::Fixed(_))
+            )
+        {
             return false;
         }
         i += 1;

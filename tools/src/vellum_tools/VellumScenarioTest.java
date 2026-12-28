@@ -1335,7 +1335,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             // mana without a commander, starts as a granted "any color" does.
             for (boolean whole : new boolean[] {true, false}) {
             for (Permanent permanent : game.getBattlefield().getAllActivePermanents(getId())) {
-                if (permanent.isTapped() != untaps || !permanent.getName().equals(name)) {
+                if (permanent.isTapped() != untaps || !named(permanent, name, namesSet)) {
                     continue;
                 }
                 for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)
@@ -1373,7 +1373,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 return true;
             }
             String found = game.getBattlefield().getAllActivePermanents(getId()).stream()
-                    .filter(p -> p.getName().equals(name))
+                    .filter(p -> named(p, name, namesSet))
                     .map(p -> (p.isTapped() ? "tapped " : "untapped ")
                             + p.getAbilities(game).getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, getId(), game))
                     .collect(java.util.stream.Collectors.joining(", "));
@@ -1393,7 +1393,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             String color = new String[] {"White", "Blue", "Black", "Red", "Green"}[
                     "WUBRG".indexOf(wanted.group(2))];
             for (Permanent permanent : game.getBattlefield().getAllActivePermanents(getId())) {
-                if (permanent.isTapped() || !permanent.getName().equals(name)) {
+                if (permanent.isTapped() || !named(permanent, name, namesSet)) {
                     continue;
                 }
                 for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)
@@ -1415,7 +1415,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         /** Replays mana when a land type change and a grant may both affect the source. */
         private boolean tapChangedMana(String name, String symbol, String color, String priced, Game game) {
             for (Permanent permanent : game.getBattlefield().getAllActivePermanents(getId())) {
-                if (permanent.isTapped() || !permanent.getName().equals(name)) {
+                if (permanent.isTapped() || !named(permanent, name, namesSet)) {
                     continue;
                 }
                 for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)

@@ -793,7 +793,8 @@ pub struct PutOnto {
     /// and toughness and adds a subtype. "It's a Treasure artifact with "..."" sets both and
     /// grants an ability of the face that says it. "It's an Aura enchantment with enchant creature
     /// you control" does the same with a granted enchant ability, and the player whose control it
-    /// enters under chooses what it enchants ([`crate::enters_as_aura`]). It never has what they take away on
+    /// enters under chooses what it enchants ([`crate::enters_as_aura`]). "She's a land named Moon"
+    /// sets the name too, which is then its only one (see CR 612.8). It never has what they take away on
     /// the battlefield, so nothing that says about entering happens
     /// ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)): "check the
     /// characteristics of the permanent as it would exist on the battlefield". Empty for none.

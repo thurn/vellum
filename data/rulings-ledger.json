@@ -13553,6 +13553,22 @@
       "untestable": "Primal Growth is a sorcery and is never put onto the battlefield."
     }
   ],
+  "Princess Yue": [
+    {
+      "published_at": "2025-10-02",
+      "hash": "6cf467633f4c",
+      "scenario": [
+        "Princess Yue and Moon have different names, and two Moons are one too many"
+      ]
+    },
+    {
+      "published_at": "2025-10-02",
+      "hash": "37a85dada452",
+      "scenario": [
+        "The land Yue returns as has none of her creature types"
+      ]
+    }
+  ],
   "Prismatic Ending": [
     {
       "published_at": "2021-06-18",

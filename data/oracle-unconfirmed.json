@@ -2973,5 +2973,27 @@
       "but effects can keep one or more of a player's permanents from ",
       "untapping.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Princess Yue",
+    "scenario": [
+      "An artifact that died as a copy of Yue returns as the same land"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage does not return a permanent that died as a copy of Princess Yue: ",
+      "Mirage Mirror stays in the graveyard, although the permanent had the ",
+      "ability and was a nonland creature as it last existed on the ",
+      "battlefield. It does the same with a copy of Enduring Courage."
+    ],
+    "cr": [
+      "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): ",
+      "\"Some zone-change triggers look back in time. These are ",
+      "leaves-the-battlefield abilities, abilities that trigger when a player ",
+      "sacrifices a permanent, abilities that trigger when a card leaves a ",
+      "graveyard, and abilities that trigger when an object that all players ",
+      "can see is put into a hand or library.\""
+    ]
   }
 ]

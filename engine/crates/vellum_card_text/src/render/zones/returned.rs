@@ -3,7 +3,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::super::words::{capitalized, list};
+use super::super::words::{a_types, capitalized, list};
 use crate::Behavior;
 use crate::continuous::Modification;
 use crate::effect::build::onto_battlefield_under;
@@ -39,10 +39,15 @@ impl Ctx {
         })
     }
 
+    /// What one permanent enters as, where the text gives it a color or a name.
+    pub(super) fn one_as_entering(&mut self, changed: &[Modification]) -> Option<String> {
+        (self.colored_as_entering(changed)).or_else(|| self.named_as_entering(changed))
+    }
+
     /// "That creature is a black Zombie in addition to its other colors and types." With a color set
     /// in place of the others, "that creature is black and is a Nightmare in addition to its other
     /// creature types."
-    pub(super) fn colored_as_entering(&self, changed: &[Modification]) -> Option<String> {
+    fn colored_as_entering(&self, changed: &[Modification]) -> Option<String> {
         let (colors, set, word) = match changed {
             [
                 Modification::AddColorWords(colors),
@@ -218,6 +223,31 @@ impl Ctx {
              {}",
             capitalized(&changed)
         ))
+    }
+
+    /// "It's a land named Moon. It gains "{T}: Add {C}."": the one permanent that enters with only
+    /// the card types and the name an effect gives it, and with the abilities it gains.
+    fn named_as_entering(&mut self, changed: &[Modification]) -> Option<String> {
+        let [
+            Modification::SetTypes(set),
+            Modification::SetName(name),
+            grants @ ..,
+        ] = changed
+        else {
+            return None;
+        };
+        let mut granted = Vec::new();
+        for grant in grants {
+            let Modification::Grant(ix) = grant else {
+                return None;
+            };
+            granted.push(self.granted(*ix));
+        }
+        let named = format!("it's {} named {name}", a_types(*set));
+        if granted.is_empty() {
+            return Some(named);
+        }
+        Some(format!("{named}. It gains {}", granted.join(" and ")))
     }
 
     /// [`Self::put_onto_attached`], after "its controller chooses target creature one of their
