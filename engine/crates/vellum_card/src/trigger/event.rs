@@ -193,7 +193,7 @@ impl super::Trigger {
     /// records no player. Duskmantle Guildmage. "Attacks an opponent" and "attacks a player and isn't
     /// blocked" record that opponent as the player attacked (see CR 508.3a).
     pub const fn names_a_player(&self) -> bool {
-        self.event.names_a_player()
+        self.event.names_a_player() && !self.is_batched_player_damage()
             || self.event.records_dealers_controller()
             || matches!(
                 self.event,

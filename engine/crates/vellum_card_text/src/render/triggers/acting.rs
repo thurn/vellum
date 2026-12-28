@@ -87,9 +87,13 @@ impl Ctx {
             };
         }
         // "Whenever one or more players discard one or more cards": one event for all of
-        // them (CR 603.2c).
+        // them (CR 603.2c). The trigger is about each player's discard apart, "whenever a player
+        // discards one or more cards", so only a limit on it says as much.
         if trigger.batched
             && trigger.whose == Players::EachPlayer
+            && self
+                .ability
+                .is_some_and(|ability| ability.is_once_each_turn())
             && matches!(trigger.subject, Subject::A(crate::filter::Filter::Any))
         {
             return "whenever one or more players discard one or more cards".to_owned();

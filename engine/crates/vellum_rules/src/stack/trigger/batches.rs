@@ -4,7 +4,8 @@
 //! creatures being dealt excess noncombat damage
 //! ([`crate::card::TriggerEvent::DealtExcessNoncombatDamage`]) are matched as each one is, and an
 //! ability that already triggered on the event is passed over ([`match_once`]). So are players
-//! who each lose exactly so much life ([`crate::card::TriggerEvent::LosesExactLife`]).
+//! who each lose exactly so much life ([`crate::card::TriggerEvent::LosesExactLife`]), and players
+//! who are dealt damage together ([`crate::card::TriggerEvent::IsDealtDamage`] with `batched`).
 //!
 //! Batched discard triggers ([`crate::card::TriggerEvent::Discards`] with `batched`):
 //! "Whenever you discard one or more cards". Raised once per discarding player per
@@ -171,15 +172,7 @@ pub(crate) fn dealt_excess<L: Layout>(
     let mut visited = Vec::new();
     visit_kind(s, t, e.kind(), &mut |s, trigger, of, words| {
         if trigger.batched {
-            visited.push(of);
-            let alike = visited.iter().filter(|&seen| *seen == of).count();
-            if s.fired_together(&of) >= alike
-                || fires(s, t, trigger, &mut of.clone(), &e, words)?.is_none()
-            {
-                return Ok(());
-            }
-            s.note_fired_together(of)?;
-            fire_through(s, t, trigger, of, &e, words)
+            fire_once(s, t, trigger, of, &e, words, &mut visited)
         } else {
             fire_through(s, t, trigger, of, &e, words)
         }
@@ -187,26 +180,42 @@ pub(crate) fn dealt_excess<L: Layout>(
 }
 
 /// Matches `e`, a part of the event in progress, against the abilities that listen to it and have
-/// not triggered on that event yet, and notes those that trigger now (see [CR 603.2c]): "An
-/// ability triggers only once each time its trigger event occurs."
-///
-/// Two abilities that nothing tells apart, such as those of two like emblems, are counted: the
-/// second of them is passed over once two of them have triggered.
-///
-/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+/// not triggered on that event yet ([`fire_once`]).
 fn match_once<L: Layout>(s: &mut State<L>, t: &GameTable, e: &MatchedEvent<L>) -> Result<(), Full> {
     let mut visited = Vec::new();
     visit_kind(s, t, e.kind(), &mut |s, trigger, of, words| {
-        visited.push(of);
-        let alike = visited.iter().filter(|&seen| *seen == of).count();
-        if s.fired_together(&of) >= alike
-            || fires(s, t, trigger, &mut of.clone(), e, words)?.is_none()
-        {
-            return Ok(());
-        }
-        s.note_fired_together(of)?;
-        fire_through(s, t, trigger, of, e, words)
+        fire_once(s, t, trigger, of, e, words, &mut visited)
     })
+}
+
+/// Has the ability `of` trigger on `e`, a part of the event in progress, unless it has triggered on
+/// that event already, and notes that it did (see [CR 603.2c]): "An ability triggers only once each
+/// time its trigger event occurs."
+///
+/// `visited` holds the abilities already offered `e`. Two abilities that nothing tells apart, such
+/// as those of two like emblems, are counted: the second of them is passed over once two of them
+/// have triggered.
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+pub(super) fn fire_once<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    of: AbilityRef<L, TriggeredAbility>,
+    e: &MatchedEvent<L>,
+    words: Option<Words>,
+    visited: &mut Vec<AbilityRef<L, TriggeredAbility>>,
+) -> Result<(), Full> {
+    visited.push(of);
+    let alike = visited.iter().filter(|&seen| *seen == of).count();
+    if s.fired_together(&of) >= alike || fires(s, t, trigger, &mut of.clone(), e, words)?.is_none()
+    {
+        return Ok(());
+    }
+    s.note_fired_together(of)?;
+    fire_through(s, t, trigger, of, e, words)
 }
 
 /// Matches each of the `tokens` that `controller` created together by itself, for an ability that

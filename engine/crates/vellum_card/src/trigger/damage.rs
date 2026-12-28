@@ -318,7 +318,13 @@ impl Trigger {
     }
 
     /// "Whenever [whose] is dealt [dealing] damage", once per player dealt damage in the
-    /// same event, with the total dealt to that player.
+    /// same event, with the total dealt to that player. With [`Trigger::batched`] it is "whenever
+    /// one or more [whose] are dealt [dealing] damage", once for all the players dealt damage in one
+    /// event ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs." Such
+    /// an ability has no "that player" and no "that much". Master of Barbs is
+    /// `player_dealt(Players::EachOpponent, Dealing::Noncombat).batched()`.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     pub const fn player_dealt(whose: Players, dealing: Dealing) -> Trigger {
         Trigger::of(
             TriggerEvent::IsDealtDamage {
@@ -328,6 +334,12 @@ impl Trigger {
             Subject::A(crate::Filter::Any),
         )
         .whose(whose)
+    }
+
+    /// Whether this is "whenever one or more [players] are dealt damage"
+    /// ([`Trigger::player_dealt`] with [`Trigger::batched`]).
+    pub const fn is_batched_player_damage(&self) -> bool {
+        self.batched && matches!(self.event, TriggerEvent::IsDealtDamage { .. })
     }
 
     /// "Whenever damage is dealt to [whose] or a planeswalker they control", or "combat damage"

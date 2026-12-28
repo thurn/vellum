@@ -229,6 +229,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::BecomesTapped
                 | TriggerEvent::Taps
                 | TriggerEvent::DealtExcessNoncombatDamage
+                | TriggerEvent::IsDealtDamage { to: crate::DamageTaker::Player, .. }
                 | TriggerEvent::UntapsInUntapStep
                 | TriggerEvent::DiesTotalingPower
                 | TriggerEvent::Blocks { what: None } | TriggerEvent::BecomeTargetOfActivatedAbility

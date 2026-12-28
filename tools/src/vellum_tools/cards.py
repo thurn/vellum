@@ -509,10 +509,14 @@ def token_parts(cards: Iterable[Json]) -> dict[str, list[str]]:
     return makers
 
 
-def engine_name(name: str, type_line: str) -> str:
+def engine_name(name: str, type_line: str, mana_cost: str = "") -> str:
     """A token's name as the engine and the rules have it: a token whose name is its subtypes
     is named for them "plus the word 'Token'" (CR 111.4), which Scryfall leaves off ("Samurai"
-    for a Samurai Token). A token with a name of its own, or none, keeps it."""
+    for a Samurai Token). A token with a mana cost is a copy of a card and has the card's name,
+    to which Scryfall adds the word for Gingerbrute. Any other token with a name of its own, or
+    none, keeps it."""
+    if mana_cost:
+        return name.removesuffix(" Token")
     _, dash, subtypes = type_line.partition(" — ")
     if type_line.startswith("Token") and dash and subtypes == name:
         return f"{name} Token"
@@ -536,7 +540,13 @@ def store_faces(card: Json, token: bool) -> list[Json]:
     for index, face in enumerate(raw_faces(card)):
         name = face_name(face, printed)
         record: Json = {
-            "name": engine_name(name, str(face.get("type_line", ""))) if token else name
+            "name": (
+                engine_name(
+                    name, str(face.get("type_line", "")), str(face.get("mana_cost", ""))
+                )
+                if token
+                else name
+            )
         }
         for key in STORE_FACE_FIELDS:
             if key in face:
@@ -547,10 +557,15 @@ def store_faces(card: Json, token: bool) -> list[Json]:
             stale, current = correction
             if record.get("type_line") == stale:
                 record["type_line"] = current
-        # Scryfall can list combined colors on a split card without listing each half's.
-        # A spell on the stack uses the chosen half's mana symbols (CR 709.3b, 202.2).
+        # Scryfall can list a split card's combined colors without listing each half's, and an
+        # Adventure's or preparation card's colors without listing its inset spell's. A spell is
+        # the colors of its own mana symbols (CR 709.3b, 202.2).
+        inset = index > 0 and card.get("layout") in ("adventure", "prepare")
         if card.get("layout") == "split" and "colors" not in face:
             record["colors"] = split_face_colors(str(face.get("mana_cost", "")))
+        elif inset and "colors" not in face:
+            # In the order of Scryfall's own lists.
+            record["colors"] = sorted(split_face_colors(str(face.get("mana_cost", ""))))
         else:
             record["colors"] = face.get("colors", card.get("colors", []))
         if "color_indicator" in face:

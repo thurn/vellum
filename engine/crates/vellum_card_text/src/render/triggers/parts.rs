@@ -212,8 +212,15 @@ impl Ctx {
         to: DamageTaker,
         dealing: Dealing,
     ) -> String {
-        let (whom, third) = self.trigger_player(trigger.whose);
         let damage = super::damage::damage_phrase(dealing);
+        if trigger.batched {
+            let whom = match trigger.whose {
+                Players::EachOpponent => "opponents",
+                _ => "players",
+            };
+            return format!("whenever one or more {whom} are dealt {damage}");
+        }
+        let (whom, third) = self.trigger_player(trigger.whose);
         if to == DamageTaker::PlayerOrPlaneswalker {
             let control = if third { "controls" } else { "control" };
             return format!(

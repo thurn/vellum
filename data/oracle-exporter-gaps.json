@@ -14551,5 +14551,11 @@
     "card": "Vow to Erebor",
     "scenario": "generated 10: cast and on to the next upkeep from hand with filter partners",
     "gap": "XMage asks whether to attach and then which Equipment, with none allowed, and the script answers only the first, so no Equipment is attached to the Dwarf."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hall of Echoes",
+    "scenario": "the legend rule spares a copied legend and one cast later, until cleanup",
+    "gap": "The legend rule asks in the cleanup step, and Forge gives priority in the second main phase and the end step before it. The harness does not pass there while the next answer is a legend-rule choice, so it stops before Forge asks."
   }
 ]

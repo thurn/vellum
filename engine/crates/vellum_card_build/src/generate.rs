@@ -172,8 +172,15 @@ impl<'a> Printed<'a> {
         }
         for (name, source) in faces(record, self.subtypes)? {
             let spelled = constant(&name)?;
-            if self.faces.iter().any(|(c, _, _)| *c == spelled) {
-                return Err(format!("two faces of this crate give Printed::{spelled}"));
+            // Two preparation cards may print one spell, as Blossom-Blessed Angel and Emergency
+            // Phytomedic print Seed Suture: the cards share its constant.
+            if let Some((_, _, listed)) = self.faces.iter().find(|(c, _, _)| *c == spelled) {
+                if *listed == source {
+                    continue;
+                }
+                return Err(format!(
+                    "two different faces of this crate give Printed::{spelled}"
+                ));
             }
             self.faces.push((spelled, camel(&name)?, source));
         }
