@@ -51,6 +51,7 @@ mod choices;
 mod choosable;
 mod chosen_later;
 mod permanent_state;
+mod reveal_capped;
 pub use choosable::render_choosable;
 mod card_grants;
 mod champion;

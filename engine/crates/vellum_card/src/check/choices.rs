@@ -7,7 +7,7 @@ use crate::ability::{Ability, AbilityKind, Behavior, ModePicks};
 use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::definition::CardDef;
-use crate::effect::{Amount, Branches, ChoiceEffect, Effect};
+use crate::effect::{Amount, Branches, ChoiceEffect, Effect, Players};
 use crate::ids::ZoneSet;
 use crate::prompt::Shape;
 
@@ -57,6 +57,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::GuessChosenManaValue { .. }
         | ChoiceEffect::ChooseLandOrNonlandRevealUntil
         | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
+        | ChoiceEffect::GreatestExiledTakesExtraTurn
         | ChoiceEffect::ChooseColors
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
         | ChoiceEffect::EachPlayerSecretlyChoosesNumber
@@ -94,6 +95,17 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Ok(())
             } else {
                 Err(Malformed::Chosen)
+            }
+        }
+        // A reveal-until reads one library, as `Effect::RevealUntil` does.
+        ChoiceEffect::RevealUntilCapped(capped) => {
+            if matches!(
+                capped.player,
+                Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)
+            ) {
+                Err(Malformed::ExilePlayer)
+            } else {
+                Ok(())
             }
         }
         // One type has no order to choose.

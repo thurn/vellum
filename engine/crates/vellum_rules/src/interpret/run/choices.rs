@@ -32,6 +32,7 @@ mod own;
 mod piles;
 mod redistribute;
 mod secret_numbers;
+mod tiebreak;
 
 use crate::actions::reveal::reveal;
 use crate::actions::sacrifice;
@@ -133,6 +134,8 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder => {
             kinds::land_or_nonland_until(run, LibraryOrder::Any)
         }
+        ChoiceEffect::RevealUntilCapped(capped) => kinds::until_capped(run, capped),
+        ChoiceEffect::GreatestExiledTakesExtraTurn => tiebreak::greatest_exiled(run),
         ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
             kinds::each_chooses_creature_type(run, among)
         }

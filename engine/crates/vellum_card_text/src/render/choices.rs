@@ -3,6 +3,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
+use super::reveal_capped::GREATEST_EXILED;
 use super::turns::{bidding, redistributing};
 use super::words::{color_words, list, types, with_article};
 use crate::characteristics::Types;
@@ -498,6 +499,8 @@ impl Ctx {
                  cards revealed this way on the bottom of your library in any order"
                     .to_owned()
             }
+            ChoiceEffect::RevealUntilCapped(capped) => self.reveal_until_capped(*capped),
+            ChoiceEffect::GreatestExiledTakesExtraTurn => GREATEST_EXILED.to_owned(),
             ChoiceEffect::EachPlayerChoosesCreatureType { .. } => {
                 "each player chooses a creature type".to_owned()
             }

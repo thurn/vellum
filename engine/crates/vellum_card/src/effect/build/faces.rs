@@ -2,7 +2,8 @@
 
 use crate::counter::CounterKind;
 use crate::effect::{
-    Condition, DoorChange, Effect, Objects, Players, Recipients, Revealed, TransformedAttached,
+    Amount, ChoiceEffect, Condition, DoorChange, Effect, Objects, Players, Recipients,
+    RevealCapped, Revealed, TransformedAttached,
 };
 use crate::filter::Filter;
 
@@ -103,6 +104,23 @@ pub const fn reveal_until_then(player: Players, filter: Filter, then: &'static R
         filter,
         then: Some(then),
     }
+}
+
+/// [`ChoiceEffect::RevealUntilCapped`]: [`reveal_until_then`] that also stops once `cards` cards
+/// have been revealed, as Thought Dissector's "until an artifact card or X cards are revealed,
+/// whichever comes first" does.
+pub const fn reveal_until_at_most(
+    player: Players,
+    filter: Filter,
+    cards: Amount,
+    then: &'static Revealed,
+) -> Effect {
+    Effect::Choice(ChoiceEffect::RevealUntilCapped(RevealCapped {
+        player,
+        filter,
+        cards,
+        then,
+    }))
 }
 
 /// [`Effect::ReturnTransformed`]: "return [cards] to the battlefield transformed under their

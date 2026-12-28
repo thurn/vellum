@@ -59,6 +59,20 @@ pub(crate) fn extra_turn_instruction<L: Layout>(
     add_extra_turns(run, players, ability, None)
 }
 
+/// The extra turn a player wins by an instruction that itself settles who takes it: "takes an
+/// extra turn after this one". See [CR 500.7]: "Some effects can give a player extra turns."
+///
+/// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
+pub(crate) fn extra_turn_for<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: crate::ids::Seat,
+) -> Result<(), Full> {
+    let (game, resolution) = run.resolving();
+    let turn = Continuous::ExtraTurn(player, None, None);
+    // It lasts until its turn begins or is skipped.
+    start(game, resolution, turn, Duration::Indefinite)
+}
+
 /// [`KeywordEffect::ExtraTurn`](vellum_card::KeywordEffect::ExtraTurn): an extra turn with a rule
 /// changed during it. The turn keeps the number of the rule change, which begins as that turn
 /// does ([`State::begin_turn`](crate::state::State::begin_turn)).

@@ -438,10 +438,13 @@ impl Moved {
 
     /// The references available after a single instruction and which of them it moved.
     pub(super) const fn after(self, effect: &Effect) -> Moved {
-        // Revealing from the top of a library shows cards that "the rest" then reads.
+        // Revealing from the top of a library shows cards that "the rest" then reads, as does
+        // revealing until a card that leaves them there.
         if matches!(
             effect,
-            Effect::LookAt { .. } | Effect::Reveal(Objects::LibraryTop { .. })
+            Effect::LookAt { .. }
+                | Effect::Reveal(Objects::LibraryTop { .. })
+                | Effect::RevealUntil { then: None, .. }
         ) {
             return self.or(Moved::LOOKED);
         }

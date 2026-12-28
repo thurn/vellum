@@ -46,7 +46,24 @@ pub(super) fn land_or_nonland_until<L: Layout>(
     } else {
         Filter::Not(&Filter::Types(Types::LAND))
     };
-    crate::actions::reveal::until_instruction(run, Players::You, filter, Some(then), None)
+    crate::actions::reveal::until_instruction(run, Players::You, filter, Some(then), None, None)
+}
+
+/// [`vellum_card::ChoiceEffect::RevealUntilCapped`]: a reveal-until that also stops once its
+/// number of cards is revealed.
+#[cold]
+#[inline(never)]
+pub(super) fn until_capped<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    capped: vellum_card::RevealCapped,
+) -> Result<Outcome<L>, Stop> {
+    let vellum_card::RevealCapped {
+        player,
+        filter,
+        cards,
+        then,
+    } = capped;
+    crate::actions::reveal::until_instruction(run, player, filter, Some(then), None, Some(cards))
 }
 
 /// "Each player chooses a creature type." Each chooses in turn order from the active player (see

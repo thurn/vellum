@@ -15645,5 +15645,39 @@
       "controller",
       "other"
     ]
+  },
+  "Goblin Charbelcher": {
+    "reason": "wording",
+    "note": "The renderer writes the doubled damage as the Mountain branch first and \"otherwise\" the single damage, and calls the revealed cards, land included, \"the rest\" as it bottoms them in any order.",
+    "missing": [
+      "double",
+      "instead",
+      "order",
+      "was"
+    ],
+    "extra": [
+      "2",
+      "among",
+      "otherwise",
+      "owner",
+      "rest"
+    ],
+    "order": "reveal, reveal, deal, deal, double -> reveal, reveal, deal, deal"
+  },
+  "Spoils of the Vault": {
+    "reason": "wording",
+    "note": "The exiled cards are every card revealed but the one with the chosen name, so the life lost is counted as the revealed cards not of that name.",
+    "missing": [
+      "1",
+      "exiled",
+      "other",
+      "revealed"
+    ],
+    "extra": [
+      "among",
+      "not",
+      "rest"
+    ],
+    "order": "reveal, reveal, exile, lose 1 -> reveal, reveal, exile, lose"
   }
 }

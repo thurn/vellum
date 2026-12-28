@@ -488,6 +488,16 @@ pub enum ChoiceEffect {
     ///
     /// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
     FlipUntilAllHeads { with: Players, damage: u8 },
+    /// "[Player] reveals cards from the top of their library until a [filter] card or X cards are
+    /// revealed, whichever comes first", then moves them as [`super::Revealed`] says:
+    /// [`super::build::reveal_until_at_most`]. Thought Dissector.
+    RevealUntilCapped(RevealCapped),
+    /// "Each player exiles the top card of their library. The player who exiled the card with the
+    /// greatest mana value takes an extra turn after this one. If two or more players' cards are
+    /// tied for greatest, the tied players repeat this process until the tie is broken." A player
+    /// with no card to exile drops out, and with none left no one takes a turn. Nobody is asked
+    /// anything. Timesifter.
+    GreatestExiledTakesExtraTurn,
     /// "Starting with you, each player chooses one of the exiled cards and puts it onto the
     /// battlefield [tapped] under their control. Repeat this process until all cards exiled this
     /// way have been chosen." The cards are [`Objects::ExiledThisWay`](super::Objects). A card
@@ -568,6 +578,16 @@ pub enum ChoiceEffect {
         among: Filter,
         kind: crate::CounterKind,
     },
+}
+
+/// The parts of a [`ChoiceEffect::RevealUntilCapped`].
+#[derive(Clone, Copy, Debug)]
+pub struct RevealCapped {
+    pub player: Players,
+    pub filter: Filter,
+    /// The most cards revealed, read as the instruction applies (see CR 608.2h).
+    pub cards: Amount,
+    pub then: &'static super::Revealed,
 }
 
 impl ChoiceEffect {
