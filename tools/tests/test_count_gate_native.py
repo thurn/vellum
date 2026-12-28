@@ -782,7 +782,7 @@ sys.exit(count_gate.main(["count-gate", *sys.argv[2:]]))
 def test_candidates_collect_a_stored_base_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    repo = tmp_path / "repo"
+    repo: Path = tmp_path / "repo"
     engine: Path = repo / "engine"
     engine.mkdir(parents=True)
     git(repo, "init", "-q")
@@ -793,7 +793,7 @@ def test_candidates_collect_a_stored_base_once(
         git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", path)
         return git(repo, "rev-parse", "HEAD")
 
-    base = revise("benchmark.rs")
+    base: str = revise("benchmark.rs")
     monkeypatch.setattr(bench.paths, "REPO", repo)
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
     monkeypatch.setattr(count_relative, "started_from", lambda: base)
