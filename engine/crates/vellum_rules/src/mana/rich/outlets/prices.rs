@@ -134,7 +134,7 @@ impl<L: Layout> Search<'_, L> {
             // An exhaust ability is left to the other sources where their order matters.
             (extra.activations.iter()).filter(|a| {
                 !(a.consumed
-                    || extra.bound && !a.toll.is_none()
+                    || extra.bound && !a.takes().is_none()
                     || extra.ordered && a.exhaust != ExhaustUse::None)
             })
         {

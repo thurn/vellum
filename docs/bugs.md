@@ -120,6 +120,25 @@ was not found and fixed in the same session. Newest first.
   choice. No type ties a read of a departed permanent to the capability that
   keeps it.
 
+- `Fellwar Stone` could make green mana from an opponent's Forest although an
+  effect had every land make black mana, and with `Damping Sphere` out it did
+  not count the colorless mana that a land making two or more would make. CR
+  106.7 says that what a permanent could produce takes "into account any
+  applicable replacement effects", and `could_produce` read each ability as
+  printed. It now runs each ability with {T} through the replacements that apply
+  to its permanent, as the independent payment reference does. Guard:
+  `what_a_land_could_produce_is_what_replacement_effects_leave_it` in
+  `vellum_rules_tests`, as XMage and Forge have the same bug. No type tells the
+  types an ability names from those it would make.
+
+- While an effect changed the mana of lands, as `Mana Flare` does, a player with
+  priority was not offered the ability of `Crystal Vein` that sacrifices it. A
+  payment could still use it. A source that an effect changes leaves the plain
+  list of sources, and priority then looked for a sacrifice with {T} only beside
+  an ability that has a condition, a limit or a price. It now looks beside a
+  live change too. Guard: the scenario about a sacrificed land in
+  `vellum_cards/src/library/land_mana.rs`.
+
 - Once a card in a graveyard could give permanents an ability, the card table
   accepted any ability there, also a static one, which the layers would apply
   only from their next run, and a mana ability with restricted mana. The check

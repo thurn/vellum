@@ -555,6 +555,9 @@ pub fn chosen_cost_being_paid<L: Layout>(
     {
         return outlet_evidence(s, t, *slot, *ability, paid.ended);
     }
+    if let Pending::ManaAction(action) = s.pending() {
+        return crate::mana::tapping_x_for_mana(s, t, action);
+    }
     let Pending::Casting(c) = s.pending() else {
         return None;
     };

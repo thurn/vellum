@@ -46,6 +46,15 @@ pub(crate) struct Extra<L: Layout = Small> {
     pub(in crate::mana) ordered: bool,
 }
 
+impl<M: Copy> RichActivation<M> {
+    /// The life and energy it takes from the payer in all: those of its cost, and the damage its
+    /// source deals them after its mana, which plans are ranked by. Where a cost takes life too, the
+    /// damage leaves less for it, but is dealt however little is left ([`super::unlimited::Budget`]).
+    pub(in crate::mana) fn takes(&self) -> Toll {
+        self.toll.and_life(self.damage)
+    }
+}
+
 impl<L: Layout> Extra<L> {
     /// Leaves only the activations that `keep` accepts.
     pub(in crate::mana) fn keep_activations(
@@ -69,10 +78,10 @@ impl<L: Layout> Extra<L> {
         !self.bound && !self.ordered && self.activations.iter().all(|a| a.price.is_zero())
     }
 
-    /// The most life one of its activations takes, and the most energy.
+    /// The most life one of its activations takes ([`RichActivation::takes`]), and the most energy.
     pub(in crate::mana) fn toll(&self) -> Toll {
         self.activations.iter().fold(Toll::NONE, |most, a| Toll {
-            life: most.life.max(a.toll.life),
+            life: most.life.max(a.takes().life),
             energy: most.energy.max(a.toll.energy),
         })
     }
@@ -121,6 +130,8 @@ pub(super) struct Priced<M> {
     pub(super) price: ManaCost,
     /// The life and energy it takes.
     pub(super) toll: Toll,
+    /// The damage its source deals after its mana ([`RichActivation::damage`]).
+    pub(super) damage: u16,
     /// Whether it exchanges mana for no more mana, as often as a payment likes
     /// ([`super::exchanges`]).
     pub(super) exchanges: bool,

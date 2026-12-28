@@ -58,11 +58,14 @@ pub(super) fn energy_part(cost: &crate::card::Cost) -> u8 {
 }
 
 /// Whether `player` controls a permanent with a mana ability that does more than add mana, as
-/// "This land deals 2 damage to you." does.
+/// "This land deals 2 damage to you." does, or an ability on the battlefield has a tap for mana do
+/// more ([`vellum_card::Ability::after_added_mana`]).
 pub(super) fn deals_damage<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     s.battlefield().iter().any(|&slot| {
-        s.controller(slot) == player
-            && s.abilities(t, slot)
-                .any(|(_, a)| a.kind() == AbilityKind::Mana && !a.after_mana().is_empty())
+        let yours = s.controller(slot) == player;
+        s.abilities(t, slot).any(|(_, a)| {
+            a.after_added_mana().is_some()
+                || yours && a.kind() == AbilityKind::Mana && !a.after_mana().is_empty()
+        })
     })
 }

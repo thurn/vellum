@@ -1,4 +1,5 @@
-//! The mana that triggered mana abilities add to one activation of a rich source.
+//! The mana that triggered mana abilities add to one activation of a rich source, and the sets of
+//! different colors that one can make.
 //!
 //! Implements: none. `mana::changes` declares the rules of CR 106.12 and CR 605.
 
@@ -66,4 +67,17 @@ pub(super) fn record_additions<M: UnsignedNumber, S>(
         term.kinds &= !bit;
     }
     record_additions(without, changes, k + 1, fixed, activations)
+}
+
+/// The terms of each set of `n` different colors: one mana of each.
+pub(super) fn sets_of_colors(n: u64) -> Vec<Vec<(u8, u64, bool)>> {
+    (1..=vellum_card::Colors::ALL.0)
+        .filter(|set| u64::from(set.count_ones()) == n)
+        .map(|set| {
+            (0..KINDS)
+                .filter(|k| set & (1 << k) != 0)
+                .map(|k| (1 << k, 1, false))
+                .collect()
+        })
+        .collect()
 }

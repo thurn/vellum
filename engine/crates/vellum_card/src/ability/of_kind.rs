@@ -329,14 +329,6 @@ impl Ability {
         .flagged(NEEDY, needy)
     }
 
-    /// Whether it has an effect to carry out ([`Ability::effect`]): it resolves, it replaces an
-    /// event with its effect, or it acts from an opening hand.
-    pub(super) const fn carries_effect(&self) -> bool {
-        self.resolves()
-            || matches!(self.kind, AbilityKind::Replacement)
-            || self.acts_from_opening_hand()
-    }
-
     /// Whether it acts from an opening hand, kept or not ([`Ability::opening_hand`],
     /// [`Ability::any_time_you_could_mulligan`]).
     pub const fn acts_from_opening_hand(&self) -> bool {

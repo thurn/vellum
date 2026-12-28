@@ -558,7 +558,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         changed = changed.starting(rule);
     }
     match ability.kind() {
-        AbilityKind::Mana | AbilityKind::Static | AbilityKind::ManaChange => changed,
+        AbilityKind::Mana | AbilityKind::Static => changed,
         _ => match ability.body() {
             Behavior::Data(effect) => changed.effect(effect),
             body @ Behavior::Custom(_) => changed.custom(body),

@@ -279,6 +279,7 @@ fn run_search<L: Layout>(
                     activation: ai,
                     price: act.price,
                     toll: act.toll,
+                    damage: act.damage,
                     exchanges: unlimited::exchanges(extra),
                     exhaust: act.exhaust,
                     first: act.first,
@@ -463,7 +464,7 @@ impl<L: Layout> PlanSearch<'_, L> {
                 continue;
             }
             let option = &self.options[i];
-            let Some(mut budget) = budget.less(option.toll, option.exchanges) else {
+            let Some(mut budget) = budget.less(option.toll, option.damage, option.exchanges) else {
                 continue;
             };
             // One exhaust ability at most is activated again. The order that puts it before the

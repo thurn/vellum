@@ -14290,5 +14290,17 @@
     "card": "Words of War",
     "scenario": "an activation whose target has left need not be chosen",
     "gap": "XMage's replacement does nothing once its target has left, so the player draws the card. Vellum and Forge still replace the draw."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Contamination",
+    "scenario": "generated 34: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage asks yes or no whether to sacrifice a creature, and the exporter queues an empty pick of a creature for the refusal, which is left unused. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barbflare Gremlin",
+    "scenario": "Barbflare Gremlin triggers as it is tapped for mana itself as a land",
+    "gap": "XMage lists the spells a player can cast from the mana its sources make as they stand, while Barbflare Gremlin is untapped, so the script finds no Grizzly Bears to cast for the two mana the tap would make."
   }
 ]

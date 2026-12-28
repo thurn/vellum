@@ -118,7 +118,7 @@ impl<M> Sequence<M> {
     #[inline(never)]
     pub(super) fn life<L: Layout>(&self, extras: &[Extra<L>]) -> (u16, i64) {
         self.steps.iter().fold((0, 0), |(count, life), step| {
-            let toll = extras[usize::from(step.extra)].activations[step.activation].toll;
+            let toll = extras[usize::from(step.extra)].activations[step.activation].takes();
             (
                 count + u16::from(!toll.is_none()),
                 life + i64::from(toll.life),

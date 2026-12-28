@@ -2,7 +2,8 @@
 //! that ([`crate::card::TriggerEvent::ManaAbilityResolves`]): an activated one, whatever its cost,
 //! and the triggered ones that add mana as a permanent is tapped for mana. Every game without
 //! such a trigger pays one test of its listeners for each activation. An ability that triggers on a
-//! player activating a mana ability ([`crate::card::Act::ActivatesMana`]) is told of it here too.
+//! player activating a mana ability ([`crate::card::Act::ActivatesMana`]) is told of it here too. So is
+//! a triggered mana ability that does more once its mana is added ([`Then`]).
 //!
 //! Implements: none. The modules around it declare the rules of mana abilities (see CR 605).
 
@@ -16,7 +17,8 @@ use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 
-use super::changes;
+use super::changes::{self, Then};
+use crate::replacement::event::Sink;
 
 /// A triggered mana ability of a permanent that a tap for mana makes trigger.
 pub(super) struct Addition<L: Layout> {
@@ -36,6 +38,8 @@ pub(super) struct Resolving<L: Layout> {
     before: [u64; KINDS],
     /// What the ability produced, once it has ([`Resolving::produced`]).
     made: Option<[u64; KINDS]>,
+    /// What the triggered mana abilities do after they add their mana.
+    then: Vec<Then<L>>,
 }
 
 /// Whether an ability of the game triggers on a mana ability resolving.
@@ -58,10 +62,11 @@ pub(super) fn begin<L: Layout>(
     if t.can(Capability::WatchesManaActivations) {
         crate::stack::trigger::mana_ability_activated(s, t, player, slot)?;
     }
-    if !heard(t) {
+    let changed = tapped && t.can(Capability::ManaChanges) && s.has_mana_changes();
+    if !heard(t) && !changed {
         return Ok(None);
     }
-    Ok(Some(begin_cold(s, t, player, slot, tapped)))
+    Ok(begin_cold(s, t, player, slot, tapped, changed))
 }
 
 #[cold]
@@ -72,13 +77,23 @@ fn begin_cold<L: Layout>(
     player: Seat,
     slot: L::Slot,
     tapped: bool,
-) -> Box<Resolving<L>> {
-    Box::new(Resolving {
+    changed: bool,
+) -> Option<Box<Resolving<L>>> {
+    let then = if changed {
+        changes::thens(s, t, slot)
+    } else {
+        Vec::new()
+    };
+    if !heard(t) && then.is_empty() {
+        return None;
+    }
+    Some(Box::new(Resolving {
         player,
+        then,
         additions: changes::additions(s, t, slot, tapped),
         before: unspent(s, player),
         made: None,
-    })
+    }))
 }
 
 /// The unspent mana of each kind that `player` has, whatever restricts it.
@@ -95,6 +110,15 @@ fn unspent<L: Layout>(s: &State<L>, player: Seat) -> [u64; KINDS] {
 }
 
 impl<L: Layout> Resolving<L> {
+    /// Leaves out what the triggered mana abilities do after their mana, for a payment whose plan
+    /// has none of them trigger: a permanent that the payment tapped first may have met the "if" of
+    /// one since, which paying in the other order avoids.
+    #[must_use]
+    pub(super) fn with_no_more(mut self: Box<Self>) -> Box<Self> {
+        self.then = Vec::new();
+        self
+    }
+
     /// Notes what the ability has produced, before other effects add mana to it.
     #[cold]
     pub(super) fn produced(&mut self, s: &State<L>) {
@@ -112,13 +136,14 @@ impl<L: Layout> Resolving<L> {
         mut self,
         s: &mut State<L>,
         t: &GameTable,
+        sink: &mut Sink<L>,
         source: ObjectRef<L>,
     ) -> Result<(), Full> {
         if self.made.is_none() {
             self.produced(s);
         }
         let made = self.made.unwrap_or_default();
-        self.finish_with(s, t, source, made)
+        self.finish_with(s, t, sink, source, made)
     }
 
     /// [`Resolving::finish`] for an ability that produced `made`.
@@ -128,6 +153,7 @@ impl<L: Layout> Resolving<L> {
         self,
         s: &mut State<L>,
         t: &GameTable,
+        sink: &mut Sink<L>,
         source: ObjectRef<L>,
         made: [u64; KINDS],
     ) -> Result<(), Full> {
@@ -135,7 +161,7 @@ impl<L: Layout> Resolving<L> {
             .filter(|&k| made[k] > 0)
             .fold(0, |kinds, k| kinds | 1 << k);
         let total = made.into_iter().fold(0, u64::saturating_add);
-        self.finish_with_total(s, t, source, total, kinds)
+        self.finish_with_total(s, t, sink, source, total, kinds)
     }
 
     /// [`Resolving::finish_with_total`] before the mana is added, where [`additions_of_kinds`]
@@ -148,12 +174,13 @@ impl<L: Layout> Resolving<L> {
         self,
         s: &mut State<L>,
         t: &GameTable,
+        sink: &mut Sink<L>,
         source: ObjectRef<L>,
         total: u64,
         kinds: u8,
     ) -> Result<(), Full> {
         let kinds = if s.is_current(source) { 0 } else { kinds };
-        self.finish_with_total(s, t, source, total, kinds)
+        self.finish_with_total(s, t, sink, source, total, kinds)
     }
 
     /// [`Resolving::finish`] for an ability that produces `total` mana of these `kinds`.
@@ -163,16 +190,25 @@ impl<L: Layout> Resolving<L> {
         self,
         s: &mut State<L>,
         t: &GameTable,
+        sink: &mut Sink<L>,
         source: ObjectRef<L>,
         total: u64,
         kinds: u8,
     ) -> Result<(), Full> {
-        crate::stack::trigger::mana_ability_resolved(s, t, source, total)?;
+        if heard(t) {
+            crate::stack::trigger::mana_ability_resolved(s, t, source, total)?;
+        }
         // Mana abilities trigger on a tap for mana only when it produces some (see CR 106.12a).
         if total > 0 {
-            for one in self.additions {
+            for one in self.additions.into_iter().filter(|_| heard(t)) {
                 if (one.produced).is_none_or(|color| kinds & (1 << color.index()) != 0) {
                     crate::stack::trigger::mana_ability_resolved(s, t, one.source, one.amount)?;
+                }
+            }
+            for then in self.then {
+                // One sacrificed for the cost is gone by the time the mana is made.
+                if then.is_there(s) {
+                    then.carry_out(s, t, sink)?;
                 }
             }
         }

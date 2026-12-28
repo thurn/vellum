@@ -43,6 +43,7 @@ mod resolved_names;
 mod reveal_mana;
 mod ring;
 mod rules;
+mod tap_x_mana;
 mod token_choices;
 
 pub use crate::payable::{ANY_COLOR, is_instant_mana, outlets::*};
@@ -62,6 +63,7 @@ pub use mana_abilities::{
 };
 pub use mana_face::{ManaFace, land_mana};
 pub use reveal_mana::{RevealMana, reveal_mana};
+pub use tap_x_mana::tap_x_mana;
 
 /// A decklist: how many of each card, by name.
 pub type Decklist = [(u8, &'static str)];

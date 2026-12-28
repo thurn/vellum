@@ -4,6 +4,8 @@ use vellum_card::{
 };
 
 use super::*;
+mod bottomed;
+mod tap_x;
 use crate::format::Format;
 use crate::table::{CardTable, GameTable, TableError};
 
@@ -806,19 +808,6 @@ fn an_ability_sacrifices_one_of_each_of_several_kinds_as_one_part() {
     let named = activated(Cost::of_parts(ALONE)).effect(&POWERS);
     assert_eq!(ability(&named), Err(Unpayable::Named));
     assert!(!supports(&EACH, CostContext::Spell));
-}
-
-/// "Put this creature on the bottom of its owner's library" is a permanent's, of an ability that
-/// chooses nothing else to pay with.
-#[test]
-fn a_permanent_goes_to_the_bottom_of_a_library_beside_nothing_chosen() {
-    static ALONE: &[CostPart] = &[CostPart::TAP, CostPart::BOTTOM];
-    static BESIDE_CHOSEN: &[CostPart] = &[SACRIFICE_A_CREATURE, CostPart::BOTTOM];
-    let of = |parts| activated(Cost::of_parts(parts));
-    let refused = Err(Unpayable::Part(CostPart::BOTTOM));
-    assert_eq!(ability(&of(ALONE)), Ok(()));
-    assert_eq!(ability(&of(ALONE).in_hand()), refused);
-    assert_eq!(ability(&of(BESIDE_CHOSEN)), refused);
 }
 
 /// A spell can ask for X creatures as its additional cost or as part of flashback.

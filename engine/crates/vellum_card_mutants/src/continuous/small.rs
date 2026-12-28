@@ -256,16 +256,31 @@ pub(super) fn maximum_hand_size(size: vellum_card::HandSize) -> Neighbours<Gover
     }
 }
 
+/// `ability` with `changed` as its change to mana, and the same "if" and instruction after the mana.
+fn changing(ability: &Ability, changed: ManaChange) -> Ability {
+    let mut new = Ability::mana_change(leak(changed));
+    if let Some(condition) = ability.condition() {
+        new = new.only_if(condition);
+    }
+    if let Some(effect) = ability.after_added_mana() {
+        new = new.effect(effect);
+    }
+    new
+}
+
 /// Neighbours of a permanent's mana-changing ability ([`ManaChange`]).
 #[allow(clippy::too_many_lines, reason = "one match arm per kind of change")]
-pub(super) fn mana_changes(change: &ManaChange) -> Vec<(&'static str, Kind, String, Ability)> {
+pub(super) fn mana_changes(
+    ability: &Ability,
+    change: &ManaChange,
+) -> Vec<(&'static str, Kind, String, Ability)> {
     let mut out = Vec::new();
     let mut push = |name: String, changed: ManaChange| {
         out.push((
             "mana change",
             Kind::ManaProduct,
             name,
-            Ability::mana_change(leak(changed)),
+            changing(ability, changed),
         ));
     };
     match *change {

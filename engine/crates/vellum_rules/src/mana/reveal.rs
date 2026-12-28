@@ -21,7 +21,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::answer;
 use crate::replacement::event::{self, Sink};
 use crate::state::{CastStep, Pending, State};
-use crate::table::{Capability, GameTable, RevealMana, counted_removal, reveal_mana};
+use crate::table::{Capability, GameTable, RevealMana, counted_removal, reveal_mana, tap_x_mana};
 use vellum_kernel::reference::Permanent;
 
 /// The cards in the hand of `player` that `ability` of their permanent in `slot` may reveal.
@@ -145,7 +145,7 @@ pub(super) fn activate<L: Layout>(
     crate::coverage::hit(printed);
     if picked.is_empty() {
         if let Some(watched) = watched {
-            watched.finish(s, t, source)?;
+            watched.finish(s, t, sink, source)?;
         }
         return crate::continuous::layers::refresh(s, t, sink);
     }
@@ -164,7 +164,7 @@ pub(super) fn activate<L: Layout>(
     let color = ManaColor::ALL[super::solver::lowest_kind(kind)];
     if let Some(watched) = watched {
         let total = made.checked_mul(product.multiplier.max(1));
-        watched.begin_product(s, t, source, total.ok_or(Full::here())?, 0)?;
+        watched.begin_product(s, t, sink, source, total.ok_or(Full::here())?, 0)?;
     }
     // Replacing or multiplying the ability's mana leaves the restriction on it (see CR 106.6).
     let words = s.ability_words(t, slot, ability);
@@ -216,7 +216,8 @@ fn pick<L: Layout>(
 }
 
 /// Whether the priority action `option`, or the payment of the raised price or the choice of
-/// objects that `s` waits for, activates an ability that asks as it runs: which cards to reveal ([`activate`]), how many
+/// objects that `s` waits for, activates an ability that asks as it runs: which cards to reveal ([`activate`]),
+/// which permanents to tap ([`super::tapped_x`]), how many
 /// counters to remove ([`super::counted::ask`]), which colors to add
 /// ([`vellum_card::Term::asks_color_as_paid`]), which player gets its mana
 /// ([`Ability::is_for_chosen_player`]), or for its X ([`super::announced`]).
@@ -240,6 +241,7 @@ pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>
     s.abilities(t, slot).any(|(id, a)| {
         id == ability
             && (reveal_mana(a).is_some()
+                || tap_x_mana(a).is_some()
                 || counted_removal(a).is_some()
                 || a.is_for_chosen_player()
                 || a.product().iter().any(|term| term.asks_color_as_paid()))

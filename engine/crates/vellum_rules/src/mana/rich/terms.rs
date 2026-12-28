@@ -26,7 +26,7 @@ use super::super::sources::{allowed, can_tap, may_be_sacrificed_for_mana, may_sa
 use super::super::toll::Toll;
 use super::super::{KINDS, max_extras};
 use super::super::{counted, reveal};
-use super::additions::record_additions;
+use super::additions::{record_additions, sets_of_colors};
 use super::assign::{assign_each_of, assign_term_units, assign_terms};
 use super::repeats::{counter_repeats, life_or_unlimited, push_repeated};
 use super::{Extra, RichSupply};
@@ -108,6 +108,9 @@ pub(in crate::mana) struct RichActivation<M> {
     pub(super) x: u8,
     /// The life and energy its cost takes.
     pub(in crate::mana) toll: Toll,
+    /// The damage its source deals the payer once other effects' mana is added
+    /// ([`MatchingChanges::damage`]), which is no cost.
+    pub(super) damage: u16,
 }
 
 impl<M: UnsignedNumber> RichActivation<M> {
@@ -117,7 +120,7 @@ impl<M: UnsignedNumber> RichActivation<M> {
 
     /// Whether it makes mana that can't pay generic mana, and costs no mana, life or energy.
     pub(in crate::mana) fn is_free_colored(&self) -> bool {
-        self.colored && !self.fewer && self.price.is_zero() && self.toll.is_none()
+        self.colored && !self.fewer && self.price.is_zero() && self.takes().is_none()
     }
 
     pub(super) fn own_terms(&self) -> &[EvaluatedTerm<M>] {
@@ -317,6 +320,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             fewer: false,
             x: 0,
             toll: Toll::NONE.and_life(life_added),
+            damage: 0,
         };
         let prices = firsts.prices(s, t, slot, false, &|begins| {
             let a = &vellum_card::INTRINSIC_MANA[k];
@@ -691,6 +695,7 @@ fn eval_activation<L: Layout>(
             && (a.product().iter())
                 .any(|term| !matches!(term.amount, Amount::Fixed(_) | Amount::X)),
         toll: Toll::of(s, t, slot, a),
+        damage: 0,
     };
     let untapped;
     let changes = if a.cost().does(CostAction::Tap) {
@@ -732,19 +737,6 @@ fn eval_activation<L: Layout>(
         }
     }
     Ok(())
-}
-
-/// The terms of each set of `n` different colors: one mana of each.
-fn sets_of_colors(n: u64) -> Vec<Vec<(u8, u64, bool)>> {
-    (1..=vellum_card::Colors::ALL.0)
-        .filter(|set| u64::from(set.count_ones()) == n)
-        .map(|set| {
-            (0..KINDS)
-                .filter(|k| set & (1 << k) != 0)
-                .map(|k| (1 << k, 1, false))
-                .collect()
-        })
-        .collect()
 }
 
 /// How much mana `act` of the permanent in `slot` makes as the board is now: what
@@ -832,6 +824,7 @@ fn record_activation<M: UnsignedNumber, S>(
         }
     }
     act.own_term_count = u8::try_from(count).expect("fits u8");
+    act.damage = changes.damage;
     act.type_produced = M::try_from_u64(changes.type_produced).ok_or(Full::here())?;
     act.counts_others = changes.counts_others;
     act.replacement = base.map(|base| (base, product));

@@ -7,6 +7,8 @@
 //!
 //! Implements: CR 101.4, CR 608.2c
 
+mod after_mana;
+pub(crate) use after_mana::{after_added_mana, after_mana};
 mod apart;
 pub(crate) mod bring;
 pub(crate) mod catalog;
@@ -174,38 +176,6 @@ pub(crate) fn mana_ability<L: Layout>(
         words,
         Some(color),
         resolve,
-    )
-}
-
-/// Resolves the remaining instructions after the caller adds the ability's mana.
-#[cold]
-#[inline(never)]
-pub(crate) fn after_mana<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    activation: PendingTrigger<L>,
-    ability: &'static Ability,
-    words: Option<Words>,
-) -> Result<(), Full> {
-    if ability.after_mana().is_empty() {
-        return layers::refresh(s, t, sink);
-    }
-    resolve_mana(
-        s,
-        t,
-        sink,
-        activation,
-        ability,
-        words,
-        None,
-        |game, resolution| {
-            let mut run = Run::new(game, resolution);
-            ability
-                .after_mana()
-                .iter()
-                .try_for_each(|effect| run.carry_out(effect))
-        },
     )
 }
 

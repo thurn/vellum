@@ -4,7 +4,8 @@
 
 use vellum_card::Kinds;
 
-use crate::card::{AbilityKind, Amount, Words};
+use super::changes::{live_mana_changes, replaced_kinds};
+use crate::card::{AbilityKind, Amount, CostAction, Words};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -41,7 +42,8 @@ pub(super) fn reference_colors_among<L: Layout>(
 }
 
 /// Independent least-fixed-point computation of the mana types permanents matching `filter`
-/// could produce (see CR 106.7), sharing no code with `mana::changes::could_produce`.
+/// could produce (see CR 106.7), sharing no code with `mana::changes::could_produce`. `None` where
+/// the live changes to mana are beyond the reference.
 #[allow(clippy::too_many_lines, reason = "one arm per kind of mana")]
 pub(super) fn reference_could_produce<L: Layout>(
     s: &State<L>,
@@ -49,32 +51,54 @@ pub(super) fn reference_could_produce<L: Layout>(
     controller: Seat,
     filter: &vellum_card::Filter,
     words: &Words,
-) -> u8 {
+) -> Option<u8> {
     let battlefield = s.battlefield();
     let mut kinds = vec![0u8; battlefield.len()];
+    let mut live = Vec::new();
+    for &slot in battlefield {
+        live.push(live_mana_changes(s, t, slot)?);
+    }
+    let count = |slot: L::Slot, ability, a: &crate::card::Ability, amount| {
+        if let Amount::Fixed(n) = amount {
+            n
+        } else if crate::table::counted_removal(a).is_some() || amount == Amount::X {
+            // How many counters its cost removes, or permanents it taps, is no part of what it could
+            // make.
+            1
+        } else {
+            let words = Some(s.ability_words(t, slot, ability));
+            crate::interpret::amount_through(s, t, slot, amount, words).unwrap_or(1)
+        }
+    };
+    // What the replacements make of an ability's mana, and whether it can keep its own types.
+    let replaced = |i: usize, ability, a: &crate::card::Ability| {
+        if !a.cost().does(CostAction::Tap) {
+            return (0, true);
+        }
+        let amounts = a
+            .product()
+            .iter()
+            .map(|term| count(battlefield[i], ability, a, term.amount));
+        replaced_kinds(&live[i], amounts.map(usize::from).sum())
+    };
     for (i, &slot) in battlefield.iter().enumerate() {
-        let mut mask = s.intrinsic_mana(t, slot);
+        let mut mask = 0;
+        let intrinsic = s.intrinsic_mana(t, slot);
+        if intrinsic != 0 {
+            let (made, own) = replaced_kinds(&live[i], 1);
+            mask |= made | if own { intrinsic } else { 0 };
+        }
         for (ability, a) in s.abilities(t, slot) {
             if a.kind() != AbilityKind::Mana {
                 continue;
             }
+            let (made, own) = replaced(i, ability, a);
+            mask |= made;
+            if !own {
+                continue;
+            }
             for term in a.product() {
-                let n = if let Amount::Fixed(n) = term.amount {
-                    n
-                } else if crate::table::counted_removal(a).is_some() {
-                    // How many counters its cost removes is no part of what it could make.
-                    1
-                } else {
-                    crate::interpret::amount_through(
-                        s,
-                        t,
-                        slot,
-                        term.amount,
-                        Some(s.ability_words(t, slot, ability)),
-                    )
-                    .unwrap_or(1)
-                };
-                if n == 0 {
+                if count(slot, ability, a, term.amount) == 0 {
                     continue;
                 }
                 mask |= match term.kinds {
@@ -117,7 +141,7 @@ pub(super) fn reference_could_produce<L: Layout>(
             let mut extra = 0u8;
             let c = s.controller(slot);
             for (ability, a) in s.abilities(t, slot) {
-                if a.kind() != AbilityKind::Mana {
+                if a.kind() != AbilityKind::Mana || !replaced(i, ability, a).1 {
                     continue;
                 }
                 for term in a.product() {
@@ -130,12 +154,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                         continue;
                     };
                     let w = s.ability_words(t, slot, ability);
-                    let n = if let Amount::Fixed(n) = term.amount {
-                        n
-                    } else {
-                        crate::interpret::amount_through(s, t, slot, term.amount, Some(w))
-                            .unwrap_or(1)
-                    };
+                    let n = count(slot, ability, a, term.amount);
                     if n == 0 {
                         continue;
                     }
@@ -159,9 +178,8 @@ pub(super) fn reference_could_produce<L: Layout>(
             break;
         }
     }
-    battlefield
-        .iter()
-        .enumerate()
+    let could = (battlefield.iter().enumerate())
         .filter(|(_, slot)| filter.matches(s, t, **slot, controller, words))
-        .fold(0u8, |acc, (i, _)| acc | kinds[i])
+        .fold(0u8, |acc, (i, _)| acc | kinds[i]);
+    Some(could)
 }

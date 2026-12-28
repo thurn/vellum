@@ -148,7 +148,7 @@ pub(super) fn activate_product<L: Layout>(
             (total, certain_kinds(terms))
         };
         let total = total.checked_mul(product.multiplier).ok_or(Full::here())?;
-        watched.begin_product(s, t, source, total, kinds)?;
+        watched.begin_product(s, t, sink, source, total, kinds)?;
     }
     let (terms, produced) = if let Some(mana) = product.mana {
         add(

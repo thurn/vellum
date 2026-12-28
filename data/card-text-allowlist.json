@@ -16625,5 +16625,14 @@
       "otherwise"
     ],
     "order": "lose 1, lose 2 -> lose 2, lose 1"
+  },
+  "Selvala, Explorer Returned": {
+    "reason": "wording",
+    "note": "The renderer says the green mana and the life one after the other, each for every nonland card among those all players revealed, which the card says once for both.",
+    "missing": [],
+    "extra": [
+      "among",
+      "amount"
+    ]
   }
 }

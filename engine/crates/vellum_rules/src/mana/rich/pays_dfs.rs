@@ -50,7 +50,7 @@ pub(super) fn pays_dfs<L: Layout>(
             if act.x > 0 && !Asked::of(extras, cost).uses(act) {
                 continue;
             }
-            let left = budget.less(act.toll, exchanges);
+            let left = budget.less(act.toll, act.damage, exchanges);
             let left = left.and_then(|b| b.exhausting(act.exhaust)?.starting(act.first));
             let Some(budget) = left else {
                 continue;

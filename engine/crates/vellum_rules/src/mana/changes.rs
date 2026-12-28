@@ -15,19 +15,23 @@ use crate::layout::{Layout, Queue};
 use crate::objects::linked::exiled_colors;
 use crate::replacement::event::Sink;
 use crate::state::{ManaEffect, State};
-use crate::table::{Capability, GameTable, ManaFace, counted_removal, has_dynamic_kinds};
+use crate::table::{Capability, GameTable, ManaFace, has_dynamic_kinds};
 use vellum_card::OneAtATime;
 use vellum_card::{
-    Ability, AbilityKind, Added, Amount, Behavior, CostAction, Filter, Kinds, ManaChange,
-    ManaColor, ManaSet, Prompt, Purpose, Tapped, Types, Words,
+    Ability, AbilityKind, Added, Behavior, CostAction, Filter, Kinds, ManaChange, ManaColor,
+    ManaSet, ObjectAbility, Prompt, Purpose, Tapped, Types, Words,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Replaces;
 
 mod added;
+mod could_produce;
+mod then;
 pub(in crate::mana) use added::{
     ANY_COLOR_KINDS, add_extra, additions, append_extra_mana, ask_any_color, of_cost,
 };
+pub(super) use could_produce::{colors_could_produce, could_produce};
+pub(in crate::mana) use then::{Then, thens};
 
 use super::KINDS;
 
@@ -56,6 +60,9 @@ pub(super) struct MatchingChanges<S> {
     /// Product of all matching [`ManaChange::Multiplies`] replacement effects (1 when none).
     pub(super) multiplier: u64,
     replacements: Vec<(Option<S>, Replacement)>,
+    /// The damage that the instructions after added mana deal the player who taps the permanent
+    /// ([`Ability::damage_after_added_mana`]).
+    pub(super) damage: u16,
 }
 
 impl<S> Default for MatchingChanges<S> {
@@ -68,6 +75,7 @@ impl<S> Default for MatchingChanges<S> {
             if_produced: [0; KINDS],
             multiplier: 1,
             replacements: Vec::new(),
+            damage: 0,
         }
     }
 }
@@ -368,7 +376,7 @@ struct ActiveChange<L: Layout> {
     change: &'static ManaChange,
     matcher: TapMatcher<L>,
     controller: Seat,
-    printed: Option<&'static Ability>,
+    printed: Option<(ObjectAbility, &'static Ability)>,
     source: Option<L::Slot>,
 }
 
@@ -409,7 +417,7 @@ impl<L: Layout> ActiveChange<L> {
                     ..
                 }
         );
-        if yours && self.controller != controller {
+        if yours && self.controller != controller || !self.condition_holds(s, t, slot) {
             return false;
         }
         if matches!(self.change, ManaChange::ReplaceIfAtLeast { .. })
@@ -465,8 +473,8 @@ fn active<'a, L: Layout>(
         .iter()
         .copied()
         .filter(move |&slot| merges || s.definition(slot).facts(t).has_mana_change())
-        .flat_map(move |slot| s.abilities(t, slot).map(move |(_, a)| (slot, a)))
-        .filter_map(move |(slot, a)| {
+        .flat_map(move |slot| s.abilities(t, slot).map(move |(id, a)| (slot, id, a)))
+        .filter_map(move |(slot, id, a)| {
             let change = a.changes_mana()?;
             let matcher = match change {
                 ManaChange::Adds {
@@ -492,7 +500,7 @@ fn active<'a, L: Layout>(
                 change,
                 matcher,
                 controller: s.controller(slot),
-                printed: Some(a),
+                printed: Some((id, a)),
                 source: Some(slot),
             })
         });
@@ -531,8 +539,11 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
         if !change.matches_source(s, t, slot, controller) {
             continue;
         }
-        if let Some(a) = change.printed {
+        if let Some((_, a)) = change.printed {
             crate::coverage::hit(a);
+            out.damage = out
+                .damage
+                .saturating_add(a.damage_after_added_mana().into());
         }
         match *change.change {
             ManaChange::Adds {
@@ -720,132 +731,4 @@ pub(super) fn colors_among<L: Layout>(
         .iter()
         .filter(|&&slot| filter.matches(s, t, slot, controller, words))
         .fold(0, |colors, &slot| colors | s.colors(t, slot).0)
-}
-
-/// The colors that permanents matching `filter` could produce, as [`Kinds::ColorsCouldProduce`]
-/// reads them: [`could_produce`] without {C}, which is no color (see CR 105.1).
-pub(super) fn colors_could_produce<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    controller: Seat,
-    filter: &Filter,
-    words: &Words,
-) -> u8 {
-    could_produce(s, t, controller, filter, words) & vellum_card::Colors::ALL.0
-}
-
-/// The union of mana types that permanents matching `filter` (evaluated for `controller` with
-/// `words`) could produce ([CR 106.7]), ignoring costs and tapped state and reading only
-/// abilities of the permanents themselves (not `ManaChange::Adds` triggers). Abilities whose
-/// own product is [`Kinds::CouldProduce`] or [`Kinds::ColorsCouldProduce`] start empty and are iterated to their least fixed
-/// point in at most six rounds.
-///
-/// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
-#[cold]
-#[inline(never)]
-pub(super) fn could_produce<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    controller: Seat,
-    filter: &Filter,
-    words: &Words,
-) -> u8 {
-    let battlefield = s.battlefield();
-    let mut known = vec![0u8; battlefield.len()];
-    let mut has_dynamic = false;
-    for (i, &slot) in battlefield.iter().enumerate() {
-        let mut kinds = s.intrinsic_mana(t, slot);
-        for (ability, a) in s.abilities(t, slot) {
-            if a.kind() != AbilityKind::Mana {
-                continue;
-            }
-            for term in a.product() {
-                let amount = if let Amount::Fixed(n) = term.amount {
-                    n
-                } else if counted_removal(a).is_some() {
-                    // Its cost is ignored (see CR 106.7), so some number is removed.
-                    1
-                } else {
-                    crate::interpret::amount_through(
-                        s,
-                        t,
-                        slot,
-                        term.amount,
-                        Some(s.ability_words(t, slot, ability)),
-                    )
-                    .unwrap_or(1)
-                };
-                if amount == 0 {
-                    continue;
-                }
-                has_dynamic |= matches!(
-                    term.kinds,
-                    Kinds::CouldProduce(_) | Kinds::ColorsCouldProduce(_)
-                );
-                let words = || s.ability_words(t, slot, ability);
-                kinds |= own_kinds(s, t, slot, term.kinds, &words);
-            }
-        }
-        known[i] = kinds;
-    }
-    if has_dynamic {
-        for _ in 0..KINDS {
-            let mut changed = false;
-            for (i, &slot) in battlefield.iter().enumerate() {
-                let mut added = 0u8;
-                let slot_controller = s.controller(slot);
-                for (ability, a) in s.abilities(t, slot) {
-                    if a.kind() != AbilityKind::Mana {
-                        continue;
-                    }
-                    for term in a.product() {
-                        let (sub_filter, kept) = if let Kinds::CouldProduce(filter) = term.kinds {
-                            (filter, u8::MAX)
-                        } else if let Kinds::ColorsCouldProduce(filter) = term.kinds {
-                            (filter, vellum_card::Colors::ALL.0)
-                        } else {
-                            continue;
-                        };
-                        let slot_words = s.ability_words(t, slot, ability);
-                        let amount = if let Amount::Fixed(n) = term.amount {
-                            n
-                        } else {
-                            crate::interpret::amount_through(
-                                s,
-                                t,
-                                slot,
-                                term.amount,
-                                Some(slot_words),
-                            )
-                            .unwrap_or(1)
-                        };
-                        if amount == 0 {
-                            continue;
-                        }
-                        for (j, &other) in battlefield.iter().enumerate() {
-                            if known[j] != 0
-                                && sub_filter.matches(s, t, other, slot_controller, &slot_words)
-                            {
-                                added |= known[j] & kept;
-                            }
-                        }
-                    }
-                }
-                if known[i] | added != known[i] {
-                    known[i] |= added;
-                    changed = true;
-                }
-            }
-            if !changed {
-                break;
-            }
-        }
-    }
-    let mut out = 0u8;
-    for (j, &slot) in battlefield.iter().enumerate() {
-        if known[j] != 0 && filter.matches(s, t, slot, controller, words) {
-            out |= known[j];
-        }
-    }
-    out
 }
