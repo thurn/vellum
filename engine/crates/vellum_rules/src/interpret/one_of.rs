@@ -5,7 +5,9 @@
 
 use vellum_card::{Effect, Prompt, Purpose};
 
+use crate::bitboard::Bitboard;
 use crate::card::Flow;
+use crate::decision::{DecisionKind, Opt};
 use crate::interpret::{Run, choices};
 use crate::layout::Layout;
 
@@ -19,7 +21,11 @@ use crate::layout::Layout;
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 #[cold]
 #[inline(never)]
-pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>, effects: &'static [Effect]) -> Flow {
+pub(super) fn instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effects: &'static [Effect],
+    optional: bool,
+) -> Flow {
     let mut offered: Vec<u8> = Vec::with_capacity(effects.len());
     for (place, effect) in (0..).zip(effects) {
         if possible(run, effect)? {
@@ -32,8 +38,28 @@ pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>, effects: &'static
     let you = run.you();
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::OneOf);
-    let place = choices::number_among(game, resolution, you, offered, prompt)?;
-    run.carry_out(&effects[usize::from(place)])
+    let options = offered
+        .into_iter()
+        .map(|n| Opt::Number(L::Count::from(n)))
+        .chain(optional.then_some(Opt::Done));
+    let choice = choices::option(
+        game,
+        resolution,
+        you,
+        DecisionKind::Mode,
+        options,
+        prompt,
+        Bitboard::EMPTY,
+    )?;
+    let Opt::Number(place) = choice else {
+        return run.carry_out_or_nothing(None);
+    };
+    if optional {
+        // Only choosing an instruction uses "do this only once each turn" (see CR 603.2h).
+        run.took_optional_action()?;
+    }
+    let index = vellum_kernel::UnsignedNumber::to_u8_saturating(place);
+    run.carry_out(&effects[usize::from(index)])
 }
 
 /// Whether `effect` can be done at all: a choice of an object needs one to choose, and a door

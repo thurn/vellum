@@ -128,6 +128,13 @@ pub(super) fn instruction<L: Layout>(
     {
         return run.carry_out_or_nothing(None);
     }
+    // The controller can decline "you may do A or B" in the same choice (see CR 608.2d).
+    if let Effect::OneOf(effects) = *effect
+        && player == run.you()
+    {
+        crate::coverage::hit(effect);
+        return super::one_of::instruction(run, effects, true);
+    }
     // Choosing how many counters to move already offers zero as declining (see CR 608.2d), so
     // skip the separate yes/no question.
     if matches!(*effect, Effect::Choice(ChoiceEffect::MoveAnyNumber { .. }))

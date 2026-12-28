@@ -12,7 +12,8 @@ use crate::player_set::PlayerSet;
 use super::State;
 
 /// One thing an object remembers. A new kind is a variant here, its arm in each of the
-/// methods below and its reader: the store's own code names no kind.
+/// methods below and its reader. The derived hash includes the variant's position, so append
+/// new variants and record their numbers in `table/tests/layout_contract.rs`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Memo<L: Layout = Small> {
     /// The permanent's spell was cast with these kinds of cost paid, a kicker cost among
@@ -541,9 +542,6 @@ pub enum Memo<L: Layout = Small> {
     EmblemOf(Link<L>),
     /// This object attacked or blocked by declaration this combat. A zone change ends the memo.
     DeclaredThisCombat,
-    /// The players since whose last upkeep ended this creature was declared as an attacker or
-    /// blocker (see CR 508.4, see CR 509.1g). Only written with [`crate::Capability::AttackedOrBlockedSinceUpkeep`].
-    AttackedOrBlockedSinceUpkeep(PlayerSet),
     /// The players allowed to examine this card in exile (see [CR 406.3]). A player who
     /// remembers its identity from a previous zone need not have that permission.
     ///
@@ -615,6 +613,9 @@ pub enum Memo<L: Layout = Small> {
     CameUnderControlThisTurn,
     /// The player linked to this permanent by its ability.
     LinkedPlayer(Seat),
+    /// The players since whose last upkeep ended this creature was declared as an attacker or
+    /// blocker (see CR 508.4, see CR 509.1g). Only written with [`crate::Capability::AttackedOrBlockedSinceUpkeep`].
+    AttackedOrBlockedSinceUpkeep(PlayerSet),
 }
 
 impl<L: Layout> Memo<L> {

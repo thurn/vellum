@@ -123,6 +123,19 @@ impl DecisionVisitor for CollectPrompts<'_> {
         let Status::Deciding { decision } = v.status else {
             panic!("no decision is open");
         };
+        // Long ranges need the upper bound on the wire. Short lists of amounts
+        // already carry every legal choice in the candidates.
+        if decision.prompt.shape() == Shape::Number {
+            use vellum_engine::{Candidates, UnsignedNumber as _};
+            use vellum_session::prompt::ShapeBody;
+            match (&d.candidates, &decision.prompt.body) {
+                (Candidates::NumberRange(max), ShapeBody::Number { range_max, .. }) => {
+                    assert_eq!(*range_max, Some(max.to_u64()));
+                }
+                (Candidates::Options(_), ShapeBody::Candidates) => {}
+                _ => panic!("wrong number prompt for {:?}", d.prompt.purpose),
+            }
+        }
         self.0.push((decision, d.prompt));
     }
 }
@@ -703,7 +716,10 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 Purpose::DivideDamage | Purpose::DistributeCounters => Some(Shape::Divide),
                 _ => None,
             };
-            assert_eq!(prompt.body.shape(), body_shape, "{card}: {purpose}");
+            // CollectPrompts checks numeric ranges against the engine's candidates.
+            if prompt.shape() != Shape::Number {
+                assert_eq!(prompt.body.shape(), body_shape, "{card}: {purpose}");
+            }
             assert_eq!(
                 Some(&shape_name(prompt.shape())),
                 shapes.get(purpose),

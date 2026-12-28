@@ -205,6 +205,10 @@ fn numbers() {
         (Memo::LastChosenBy(link), 49),
         (Memo::WasAttachedTo(link), 50),
         (Memo::CrewedBy(link), 51),
+        (Memo::LorePutBy(Seat::P0), 52),
+        (Memo::CastRank(1, 1), 53),
+        (Memo::FirstCast(Seat::P0, 1), 54),
+        (Memo::FirstEntry(Seat::P0, 1), 55),
         (
             Memo::ModeChosenThisTurn {
                 ability: 0,
@@ -232,6 +236,14 @@ fn numbers() {
             66,
         ),
         (Memo::TurnedFaceDown, 67),
+        (Memo::ManaSpentFrom(0, 1), 68),
+        (
+            Memo::SecretChoice {
+                number: 1,
+                by: Seat::P0,
+            },
+            69,
+        ),
         (Memo::SpellTakenFrom(Seat::P0), 70),
         (Memo::CrewedByKinds(1), 71),
         (Memo::SoleTarget(link), 72),
@@ -267,12 +279,18 @@ fn numbers() {
         (Memo::DelvedHexproof([1, 0]), 102),
         (Memo::FirstEntryLastTurn(Seat::P0, 1), 103),
         (Memo::EncodedOn(link), 104),
+        (Memo::CreatedBy(link), 105),
+        (Memo::CastOrdinal(1, 1), 106),
         (Memo::LoyaltyExtra(Seat::P0), 107),
         (Memo::DevouredMatching(1), 108),
         (Memo::EnteredSinceTurnOf(PlayerSet::only(Seat::P0)), 109),
         (Memo::Haunts(link), 110),
         (Memo::CameUnderControlThisTurn, 111),
         (Memo::LinkedPlayer(Seat::P0), 112),
+        (
+            Memo::AttackedOrBlockedSinceUpkeep(PlayerSet::only(Seat::P0)),
+            113,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

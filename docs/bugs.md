@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The kernel hashed `ExileViewers` as 97 instead of 96 after a new `Memo`
+  variant shifted the numbers of all later variants.
+  [`7cff0ee0d6`](https://github.com/thurn/vellum/commit/7cff0ee0d66ad07eb677c2376ebac3d5b2439b75)
+  moves the new variant to the end. The layout test now checks the new number
+  and the eight previously unchecked numbers between 29 and 112.
 - Zealot il-Vec dealt no damage when it left before its attack trigger resolved.
   The instruction for damage from a group of permanents could no longer find it.
   [`81969033d7`](https://github.com/thurn/vellum/commit/81969033d7080fdc4f1c663c3993c311d6409f63)
