@@ -12517,5 +12517,11 @@
     "card": "Jodah's Avenger",
     "scenario": "generated 11: activate ability 0 and on to the next upkeep on the battlefield",
     "gap": "When ModifyByChoice mixes keywords with a non-keyword choice like protection from red, Vellum sends the choice's list index under purpose choose-keyword, but the Forge exporter decodes choose-keyword values as keyword bit indices (so index 2 becomes haste)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pulmonic Sliver",
+    "scenario": "Two Slivers that would die together go on top in the order their owner picks",
+    "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
   }
 ]

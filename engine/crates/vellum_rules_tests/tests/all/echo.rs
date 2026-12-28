@@ -38,11 +38,24 @@ static THIEF: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &ECHOER, &THIEF]);
+/// "You may pay {0} rather than pay the echo cost for permanents you control."
+static SKIN: CardDef = card(
+    "Test Skin",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::EchoCostZero,
+            when: When::AsUsual,
+        })])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &ECHOER, &THIEF, &SKIN]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (4, "Test Echoer"),
     (2, "Test Echo Thief"),
+    (1, "Test Skin"),
 ];
 
 fn game() -> Game {
@@ -176,6 +189,42 @@ fn a_permanent_that_enters_during_its_controllers_upkeep_owes_echo_at_the_next()
     next_upkeep_question(&mut g, me).expect("my next upkeep asks for the echo cost");
     g.pick(Opt::Yes);
     assert_eq!(zone(&g, echoer), Zone::Battlefield);
+}
+
+/// The player is asked for {0} and then, after a no, for the echo cost itself.
+#[test]
+fn zero_may_be_paid_rather_than_the_echo_cost() {
+    for (answers, stays, tapped) in [
+        (&[Opt::Yes][..], true, false),
+        (&[Opt::No, Opt::Yes], true, true),
+        (&[Opt::No, Opt::No], false, false),
+    ] {
+        let mut g = game();
+        let me = g.me;
+        g.give(me, SKIN.name, Zone::Battlefield);
+        let echoer = enter(&mut g, me);
+        let first = next_upkeep_question(&mut g, me).expect("the upkeep asks");
+        assert_eq!(first.prompt.cost, ManaCost::generic(0));
+        for (i, &answer) in answers.iter().enumerate() {
+            let d = g.current();
+            assert_eq!(d.kind, DecisionKind::YesNo);
+            assert_eq!(d.prompt.cost, ManaCost::generic(u8::from(i == 1)));
+            g.pick(answer);
+        }
+        assert_eq!(zone(&g, echoer) == Zone::Battlefield, stays);
+        let paid = (g.s.battlefield().iter()).any(|&slot| g.s.object(slot).is_tapped());
+        assert_eq!(paid, tapped);
+    }
+}
+
+#[test]
+fn an_opponents_permission_to_pay_zero_is_not_yours() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.give(them, SKIN.name, Zone::Battlefield);
+    enter(&mut g, me);
+    let d = next_upkeep_question(&mut g, me).expect("the upkeep asks");
+    assert_eq!(d.prompt.cost, ManaCost::generic(1));
 }
 
 #[test]

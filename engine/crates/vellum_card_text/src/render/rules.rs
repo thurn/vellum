@@ -530,6 +530,12 @@ impl Ctx {
                 }
                 "cycle cards".to_owned()
             }
+            // "You may pay {0} rather than pay the echo cost for permanents you control."
+            Governed::EchoCostZero => {
+                return format!(
+                    "{who} may pay {{0}} rather than pay the echo cost for permanents {who} control"
+                );
+            }
             // "You can't play lands."
             Governed::PlayLands => {
                 if rule.players == Players::EachPlayer {

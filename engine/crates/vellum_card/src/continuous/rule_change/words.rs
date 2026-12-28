@@ -138,6 +138,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::CycleCards
+        | Governed::EchoCostZero
         | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
@@ -684,6 +685,7 @@ impl RuleChange {
             }
             (Governed::SearchLibraries, _) => "unable to search libraries".to_owned(),
             (Governed::CycleCards, _) => "unable to cycle cards".to_owned(),
+            (Governed::EchoCostZero, _) => "able to pay {0} for echo".to_owned(),
             (Governed::Ignored, _) => "ignoring the effect of a permanent".to_owned(),
             (Governed::CantCauseDiscardOrSacrifice, _) => {
                 "protected from opponents' spells and abilities causing discard or sacrifice"

@@ -5,6 +5,7 @@
 use vellum_card::{Cost, Door, ManaCost, ObjectAbility};
 
 use crate::PlayerSet;
+use crate::bitboard::Bitboard;
 use crate::decision::Opt;
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
@@ -34,6 +35,8 @@ pub enum ManaActionStart<L: Layout> {
     /// cleanup step.
     Discarding(u16),
     Canceling(Seat, L::Index, ManaCost),
+    /// The legend rule's choice, with the permanents already kept.
+    LegendRule(Bitboard<L::Slot>),
 }
 
 impl Copy for ManaActionStart<Small> {}
@@ -80,10 +83,10 @@ impl<L: Layout> ManaActionStart<L> {
                 remaining,
             } => Self::Plotting(player, slot, remaining),
             &Pending::Discard(count) => Self::Discarding(count),
+            &Pending::LegendRule { kept } => Self::LegendRule(kept),
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans
-            | Pending::LegendRule { .. }
             | Pending::EnterPayingLife { .. }
             | Pending::DeclareAttackers { .. }
             | Pending::DeclareBlockers { .. }
@@ -136,6 +139,7 @@ impl<L: Layout> ManaActionStart<L> {
                 payment: *payment,
             },
             &Self::Discarding(count) => Pending::Discard(count),
+            &Self::LegendRule(kept) => Pending::LegendRule { kept },
             &Self::Companion(player, remaining) => Pending::CompanionPayment { player, remaining },
             &Self::Canceling(player, delayed, remaining) => Pending::CancelDelayedPayment {
                 player,

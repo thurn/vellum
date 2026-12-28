@@ -59,6 +59,7 @@ impl RuleKind {
                 | RuleKind::CantActivateExceptLoyalty
                 | RuleKind::CantActivateAny
                 | RuleKind::CantCycleCards
+                | RuleKind::EchoCostZero
                 | RuleKind::CantCastNamed
                 | RuleKind::SpellCap
                 | RuleKind::SpellsCantBeCountered

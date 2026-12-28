@@ -19,17 +19,18 @@
 //! [CR 614.1]: https://yawgatog.com/resources/magic-rules/#R6141
 //! [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
 
-use crate::card::{Ability, ObjectAbility, Prompt, Purpose, Replacement};
-use crate::decision::{Choice, Decision, DecisionKind, OPTIONS, Opt};
+use crate::card::{Ability, ObjectAbility, Replacement};
+use crate::decision::{Choice, Decision};
 use crate::fixed::{Fixed, Full};
 use crate::interpret;
 use crate::layout::{Layout, Queue};
 use crate::profile::Stops;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{CounterKind, MoveReplacement, StackEntry, State, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
+use crate::zone::Place;
 use vellum_card::OneAtATime;
-use vellum_kernel::listener::replaces_own_damage;
+use vellum_kernel::listener::{replaces_for_itself, replaces_own_damage, replaces_own_death};
 use vellum_kernel::reference::Spell;
 
 pub(crate) mod amounts;
@@ -37,7 +38,7 @@ mod counters;
 pub(crate) mod damage;
 mod destinations;
 mod destroyed;
-use destinations::static_destinations;
+use destinations::{choose_destination, static_destinations, whether_on_top};
 pub(crate) use destinations::{redirects_resolved_spell, replaces_graveyard_from_stack};
 mod destruction;
 mod exiled_by;
@@ -132,9 +133,20 @@ pub(crate) struct Move<L: Layout> {
     /// has
     /// moved.
     pub shuffle: bool,
-    /// A replacement effect put it on the bottom of its owner's library
-    /// ([`MoveReplacement::BottomInsteadOfGraveyard`], [`vellum_card::Rewrite::ToLibraryBottom`]).
-    pub bottom: bool,
+    /// The end of its owner's library that a replacement effect put it on: the bottom
+    /// ([`MoveReplacement::BottomInsteadOfGraveyard`], [`vellum_card::Rewrite::ToLibraryBottom`])
+    /// or the top ([`vellum_card::Rewrite::MayToLibraryTop`]).
+    pub end: Option<Place>,
+}
+
+impl<L: Layout> Move<L> {
+    /// Sends the object to `instead` rather than where it would have gone.
+    fn go(&mut self, instead: Destination<L::Slot>) {
+        self.to = instead.zone;
+        self.entry.counters = instead.counter.map(|(kind, n)| (kind, n.into()));
+        self.shuffle = instead.shuffle;
+        self.end = instead.end;
+    }
 }
 
 /// Applies the replacement effects of a move to `proposal`. If any effect could redirect
@@ -193,8 +205,8 @@ enum Source<S> {
     Lasting,
 }
 
-/// The new destination, the counters the move itself puts on the object, whether it goes to the
-/// bottom of a library rather than to its top, whether the object is revealed and its new zone, its owner's library, shuffled
+/// The new destination, the counters the move itself puts on the object, the end of a library that
+/// the effect names, whether the object is revealed and its new zone, its owner's library, shuffled
 /// ([`vellum_card::Rewrite::RevealAndShuffleIntoLibrary`]), and the permanent whose ability does something
 /// more once it is exiled ([`vellum_card::Rewrite::ExileLinked`]), or only links the card to its permanent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -202,7 +214,7 @@ struct Destination<S> {
     zone: Zone,
     counter: Option<(CounterKind, u8)>,
     shuffle: bool,
-    bottom: bool,
+    end: Option<Place>,
     then: Option<(S, ObjectAbility)>,
 }
 
@@ -212,7 +224,7 @@ impl<S> From<Zone> for Destination<S> {
             zone,
             counter: None,
             shuffle: false,
-            bottom: false,
+            end: None,
             then: None,
         }
     }
@@ -224,7 +236,7 @@ impl<S> Destination<S> {
         zone: Zone::Library,
         counter: None,
         shuffle: true,
-        bottom: false,
+        end: None,
         then: None,
     };
 
@@ -233,8 +245,15 @@ impl<S> Destination<S> {
         zone: Zone::Library,
         counter: None,
         shuffle: false,
-        bottom: true,
+        end: Some(Place::Bottom),
         then: None,
+    };
+
+    /// "You may put it on top of its owner's library instead": the one destination that the
+    /// controller of the permanent may decline ([`whether_on_top`]).
+    const TOP_OF_LIBRARY: Self = Destination {
+        end: Some(Place::Top),
+        ..Self::BOTTOM_OF_LIBRARY
     };
 }
 
@@ -369,7 +388,7 @@ fn moving_with_replacements<L: Layout>(
                 proposal.to = crate::zones::command::part(s, sink, slot, to)?;
                 proposal.entry.counters = None;
                 proposal.shuffle = false;
-                proposal.bottom = false;
+                proposal.end = None;
                 declined = (proposal.to == to).then_some(to);
             } else {
                 declined = Some(to);
@@ -381,10 +400,12 @@ fn moving_with_replacements<L: Layout>(
                 applied.push(Some(source))?;
             }
         }
-        proposal.to = instead.zone;
-        proposal.entry.counters = instead.counter.map(|(kind, n)| (kind, n.into()));
-        proposal.shuffle = instead.shuffle;
-        proposal.bottom = instead.bottom;
+        // Declined, it has had its one opportunity (see CR 614.5), unless its controller just
+        // chose it over another effect.
+        if !choice && instead == Destination::TOP_OF_LIBRARY && !whether_on_top(s, sink, slot)? {
+            continue;
+        }
+        proposal.go(instead);
         if let Some((permanent, ability)) = instead.then {
             exiled_by::note(s, t, sink, slot, permanent, ability);
         }
@@ -393,46 +414,6 @@ fn moving_with_replacements<L: Layout>(
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
     }
     Ok(proposal)
-}
-
-/// Offer one representative effect for each distinct result of the move.
-fn choose_destination<L: Layout>(
-    s: &State<L>,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    found: &Destinations<L::Slot>,
-) -> Result<Destination<L::Slot>, Full> {
-    let mut destinations = Fixed::<Option<Destination<L::Slot>>, MOST>::new();
-    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
-    for &(source, destination) in found.iter().flatten() {
-        if destinations.as_slice().contains(&Some(destination)) {
-            continue;
-        }
-        destinations.push(Some(destination))?;
-        let shown = match source {
-            Source::Effect(_)
-            | Source::Own(_)
-            | Source::Commander
-            | Source::Finality
-            | Source::Lasting => slot,
-            Source::Ability(permanent, _) => permanent,
-        };
-        options.push(Opt::Object(shown))?;
-    }
-    let first = destinations.as_slice()[0].expect("a competing replacement");
-    let Some(player) = s.controller_or_owner(slot) else {
-        return Ok(first);
-    };
-    let decision = Decision::options(
-        player,
-        DecisionKind::ChooseObject,
-        options,
-        Prompt::new(Purpose::Replace),
-    );
-    let chosen = answer(s, sink, &decision)?
-        .as_index()
-        .and_then(|i| destinations.as_slice().get(i).copied().flatten());
-    Ok(chosen.unwrap_or(first))
 }
 
 /// Where an entry of the Effects store puts an object that would be put into `to`, if it
@@ -467,7 +448,7 @@ fn effect_destination<S>(r: MoveReplacement, to: Zone) -> Option<Destination<S>>
 /// Those of the face that is up come first, then those of the cards under a merged permanent
 /// (see [CR 702.140e]): "A mutated permanent has all abilities of each card and token that
 /// represents it." Then come those another object grants it that replace damage by or to the
-/// permanent ([`vellum_kernel::listener::replaces_own_damage`]). The choice of a counter that an
+/// permanent or its own death ([`replaces_for_itself`]). The choice of a counter that an
 /// entering permanent is granted is read as it enters ([`entry_choice`]), and the card table
 /// refuses every other granted replacement effect (`TableError::Granted`).
 ///
@@ -491,7 +472,7 @@ fn statics_unread<'a, L: Layout>(
     p: L::Slot,
 ) -> impl Iterator<Item = (ObjectAbility, &'static Ability, &'static Replacement)> + 'a {
     OneAtATime(s.abilities(t, p).filter_map(|(ability, a)| {
-        if matches!(ability, ObjectAbility::Granted(_)) && !replaces_own_damage(a) {
+        if matches!(ability, ObjectAbility::Granted(_)) && !replaces_for_itself(a) {
             return None;
         }
         Some((ability, a, a.replacement()?))
@@ -501,7 +482,7 @@ fn statics_unread<'a, L: Layout>(
 /// Whether the permanent in `p` may have a replacement ability of `kind`: one of the face that
 /// is up, of a card under a merged permanent, or one it is granted ([`statics`]). The faces under
 /// it are read only in a game with a card that merges, and what it is granted only in a game
-/// with a card that grants a replacement of damage.
+/// with a card that grants a replacement of damage or of a death.
 #[inline]
 pub(crate) fn may_replace<L: Layout>(
     s: &State<L>,
@@ -509,14 +490,18 @@ pub(crate) fn may_replace<L: Layout>(
     p: L::Slot,
     kind: ReplacementKind,
 ) -> bool {
+    const NOT_ON_ITS_FACE: Capabilities = Capabilities::any_of([
+        Capability::Merges,
+        Capability::GrantsDamageReplacement,
+        Capability::MayDieOntoLibrary,
+    ]);
     s.definition(p).may_replace(t).replaces(kind)
-        || (t.can_either(Capability::Merges, Capability::GrantsDamageReplacement)
-            && merged_or_granted_may_replace(s, t, p, kind))
+        || (t.can_any(NOT_ON_ITS_FACE) && merged_or_granted_may_replace(s, t, p, kind))
 }
 
 /// [`may_replace`] for the cards under a merged permanent and for the abilities a permanent is
-/// granted. Out of line: only a game with a card that merges or that grants a replacement of
-/// damage comes here.
+/// granted. Out of line: only a game with a card that merges or that grants such a
+/// replacement comes here.
 #[cold]
 #[inline(never)]
 fn merged_or_granted_may_replace<L: Layout>(
@@ -528,6 +513,9 @@ fn merged_or_granted_may_replace<L: Layout>(
     (kind == ReplacementKind::Damage
         && t.can(Capability::GrantsDamageReplacement)
         && (s.granted_abilities(t, p)).any(|(_, a)| replaces_own_damage(a)))
+        || (matches!(kind, ReplacementKind::Move | ReplacementKind::MoveChoice)
+            && t.can(Capability::MayDieOntoLibrary)
+            && (s.granted_abilities(t, p)).any(|(_, a)| replaces_own_death(a)))
         || (t.can(Capability::Merges)
             && s.merged_faces_now(t, p).any(|(card, face)| {
                 crate::definition::Definition::<L>::of_face(card, face)

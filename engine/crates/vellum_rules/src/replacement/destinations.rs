@@ -2,15 +2,22 @@
 //!
 //! Implements: none. Finds the replacements that its parent module applies to a move.
 
-use super::{Destination, Move, effect_destination, lasting, may_replace, own_move, replacements};
-use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
+use super::{
+    Destination, Destinations, MOST, Move, Source, effect_destination, lasting, may_replace,
+    own_move, replacements,
+};
+use crate::bitboard::Bitboard;
+use crate::card::{
+    Ability, AbilityKind, ObjectAbility, Prompt, Purpose, Replaced, Replacement, Rewrite,
+};
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::{Evaluate, enchanted_as_x, source_as_x};
-use crate::fixed::Full;
-use crate::layout::Layout;
+use crate::fixed::{Fixed, Full};
+use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
-use vellum_card::Filter;
+use vellum_card::{Filter, Place};
 use vellum_kernel::reference::Spell;
 
 /// The static abilities of permanents that replace the object in `slot` being put into `to`,
@@ -73,37 +80,24 @@ pub(super) fn static_destinations<'a, L: Layout>(
                 },
             ))
         }
-        (Replaced::Dies(objects), Rewrite::ExileLinked)
+        (Replaced::Dies(objects), rewrite @ (Rewrite::ExileLinked | Rewrite::ToZone(_)))
             if from == Zone::Battlefield && to == Zone::Graveyard =>
         {
-            Some((objects, Zone::Exile.into()))
-        }
-        (Replaced::Dies(objects), Rewrite::ToZone(instead))
-            if from == Zone::Battlefield && to == Zone::Graveyard =>
-        {
+            let instead = if let Rewrite::ToZone(instead) = rewrite {
+                instead
+            } else {
+                Zone::Exile
+            };
             Some((objects, instead.into()))
         }
-        (Replaced::ThisDies, Rewrite::ToZone(instead))
-            if p == slot
-                && a.kind() == AbilityKind::Replacement
-                && from == Zone::Battlefield
-                && to == Zone::Graveyard =>
-        {
-            Some((&Filter::Any, instead.into()))
-        }
         // CR 614.6: "If an event is replaced, it never happens." The creature does not die.
-        (Replaced::ThisDies, rewrite @ (Rewrite::ToLibraryBottom | Rewrite::ExileAndTakeTurn))
+        (Replaced::ThisDies, rewrite)
             if p == slot
                 && a.kind() == AbilityKind::Replacement
                 && from == Zone::Battlefield
                 && to == Zone::Graveyard =>
         {
-            let instead = if rewrite == Rewrite::ToLibraryBottom {
-                Destination::BOTTOM_OF_LIBRARY
-            } else {
-                Zone::Exile.into()
-            };
-            Some((&Filter::Any, instead))
+            Some((&Filter::Any, of_own_death(rewrite)?))
         }
         (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary)
             if p == slot && a.kind() == AbilityKind::Replacement && zone == to =>
@@ -134,6 +128,20 @@ pub(super) fn static_destinations<'a, L: Layout>(
     )
 }
 
+/// Where a permanent whose own death `rewrite` replaces goes instead, if it does replace it.
+#[inline]
+fn of_own_death<S>(rewrite: Rewrite) -> Option<Destination<S>> {
+    if let Rewrite::ToZone(instead) = rewrite {
+        Some(instead.into())
+    } else if rewrite == Rewrite::ToLibraryBottom {
+        Some(Destination::BOTTOM_OF_LIBRARY)
+    } else if rewrite == Rewrite::MayToLibraryTop {
+        Some(Destination::TOP_OF_LIBRARY)
+    } else {
+        (rewrite == Rewrite::ExileAndTakeTurn).then_some(Zone::Exile.into())
+    }
+}
+
 /// The value of X with which the permanent in `p` reads `objects`: itself, for "dealt damage by
 /// this creature this turn", or the player it enchants, for "enchanted player's graveyard".
 #[inline]
@@ -145,6 +153,70 @@ fn subject_as_x<L: Layout>(s: &State<L>, t: &GameTable, p: L::Slot, objects: &Fi
     } else {
         0
     }
+}
+
+/// Offer one representative effect for each distinct result of the move.
+pub(super) fn choose_destination<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    found: &Destinations<L::Slot>,
+) -> Result<Destination<L::Slot>, Full> {
+    let mut destinations = Fixed::<Option<Destination<L::Slot>>, MOST>::new();
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    for &(source, destination) in found.iter().flatten() {
+        if destinations.as_slice().contains(&Some(destination)) {
+            continue;
+        }
+        destinations.push(Some(destination))?;
+        let shown = match source {
+            Source::Effect(_)
+            | Source::Own(_)
+            | Source::Commander
+            | Source::Finality
+            | Source::Lasting => slot,
+            Source::Ability(permanent, _) => permanent,
+        };
+        options.push(Opt::Object(shown))?;
+    }
+    let first = destinations.as_slice()[0].expect("a competing replacement");
+    let Some(player) = s.controller_or_owner(slot) else {
+        return Ok(first);
+    };
+    let decision = Decision::options(
+        player,
+        DecisionKind::ChooseObject,
+        options,
+        Prompt::new(Purpose::Replace),
+    );
+    let chosen = super::answer(s, sink, &decision)?
+        .as_index()
+        .and_then(|i| destinations.as_slice().get(i).copied().flatten());
+    Ok(chosen.unwrap_or(first))
+}
+
+/// Whether the controller of the permanent in `slot`, which would be put into a graveyard, puts it on
+/// top of its owner's library instead, as an ability of the permanent offers
+/// ([`Rewrite::MayToLibraryTop`]). Several such abilities ask once, since a yes to any of them does
+/// the same.
+#[cold]
+#[inline(never)]
+pub(super) fn whether_on_top<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+) -> Result<bool, Full> {
+    let Some(player) = s.controller_or_owner(slot) else {
+        return Ok(false);
+    };
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    options.push(Opt::Yes)?;
+    options.push(Opt::No)?;
+    let prompt = Prompt::new(Purpose::Move).places(Place::Top, Place::Graveyard);
+    let question = Decision::options(player, DecisionKind::YesNo, options, prompt)
+        .about(Bitboard::single(slot));
+    let answer = super::answer(s, sink, &question)?;
+    Ok(question.candidates.option(answer) == Some(Opt::Yes))
 }
 
 /// Whether a permanent would replace a resolving spell's move to the graveyard.
@@ -179,7 +251,7 @@ pub(crate) fn redirects_resolved_spell<L: Layout>(
         entry: Entry::default(),
         cast: true,
         shuffle: false,
-        bottom: false,
+        end: None,
     };
     Ok(replaces_graveyard_from_stack(s, t, spell.slot())
         || own_move::may_replace(s, t, &proposal)

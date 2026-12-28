@@ -732,4 +732,7 @@ with_first_capabilities! {
     /// A card has a player reveal each card they draw, or triggers on a card with a chosen name
     /// being drawn, so each draw is looked at as it is made.
     WatchesDraws = 308,
+    /// A card has or grants an ability that may put its permanent on top of its owner's library
+    /// rather than into a graveyard ([`vellum_card::Rewrite::MayToLibraryTop`]).
+    MayDieOntoLibrary = 309,
 }

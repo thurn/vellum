@@ -23,23 +23,13 @@ use crate::filter::reads;
 mod chosen;
 mod damage;
 mod draw;
+mod unreplaced;
 
 use chosen::{chooses_among, permanents_chosen};
 use damage::damage_match;
 use draw::starts_next_draw;
 pub use draw::{Instead, instead_of_drawing, replaces_draws};
-
-/// Why the engine cannot apply a replacement effect: the part of it no code reads.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Unreplaced {
-    /// The rules have no code for this rewrite of this event.
-    Rewrite,
-    /// A draw is replaced by a Rust body, which the rules cannot run in place of a draw.
-    Instead,
-    /// Players are read for other than "you", "each opponent" and "each player": a static
-    /// ability has no targets, and nothing before it to name one.
-    Players,
-}
+pub use unreplaced::Unreplaced;
 
 /// [`reads`] as a result.
 fn reads_players(players: Players) -> Result<(), Unreplaced> {
@@ -55,9 +45,10 @@ fn reads_players(players: Players) -> Result<(), Unreplaced> {
 /// permanent enters is found from the entering object's face, so it adds no kind.
 pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
     // The kinds the granted ones replace are no kinds of the card's own faces: the layers find
-    // which permanents have them ([`crate::table::Capability::GrantsDamageReplacement`]).
+    // which permanents have them ([`crate::table::Capability::GrantsDamageReplacement`],
+    // [`crate::table::Capability::MayDieOntoLibrary`]).
     let mut granted = (def.faces.iter().flat_map(|face| face.grants))
-        .filter(|ability| crate::listener::replaces_own_damage(ability));
+        .filter(|ability| crate::listener::replaces_for_itself(ability));
     kinds(def, &mut granted)?;
     let mask = kinds(def, &mut def.faces.iter().flat_map(|face| face.abilities))?;
     if starts_next_draw(def) {
@@ -349,7 +340,8 @@ fn kinds(
                 Replaced::ThisDies,
                 Rewrite::ToZoneWithCounters(Zone::Exile, _, 1..)
                 | Rewrite::ExileAndTakeTurn
-                | Rewrite::ToLibraryBottom,
+                | Rewrite::ToLibraryBottom
+                | Rewrite::MayToLibraryTop,
             )
             | (Replaced::PutInto(_, Zone::Graveyard), Rewrite::RevealAndPutOnBottom) => {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
@@ -776,6 +768,7 @@ fn kinds(
                 | Rewrite::Instead
                 | Rewrite::MayInstead
                 | Rewrite::ToLibraryBottom
+                | Rewrite::MayToLibraryTop
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)

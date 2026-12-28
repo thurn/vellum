@@ -1,5 +1,6 @@
 //! Changes to the rules of the game rather than to objects' characteristics ([`RuleChange`]).
 
+use super::PlayerRules;
 use crate::characteristics::Keywords;
 use crate::cost::{CostKeyword, CostPart};
 use crate::effect::{Amount, Objects, Players};
@@ -7,8 +8,6 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::{ManaColor, ManaCost};
 use crate::{CounterKind, ZoneSet};
-
-use super::PlayerRules;
 
 mod ability_sources;
 mod about;
@@ -37,6 +36,7 @@ pub mod removal_docs;
 mod shared;
 mod spell_cost;
 mod spell_words;
+pub mod step_docs;
 pub mod trigger_docs;
 pub mod turning_docs;
 mod when;
@@ -54,9 +54,9 @@ pub use hand_size::HandSize;
 pub use named::Named;
 pub use of_permanents::PermanentRule;
 pub use record::RuleChange;
-pub use shared::payment_keyword;
 pub use shared::{
     CANT_BE_COUNTERED, DETAINED, GOADED, IGNORED, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS,
+    payment_keyword,
 };
 pub(crate) use shared::{next_spell_costs_less_rule, next_spell_has_rule};
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
@@ -99,14 +99,7 @@ pub enum Governed {
     /// player's. Made with [`When::AsUsual`] for "you", whom `players` is read for. Bender's
     /// Waterskin says it of itself.
     UntapDuringUntapStepOf { objects: Objects, players: Players },
-    /// "You draw a card during each opponent's draw step.": the player draws one card in the draw
-    /// step of each of these players, right after that player's own draw and before anyone receives
-    /// priority. It is no triggered ability, as the ruling on the emblem of Teferi, Who Slows the
-    /// Sunset says, so nothing goes on the stack ([CR 504.1]): "First, the active player draws a
-    /// card. This turn-based action doesn't use the stack." Each object that says it makes a draw of
-    /// its own. Made with [`When::AsUsual`] for "you", whom the players are read for.
-    ///
-    /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
+    /// "You draw a card during each opponent's draw step." [Rules](step_docs#drawduringdrawstepof).
     DrawDuringDrawStepOf(Players),
     /// Choosing a card in a graveyard as a target. [Rules](opponent_docs#targetgraveyardcards).
     TargetGraveyardCards,
@@ -854,4 +847,6 @@ pub enum Governed {
     MorphCost(ManaCost),
     /// "Players can't cycle cards." ([rules](turning_docs#cyclecards)).
     CycleCards,
+    /// "You may pay {0} rather than pay the echo cost for permanents you control." ([rules](keyword_docs#echocostzero)).
+    EchoCostZero,
 }

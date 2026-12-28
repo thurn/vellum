@@ -391,6 +391,10 @@ impl Ctx {
             (Replaced::ThisDies, Rewrite::ToLibraryBottom) => vec![format!(
                 "if {this} would die, put it on the bottom of its owner's library instead"
             )],
+            (Replaced::ThisDies, Rewrite::MayToLibraryTop) => vec![format!(
+                "if {this} would be put into a graveyard, you may put it on top of its owner's \
+                 library instead"
+            )],
             (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary) => {
                 vec![shuffled_instead(&this, zone)]
             }
@@ -647,6 +651,7 @@ impl Ctx {
                 | Rewrite::Instead
                 | Rewrite::MayInstead
                 | Rewrite::ToLibraryBottom
+                | Rewrite::MayToLibraryTop
                 | Rewrite::Also
                 | Rewrite::ExileSourceAndSetLife(_)
                 | Rewrite::TransformAndSetLifeOrLose(_)

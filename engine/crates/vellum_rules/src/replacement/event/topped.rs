@@ -1,6 +1,7 @@
 //! The discarded cards their owners put on top of their libraries: "you may reveal that card and
 //! put it on top of your library instead of putting it anywhere else"
-//! ([`Rewrite::MayRevealToLibraryTop`]). The cards a replacement effect puts on the bottom of their
+//! ([`Rewrite::MayRevealToLibraryTop`]). So are the permanents put there rather than into a graveyard
+//! ([`Rewrite::MayToLibraryTop`]). The cards a replacement effect puts on the bottom of their
 //! owners' libraries are revealed and arranged in the same way
 //! ([`Rewrite::RevealAndPutOnBottom`]).
 //!
@@ -19,6 +20,7 @@
 //! Implements: none. Reveals and arranges as `actions::reveal` and `zones::piles` do.
 //!
 //! [`Rewrite::MayRevealToLibraryTop`]: vellum_card::Rewrite::MayRevealToLibraryTop
+//! [`Rewrite::MayToLibraryTop`]: vellum_card::Rewrite::MayToLibraryTop
 //! [`Rewrite::RevealAndPutOnBottom`]: vellum_card::Rewrite::RevealAndPutOnBottom
 
 use super::PreparedMove;
@@ -107,7 +109,12 @@ fn reveal<L: Layout>(
     for owner in s.players_in_turn_order(s.players()) {
         let mut cards = Bitboard::EMPTY;
         for &(slot, _, dest, ..) in moves {
-            if dest == Zone::Library && topped.contains(slot) && arranger(s, slot) == owner {
+            // A token there ceases to exist before anyone can draw it (see CR 111.7).
+            if dest == Zone::Library
+                && topped.contains(slot)
+                && !s.object(slot).is_token()
+                && arranger(s, slot) == owner
+            {
                 cards.insert(slot);
             }
         }

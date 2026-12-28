@@ -86,16 +86,20 @@ pub(super) fn granted_layer_effects<L: Layout>(
     Ok(found)
 }
 
-/// Whether a permanent now has a granted ability that replaces damage by or to it
-/// ([`vellum_kernel::listener::replaces_own_damage`]), which no face says. It is not among the
+/// Whether a permanent now has a granted ability that `is` accepts, a replacement effect about that
+/// permanent ([`vellum_kernel::listener::replaces_for_itself`]), which no face says. It is not among the
 /// abilities of a permanent that lost its abilities after it was granted (see CR 613.7).
 ///
 /// Out of line: only a game with a card that grants one comes here.
 #[cold]
 #[inline(never)]
-pub(super) fn replaces_damage<L: Layout>(s: &Rederive<'_, L>, t: &GameTable) -> bool {
+pub(super) fn replaces<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    is: fn(&vellum_card::Ability) -> bool,
+) -> bool {
     s.grant_rows().iter().enumerate().any(|(k, row)| {
-        (row.ability(t)).is_some_and(vellum_kernel::listener::replaces_own_damage)
+        (row.ability(t)).is_some_and(is)
             && s.rows()
                 .iter()
                 .any(|permanent| permanent.granted.has_row(k))

@@ -20,13 +20,14 @@
 //! [`Purpose::UnlessPays`]: vellum_card::Purpose::UnlessPays
 
 use crate::replacement::event::EventKind;
-use vellum_card::{Act, Effect, Objects, Players};
+use vellum_card::{Act, Effect, ManaCost, Objects, Players};
 use vellum_kernel::Seat;
 use vellum_kernel::memos::ObjectMarks;
 use vellum_kernel::reference::Permanent;
+use vellum_kernel::rule_changes::RuleKind;
 
 use crate::bitboard::Bitboard;
-use crate::card::Flow;
+use crate::card::{Flow, Stop};
 use crate::casting::payment;
 use crate::fixed::Full;
 use crate::interpret::Run;
@@ -42,7 +43,9 @@ static SACRIFICE: Effect = Effect::Sacrifice(Objects::This);
 /// means “At the beginning of your upkeep, if this permanent came under your control since
 /// the beginning of your last upkeep, sacrifice it unless you pay [cost].”" The cost is the
 /// ability's own. A player who can't pay is not asked (see CR 118.3), and a permanent that
-/// has left the battlefield is neither paid for nor sacrificed.
+/// has left the battlefield is neither paid for nor sacrificed. A player who may pay {0} rather
+/// than the echo cost ([`Governed::EchoCostZero`](vellum_card::Governed::EchoCostZero)) is asked
+/// that first, and is asked for the echo cost itself after a no.
 ///
 /// [CR 702.30a]: https://yawgatog.com/resources/magic-rules/#R70230a
 #[cold]
@@ -55,7 +58,9 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Flow {
         let resolution = run.resolution();
         (resolution.ability.cost(), resolution.controller())
     };
-    let paid = if cost.parts().is_empty() {
+    let paid = if may_pay_zero(run, player)? {
+        true
+    } else if cost.parts().is_empty() {
         // The question is about the permanent the payment keeps.
         let about = run.scene().objects(Objects::This);
         let (game, resolution) = run.resolving();
@@ -67,6 +72,29 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Flow {
         paid_echo(run, player)?;
     }
     run.carry_out_or_nothing((!paid).then_some(&SACRIFICE))
+}
+
+/// Whether `player` pays {0} rather than the echo cost of the permanent whose ability resolves: a
+/// rule change lets them, they control the permanent, and they choose to. One load and a test in a
+/// game with no card that says so.
+fn may_pay_zero<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<bool, Stop> {
+    let zero = run.game().table.rules_of(RuleKind::EchoCostZero);
+    if zero.is_empty() || run.state().rules_for(player).common(zero).is_empty() {
+        return Ok(false);
+    }
+    let about = run.scene().objects(Objects::This);
+    if (about.sole()).is_none_or(|slot| run.state().controller(slot) != player) {
+        return Ok(false);
+    }
+    let (game, resolution) = run.resolving();
+    payment::may_pay(
+        game,
+        resolution,
+        player,
+        ManaCost::generic(0),
+        payment::UNLESS,
+        about,
+    )
 }
 
 /// Tells the "when this creature's echo cost is paid" triggers of the permanent whose echo

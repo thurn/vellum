@@ -408,6 +408,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::Instead
             | Rewrite::MayInstead
             | Rewrite::ToLibraryBottom
+            | Rewrite::MayToLibraryTop
             | Rewrite::Dredge(_)
             | Rewrite::ReturnToBattlefield
             | Rewrite::MaySkipTurnToUntap

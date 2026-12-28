@@ -15,6 +15,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::{self, event::Sink};
 use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
+use crate::zone::Place;
 
 /// Before entry replacement effects run on a batch moving face up to the battlefield, every
 /// player who will be able to look at those objects on the battlefield looks at them
@@ -74,7 +75,7 @@ pub(super) fn prepare_move<L: Layout>(
     batch: &[L::Slot],
     auras: bool,
     shuffled: &mut Option<Bitboard<L::Slot>>,
-    bottomed: &mut Option<Bitboard<L::Slot>>,
+    [topped, bottomed]: [&mut Option<Bitboard<L::Slot>>; 2],
 ) -> Result<Option<PreparedMove<L>>, Full> {
     let replacement::Move { slot, from, to, .. } = proposal;
     // see CR 111.8: "A token that has left the battlefield can't move to another zone or
@@ -168,7 +169,10 @@ pub(super) fn prepare_move<L: Layout>(
     if m.shuffle && m.to == Zone::Library {
         shuffled.get_or_insert(Bitboard::EMPTY).insert(m.slot);
     }
-    if m.bottom && m.to == Zone::Library {
+    if m.end == Some(Place::Top) && m.to == Zone::Library {
+        topped.get_or_insert(Bitboard::EMPTY).insert(m.slot);
+    }
+    if m.end == Some(Place::Bottom) && m.to == Zone::Library {
         bottomed.get_or_insert(Bitboard::EMPTY).insert(m.slot);
     }
     let mult = L::Multiplicity::of(s.multiplicity(m.slot)).unwrap_or(L::Multiplicity::ONE);
@@ -183,8 +187,9 @@ fn stay<L: Layout>(s: &mut State<L>, slot: L::Slot) {
     }
 }
 
-/// When each permanent enters under its owner's control, or each card is discarded by its owner in
-/// a game with a card that may change where it goes, prepare the moves by those players
+/// When each permanent enters under its owner's control, or each card is discarded by its owner or
+/// each permanent of its controller is put into a graveyard, in a game with a card that may change
+/// where it goes, prepare the moves by those players
 /// in turn order (see [CR 101.4]): "the active player (the player whose turn it is) makes any
 /// choices required, then the next player in turn order ... makes any choices required".
 /// "Then the actions happen simultaneously." Keep the prepared moves in their original order
@@ -205,7 +210,7 @@ pub(super) fn prepare_entries<L: Layout, const N: usize>(
     }
     for player in s.players_in_turn_order(s.players()) {
         for (&slot, result) in ordered.iter().zip(prepared.as_mut_slice()) {
-            if s.object(slot).owner() == Some(player) {
+            if s.controller_or_owner(slot) == Some(player) {
                 *result = prepare(s, slot)?;
             }
         }

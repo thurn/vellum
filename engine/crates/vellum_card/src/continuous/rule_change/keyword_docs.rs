@@ -29,5 +29,16 @@
 //! prints: one instance for each such rule in force, paid for separately (see CR 702.78b). For
 //! "you", asked as the cast is offered and again as the spell becomes cast. Wort, the Raidmother.
 //!
+//! # `EchoCostZero`
+//!
+//! The players this is for may pay {0} rather than the echo cost of a permanent they control
+//! ([CR 118.9]): "An alternative cost is a cost listed in a spell’s text, or applied to it from
+//! another effect, that its controller may pay rather than paying the spell’s mana cost." An echo
+//! cost is no spell's cost, but the choice is the same. They choose as the echo ability resolves,
+//! and may still pay the echo cost itself. The echo cost is then paid, for an ability that asks
+//! ([`Act::PaysEcho`]). Thick-Skinned Goblin.
+//!
+//! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
 //! [CR 702.119a]: https://yawgatog.com/resources/magic-rules/#R702119a
+//! [`Act::PaysEcho`]: crate::Act::PaysEcho
 //! [`When::AsUsual`]: super::When::AsUsual

@@ -108,6 +108,9 @@ pub(super) fn replacement_capabilities(
     ) {
         found |= Capability::FirstFlipsEachTurn.bit();
     }
+    if matches!(replacement.rewrite, Rewrite::MayToLibraryTop) {
+        found |= ON_TOP;
+    }
     if asks_while_paying(replacement.rewrite) {
         found |= Capability::ManaReplacementOrder.bit();
     }
@@ -136,4 +139,21 @@ fn asks_while_paying(rewrite: Rewrite) -> bool {
             | Rewrite::ExileGraveyardOrLose
             | Rewrite::DrawInstead
     )
+}
+
+/// What a game needs for [`Rewrite::MayToLibraryTop`]. A permanent sacrificed for a cost asks its
+/// controller, so an action that pays one runs where it can stop, as one that makes mana does.
+const ON_TOP: Capabilities = Capabilities::any_of([
+    Capability::MayDieOntoLibrary,
+    Capability::ManaReplacementOrder,
+]);
+
+/// What a game needs for the replacements of a permanent's own death that `grants` give
+/// ([`crate::listener::replaces_own_death`]).
+pub(super) fn granted_of_death(grants: &[vellum_card::Ability]) -> Capabilities {
+    if grants.iter().any(crate::listener::replaces_own_death) {
+        ON_TOP
+    } else {
+        Capabilities::NONE
+    }
 }

@@ -21,6 +21,7 @@ mod protections;
 mod same;
 mod small;
 mod spells;
+
 use amounts::amount_rewrites;
 use blocked_by::blocked_by_neighbours;
 use combat::combat_neighbours;
@@ -35,6 +36,7 @@ use small::{
     activate_abilities, lands_from_the_other_zone, permanent_rules, player_rule_neighbours,
     skipped_steps, triggers_again, you_control, zone_governed,
 };
+use small::{filters_of, objects_of};
 use spells::{
     ability_cost_neighbours, ability_costs_by_neighbours, alternative_cost_neighbours,
     spell_cap_neighbours, spell_cost_neighbours, unlock_cost_neighbours, untap_limit_neighbours,
@@ -727,6 +729,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::CantSearchLibraryByOpponents
         | G::SearchLibraries
         | G::CycleCards
+        | G::EchoCostZero
         | G::MorphCost(_)
         | G::Ignored
         | G::SpendAsAnyColorForAnything
@@ -843,18 +846,4 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::CombatCostOnBy(..)
         | G::ChooseBlocks(_)) => combat_neighbours(what, is_static),
     }
-}
-
-fn objects_of(objects: Objects, build: impl Fn(Objects) -> Governed) -> Neighbours<Governed> {
-    affected(objects)
-        .into_iter()
-        .map(|(name, objects)| (name, build(objects)))
-        .collect()
-}
-
-fn filters_of(filter: Filter, build: impl Fn(Filter) -> Governed) -> Neighbours<Governed> {
-    filters(filter)
-        .into_iter()
-        .map(|(name, f)| (name, build(f)))
-        .collect()
 }

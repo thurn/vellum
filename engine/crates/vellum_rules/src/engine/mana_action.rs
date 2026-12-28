@@ -1,6 +1,7 @@
 //! Replays an explicit action when its mana production asks for a replacement order, or a discard
 //! that it pays or that the cleanup step makes asks which of two madness abilities applies, or
-//! damage that its mana ability deals asks which cards are exiled for its prevention.
+//! damage that its mana ability deals asks which cards are exiled for its prevention, or a permanent
+//! that it puts into a graveyard asks whether it goes on top of a library instead.
 //!
 //! Implements: none. Uses the same answer recording as paused spells and turn actions.
 
@@ -71,12 +72,15 @@ pub(super) fn start<L: Layout>(
 /// Whether what `player` does to pay a cost may ask them something: a discard, which of two madness
 /// abilities applies ([`madness::discard_may_ask`]), or damage that a mana ability deals to them
 /// or life it has them gain, what its replacement asks ([`run_asks::replaced_payment_may_ask`]). Or that damage
-/// may have another player asked whether to prevent it ([`run_asks::prevention_may_ask`]).
+/// may have another player asked whether to prevent it ([`run_asks::prevention_may_ask`]). Or a
+/// permanent sacrificed for the cost, or put into a graveyard for the legend rule, may go on top of
+/// a library instead ([`run_asks::death_may_ask`]).
 #[inline]
 pub(super) fn payment_may_ask<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     madness::discard_may_ask(s, t, player)
         || run_asks::replaced_payment_may_ask(s, t, player)
         || run_asks::prevention_may_ask(s, t)
+        || run_asks::death_may_ask(s, t)
 }
 
 pub(super) fn perform<L: Layout>(
