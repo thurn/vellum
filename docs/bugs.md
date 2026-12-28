@@ -6,15 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- A creature that `Out of Time` had phased out phased in as `Out of Time` left the
-  battlefield, even while the last ability of `Teferi, Timeless Voyager` said that
-  it couldn't. The untap step asked which permanents can't phase in, and the end
-  of "until this leaves the battlefield" did not. Both now ask `held_out` in
-  `vellum_rules/src/objects/phasing.rs`, and a permanent held so phases in at a
-  later untap step (CR 502.1). Guard: the test
+- A creature that `Out of Time` had phased out phased in as `Out of Time` left
+  the battlefield, even while the last ability of `Teferi, Timeless Voyager`
+  said that it couldn't. The untap step asked which permanents can't phase in,
+  and the end of "until this leaves the battlefield" did not. Both now ask
+  `held_out` in `vellum_rules/src/objects/phasing.rs`, and a permanent held so
+  phases in at a later untap step (CR 502.1). Guard: the test
   `a_permanent_released_while_none_can_phase_in_waits_for_an_untap_step` and a
-  scenario of `The City on the Edge of Forever`. No type tells one way of phasing
-  in from another.
+  scenario of `The City on the Edge of Forever`. No type tells one way of
+  phasing in from another.
+
 - `Graceful Reprieve`, `Saffi Eriksdotter` and `Adarkar Valkyrie` returned
   nothing when the creature they watched died. A trigger on a creature's death
   names the creature as it was on the battlefield, so that "its controller" can
@@ -27,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   scenario in each of the three card files, one of them with an opponent's
   creature. No type tells the dead creature from its card, because one reference
   names both.
+
 - While `Turncoat Kunoichi` and `Karai, Future of the Foot` were being written,
   Turncoat cast for her mana cost and killed with her enters trigger on the
   stack still exiled the target for good, as though her sneak cost had been
@@ -39,6 +41,7 @@ was not found and fixed in the same session. Newest first.
   from any triggered ability whose instructions ask `Condition::Paid`, so each
   such card keeps the row, and the scenarios `DEPARTED` and `DEPARTED_THIS_TURN`
   in `vellum_cards/src/library/casting/sneak_permits.rs`.
+
 - `Targ Wrangler` attacked, was destroyed while its end-step trigger was on the
   stack, and its controller sacrificed nothing. The trigger asks "if this
   creature attacked this turn" again as it resolves (CR 603.4), and for a source
@@ -106,6 +109,7 @@ was not found and fixed in the same session. Newest first.
   it (`layers/apply/hone.rs`). Guard: the scenarios in
   `vellum_cards/src/library/hone_counters.rs`. No type says that a kind of
   counter whose meaning is in the rules has code that carries it out.
+
 - While `Professor Hojo` was being written, a discount for what an ability
   targets, such as `Bladegraft Aspirant`'s, was counted before the targets are
   chosen only for an ability with one instance of "target". A modal ability, or
@@ -12504,6 +12508,7 @@ was not found and fixed in the same session. Newest first.
   before the damage was replaced. `Lasts::before_all` now leaves out marked
   damage that will be healed. Guard: `healed_damage_makes_no_damage_excess`,
   which deals such damage in combat and outside it.
+
 - `Way of the Mind Sculptor` never drew a card for a loyalty ability that
   removed two or more counters. A trigger on an activation keeps the activated
   ability's place on the stack in the field that holds an event's number, so the
