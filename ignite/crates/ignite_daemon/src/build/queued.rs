@@ -106,12 +106,11 @@ impl Yields for Queued<'_, '_> {
         if !matches!(self.guard.take_turn(self.plan), Turn::Ours) {
             return false;
         }
-        let taken = self.manager.try_plan(self.plan);
+        let taken = self.manager.try_plan(self.plan, self.guard);
         // An error is met again, and reported, by `wait_for_turn`.
         let Ok(Some(locks)) = taken else {
             return false;
         };
-        self.guard.claim_outputs();
         **self.outputs.borrow_mut() = Some(locks);
         self.make_ready()
             .map_err(|failed| *self.failed.borrow_mut() = Some(failed))

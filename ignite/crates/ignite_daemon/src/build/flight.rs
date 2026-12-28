@@ -45,7 +45,7 @@ pub(super) struct Flight {
 
 /// What a build that stands aside finds when it asks for its outputs again.
 pub(super) enum Turn {
-    /// They are free, and reserved for it again.
+    /// They are free now. The build still has to claim them.
     Ours,
     /// Commands still read them.
     Readers,
@@ -357,26 +357,35 @@ impl<'a> FlightGuard<'a> {
         self.manager.ended.notify_all();
     }
 
-    /// Marks the outputs as claimed once this build holds their locks.
-    pub(super) fn claim_outputs(&self) {
+    /// A build that reserved an overlapping directory while this one stood aside.
+    fn ahead(&self, state: &State) -> Option<Turn> {
+        state.flights.iter().find_map(|((request, _), flight)| {
+            (request.tree == self.request.tree
+                && !Arc::ptr_eq(flight, &self.flight)
+                && !flight.stands_aside()
+                && flight.overlaps(&self.flight.outputs))
+                .then(|| Turn::Build(Arc::clone(flight), request.clone()))
+        })
+    }
+
+    /// Builds in this daemon can share a file lock. Check the reservation again
+    /// under the state lock because a build can go first after `take_turn` succeeds.
+    pub(super) fn claim_outputs(&self) -> bool {
         let mut state = lock(&self.manager.state);
+        if self.flight.stands_aside() && self.ahead(&state).is_some() {
+            return false;
+        }
         state.waiting_for_room.remove(&self.key());
         self.flight.aside.store(false, Ordering::SeqCst);
+        true
     }
 
     /// Checks whether the outputs are free for this build again, leaving the flight standing
     /// aside until [`Self::claim_outputs`] runs after the output locks are actually acquired.
     pub(super) fn take_turn(&self, plan: &Plan) -> Turn {
-        let key = self.key();
         let state = lock(&self.manager.state);
-        let ahead = state.flights.iter().find(|(other, flight)| {
-            **other != key
-                && other.0.tree == key.0.tree
-                && !flight.stands_aside()
-                && flight.overlaps(&self.flight.outputs)
-        });
-        if let Some(((request, _), flight)) = ahead {
-            return Turn::Build(Arc::clone(flight), request.clone());
+        if let Some(turn) = self.ahead(&state) {
+            return turn;
         }
         if !state.outputs_free(&plan.path, &plan.product.outputs) {
             return Turn::Readers;

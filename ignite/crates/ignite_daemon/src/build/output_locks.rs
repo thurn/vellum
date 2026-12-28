@@ -295,8 +295,8 @@ fn taken(result: Result<(), TryLockError>) -> io::Result<bool> {
 
 impl BuildManager {
     /// Holds `outputs` of the tree at `path` for a build that replaces them, or returns `None`
-    /// while another command uses one. The flight table has already excluded every other build
-    /// of an overlapping output, so builds of this process may share a directory's lock.
+    /// while another command uses one. Builds of this process share a directory's lock.
+    /// The flight table decides which one may write.
     pub(super) fn try_writer(
         &self,
         path: &Path,
@@ -335,10 +335,17 @@ impl BuildManager {
 
     /// [`Self::try_writer`] for the build of `plan`, which a command that waits for the
     /// outputs can then name.
-    pub(super) fn try_plan(&self, plan: &Plan) -> io::Result<Option<OutputLocks>> {
+    pub(super) fn try_plan(
+        &self,
+        plan: &Plan,
+        guard: &FlightGuard<'_>,
+    ) -> io::Result<Option<OutputLocks>> {
         let outputs = &plan.product.outputs;
         let mut locks = self.try_writer(&plan.path, outputs)?;
         if let Some(locks) = &mut locks {
+            if !guard.claim_outputs() {
+                return Ok(None);
+            }
             locks.record = holders::record_build(
                 &plan.path,
                 &plan.request.product,
@@ -425,9 +432,8 @@ impl BuildManager {
             self.failure(&plan.request.product, &format!("{NOT_STARTED}{error}"))
         };
         loop {
-            let taken = self.try_plan(plan);
+            let taken = self.try_plan(plan, guard);
             if let Some(locks) = taken.map_err(|error| failed(&error))? {
-                guard.claim_outputs();
                 return Ok(Some(locks));
             }
             *prepared = None;
@@ -439,7 +445,7 @@ impl BuildManager {
         }
     }
 
-    /// Waits until the flight of `guard`, which stands aside, has its outputs reserved again.
+    /// Waits until the flight of `guard`, which stands aside, can try claiming its outputs again.
     /// Returns `false` once `stopped`.
     pub(super) fn wait_for_turn(
         &self,

@@ -765,7 +765,7 @@ fn a_retest_reader_of_shared_crates_runs_beside_another_products_build() {
 /// `claim_outputs` runs after its locks are acquired.
 #[test]
 fn a_build_stays_aside_until_it_claims_its_outputs() {
-    let (f, _, _) = sharing_units("stay-aside");
+    let (f, _, steps) = sharing_units("stay-aside");
     let plan = f.manager.plan(&tree(), "tests", &[]).unwrap();
     let flight = Arc::new(Flight::new(plan.product.outputs.clone(), None, None));
     let key = (plan.request.clone(), plan.hash.clone());
@@ -785,7 +785,15 @@ fn a_build_stays_aside_until_it_claims_its_outputs() {
         crate::build::flight::Turn::Ours
     ));
     assert!(guard.flight.stands_aside());
-    guard.claim_outputs();
+    // Another build reserves the shared units between the turn check and the lock.
+    f.launcher.with(|s| s.cores_busy = false);
+    let other = ensure(&f, &landing(&steps, "L-1"), "fixed");
+    f.launcher.wait_for(|s| s.active == 1);
+    assert!(f.manager.try_plan(&plan, &guard).unwrap().is_none());
+    assert!(guard.flight.stands_aside());
+    f.launcher.release_one();
+    assert!(matches!(other.join().unwrap(), BuildResult::Built { .. }));
+    let _locks = f.manager.try_plan(&plan, &guard).unwrap().unwrap();
     assert!(!guard.flight.stands_aside());
     guard.finish(&BuildResult::Current, false);
 }
