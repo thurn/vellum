@@ -66,6 +66,8 @@ PAGE = 5000
 SCRIPTS = {"land": "check", "tip": "ci"}
 # A record with this verb is a check family the result cache answered without running it.
 CACHED = "cached"
+# A record with this verb says why a landing ended without landing. No command ran.
+LAND_REFUSAL = "land-refusal"
 # The verb of an `ignite run` record, whose family labels a command, not a check.
 COMMAND = "run"
 RAN = {"pass", "fail", "flaky"}
@@ -142,6 +144,11 @@ def minutes(start: datetime, end: datetime) -> list[tuple[datetime, float]]:
     return found
 
 
+def json_text(value: object) -> str | None:
+    """A column that holds JSON: text in the hub's database, decoded by the hub's listener."""
+    return value if value is None or isinstance(value, str) else json.dumps(value)
+
+
 def record_rows(r: dict[str, object], host: str, cores: int) -> list[Row]:
     """The store's rows for one record (see the module's docstring)."""
     end = utc(r["at"])
@@ -172,11 +179,12 @@ def record_rows(r: dict[str, object], host: str, cores: int) -> list[Row]:
                 "commit": r["commit_sha"],
                 # Absent from hubs and records older than the column.
                 "base": r.get("base_sha"),
+                "refusal": json_text(r.get("refusal")),
                 "at": iso(end),
             },
         )
     ]
-    if verb == CACHED:
+    if verb in (CACHED, LAND_REFUSAL):
         return rows
     rows.append(
         (

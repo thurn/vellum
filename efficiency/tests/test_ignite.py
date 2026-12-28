@@ -7,6 +7,7 @@ from __future__ import annotations
 import gzip
 import json
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 
@@ -252,9 +253,25 @@ def test_upgrade_takes_imported_commands_out_of_the_checks(
         'SELECT script, "check", runs, passes, seconds, cpu_seconds FROM checks '
         "ORDER BY 1, 2"
     )
+    # The store and the reader from before that upgrade, which knew no column added since.
+    (upgrade,) = (
+        n for n, sql in enumerate(store.MIGRATIONS) if "command_checks" in sql
+    )
+    rows_now: Callable[[dict[str, object], str, int], list[ingest.Row]] = (
+        ignite.record_rows
+    )
+
+    def rows_then(r: dict[str, object], host: str, cores: int) -> list[ingest.Row]:
+        rows = rows_now(r, host, cores)
+        return [
+            (t, {k: v for k, v in row.items() if (t, k) != ("ignite_records", "refusal")})
+            for t, row in rows
+        ]
+
     with monkeypatch.context() as legacy:
-        legacy.setattr(store, "MIGRATIONS", store.MIGRATIONS[:-1])
+        legacy.setattr(store, "MIGRATIONS", store.MIGRATIONS[:upgrade])
         legacy.setattr(ignite, "COMMAND", "")
+        legacy.setattr(ignite, "record_rows", rows_then)
         with closing(store.open_store(path)) as old:
             ingest.ingest(old, ignite.sources(paths.cache_root(), HOST), HOST)
             assert ("check", "cargo build", 1, 1, 60.0, 120.0) in old.execute(
@@ -782,3 +799,31 @@ def test_fleet_reads_use_the_machine_token_the_ignite_command_uses(
     assert missing is not None
     with pytest.raises(ingest.SourceError, match="no registered machine token"):
         missing.get("state", {})
+
+
+def test_a_refused_landing_is_stored_with_its_reason_and_counts_as_no_check() -> None:
+    refusal = {"checks": ["unit:a", "engine"], "fails_at_base": ["unit:a"]}
+    fields: dict[str, object] = {
+        "machine": "m-1",
+        "id": 9,
+        "ticket": "p.1",
+        "session": None,
+        "tree": "tree-07",
+        "verb": "land-refusal",
+        "class": "land",
+        "family": "failed-checks",
+        "queued_s": 0.0,
+        "wall_s": 0.0,
+        "cpu_s": 0.0,
+        "instructions": None,
+        "peak_mb": 0,
+        "outcome": None,
+        "commit_sha": None,
+        "at": at(10, 13),
+    }
+    # The hub's database holds the column as text, and its listener decodes it.
+    for sent in (refusal, json.dumps(refusal)):
+        ((table, row),) = ignite.record_rows({**fields, "refusal": sent}, HOST, CORES)
+        assert table == "ignite_records"
+        assert (row["family"], row["outcome"]) == ("failed-checks", None)
+        assert json.loads(str(row["refusal"])) == refusal

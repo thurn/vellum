@@ -779,6 +779,13 @@ MIGRATIONS: tuple[str, ...] = (
     DELETE FROM lane_runs WHERE tree = 'run';
     DROP TABLE command_checks;
     """,
+    """
+    -- What refused a landing that ended without landing (`records.refusal` on the hub), as JSON:
+    -- `checks` holds up to ten failed checks and `fails_at_base` those of them that also fail
+    -- without the change. Only records of the verb `land-refusal` have it, and their `family`
+    -- is the reason, such as `failed-checks`.
+    ALTER TABLE ignite_records ADD COLUMN refusal TEXT;
+    """,
 )
 
 
