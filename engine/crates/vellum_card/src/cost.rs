@@ -466,6 +466,7 @@ impl Cost {
             | CostAction::Exert
             | CostAction::Unattach
             | CostAction::Process
+            | CostAction::PutExiledWithThis
             | CostAction::Bottom
             | CostAction::PutOnTop
             | CostAction::ReturnToHand => {
@@ -609,6 +610,7 @@ impl Cost {
                     | CostAction::Bottom
                     | CostAction::PutOnTop
                     | CostAction::Process
+                    | CostAction::PutExiledWithThis
                     | CostAction::ExileAny => false,
                 },
                 CostPart::Materials(_) => true,
@@ -671,13 +673,9 @@ impl Cost {
         self.kinds & kinds::OTHER != 0
     }
 
-    /// Whether a part discards cards the player chooses, or exiles them from their hand.
+    /// Whether a part needs cards of the player's hand ([`CostPart::needs_hand_cards`]).
     pub fn takes_from_hand(&self) -> bool {
-        self.parts.iter().any(|part| {
-            matches!(part, CostPart::Chosen(CostAction::Discard, _))
-                || matches!(part, CostPart::Chosen(CostAction::Exile, chosen)
-                    if chosen.zone == Zone::Hand)
-        })
+        self.parts.iter().any(CostPart::needs_hand_cards)
     }
 
     /// Whether paying it discards the hand of the player paying ([`CostPart::DiscardHand`]).

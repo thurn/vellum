@@ -90,7 +90,7 @@ pub(super) struct ActivationPayment<L: Layout> {
     /// The part that exiles cards from the player's graveyard, in a game where a mana ability
     /// may exile them first ([`Capability::CardOutlet`]).
     graveyard: Option<(&'static Chosen, Words)>,
-    /// The part that discards chosen cards, or exiles them from the hand, in a game where a card in the hand makes mana
+    /// The part that discards chosen cards, exiles them from the hand or reveals X of them, in a game where a card in the hand makes mana
     /// ([`Capability::HandMana`]) or a mana ability may take it ([`Capability::CardOutlet`]).
     hand: Option<(CostAction, &'static Chosen, Words)>,
     /// Whether the cards of `graveyard` and `hand` are taken before the mana is paid
@@ -240,21 +240,17 @@ impl<L: Layout> ActivationPayment<L> {
                     None
                 }
             }),
-            hand:
-                cost.parts().iter().find_map(|part| {
-                    // The card that settles X was chosen already, and is among `exclude`.
-                    if let CostPart::Chosen(
-                        action @ (CostAction::Discard | CostAction::Exile),
-                        chosen,
-                    ) = part
-                        && (*action == CostAction::Discard || chosen.zone == Zone::Hand)
-                        && !ability.takes_x_from_cost()
-                    {
-                        Some((*action, chosen, words))
-                    } else {
-                        None
-                    }
-                }),
+            hand: cost.parts().iter().find_map(|part| {
+                // The card that settles X was chosen already, and is among `exclude`.
+                if let CostPart::Chosen(action, chosen) = part
+                    && part.needs_hand_cards()
+                    && !ability.takes_x_from_cost()
+                {
+                    Some((*action, chosen, words))
+                } else {
+                    None
+                }
+            }),
             cards_first: false,
             owes: Toll::NONE,
             exhausts: false,
@@ -555,6 +551,11 @@ impl<L: Layout> ActivationPayment<L> {
             parts::payable_through(s, t, player, source, CostAction::Exile, chosen, words)
         }) && self.hand.is_none_or(|(action, chosen, words)| {
             let (player, source) = (self.player, self.source.slot);
+            // X was announced, so a mana ability may not take one of the last X cards.
+            if chosen.measure == Measure::ExactlyX {
+                let able = parts::candidates_through(s, t, player, source, action, chosen, words);
+                return s.count_objects(able) >= self.x;
+            }
             parts::payable_through(s, t, player, source, action, chosen, words)
         })
     }

@@ -110,6 +110,19 @@ was not found and fixed in the same session. Newest first.
   `prevented_by_a_target` in `vellum_rules_tests` damages each player at once,
   with and without an effect that follows. No type tells a shield about a source
   from one about a recipient.
+- `Jester's Scepter` countered nothing. Its "if it has the same name as that
+  card" compares a name with the card its cost took, and `Ability::names_paid`
+  counted only a comparison of card types, so the engine neither recorded the
+  card nor refused the definition. It now counts every filter that compares with
+  such an object. Guard: `every_reference_to_what_a_cost_took_is_counted` in
+  `vellum_cards`' tests compares `names_paid` with a walk of every card.
+
+- An ability that costs mana and puts a card from exile into its owner's
+  graveyard, as `Cryptic Cruiser`'s does, moved the card before its mana was
+  paid. Where the card was a random one of a face-down pile, its player saw it
+  while they still chose which lands to tap (CR 406.4). Such an ability now pays
+  its mana first. Guard: `a_hidden_card_is_seen_only_once_the_mana_is_paid` in
+  `vellum_rules_tests`. No type orders the parts of a cost.
 
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers

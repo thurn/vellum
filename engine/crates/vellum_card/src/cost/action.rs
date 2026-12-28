@@ -138,6 +138,14 @@ pub enum CostAction {
     /// ([`CostPart::process`]), which players call processing. The cards may be any opponent's,
     /// whatever exiled them, and each goes to its own owner's graveyard. Processor Assault.
     Process,
+    /// "Put a card exiled with this [permanent] into its owner's graveyard"
+    /// ([`CostPart::exiled_with_this_to_graveyard`]). The card is linked to the object the cost is
+    /// on ([CR 607.2a]), whoever owns it: "The second ability refers only to cards in the exile
+    /// zone that were put there as a result of an instruction to exile them in the first ability."
+    /// An effect names the card as [`crate::Objects::Paid`]. Void Maw and Jester's Scepter.
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    PutExiledWithThis,
 }
 
 impl CostPart {

@@ -662,6 +662,7 @@ fn pay_parts<L: Layout>(
         | CostAction::Exert
         | CostAction::Unattach
         | CostAction::Process
+        | CostAction::PutExiledWithThis
         | CostAction::ExileAny
         | CostAction::Bottom
         | CostAction::PutOnTop

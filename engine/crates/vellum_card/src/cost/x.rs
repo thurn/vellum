@@ -2,8 +2,57 @@
 
 use super::{Chosen, Cost, CostAction, CostPart, Measure, Removed, kinds};
 use crate::counter::CounterKind;
+use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl CostPart {
+    /// "Reveal X [filter] cards from your hand", X announced as the ability is activated
+    /// ([`Measure::ExactlyX`]) and at most the number of such cards there, none included. The cards
+    /// stay in the hand, and an effect reads X whatever becomes of them. Martyr of Ashes.
+    pub const fn reveal_x(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Reveal,
+            Chosen {
+                zone: Zone::Hand,
+                filter,
+                other: false,
+                measure: Measure::ExactlyX,
+            },
+        )
+    }
+
+    /// Whether it is [`CostPart::reveal_x`].
+    pub const fn reveals_x(&self) -> bool {
+        matches!(
+            self,
+            CostPart::Chosen(
+                CostAction::Reveal,
+                Chosen {
+                    zone: Zone::Hand,
+                    measure: Measure::ExactlyX,
+                    ..
+                }
+            )
+        )
+    }
+
+    /// Whether it needs cards of the player's hand that a mana ability of the same payment could
+    /// take first: it discards cards the player chooses, exiles them from their hand or reveals X of
+    /// them.
+    pub const fn needs_hand_cards(&self) -> bool {
+        matches!(
+            self,
+            CostPart::Chosen(CostAction::Discard, _)
+                | CostPart::Chosen(
+                    CostAction::Exile,
+                    Chosen {
+                        zone: Zone::Hand,
+                        ..
+                    }
+                )
+        ) || self.reveals_x()
+    }
+
     /// Whether this is "sacrifice X [filter]s" ([`CostPart::sacrifice_x`]), "discard X cards"
     /// ([`CostPart::discard_x`]) or "exile X cards from your graveyard"
     /// ([`CostPart::exile_x_from_graveyard`]): the parts of a spell's additional cost that take exactly the

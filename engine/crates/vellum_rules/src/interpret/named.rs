@@ -560,12 +560,19 @@ impl<L: Layout> Scene<'_, L> {
     /// card off the stack has both of its halves' names, a copy has the name it copied, and a
     /// permanent whose name an effect set has only that one (see CR 612.8). A target the effect
     /// has already moved is read as it was last known (see [CR 608.2h]): "if it's no longer in
-    /// that zone, ... the effect uses the object's last known information."
+    /// that zone, ... the effect uses the object's last known information." So is the card a cost
+    /// took ([`Objects::Paid`]) that has moved again since.
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     fn shares_a_name(&self, slot: L::Slot, others: Objects) -> bool {
         let names = self.s.names_of(self.t, slot);
+        if let Objects::Paid(_) = others
+            && self.paid_gone()
+        {
+            let row = self.paid_object().and_then(|paid| self.s.last_known(paid));
+            return row.is_some_and(|row| same_name(names, row.copiable.names(self.t)));
+        }
         self.objects(others)
             .any(|other| same_name(names, self.s.names_of(self.t, other)))
             || self

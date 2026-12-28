@@ -17,7 +17,9 @@ use vellum_engine::{
 };
 use vellum_messages::Msg;
 
-use super::asker::{any_number_what, decision_does, several_targets_what, targeting_face};
+use super::asker::{
+    any_number_what, decision_does, exiled_with_what, several_targets_what, targeting_face,
+};
 use super::candidates::{additional_cost_label, asks_additional_cost};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
@@ -565,6 +567,9 @@ fn decision_what<L: Layout>(
 ) -> Option<String> {
     if let Some(said) = any_number_what(t, obs, d, resolving) {
         return Some(said);
+    }
+    if d.prompt.purpose == Purpose::Process {
+        return exiled_with_what(t, obs);
     }
     if matches!(
         d.prompt.purpose,

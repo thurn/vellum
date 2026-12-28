@@ -1,10 +1,11 @@
-//! The cost that puts cards opponents own from exile into their owners' graveyards
-//! ([`crate::card::CostPart::process`]): the cards that can pay it, the pile that a face-down one
-//! stands for, and their move.
+//! The costs that put cards from exile into their owners' graveyards, cards opponents own
+//! ([`crate::card::CostPart::process`]) or a card exiled with the object the cost is on
+//! ([`crate::card::CostPart::exiled_with_this_to_graveyard`]): the cards that can pay them, the pile
+//! that a face-down one stands for, and their move.
 //!
 //! Implements: CR 406.4
 //!
-//! Players call this processing. Its cards are no targets: the player paying chooses them as they
+//! Players call the first of them processing. Its cards are no targets: the player paying chooses them as they
 //! pay (see CR 601.2h), for a spell, for an ability, as an effect offers it
 //! ([`crate::casting::payment`]) or as a permanent enters ([`crate::replacement`]). [CR 406.4](https://yawgatog.com/resources/magic-rules/#R4064): "Face-down
 //! cards in exile should be kept in separate piles based on when they were exiled and how they
@@ -14,11 +15,12 @@
 //! pile."
 
 use crate::bitboard::Bitboard;
+use crate::card::CostAction;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::replacement::event::Reason;
+use crate::replacement::event::{Reason, Sink};
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::GameTable;
 
@@ -38,6 +40,42 @@ pub(crate) fn candidates<L: Layout>(
             all | s.zone(ZoneKey::Of(owner, Zone::Exile))
         })
         .filter(|slot| Some(slot) != itself && s.card_behind(slot).is_some())
+}
+
+/// The cards in exile that an ability of the object in `source` exiled, whoever owns them (see CR
+/// 607.2a), for a cost of that object that puts one into its owner's graveyard. A token exiled with
+/// it is no card (see CR 111.6).
+#[cold]
+#[inline(never)]
+pub(crate) fn exiled_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: L::Slot,
+) -> Bitboard<L::Slot> {
+    s.only_cards(s.exiled_with(t, s.object_ref(source)))
+}
+
+/// Pays with `picked`, one of the cards exiled with the source of the ability on top of the stack
+/// ([`exiled_with`]), and records it for the ability's effect to read
+/// ([`vellum_card::Objects::Paid`]). It is recorded where it went, as the new object it is there (see
+/// CR 400.7j): a face-down card has no name until it is turned face up as it leaves exile, and a
+/// pick of a pile is a random card of it until then ([`pay_among`]).
+#[cold]
+#[inline(never)]
+pub(super) fn pay_exiled_with<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    picked: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let action = CostAction::PutExiledWithThis;
+    let able = exiled_with(s, t, super::itself(super::top(s)));
+    let moved = pay_among(&mut Game::new(s, t, sink), player, picked, able)?;
+    if super::keeps_paid(t, super::top(s), action, None) {
+        super::record_paid(s, t, sink, action, moved)?;
+    }
+    Ok(())
 }
 
 /// Those of `able`, cards that can pay, which the player is offered with `left` still to pick:

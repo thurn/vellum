@@ -190,7 +190,7 @@ const fn amount_names_paid(amount: Option<&Amount>) -> bool {
 pub(in crate::effect) const fn filter_names_paid(filter: Option<&Filter>) -> bool {
     match filter {
         Some(filter) => {
-            filter.shares_a_paid_type()
+            filter.compares_with_paid()
                 || match filter.reads_amount() {
                     Some(amount) => amount.names_paid(),
                     None => false,

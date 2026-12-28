@@ -23,23 +23,14 @@ use crate::filter::reads;
 mod chosen;
 mod damage;
 mod draw;
+mod linked;
+mod unreplaced;
 
 use chosen::{chooses_among, permanents_chosen};
 use damage::damage_match;
 use draw::starts_next_draw;
 pub use draw::{Instead, instead_of_drawing, replaces_draws};
-
-/// Why the engine cannot apply a replacement effect: the part of it no code reads.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Unreplaced {
-    /// The rules have no code for this rewrite of this event.
-    Rewrite,
-    /// A draw is replaced by a Rust body, which the rules cannot run in place of a draw.
-    Instead,
-    /// Players are read for other than "you", "each opponent" and "each player": a static
-    /// ability has no targets, and nothing before it to name one.
-    Players,
-}
+pub use unreplaced::Unreplaced;
 
 /// [`reads`] as a result.
 fn reads_players(players: Players) -> Result<(), Unreplaced> {
@@ -311,13 +302,18 @@ fn kinds(
                 }
                 mask = mask | ReplacementKind::DrawCount;
             }
-            // "If this creature would die, exile it instead", or "if a creature dealt damage by this
-            // creature this turn would die": replaces moving a permanent from the battlefield to
+            // "If this creature would die, exile it instead", "if another creature would die" or "if
+            // a creature dealt damage by this creature this turn would die": replaces moving a permanent from the battlefield to
             // a graveyard.
-            (Replaced::ThisDies | Replaced::Dies(_), Rewrite::ToZone(instead))
-                if instead != Zone::Graveyard =>
-            {
+            (
+                Replaced::ThisDies | Replaced::Dies(_) | Replaced::OtherDies(_),
+                Rewrite::ToZone(instead),
+            ) if instead != Zone::Graveyard => {
                 mask = mask | ReplacementKind::Move;
+                // Its own card is not linked to it (see CR 400.7).
+                if replaces != Replaced::ThisDies {
+                    mask = linked::exiled(mask, def, instead);
+                }
             }
             // "If this card would be put into a graveyard from anywhere, reveal it and shuffle it
             // into its owner's library instead": a move of the card's own, read from its face
@@ -335,11 +331,7 @@ fn kinds(
                 if zone == Zone::Battlefield {
                     mask = mask | ReplacementKind::Entry;
                 }
-                // The card exiled is linked to this permanent (see CR 607.2b), so this exile
-                // differs from another permanent's.
-                if instead == Zone::Exile && def.faces.iter().any(vellum_card::Face::reads_exiled_with) {
-                    mask = mask | ReplacementKind::ExileLink | ReplacementKind::MoveChoice;
-                }
+                mask = linked::exiled(mask, def, instead);
             }
             // See CR 616.1e: "Any of the applicable replacement and/or prevention effects
             // may be chosen." Exile with counters, or with an extra turn, is a distinct choice
@@ -697,6 +689,7 @@ fn kinds(
                 | Replaced::PutInto(..)
                 | Replaced::PutIntoNotCycled(..)
                 | Replaced::Dies(_)
+                | Replaced::OtherDies(_)
                 | Replaced::Enters { .. }
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent

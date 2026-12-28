@@ -516,6 +516,14 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     {
         return true;
     }
+    // A pick of a face-down pile in exile becomes a random card of it, which is seen as it moves
+    // (see CR 406.4): "the chosen card isn't revealed until after that cost is fully paid."
+    if t.can(Capability::ProcessesExiled)
+        && (top(s).ability_in(t))
+            .is_some_and(|ability| ability.cost().parts().iter().any(CostPart::processes))
+    {
+        return true;
+    }
     // A card chosen for its mana cost is exiled before a mana ability could take it.
     if paid_card::of_entry(t, top(s)) {
         return false;

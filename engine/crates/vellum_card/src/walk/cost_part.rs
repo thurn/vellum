@@ -30,6 +30,9 @@ impl CostPart {
                 if let CostAction::PutCounters(kind, _) = action {
                     visit(Node::PlacedCounter(*kind));
                 }
+                if *action == CostAction::PutExiledWithThis {
+                    visit(Node::Objects(&Objects::ExiledWithThis));
+                }
                 chosen.filter.walk(visit);
             }
             CostPart::Materials(chosen) => chosen.filter.walk(visit),

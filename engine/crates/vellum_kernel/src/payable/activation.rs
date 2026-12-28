@@ -124,12 +124,15 @@ fn one_untap(a: &Ability) -> Result<(), Unpayable> {
     }
 }
 
-/// "Equip—Pay 1 life for each card in your hand": life for an amount and nothing more, which the
-/// steps of an activation keep as they do an X.
+/// "Equip—Pay 1 life for each card in your hand" and "{B}{B}, Pay half your life, rounded up": life
+/// for an amount, alone or with mana, which the steps of an activation keep as they do an X. So the
+/// mana has no {X} of its own. It has no Phyrexian symbol either: the life is worked out before the
+/// ones paid with life are chosen.
 pub(super) fn is_life_for_amount(a: &Ability) -> bool {
     a.kind() == vellum_card::AbilityKind::Activated
         && a.cost().life_for().is_some()
-        && a.cost().mana.is_zero()
+        && a.cost().mana.x == 0
+        && a.cost().mana.phyrexian() == 0
 }
 
 /// Whether `part` of the cost of `a` is "Put this creature on the bottom of its owner's library",
@@ -144,17 +147,73 @@ pub(super) fn unattaches_itself(a: &Ability, part: &CostPart) -> bool {
     *part == CostPart::This(CostAction::Unattach) && a.zones() == ZoneSet::BATTLEFIELD
 }
 
-/// "Tap two untapped creatures you control that share a creature type".
-pub(super) const fn taps_a_pair(part: &CostPart) -> bool {
+/// Whether the engine keeps the one object that a cost does `action` to, wherever it was: a sacrificed
+/// permanent keeps its last-known information, a tapped one stays where it was, and a card put from
+/// exile into a graveyard is recorded there.
+pub(super) const fn keeps_one(action: CostAction) -> bool {
     matches!(
-        part,
-        CostPart::Chosen(
-            CostAction::Tap,
-            Chosen {
-                zone: Zone::Battlefield,
-                measure: Measure::SharedCreatureType(2),
-                ..
-            },
-        )
+        action,
+        CostAction::Sacrifice | CostAction::Tap | CostAction::PutExiledWithThis
     )
+}
+
+/// Whether only an activated ability's cost may have `part`: "Tap two untapped creatures you control
+/// that share a creature type", "Reveal X red cards from your hand" and "Put a card exiled with this
+/// creature into its owner's graveyard".
+pub(super) const fn only_activations_pay(part: &CostPart) -> bool {
+    part.reveals_x()
+        || part.puts_exiled_with_this()
+        || matches!(
+            part,
+            CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    measure: Measure::SharedCreatureType(2),
+                    ..
+                },
+            )
+        )
+}
+
+#[cfg(test)]
+mod tests {
+    use vellum_card::{Amount, Cost, Filter, Objects, Players, mana};
+
+    use super::*;
+
+    const HALF: CostPart = CostPart::LifeFor(&Amount::Half {
+        of: &Amount::Life(Players::You),
+        round_up: true,
+    });
+
+    fn pays(cost: Cost) -> bool {
+        super::super::ability(&Ability::activated(cost)).is_ok()
+    }
+
+    #[test]
+    fn life_for_an_amount_is_paid_beside_mana_without_an_x_or_a_phyrexian_symbol() {
+        assert!(pays(Cost::of(mana("{B}{B}"), &[HALF])));
+        assert!(!pays(Cost::of(mana("{X}{B}"), &[HALF])));
+        assert!(!pays(Cost::of(mana("{B/P}"), &[HALF])));
+    }
+
+    #[test]
+    fn only_an_activation_reveals_x_cards_or_takes_a_card_exiled_with_its_source() {
+        for part in [
+            CostPart::reveal_x(Filter::Any),
+            CostPart::exiled_with_this_to_graveyard(),
+        ] {
+            assert!(super::super::supports(
+                &part,
+                super::super::CostContext::Activation
+            ));
+            assert!(!super::super::supports(
+                &part,
+                super::super::CostContext::Spell
+            ));
+        }
+        let paid = Objects::Paid(CostAction::PutExiledWithThis);
+        assert!(paid.names_paid() && keeps_one(CostAction::PutExiledWithThis));
+    }
 }

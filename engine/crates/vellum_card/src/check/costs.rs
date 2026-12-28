@@ -790,7 +790,8 @@ impl Scope<'_> {
     }
 
     /// Whether {X} in a cost the ability asks for has a value: that of the {X} in the card's own
-    /// mana cost or in the ability's activation cost ([CR 107.3a]): "the controller of that spell
+    /// mana cost or of the X in the ability's activation cost, as in "Reveal X blue cards from your
+    /// hand" ([CR 107.3a]): "the controller of that spell
     /// or ability chooses and announces the value of X as part of casting the spell or activating
     /// the ability."
     ///
@@ -801,6 +802,7 @@ impl Scope<'_> {
             || self.ability.cost().pays_x_life()
             || self.ability.cost().pays_x_counters().is_some()
             || self.ability.cost().removes_x().is_some()
+            || self.ability.cost().exactly_x().is_some()
             || crate::Cost::of_parts(self.face.additional_cost).pays_x_life()
             || self.ability.takes_x_from_cost()
     }

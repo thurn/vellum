@@ -455,7 +455,9 @@ impl Ctx {
             CostPart::Choose(objects) => return self.chooses(*objects),
             CostPart::Loyalty(_)
             | CostPart::LoyaltyX
-            | CostPart::This(CostAction::Process | CostAction::ExileAny) => {
+            | CostPart::This(
+                CostAction::Process | CostAction::PutExiledWithThis | CostAction::ExileAny,
+            ) => {
                 return None;
             }
             CostPart::Life(n) => format!("pay {n} life"),
@@ -522,6 +524,9 @@ impl Ctx {
         if action == CostAction::Process {
             return exiles::process(chosen);
         }
+        if action == CostAction::PutExiledWithThis {
+            return Some(self.exiled_with_this_put());
+        }
         let verb = match action {
             CostAction::Tap => "tap",
             CostAction::Untap => "untap",
@@ -535,8 +540,11 @@ impl Ctx {
             CostAction::Exert => "exert",
             CostAction::Unattach => "unattach",
             CostAction::RemoveCounters(..) => "remove counters from",
-            CostAction::RemoveCounter(_) | CostAction::PutCounters(..) | CostAction::Process => {
-                unreachable!("said by `counters_among`, `put_counters` or `process`")
+            CostAction::RemoveCounter(_)
+            | CostAction::PutCounters(..)
+            | CostAction::Process
+            | CostAction::PutExiledWithThis => {
+                unreachable!("said by `counters_among`, `put_counters` or `exiles`")
             }
         };
         let kind = match chosen.zone {

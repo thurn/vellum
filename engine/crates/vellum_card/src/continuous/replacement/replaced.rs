@@ -44,6 +44,10 @@ pub enum Replaced {
     /// dying ([CR 700.4](https://yawgatog.com/resources/magic-rules/#R7004)): "The term dies
     /// means “is put into a graveyard from the battlefield.”"
     Dies(&'static Filter),
+    /// [`Replaced::Dies`] of any permanent the filter accepts but the one with the ability: "If
+    /// another creature would die". Where that one dies together with others, the others are
+    /// replaced and it dies. Void Maw.
+    OtherDies(&'static Filter),
     /// An object the filter accepts entering the battlefield from any zone, other than the
     /// permanent with the ability. The filter is read for the permanent's controller and asked
     /// of the object as it would exist on the battlefield
