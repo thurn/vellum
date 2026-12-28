@@ -1,0 +1,100 @@
+//! The full rules of the variants of [`Governed`](super::Governed) about activating abilities,
+//! countering spells, preventing damage and what happens to a player, one section for each
+//! variant. The module holds no code: the variants' doc comments link here so that the enum
+//! stays short.
+//!
+//! # `ActivateAbilities`
+//!
+//! Activating the activated abilities of the sources these name, as "Activated
+//! abilities of sources with the chosen name can't be activated unless they're mana
+//! abilities." and "Activated abilities of artifacts can't be activated." say
+//! ([CR 602.5]): "A player can't begin to activate an ability that's prohibited from
+//! being activated." With `mana_abilities` false, mana abilities are the exception; with
+//! it true, they are stopped too.
+//!
+//! # `ActivateAbilitiesOf`
+//!
+//! Activating the activated abilities of the permanents these name, mana abilities among
+//! them, as "Its activated abilities can't be activated for as long as it remains tapped."
+//! says ([CR 602.5]): "A player can't begin to activate an ability that's prohibited from
+//! being activated." Only a resolving effect starts it, on each permanent it names, so it
+//! follows those permanents whatever becomes of its source. Made with [`When::Never`] for
+//! [`Players::EachPlayer`]. Braided Net.
+//!
+//! # `ActivateAbilitiesExceptManaAndLoyalty`
+//!
+//! Activating these sources' activated abilities but their mana and loyalty abilities, as
+//! "can't activate abilities that aren't mana abilities or loyalty abilities" says (see
+//! CR 602.5). Made with [`When::Never`], of [`AbilitySources::Any`]. Overwhelming Splendor.
+//!
+//! # `Counter`
+//!
+//! Countering these spells ([CR 701.6a]): "To counter a spell or ability means to cancel
+//! it, removing it from the stack." With [`When::Never`], "that spell can't be
+//! countered". With [`Objects::This`], the rule applies to counter attempts by any
+//! player. With [`Objects::All`] on the stack, the named players control the protected
+//! spells. A spell or ability may still target a protected spell.
+//!
+//! # `CounterAny`
+//!
+//! Countering any spell or ability, as "Spells and abilities can't be countered." says
+//! ([CR 701.6a]): "To counter a spell or ability means to cancel it, removing it from the
+//! stack." Made with [`When::Never`], and the players control the protected spells and
+//! abilities. One with no legal target left still doesn't resolve ([CR 608.2b]), because
+//! the rules remove it and nothing counters it.
+//!
+//! # `PreventDamage`
+//!
+//! Preventing damage. With `When::Never` for each player, "Damage can't be prevented"
+//! (see [CR 615.12]). This also stops protection from preventing damage. Protection's
+//! targeting restrictions still apply (see [CR 702.16b]). With `combat_only`, only combat
+//! damage: Frenzied Baloth's "Combat damage can't be prevented."
+//!
+//! # `PreventDamageBy`
+//!
+//! With [`When::Never`], "[Combat] damage that would be dealt by [source] can't be prevented"
+//! (see CR 615.12). With [`When::AsUsual`], "Prevent all [combat] damage that would be dealt
+//! by [source]" (see CR 615.1a). Only matching sources qualify. The static ability's
+//! controller is "you" in the filter.
+//!
+//! # `Player`
+//!
+//! The players themselves: what [`PlayerRules`] names, as "your life total can't change and
+//! you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
+//! the players, not to when they do something.
+//!
+//! # `MaximumHandSize`
+//!
+//! A numerical hand limit or adjustment, as on Recycle or Thought Devourer.
+//! Use with [`When::AsUsual`]. Each copy applies separately.
+//! See [CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311):
+//! "All other such effects are applied in timestamp order."
+//!
+//! # `TriggersAgain`
+//!
+//! "If a triggered ability of an Ally you control triggers, that ability triggers an
+//! additional time.", which [`TriggerSources`] describes. Made with [`When::AsUsual`].
+//!
+//! # `GetCounters`
+//!
+//! Getting counters of this kind (see CR 122.1). With [`When::Never`], "you can't get
+//! additional poison counters this turn", which a resolving effect or a replacement starts.
+//!
+//! # `CantUntap`
+//!
+//! These permanents can't become untapped (see CR 101.2): the ability's own, the enchanted one,
+//! or those a resolved effect names, with [`When::AsUsual`].
+//!
+//! [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+//! [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+//! [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
+//! [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+//! [CR 702.16b]: https://yawgatog.com/resources/magic-rules/#R70216b
+
+// The names that the sections link to.
+#[cfg(doc)]
+use super::{AbilitySources, Governed, TriggerSources, When};
+#[cfg(doc)]
+use crate::continuous::PlayerRules;
+#[cfg(doc)]
+use crate::effect::{Objects, Players};

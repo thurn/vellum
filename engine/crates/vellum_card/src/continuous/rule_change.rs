@@ -8,6 +8,7 @@ use crate::filter::Filter;
 use crate::mana::{ManaColor, ManaCost};
 use crate::{CounterKind, Zone, ZoneSet};
 
+pub mod ability_docs;
 mod ability_sources;
 mod about;
 mod another_cost;
@@ -16,6 +17,7 @@ mod blocked_by;
 pub mod cap_docs;
 mod cause;
 pub mod combat_docs;
+pub mod cost_docs;
 mod crew_power;
 mod equip;
 pub mod exile_docs;
@@ -31,6 +33,7 @@ pub mod mana_docs;
 mod named;
 mod of_permanents;
 pub mod opponent_docs;
+pub mod permission_docs;
 mod player_words;
 mod record;
 pub mod removal_docs;
@@ -82,13 +85,11 @@ pub enum Governed {
     TakePhase(crate::TurnPhase),
     /// Activating the loyalty abilities of these permanents, or of a [`Group`].
     ActivateLoyaltyAbilities(Objects),
-    /// Blocking with these creatures, as "This creature can't block." says.
-    /// [Rules](combat_docs#block).
+    /// "This creature can't block." [Rules](combat_docs#block).
     Block(Objects),
     /// Untapping these permanents, or a [`Group`], during their controller's untap step.
     UntapInUntapStep(Objects),
-    /// "Untap this artifact during each other player's untap step."
-    /// [Rules](step_docs#untapduringuntapstepof).
+    /// Untapping in other players' untap steps. [Rules](step_docs#untapduringuntapstepof).
     UntapDuringUntapStepOf { objects: Objects, players: Players },
     /// "You draw a card during each opponent's draw step." [Rules](step_docs#drawduringdrawstepof).
     DrawDuringDrawStepOf(Players),
@@ -115,131 +116,42 @@ pub enum Governed {
     AttackItsOwner(Objects),
     /// Its owner or their planeswalkers. [Rules](combat_docs#attackitsownerorplaneswalkers).
     AttackItsOwnerOrPlaneswalkers(Objects),
-    /// Activating the activated abilities of the sources these name, as "Activated
-    /// abilities of sources with the chosen name can't be activated unless they're mana
-    /// abilities." and "Activated abilities of artifacts can't be activated." say
-    /// ([CR 602.5]): "A player can't begin to activate an ability that's prohibited from
-    /// being activated." With `mana_abilities` false, mana abilities are the exception; with
-    /// it true, they are stopped too.
-    ///
-    /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+    /// "Abilities of artifacts can't be activated." [Rules](ability_docs#activateabilities).
     ActivateAbilities {
         sources: AbilitySources,
         mana_abilities: bool,
     },
-    /// Activating the activated abilities of the permanents these name, mana abilities among
-    /// them, as "Its activated abilities can't be activated for as long as it remains tapped."
-    /// says ([CR 602.5]): "A player can't begin to activate an ability that's prohibited from
-    /// being activated." Only a resolving effect starts it, on each permanent it names, so it
-    /// follows those permanents whatever becomes of its source. Made with [`When::Never`] for
-    /// [`Players::EachPlayer`]. Braided Net.
-    ///
-    /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+    /// "Its activated abilities can't be activated." [Rules](ability_docs#activateabilitiesof).
     ActivateAbilitiesOf(Objects),
-    /// Activating these sources' activated abilities but their mana and loyalty abilities, as
-    /// "can't activate abilities that aren't mana abilities or loyalty abilities" says (see
-    /// CR 602.5). Made with [`When::Never`], of [`AbilitySources::Any`]. Overwhelming Splendor.
+    /// Activating other than mana and loyalty.
+    /// [Rules](ability_docs#activateabilitiesexceptmanaandloyalty).
     ActivateAbilitiesExceptManaAndLoyalty(AbilitySources),
-    /// Countering these spells ([CR 701.6a]): "To counter a spell or ability means to cancel
-    /// it, removing it from the stack." With [`When::Never`], "that spell can't be
-    /// countered". With [`Objects::This`], the rule applies to counter attempts by any
-    /// player. With [`Objects::All`] on the stack, the named players control the protected
-    /// spells. A spell or ability may still target a protected spell.
-    ///
-    /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+    /// "That spell can't be countered." [Rules](ability_docs#counter).
     Counter(Objects),
     /// Spells matching `by` can't counter these objects ([rules](opponent_docs#counterby)).
     CounterBy { objects: Objects, by: Filter },
-    /// Countering any spell or ability, as "Spells and abilities can't be countered." says
-    /// ([CR 701.6a]): "To counter a spell or ability means to cancel it, removing it from the
-    /// stack." Made with [`When::Never`], and the players control the protected spells and
-    /// abilities. One with no legal target left still doesn't resolve ([CR 608.2b]), because
-    /// the rules remove it and nothing counters it.
-    ///
-    /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
-    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    /// "Spells and abilities can't be countered." [Rules](ability_docs#counterany).
     CounterAny,
-    /// Preventing damage. With `When::Never` for each player, "Damage can't be prevented"
-    /// (see [CR 615.12]). This also stops protection from preventing damage. Protection's
-    /// targeting restrictions still apply (see [CR 702.16b]). With `combat_only`, only combat
-    /// damage: Frenzied Baloth's "Combat damage can't be prevented."
-    ///
-    /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
-    /// [CR 702.16b]: https://yawgatog.com/resources/magic-rules/#R70216b
+    /// "Damage can't be prevented." [Rules](ability_docs#preventdamage).
     PreventDamage { combat_only: bool },
-    /// With [`When::Never`], "[Combat] damage that would be dealt by [source] can't be prevented"
-    /// (see CR 615.12). With [`When::AsUsual`], "Prevent all [combat] damage that would be dealt
-    /// by [source]" (see CR 615.1a). Only matching sources qualify. The static ability's
-    /// controller is "you" in the filter.
+    /// "Damage dealt by [source] can't be prevented." [Rules](ability_docs#preventdamageby).
     PreventDamageBy { combat_only: bool, source: Filter },
-    /// What casting the spells a filter accepts costs, read of each spell's own
-    /// characteristics, as "Noncreature spells cost {1} more to cast." says. It changes the
-    /// total cost ([CR 601.2f]): "The total cost is the mana cost or alternative cost (as
-    /// determined in rule 601.2b), plus all additional costs and cost increases, and minus
-    /// all cost reductions." Made with [`When::AsUsual`]: the spells are cast when they
-    /// always may be. A [`Filter::InZone`] in `spells` is the zone the spell is cast from, as
-    /// "Spells you cast from your graveyard cost {2} less to cast." says. For whose zone it is, see
-    /// [`Filter::for_each_cast_zone`].
-    ///
-    /// With `nth`, it changes only the cost of the nth of those spells each player casts in a
-    /// turn, counting the ones cast before the permanent that says it arrived: "The first
-    /// non-Lemur creature spell with flying you cast during each of your turns costs {1} less
-    /// to cast." is the first, on a static ability whose condition is that it is your turn. A
-    /// spell counts once it becomes cast ([CR 601.2i]), so not while its own cost is determined.
-    ///
-    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// "Noncreature spells cost {1} more to cast." [Rules](cost_docs#spellcosts).
     SpellCosts {
         spells: Filter,
         change: SpellCost,
         nth: Option<u8>,
     },
-    /// What activating the activated abilities of some sources costs, as "Enchanted
-    /// artifact's activated abilities cost {2} less to activate." says
-    /// ([`super::AbilityCost`]). Made with [`When::AsUsual`].
+    /// "Enchanted artifact's activated abilities cost {2} less." [Rules](cost_docs#abilitycosts).
     AbilityCosts(super::AbilityCost),
-    /// [`Governed::AbilityCosts`] for a reduction by an amount that the game counts, as
-    /// "Activated abilities of creatures you control cost {X} less to activate, where X is
-    /// Agatha's power." says. `cost` has everything but the number, so its `less` and `more` are
-    /// 0. "This" of the amount is the permanent with the static ability, and "you" its
-    /// controller. Made with [`RuleChange::ability_costs_less_by`].
+    /// [`Governed::AbilityCosts`] by an amount the game counts. [Rules](cost_docs#abilitycostsby).
     AbilityCostsBy {
         cost: super::AbilityCost,
         less: &'static Amount,
     },
     /// What the players pay to unlock doors, by a fixed change ([`RuleChange::unlock_costs`]).
     UnlockCosts(SpellCost),
-    /// Casting the spells a filter accepts from `from`, or from any zone where it is `None`,
-    /// for `cost` rather than their mana costs: "You may pay {W}{U}{B}{R}{G} rather than pay the
-    /// mana cost for spells you cast." says (Leyline of Mutation), or with `cost` `None`, "You
-    /// may cast spells from your hand without paying their mana costs." A cost of {0} is `Some`.
-    /// Either is an alternative cost ([CR 118.9]): "An alternative cost is a cost listed in a
-    /// spell's text, or applied to it from another effect, that its controller may pay rather than
-    /// paying the spell's mana cost." So X is 0 (see CR 107.3b), and it is never paid with another
-    /// alternative cost (see CR 118.9a). Additional costs and cost increases are still paid.
-    /// [`When::AsUsual`] keeps normal timing, as with Omniscience, and [`When::AsInstant`] allows
-    /// the cast as though the spell had flash when this cost is used, as with Aluren.
-    ///
-    /// With `parts`, the caster also pays counters, as "by paying {E} rather than paying their mana
-    /// costs" says (Primal Prayers), and `cost` is `Some`.
-    ///
-    /// With `nth`, it is offered only for the nth of those spells each player casts in a turn,
-    /// counted as [`Governed::SpellCosts`] counts them. With `own_turn`, it is offered to each
-    /// player only during that player's own turn. "The first spell each player casts during each
-    /// of their turns may be cast without paying its mana cost." (Weftwalking) is both.
-    ///
-    /// With `once_each_turn`, the permanent that says it offers it for one spell each turn, which
-    /// its controller chooses by casting a spell for it, as "Once each turn, you may pay {0}
-    /// rather than pay the mana cost for a spell you cast from exile." says (Warped Space). The
-    /// permanent remembers the use as it does that of an ability's
-    /// [`crate::Limit::OnceEachTurn`], so a second such permanent offers it once more.
-    ///
-    /// A `cost` of mana has no {X}, is made with [`When::AsUsual`] unless it has `parts`,
-    /// and has neither `nth` nor `own_turn`, and only such a cost has `once_each_turn`. A game's
-    /// cards may name one such cost of spells cast from any zone, and one of spells cast from a
-    /// named zone ([`crate::KeyedGrants::MOST`]).
-    ///
-    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    /// "You may pay {0} rather than pay their mana costs." [Rules](cost_docs#alternativecost).
     AlternativeCost {
         spells: Filter,
         from: Option<crate::ids::Zone>,
@@ -249,120 +161,52 @@ pub enum Governed {
         own_turn: bool,
         once_each_turn: bool,
     },
-    /// The spells a filter accepts have a keyword that names another way to pay for them, with
-    /// this cost, as "Each legendary spell you cast that's one or more colors has web-slinging
-    /// {G}{W}{U}." says. The players are those who cast the spells. The keyword's cost is an
-    /// alternative cost (see [CR 118.9]): "An alternative cost is a cost listed in a spell's
-    /// text, or applied to it from another effect, that its controller may pay rather than
-    /// paying the spell's mana cost." It is offered beside the spell's mana cost and any cost
-    /// of the same keyword that the spell prints. The filter reads the spell as it is proposed,
-    /// in whatever zone it is cast from. Made with [`When::AsUsual`]. A game's cards may name at most
-    /// [`crate::KeyedGrants::MOST`] different ones.
-    ///
-    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    /// "Each legendary spell you cast has web-slinging {G}{W}{U}." [Rules](cost_docs#keyedcost).
     KeyedCost {
         spells: Filter,
         keyword: CostKeyword,
         cost: ManaCost,
     },
-    /// "Artifact cards and red creature cards in your hand have warp {2}{R}."
-    /// [Rules](keyword_docs#grantwarp).
+    /// "Artifact cards in your hand have warp {2}{R}." [Rules](keyword_docs#grantwarp).
     GrantWarp { cards: Filter, cost: ManaCost },
-    /// "Once during each of your turns, you may cast a [spell] from [zones] without paying its mana
-    /// cost." An alternative cost of nothing ([CR 118.9]), so X is 0 (see CR 107.3b) and additional
-    /// costs are still paid. The permanent that says it offers it for one spell on each of its
-    /// controller's turns, spent as a spell is cast for it. A library means its top card. It gives a
-    /// cost and no permission: that card may be cast for it only where another effect lets the
-    /// player cast it. Made with [`When::AsUsual`].
-    ///
-    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    /// A free cast once each of your turns. [Rules](cost_docs#castfreeonceeachturn).
     CastFreeOnceEachTurn { spells: Filter, from: ZoneSet },
-    /// The spells a filter accepts may be cast by collecting evidence N rather than for their mana
-    /// costs, as "You may collect evidence 10 rather than pay the mana cost for spells you cast."
-    /// says: an alternative cost ([CR 118.9]): "An alternative cost is a cost listed in a spell's
-    /// text, or applied to it from another effect, that its controller may pay rather than paying
-    /// the spell's mana cost." So X is 0 (see CR 107.3b), and it is never paid with another
-    /// alternative cost (see CR 118.9a). A spell cast so did not have evidence collected by its
-    /// own cost ([CR 701.59c]): "A spell that has an ability that allows a player to collect
-    /// evidence as an additional cost to cast it may have another ability that refers to whether
-    /// evidence was collected. These abilities are linked." Made with [`When::AsUsual`]. A game's
-    /// cards may name one amount, and then no cost of spells cast from a named zone
-    /// ([`crate::KeyedGrants::MOST`]).
-    ///
-    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
-    /// [CR 701.59c]: https://yawgatog.com/resources/magic-rules/#R70159c
+    /// Collect evidence 10 rather than pay. [Rules](cost_docs#collectevidenceinstead).
     CollectEvidenceInstead { spells: Filter, evidence: u8 },
-    /// The spells a filter accepts have a keyword that lets their caster do something else than
-    /// pay some of their mana: delve, convoke or improvise, as "Spells you cast have delve." says.
-    /// Such a keyword works while the spell is on the stack, once its total cost is determined
-    /// ([CR 702.66a], [CR 702.51a], [CR 702.126a]), so the rule is read of the face being cast as
-    /// its caster pays. A spell that prints the keyword gains nothing by having it twice
-    /// ([CR 702.66c]): "Multiple instances of delve on the same spell are redundant." A spell
-    /// with both convoke and improvise pays with convoke alone. The players are those who cast
-    /// the spells. Made with [`When::AsUsual`]. Teval, Arbiter of Virtue.
-    ///
-    /// [CR 702.66a]: https://yawgatog.com/resources/magic-rules/#R70266a
-    /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
-    /// [CR 702.126a]: https://yawgatog.com/resources/magic-rules/#R702126a
-    /// [CR 702.66c]: https://yawgatog.com/resources/magic-rules/#R70266c
+    /// "Spells you cast have delve." [Rules](cost_docs#grantpayment).
     GrantPayment { spells: Filter, keyword: Keywords },
-    /// "For each {B} in a cost, you may pay 2 life rather than pay that mana.": the players may
-    /// pay each symbol of this color in any cost they pay as they would a Phyrexian one
-    /// ([CR 107.4f]): "A Phyrexian mana symbol represents a cost that can be paid either with one
-    /// mana of its color or by paying 2 life." A hybrid symbol with a half of the color is one
-    /// they may choose to pay with that color, and generic mana never is, whatever mana pays it.
-    /// The cost itself is unchanged, so this applies once it is totaled. Made with
-    /// [`When::AsUsual`].
-    ///
-    /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
+    /// "For each {B} in a cost, you may pay 2 life." [Rules](cost_docs#lifeformana).
     LifeForMana(ManaColor),
-    /// "Any time you could activate a mana ability, you may pay 1 life. If you do, add {C}."
-    /// [Rules](life_docs#paylifeformana).
+    /// "You may pay 1 life. If you do, add {C}." [Rules](life_docs#paylifeformana).
     PayLifeForMana { life: u8, color: ManaColor },
-    /// "As an additional cost to cast blue permanent spells, you may pay 2 life. Those spells cost
-    /// {U} less to cast if you paid life this way." [Rules](life_docs#lifeforless).
+    /// "You may pay 2 life" for a spell that costs {U} less. [Rules](life_docs#lifeforless).
     LifeForLess { spells: Filter, color: ManaColor },
-    /// "Players can't pay life to cast spells or to activate abilities that aren't mana
-    /// abilities." [Rules](life_docs#paylifetocastoractivate).
+    /// "Players can't pay life to cast spells." [Rules](life_docs#paylifetocastoractivate).
     PayLifeToCastOrActivate,
-    /// "Players can't pay life or sacrifice nonland permanents to cast spells or activate
-    /// abilities." [Rules](life_docs#forbidmanalifeandnonlandsacrifice).
+    /// Life and nonland permanents can't pay costs.
+    /// [Rules](life_docs#forbidmanalifeandnonlandsacrifice).
     ForbidManaLifeAndNonlandSacrifice,
-    /// "Players can't pay life or sacrifice creatures to cast spells or activate abilities."
-    /// [Rules](life_docs#forbidlifeandcreaturesacrifice).
+    /// Life and creatures can't pay costs. [Rules](life_docs#forbidlifeandcreaturesacrifice).
     ForbidLifeAndCreatureSacrifice,
-    /// "Mana abilities of this land cost an additional 1 life to activate.": each activated mana
-    /// ability of these permanents takes this much more life, those of their basic land types
-    /// ([CR 305.6]) and those an effect grants them among them. It is a cost increase ([CR 601.2f]),
-    /// paid with the ability's other costs. Made with [`When::AsUsual`] for "you", of the permanent
-    /// with the ability ([`Objects::This`]). Thran Portal says it.
-    ///
-    /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
-    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    /// "This land's mana costs 1 life more." [Rules](cost_docs#manaabilitiescostlife).
     ManaAbilitiesCostLife { of: Objects, life: u8 },
-    /// "Each creature spell you cast has emerge. The emerge cost is equal to its mana cost."
-    /// [Rules](keyword_docs#grantemerge).
+    /// "Each creature spell you cast has emerge." [Rules](keyword_docs#grantemerge).
     GrantEmerge { spells: Filter },
-    /// "Each Vampire creature card you own that isn't on the battlefield has madness."
-    /// [Rules](keyword_docs#grantmadness).
+    /// "Each Vampire card you own has madness." [Rules](keyword_docs#grantmadness).
     GrantMadness(Filter),
     /// "Instant and sorcery spells you control have rebound." [Rules](keyword_docs#grantrebound).
     GrantRebound(Filter),
-    /// "Instant and sorcery spells you control have split second."
-    /// [Rules](keyword_docs#grantsplitsecond).
+    /// "Instant spells you control have split second." [Rules](keyword_docs#grantsplitsecond).
     GrantSplitSecond(Filter),
-    /// "Each red or green instant or sorcery spell you cast has conspire."
-    /// [Rules](keyword_docs#grantconspire).
+    /// "Each red instant spell you cast has conspire." [Rules](keyword_docs#grantconspire).
     GrantConspire(Filter),
-    /// "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them."
-    /// [Rules](keyword_docs#grantevoke).
+    /// "Elemental spells you cast gain evoke {4}." [Rules](keyword_docs#grantevoke).
     GrantEvoke {
         filter: Filter,
         from: Zone,
         cost: ManaCost,
     },
-    /// "As an additional cost to cast creature spells, you may pay any amount of mana. If you do,
-    /// that creature enters with that many additional +1/+1 counters on it."
+    /// Pay any more mana for that many counters. [Rules](cost_docs#paymoreforcounters).
     PayMoreForCounters {
         spells: Filter,
         counter: CounterKind,
@@ -372,21 +216,14 @@ pub enum Governed {
     GrantReplicate(Filter),
     /// "Artifact spells you cast have replicate {2}{U}." [Rules](keyword_docs#grantreplicatecost).
     GrantReplicateCost { spells: Filter, cost: ManaCost },
-    /// The players themselves: what [`PlayerRules`] names, as "your life total can't change and
-    /// you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
-    /// the players, not to when they do something.
+    /// What [`PlayerRules`] names, of the players themselves. [Rules](ability_docs#player).
     Player(PlayerRules),
-    /// A numerical hand limit or adjustment, as on Recycle or Thought Devourer.
-    /// Use with [`When::AsUsual`]. Each copy applies separately.
-    /// See [CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311):
-    /// "All other such effects are applied in timestamp order."
+    /// "Your maximum hand size is reduced by four." [Rules](ability_docs#maximumhandsize).
     MaximumHandSize(HandSize),
     /// "You may spend mana as though it were mana of any color to activate abilities of
     /// [permanents]" ([rules](mana_docs#spendasanycolor)).
     SpendAsAnyColor(Filter),
-    /// "Mana of any type can be spent to activate [objects'] abilities.": as
-    /// [`Governed::SpendAsAnyColor`], for `{C}` symbols too (see CR 609.4b). Of the permanent
-    /// with the ability ([`Objects::This`]). Sharkey, Tyrant of the Shire.
+    /// Mana of any type can be spent. [Rules](permission_docs#spendanytypetoactivate).
     SpendAnyTypeToActivate(Objects),
     /// "You may spend blue mana as though it were mana of any color to pay the activation costs of
     /// [objects'] abilities" ([rules](mana_docs#spendcolorasanycolor)).
@@ -398,8 +235,7 @@ pub enum Governed {
     /// "You may spend mana as though it were mana of any color to cast Case spells"
     /// ([rules](mana_docs#spendasanycolortocast)).
     SpendAsAnyColorToCast(Filter),
-    /// "You may spend mana as though it were mana of any color." Made with [`When::AsUsual`]
-    /// for "you", or for every player (Mycosynth Lattice). Like [`Governed::SpendAsAnyColorToCast`], but for every cost (see CR 609.4b).
+    /// Any mana as any color, for every cost. [Rules](permission_docs#spendasanycolorforanything).
     SpendAsAnyColorForAnything,
     /// "All creatures able to block [objects] do so." [Rules](combat_docs#mustblock).
     MustBlock(Objects),
@@ -410,23 +246,18 @@ pub enum Governed {
         attackers: Objects,
         blockers: &'static Objects,
     },
-    /// These attackers can be blocked only as `by` allows: by the creatures a filter accepts
-    /// or refuses, by enough or few enough creatures, or by no creature with greater power.
-    /// [Rules](combat_docs#blockedby).
+    /// These attackers can be blocked only as `by` allows. [Rules](combat_docs#blockedby).
     BlockedBy { attackers: Objects, by: BlockedBy },
-    /// These blockers can block only attackers accepted by the filter.
-    /// [Rules](combat_docs#blocksonly).
+    /// These can block only attackers the filter accepts. [Rules](combat_docs#blocksonly).
     BlocksOnly {
         blockers: Objects,
         attackers: &'static Filter,
     },
     /// "[Objects] can block [attackers] as though it had reach". [Rules](combat_docs#reachagainst).
     ReachAgainst(Objects, &'static Filter),
-    /// "[Objects] can block creatures with shadow as though they didn't have shadow".
-    /// [Rules](combat_docs#blocksshadow).
+    /// These can block creatures with shadow. [Rules](combat_docs#blocksshadow).
     BlocksShadow(Objects),
-    /// "[Objects] can block creatures with landwalk abilities as though they didn't have those
-    /// abilities". [Rules](combat_docs#blockdespitelandwalk).
+    /// These can block creatures with landwalk. [Rules](combat_docs#blockdespitelandwalk).
     BlockDespiteLandwalk(Objects),
     /// "Can attack as though it didn't have defender". [Rules](combat_docs#attackdespitedefender).
     AttackDespiteDefender(Objects),
@@ -451,20 +282,16 @@ pub enum Governed {
         block: bool,
         creatures: Objects,
     },
-    /// "[Creatures] can only attack alone": a restriction on each of these creatures as an
-    /// attacker. [Rules](combat_docs#onlyattacksalone).
+    /// "[Creatures] can only attack alone." [Rules](combat_docs#onlyattacksalone).
     OnlyAttacksAlone(Objects),
-    /// "No more than [n] creatures can attack each combat", and the same of blocking: a
-    /// restriction on the declaration as a whole. [Rules](combat_docs#combatlimit).
+    /// "No more than [n] creatures can attack each combat." [Rules](combat_docs#combatlimit).
     CombatLimit {
         attackers: Option<u8>,
         blockers: Option<u8>,
     },
     /// Limit creatures attacking these players. [Rules](combat_docs#attacklimitagainst).
     AttackLimitAgainst(Players, u8),
-    /// "Creatures can't attack you unless their controller pays [cost] for each creature they
-    /// control that's attacking you": a cost to attack the players it applies to.
-    /// [Rules](combat_docs#attackcost).
+    /// "Creatures can't attack you unless" they pay for it. [Rules](combat_docs#attackcost).
     AttackCost(ManaCost),
     /// "Creatures can't attack you or planeswalkers you control unless their controller pays
     /// [cost] for each of those creatures". [Rules](combat_docs#attackcostwithplaneswalkers).
@@ -489,8 +316,7 @@ pub enum Governed {
     ChooseBlocks(Players),
     /// "You choose which creatures attack this turn". [Rules](combat_docs#chooseattackers).
     ChooseAttackers(Players),
-    /// "You may play [n] additional lands on each of your turns".
-    /// [Rules](land_docs#extralandplays).
+    /// "You may play [n] additional lands." [Rules](land_docs#extralandplays).
     ExtraLandPlays(u8),
     /// "You can't play lands", with [`When::Never`]. [Rules](land_docs#playlands).
     PlayLands,
@@ -498,12 +324,9 @@ pub enum Governed {
     PlayLandsNamed(Named),
     /// "You may play lands from your graveyard". [Rules](land_docs#playlandsfrom).
     PlayLandsFrom(Zone),
-    /// [`Governed::PlayLandsFrom`] for the lands that a filter accepts, as Crystal Skull, Isu
-    /// Spyglass's "you may play historic lands ... from the top of your library".
+    /// [`Governed::PlayLandsFrom`] for some lands. [Rules](permission_docs#playmatchinglandsfrom).
     PlayMatchingLandsFrom { zone: Zone, lands: Filter },
-    /// "If you would pay life while your library has at least that many cards in it, exile that
-    /// many cards from the top of your library instead." (Ashiok, Wicked Manipulator). No life is
-    /// lost, and a player still can't pay more than they have (see CR 119.4).
+    /// Exile cards rather than pay life. [Rules](permission_docs#paylifefromlibrary).
     PayLifeFromLibrary,
     /// Matching spells can't be cast from these zones (see CR 601.3).
     CastFromZone { zones: ZoneSet, spells: Filter },
@@ -511,8 +334,7 @@ pub enum Governed {
     PlayFromZone { zones: ZoneSet },
     /// Matching cards in these zones can't enter the battlefield (see CR 101.2).
     EnterFromZone { objects: Filter, from: ZoneSet },
-    /// "[Objects] attacks [player] this turn if able": a requirement of each of these creatures.
-    /// [Rules](combat_docs#attacksplayerifable).
+    /// "[Objects] attacks [player] if able." [Rules](combat_docs#attacksplayerifable).
     AttacksPlayerIfAble(Objects),
     /// This attacks an opponent with the most life if able. [Rules](combat_docs#attackhighestlifeopponent).
     AttackHighestLifeOpponent,
@@ -527,37 +349,11 @@ pub enum Governed {
     /// Each affected player must attack the source's controller or a planeswalker they control with
     /// at least one creature each combat if able. [Rules](combat_docs#mustattackyouorplaneswalkers).
     MustAttackYouOrPlaneswalkers,
-    /// If one of an affected player's creatures attacks, all of them attack if able.
-    /// [Rules](combat_docs#allattackifanydoes).
+    /// If one creature attacks, all do if able. [Rules](combat_docs#allattackifanydoes).
     AllAttackIfAnyDoes,
-    /// "You may cast [filter] spells from the top of your library": the top card of the
-    /// library of each player it applies to may be cast if the filter accepts it, with its
-    /// normal timing and costs (see CR 601.3). The filter reads the spell's own
-    /// characteristics. Made with [`When::AsUsual`], as Augur of Autumn and Vizier of the
-    /// Menagerie (creature spells) and Mystic Forge (artifact and colorless nonland spells)
-    /// say it.
-    ///
-    /// With `pay_life`, "If you cast a spell this way, pay life equal to its mana value rather
-    /// than pay its mana cost.": an alternative cost ([CR 118.9]), which the permission asks
-    /// for, so the spell is cast from there for no other. X is 0 (see CR 107.3b). The cast is
-    /// offered only to a player with that much life ([CR 119.4]): "If a cost or effect allows
-    /// a player to pay an amount of life greater than 0, the player may do so only if their
-    /// life total is greater than or equal to the amount of the payment." Gwenom, Remorseless
-    /// says it.
-    ///
-    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
-    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    /// Cast these from a library's top. [Rules](permission_docs#castfromlibrarytop).
     CastFromLibraryTop { spells: Filter, pay_life: bool },
-    /// "Once each turn, you may cast [a filter spell] from the top of your library": as
-    /// [`Governed::CastFromLibraryTop`], for the card's own costs, but each permanent that says it
-    /// lets its controller cast one such spell each turn, whoever's turn it is. Two of them give
-    /// two casts, and one that left and returned is a new object whose permission is unused.
-    /// Besides what the spell is, the filter may compare its power with a number, which is read
-    /// of the card in the library, a characteristic-defining ability included ([CR 604.3]):
-    /// "Characteristic-defining abilities function in all zones." Only a static ability says it.
-    /// Assemble the Players (creature spells with power 2 or less).
-    ///
-    /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
+    /// One such cast each turn. [Rules](permission_docs#castfromlibrarytoponceeachturn).
     CastFromLibraryTopOnceEachTurn { spells: Filter },
     /// "You may cast [filter] spells from the top of your library by [paying `parts`] in addition to
     /// paying their other costs". [Rules](land_docs#castfromlibrarytopwithparts).
@@ -573,9 +369,7 @@ pub enum Governed {
         spells: Filter,
         counter: CounterKind,
     },
-    /// "The top card of your library has plot. The plot cost is equal to its mana cost. You may
-    /// plot nonland cards from the top of your library." (see CR 702.170f). The card's own plot
-    /// ability works there too. Made with [`When::AsUsual`] for "you": Fblthp, Lost on the Range.
+    /// "The top card of your library has plot." [Rules](permission_docs#plotfromlibrarytop).
     PlotFromLibraryTop,
     /// Looking at and playing that top card: [`crate::phrases::PLAY_TOP_OF_THEIR_LIBRARY`] has its rules.
     PlayOpponentLibraryTop { opponent: Players, any_color: bool },
@@ -584,25 +378,7 @@ pub enum Governed {
     /// "You may play lands and cast spells from other players' graveyards as though those cards were
     /// in your graveyard." [Rules](land_docs#playothergraveyardsasyours).
     PlayOtherGraveyardsAsYours,
-    /// "You may cast [filter] spells from your graveyard": each player it applies to may cast the
-    /// cards in their graveyard whose face the filter accepts, with their normal timing and
-    /// costs, as often as they can pay ([CR 601.3]): "A player can begin to cast a spell only if
-    /// a rule or effect allows that player to cast it and no rule or effect prohibits that player
-    /// from casting it." Made with [`When::AsUsual`]. Hades, Sorcerer of Eld says it of every
-    /// spell during your turn.
-    ///
-    /// With `parts`, "by paying [parts] in addition to paying their other costs", an additional
-    /// cost ([CR 118.8]): "Some spells and abilities have additional costs." They are life or
-    /// forage, and a game's cards may name one that is paid with objects
-    /// ([`crate::AddedGrant`]). Life is checked ([CR 119.4]): "If a cost or effect allows a player to pay an amount of life greater than
-    /// 0, the player may do so only if their life total is greater than or equal to the amount of
-    /// the payment." With `enters_with`, "If you cast a spell this way, that [permanent] enters
-    /// with a [kind] counter on it." Noctis, Prince of Lucis has both, and Osteomancer Adept says it until end of turn. A player who may cast the
-    /// card from there in another way as well does so rather than pay `parts`.
-    ///
-    /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
-    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
-    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    /// Cast these from your graveyard. [Rules](permission_docs#castfromgraveyard).
     CastFromGraveyard {
         spells: Filter,
         parts: &'static [CostPart],
@@ -615,24 +391,7 @@ pub enum Governed {
         keyword: CostKeyword,
         cost: ManaCost,
     },
-    /// "You may cast [a filter spell] from your graveyard this turn.": as
-    /// [`Governed::CastFromGraveyard`], for the card's own costs and at its normal timing, but
-    /// for one spell ([CR 601.3]): "A player can begin to cast a spell only if a rule or effect
-    /// allows that player to cast it". Only a resolving effect starts it, and each time it does
-    /// allows one cast, which uses it up as the spell becomes cast, whether or not the spell
-    /// resolves. A player who may cast the card from there in another way that costs no more does
-    /// that instead, and keeps this permission.
-    ///
-    /// With `enters_with`, "it enters with a [kind] counter on it", and with `changed`, "and is a
-    /// [subtype] in addition to its other types": what these say of the spell cast this way, and
-    /// of the permanent it becomes ([CR 400.7a]): "Effects from spells, activated abilities, and
-    /// triggered abilities that change the characteristics or controller of a permanent spell on
-    /// the stack continue to apply to the permanent that spell becomes." They only add card types
-    /// and subtypes. A copy of the spell has neither. Made with [`When::AsUsual`]. The Tomb of
-    /// Aclazotz.
-    ///
-    /// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
-    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    /// One such cast, this turn. [Rules](permission_docs#castoncefromgraveyard).
     CastOnceFromGraveyard {
         spells: Filter,
         enters_with: Option<CounterKind>,
@@ -640,41 +399,32 @@ pub enum Governed {
     },
     /// Cast matching spells from your graveyard and exile them instead of returning them there.
     CastFromOwnGraveyardExiling(Filter),
-    /// Cast matching spells from any graveyard ([CR 601.3]). With `exiled_instead`, exile a
-    /// spell cast this way instead of putting it into a graveyard. Made with [`When::AsUsual`].
+    /// Cast matching spells from any graveyard. [Rules](permission_docs#castfromanygraveyard).
     CastFromAnyGraveyard {
         spells: Filter,
         exiled_instead: bool,
     },
     /// Blocking these creatures, which "can't be blocked". [Rules](combat_docs#beblocked).
     BeBlocked(Objects),
-    /// "[Blockers] block [attackers] this combat if able": for each pair of a blocker and an
-    /// attacker these name, a requirement that the blocker block that attacker.
-    /// [Rules](combat_docs#blocksifable).
+    /// "[Blockers] block [attackers] this combat if able." [Rules](combat_docs#blocksifable).
     BlocksIfAble {
         blockers: Objects,
         attackers: Objects,
     },
-    /// These creatures assign combat damage as `by` says rather than equal to their power.
-    /// [Rules](combat_docs#assignscombatdamage).
+    /// These assign combat damage as `by` says. [Rules](combat_docs#assignscombatdamage).
     AssignsCombatDamage { creatures: Objects, by: Assigns },
-    /// These creatures station permanents using their toughness rather than their power, as
-    /// [`Assigns::Toughness`] says. [Rules](combat_docs#stationswith).
+    /// These station as [`Assigns::Toughness`] says. [Rules](combat_docs#stationswith).
     StationsWith { creatures: Objects, by: Assigns },
     /// This creature stations Spacecraft as though its power were `factor` times as great.
     /// [Rules](combat_docs#stationswithpowertimes).
     StationsWithPowerTimes { creatures: Objects, factor: u8 },
-    /// These creatures saddle Mounts and crew Vehicles with an amount other than their power, as
-    /// [`CrewPower`] says. [Rules](combat_docs#crewswith).
+    /// These saddle and crew as [`CrewPower`] says. [Rules](combat_docs#crewswith).
     CrewsWith { creatures: Objects, by: CrewPower },
-    /// Attacking and blocking with these creatures, as Pacifism's "Enchanted creature can't
-    /// attack or block." and Blind-Spot Giant's "This creature can't attack or block unless you
-    /// control another Giant." say. [Rules](combat_docs#attackorblock).
+    /// "This creature can't attack or block." [Rules](combat_docs#attackorblock).
     AttackOrBlock(Objects),
     /// The "legend rule" for these permanents (see CR 704.5j). [Rules](removal_docs#legendrule).
     LegendRule(Objects),
-    /// Removing the damage marked on these permanents in the cleanup step.
-    /// [Rules](removal_docs#removedamageincleanup).
+    /// Removing damage in the cleanup step. [Rules](removal_docs#removedamageincleanup).
     RemoveDamageInCleanup(Objects),
     /// Sacrificing these permanents. [Rules](removal_docs#besacrificed).
     BeSacrificed(Objects),
@@ -688,35 +438,29 @@ pub enum Governed {
     TurnFaceUp(Objects),
     /// Transforming these permanents. [Rules](turning_docs#transform).
     Transform(Objects),
-    /// "The Aetherspark can't be attacked": creatures can't be declared attacking the
-    /// planeswalker. [Rules](combat_docs#beattacked).
+    /// "The Aetherspark can't be attacked." [Rules](combat_docs#beattacked).
     BeAttacked(Objects),
     /// "They can't attack you or planeswalkers you control this turn.": no creature can be declared
     /// attacking the player this applies to or a planeswalker they control.
     /// [Rules](combat_docs#beattackedwithplaneswalkers).
     BeAttackedWithPlaneswalkers,
-    /// "Creatures they control can't attack Jaces you control this turn."
-    /// [Rules](combat_docs#cantattackmatchingplaneswalkers).
+    /// "Creatures can't attack Jaces." [Rules](combat_docs#cantattackmatchingplaneswalkers).
     CantAttackMatchingPlaneswalkers {
         attackers: Players,
         subtype: crate::Subtype,
     },
-    /// "Creatures can't attack you.": they can attack planeswalkers this player controls.
-    /// [Rules](combat_docs#playerbeattacked).
+    /// "Creatures can't attack you." [Rules](combat_docs#playerbeattacked).
     PlayerBeAttacked,
-    /// "If a triggered ability of an Ally you control triggers, that ability triggers an
-    /// additional time.", which [`TriggerSources`] describes. Made with [`When::AsUsual`].
+    /// "That ability triggers an additional time." [Rules](ability_docs#triggersagain).
     TriggersAgain {
         sources: TriggerSources,
         cause: TriggerCause,
         spells: bool,
         another: bool,
     },
-    /// "Artifacts and creatures entering don't cause abilities to trigger."
-    /// [Rules](trigger_docs#enteringcausesnotriggers).
+    /// Permanents entering cause no triggers. [Rules](trigger_docs#enteringcausesnotriggers).
     EnteringCausesNoTriggers(Filter),
-    /// "Creatures dying don't cause abilities to trigger."
-    /// [Rules](trigger_docs#dyingcausesnotriggers).
+    /// Creatures dying cause no triggers. [Rules](trigger_docs#dyingcausesnotriggers).
     DyingCausesNoTriggers(Filter),
     /// "Permanents entering don't cause abilities of permanents your opponents control to
     /// trigger." [Rules](trigger_docs#enteringcausesnotriggersof).
@@ -726,8 +470,7 @@ pub enum Governed {
         permanents: Objects,
         rule: PermanentRule,
     },
-    /// Getting counters of this kind (see CR 122.1). With [`When::Never`], "you can't get
-    /// additional poison counters this turn", which a resolving effect or a replacement starts.
+    /// "You can't get additional poison counters this turn." [Rules](ability_docs#getcounters).
     GetCounters(CounterKind),
     /// Getting counters of any kind: "That player can't get counters for as long as ...".
     GetAnyCounters,
@@ -738,10 +481,7 @@ pub enum Governed {
         lands: bool,
         pay_life: bool,
     },
-    /// "You may play cards exiled with this Class, and you may spend mana as though it were mana of
-    /// any color to cast those spells" ([CR 609.4b], so `{C}` still asks for its own mana).
-    ///
-    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    /// "You may play cards exiled with this Class." [Rules](permission_docs#playexiledwiththis).
     PlayExiledWithThis,
     /// "Play cards exiled with this. Spells cast this way cost {N} less". [Rules](exile_docs#playexiledwiththisforless).
     PlayExiledWithThisForLess(u8),
@@ -784,30 +524,21 @@ pub enum Governed {
     IgnoreHexproof(Objects),
     /// The triggering of the ward abilities of the permanents. [Rules](opponent_docs#triggerward).
     TriggerWard(Objects),
-    /// "X can't be greater than [amount]", said by a spell of the X in its own cost. The value
-    /// of X is announced as the spell is cast ([CR 601.2b]), and the amount is read then, so no
-    /// later change matters. It is read off the face being cast, never a rule in force: made with
-    /// [`RuleChange::spell_x_at_most`] on a static ability that works on the stack.
-    ///
-    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    /// "X can't be greater than [amount]", of a spell's own X. [Rules](cost_docs#spellxatmost).
     SpellXAtMost(&'static Amount),
-    /// "You can't choose [a permanent the filter accepts] as this spell's target as you cast it."
-    /// [Rules](opponent_docs#canttargetwhencasting).
+    /// What this spell can't target as it is cast. [Rules](opponent_docs#canttargetwhencasting).
     CantTargetWhenCasting(Filter),
     /// "It can't phase in for as long as you control this.", "Permanents can't phase in." (CR 502.1).
     CantPhaseIn(Objects),
-    /// These permanents can't become untapped (see CR 101.2): the ability's own, the enchanted one,
-    /// or those a resolved effect names, with [`When::AsUsual`].
+    /// These permanents can't become untapped. [Rules](ability_docs#cantuntap).
     CantUntap(Objects),
     /// "You have protection from [quality]" ([CR 702.16a]), for a quality [`PlayerRules`] lacks.
     ///
     /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
     PlayerProtection(super::Protection),
-    /// "Planeswalkers' loyalty abilities you activate cost an additional [+N] to activate."
-    /// [Rules](loyalty_docs#loyaltycosts).
+    /// "Loyalty abilities cost an additional [+N]." [Rules](loyalty_docs#loyaltycosts).
     LoyaltyCosts(i8),
-    /// Each planeswalker you control allows this many more loyalty activations this turn.
-    /// [Rules](loyalty_docs#extraloyaltyactivations).
+    /// This many more loyalty activations. [Rules](loyalty_docs#extraloyaltyactivations).
     ExtraLoyaltyActivations(u8),
     /// Each power-up ability of a permanent you control can be activated this many more times
     /// (see CR 702.193a).
