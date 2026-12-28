@@ -13389,5 +13389,26 @@
     "extra": [
       "much"
     ]
+  },
+  "Nezumi Graverobber // Nighteyes the Desecrator": {
+    "reason": "wording",
+    "note": "\"That player's graveyard has no cards in it\" is the graveyard of the exiled card's owner, the same graveyard as \"no cards are in that graveyard\".",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Nezumi Shortfang // Stabwhisker the Odious": {
+    "reason": "wording",
+    "note": "The difference is three less the number of cards in that player's hand, never below 0, which is 1 life for each card fewer than three.",
+    "missing": [
+      "1",
+      "3",
+      "fewer"
+    ],
+    "extra": [
+      "difference"
+    ],
+    "order": "discard, lose 1 -> discard, lose"
   }
 }

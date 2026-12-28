@@ -13606,5 +13606,25 @@
       "gains or loses the necessary amount of life to end up with the new ",
       "total.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Akki Lavarunner",
+    "scenario": [
+      "generated 16: deal noncombat damage with Psionic Gift on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "AkkiLavarunnerAbility.checkTrigger requires ",
+      "damageEvent.isCombatDamage(), so noncombat damage to an opponent does ",
+      "not flip it, although the card says any damage does."
+    ],
+    "code": "Mage.Sets/src/mage/cards/a/AkkiLavarunner.java#checkTrigger",
+    "cr": [
+      "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): ",
+      "\"Whenever a game event or game state matches a triggered ability's ",
+      "trigger event, that ability automatically triggers. The ability ",
+      "doesn't do anything at this point.\""
+    ]
   }
 ]
