@@ -1,19 +1,20 @@
 //! The expressions each instruction holds, whichever entry it is: every check reads these.
-use super::taken_filters::{first_taken_of, taken_of};
-use crate::effect::{
-    Amount, Arrival, Attacking, ChoiceEffect, Condition, Effect, Objects, Players, Recipients,
-};
-use crate::{KeepEffect, ManaGain, PutOnto, cost::CostPart, effect::Taken, filter::Filter};
+use crate::cost::CostPart;
+use crate::effect::{Amount, Condition, Effect, Objects, Players, Recipients};
+use crate::filter::Filter;
+use crate::{KeepEffect, PutOnto};
 
 mod attached;
+mod choices;
 mod chosen;
+mod library;
+mod mana;
 mod search;
 mod separated;
 mod stack;
 
 use chosen::chosen_for;
 pub(super) use paid::filter_names_paid;
-use separated::separated;
 
 /// The expressions one instruction holds itself, without those of instructions inside it.
 #[derive(Clone, Copy, Debug, Default)]
@@ -101,21 +102,7 @@ impl Effect {
             | Effect::ItBecomes(_)
             | Effect::Proliferate
             | Effect::Adapt(_)
-            | Effect::Choice(
-                ChoiceEffect::ChooseSecretly { .. }
-                | ChoiceEffect::NoteUnnotedCreatureType
-                | ChoiceEffect::CreateOneOf { .. }
-                | ChoiceEffect::ChooseUnchosenCardCopy(_)
-                | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
-                | ChoiceEffect::ChooseLandOrNonlandRevealUntil
-                | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
-                | ChoiceEffect::ChooseColors
-                | ChoiceEffect::GreatestExiledTakesExtraTurn
-                | ChoiceEffect::FlipCoinsRange(_)
-                | ChoiceEffect::FlipUntilLoss | ChoiceEffect::OpponentAtRandom { .. }
-                | ChoiceEffect::FlipPair { .. }
-                | ChoiceEffect::FlipUntilLossOrStop { .. },
-            )
+
             | Effect::RollAgain
             | Effect::ForLinkedPlayer(_)
             | Effect::NoteLifeLost
@@ -165,7 +152,7 @@ impl Effect {
             | Effect::Shuffle { player }
             | Effect::DiscardAnyNumberAtRandom { player }
             | Effect::ChangeSpeed { player, .. }
-            | Effect::Mana(ManaGain::Choice { player, .. } | ManaGain::Product { player, .. })
+
             | Effect::CreateTokensTogether(player, _)
             | Effect::GetEmblem { player, .. }
             | Effect::ManifestDread(player)
@@ -412,48 +399,12 @@ impl Effect {
                 amount: count,
             }
             | Effect::SetLife { player, to: count }
-            | Effect::CreateTokens {
-                player,
-                count,
-                arrival: Arrival {
-                    attacking: None | Some(Attacking::WhatCostAttacked),
-                    ..
-                },
-                ..
-            }
-            | Effect::Amass { player, count, .. }
-            | Effect::Mana(ManaGain::OfKind {
-                player,
-                amount: count,
-                ..
-            } | ManaGain::Kept {
-                player,
-                amount: count,
-                ..
-            } | ManaGain::KeptRestricted {
-                player,
-                amount: count,
-                ..
-            } | ManaGain::OfOneColor {
-                player,
-                amount: count,
-                ..
-            } | ManaGain::InAnyCombination {
-                player,
-                amount: count,
-                ..
-            }) => Operands::of_players(player).amount(count),
-            Effect::DealDamageToPlayerOrPlaneswalker { player, amount }
-            | Effect::Mana(ManaGain::RestrictedCombination { player, amount, .. }) => {
+
+            | Effect::Amass { player, count, .. } => Operands::of_players(player).amount(count),
+            Effect::DealDamageToPlayerOrPlaneswalker { player, amount } => {
                 Operands::of_players(player).amount(amount)
             }
-            Effect::Mana(ManaGain::TwoColors(mana)) => Operands::of_players(&mana.player),
-            Effect::Mana(ManaGain::InAnyCombinationOf(mana)) => Operands::of_players(&mana.player)
-                .objects(&mana.colors_of)
-                .amount(&mana.count),
-            Effect::Mana(ManaGain::KeptInColors(mana)) => {
-                Operands::of_players(&mana.player).amount(&mana.amount)
-            }
+            Effect::Mana(gain) => mana::held(gain),
             Effect::CreateSizedTokens(sized) => Operands {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)
@@ -466,32 +417,8 @@ impl Effect {
             Effect::CreateTokensBlocking(made) => Operands::of_players(&made.player)
                 .objects(&made.blocking)
                 .amount(&made.count),
-            Effect::CreateTokens {
-                player,
-                count,
-                arrival:
-                    Arrival {
-                        attacking: Some(Attacking::ThatPlayer),
-                        ..
-                    },
-                ..
-            } => Operands {
-                others: Some(&Players::ThatPlayer),
-                ..Operands::of_players(player).amount(count)
-            },
-            Effect::CreateTokens {
-                player,
-                count,
-                arrival:
-                    Arrival {
-                        attacking: Some(Attacking::Players(attacking)),
-                        ..
-                    },
-                ..
-            } => Operands {
-                others: Some(attacking.players()),
-                ..Operands::of_players(player).amount(count)
-            },
+            Effect::CreateTokens { .. }
+            | Effect::CreateCopies { .. } => tokens::held(self),
             Effect::ShuffleInto {
                 player,
                 cards: objects,
@@ -525,100 +452,8 @@ impl Effect {
                 count,
                 ..
             } => Operands::of_players(player).objects(among).amount(count),
-            Effect::Keep(KeepEffect::ByPower { players, among, .. } | KeepEffect::Exactly { players, among, .. } | KeepEffect::ByType { players, among, .. } | KeepEffect::DestroyRestByType { players, among, .. })
-            | Effect::Choice(
-                ChoiceEffect::ChooseForEachPlayer { players, among, .. }
-                | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
-                | ChoiceEffect::PutCounterSacrificeRest { players, among, .. }
-                | ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. },
-            ) => Operands::of_players(players).filter(Some(among)),
-            Effect::Choice(
-                c @ (ChoiceEffect::RevealForDestroyed { .. }
-                | ChoiceEffect::SacrificeByFilters { .. }
-                | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
-                | ChoiceEffect::DealDividedDamage { .. }
-                | ChoiceEffect::ChooseUntilUnpaid { .. }
-                | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
-                | ChoiceEffect::RevealHandAndTopChooseBottom { .. }
-                | ChoiceEffect::BalanceToFewest
-                | ChoiceEffect::KeepAmountSacrificeRest { .. }
-                | ChoiceEffect::KeepInHandDiscardRest { .. }
-                | ChoiceEffect::ExchangeChosenControl { .. }
-                | ChoiceEffect::CreateCopiesForControllers { .. }
-                | ChoiceEffect::CreateCopyOfOne { .. }
-                | ChoiceEffect::BidLife
-                | ChoiceEffect::RedistributeLifeTotals
-                | ChoiceEffect::AlternateExileFromHand { .. }
-                | ChoiceEffect::KeepInGraveyardExileRest { .. }
-                | ChoiceEffect::SacrificeInChosenOrder { .. }
-                | ChoiceEffect::ChooseOneOfEach { .. }
-                | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
-                | ChoiceEffect::PutChosenCounterKind { .. }
-                | ChoiceEffect::ExileOneOfOwn { .. }
-                | ChoiceEffect::GuessChosenManaValue { .. }
-                | ChoiceEffect::OneOfBy { .. }
-                | ChoiceEffect::SeparatePermanentsRandom { .. }
-                | ChoiceEffect::EachPlayerSecretlyChoosesNumber
-                | ChoiceEffect::EachPlayerRevealsSecretNumber
-                | ChoiceEffect::ReturnOneOf { .. }
-                | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
-                | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }),
-            ) => chosen::held(c),
-            Effect::Choice(ChoiceEffect::ChooseOwnedFrom {
-                from,
-                owners,
-                filter,
-            }) => Operands::of_players(owners)
-                .objects(from)
-                .filter(Some(filter)),
-            Effect::Choice(ChoiceEffect::RevealUntilCapped(capped)) => {
-                Operands::of_players(&capped.player)
-                    .filter(Some(&capped.filter))
-                    .amount(&capped.cards)
-            }
-            Effect::Choice(ChoiceEffect::FlipUntilAllHeads { with, .. }) => {
-                Operands::of_players(with)
-            }
-            Effect::Choice(ChoiceEffect::Vote { .. }) => Operands::of_players(&Players::EachPlayer),
-            Effect::Choice(ChoiceEffect::DraftExiled { .. }) => {
-                Operands::of_objects(&Objects::ExiledThisWay)
-            }
-            Effect::Choice(ChoiceEffect::FlipCoinEachPlayer { players }) => {
-                Operands::of_players(players)
-            }
-            Effect::Choice(
-                ChoiceEffect::RemoveAnyCountersAmong { among: on, .. }
-                | ChoiceEffect::FlipCoinForEach { among: on }
-                | ChoiceEffect::PutOrRemoveCounter { on, .. }
-                | ChoiceEffect::AdjustEachCounterKind { on }
-                | ChoiceEffect::ReturnEitherFace(on)
-                | ChoiceEffect::ControlAtRandom(on) | ChoiceEffect::DistributeControlToOpponents(on)
-                | ChoiceEffect::AddManaCostOf(on)
-                | ChoiceEffect::ModifyOneOf { objects: on, .. },
-            ) => Operands::of_objects(on),
-            Effect::Choice(ChoiceEffect::PutEachKindAmong { among, onto }) => {
-                Operands::of_objects(among).objects(onto)
-            }
-            Effect::Choice(
-                ChoiceEffect::MoveAnyNumber { from, to, .. }
-                | ChoiceEffect::DistributeMovedCounters { from, to, .. }
-                | ChoiceEffect::MoveCountersAmong { from, to, .. },
-            ) => Operands::of_objects(from).objects(to),
-            Effect::Choice(
-                ChoiceEffect::AddEachCounterKind { to }
-                | ChoiceEffect::DuplicateCounterKind { to }
-                | ChoiceEffect::AddOrRemoveCounterKind { to },
-            ) => chosen::to_recipients(to),
-            Effect::Choice(ChoiceEffect::SeparatePermanents {
-                whose,
-                among,
-                chooser,
-                ..
-            }) => Operands {
-                others: Some(chooser),
-                ..Operands::of_players(whose).filter(Some(among))
-            },
-            Effect::Choice(choice @ ChoiceEffect::SeparateObjects { .. }) => separated(choice),
+            Effect::Keep(KeepEffect::ByPower { players, among, .. } | KeepEffect::Exactly { players, among, .. } | KeepEffect::ByType { players, among, .. } | KeepEffect::DestroyRestByType { players, among, .. }) => Operands::of_players(players).filter(Some(among)),
+            Effect::Choice(choice) => choices::held(choice),
             Effect::SacrificeChosen {
                 player,
                 filter,
@@ -657,151 +492,18 @@ impl Effect {
             Effect::Keep(KeepEffect::UpTo { player, filter, .. }) => {
                 Operands::of_players(player).filter(Some(filter))
             }
-            Effect::ExileUntil {
-                player, matching, ..
-            } => match matching {
-                super::ExileMatch::Card { filter, below } => Operands {
-                    amount: below.as_ref(),
-                    ..Operands::of_players(player).filter(Some(filter))
-                },
-                super::ExileMatch::Cards { filter, count } => {
-                    (Operands::of_players(player).amount(count)).filter(Some(filter))
-                }
-                super::ExileMatch::SharesTypeWithTriggeringSpell
-                | super::ExileMatch::TotalManaValue(_) => Operands::of_players(player),
-            },
-            Effect::Dig {
-                player,
-                library,
-                look,
-                take,
-                ..
-            } => Operands {
-                // The player who may take one of the exiled cards acts too.
-                others: if let Taken::ExileThenShare { chooser, .. } = take {
-                    Some(chooser)
-                } else {
-                    *library
-                },
-                condition: match take {
-                    Taken::PutIf { condition, .. } => Some(condition),
-                    Taken::None
-                    | Taken::Choose(_)
-                    | Taken::ChooseLooked(_)
-                    | Taken::ChooseRevealed(_)
-                    | Taken::ChooseThen(..)
-                    | Taken::ChooseThenRevealed(..)
-                    | Taken::ChooseElse(..)
-                    | Taken::ChooseTotal(_)
-                    | Taken::MayTakeRevealed(_)
-                    | Taken::RevealAllMatching { .. }
-                    | Taken::RandomRevealed { .. }
-                    | Taken::MayCastFreeBelow(_)
-                    | Taken::MayCastFree
-                    | Taken::RevealMayCastBelowOrHand(_)
-                    | Taken::ExileThenShare { .. }
-                    | Taken::RevealMayCastFreeAtMost(_)
-                    | Taken::OneOfEach(..)
-                    | Taken::OneOfEachLooked(_)
-                    | Taken::OneOfEachType
-                    | Taken::OneOfEachColorPair
-                    | Taken::OneOfEachCastNoncreatureType
-                    | Taken::ExiledOneOfEachType
-                    | Taken::IntoHand(_)
-                    | Taken::Alternate { .. }
-                    | Taken::FaceDownPile { .. }
-                    | Taken::RevealedPiles { .. }
-                    | Taken::OneFromRevealedPileRestBottom { .. }
-                    | Taken::SeparatedBy { .. }
-                    | Taken::OpponentSeparatesPiles
-                    | Taken::ExiledPiles { .. }
-                    | Taken::ChooseAmount(..)
-                    | Taken::FaceDown(_) => None,
-                },
-                size: if let Taken::IntoHand(amount)
-                | Taken::MayCastFreeBelow(amount)
-                | Taken::RevealMayCastBelowOrHand(amount)
-                | Taken::RevealMayCastFreeAtMost(amount)
-                | Taken::ChooseAmount(_, amount) = take
-                {
-                    Some(*amount)
-                } else {
-                    None
-                },
-                also: first_taken_of(take),
-                ..Operands::of_players(player)
-                    .amount(look)
-                    .filter(taken_of(take))
-            },
-            Effect::Fateseal {
-                player,
-                library,
-                count,
-            } => Operands {
-                others: Some(library),
-                ..Operands::of_players(player).amount(count)
-            },
+            Effect::ExileUntil { .. }
+            | Effect::Dig { .. }
+            | Effect::Fateseal { .. }
+            | Effect::Search { .. }
+            | Effect::SearchZones { .. } => library::held(self),
             Effect::Wish { filter } => Operands::of_players(&Players::You).filter(Some(filter)),
-            Effect::Search {
-                player,
-                filter,
-                count,
-                found,
-            } => search::search(player, filter, count, found),
-            Effect::SearchZones {
-                searcher,
-                owner,
-                filter,
-                count,
-                found,
-                ..
-            } => Operands {
-                others: Some(owner),
-                size: found.counters(),
-                ..Operands::of_players(searcher)
-                    .amount(count)
-                    .filter(Some(filter))
-            },
             Effect::DealDamage { to, amount }
             | Effect::DealDamageExcess { to, amount }
             | Effect::DealDamageUnpreventable { to, amount } => to.operands().amount(amount),
             Effect::RemoveAllCountersFrom(from) => from.operands(),
             Effect::PreventDamage { to, from, prevention: p, .. } => p.operands(to).filter(*from),
-            Effect::CreateCopies {
-                player,
-                of: objects,
-                count,
-                arrival:
-                    Arrival {
-                        attacking: Some(Attacking::ThatPlayer),
-                        ..
-                    },
-                ..
-            } => Operands {
-                others: Some(&Players::ThatPlayer),
-                ..Operands::of_players(player).objects(objects).amount(count)
-            },
-            Effect::CreateCopies {
-                player,
-                of: objects,
-                count,
-                arrival:
-                    Arrival {
-                        attached_to: Some(host),
-                        ..
-                    },
-                ..
-            } => Operands {
-                to: Some(host),
-                ..Operands::of_players(player).objects(objects).amount(count)
-            },
-            Effect::CreateCopies {
-                player,
-                of: objects,
-                count,
-                ..
-            }
-            | Effect::UntapUpTo {
+            Effect::UntapUpTo {
                 player,
                 count,
                 permanents: objects,
@@ -850,3 +552,4 @@ impl Effect {
 }
 
 mod paid;
+mod tokens;

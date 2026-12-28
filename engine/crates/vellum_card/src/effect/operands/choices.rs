@@ -1,0 +1,104 @@
+//! The operands of an instruction that asks players to choose.
+
+use super::separated::separated;
+use super::{Operands, chosen};
+use crate::effect::{ChoiceEffect, Objects, Players};
+
+/// The expressions `choice` holds.
+#[allow(clippy::too_many_lines)] // A line or five per entry.
+pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
+    match choice {
+        ChoiceEffect::ChooseSecretly { .. }
+        | ChoiceEffect::NoteUnnotedCreatureType
+        | ChoiceEffect::CreateOneOf { .. }
+        | ChoiceEffect::ChooseUnchosenCardCopy(_)
+        | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
+        | ChoiceEffect::ChooseLandOrNonlandRevealUntil
+        | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
+        | ChoiceEffect::ChooseColors
+        | ChoiceEffect::GreatestExiledTakesExtraTurn
+        | ChoiceEffect::FlipCoinsRange(_)
+        | ChoiceEffect::FlipUntilLoss
+        | ChoiceEffect::OpponentAtRandom { .. }
+        | ChoiceEffect::FlipPair { .. }
+        | ChoiceEffect::FlipUntilLossOrStop { .. } => Operands::NONE,
+        ChoiceEffect::ChooseForEachPlayer { players, among, .. }
+        | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
+        | ChoiceEffect::PutCounterSacrificeRest { players, among, .. }
+        | ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. } => {
+            Operands::of_players(players).filter(Some(among))
+        }
+        c @ (ChoiceEffect::RevealForDestroyed { .. }
+        | ChoiceEffect::SacrificeByFilters { .. }
+        | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
+        | ChoiceEffect::DealDividedDamage { .. }
+        | ChoiceEffect::ChooseUntilUnpaid { .. }
+        | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
+        | ChoiceEffect::RevealHandAndTopChooseBottom { .. }
+        | ChoiceEffect::BalanceToFewest
+        | ChoiceEffect::KeepAmountSacrificeRest { .. }
+        | ChoiceEffect::KeepInHandDiscardRest { .. }
+        | ChoiceEffect::ExchangeChosenControl { .. }
+        | ChoiceEffect::CreateCopiesForControllers { .. }
+        | ChoiceEffect::CreateCopyOfOne { .. }
+        | ChoiceEffect::BidLife
+        | ChoiceEffect::RedistributeLifeTotals
+        | ChoiceEffect::AlternateExileFromHand { .. }
+        | ChoiceEffect::KeepInGraveyardExileRest { .. }
+        | ChoiceEffect::SacrificeInChosenOrder { .. }
+        | ChoiceEffect::ChooseOneOfEach { .. }
+        | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
+        | ChoiceEffect::PutChosenCounterKind { .. }
+        | ChoiceEffect::ExileOneOfOwn { .. }
+        | ChoiceEffect::GuessChosenManaValue { .. }
+        | ChoiceEffect::OneOfBy { .. }
+        | ChoiceEffect::SeparatePermanentsRandom { .. }
+        | ChoiceEffect::EachPlayerSecretlyChoosesNumber
+        | ChoiceEffect::EachPlayerRevealsSecretNumber
+        | ChoiceEffect::ReturnOneOf { .. }
+        | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
+        | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }) => chosen::held(c),
+        ChoiceEffect::ChooseOwnedFrom {
+            from,
+            owners,
+            filter,
+        } => Operands::of_players(owners)
+            .objects(from)
+            .filter(Some(filter)),
+        ChoiceEffect::RevealUntilCapped(capped) => Operands::of_players(&capped.player)
+            .filter(Some(&capped.filter))
+            .amount(&capped.cards),
+        ChoiceEffect::FlipUntilAllHeads { with, .. } => Operands::of_players(with),
+        ChoiceEffect::Vote { .. } => Operands::of_players(&Players::EachPlayer),
+        ChoiceEffect::DraftExiled { .. } => Operands::of_objects(&Objects::ExiledThisWay),
+        ChoiceEffect::FlipCoinEachPlayer { players } => Operands::of_players(players),
+        ChoiceEffect::RemoveAnyCountersAmong { among: on, .. }
+        | ChoiceEffect::FlipCoinForEach { among: on }
+        | ChoiceEffect::PutOrRemoveCounter { on, .. }
+        | ChoiceEffect::AdjustEachCounterKind { on }
+        | ChoiceEffect::ReturnEitherFace(on)
+        | ChoiceEffect::ControlAtRandom(on)
+        | ChoiceEffect::DistributeControlToOpponents(on)
+        | ChoiceEffect::AddManaCostOf(on)
+        | ChoiceEffect::ModifyOneOf { objects: on, .. } => Operands::of_objects(on),
+        ChoiceEffect::PutEachKindAmong { among, onto } => Operands::of_objects(among).objects(onto),
+        ChoiceEffect::MoveAnyNumber { from, to, .. }
+        | ChoiceEffect::DistributeMovedCounters { from, to, .. }
+        | ChoiceEffect::MoveCountersAmong { from, to, .. } => {
+            Operands::of_objects(from).objects(to)
+        }
+        ChoiceEffect::AddEachCounterKind { to }
+        | ChoiceEffect::DuplicateCounterKind { to }
+        | ChoiceEffect::AddOrRemoveCounterKind { to } => chosen::to_recipients(to),
+        ChoiceEffect::SeparatePermanents {
+            whose,
+            among,
+            chooser,
+            ..
+        } => Operands {
+            others: Some(chooser),
+            ..Operands::of_players(whose).filter(Some(among))
+        },
+        choice @ ChoiceEffect::SeparateObjects { .. } => separated(choice),
+    }
+}
