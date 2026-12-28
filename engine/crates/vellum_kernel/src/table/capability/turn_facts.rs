@@ -104,6 +104,7 @@ pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
             | Tally::SpellsCastMatching(_)
             | Tally::InstantsAndSorceriesCast
             | Tally::SpellsCastManaValue
+            | Tally::SpellCardTypes
     ) {
         return Capability::TracksSpellCasts.bit();
     }

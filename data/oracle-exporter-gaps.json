@@ -14551,5 +14551,11 @@
     "card": "Vow to Erebor",
     "scenario": "generated 10: cast and on to the next upkeep from hand with filter partners",
     "gap": "XMage asks whether to attach and then which Equipment, with none allowed, and the script answers only the first, so no Equipment is attached to the Dwarf."
+  },
+  {
+    "oracle": "forge",
+    "card": "Raph & Leo, Sibling Rivals",
+    "scenario": "generated 26: attack a player with less life beside a smaller creature on the battlefield",
+    "gap": "The scenario starts in the beginning of combat step. Forge counts a turn's combats as each one begins (PhaseHandler.nCombatsThisTurn), and the harness sets that step without beginning it, so Forge takes this combat for none, not the first, and the ability does not trigger. Forge plays the scenarios that reach combat from the main phase."
   }
 ]

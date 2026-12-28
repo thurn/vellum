@@ -419,6 +419,10 @@ impl Ctx {
                 "the total mana value of spells {who}{} {when} is {life}",
                 has_done(you, span, "cast", "cast")
             ),
+            Tally::SpellCardTypes => format!(
+                "there are {many} card types among spells {who}{} {when}",
+                has_done(you, span, "cast", "cast")
+            ),
             Tally::ManaSpentOnSpells => format!("{who} spent {life} mana to cast spells {when}"),
             Tally::PermanentsSacrificed => format!("{who} sacrificed {many} permanents {when}"),
             Tally::CardsLeftGraveyard => {
@@ -543,7 +547,8 @@ impl Ctx {
 fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
     let when = span_words(span);
     match tally {
-        Tally::SpellsCast => {
+        // A spell has at least one card type, so one type among them is one spell.
+        Tally::SpellsCast | Tally::SpellCardTypes => {
             format!(
                 "{who}{} a spell {when}",
                 has_done(you, span, "cast", "cast")
@@ -736,7 +741,7 @@ fn not_done_yet(tally: Tally, span: Span) -> Option<&'static str> {
 /// The verb after "you didn't": "gain life", "descend", "cast a spell".
 const fn base_verb(tally: Tally) -> Option<&'static str> {
     Some(match tally {
-        Tally::SpellsCast => "cast a spell",
+        Tally::SpellsCast | Tally::SpellCardTypes => "cast a spell",
         Tally::SpellsCastFromHand => "cast a spell from hand",
         Tally::InstantsAndSorceriesCast => "cast an instant or sorcery spell",
         Tally::CardsDrawn => "draw a card",

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Notes and reads the kinds of thing that card conditions ask about.
 
-use vellum_card::{Filter, Span, Words};
+use vellum_card::{Filter, Span, Types, Words};
 
 use super::Count;
 use crate::filter::Evaluate;
@@ -14,6 +14,22 @@ use crate::memos::{Memo, Met};
 use crate::player_set::PlayerSet;
 use crate::state::State;
 use crate::table::GameTable;
+
+/// The card types a spell can have, by their bits in [`Count::SpellTypesCast`]. A land is never a
+/// spell (see [CR 305.9]): "If an object is both a land and another card type, it can be played only
+/// as a land. It can't be cast as a spell." Conspiracies and dungeons aren't cast either.
+///
+/// [CR 305.9]: https://yawgatog.com/resources/magic-rules/#R3059
+const SPELL_TYPES: [Types; 8] = [
+    Types::ARTIFACT,
+    Types::BATTLE,
+    Types::CREATURE,
+    Types::ENCHANTMENT,
+    Types::KINDRED,
+    Types::PLANESWALKER,
+    Types::INSTANT,
+    Types::SORCERY,
+];
 
 /// The bit of the kind with this number in a count of kinds, such as
 /// [`Count::SpellKindsCast`], for the numbers a count can hold: 0 to 62.
@@ -105,6 +121,31 @@ impl<L: Layout> State<L> {
         }
         let seats = L::Count::try_from_i64(seats).ok_or(Full::here())?;
         self.note_kinds(t, count, None, player, seats, false)?;
+        Ok(())
+    }
+
+    /// Adds `types`, the card types of a spell `player` has just cast, to those they cast this turn
+    /// ([`Count::SpellTypesCast`]). Nothing, in a game no card of which asks
+    /// ([`GameTable::tally_place`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the bit of a type is past those of [`Layout::Count`]. None is: the eight types a
+    /// spell can have fill the byte of [`crate::layout::Small`].
+    pub fn note_spell_types(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        types: Types,
+    ) -> Result<(), Full> {
+        let mut kinds = 0;
+        for (number, &one) in SPELL_TYPES.iter().enumerate() {
+            if types.intersects(one) {
+                kinds |= kind_bit(number).ok_or(Full::here())?;
+            }
+        }
+        let kinds = L::Count::try_from_i64(kinds).ok_or(Full::here())?;
+        self.note_kinds(t, Count::SpellTypesCast, None, player, kinds, false)?;
         Ok(())
     }
 

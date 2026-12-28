@@ -527,6 +527,7 @@ mod source_durations;
 mod source_shield;
 mod special_actions;
 mod speed;
+mod spell_card_types;
 mod spell_costs;
 mod spell_shield;
 mod spent_on_anything_else;
