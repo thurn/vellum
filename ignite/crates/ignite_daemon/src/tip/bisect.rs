@@ -40,9 +40,9 @@ pub(super) struct CulpritHint {
 
 /// Narrows the landings between a pass at `good` and a known failure at the end of
 /// `landings` by running one check at candidate commits.
-pub(crate) fn bisect(
+pub(crate) fn bisect<'a>(
     landings: &[TipLanding],
-    inputs: &[String],
+    inputs: impl IntoIterator<Item = &'a String> + Copy,
     good: &Commit,
     probe: impl FnMut(&Commit, Fresh) -> Option<Outcome>,
 ) -> Option<Culprit> {
@@ -130,9 +130,9 @@ impl<'a> SearchBounds<'a> {
 /// Like [`bisect`], but checks `hint`'s boundary first when present and gallops backwards from
 /// the newest landing on wide ranges (more than four candidates) so recent culprits are found
 /// in one to three probes instead of jumping dozens of landings into the past.
-pub(super) fn bisect_with_hint(
+pub(super) fn bisect_with_hint<'a>(
     landings: &[TipLanding],
-    inputs: &[String],
+    inputs: impl IntoIterator<Item = &'a String> + Copy,
     good: &Commit,
     hint: Option<&CulpritHint>,
     mut probe: impl FnMut(&Commit, Fresh) -> Option<Outcome>,

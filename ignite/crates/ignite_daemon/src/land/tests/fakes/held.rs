@@ -274,7 +274,7 @@ impl CacheGate {
                 run.verified_inputs.insert(
                     check,
                     crate::checks::VerifiedInputs {
-                        paths: hashed.collect(),
+                        paths: hashed.collect::<Vec<_>>().into(),
                         comparison_patterns: None,
                     },
                 );

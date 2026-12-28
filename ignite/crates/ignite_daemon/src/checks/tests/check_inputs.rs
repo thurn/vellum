@@ -284,3 +284,69 @@ fn keying_checks_together_keeps_each_checks_key() {
     );
     assert_eq!(alone[4].0, ["docs", "engine", "tools/plays.py"]);
 }
+
+/// Each check of a family that names a file of its own held a copy of every path the family
+/// reads, which for 26,000 checks took 5 GB. The copy is one for all of them, in the keys and
+/// in tip verification's checks, and each key is still the hash of the whole list.
+#[test]
+fn checks_that_add_a_file_of_their_own_share_the_rest_of_their_inputs() {
+    const CHECKS: usize = 50;
+    let world = world(
+        &KEYED.replace(
+            r#""docs/**"]"#,
+            r#""docs/**", "engine", "data/decks.json"]"#,
+        ),
+        &[],
+        FakeHistory::default(),
+    );
+    let mut trees = FakeTrees::new(&world.dir, &[]);
+    trees.tracked = KEYED_TRACKED.iter().map(|s| (*s).to_owned()).collect();
+    let own = |i: usize| format!("data/own/{i:02}.rs");
+    trees.tracked.extend((0..CHECKS).map(own));
+    trees.tracked.sort();
+    for path in trees
+        .tracked
+        .iter()
+        .map(String::as_str)
+        .chain(["docs", "engine", "data", "data/own"])
+    {
+        world
+            .git
+            .set_object(path, Oid::new("a".repeat(40)).unwrap());
+    }
+    let lines: Vec<String> = (0..CHECKS)
+        .map(|i| json!({"check": format!("suite:{i:02}"), "inputs": [own(i)], "digest": "1"}))
+        .map(|line| line.to_string())
+        .collect();
+    *world.launcher.listing.lock().unwrap() = lines.join("\n");
+    let checks = daemon(&world, memory(), trees);
+    let id = TreeId::new("tree-01").unwrap();
+    let (view, tree) = checks.open(&world.ctx, &id).unwrap();
+    let family = &view.settings.manifest.families["suite"].family;
+    let mut run = CheckRun::default();
+    let prepared = view.prepare(&world.ctx, &tree, &["suite"], &options(false), &mut run);
+
+    let keyed = &prepared[0].keyed;
+    assert_eq!(keyed.len(), CHECKS, "{:?}", prepared[0].broken);
+    for (i, keyed) in keyed.iter().enumerate() {
+        assert!(Arc::ptr_eq(
+            keyed.inputs.shared(),
+            prepared[0].keyed[0].inputs.shared()
+        ));
+        assert_eq!(keyed.inputs.own().len(), 1);
+        let whole = keyed.inputs.to_vec();
+        assert!(whole.len() > 3 && whole.iter().any(|(path, _)| *path == own(i)));
+        assert_eq!(keyed.key.hash, view.hash(family, &whole, Some("1")));
+    }
+    let tip = checks.regression_checks(&world.ctx, &id).unwrap().checks;
+    assert_eq!(tip.len(), CHECKS);
+    for (check, keyed) in tip.iter().zip(keyed) {
+        assert!(Arc::ptr_eq(check.inputs.shared(), tip[0].inputs.shared()));
+        assert!(
+            check
+                .inputs
+                .iter()
+                .eq(keyed.inputs.iter().map(|(path, _)| path))
+        );
+    }
+}

@@ -4,12 +4,12 @@ use std::sync::Arc;
 
 use ignite_core::ids::Oid;
 
-use super::{CheckName, CheckRun, Class, Failure, Family, Keyed, Outcome};
+use super::{CheckName, CheckRun, Class, Failure, Family, InputList, Keyed, Outcome};
 
 /// The paths a completed check hashed and the extra listing patterns that can change them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct VerifiedInputs {
-    pub(crate) paths: Arc<[(String, Oid)]>,
+    pub(crate) paths: InputList<(String, Oid)>,
     pub(crate) comparison_patterns: Option<Arc<[String]>>,
 }
 

@@ -477,8 +477,8 @@ fn keying_shares_inputs_across_checks_and_tip_records() {
     let plain = &records[1];
     assert_eq!(plain.key.hash, before.key.hash);
     for record in &records[1..] {
-        assert!(Arc::ptr_eq(&plain.inputs, &record.inputs));
-        assert!(Arc::ptr_eq(&record.inputs, &record.clone().inputs));
+        assert_eq!(plain.inputs.identity(), record.inputs.identity());
+        assert_eq!(record.inputs.identity(), record.clone().inputs.identity());
     }
     let recorded = &records[0];
     let with_path = |path: &str| {
@@ -488,7 +488,7 @@ fn keying_shares_inputs_across_checks_and_tip_records() {
         expected
     };
     let opened = with_path("data/opened.json");
-    assert_eq!(recorded.inputs.as_ref(), opened);
+    assert_eq!(recorded.inputs.to_vec(), opened);
     assert_eq!(recorded.key.hash, checks.hash(family, &opened, None));
 
     let tip = checks.regression_checks(&world.ctx, &tree_id).unwrap();
@@ -498,11 +498,14 @@ fn keying_shares_inputs_across_checks_and_tip_records() {
         let paths: Vec<_> = record.inputs.iter().map(|(path, _)| path).collect();
         assert!(check.inputs.iter().eq(paths));
     }
-    assert!(Arc::ptr_eq(&tip.checks[1].inputs, &tip.checks[2].inputs));
-    assert!(Arc::ptr_eq(
-        &tip.checks[1].inputs,
-        &tip.checks[1].clone().inputs
-    ));
+    assert_eq!(
+        tip.checks[1].inputs.identity(),
+        tip.checks[2].inputs.identity()
+    );
+    assert_eq!(
+        tip.checks[1].inputs.identity(),
+        tip.checks[1].clone().inputs.identity()
+    );
 
     world.git.set_object("data", oid('a'));
     let declared = |test, path: &str| {
@@ -530,9 +533,9 @@ fn keying_shares_inputs_across_checks_and_tip_records() {
     assert!(broken.is_empty(), "{broken:?}");
     assert_eq!(records[0].key, recorded.key);
     assert_eq!(records[1].key.hash, recorded.key.hash);
-    assert!(Arc::ptr_eq(&records[0].inputs, &records[1].inputs));
+    assert_eq!(records[0].inputs.identity(), records[1].inputs.identity());
     let unread = with_path("data/unread.json");
-    assert_eq!(records[2].inputs.as_ref(), unread);
+    assert_eq!(records[2].inputs.to_vec(), unread);
     assert_eq!(records[2].key.hash, checks.hash(family, &unread, None));
     assert_ne!(records[2].key.hash, recorded.key.hash);
 }

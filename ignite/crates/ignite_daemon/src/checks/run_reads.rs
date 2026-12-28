@@ -27,8 +27,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::PoisonError;
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, PoisonError};
 
 use ignite_core::hash::HashedInputs;
 use ignite_core::ids::{CheckName, Oid};
@@ -37,7 +37,7 @@ use ignite_core::manifest::{Adapter, Family, InputPattern};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::ListingKey;
 
-use super::keying::share_inputs;
+use super::input_list::InputList;
 use super::{Checks, Final, Keyed, Listed, OpenTree, Reported, observed};
 use crate::server::Context;
 
@@ -107,7 +107,7 @@ fn list_key(family: &str, package: &str, coarse: ignite_core::ids::InputHash) ->
 pub(crate) fn for_check(
     lists: &PackageLists,
     listed: &Listed,
-    base: &[String],
+    base: &InputList<String>,
     known: &HashSet<&str>,
 ) -> RunReads {
     let Some((key, found)) = listed.package.as_ref().and_then(|p| lists.get(p)) else {
@@ -119,7 +119,7 @@ pub(crate) fn for_check(
         },
         Some(paths) => RunReads::Known {
             key: key.clone(),
-            added: added(paths, known, |path| base.binary_search(path).is_ok()),
+            added: added(paths, known, |path| base.holds(|held| held.cmp(path))),
         },
     }
 }
@@ -313,7 +313,7 @@ impl Checks {
             };
             let known = known.get_or_insert_with(|| observed::known_paths(&tree.tracked));
             let added = added(read, known, |path| {
-                !old.contains(path) && keyed.inputs.binary_search_by(|(p, _)| p.cmp(path)).is_ok()
+                !old.contains(path) && keyed.inputs.holds(|(held, _)| held.cmp(path))
             });
             plans.push((at, added, read.clone()));
         }
@@ -327,7 +327,6 @@ impl Checks {
         };
         let ids: HashMap<String, Oid> = ids.into_iter().collect();
         let mut lists = NewLists::new();
-        let mut shared = HashSet::new();
         let mut rekeyed = HashMap::new();
         for (at, added, read) in plans {
             let keyed = &mut finals[at].0;
@@ -339,21 +338,19 @@ impl Checks {
                 _ => &[],
             };
             // The same original inputs and read changes give the same replacement IDs.
-            let recipe = (Arc::as_ptr(&keyed.inputs), old.to_vec(), added.clone());
+            let recipe = (keyed.inputs.identity(), old.to_vec(), added.clone());
             let (inputs, hashed) = rekeyed.entry(recipe).or_insert_with(|| {
-                let mut inputs: Vec<_> = keyed
-                    .inputs
-                    .iter()
+                // The old run's files are never in the part that other checks share.
+                let mut own: Vec<_> = (keyed.inputs.own().iter())
                     .filter(|(path, _)| !old.contains(path))
                     .cloned()
                     .collect();
-                inputs.extend(
+                own.extend(
                     added
                         .iter()
                         .filter_map(|p| ids.get(p).map(|oid| (p.clone(), oid.clone()))),
                 );
-                inputs.sort();
-                let inputs = share_inputs(&mut shared, inputs);
+                let inputs = InputList::new(keyed.inputs.shared().clone(), own);
                 let hashed = HashedInputs::new(&inputs);
                 (inputs, hashed)
             });
@@ -361,7 +358,7 @@ impl Checks {
             *keyed = self.keyed(
                 family,
                 keyed.listed.clone(),
-                Arc::clone(inputs),
+                inputs.clone(),
                 hashed,
                 RunReads::Known {
                     key: key.clone(),

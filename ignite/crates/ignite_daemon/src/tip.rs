@@ -83,7 +83,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Result;
 
-use crate::checks::Scoring;
+use crate::checks::{InputList, Scoring};
 use crate::server::Context;
 
 pub(crate) use bisect::{Fresh, bisect};
@@ -124,7 +124,7 @@ pub struct TipCheck {
     /// The result cache key at the commit it was listed at.
     pub key: ResultKey,
     /// The paths its input hash covers, relative to the repository.
-    pub inputs: Arc<[String]>,
+    pub inputs: InputList<String>,
     /// False for a key on another platform, which only another machine can pass.
     pub runnable: bool,
     /// False when the hub no longer trusts the check's cached results, so it runs every time.
@@ -887,9 +887,9 @@ fn verdict(check: &TipCheck, outcome: Outcome, output: Option<String>) -> TipRun
 }
 
 /// Whether any changed path is one of `inputs` or lies inside one of them.
-fn touches(changed: &[String], inputs: &[String]) -> bool {
-    changed.iter().any(|path| {
-        inputs.iter().any(|input| {
+fn touches<'a>(changed: &[String], inputs: impl IntoIterator<Item = &'a String>) -> bool {
+    inputs.into_iter().any(|input| {
+        changed.iter().any(|path| {
             input.is_empty()
                 || input == "."
                 || path == input

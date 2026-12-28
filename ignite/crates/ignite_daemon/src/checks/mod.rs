@@ -59,6 +59,7 @@ mod flaky;
 mod gate;
 mod gate_history;
 mod holds;
+mod input_list;
 mod keying;
 mod landing_view;
 mod left_whole;
@@ -147,6 +148,7 @@ impl<'a> From<&'a Arc<GateHistory>> for GatePreparation<'a> {
         }
     }
 }
+pub use input_list::InputList;
 pub use plan::Scoring;
 pub(crate) use plan::edited;
 pub use sources::{CheckHistory, HubHistory, TreeSource};
@@ -419,7 +421,7 @@ pub struct Keyed {
     pub listed: Arc<Listed>,
     pub key: ResultKey,
     /// The paths the hash covers, with their git object IDs.
-    pub inputs: Arc<[(String, Oid)]>,
+    pub inputs: InputList<(String, Oid)>,
     /// What the hash knows of the files the check opens at run time.
     pub reads: run_reads::RunReads,
 }
@@ -719,15 +721,14 @@ impl Checks {
         digest: Option<&str>,
         platform: Option<Os>,
     ) -> InputHash {
-        self.hash_from(&HashedInputs::new(ids), family, ids, digest, platform)
+        self.hash_from(&HashedInputs::new(ids), family, digest, platform)
     }
 
-    /// [`Checks::hash_for`] with `ids` hashed already.
+    /// [`Checks::hash_for`] with the inputs hashed already.
     fn hash_from(
         &self,
         hashed: &HashedInputs,
         family: &Family,
-        ids: &[(String, Oid)],
         digest: Option<&str>,
         platform: Option<Os>,
     ) -> InputHash {
@@ -742,7 +743,7 @@ impl Checks {
             &self.settings.toolchain
         };
         hashed.finish(&HashParts {
-            inputs: ids,
+            inputs: &[],
             digest,
             commands: &commands,
             toolchain,

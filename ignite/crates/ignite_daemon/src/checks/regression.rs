@@ -10,12 +10,14 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use ignite_core::config::Os;
-use ignite_core::ids::{CheckName, InputHash, TreeId};
+use ignite_core::hash::HashedInputs;
+use ignite_core::ids::{CheckName, InputHash, Oid, TreeId};
 use ignite_core::manifest::{Adapter, Family, Kind};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::hub::{CheckState, IncompleteReason, ListingKey, ResultKey};
 use ignite_core::traits::{Reserve, Result};
 
+use super::input_list::InputList;
 use super::listings::{Kept, Listing, Origin};
 use super::prepare::on_threads;
 use super::{
@@ -583,6 +585,7 @@ fn add_keyed_checks(
     } else {
         platforms.into_iter().map(Some).collect()
     };
+    let mut shared = HashMap::new();
     let mut paths = HashMap::new();
     for keyed in &prepared.keyed {
         let state = states
@@ -592,9 +595,13 @@ fn add_keyed_checks(
         // A check switched off is not needed, but the one this machine would run is
         // kept apart: tip verification cuts its batches over it too.
         let off = state == CheckState::Off;
-        let inputs: &Arc<[String]> = paths
-            .entry(Arc::as_ptr(&keyed.inputs))
-            .or_insert_with(|| keyed.inputs.iter().map(|(p, _)| p.clone()).collect());
+        let named = |ids: &[(String, Oid)]| ids.iter().map(|(p, _)| p.clone()).collect::<Vec<_>>();
+        let shared: &Arc<[String]> = shared
+            .entry(Arc::as_ptr(keyed.inputs.shared()))
+            .or_insert_with(|| named(keyed.inputs.shared()).into());
+        let inputs = paths
+            .entry(keyed.inputs.identity())
+            .or_insert_with(|| InputList::new(Arc::clone(shared), named(keyed.inputs.own())));
         for &platform in &keys_for {
             let runnable = runs_here && platform.is_none_or(|os| os == checks.settings.os);
             let key = if platform == keyed.key.platform {
@@ -602,9 +609,9 @@ fn add_keyed_checks(
             } else {
                 ResultKey {
                     check: keyed.listed.check.clone(),
-                    hash: checks.hash_for(
+                    hash: checks.hash_from(
+                        &HashedInputs::new(&keyed.inputs),
                         family,
-                        &keyed.inputs,
                         keyed.listed.digest.as_deref(),
                         platform,
                     ),
@@ -615,7 +622,7 @@ fn add_keyed_checks(
                 check: keyed.listed.check.clone(),
                 family: prepared.family.clone(),
                 key,
-                inputs: Arc::clone(inputs),
+                inputs: inputs.clone(),
                 runnable,
                 reuse: state == CheckState::On,
                 machine_relative: family.machine_relative,

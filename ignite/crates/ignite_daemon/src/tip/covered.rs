@@ -8,7 +8,6 @@
 //! counterpart stays in the set and runs. The landing gate does not use `covered_by`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::sync::Arc;
 
 use ignite_core::config::Os;
 use ignite_core::ids::CheckName;
@@ -58,15 +57,11 @@ pub(super) fn drop_covered(
     }
     // The inputs of each check of a covering family, by family, name and platform.
     let mut covering = HashMap::new();
-    let mut input_sets: HashMap<_, Arc<HashSet<&str>>> = HashMap::new();
     for check in &checks {
         if covered_by.values().any(|family| *family == check.family) {
-            let inputs = input_sets
-                .entry(Arc::as_ptr(&check.inputs))
-                .or_insert_with(|| Arc::new(check.inputs.iter().map(String::as_str).collect()));
             covering.insert(
                 (check.family.as_str(), short(check), check.key.platform),
-                Arc::clone(inputs),
+                &check.inputs,
             );
         }
     }
@@ -92,7 +87,10 @@ pub(super) fn drop_covered(
                     covering
                         .get(&(family.as_str(), short(check), check.key.platform))
                         .is_some_and(|inputs| {
-                            check.inputs.iter().all(|i| inputs.contains(i.as_str()))
+                            check
+                                .inputs
+                                .iter()
+                                .all(|i| inputs.holds(|held| held.cmp(i)))
                         })
                 })
         })

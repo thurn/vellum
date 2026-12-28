@@ -21,11 +21,11 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use ignite_core::ids::CheckName;
+use ignite_core::ids::{CheckName, Oid};
 use ignite_core::inputs::{self, ChangedPaths};
 use ignite_core::manifest::{Family, Kind};
 
-use super::reach::{Side, keyed_inputs};
+use super::reach::Side;
 use super::run_reads::RunReads;
 use super::scope::GateChanges;
 use super::{CheckRun, Checks, Keyed, OpenTree, Prepared, plan};
@@ -64,13 +64,14 @@ impl Checks {
                 listed.keyed.iter().map(|keyed| &keyed.listed),
                 &deleted,
             );
-            // Checks that read the same paths share one list of them.
+            // Most of what checks read is in a part that their lists share, which is judged once.
             let mut shared = HashMap::new();
             let mut touched = |keyed: &Keyed| {
                 matches!(keyed.reads, RunReads::Unknown { .. })
                     || *shared
-                        .entry(Arc::as_ptr(&keyed.inputs).cast::<()>())
-                        .or_insert_with(|| side.touches(keyed_inputs(keyed)))
+                        .entry(Arc::as_ptr(keyed.inputs.shared()))
+                        .or_insert_with(|| side.touches(paths_of(keyed.inputs.shared())))
+                    || side.touches(paths_of(keyed.inputs.own()))
             };
             let before = listed.keyed.len();
             listed.keyed.retain(|keyed| {
@@ -120,6 +121,10 @@ impl Checks {
                 .any(|path| index.any_matches(path))
             || inputs::touches(&family.digest_inputs, &tree.graph, index).unwrap_or(true)
     }
+}
+
+fn paths_of(inputs: &[(String, Oid)]) -> impl Iterator<Item = &str> {
+    inputs.iter().map(|(path, _)| path.as_str())
 }
 
 impl CheckRun {

@@ -57,24 +57,30 @@ pub fn text_hash(parts: &[&str]) -> InputHash {
 pub struct HashedInputs(Sha256);
 
 impl HashedInputs {
-    pub fn new(inputs: &[(String, Oid)]) -> Self {
+    /// `inputs` is read twice when it is sorted, and copied when it is not.
+    pub fn new<'a>(inputs: impl IntoIterator<Item = &'a (String, Oid)> + Clone) -> Self {
+        let mut last = None;
+        let mut entries = 0;
+        let ascending = inputs.clone().into_iter().all(|input| {
+            entries += 1;
+            last.replace(input).is_none_or(|before| before < input)
+        });
+        if ascending {
+            return Self::of_ascending(entries, inputs.into_iter());
+        }
+        let mut inputs: Vec<&(String, Oid)> = inputs.into_iter().collect();
+        inputs.sort();
+        inputs.dedup();
+        Self::of_ascending(inputs.len(), inputs.into_iter())
+    }
+
+    fn of_ascending<'a>(entries: usize, inputs: impl Iterator<Item = &'a (String, Oid)>) -> Self {
         let mut hasher = Sha256::new();
         field(&mut hasher, LAYOUT);
-        if inputs.windows(2).all(|w| w[0] < w[1]) {
-            count(&mut hasher, inputs.len());
-            for (path, oid) in inputs {
-                field(&mut hasher, path);
-                field(&mut hasher, oid.as_str());
-            }
-        } else {
-            let mut inputs: Vec<&(String, Oid)> = inputs.iter().collect();
-            inputs.sort();
-            inputs.dedup();
-            count(&mut hasher, inputs.len());
-            for (path, oid) in inputs {
-                field(&mut hasher, path);
-                field(&mut hasher, oid.as_str());
-            }
+        count(&mut hasher, entries);
+        for (path, oid) in inputs {
+            field(&mut hasher, path);
+            field(&mut hasher, oid.as_str());
         }
         Self(hasher)
     }
