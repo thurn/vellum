@@ -405,6 +405,11 @@ pub trait LandGate: Send + Sync {
     fn edits(&self, check: &CheckName, changed: &ChangedPaths) -> bool {
         crate::checks::edited(check, changed)
     }
+    /// Whether commits that edit `landed` may change the result key of `check` without touching
+    /// a path it hashed (see `crate::checks::rekeyed`): not from a gate without real manifests.
+    fn may_rekey(&self, _ctx: &Context, _check: &CheckName, _landed: &[String]) -> bool {
+        false
+    }
     /// The verdict stored under `key`: the hub's, or with the default body only the hub's; the
     /// machine's gate also looks in its local database (see [`crate::verdicts::find`]).
     fn verdict(&self, ctx: &Context, key: &VerdictKey) -> Option<Verdict> {

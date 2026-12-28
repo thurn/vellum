@@ -23,6 +23,8 @@ pub(super) struct Ran {
     pub verdicts: Vec<CheckVerdict>,
     /// The run of [`Recheck::held`].
     pub held: CheckRun,
+    /// How long the held checks ran, which go first.
+    pub held_s: f64,
     /// How long the checks ran.
     pub seconds: f64,
     /// The files and directories that the checks read.
@@ -30,9 +32,9 @@ pub(super) struct Ran {
     pub tree: KeptTree,
 }
 
-/// The verdicts of a run in a landing tree, the run of [`Recheck::held`], how long they took and
-/// what the checks read.
-type Results = (Vec<CheckVerdict>, CheckRun, f64, HashSet<String>);
+/// The verdicts of a run in a landing tree, the run of [`Recheck::held`] with how long it took, how
+/// long all of it took and what the checks read.
+type Results = (Vec<CheckVerdict>, (CheckRun, f64), f64, HashSet<String>);
 
 /// How long a replay's recheck waits for a free landing tree before it gives up, and how often
 /// it asks for one meanwhile.
@@ -152,9 +154,10 @@ impl Landing {
                 recheck,
                 &self.tree_wait_timeout(limit_s),
             )),
-            Some(Some((Ok((verdicts, held, seconds, reads)), tree))) => Ok(Ok(Ran {
+            Some(Some((Ok((verdicts, (held, held_s), seconds, reads)), tree))) => Ok(Ok(Ran {
                 verdicts,
                 held,
+                held_s,
                 seconds,
                 reads,
                 tree,
@@ -201,7 +204,8 @@ impl Landing {
         let run = |reads: &ReadPaths| {
             let held = self.run_held(ctx, tree, recheck.held, options, reads);
             let refused = !held::unproven(recheck.held, &held).is_empty();
-            let held_ms = (ctx.clock.now().seconds_since(started).max(0.0) * 1000.0) as u64;
+            let held_s = ctx.clock.now().seconds_since(started).max(0.0);
+            let offset = (held_s * 1000.0) as u64;
             let mut verdicts = if refused || recheck.judges_nothing() {
                 Vec::new()
             } else {
@@ -217,9 +221,9 @@ impl Landing {
                 )
             };
             for verdict in &mut verdicts {
-                verdict.took_ms += held_ms;
+                verdict.took_ms += offset;
             }
-            (verdicts, held, reads.take())
+            (verdicts, (held, held_s), reads.take())
         };
         let ran = if let Some((heeds, skips)) = watch {
             stale::unless_stale(ctx, onto, recheck.source, heeds, skips, run)

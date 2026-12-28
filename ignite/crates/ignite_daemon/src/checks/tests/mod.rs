@@ -39,6 +39,7 @@ mod observed;
 mod package_listings;
 mod plan;
 mod refused_paths;
+mod rekeyed;
 mod replay_reasons;
 mod repository_platforms;
 mod rule_sample;

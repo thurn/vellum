@@ -5150,5 +5150,10 @@
     "label": "Codex Cloud selects the Ignite release after provisioning the count runtime, so when a release moves during that stage the startup fixture builds just the new release and can reuse that executable on retry.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing by verdict keeps the pass of a switched-off check that its ticket holds between passes, while no commit on staging may have changed the check's key. After three lost pushes the check's family is listed once on a replay instead of four times.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

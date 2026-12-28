@@ -3,7 +3,7 @@
 use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 
-use ignite_core::ids::CheckName;
+use ignite_core::ids::{CheckName, Oid};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::ResultKey;
 
@@ -172,6 +172,14 @@ impl CacheGate {
             self.record_check_outcome(ctx, &tree.path, &key, &mut run);
         }
         self.passes.lock().unwrap().push(ran);
+        for (name, paths) in &self.checks {
+            let check = CheckName::new(*name).unwrap();
+            if run.passed_keys.iter().any(|key| key.check == check) {
+                let any = || Oid::new("0".repeat(40)).unwrap();
+                let hashed = paths.iter().map(|path| ((*path).to_owned(), any()));
+                run.passed_inputs.insert(check, hashed.collect());
+            }
+        }
         run
     }
 }

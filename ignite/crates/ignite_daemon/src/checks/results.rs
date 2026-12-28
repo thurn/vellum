@@ -1,6 +1,6 @@
 //! Evidence kept from an executed check.
 
-use super::{CheckName, CheckRun, Class, Failure, Family, Keyed, Outcome, ResultKey};
+use super::{CheckName, CheckRun, Class, Failure, Family, Keyed, Outcome};
 
 impl CheckRun {
     /// Every check passed (or was flaky), and every family and build could be used.
@@ -31,7 +31,12 @@ impl CheckRun {
         self.failures.extend(failure);
     }
 
-    pub(super) fn note_key(&mut self, key: &ResultKey, outcome: Outcome, class: Class) {
+    pub(super) fn note_key(&mut self, keyed: &Keyed, outcome: Outcome, class: Class) {
+        let key = &keyed.key;
+        if outcome == Outcome::Pass && keyed.reads.may_hit() {
+            self.passed_inputs
+                .insert(key.check.clone(), keyed.inputs.clone());
+        }
         match outcome {
             Outcome::Pass if matches!(class, Class::Land | Class::Idle) => {
                 self.passed_keys.push(key.clone());
@@ -58,7 +63,7 @@ impl CheckRun {
             output: hit.output,
             reason: None,
         });
-        self.note_key(&keyed.key, hit.outcome, class);
+        self.note_key(keyed, hit.outcome, class);
         self.finish_keyed(keyed, family, train, hit.outcome, failure);
     }
 

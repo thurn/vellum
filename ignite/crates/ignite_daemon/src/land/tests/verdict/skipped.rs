@@ -140,7 +140,8 @@ fn a_long_run_of_a_held_check_ends_when_staging_changes_what_it_reads() {
     assert_eq!(world.git.pushes().len(), 1);
 }
 
-/// A commit that touches nothing the held check reads leaves its result of use to the next pass.
+/// A commit that touches nothing the held check reads leaves its result to answer the next pass,
+/// which does not list the check's family again.
 #[test]
 fn a_long_run_of_a_held_check_goes_on_when_staging_changes_another_file() {
     let world = moved_during_the_gate("b.txt", "theirs");
@@ -149,5 +150,5 @@ fn a_long_run_of_a_held_check_goes_on_when_staging_changes_another_file() {
     let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    assert_eq!(held_runs(&world), [vec!["unit:both".to_owned()], vec![]]);
+    assert_eq!(held_runs(&world), [["unit:both".to_owned()]]);
 }

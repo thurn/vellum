@@ -3937,8 +3937,13 @@ The steps, in order:
    reuses a stored verdict. When the replay is onto another commit, each held
    check that the gate passed runs again by name on the replayed commit, before
    the rest of the recheck and in the same landing tree. One whose inputs the
-   replay did not change is answered from the result cache, so when the tip
-   moves again only those whose inputs moved run. A held check that fails there
+   replay did not change is answered from the result cache. When the tip moves
+   again, a held check that passed on the last replay is not listed or run while
+   no commit since may have changed its key (see
+   [A landing's turn](#a-landings-turn)), and that pass's key goes to the hub.
+   Until December 28, 2026 each pass listed the family again, which built its
+   programs at the new commit before the cache could answer. A held check that
+   fails there
    or is incomplete refuses the landing, which names it, and it stays off.
    `POST /landed` carries the passes on the pushed commit as `replay_passes`,
    and after a replay the hub switches a check on by those alone. Their time
@@ -4179,7 +4184,14 @@ that share a product stay together, so that one command builds their packages.
 
 A recheck answers each check whose inputs did not change since the last pass
 from that pass's result. So when the commits that moved the tip touch none of
-its checks' inputs, the next pass builds nothing and pushes at once.
+its checks' inputs, the next pass builds nothing and pushes at once. An earlier
+pass's result counts only while the check's key must be the same. It is dropped
+when a commit changes a path that the key hashed, the files that the test was
+seen to open included, the manifest that holds the family's commands or its
+products', or a file that the check's digest stands for, and when a new file
+matches a glob of the family. The check then runs again, or the result cache
+answers it under its new key. Only passes are kept: a check that failed, was
+flaky or did not finish runs again.
 
 Once a recheck has listed its checks and before the first of them begins, it
 reads the newest tip. If a commit since the replay's base touches a file one of

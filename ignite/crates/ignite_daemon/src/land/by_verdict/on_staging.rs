@@ -7,7 +7,7 @@ use ignite_core::protocol::Outcome;
 use super::super::base::verify_superseded;
 use super::super::both_sides::Sides;
 use super::super::comparison::Question;
-use super::super::env::CheckVerdict;
+use super::super::env::{CheckVerdict, LandGate};
 use super::super::evidence::Passes;
 use super::recheck::{
     Checked, Recheck, ReplayRegressions, already_fails, build_failed, does_not_compile,
@@ -57,7 +57,7 @@ impl Landing {
         turns: &mut Turns,
     ) -> Result<Result<OnStaging, Checked>, Stop> {
         let onto = &candidate.onto;
-        let checks = unanswered(ctx, onto, recheck, switch_on, turns);
+        let checks = unanswered(ctx, self.gate.as_ref(), onto, recheck, switch_on, turns);
         if checks.is_empty() {
             return Ok(Ok(OnStaging::default()));
         }
@@ -164,6 +164,7 @@ impl Landing {
 /// ended the landing's turn, so another landing could move the tip before the push each time.
 fn unanswered(
     ctx: &Context,
+    gate: &dyn LandGate,
     onto: &Commit,
     recheck: &Recheck<'_>,
     switch_on: &[CheckName],
@@ -178,7 +179,7 @@ fn unanswered(
         .filter(|check| !recheck.repairs.contains(check) && !switch_on.contains(check))
         .collect();
     if !checks.is_empty() {
-        let passed = turns.valid_verdicts(ctx, onto);
+        let passed = turns.valid_verdicts(ctx, gate, onto);
         checks.retain(|check| !passed.contains_key(check));
     }
     checks

@@ -141,12 +141,79 @@ fn when_the_tip_moves_again_only_a_held_check_whose_inputs_moved_runs_again() {
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     let passes = world.gate.passes.lock().unwrap().clone();
-    let on_replays = [vec![], vec!["unit:both".to_owned()], vec![]];
+    // The second pass on the replay answers the last push too, so its family is not listed again.
+    let on_replays = [vec![], vec!["unit:both".to_owned()]];
     assert_eq!(passes[1..], on_replays);
     assert_eq!(
         world.landings()[0].work.replay_passes,
         [key_on_replay(&world)]
     );
+}
+
+/// The landing loses its push to each commit of `landed` in turn. Returns the runs of the held
+/// check's family on a replay, each with the checks that the result cache did not answer.
+fn held_runs_while_the_tip_moves(world: &World, landed: &[(&'static str, &'static str)]) -> usize {
+    let mut before = world.git.landed_before_push.lock().unwrap();
+    before.extend(landed.iter().map(|edit| vec![*edit]));
+    drop(before);
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(reply.json.unwrap()["passes"], 1 + landed.len());
+    // The hub still gets the pass, under the key that the pushed commit gives it.
+    let landings = world.landings();
+    assert_eq!(landings[0].switch_on, ["unit:both".parse().unwrap()]);
+    let proven = &landings[0].work.replay_passes;
+    let pushed = world.git.pushes()[0].1.clone();
+    let tree = Path::new(LANDING_TREE);
+    world.git.check_out(tree, &pushed);
+    assert_eq!(*proven, [key_on_replay(world)]);
+    judged_in(world).len() - 1
+}
+
+/// Each pass used to run the family of a held check again, which lists it and so builds its
+/// programs at the new commit, although the commits since had changed nothing the check reads.
+/// Three lost pushes made four runs.
+#[test]
+fn a_held_check_that_passed_on_a_replay_runs_again_only_when_its_key_may_have_changed() {
+    let unread = ("c.txt", "unread");
+    for (landed, runs) in [
+        (vec![unread, ("c.txt", "two"), ("c.txt", "three")], 1),
+        (vec![unread, ("b.txt", "read"), ("c.txt", "two")], 2),
+        // The check does not read this file, but its command or its digest depends on it.
+        (vec![unread, ("d.txt", "settings"), ("c.txt", "two")], 2),
+    ] {
+        let world = moved_during_the_gate("b.txt", "theirs");
+        let mut rules = world.gate.rekeyed_by.lock().unwrap();
+        rules.push(("unit:both", "d.txt"));
+        drop(rules);
+
+        assert_eq!(
+            held_runs_while_the_tip_moves(&world, &landed),
+            runs,
+            "{landed:?}"
+        );
+    }
+}
+
+/// A pass from an earlier replay never hides a failure that a later commit brings.
+#[test]
+fn a_held_check_that_a_later_commit_breaks_is_run_again_and_refuses_the_landing() {
+    let world = moved_during_the_gate("b.txt", "theirs");
+    let rule = ("unit:both", "b.txt", "broken");
+    world.gate.broken_by.lock().unwrap().push(rule);
+    let mut before = world.git.landed_before_push.lock().unwrap();
+    before.extend([vec![("c.txt", "unread")], vec![("b.txt", "broken")]]);
+    drop(before);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    let failure = &reply.json.as_ref().unwrap()["failures"][0];
+    assert_eq!(failure["check"], "unit:both");
+    assert_eq!(failure["outcome"], "fail");
+    assert_eq!(judged_in(&world).len() - 1, 2);
+    assert!(world.git.pushes().is_empty());
+    assert!(world.landings().is_empty());
 }
 
 /// The checks run under the lease only when they fit in a turn, as every recheck does.

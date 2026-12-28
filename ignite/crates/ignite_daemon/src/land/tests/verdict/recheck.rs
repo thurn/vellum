@@ -422,6 +422,31 @@ fn a_failed_regression_filing_on_replay_reports_the_hub_error_and_can_be_retried
     assert_eq!(world.git.pushes().len(), 1);
 }
 
+/// A check of a build family passed on the first replay. The commit that takes the push changes
+/// nothing the check reads, but may change its key, as an edit of its command does. The check is
+/// then run again instead of answered from that pass.
+#[test]
+fn a_replays_pass_is_kept_only_while_no_commit_may_have_changed_its_key() {
+    for (rekeys, runs) in [(false, 1), (true, 2)] {
+        let world = super::turn::gated();
+        if rekeys {
+            let mut rules = world.gate.rekeyed_by.lock().unwrap();
+            rules.push(("unit:both", "d.txt"));
+        }
+        let mut before = world.git.landed_before_push.lock().unwrap();
+        before.push_back(vec![("d.txt", "settings")]);
+        drop(before);
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert_eq!(reply.json.unwrap()["passes"], 2);
+        let asked = world.gate.replayed_checks.lock().unwrap();
+        let asked = asked.iter().filter(|checks| !checks.is_empty()).count();
+        assert_eq!(asked, runs);
+    }
+}
+
 /// Holds the only landing tree for another holder, as another landing's gate or a tip round
 /// does, and makes the landing's pauses free it after `free_after` seconds of waiting.
 pub(super) fn landing_tree_busy_for(world: &mut World, free_after: Option<f64>) {

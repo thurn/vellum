@@ -395,6 +395,8 @@ pub struct CacheGate {
     pub incomplete_family_by: Mutex<Vec<(&'static str, &'static str, &'static str)>>,
     /// The checks each `run_checks` ran, not answered from the cache, with the tree it ran in.
     pub checks_runs: Mutex<Vec<(PathBuf, Vec<String>)>>,
+    /// The checks each replay was asked for that no kept verdict answered, cached or not.
+    pub replayed_checks: Mutex<Vec<Vec<CheckName>>>,
     pub on_historical_check: Mutex<Option<Hook>>,
     /// Runs while the first replay lists its checks, before their inputs are known.
     pub on_replay_listing: Mutex<VecDeque<Hook>>,
@@ -404,6 +406,8 @@ pub struct CacheGate {
     pub took: Mutex<Vec<(&'static str, f64)>>,
     /// The fixes the hub recorded, which `fixes` answers for each check by name.
     pub fixes: Mutex<Vec<CheckFix>>,
+    /// Checks whose key a commit that edits the file changes although they do not read it.
+    pub rekeyed_by: Mutex<Vec<(&'static str, &'static str)>>,
     /// Checks whose own file the change edits, which run unless they are left to the replay.
     pub edited: Mutex<Vec<&'static str>>,
     /// Families declared `builds = true`, which `build_families` answers.
@@ -573,6 +577,13 @@ impl LandGate for CacheGate {
         self.edited.lock().unwrap().contains(&check.as_str())
     }
 
+    fn may_rekey(&self, _ctx: &Context, check: &CheckName, landed: &[String]) -> bool {
+        let rules = self.rekeyed_by.lock().unwrap();
+        rules
+            .iter()
+            .any(|(name, file)| check.as_str() == *name && landed.iter().any(|path| path == file))
+    }
+
     fn fixes(&self, check: &CheckName) -> Vec<CheckFix> {
         let fixes = self.fixes.lock().unwrap();
         fixes
@@ -612,6 +623,7 @@ impl LandGate for CacheGate {
         }
         let mut named = self.selected(checks, families, Some(sides));
         named.retain(|check| !skip.contains(check));
+        self.replayed_checks.lock().unwrap().push(named.clone());
         let scope = reads.scope();
         self.note_reads_in(&named, &scope);
         if scope.obsolete(ctx) {

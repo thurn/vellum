@@ -48,7 +48,8 @@ pub(super) struct ReplayRegressions {
 
 impl Landing {
     /// Runs `recheck` on the replayed commit, and keeps its tree for the next pass when every
-    /// check passed. `Ok(Err)` says why the pass ended first.
+    /// check passed. It is what `reused`, the verdicts of earlier passes, leaves of `full`.
+    /// `Ok(Err)` says why the pass ended first.
     #[allow(clippy::too_many_arguments)]
     fn replay_verdicts(
         &self,
@@ -57,7 +58,7 @@ impl Landing {
         candidate: &Rebased,
         recheck: &Recheck<'_>,
         reused: &HashMap<CheckName, CheckVerdict>,
-        orig_checks: &[CheckName],
+        full: &Recheck<'_>,
         options: &RunOptions,
         turns: &mut Turns,
         replay_s: &mut f64,
@@ -73,9 +74,10 @@ impl Landing {
                 turns.note_recheck(*replay_s);
             }
             turns.remember_verdicts(&candidate.onto, &ran.verdicts, before_s);
+            turns.remember_held(&candidate.onto, &ran.held, before_s + ran.held_s);
             super::turn::read::merge_reused(
                 reused,
-                orig_checks,
+                &[full.checks, full.held].concat(),
                 recheck.families,
                 &mut ran.verdicts,
                 &mut ran.reads,
@@ -83,11 +85,7 @@ impl Landing {
             // A turn may still end before its push, for a protected landing, and is then due again.
             let kept_for_turn = turns.has_turn() || turns.keeps_tree();
             let keep = more || kept_for_turn || self.trees.lends_only_tree();
-            let full = Recheck {
-                checks: orig_checks,
-                ..*recheck
-            };
-            let passed = held::unproven(full.held, &ran.held).is_empty()
+            let passed = held::unproven(recheck.held, &ran.held).is_empty()
                 && all_cleared(&full.judged(&ran.verdicts), full.left, &ran.verdicts);
             if passed {
                 turns.note_reads(&candidate.onto, ran.reads);
@@ -122,6 +120,7 @@ impl Landing {
         Ok(Ran {
             verdicts,
             held: CheckRun::default(),
+            held_s: 0.0,
             seconds,
             reads: HashSet::new(),
             tree: KeptTree::new(self.trees.clone(), tree, commit.clone()),
@@ -284,7 +283,8 @@ impl Landing {
         turns.forget_times(known.iter());
         let mut left = recheck.checks.to_vec();
         left.retain(|check| !known.contains(check));
-        let reused = turns.valid_verdicts(ctx, &candidate.onto);
+        let reused = turns.valid_verdicts(ctx, self.gate.as_ref(), &candidate.onto);
+        let (proven, owed) = held::settled(turns, recheck.held);
         let orig_checks = left.clone();
         left.retain(|check| !reused.contains_key(check));
         let full_recheck = Recheck {
@@ -295,6 +295,7 @@ impl Landing {
         let recheck = &Recheck {
             checks: &left,
             known: &known,
+            held: &owed,
             ..*recheck
         };
         if recheck.is_empty() {
@@ -304,9 +305,9 @@ impl Landing {
                     turns.kept.free();
                 }
             }
-            if !orig_checks.is_empty() {
-                let reads: HashSet<String> = orig_checks
-                    .iter()
+            if !orig_checks.is_empty() || !proven.is_empty() {
+                let answered = orig_checks.iter().chain(full_recheck.held);
+                let reads: HashSet<String> = answered
                     .filter_map(|check| reused.get(check))
                     .flat_map(|verdict| verdict.inputs.iter().cloned())
                     .collect();
@@ -320,7 +321,7 @@ impl Landing {
                     ),
                 ));
             }
-            return Ok(Checked::Ready(lines, Vec::new(), orig_checks));
+            return Ok(Checked::Ready(lines, proven, orig_checks));
         }
         let (replay, held) = match self.replay_verdicts(
             ctx,
@@ -328,7 +329,7 @@ impl Landing {
             candidate,
             recheck,
             &reused,
-            &orig_checks,
+            &full_recheck,
             options,
             turns,
             replay_s,
@@ -339,7 +340,7 @@ impl Landing {
         };
         let recheck = &full_recheck;
         // What such a check does on `staging` decides nothing, so it is not compared.
-        let unproven = held::unproven(recheck.held, &held);
+        let unproven = held::unproven(&owed, &held);
         if !unproven.is_empty() {
             let failed = unproven.iter().filter(|(_, o, _)| *o == Outcome::Fail);
             let failed: Vec<_> = failed.map(|(check, ..)| (*check).clone()).collect();
@@ -347,7 +348,7 @@ impl Landing {
             let next = held::next(&unproven);
             return Err(refused(candidate, unproven, next));
         }
-        let held = held::passes(recheck.held, &held);
+        let held = [proven, held::passes(&owed, &held)].concat();
         if !recheck.repairs.is_empty() {
             super::super::recovery::require_passes(recheck.repairs, &replay)?;
         }

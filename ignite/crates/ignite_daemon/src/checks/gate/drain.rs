@@ -141,6 +141,7 @@ fn distrust(run: &mut CheckRun, moved: &BTreeMap<CheckName, Vec<String>>) {
         });
         run.input_hashes.remove(check);
         run.passed_keys.retain(|key| key.check != *check);
+        run.passed_inputs.remove(check);
         run.failed_keys.retain(|key| key.check != *check);
     }
 }
@@ -286,6 +287,7 @@ pub(super) fn finish(
     if !unchanged {
         run.input_hashes.clear();
         run.passed_keys.clear();
+        run.passed_inputs.clear();
         run.failed_keys.clear();
         run.incomplete_families.push((
             changed_source(ctx, before, after.as_ref()),

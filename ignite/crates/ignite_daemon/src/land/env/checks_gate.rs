@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit, Handle};
+use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{CheckFix, IncompleteReason, RunStage, Verdict, VerdictKey};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
@@ -185,7 +186,15 @@ impl ChecksGate {
             .outcomes
             .iter()
             .map(|(check, outcome)| {
-                let (platform, inputs) = keyed_checks.remove(check).unwrap_or_default();
+                let (platform, mut inputs) = keyed_checks.remove(check).unwrap_or_default();
+                if *outcome == Outcome::Pass {
+                    // The run may have read files that no earlier one did. A pass whose key does
+                    // not cover what it read names no inputs, so no later commit can keep it.
+                    let hashed = run.passed_inputs.get(check);
+                    inputs = hashed.map_or_else(Vec::new, |inputs| {
+                        inputs.iter().map(|(path, _)| path.clone()).collect()
+                    });
+                }
                 let failure = run.failures.iter().find(|failure| failure.check == *check);
                 let build_failed = failure
                     .is_some_and(|failure| failure.reason == Some(IncompleteReason::BuildFailed));
@@ -310,6 +319,10 @@ impl LandGate for ChecksGate {
             self.checks
                 .verify_held(ctx, &tree.tree, checks, retire_families, options, &obsolete)
         })
+    }
+
+    fn may_rekey(&self, ctx: &Context, check: &CheckName, landed: &[String]) -> bool {
+        self.checks.may_rekey(ctx, check, landed)
     }
 
     fn began(&self, handle: &Handle) -> Option<Timestamp> {

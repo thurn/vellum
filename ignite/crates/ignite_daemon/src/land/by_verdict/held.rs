@@ -16,6 +16,7 @@ use super::super::env::GateTree;
 use super::super::env::output::{build_failure_text, failure_text, family_fault};
 use super::super::stale::ReadPaths;
 use super::Landing;
+use super::turn::Turns;
 use crate::checks::{CheckRun, RunOptions};
 use crate::server::Context;
 
@@ -27,7 +28,8 @@ const NEXT_INCOMPLETE: &str = "run ignite land again. If the replay check remain
 
 impl Landing {
     /// Runs the held `checks` in `tree`, listed and keyed as the gate does it, so that one whose
-    /// inputs the replay did not change is answered from the gate's own result. What they read is
+    /// inputs the replay did not change is answered from the gate's own result. Those that passed
+    /// on an earlier replay are left out while that pass holds ([`settled`]). What they read is
     /// added to `reads` first, so that a moved `staging` can end them (see [`super::super::stale`]).
     pub(super) fn run_held(
         &self,
@@ -43,6 +45,15 @@ impl Landing {
         self.gate
             .verify_held(ctx, tree, checks, &[], options, Some(reads))
     }
+}
+
+/// The passes of the held `checks` that an earlier replay of this landing still answers, and the
+/// checks that have to run on this one.
+pub(super) fn settled(turns: &Turns, checks: &[CheckName]) -> (Vec<ResultKey>, Vec<CheckName>) {
+    let proven = turns.proven(checks);
+    let ran = |check: &&CheckName| !proven.iter().any(|key| key.check == **check);
+    let owed = checks.iter().filter(ran).cloned().collect();
+    (proven, owed)
 }
 
 /// The exact passes of `checks` in `run`.

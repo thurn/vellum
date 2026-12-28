@@ -4,12 +4,14 @@ use std::collections::{HashMap, HashSet};
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 
-use super::super::env::CheckVerdict;
+use super::super::env::{CheckVerdict, LandGate};
 use super::super::possibly_fixed::Doubted;
 use super::super::stale::touches;
 use super::Turns;
+use crate::checks::CheckRun;
 use crate::server::Context;
 
 /// A passing replay verdict kept across consecutive passes of one landing, with the `staging`
@@ -18,6 +20,8 @@ pub(super) struct SavedVerdict {
     onto: Commit,
     inputs: HashSet<String>,
     verdict: CheckVerdict,
+    /// The key it passed under, for a switched-off check that the ticket holds.
+    key: Option<ResultKey>,
 }
 
 /// When the checks of a landing's rechecks were done, and what the next recheck still owes.
@@ -155,7 +159,7 @@ impl Turns {
     ///
     /// At 6:09 PM Pacific on December 26, 2026, a landing lost the tip after a recheck of 611
     /// seconds. It was denied a turn because of that time, and lost the next two passes as well.
-    pub(in crate::land) fn weigh(&mut self, ctx: &Context) {
+    pub(in crate::land) fn weigh(&mut self, ctx: &Context, gate: &dyn LandGate) {
         let kept = self.kept.is_some();
         let tip = ctx.git.known_tip(&ctx.config.repository.staging);
         self.owes.seconds = None;
@@ -163,7 +167,7 @@ impl Turns {
             && !self.owes.untimed
             && let Ok(tip) = &tip
         {
-            self.drop_changed(ctx, tip);
+            self.drop_changed(ctx, gate, tip);
             let (verdicts, took) = (&self.verdicts, &self.owes.took);
             let owed = took.iter().filter(|(c, _)| !verdicts.contains_key(*c));
             self.owes.seconds = owed.map(|(_, seconds)| *seconds).reduce(f64::max);
@@ -208,9 +212,55 @@ impl Turns {
                     onto: onto.clone(),
                     inputs,
                     verdict: verdict.clone(),
+                    key: None,
                 },
             );
         }
+    }
+
+    /// Preserves each pass of `held`, the run of the switched-off checks the ticket holds, with
+    /// its key. The run ended `seconds` into the recheck.
+    ///
+    /// Until December 28, 2026 every pass of a landing ran these checks again. The result cache
+    /// answered those whose inputs had not moved, but only once their family was listed, which
+    /// builds its programs at the new commit.
+    pub(in crate::land) fn remember_held(&mut self, onto: &Commit, held: &CheckRun, seconds: f64) {
+        for key in &held.passed_keys {
+            self.owes.took.insert(key.check.clone(), seconds);
+            let Some(hashed) = held.passed_inputs.get(&key.check) else {
+                continue;
+            };
+            let inputs: Vec<String> = hashed.iter().map(|(path, _)| path.clone()).collect();
+            if inputs.is_empty() {
+                continue;
+            }
+            let verdict = CheckVerdict {
+                check: key.check.clone(),
+                outcome: Outcome::Pass,
+                failed_key: None,
+                platform: key.platform,
+                inputs: inputs.clone(),
+                output: String::new(),
+                build_failed: false,
+                seen_at: None,
+                took_ms: (seconds * 1000.0) as u64,
+            };
+            let saved = SavedVerdict {
+                onto: onto.clone(),
+                inputs: inputs.into_iter().collect(),
+                verdict,
+                key: Some(key.clone()),
+            };
+            self.verdicts.insert(key.check.clone(), saved);
+        }
+    }
+
+    /// The keys under which those of `held` passed on an earlier replay that still answers for
+    /// them. Ask after [`Turns::valid_verdicts`], which drops the others.
+    pub(in crate::land) fn proven(&self, held: &[CheckName]) -> Vec<ResultKey> {
+        held.iter()
+            .filter_map(|check| self.verdicts.get(check)?.key.clone())
+            .collect()
     }
 
     /// Returns the preserved passing verdicts whose inputs have not changed on `staging` between
@@ -218,29 +268,40 @@ impl Turns {
     pub(in crate::land) fn valid_verdicts(
         &mut self,
         ctx: &Context,
+        gate: &dyn LandGate,
         onto: &Commit,
     ) -> HashMap<CheckName, CheckVerdict> {
-        self.drop_changed(ctx, onto);
+        self.drop_changed(ctx, gate, onto);
         self.verdicts
             .iter()
             .map(|(check, saved)| (check.clone(), saved.verdict.clone()))
             .collect()
     }
 
-    /// Drops the preserved verdicts whose inputs `staging` has changed by `onto`.
-    fn drop_changed(&mut self, ctx: &Context, onto: &Commit) {
+    /// Drops the preserved verdicts whose inputs `staging` has changed by `onto`, and those whose
+    /// key the commits since may have changed in another way ([`LandGate::may_rekey`]).
+    fn drop_changed(&mut self, ctx: &Context, gate: &dyn LandGate, onto: &Commit) {
         let mut diffs: HashMap<Commit, Option<Vec<String>>> = HashMap::new();
-        self.verdicts.retain(|_, saved| {
+        let mut rekeyed = false;
+        self.verdicts.retain(|check, saved| {
             if saved.onto == *onto {
                 return true;
             }
             let landed = diffs
                 .entry(saved.onto.clone())
                 .or_insert_with(|| ctx.git.changed(&saved.onto, onto).ok());
-            landed
-                .as_ref()
-                .is_some_and(|paths| !touches(paths, &saved.inputs))
+            let Some(landed) = landed else { return false };
+            if touches(landed, &saved.inputs) {
+                return false;
+            }
+            let other = gate.may_rekey(ctx, check, landed);
+            rekeyed |= other;
+            !other
         });
+        if rekeyed {
+            // The paths that the last recheck read do not show that this check runs again.
+            self.read = None;
+        }
     }
 }
 

@@ -70,6 +70,7 @@ fn verdicts(mut run: CheckRun) -> CheckRun {
     kept.records = run.records;
     kept.input_hashes = run.input_hashes;
     kept.passed_keys = run.passed_keys;
+    kept.passed_inputs = run.passed_inputs;
     kept.failed_keys = run.failed_keys;
     let known = |outcome: Outcome| outcome != Outcome::Incomplete;
     kept.failures = run.failures;

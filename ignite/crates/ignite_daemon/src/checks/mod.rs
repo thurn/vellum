@@ -76,6 +76,7 @@ mod products;
 pub(crate) use holds::{cargo_runner, program_reader};
 pub(crate) mod reach;
 mod regression;
+mod rekeyed;
 mod results;
 pub(crate) mod run_reads;
 mod scope;
@@ -295,6 +296,8 @@ pub struct CheckRun {
     pub(crate) input_hashes: HashMap<CheckName, InputHash>,
     /// Exact passes the landing gate can attach to a repair.
     pub(crate) passed_keys: Vec<ResultKey>,
+    /// What the key of each passed check hashed, unless the check read something it leaves out.
+    pub(crate) passed_inputs: HashMap<CheckName, Arc<[(String, Oid)]>>,
     /// Keys of failed checks whose inputs match the cached result or the completed run.
     pub(crate) failed_keys: Vec<ResultKey>,
     pub from_cache: u32,
