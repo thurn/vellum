@@ -241,8 +241,8 @@ pub(in crate::casting) fn decision<L: Layout>(
     if super::removal::paying(s, t, entry, c) {
         return super::removal::decision(s, c);
     }
-    if let Some(quality) = super::behold::quality(s, t, entry, c) {
-        return super::behold::decision(s, t, c, quality);
+    if let Some(beheld) = super::behold::being_beheld(s, t, entry, c) {
+        return super::behold::decision(s, t, c, &beheld);
     }
     let (action, chosen) = part_being_paid(s, t, entry, c);
     if super::among::removes(action).is_some()

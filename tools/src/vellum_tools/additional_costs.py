@@ -64,6 +64,22 @@ def beholds_and_exiles(cards: Cards, card: str, face: int = 0) -> bool:
     )
 
 
+BEHOLDS_SEVERAL = ("BeholdMany", "BeholdManyOfType")
+
+
+def beholds_several(cards: Cards, card: str) -> bool:
+    """Whether a cost of the card beholds several objects ("behold three Elementals")."""
+    faces = cards.faces.get(card, [])
+    options = [
+        cast(Json, option.get("cost") or {})
+        for face in faces
+        for option in cast(list[Json], face.get("casting", []))
+    ]
+    parts = [cast(list[Json], option.get("parts", [])) for option in options]
+    parts += [cast(list[Json], face.get("additional_cost", [])) for face in faces]
+    return any(part.get("action") in BEHOLDS_SEVERAL for each in parts for part in each)
+
+
 def add_cost_picks(step: Json, cards: Cards, card: str, face: int) -> None:
     """Give Forge's cast `step` an empty list for each cost whose objects its caster chooses. The
     picks of `forge_payment.record_payment_pick` join it, and it stays empty where Vellum asks

@@ -7,6 +7,7 @@ from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
+from .additional_costs import beholds_several
 from . import xmage_classes
 from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
 from .xmage_guards import refuse_declined_siege_cast
@@ -164,6 +165,15 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         exporter.answer(answer, p, hiding[0])
         return
     if answer.get("purpose") == "blight" and xmage_classes.blight_as_target(top or ""):
+        exporter.answer(answer, p, top)
+        return
+    if (
+        answer.get("purpose") == "creature-type"
+        and top is not None
+        and beholds_several(exporter.cards, top)
+    ):
+        # XMage offers every creature type for "choose a creature type and behold two creatures
+        # of that type", also where one alone can be paid for.
         exporter.answer(answer, p, top)
         return
     if answer.get("purpose") == "choose":

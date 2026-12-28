@@ -332,6 +332,34 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
                 .chain([("without the exile".to_owned(), CostPart::Behold(quality))])
                 .collect()
         }
+        // One more or fewer, each neighbour of the quality, and of any type or of one named.
+        CostPart::BeholdMany {
+            filter,
+            count,
+            choose_type,
+        } => {
+            let many = |filter, count, choose_type| CostPart::BeholdMany {
+                filter,
+                count,
+                choose_type,
+            };
+            let scope = targets::Scope::for_zone(Zone::Hand);
+            (targets::filters_in(*filter, scope).into_iter())
+                .map(|(name, filter)| (name, many(leak(filter), count, choose_type)))
+                .chain(
+                    unsigned(count)
+                        .filter(|&n| n > 0)
+                        .map(|n| (format!("beholds {n}"), many(filter, n, choose_type))),
+                )
+                // Objects that are all Elementals always share a type to name.
+                .chain((!matches!(filter, Filter::SubtypeWord(_))).then(|| {
+                    (
+                        "other choice of a type".to_owned(),
+                        many(filter, count, !choose_type),
+                    )
+                }))
+                .collect()
+        }
         CostPart::OneOf(options) => {
             let mut out = Vec::new();
             for (index, &option) in options.iter().enumerate() {

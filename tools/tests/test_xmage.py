@@ -2024,6 +2024,52 @@ def test_an_anchor_word_and_a_beheld_card_are_queued_as_choices(
 
 
 @pytest.mark.parametrize(
+    ("picks", "queued"),
+    [
+        # XMage goes on to the hand by itself once every permanent is chosen.
+        (["Fire Elemental", "Air Elemental"], ['"Fire Elemental"', '"Air Elemental"']),
+        (["Air Elemental"], ["TestPlayer.CHOICE_SKIP", '"Air Elemental"']),
+    ],
+)
+def test_several_beheld_objects_are_chosen_on_the_battlefield_first(
+    picks: list[str], queued: list[str]
+) -> None:
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+    }
+    source = "Kindle the Inner Flame"
+    export = xmage_java.Export(card=source, scenario="choice", method="choice")
+    writer = xmage.Exporter(
+        entry, xmage_java.Faces.load(card_store.STORE, [source]), export
+    )
+    beholds: card_facts.Json = {"parts": [{"action": "BeholdMany", "count": 3}]}
+    writer.cards.faces[source] = [
+        {"casting": [{"keyword": "Flashback", "cost": beholds}]}
+    ]
+    offered = ["Fire Elemental"]
+    for card in picks:
+        position = xmage.Position.of(
+            {
+                "turn": 1,
+                "step": "PrecombatMain",
+                "decider": 0,
+                "kind": "ChooseObject",
+                "purpose": "behold",
+                "behold_permanents": offered,
+                "stack": [{"name": source, "spell": True}],
+                "flips": [],
+                "taps": [],
+                "forced": [],
+            }
+        )
+        pick: card_facts.Json = {"pick": "Card", "card": card}
+        writer.answer({"player": 0, "kind": "ChooseObject", "pick": pick}, position)
+        offered = [each for each in offered if each != card]
+    assert export.body == [f"setChoice(playerA, {answer});" for answer in queued]
+
+
+@pytest.mark.parametrize(
     ("names_the_word", "queued"), [(False, "false"), (True, '"even"')]
 )
 def test_odd_or_even_is_a_yes_or_no_or_the_word_itself(

@@ -88,6 +88,7 @@ pub(in crate::check) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
                 | Found::MayEnterInsteadOfHandIf(_)
+                | Found::EntersInsteadOfHandIf { .. }
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounters { .. }
                 | Found::DifferentNamesOpponentSplit { .. }
@@ -107,7 +108,8 @@ pub(in crate::check) const fn unsayable_search(effect: &Effect) -> bool {
             found:
                 Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
-                | Found::MayEnterInsteadOfHandIf(_),
+                | Found::MayEnterInsteadOfHandIf(_)
+                | Found::EntersInsteadOfHandIf { .. },
             count: Amount::Fixed(0 | 2..),
             ..
         }

@@ -116,7 +116,8 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_)
-            | CostPart::BeholdAndExile(_) => {
+            | CostPart::BeholdAndExile(_)
+            | CostPart::BeholdMany { .. } => {
                 unreachable!("the load check accepts only mana, life and counters")
             }
         });

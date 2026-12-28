@@ -87,6 +87,7 @@ impl CostPart {
             // A Dragon may be sacrificed for mana, and then no longer be there to behold.
             Self::Behold(_)
             | Self::BeholdAndExile(_)
+            | Self::BeholdMany { .. }
             | Self::Chosen(
                 CostAction::Reveal,
                 Chosen {
@@ -180,6 +181,7 @@ impl CostPart {
             | Self::ExileTop(_)
             | Self::Choose(_)
             | Self::Behold(_)
+            | Self::BeholdMany { .. }
             | Self::DiscardAtRandom(_)
             | Self::DiscardAtRandomX
             | Self::SpendOnlyOnX(_)
@@ -259,7 +261,8 @@ impl CostPart {
             | Self::GenericMana(_)
             | Self::Granter(_)
             | Self::Behold(_)
-            | Self::BeholdAndExile(_) => None,
+            | Self::BeholdAndExile(_)
+            | Self::BeholdMany { .. } => None,
         }
     }
 

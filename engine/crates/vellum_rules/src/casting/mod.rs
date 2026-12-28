@@ -120,8 +120,8 @@ pub use legal::{
 };
 pub(crate) use legal::{priority_options, refusal, why::special_action_failure};
 pub(crate) use parts::raise_foraged;
+pub use parts::{beheld_now, exiles_what_is_beheld, mana_before_parts, may_tap_more};
 pub use parts::{choosing_materials, exact_total_being_paid, shared_type::share_creature_type};
-pub use parts::{exiles_what_is_beheld, mana_before_parts, may_tap_more, quality_being_beheld};
 pub use payment::{forage_objects, offered_costs};
 pub(crate) use plotted_spell::plot_as_resolves;
 pub(crate) use replicate::{cast_amount, entering_kicks, kicks, times_kicked};

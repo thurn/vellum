@@ -46,8 +46,8 @@ mod among;
 pub(in crate::casting) use among::{most_x, x_covers as among_counters_x_covers};
 mod beam_up;
 mod behold;
-pub(crate) use behold::payable as behold_payable;
-pub use behold::{exiles_what_is_beheld, quality_being_beheld};
+pub(crate) use behold::part_payable as behold_payable;
+pub use behold::{beheld_now, exiles_what_is_beheld};
 mod choose;
 mod totals;
 pub(crate) use totals::{Total, options as total_options, payable as total_payable};
@@ -224,7 +224,7 @@ pub(super) fn pays_with_objects<L: Layout>(
     c: &Casting<L>,
 ) -> bool {
     !removal::paying(s, t, entry, c)
-        && behold::quality(s, t, entry, c).is_none()
+        && behold::being_beheld(s, t, entry, c).is_none()
         && opponent::gains(s, t, entry, c).is_none()
 }
 
@@ -355,8 +355,8 @@ fn spell_parts_payable<L: Layout>(
                 has_object_cost = true;
                 payable(s, t, player, slot, *action, chosen)
             }
-            CostPart::Behold(quality) | CostPart::BeholdAndExile(quality) => {
-                behold::payable(s, t, player, slot, quality, s.words_as_spell(slot))
+            CostPart::Behold(_) | CostPart::BeholdAndExile(_) | CostPart::BeholdMany { .. } => {
+                behold::part_payable(s, t, player, slot, part, s.words_as_spell(slot))
             }
             CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
             // X may be 0 (see CR 119.4b): "Players can always pay 0 life, no matter what their
@@ -716,6 +716,10 @@ pub(super) fn pay<L: Layout>(
                 ask_for_objects(s, c, index, 1);
                 return Ok(());
             }
+            CostPart::BeholdMany { count, .. } => {
+                ask_for_objects(s, c, index, count);
+                return Ok(());
+            }
             CostPart::PayCounters(..)
             | CostPart::PayCountersX(_)
             | CostPart::Life(_)
@@ -841,8 +845,8 @@ pub(super) fn perform<L: Layout>(
     if removal::paying(s, t, top(s), &c) {
         return removal::perform(s, t, sink, c, option);
     }
-    if behold::quality(s, t, top(s), &c).is_some() {
-        return behold::perform(s, t, sink, c, object);
+    if let Some(beheld) = behold::being_beheld(s, t, top(s), &c) {
+        return behold::perform(s, t, sink, c, &beheld, (option, object));
     }
     object_picks::pay_with_object(s, t, sink, c, option, object)
 }

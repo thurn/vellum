@@ -194,7 +194,7 @@ impl<L: Layout> Runner<L> {
             mode_pawprints,
             surveil_look,
             discards_hand,
-            behold_hand,
+            (behold_hand, behold_permanents),
         ) = super::with_scratch(&mut self.events, |x| {
             let shown = view(&self.s, &self.t, x);
             let shown_pending = shown.pending().clone();
@@ -202,7 +202,7 @@ impl<L: Layout> Runner<L> {
             let mode_pawprints = answer::mode_pawprints(shown, &self.t, prompt.map(|p| p.purpose));
             let surveil_look = Self::surveil_look(shown, &self.t, step);
             let discards_hand = Self::discards_hand(shown, step);
-            let behold_hand = Self::behold_hand(shown, &self.t, step);
+            let beheld = Self::behold_offered(shown, &self.t, step);
             (
                 shown_pending,
                 mode_costs,
@@ -210,7 +210,7 @@ impl<L: Layout> Runner<L> {
                 mode_pawprints,
                 surveil_look,
                 discards_hand,
-                behold_hand,
+                beheld,
             )
         });
         let kept = match step {
@@ -256,6 +256,7 @@ impl<L: Layout> Runner<L> {
             pairs_entering: prompt.is_some_and(|p| p.purpose == Purpose::Pair && p.count == 1),
             discards_hand,
             behold_hand,
+            behold_permanents,
             take_by_type_limit: take_by_type_limit(prompt),
             hand_picks_remaining: prompt.and_then(answer::hand_picks_remaining),
             keep_tapped: most_kept_tapped(prompt),
@@ -462,27 +463,36 @@ impl<L: Layout> Runner<L> {
         whole.then_some(left)
     }
 
-    /// The names of the cards in hand that a choice of what to behold, or of what a cost chooses or
-    /// reveals, offers beside permanents.
-    fn behold_hand(shown: &State<L>, table: &GameTable, step: &Step<L>) -> Vec<&'static str> {
+    /// The names, in order, of the cards in hand that a choice of what to behold, or of what a cost
+    /// chooses or reveals, offers beside permanents, and those of the permanents that a choice of
+    /// what to behold offers.
+    fn behold_offered(
+        shown: &State<L>,
+        table: &GameTable,
+        step: &Step<L>,
+    ) -> (Vec<&'static str>, Vec<&'static str>) {
         let Step::Decide(d) = step else {
-            return Vec::new();
+            return Default::default();
         };
+        let beholds = d.prompt.purpose == Purpose::Behold;
         // "Choose a creature you control or reveal a creature card from your hand" is the same
         // choice.
-        let reveals = d.prompt.purpose == Purpose::Behold
-            || vellum_engine::objects_being_chosen(shown, table).is_some();
-        if !reveals {
-            return Vec::new();
+        if !beholds && vellum_engine::objects_being_chosen(shown, table).is_none() {
+            return Default::default();
         }
-        let in_hand = |&slot: &L::Slot| shown.object(slot).zone() == Zone::Hand;
-        let offered: Vec<_> = d.object_candidates().collect();
-        if offered.iter().all(in_hand) {
-            return Vec::new();
+        let named = |hand: bool| {
+            let mut names: Vec<_> = (d.object_candidates())
+                .filter(|&slot| (shown.object(slot).zone() == Zone::Hand) == hand)
+                .map(|slot| shown.name(table, slot))
+                .collect();
+            names.sort_unstable();
+            names
+        };
+        let (hand, others) = (named(true), named(false));
+        if others.is_empty() {
+            return Default::default();
         }
-        (offered.iter().filter(|slot| in_hand(slot)))
-            .map(|&slot| shown.name(table, slot))
-            .collect()
+        (hand, if beholds { others } else { Vec::new() })
     }
 
     /// The names of the face-down permanents, and of those among them that were not manifested,

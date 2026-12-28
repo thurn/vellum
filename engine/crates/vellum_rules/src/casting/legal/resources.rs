@@ -38,8 +38,8 @@ pub(super) fn ability_payable<L: Layout>(
             parts::payable_through(s, t, player, slot, *action, &chosen, words)
         }
         CostPart::Materials(chosen) => parts::materials_payable(s, t, player, slot, chosen, words),
-        CostPart::Behold(quality) | CostPart::BeholdAndExile(quality) => {
-            parts::behold_payable(s, t, player, slot, quality, words)
+        CostPart::Behold(_) | CostPart::BeholdAndExile(_) | CostPart::BeholdMany { .. } => {
+            parts::behold_payable(s, t, player, slot, part, words)
         }
         CostPart::This(CostAction::PutCounters(kind, _)) => {
             !crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, *kind)
@@ -192,6 +192,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         | CostPart::Materials(_)
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)
+        | CostPart::BeholdMany { .. }
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost

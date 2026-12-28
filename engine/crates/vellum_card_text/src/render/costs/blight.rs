@@ -36,7 +36,8 @@ pub(super) fn blight_chosen() -> Chosen {
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
         | CostPart::Behold(_)
-        | CostPart::BeholdAndExile(_) => unreachable!("blight chooses a creature"),
+        | CostPart::BeholdAndExile(_)
+        | CostPart::BeholdMany { .. } => unreachable!("blight chooses a creature"),
     }
 }
 
@@ -85,6 +86,7 @@ pub(in crate::render) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
         | CostPart::Behold(_)
-        | CostPart::BeholdAndExile(_) => None,
+        | CostPart::BeholdAndExile(_)
+        | CostPart::BeholdMany { .. } => None,
     })
 }

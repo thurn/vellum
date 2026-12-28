@@ -5,6 +5,7 @@ use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
 use super::super::words::{list, with_article};
 use super::super::zones::either_search;
+use crate::continuous::ChosenKind;
 use crate::effect::{Amount, ByType, Condition, Found, Objects, Players, PutTo};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -138,6 +139,30 @@ impl Ctx {
         )
     }
 
+    /// "Put it into your hand, then shuffle. If [condition] and the revealed card is the chosen
+    /// type, put that card onto the battlefield instead of putting it into your hand"
+    /// ([`Found::EntersInsteadOfHandIf`]).
+    pub(super) fn enters_instead_of_hand(
+        &mut self,
+        player: Players,
+        (put, it): (&str, &str),
+        shuffle: &str,
+        (condition, filter): (&Condition, &Filter),
+    ) -> String {
+        let whose = self.possessive(player);
+        let cond = self.condition(*condition);
+        let is = if *filter == Filter::Chosen(ChosenKind::CreatureType) {
+            "the chosen type".to_owned()
+        } else {
+            let card = Kind::Card(None);
+            with_article(&self.noun(*filter, card).singular(card))
+        };
+        format!(
+            "{put} {it} into {whose} hand, then {shuffle}. If {cond} and the revealed card is {is}, \
+             {put} that card onto the battlefield instead of putting it into {whose} hand"
+        )
+    }
+
     /// "A card named Magnifying Glass and/or a card named Thinking Cap": up to one card of each
     /// of `kinds`, of a search of several zones.
     pub(super) fn one_of_each_of(&mut self, kinds: &[Filter]) -> String {
@@ -202,6 +227,7 @@ impl Ctx {
             | Found::MayEnterElseHand(_)
             | Found::MayEnterTappedIfElseHand(_)
             | Found::MayEnterInsteadOfHandIf(_)
+            | Found::EntersInsteadOfHandIf { .. }
             | Found::ExileCounting { .. }
             | Found::ExileFaceDown
             | Found::TappedWithCounters { .. }
@@ -330,6 +356,7 @@ impl Ctx {
                 | Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
                 | Found::MayEnterInsteadOfHandIf(_)
+                | Found::EntersInsteadOfHandIf { .. }
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounters { .. } => unreachable!("library search only"),
                 Found::OntoBattlefieldWithCounted { kind, count } => {

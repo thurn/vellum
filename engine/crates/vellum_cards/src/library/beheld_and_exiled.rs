@@ -11,6 +11,8 @@ use vellum_scenario_types::{ME, Resolve, THEM};
 
 use crate::names;
 
+mod groups;
+
 /// {3}{G}, a 6/6 Elf: "As an additional cost to cast this spell, behold an Elf and exile it."
 const CHAMPIONS: &str = names::CHAMPIONS_OF_THE_PERFECT;
 /// {G}{G}, a 2/3 Elf with no abilities.
@@ -205,4 +207,8 @@ const BEHOLDS_AND_EXILES: &[Scenario] = &[
 
 /// This module's scenarios by the card that has the cost, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(CHAMPIONS, BEHOLDS_AND_EXILES)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (CHAMPIONS, BEHOLDS_AND_EXILES),
+    (groups::REUNION, groups::REUNITES),
+    (groups::KINDLE, groups::KINDLES),
+];

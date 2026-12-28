@@ -42,6 +42,7 @@ import forge.game.combat.CombatUtil;
 import forge.game.cost.Cost;
 import forge.game.cost.CostBeholdExile;
 import forge.game.cost.CostBlight;
+import forge.game.cost.CostChooseCreatureType;
 import forge.game.cost.CostDiscard;
 import forge.game.cost.CostExile;
 import forge.game.cost.CostExiledMoveToGrave;
@@ -2998,9 +2999,18 @@ public final class VellumForgeHarness {
          */
         String announcedType;
 
-        /** Whether a creature type is chosen as `sa` is cast, for its targets. */
+        /** Whether a creature type is chosen as `sa` is cast, for its targets or for its cost. */
         static boolean announcesCreatureType(SpellAbility sa) {
-            return "CreatureType".equals(sa.getParam("AnnounceType"));
+            return "CreatureType".equals(sa.getParam("AnnounceType")) || beholdsAType(sa);
+        }
+
+        /**
+         * Whether a cost of `sa` is "choose a creature type and behold two creatures of that type".
+         * Forge's AI works out what it beholds before it has chosen the type, so the type is settled
+         * before the payment.
+         */
+        static boolean beholdsAType(SpellAbility sa) {
+            return sa.getPayCosts() != null && sa.getPayCosts().hasSpecificCostType(CostChooseCreatureType.class);
         }
 
         /**
@@ -3020,9 +3030,14 @@ public final class VellumForgeHarness {
                 host.setChosenType(type.equals("Another creature type") ? "Kithkin" : type);
                 return;
             }
+            CostReveal behold = beholdsAType(sa) ? sa.getPayCosts().getCostPartByType(CostReveal.class) : null;
+            int needed = behold == null ? count : behold.getAbilityAmount(sa);
             for (String type : CardType.getAllCreatureTypes()) {
                 host.setChosenType(type);
-                if (candidates(sa).size() >= count) {
+                int found = behold == null ? candidates(sa).size()
+                        : CardLists.getValidCards(player.getCardsIn(behold.getRevealFrom()),
+                                behold.getType().split(";"), player, host, sa).size();
+                if (found >= needed) {
                     return;
                 }
             }
@@ -5216,6 +5231,9 @@ public final class VellumForgeHarness {
                     boolean land = sa.getHostCard().getChosenType().equals("Land");
                     return land == guess.get("pick").getAsString().equals("Yes") ? "Land" : "Nonland";
                 }
+            }
+            if (Run.beholdsAType(sa) && run.announcedType != null) {
+                return run.announcedType;
             }
             String word = scriptedWord();
             if (word != null) {

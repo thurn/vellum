@@ -60,9 +60,9 @@ pub use vellum_rules::tapped_bars_block;
 pub use vellum_rules::{
     AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, StationsBy, Together,
     activation_costs_nothing, activation_mana, apply, apply_decided, apply_each,
-    assigned_combat_damage, attack_refusal, blocks_shadow, cant_gain_life, cast_payable,
-    castable_from_exile, castable_from_graveyard, changed_cost_with, check_references,
-    check_state_based_actions, choosing_emerge_sacrifice, choosing_materials,
+    assigned_combat_damage, attack_refusal, beheld_now, blocks_shadow, cant_gain_life,
+    cast_payable, castable_from_exile, castable_from_graveyard, changed_cost_with,
+    check_references, check_state_based_actions, choosing_emerge_sacrifice, choosing_materials,
     chosen_cost_being_paid, concede, converge_x, cost_alternative, cost_alternatives,
     cost_being_cast, cost_from_exile, cost_from_their_hand, cost_in_hand, costs_in_hand_change,
     crew_power, custom_body, decision as compute_decision, defender_stops, exact_total_being_paid,
@@ -72,10 +72,10 @@ pub use vellum_rules::{
     may_tap_more, miracle_payable, next, next_in_step, next_within, objects_being_chosen, observe,
     offers_life_for_mana, only_aftermath_from_graveyard, paused_events, payable_responses,
     permission_met, phyrexian_least_life, playable_from_their_hand, pointless, position_key,
-    preferred_damage, protected_from_everything, protected_from_opponents, quality_being_beheld,
-    rederive, refusal, saga_chapters, share_creature_type, stations_by_now, stays_tapped_in_untap,
-    takes_last_life, target_takes, target_tone, targets_together, view, ward_never_triggers,
-    waterbends, wins_instead_of_drawing,
+    preferred_damage, protected_from_everything, protected_from_opponents, rederive, refusal,
+    saga_chapters, share_creature_type, stations_by_now, stays_tapped_in_untap, takes_last_life,
+    target_takes, target_tone, targets_together, view, ward_never_triggers, waterbends,
+    wins_instead_of_drawing,
 };
 pub use vellum_rules::{CombatBans, combat_bans_from_effects};
 

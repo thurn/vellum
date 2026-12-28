@@ -53,7 +53,10 @@ fn returns_to_hand(part: &CostPart) -> bool {
 }
 
 fn only_chooses(part: &CostPart) -> bool {
-    matches!(part, CostPart::Choose(_) | CostPart::Behold(_))
+    matches!(
+        part,
+        CostPart::Choose(_) | CostPart::Behold(_) | CostPart::BeholdMany { .. }
+    )
 }
 
 /// Whether `part` could be paid with cards that an earlier part of the same payment moved: cards
@@ -308,15 +311,13 @@ pub(super) struct Payment<'a, L: Layout> {
 impl<L: Layout> Payment<'_, L> {
     pub(super) fn can_finish(&self, s: &State<L>, parts: &[CostPartRef]) -> Result<bool, Full> {
         // Chosen before anything else is paid ([`ordered_parts`]), which changes nothing.
-        if let Some((&CostPartRef(CostPart::Behold(quality)), tail)) = parts.split_first() {
-            let words = s.words_as_spell(self.spell);
-            return Ok(
-                super::behold::payable(s, self.t, self.player, self.spell, quality, words)
-                    && self.can_finish(s, tail)?,
-            );
-        }
-        if let Some((&CostPartRef(CostPart::BeholdAndExile(quality)), tail)) = parts.split_first() {
-            return self.can_behold_and_exile(s, quality, tail);
+        if let Some((&CostPartRef(part), tail)) = parts.split_first()
+            && let Some(beheld) = part.beheld()
+        {
+            if matches!(part, CostPart::BeholdAndExile(_)) {
+                return self.can_behold_and_exile(s, &beheld, tail);
+            }
+            return Ok(self.can_behold(s, &beheld) && self.can_finish(s, tail)?);
         }
         if let Some((&CostPartRef(CostPart::Choose(objects)), tail)) = parts.split_first() {
             return Ok(
@@ -501,6 +502,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::Materials(_)
                 | CostPart::Behold(_)
                 | CostPart::BeholdAndExile(_)
+                | CostPart::BeholdMany { .. }
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
                 | CostPart::PaidCardManaCost

@@ -101,6 +101,10 @@ pub struct Position {
     /// oracle asks first which of the two it is.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub behold_hand: Vec<&'static str>,
+    /// At a choice of one of several objects to behold, the permanents offered: an oracle asks for
+    /// those first, and then for the cards in hand.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub behold_permanents: Vec<&'static str>,
     /// The maximum number of cards in a distinct-type pick. Reaching it ends the pick
     /// without a Done answer, even if another prompt of the same purpose follows.
     #[serde(skip_serializing_if = "Option::is_none")]

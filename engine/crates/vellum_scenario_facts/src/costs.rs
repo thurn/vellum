@@ -315,6 +315,19 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             action: "BeholdAndExile".to_owned(),
             ..PartFacts::default()
         },
+        // "Behold three Elementals", or "two creatures of that type", whose type the scenario's
+        // answer names first.
+        CostPart::BeholdMany {
+            count, choose_type, ..
+        } => PartFacts {
+            action: if choose_type {
+                "BeholdManyOfType".to_owned()
+            } else {
+                "BeholdMany".to_owned()
+            },
+            count: Some(count),
+            ..PartFacts::default()
+        },
         CostPart::RevealHand => PartFacts {
             action: "RevealHand".to_owned(),
             ..PartFacts::default()

@@ -8,6 +8,7 @@ use crate::ids::Zone;
 use crate::mana::ManaCost;
 
 mod action;
+mod beheld;
 mod casting;
 mod counter_parts;
 mod different_names;
@@ -22,6 +23,7 @@ mod to_attack;
 mod untap;
 mod x;
 pub use action::{CostAction, Removed};
+pub use beheld::Beheld;
 pub use casting::{
     AddedBy, AddedGrant, AnyNumber, BARGAIN_PARTS, CASUALTY_PARTS, CASUALTY_X_COPIES,
     CASUALTY_X_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind, CastingKinds,
@@ -295,6 +297,17 @@ pub enum CostPart {
     ///
     /// [CR 607.2q]: https://yawgatog.com/resources/magic-rules/#R6072q
     BeholdAndExile(&'static Filter),
+    /// "Behold three Elementals": `count` different objects, picked from the payer's hand and the
+    /// permanents they control together ([`Self::Behold`]), none of them twice. The cards among
+    /// them are revealed once the last is picked. With `choose_type` the payer names a creature
+    /// type first, one that enough of them have, as "choose a creature type and behold two
+    /// creatures of that type" says, and the spell keeps it ([`Filter::Chosen`]). Only a spell's
+    /// cost has it. Kindle the Inner Flame and Celestial Reunion.
+    BeholdMany {
+        filter: &'static Filter,
+        count: u8,
+        choose_type: bool,
+    },
     /// "−X", a loyalty ability's cost of X loyalty counters ([CR 107.7]): "Each activated
     /// ability of a planeswalker has a loyalty symbol in its cost." Its controller announces X
     /// (CR 107.3a), at most the loyalty counters there ([CR 118.3]): "A player can't pay a cost
@@ -396,7 +409,8 @@ impl Cost {
                 | CostPart::RevealHand
                 | CostPart::GetPoison(_)
                 | CostPart::Behold(_)
-                | CostPart::BeholdAndExile(_) => kinds::OTHER,
+                | CostPart::BeholdAndExile(_)
+                | CostPart::BeholdMany { .. } => kinds::OTHER,
                 CostPart::DiscardHand => kinds::HAND,
             };
             i += 1;
@@ -677,7 +691,8 @@ impl Cost {
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
                 | CostPart::Choose(_)
-                | CostPart::Behold(_) => false,
+                | CostPart::Behold(_)
+                | CostPart::BeholdMany { .. } => false,
             })
     }
 
@@ -763,53 +778,8 @@ impl Cost {
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_)
-            | CostPart::BeholdAndExile(_) => None,
-        })
-    }
-
-    /// The kind and number of the counters it removes from the object it is on, if it
-    /// removes a number the card prints. No kind is counters of any kinds. A cost of X, any number
-    /// or all of them is [`Cost::removes_counted`].
-    #[inline]
-    pub fn removes(&self) -> Option<(Option<CounterKind>, u8)> {
-        if self.kinds & kinds::THIS == 0 {
-            return None;
-        }
-        self.parts.iter().find_map(|part| match part {
-            CostPart::This(CostAction::RemoveCounter(kind)) => Some((*kind, 1)),
-            CostPart::This(CostAction::RemoveCounters(kind, Removed::Exactly(n))) => {
-                Some((*kind, *n))
-            }
-            CostPart::This(_)
-            | CostPart::Chosen(..)
-            | CostPart::Loyalty(_)
-            | CostPart::LoyaltyX
-            | CostPart::Life(_)
-            | CostPart::LifeFor(_)
-            | CostPart::LifeX
-            | CostPart::GenericFor(_)
-            | CostPart::ManaForOthersInGraveyard(_)
-            | CostPart::PayCounters(..)
-            | CostPart::PayCountersFor(..)
-            | CostPart::PayCountersX(_)
-            | CostPart::OneOf(_)
-            | CostPart::DiscardHand
-            | CostPart::RevealHand
-            | CostPart::GetPoison(_)
-            | CostPart::Mill(_)
-            | CostPart::ExileTop(_)
-            | CostPart::Choose(_)
-            | CostPart::Materials(_)
-            | CostPart::DiscardAtRandom(_)
-            | CostPart::DiscardAtRandomX
-            | CostPart::SpendOnlyOnX(_)
-            | CostPart::ItsManaCost
-            | CostPart::OpponentGainsLife(_)
-            | CostPart::PaidCardManaCost
-            | CostPart::GenericMana(_)
-            | CostPart::Granter(_)
-            | CostPart::Behold(_)
-            | CostPart::BeholdAndExile(_) => None,
+            | CostPart::BeholdAndExile(_)
+            | CostPart::BeholdMany { .. } => None,
         })
     }
 
@@ -849,7 +819,8 @@ impl Cost {
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_)
-            | CostPart::BeholdAndExile(_) => None,
+            | CostPart::BeholdAndExile(_)
+            | CostPart::BeholdMany { .. } => None,
         })
     }
 }

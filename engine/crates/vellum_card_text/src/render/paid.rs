@@ -10,7 +10,7 @@ use crate::CounterKind;
 use crate::ability::AbilityKind;
 use crate::characteristics::Types;
 use crate::continuous::Governed;
-use crate::cost::{CastingKind, CastingOption, CostAction, CostPart};
+use crate::cost::{Beheld, CastingKind, CastingOption, CostAction, CostPart};
 use crate::effect::{Amount, Condition, Objects};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -785,6 +785,15 @@ pub fn render_beheld(quality: Filter, words: &Words) -> String {
         ..Ctx::bare(AbilityKind::Spell)
     };
     ctx.beheld(quality)
+}
+
+/// What a cost beholds, one object or several: "a Dragon", "three Elementals".
+pub fn render_beheld_objects(beheld: Beheld, words: &Words) -> String {
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(AbilityKind::Spell)
+    };
+    ctx.beheld_objects(beheld)
 }
 
 /// Which players may activate `ability`, where it is not its controller alone: " Any player may

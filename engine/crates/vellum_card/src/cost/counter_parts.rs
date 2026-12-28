@@ -1,7 +1,7 @@
 //! The parts of a cost that remove counters or put them: from or on the permanent the cost is
 //! on, and from among permanents its player chooses.
 
-use super::{Chosen, CostAction, CostPart, Measure, Removed};
+use super::{Chosen, Cost, CostAction, CostPart, Measure, Removed, kinds};
 use crate::counter::CounterKind;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -200,5 +200,54 @@ impl CostPart {
     pub const fn remove_any_n(n: u8) -> CostPart {
         assert!(n >= 2, "one counter is CostPart::remove_any");
         CostPart::This(CostAction::RemoveCounters(None, Removed::Exactly(n)))
+    }
+}
+
+impl Cost {
+    /// The kind and number of the counters it removes from the object it is on, if it
+    /// removes a number the card prints. No kind is counters of any kinds. A cost of X, any number
+    /// or all of them is [`Cost::removes_counted`].
+    #[inline]
+    pub fn removes(&self) -> Option<(Option<CounterKind>, u8)> {
+        if self.kinds & kinds::THIS == 0 {
+            return None;
+        }
+        self.parts.iter().find_map(|part| match part {
+            CostPart::This(CostAction::RemoveCounter(kind)) => Some((*kind, 1)),
+            CostPart::This(CostAction::RemoveCounters(kind, Removed::Exactly(n))) => {
+                Some((*kind, *n))
+            }
+            CostPart::This(_)
+            | CostPart::Chosen(..)
+            | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
+            | CostPart::Life(_)
+            | CostPart::LifeFor(_)
+            | CostPart::LifeX
+            | CostPart::GenericFor(_)
+            | CostPart::ManaForOthersInGraveyard(_)
+            | CostPart::PayCounters(..)
+            | CostPart::PayCountersFor(..)
+            | CostPart::PayCountersX(_)
+            | CostPart::OneOf(_)
+            | CostPart::DiscardHand
+            | CostPart::RevealHand
+            | CostPart::GetPoison(_)
+            | CostPart::Mill(_)
+            | CostPart::ExileTop(_)
+            | CostPart::Choose(_)
+            | CostPart::Materials(_)
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::DiscardAtRandomX
+            | CostPart::SpendOnlyOnX(_)
+            | CostPart::ItsManaCost
+            | CostPart::OpponentGainsLife(_)
+            | CostPart::PaidCardManaCost
+            | CostPart::GenericMana(_)
+            | CostPart::Granter(_)
+            | CostPart::Behold(_)
+            | CostPart::BeholdAndExile(_)
+            | CostPart::BeholdMany { .. } => None,
+        })
     }
 }

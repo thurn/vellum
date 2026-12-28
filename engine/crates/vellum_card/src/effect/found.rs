@@ -240,6 +240,20 @@ pub enum Found {
     /// condition is read as the card would be put into the hand. A search for one card in one
     /// library alone. Caravan Vigil.
     MayEnterInsteadOfHandIf(&'static Condition),
+    /// "Search your library for a creature card, reveal it, put it into your hand, then shuffle.
+    /// If [condition] and the revealed card is [filter], put that card onto the battlefield
+    /// instead of putting it into your hand.": no choice, unlike
+    /// [`Found::MayEnterInsteadOfHandIf`]. The search itself takes any card of its own filter. The
+    /// filter may read the creature type chosen as the spell was cast
+    /// ([`Filter::Chosen`](crate::filter::Filter::Chosen)), and with none chosen no card is of the
+    /// chosen type ([CR 607.2d]): "The second ability refers only to a choice made as a result of
+    /// the first ability." A search for one card in one library alone. Celestial Reunion.
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    EntersInsteadOfHandIf {
+        condition: &'static Condition,
+        filter: &'static crate::filter::Filter,
+    },
     /// "Exile them. That player shuffles, then draws a card for each card exiled from their
     /// hand this way": the cards found are exiled, and the number of the search is how many
     /// of them left their owner's `from` for exile, which the next instruction reads as
@@ -256,7 +270,8 @@ impl Found {
     /// The condition a found card's destination reads, where it has one.
     pub const fn condition(self) -> Option<&'static Condition> {
         if let Found::MayEnterTappedIfElseHand(condition)
-        | Found::MayEnterInsteadOfHandIf(condition) = self
+        | Found::MayEnterInsteadOfHandIf(condition)
+        | Found::EntersInsteadOfHandIf { condition, .. } = self
         {
             Some(condition)
         } else {
@@ -268,6 +283,15 @@ impl Found {
     pub const fn counters(self) -> Option<&'static Amount> {
         if let Found::OntoBattlefieldWithCounted { count, .. } = self {
             Some(count)
+        } else {
+            None
+        }
+    }
+
+    /// What a found card's destination asks of the card itself, where it asks something.
+    pub const fn placed_filter(&self) -> Option<&crate::filter::Filter> {
+        if let Found::EntersInsteadOfHandIf { filter, .. } = self {
+            Some(filter)
         } else {
             None
         }
@@ -290,6 +314,7 @@ impl Found {
                 | Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
                 | Found::MayEnterInsteadOfHandIf(_)
+                | Found::EntersInsteadOfHandIf { .. }
                 | Found::OntoBattlefieldAttachedToThis
                 | Found::OntoBattlefieldAttachedToTarget
                 | Found::OntoBattlefieldAttachedToPlayer(_)

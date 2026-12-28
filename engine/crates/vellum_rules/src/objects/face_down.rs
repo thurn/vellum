@@ -758,6 +758,7 @@ fn other_parts_payable<L: Layout>(
         | CostPart::DiscardAtRandomX
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)
+        | CostPart::BeholdMany { .. }
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::OpponentGainsLife(_)
@@ -824,6 +825,7 @@ fn pay_other_parts<L: Layout>(
             | CostPart::DiscardAtRandomX
             | CostPart::Behold(_)
             | CostPart::BeholdAndExile(_)
+            | CostPart::BeholdMany { .. }
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)

@@ -33,7 +33,7 @@ mod two;
 mod zones_searched;
 
 use found::{exile_face_down_with_source, exile_with_source, purpose};
-use placed::{by_type, shuffle_then_put_on_top, split};
+use placed::{by_type, enters_instead_of_hand, shuffle_then_put_on_top, split};
 pub(crate) use zones_searched::zones_instruction;
 
 /// `player` searches `owner`'s library for `n` cards that pass `filter`
@@ -622,6 +622,9 @@ pub(crate) fn instruction<L: Layout>(
                 let may = eligible.then_some(Filter::Any);
                 let tapped = matches!(found, Found::MayEnterTappedIfElseHand(_));
                 library::battlefield_or_hand(game, resolution, player, cards, tapped, may)?;
+            }
+            Found::EntersInsteadOfHandIf { condition, filter } => {
+                enters_instead_of_hand(run, player, cards, condition, filter)?;
             }
             Found::ExileCounting { .. } | Found::ExileAll => {
                 unreachable!("a search of several zones only")

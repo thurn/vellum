@@ -69,6 +69,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::Choose(_)
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)
+        | CostPart::BeholdMany { .. }
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::DiscardAtRandomX

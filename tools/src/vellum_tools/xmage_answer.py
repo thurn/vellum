@@ -219,9 +219,9 @@ def queue_answer(
     source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
     if xmage_rooms.answered(exporter, who, pick, p, purpose, source):
         return
-    if xmage_behold.answered(exporter, who, pick, p, purpose) or queue_exiles_own(
-        exporter, p, purpose, pick, who
-    ):
+    if xmage_behold.answered(
+        exporter, who, pick, p, purpose, source
+    ) or queue_exiles_own(exporter, p, purpose, pick, who):
         return
     if kind == "Mode" and purpose == "learn" and what == "Number":
         # XMage's `LearnEffect` asks whether to reveal a Lesson (`WishEffect`, whose Lesson pick
@@ -804,6 +804,8 @@ class HandCards:
     # The players XMage asks whether to cast a discarded card for its madness cost, where Vellum
     # asks nothing because it cannot be paid.
     unoffered_madness: list[str] = field(default_factory=list)
+    # How far a cost that beholds several objects has been answered.
+    beheld: xmage_behold.Together = field(default_factory=xmage_behold.Together)
 
 
 def purpose_of(action: Json, p: Position) -> object:

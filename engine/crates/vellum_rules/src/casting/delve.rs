@@ -304,6 +304,7 @@ pub(super) fn delve_most<L: Layout>(
             | CostPart::DiscardAtRandomX
             | CostPart::Behold(_)
             | CostPart::BeholdAndExile(_)
+            | CostPart::BeholdMany { .. }
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::OpponentGainsLife(_)
