@@ -24,42 +24,48 @@ TRACKED = {"champion-dandan": f"{COUNTS_BENCH}::dandan::shared_deck::forgetful_f
 
 # Lucca dispatches these two filters to disjoint runtime corpus files. Everything else
 # the harness measures (including the deck lists and card data) is in the executable.
-# Fingerprint the built binary, as Cargo may have selected a different one. Add any new
-# files the harness reads at runtime to the corresponding workload's inputs.
-WORKLOAD_KEY = """\
+# Fingerprint each built binary once, even if several workloads use it. Add any
+# new files the harness reads at runtime to the corresponding workload's inputs.
+WORKLOAD_KEYS = """\
 import hashlib
 import json
 import os
 import sys
 from pathlib import Path
 
-scope, tools, tag, binary, benchmark = sys.argv[1:]
+scope, tools, *workloads = sys.argv[1:]
 corpus = Path("crates/vellum_bench/corpus")
-if tag == "rollouts" and benchmark == "lucca_counts::decide::*":
-    files = sorted((corpus / "lucca").glob("*.json"))
-elif tag == "champion-dandan" and benchmark == "lucca_counts::dandan::shared_deck::forgetful_fish":
-    files = [corpus / "dandan.json"]
-else:
-    sys.exit(1)
-if not files:
-    sys.exit(1)
+executables = {}
+environment = {
+    name: value for name, value in os.environ.items()
+    if name.startswith("GUNGRAUN_") and name != "GUNGRAUN_HOME"
+}
 
 def digest(path):
     with open(path, "rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
-try:
-    measured = [(str(path), digest(path)) for path in files]
-    executable = digest(binary)
-except OSError:
-    sys.exit(1)
+def fingerprint(tag, binary, benchmark):
+    if tag == "rollouts" and benchmark == "lucca_counts::decide::*":
+        files = sorted((corpus / "lucca").glob("*.json"))
+    elif tag == "champion-dandan" and benchmark == "lucca_counts::dandan::shared_deck::forgetful_fish":
+        files = [corpus / "dandan.json"]
+    else:
+        return "-"
+    if not files:
+        return "-"
+    try:
+        measured = [(str(path), digest(path)) for path in files]
+        if binary not in executables:
+            executables[binary] = digest(binary)
+    except OSError:
+        return "-"
+    inputs = [scope, tools, benchmark, executables[binary], measured, environment]
+    return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
 
-environment = {
-    name: value for name, value in os.environ.items()
-    if name.startswith("GUNGRAUN_") and name != "GUNGRAUN_HOME"
-}
-inputs = [scope, tools, benchmark, executable, measured, environment]
-print(hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest())
+# Keep one entry per workload, including those whose inputs could not be hashed.
+args = zip(workloads[::3], workloads[1::3], workloads[2::3], strict=True)
+print(" ".join(fingerprint(tag, binary, benchmark) for tag, binary, benchmark in args))
 """
 
 

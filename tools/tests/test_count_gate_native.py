@@ -841,7 +841,7 @@ def test_calibrated_counts_reuse_only_unchanged_workloads(
     if sys.platform == "win32":
         pytest.skip("the benchmark script needs a local Unix shell")
     corpus = tmp_path / "crates/vellum_bench/corpus"
-    legacy = corpus / "lucca/deck-a--deck-a.json"
+    legacy: Path = corpus / "lucca/deck-a--deck-a.json"
     legacy.parent.mkdir(parents=True)
     legacy.write_text(run_output(1000) + "\n")
     dandan = corpus / "dandan.json"
@@ -849,8 +849,8 @@ def test_calibrated_counts_reuse_only_unchanged_workloads(
 
     steps = '\n{"pairing":"dandan","steps":10}\n'
     dandan.write_text(summary(tracked, 100) + steps)
-    fake = tmp_path / "bench"
-    fake.write_text("""\
+    build_input = tmp_path / "bench-source"
+    build_input.write_text("""\
 #!/bin/bash
 case "${!#}" in
   *::decide::*) file=lucca/deck-a--deck-a.json ;;
@@ -862,37 +862,59 @@ arg="${@: -2:1}"
 sed -n '/^{"pairing"/p' "$input" >>"${arg#--envs=LUCCA_STEPS=}"
 sed '/^{"pairing"/d' "$input"
 """)
-    fake.chmod(0o755)
+    build_input.chmod(0o755)
     built = json.dumps(
         {
             "reason": "compiler-artifact",
             "target": {"name": "lucca_counts"},
-            "executable": str(fake),
+            "executable": str(tmp_path / "bench"),
         }
     )
-    monkeypatch.setattr(
-        count_gate,
-        "parallel_gate_build",
-        lambda *_: ["python3", "-c", f"print({built!r})"],
-    )
+    (tmp_path / "sitecustomize.py").write_text("""\
+import hashlib
+from pathlib import Path
+
+file_digest = hashlib.file_digest
+
+def trace_digest(stream, algorithm):
+    with (Path.home() / "preparation").open("a") as trace:
+        print("hash", Path(stream.name).name, file=trace)
+    return file_digest(stream, algorithm)
+
+hashlib.file_digest = trace_digest
+""")
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path), prepend=os.pathsep)
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("GUNGRAUN_HOME", str(tmp_path / "gungraun"))
-    shell: str = """
-nproc() { echo 1; }
-rustc() { echo "$FIXTURE_RUSTC"; }
-valgrind() { echo valgrind; }
-gungraun-runner() { echo gungraun-runner; }
+    shell: str = f"""
+cargo() {{
+    printf 'cargo %s\\n' "$*" >>"$HOME/preparation"
+    cp "$HOME/bench-source" "$HOME/bench"
+    printf '%s\\n' '{built}'
+}}
+nproc() {{ echo 1; }}
+rustc() {{ echo "$FIXTURE_RUSTC"; }}
+valgrind() {{ echo valgrind; }}
+gungraun-runner() {{ echo gungraun-runner; }}
 """
     monkeypatch.setenv("FIXTURE_RUSTC", "rustc 1")
     calls: Path = tmp_path / "calls"
+    preparation: Path = tmp_path / "preparation"
 
     def run(scope: str) -> tuple[count_relative.Counts, list[str]]:
         calls.write_text("")
+        preparation.write_text("")
         body = count_gate.parallel_gate_body(GATE, 1, workload_scope=scope)
         result = progress.run(
             ["bash", "-c", shell + body], cwd=str(tmp_path), stdout=subprocess.PIPE
         )
         assert result.returncode == 0
+        build, *hashes = preparation.read_text().splitlines()
+        assert build.startswith("cargo bench ")
+        assert build.count("--bench lucca_counts") == 1
+        assert sorted(hashes) == (
+            ["hash bench", "hash dandan.json", f"hash {legacy.name}"] if scope else []
+        )
         return counts(result.stdout), calls.read_text().splitlines()
 
     both = ["lucca/" + legacy.name, dandan.name]
@@ -908,7 +930,11 @@ gungraun-runner() { echo gungraun-runner; }
         1000, {"champion-dandan": 200}, {"deck-a": 10.0}
     )
     assert run("profile") == (after, [])
-    fake.write_text(fake.read_text() + "# changed executable\n")
+    for saved in (tmp_path / "bench-workload-counts").glob("*.out"):
+        if count_gate.counted(saved.read_text(), tracked) == 200:
+            saved.unlink()
+    assert run("profile") == (after, [dandan.name])
+    build_input.write_text(build_input.read_text() + "# changed executable\n")
     assert run("profile") == (after, both)
     monkeypatch.setenv("FIXTURE_RUSTC", "rustc 2")
     assert run("profile") == (after, both)

@@ -1,5 +1,10 @@
 [
   {
+    "label": "Calibrated Legacy and Dandân count runs read and hash their shared executable once per measurement request, down from twice.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "After a passing express run, edits confined to inert files in the same working tree rerun formatting and reuse the Clippy and nextest results until the original pass expires.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

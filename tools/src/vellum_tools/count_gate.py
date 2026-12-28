@@ -341,13 +341,10 @@ CALLGRIND_ARGS = "--callgrind-args=--cache-sim=no"
 
 def cached_workload() -> list[str]:
     """Run one calibrated workload or reuse its count and steps under the VM lock."""
-    key = shlex.join(["python3", "-c", champion_counts.WORKLOAD_KEY])
     return [
-        '  local fingerprint saved=""',
-        '  if [ -n "$tools" ]; then',
-        f'    if fingerprint=$({key} "$scope" "$tools" "$tag" "$1" "${{!#}}"); then',
-        '      saved="$cache/$fingerprint.out"',
-        "    fi",
+        '  local fingerprint="${fingerprints[$counted]:-}" saved=""',
+        '  if [ -n "$fingerprint" ] && [ "$fingerprint" != "-" ]; then',
+        '    saved="$cache/$fingerprint.out"',
         "  fi",
         '  if [ -n "$saved" ] && [ -s "$saved" ] && cat "$saved" >"$out/$tag.stdout"; then',
         '    echo "bench: reusing the stored $tag workload count" >&2',
@@ -379,18 +376,25 @@ def parallel_gate_body(rollout: Gate, jobs: int, *, workload_scope: str = "") ->
     ]
     steps = "champion_steps.stdout"
     prepare_cache = []
+    workloads = [
+        (tag, name, "rollout" if tag == "rollouts" else tag.replace("-", "_"))
+        for tag, name in [("rollouts", rollout.benchmark), *TRACKED.items()]
+    ]
     if workload_scope and rollout.benchmark == champion_counts.GATED:
         run = cached_workload()
         steps = "{tag}.steps"
+        keys = shlex.join(["python3", "-c", champion_counts.WORKLOAD_KEYS])
+        inputs = " ".join(
+            f'{tag} "${variable}_bin" {shlex.quote(name)}'
+            for tag, name, variable in workloads
+        )
         prepare_cache = [
-            f"scope={shlex.quote(workload_scope)}",
             'cache="$HOME/bench-workload-counts"',
-            'tools=""',
+            "fingerprints=()",
             "if tools=$(rustc --version && valgrind --version && gungraun-runner --version) "
             '&& mkdir -p "$cache"; then',
             f'  find "$cache" -type f -mtime +{COUNT_DAYS} -delete || true',
-            "else",
-            "  tools=",
+            f'  read -r -a fingerprints <<<"$({keys} {shlex.quote(workload_scope)} "$tools" {inputs})"',
             "fi",
         ]
     build = shlex.join(parallel_gate_build(rollout))
@@ -439,8 +443,7 @@ def parallel_gate_body(rollout: Gate, jobs: int, *, workload_scope: str = "") ->
         "}",
     ]
     counting = f'--bench --output-format=json {CALLGRIND_ARGS} "--parallel=$count_jobs"'
-    for tag, name in [("rollouts", rollout.benchmark), *TRACKED.items()]:
-        variable = "rollout" if tag == "rollouts" else tag.replace("-", "_")
+    for tag, name, variable in workloads:
         steps_file = steps.format(tag=tag)
         lines.append(
             f'run {tag} "${variable}_bin" {counting} '
