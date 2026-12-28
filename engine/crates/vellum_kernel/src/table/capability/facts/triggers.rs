@@ -3,7 +3,7 @@
 //! Implements: none. Finds the state a game's triggers read.
 
 use vellum_card::{
-    Ability, Act, CastNumber, CounterKind, DamageTaker, Draws, Filter, Subject, Trigger,
+    Ability, Act, CastNumber, CounterKind, DamageTaker, Draws, Filter, Limit, Subject, Trigger,
     TriggerEvent,
 };
 
@@ -171,4 +171,50 @@ pub(super) fn of_damage(ability: &Ability) -> Capabilities {
     let names_dealer = ability.names_triggered_dealer();
     Capabilities::when(may_prevent, Capability::ManaReplacementOrder)
         | Capabilities::when(names_dealer, Capability::CarriesEntrants)
+}
+
+/// Whether a trigger says "one or more" of the objects that change zones together, or of the
+/// counters put on one: not of the other events that several objects may share.
+pub(super) fn counts_a_zone_change_once(trigger: &vellum_card::Trigger) -> bool {
+    trigger.batched
+        && !matches!(
+            trigger.event,
+            TriggerEvent::Discards
+                | TriggerEvent::DiscardedByOpponent
+                | TriggerEvent::BecomesTapped
+                | TriggerEvent::Taps
+                | TriggerEvent::DealtExcessNoncombatDamage
+                | TriggerEvent::UntapsInUntapStep
+        )
+}
+
+/// What an activation limit, or an activated ability's "Activate only if", reads: the
+/// abilities used, and for boast whether its creature attacked, for power-up whether its
+/// permanent entered this turn and the cost it reduces. "For the first time each turn" on a
+/// trigger `event` of a player's life reads whether that player gained life this turn, or how
+/// much they lost, and one of becoming a target reads whose spells and abilities targeted the
+/// ability's object. "Do this only once each turn" reads and writes the abilities used.
+#[cold]
+#[inline(never)]
+pub(super) fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabilities {
+    let used = Capability::AbilityUsedThisTurn.bit();
+    match limit {
+        Limit::FirstTimeEachTurn => match event {
+            Some(TriggerEvent::GainsLife) => used | Capability::LifeGained.bit(),
+            Some(TriggerEvent::LosesLife) => used | Capability::LifeLost.bit(),
+            Some(event) if event.targets_with_either() => used | Capability::TargetedThisTurn.bit(),
+            _ => used,
+        },
+        Limit::Boast => used | Capability::AttackedThisTurn.bit(),
+        Limit::PowerUp => {
+            used | Capability::AbilityCostReduction.bit() | Capability::EnteredThisTurn.bit()
+        }
+        Limit::None
+        | Limit::OnceEachTurn
+        | Limit::TwiceEachTurn
+        | Limit::ThriceEachTurn
+        | Limit::DoOnceEachTurn
+        | Limit::Exhaust
+        | Limit::Once => used,
+    }
 }

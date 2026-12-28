@@ -18,7 +18,10 @@ mod x;
 use departed::departed_characteristics;
 use tallies::{devoured_facts, read_this_turn, tally_reader};
 use targets::kept_target_facts;
-use triggers::{abilities_watched, cast_facts, draw_facts, of_damage, source_and_phase_facts};
+use triggers::{
+    abilities_watched, cast_facts, counts_a_zone_change_once, draw_facts, limit_facts, of_damage,
+    source_and_phase_facts,
+};
 use x::x_facts;
 
 use super::super::TableError;
@@ -158,52 +161,6 @@ fn facts_read_by_the_layers(spec: &vellum_card::LayerSpec) -> Capabilities {
     let counters = reads_player_counters(spec);
     Capabilities::when(keywords, Capability::ReadsKeywordsInLayer6)
         | Capabilities::when(counters, Capability::LayersReadPlayerCounters)
-}
-
-/// Whether a trigger says "one or more" of the objects that change zones together, or of the
-/// counters put on one: not of the other events that several objects may share.
-fn counts_a_zone_change_once(trigger: &vellum_card::Trigger) -> bool {
-    trigger.batched
-        && !matches!(
-            trigger.event,
-            TriggerEvent::Discards
-                | TriggerEvent::DiscardedByOpponent
-                | TriggerEvent::BecomesTapped
-                | TriggerEvent::Taps
-                | TriggerEvent::DealtExcessNoncombatDamage
-                | TriggerEvent::UntapsInUntapStep
-        )
-}
-
-/// What an activation limit, or an activated ability's "Activate only if", reads: the
-/// abilities used, and for boast whether its creature attacked, for power-up whether its
-/// permanent entered this turn and the cost it reduces. "For the first time each turn" on a
-/// trigger `event` of a player's life reads whether that player gained life this turn, or how
-/// much they lost, and one of becoming a target reads whose spells and abilities targeted the
-/// ability's object. "Do this only once each turn" reads and writes the abilities used.
-#[cold]
-#[inline(never)]
-fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabilities {
-    let used = Capability::AbilityUsedThisTurn.bit();
-    match limit {
-        Limit::FirstTimeEachTurn => match event {
-            Some(TriggerEvent::GainsLife) => used | Capability::LifeGained.bit(),
-            Some(TriggerEvent::LosesLife) => used | Capability::LifeLost.bit(),
-            Some(event) if event.targets_with_either() => used | Capability::TargetedThisTurn.bit(),
-            _ => used,
-        },
-        Limit::Boast => used | Capability::AttackedThisTurn.bit(),
-        Limit::PowerUp => {
-            used | Capability::AbilityCostReduction.bit() | Capability::EnteredThisTurn.bit()
-        }
-        Limit::None
-        | Limit::OnceEachTurn
-        | Limit::TwiceEachTurn
-        | Limit::ThriceEachTurn
-        | Limit::DoOnceEachTurn
-        | Limit::Exhaust
-        | Limit::Once => used,
-    }
 }
 
 pub(super) fn facts_read_by_condition(condition: &Condition) -> Capabilities {
