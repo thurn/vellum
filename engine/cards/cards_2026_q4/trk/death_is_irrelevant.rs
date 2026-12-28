@@ -7,7 +7,7 @@
 //! onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and
 //! loses all other creature types.)
 // End of the generated card header.
-// Provisional (no-oracle, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (no-oracle, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
