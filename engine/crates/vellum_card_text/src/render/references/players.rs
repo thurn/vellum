@@ -215,6 +215,12 @@ impl Ctx {
                     self.cast_the_name_of(**objects, true)
                 )
             }
+            // "Each opponent who lost life this turn": what each did is asked in the place of "you".
+            crate::Condition::Compare(crate::Amount::Tally(Players::You, ..), ..) => {
+                let said = self.condition(*condition);
+                let did = said.strip_prefix("you ").unwrap_or(&said);
+                format!("{} who {did}", self.player(players))
+            }
             _ => format!(
                 "{} who {}",
                 self.player(players),

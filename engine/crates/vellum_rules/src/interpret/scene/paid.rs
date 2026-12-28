@@ -3,6 +3,7 @@
 //! Implements: none. Reads recorded casting options on the stack and on entering permanents.
 
 use vellum_card::{CastingKind, Objects};
+use vellum_kernel::memos::ObjectMarks;
 
 use super::Scene;
 use crate::layout::Layout;
@@ -60,6 +61,16 @@ impl<L: Layout> Scene<'_, L> {
             return (self.s.last_known(source)).is_some_and(LastKnown::entered_this_turn);
         }
         !objects.is_empty() && objects.all(|slot| self.s.tracked(Tracker::EnteredThisTurn, slot))
+    }
+
+    /// Whether each of `names` had a counter put on it this turn
+    /// ([`vellum_card::Condition::ReceivedCounterThisTurn`]), which its mark says.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn received_counter(&self, names: Objects) -> bool {
+        let objects = self.objects(names);
+        !objects.is_empty()
+            && objects.all(|slot| self.s.marks(slot).contains(ObjectMarks::COUNTERS_PUT))
     }
 
     /// Whether the source, a spell still on the stack, was cast with this kind of cost: for a

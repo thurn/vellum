@@ -37,8 +37,8 @@ pub(crate) fn note_put<L: Layout>(
     placed: &[Option<Placement<L>>],
 ) -> Result<(), Full> {
     if t.can(Capability::FirstCounters) {
-        for &(object, kind, ..) in placed.iter().flatten() {
-            if s.is_current(object) && s.object(object.slot).on_battlefield() {
+        for &(object, kind, amount, _) in placed.iter().flatten() {
+            if s.is_current(object) && s.object(object.slot).on_battlefield() && !amount.is_zero() {
                 s.mark(object.slot, ObjectMarks::COUNTERS_PUT)?;
                 if kind == CounterKind::PlusOne {
                     s.mark(object.slot, ObjectMarks::PLUS_ONE_PUT)?;

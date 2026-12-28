@@ -15654,5 +15654,48 @@
       "However, it can trigger repeatedly if one event contains multiple ",
       "occurrences.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Estinien Varlineau",
+    "scenario": [
+      "A Dragon that left still counts, and an Estinien who returned does not"
+    ],
+    "reason": [
+      "Forge's `Card.Self` compares only the card's ID, so it counts the ",
+      "combat damage dealt by the Estinien who left as dealt by the one who ",
+      "returned."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardProperty.java",
+      "#cardHasProperty"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Wakka, Devoted Guardian",
+    "scenario": [
+      "Blitzball Captain asks nothing of the Wakka who left and returned"
+    ],
+    "reason": [
+      "Forge's `Card.Self` compares only the card's ID, so it counts the ",
+      "counter put on the Wakka who left as put on the one who returned."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardProperty.java",
+      "#cardHasProperty"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

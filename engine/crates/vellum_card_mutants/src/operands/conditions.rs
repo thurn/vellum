@@ -90,6 +90,9 @@ fn parts_with(
         Condition::FirstCountersThisTurn(which) => {
             object_condition(which, Condition::FirstCountersThisTurn, rebuild, valid)
         }
+        Condition::ReceivedCounterThisTurn(o) if valid(rebuild(Condition::EnteredThisTurn(o))) => {
+            vec![("entered".to_owned(), Condition::EnteredThisTurn(o))]
+        }
         Condition::FirstTimeTappedThisTurn(which) => {
             object_condition(which, Condition::FirstTimeTappedThisTurn, rebuild, valid)
         }
@@ -495,6 +498,9 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        Condition::DealtCombatDamageByThis(who) => {
+            player_condition(who, Condition::DealtCombatDamageByThis, rebuild, valid)
+        }
         Condition::DealtCombatDamageWith { players, sources } => history_parts(
             players,
             sources,

@@ -14393,5 +14393,11 @@
     "card": "Channel",
     "scenario": "An artifact is paid for with life as it is cast after Channel",
     "gap": "Forge's AI, which pays the costs of the harness's player, looks for mana abilities on the battlefield and not on Channel's effect in the command zone, so it does not cast Manalith. The harness activates that ability at priority, which another scenario of the card does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wakka, Devoted Guardian",
+    "scenario": "Blitzball Captain counts a counter Wakka entered with",
+    "gap": "XMage stops before it has played the script and fails the test with \"Player PlayerA must have 0 actions but found 73\". Its log names no exception, and the cause has not been traced. Forge plays the scenario and agrees with Vellum."
   }
 ]

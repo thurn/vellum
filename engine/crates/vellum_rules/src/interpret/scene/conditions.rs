@@ -499,6 +499,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::FirstCountersOfKindThisTurn(names, _) => {
                 self.none_marked(names, ObjectMarks::PLUS_ONE_PUT)
             }
+            Condition::ReceivedCounterThisTurn(names) => self.received_counter(names),
             // Noted after the triggers of the tap are matched, as counters are.
             Condition::FirstTimeTappedThisTurn(names) => {
                 let objects = self.objects(names);
@@ -685,6 +686,7 @@ impl<L: Layout> Scene<'_, L> {
                 (self.s.with_departed_actors(players, named).in_seat_order())
                     .any(|p| self.s.dealt_combat_damage_with_kind(self.t, sources, p))
             }
+            Condition::DealtCombatDamageByThis(players) => self.dealt_combat_damage_to(players),
             Condition::DealtCombatDamageWithTypeOfThis => self.dealt_damage_with_own_type(),
             // Noted as each permanent entered (`State::note_entry_kinds`).
             Condition::EnteredThisTurnUnder {

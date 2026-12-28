@@ -550,6 +550,7 @@ impl Condition {
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::AttackedWithTotalPower(players, _)
             | Condition::AttackedWithThis(players)
+            | Condition::DealtCombatDamageByThis(players)
             | Condition::CastSpellOfColor(players, _) => players.walk(visit),
             Condition::AttackedPlayerThisTurn {
                 attacker: first,
@@ -609,6 +610,7 @@ impl Condition {
             | Condition::FirstTimeTappedThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
             | Condition::FirstCountersOfKindThisTurn(objects, _)
+            | Condition::ReceivedCounterThisTurn(objects)
             | Condition::WasCastWith(objects, _)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)

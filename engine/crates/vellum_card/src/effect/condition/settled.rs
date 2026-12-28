@@ -20,7 +20,9 @@ impl Condition {
     /// Whether this asks only about the event that made an ability trigger, which nothing later
     /// changes. An intervening "if" is checked again as the ability resolves (see [CR 603.4]:
     /// "If the ability triggers, it checks the stated condition again as it resolves"), and the
-    /// answer to such a question is then the same.
+    /// answer to such a question is then the same. The same holds of what happened to the ability's
+    /// source earlier in the turn ([`Condition::ReceivedCounterThisTurn`]), which nothing undoes
+    /// and which the game doesn't keep of a source that has left.
     ///
     /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
     pub const fn settled_by_event(&self) -> bool {
@@ -33,6 +35,7 @@ impl Condition {
                 | Condition::ChoseOtherRingBearer
                 | Condition::ActivationCostHasX
                 | Condition::RemovedLoyaltyAtLeast(_)
+                | Condition::ReceivedCounterThisTurn(_)
                 // What damaged it this turn stays true, and once it has died nothing else says it.
                 | Condition::Is(
                     Objects::TriggeredOn,

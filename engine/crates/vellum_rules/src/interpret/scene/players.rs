@@ -358,6 +358,18 @@ impl<L: Layout> Scene<'_, L> {
         self.s.combat_damaged_by(source)
     }
 
+    /// Whether the ability's source dealt any of `players` combat damage this turn
+    /// ([`vellum_card::Condition::DealtCombatDamageByThis`]). A player who has left the game since
+    /// still was dealt it (see CR 800.4i).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn dealt_combat_damage_to(&self, players: Players) -> bool {
+        let dealt = self.damaged_by_source();
+        let named = self.players(players);
+        (self.s.with_departed_actors(players, named).in_seat_order())
+            .any(|player| dealt.contains(player))
+    }
+
     /// The players the ability's source attacked this turn, read as [`Self::damaged_by_source`]
     /// reads those it damaged. What the card becomes after it left is another object, which
     /// attacked nobody (see CR 400.7).

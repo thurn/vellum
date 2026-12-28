@@ -28,6 +28,34 @@ pub(super) const fn first_tap(ability: &Ability, objects: &Objects) -> Checked {
 }
 
 impl Scope<'_> {
+    /// "If a counter was put on this creature this turn": an object that has left the battlefield
+    /// no longer says so, so only an ability's own condition asks it, of the ability's source.
+    pub(super) const fn received_counter(self, objects: &Objects) -> Checked {
+        if matches!(
+            self.ability.condition(),
+            Some(Condition::ReceivedCounterThisTurn(_))
+        ) && matches!(objects, Objects::This)
+        {
+            self.objects(objects)
+        } else {
+            Err(Malformed::NotYet(
+                "Condition::ReceivedCounterThisTurn other than as the whole `only_if` of an \
+                 ability, of Objects::This",
+            ))
+        }
+    }
+
+    /// "Was dealt combat damage by this creature this turn": only the source of an ability keeps
+    /// its last-known information for it, and a spell being cast has dealt none.
+    pub(super) const fn dealt_by_this(self, players: &crate::Players) -> Checked {
+        if self.casting() {
+            return Err(Malformed::NotYet(
+                "Condition::DealtCombatDamageByThis as a spell is cast",
+            ));
+        }
+        super::both(self.players(players), self.objects(&Objects::This))
+    }
+
     /// The check of an instruction about the next spell of some kind that a player casts, whose rule
     /// change says the kind, or `None` for any other instruction.
     pub(super) const fn next_spell(self, keyword: &KeywordEffect) -> Option<Checked> {

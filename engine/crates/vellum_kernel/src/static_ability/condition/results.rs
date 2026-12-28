@@ -76,6 +76,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
+        | Condition::ReceivedCounterThisTurn(_)
         | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
@@ -133,6 +134,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis
+        | Condition::DealtCombatDamageByThis(_)
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedYouLastTurn(_)
         | Condition::AttackedYouThisCombat(_)

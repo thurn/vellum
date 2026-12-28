@@ -81,6 +81,7 @@ impl Condition {
             | Condition::AttackedWithThisCombat(players, _)
             | Condition::AttackedWithTotalPower(players, _)
             | Condition::AttackedWithThis(players)
+            | Condition::DealtCombatDamageByThis(players)
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }
@@ -103,6 +104,7 @@ impl Condition {
             | Condition::FirstTimeTappedThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
             | Condition::FirstCountersOfKindThisTurn(objects, _)
+            | Condition::ReceivedCounterThisTurn(objects)
             | Condition::WasCastWith(objects, _)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)

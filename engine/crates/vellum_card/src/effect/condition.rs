@@ -111,6 +111,17 @@ pub enum Condition {
     /// another kind put on it before change nothing. The engine keeps it of +1/+1 counters only.
     /// Botanical Brawler.
     FirstCountersOfKindThisTurn(Objects, CounterKind),
+    /// "If a counter was put on this creature this turn" (Wakka, Devoted Guardian): counters of
+    /// any kind were put on the object this turn, by any player, whatever became of them since.
+    /// Counters it entered with count, and so do counters moved onto it ([CR 122.6]): "putting
+    /// counters on that object while it's on the battlefield and also to an object that's given
+    /// counters as it enters the battlefield." An object that left and returned is a new one, on
+    /// which none were put (see CR 400.7). It is only the whole condition of an ability, about
+    /// [`Objects::This`]. Nothing later in the turn makes it false, so a trigger that asks doesn't
+    /// ask again as it resolves, when its source may have left ([`Condition::settled_by_event`]).
+    ///
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    ReceivedCounterThisTurn(Objects),
     /// "If it's the first time that creature has become tapped this turn" (Captain America, Living
     /// Legend), the whole intervening "if" of a "becomes tapped" trigger
     /// ([`crate::TriggerEvent::BecomesTapped`]) about the permanent that became tapped: it did not
@@ -472,6 +483,16 @@ pub enum Condition {
         players: Players,
         sources: &'static Filter,
     },
+    /// "An opponent was dealt combat damage by this creature this turn": the ability's source dealt
+    /// at least one of the named players combat damage this turn. A source that has left the
+    /// battlefield is read as it last existed there ([CR 608.2h]): "the effect uses the object's
+    /// last known information." One that returned is a new object, which dealt none (see CR
+    /// 400.7). Beside [`Condition::DealtCombatDamageBy`] in a [`Condition::Any`] and counted with
+    /// [`crate::Amount::PlayersWho`], it is "the number of your opponents who were dealt combat
+    /// damage by this creature or a Dragon this turn" (Estinien Varlineau).
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    DealtCombatDamageByThis(Players),
     /// "If you dealt combat damage to a player this turn with an Assassin or commander"
     /// (freerunning, [`crate::CostKeyword::Freerunning`], [CR 702.173a]): at least one of the
     /// named players dealt combat damage to a player this turn with a source that they

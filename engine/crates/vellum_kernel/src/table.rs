@@ -9,7 +9,7 @@ use vellum_card::{
 
 use vellum_card::definition::Shape;
 
-use crate::event::{Listens, ReplacementKind, Replaces};
+use crate::event::{EventKind, Listens, ReplacementKind, Replaces};
 use crate::format::Format;
 use crate::ids::{CardId, CardIx, LargeCardIx, Seat};
 use crate::layout::{Layout, PerLayout};
@@ -543,7 +543,12 @@ impl GameTable {
             capability::counted_casts(&defs)?,
             capability::entered_filters(&defs)?,
         );
-        let listens_anywhere = listens_anywhere | tallies.listens();
+        let mut listens_anywhere = listens_anywhere | tallies.listens();
+        // Permanents are marked as counters are put on them, so the game raises that event for a
+        // card that asks later in the turn and has no trigger on it.
+        if capabilities.contains(Capability::FirstCounters) {
+            listens_anywhere |= Listens::event(EventKind::CountersPut);
+        }
         let mut table = Self {
             spell_timing: face_facts::spell_timings(&defs),
             dungeons: dungeons::numbered(&defs),

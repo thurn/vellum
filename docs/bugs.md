@@ -12,6 +12,14 @@ was not found and fixed in the same session. Newest first.
   stack's size. It now multiplies by it, and the permanent count beside it does
   too. Guard: `rust:vellum_rules_tests::counter_total_targets`.
 
+- While writing `Wakka, Devoted Guardian`, "if a counter was put on Wakka this
+  turn" was never true in a game with no other card about counters. The engine
+  marks a permanent as counters are put on it, but it raises that event only for
+  a game that listens for it. The older conditions that read the mark are always
+  part of a trigger on counters being put, which listens by itself. Now the
+  capability that writes the mark (`Capability::FirstCounters`) makes the game
+  listen too. Guard: the scenarios on the card, whose games have no other
+  listener. No type ties a capability to the events its notes depend on.
 - An Aura's "target creature other than enchanted creature" could target the
   enchanted creature (`Due Diligence`, `Kjeldoran Pride`). The target search
   applied that filter only to "any target" specs, because a filter alone can't

@@ -242,6 +242,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
+        | Condition::ReceivedCounterThisTurn(_)
         | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Token(_)
@@ -301,6 +302,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis
+        | Condition::DealtCombatDamageByThis(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::EnteredLastTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)

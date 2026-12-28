@@ -372,6 +372,42 @@ fn combat_damage_dealt_with_a_creature_renders_with_its_source() {
     );
 }
 
+/// Whom the source of an ability dealt combat damage, alone and beside another source, and whether
+/// a counter was put on it.
+#[test]
+fn what_happened_to_the_source_this_turn_renders() {
+    static DRAGON: Filter = Filter::Subtype(Subtype::Dragon);
+    static OR_A_DRAGON: Condition = Condition::Any(&[
+        Condition::DealtCombatDamageByThis(Players::You),
+        Condition::DealtCombatDamageBy {
+            players: Players::You,
+            sources: &DRAGON,
+        },
+    ]);
+    static FOR_EACH: Effect = Effect::Draw {
+        player: Players::You,
+        count: Amount::PlayersWho(Players::EachOpponent, &OR_A_DRAGON),
+    };
+    static BY_THIS: Condition = Condition::DealtCombatDamageByThis(Players::EachOpponent);
+    static IF_NONE: Effect = if_then(Condition::Not(&BY_THIS), &draw(you(), 1));
+    static PUT: Condition = Condition::ReceivedCounterThisTurn(Objects::This);
+    static IF_PUT: Effect = if_then(PUT, &draw(you(), 1));
+    static IF_NOT_PUT: Effect = if_then(Condition::Not(&PUT), &draw(you(), 1));
+    static LOST: Condition = Condition::LostLifeThisTurn(Players::You);
+    static EACH_LOST: Effect = draw(Players::Who(&Players::EachOpponent, &LOST), 1);
+    let said = [&FOR_EACH, &IF_NONE, &IF_PUT, &IF_NOT_PUT, &EACH_LOST].map(render);
+    assert_eq!(
+        said,
+        [
+            "Draw a card for each opponent who was dealt combat damage by this spell or a Dragon this turn.",
+            "If no opponent was dealt combat damage by this spell this turn, draw a card.",
+            "If a counter was put on this spell this turn, draw a card.",
+            "If no counter was put on this spell this turn, draw a card.",
+            "Each opponent who lost life this turn draws a card.",
+        ]
+    );
+}
+
 /// What moved between zones, as an amount, after "for each" and compared with a number.
 #[test]
 fn moves_between_zones_render_as_an_amount_and_a_condition() {

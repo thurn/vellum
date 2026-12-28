@@ -73,6 +73,12 @@ impl Ctx {
         format!("{subject} has {} counters on it", how_many(comparison, n))
     }
 
+    /// "A counter was put on this creature this turn" ([`Condition::ReceivedCounterThisTurn`]).
+    pub(super) fn received_counter(&mut self, objects: Objects, positive: bool) -> String {
+        let counter = if positive { "a counter" } else { "no counter" };
+        format!("{counter} was put on {} this turn", self.objects(objects))
+    }
+
     /// "It's the first time +1/+1 counters have been put on that permanent this turn"
     /// ([`Condition::FirstCountersOfKindThisTurn`]), or counters of any kind, or "that creature
     /// has become tapped" ([`Condition::FirstTimeTappedThisTurn`]). `it_is` is "it's" or "it isn't".

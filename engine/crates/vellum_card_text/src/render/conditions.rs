@@ -161,6 +161,7 @@ impl Ctx {
             Condition::PutCounterThisTurn(who, what, kind) => {
                 self.put_counter(who, what, kind, true)
             }
+            Condition::ReceivedCounterThisTurn(what) => self.received_counter(what, true),
             Condition::EnteredThisTurn(objects) => {
                 format!("{} entered this turn", self.objects(objects))
             }
@@ -323,6 +324,7 @@ impl Ctx {
             Condition::AttackedWithTotalPower(who, n) => self.attacked_with_power(who, n, true),
             Condition::DealtCombatDamageBy { .. }
             | Condition::DealtCombatDamageWith { .. }
+            | Condition::DealtCombatDamageByThis(_)
             | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::CrewedThisTurnBy(_) => self.done_by_a_creature(condition, true),
             Condition::EnteredThisTurnUnder {
@@ -378,6 +380,9 @@ impl Ctx {
                     return said;
                 }
                 if let Some(said) = self.revealed_or_controlled(conditions) {
+                    return said;
+                }
+                if let Some(said) = self.dealt_by_this_or(conditions) {
                     return said;
                 }
                 let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();
@@ -516,6 +521,7 @@ impl Ctx {
             Condition::PutCounterThisTurn(who, what, kind) => {
                 self.put_counter(who, what, kind, false)
             }
+            Condition::ReceivedCounterThisTurn(what) => self.received_counter(what, false),
             Condition::EnteredThisTurn(objects) => {
                 format!("{} didn't enter this turn", self.objects(objects))
             }
@@ -641,6 +647,7 @@ impl Ctx {
             Condition::AttackedWithTotalPower(who, n) => self.attacked_with_power(who, n, false),
             Condition::DealtCombatDamageBy { .. }
             | Condition::DealtCombatDamageWith { .. }
+            | Condition::DealtCombatDamageByThis(_)
             | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::CrewedThisTurnBy(_) => self.done_by_a_creature(condition, false),
             Condition::EnteredThisTurnUnder {

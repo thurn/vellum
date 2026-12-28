@@ -191,7 +191,12 @@ impl Ctx {
     /// crewed this Vehicle ("an Assassin crewed it this turn").
     pub(super) fn done_by_a_creature(&mut self, condition: Condition, positive: bool) -> String {
         if let Condition::DealtCombatDamageBy { players, sources } = condition {
-            return self.dealt_combat_damage_by(players, *sources, positive);
+            let source = self.damaging_source(*sources);
+            return self.dealt_combat_damage_by(players, &source, positive);
+        }
+        if let Condition::DealtCombatDamageByThis(players) = condition {
+            let source = self.objects(Objects::This);
+            return self.dealt_combat_damage_by(players, &source, positive);
         }
         if let Condition::DealtCombatDamageWith { players, sources } = condition {
             return self.dealt_combat_damage_with(players, *sources, positive);
@@ -205,7 +210,7 @@ impl Ctx {
             );
         }
         let Condition::CrewedThisTurnBy(filter) = condition else {
-            unreachable!("the caller passes these four conditions alone")
+            unreachable!("the caller passes these five conditions alone")
         };
         let noun = self.noun(*filter, Kind::Permanent);
         let who = if positive {
@@ -216,12 +221,40 @@ impl Ctx {
         format!("{who} crewed it this turn")
     }
 
-    /// "[An opponent|No opponent] was dealt combat damage by a [filter] this turn"
-    /// ([`crate::Condition::DealtCombatDamageBy`]).
+    /// "[Players] were dealt combat damage by this creature or a [filter] this turn": either of two
+    /// sources, of the same players.
+    pub(super) fn dealt_by_this_or(&mut self, conditions: &[Condition]) -> Option<String> {
+        let &[
+            Condition::DealtCombatDamageByThis(players),
+            Condition::DealtCombatDamageBy {
+                players: others,
+                sources,
+            },
+        ] = conditions
+        else {
+            return None;
+        };
+        if players != others {
+            return None;
+        }
+        let this = self.objects(Objects::This);
+        let source = format!("{this} or {}", self.damaging_source(*sources));
+        Some(self.dealt_combat_damage_by(players, &source, true))
+    }
+
+    /// "A Dragon", of a source of combat damage.
+    fn damaging_source(&mut self, sources: Filter) -> String {
+        self.noun(sources, Kind::Permanent)
+            .indefinite(Kind::Permanent)
+    }
+
+    /// "[An opponent|No opponent] was dealt combat damage by [source] this turn"
+    /// ([`crate::Condition::DealtCombatDamageBy`],
+    /// [`crate::Condition::DealtCombatDamageByThis`]).
     pub(super) fn dealt_combat_damage_by(
         &mut self,
         players: Players,
-        sources: Filter,
+        source: &str,
         positive: bool,
     ) -> String {
         let (who, _) = self.has_cast(players, positive);
@@ -231,9 +264,6 @@ impl Ctx {
             (false, true) => "was",
             (false, false) => "wasn't",
         };
-        let source = self
-            .noun(sources, Kind::Permanent)
-            .indefinite(Kind::Permanent);
         format!("{who} {verb} dealt combat damage by {source} this turn")
     }
 

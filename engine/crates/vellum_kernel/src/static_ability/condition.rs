@@ -83,6 +83,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
+        | Condition::ReceivedCounterThisTurn(_)
         | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
@@ -133,6 +134,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis
+        | Condition::DealtCombatDamageByThis(_)
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedYouLastTurn(_)
         | Condition::AttackedYouThisCombat(_)
@@ -196,6 +198,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
+        | Condition::ReceivedCounterThisTurn(_)
         | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
@@ -258,6 +261,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis
+        | Condition::DealtCombatDamageByThis(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::EnteredLastTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
@@ -447,6 +451,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
+        | Condition::ReceivedCounterThisTurn(_)
         | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
@@ -500,6 +505,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis
+        | Condition::DealtCombatDamageByThis(_)
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedYouLastTurn(_)
         | Condition::AttackedYouThisCombat(_)
@@ -745,6 +751,7 @@ pub fn holds<L: Layout>(
         | Condition::FirstTimeTappedThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
+        | Condition::ReceivedCounterThisTurn(_)
         | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
@@ -799,6 +806,7 @@ pub fn holds<L: Layout>(
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::DealtCombatDamageWithTypeOfThis
+        | Condition::DealtCombatDamageByThis(_)
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedYouLastTurn(_)
         | Condition::AttackedYouThisCombat(_)

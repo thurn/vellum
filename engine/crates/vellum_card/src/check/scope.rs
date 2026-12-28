@@ -674,6 +674,7 @@ impl Scope<'_> {
                 self.history(&crate::Players::You, filter),
             ),
             Condition::DealtCombatDamageWithTypeOfThis => self.objects(&Objects::This),
+            Condition::DealtCombatDamageByThis(players) => self.dealt_by_this(players),
             Condition::FirstCastThisTurn { filters, .. } => self.first_cast(filters),
             Condition::CastAnother(filter) => self.cast_another(filter),
             Condition::AsCast(condition) => self.as_cast(condition),
@@ -740,6 +741,7 @@ impl Scope<'_> {
                 trigger::first_counters_of_kind(self.ability, o, *kind),
                 self.objects(o),
             ),
+            Condition::ReceivedCounterThisTurn(o) => self.received_counter(o),
             Condition::PutCounterThisTurn(who, what, kind) => self.put_counter(who, what, *kind),
             Condition::PlayerCastSameNameThisTurn(players, objects) => {
                 super::both(self.players(players), self.objects(objects))

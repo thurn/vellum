@@ -211,7 +211,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::EnteredThisTurn.bit()
         }
         Node::Condition(
-            Condition::FirstCountersThisTurn(_) | Condition::FirstCountersOfKindThisTurn(..),
+            Condition::FirstCountersThisTurn(_)
+            | Condition::FirstCountersOfKindThisTurn(..)
+            | Condition::ReceivedCounterThisTurn(_),
         ) => Capability::FirstCounters.bit(),
         Node::Amount(Amount::Devotion { .. }) => Capability::Devotion.bit(),
         Node::Amount(Amount::Speed(_)) => Capability::Speed.bit() | Capability::PlayerMarks.bit(),
@@ -516,6 +518,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         // Combat damage to a player is noted only in a game that counts it.
         Node::Players(Players::LostLifeThisTurn) => Capability::LifeLost.bit(),
         Node::Players(Players::DealtCombatDamageByThisThisTurn)
+        | Node::Condition(Condition::DealtCombatDamageByThis(_))
         | Node::Filter(Filter::DealtCombatDamageToYouThisTurn) => {
             Capability::ReadsDamagedPlayers.bit() | Capability::CombatDamageDealt.bit()
         }

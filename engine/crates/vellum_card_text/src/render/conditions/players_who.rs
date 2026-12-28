@@ -171,6 +171,13 @@ impl Ctx {
             );
         }
         let said = self.condition(condition);
+        // "Opponent who was dealt combat damage", "opponents who were".
+        if let Some(rest) = said.strip_prefix("you were ") {
+            return (
+                format!("{one} who was {rest}"),
+                format!("{many} who were {rest}"),
+            );
+        }
         let who = match said.strip_prefix("you ") {
             Some(rest) => format!("who {rest}"),
             None => format!("for whom {said}"),
