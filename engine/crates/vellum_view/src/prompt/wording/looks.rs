@@ -2,6 +2,7 @@
 //! exile into graveyards.
 
 use super::said::Said;
+use vellum_engine::Zone;
 use vellum_engine::card::{FaceDownWay, Part, Place};
 use vellum_messages::Msg;
 
@@ -24,10 +25,21 @@ pub(super) fn processed(with: Option<&str>, most: i64) -> Msg {
 }
 
 /// An optional pick asks whether to take a card, then which card. The tray answers both
-/// questions with one submission. Keep the destination in the instruction below the heading.
-pub(super) fn pick_from_look(to: Place, part: Part, most: i64, what: Option<&str>) -> Said {
+/// questions with one submission. A look at a library is headed by the count, with the
+/// destination in the instruction below. A pick from another zone, such as the player's own
+/// hand for Show and Tell, is titled by the question itself (`sybcO8S7x6A 26:33.5`).
+pub(super) fn pick_from_look(
+    zone: Option<Zone>,
+    to: Place,
+    part: Part,
+    most: i64,
+    what: Option<&str>,
+) -> Said {
     let asks = part == Part::Whether;
-    let up_to_one = asks && most == 1 && matches!(to, Place::Battlefield | Place::Top);
+    let up_to_one = asks
+        && most == 1
+        && zone == Some(Zone::Library)
+        && matches!(to, Place::Battlefield | Place::Top);
     let question = asks && !up_to_one;
     let named = what
         .filter(|_| most <= 1)
