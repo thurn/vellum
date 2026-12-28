@@ -27,7 +27,10 @@ impl Ctx {
                 if chosen.other { "other " } else { "" },
                 noun.plural(kind)
             ),
-            Measure::CardTypes(_) | Measure::TotalManaValue(_) | Measure::TargetsManaValue => {
+            Measure::CardTypes(_)
+            | Measure::TotalManaValue(_)
+            | Measure::ManaSymbols(..)
+            | Measure::TargetsManaValue => {
                 format!(
                     "any number of {}{}",
                     if chosen.other { "other " } else { "" },

@@ -1,7 +1,8 @@
 //! A cost part paid with any number of graveyard cards that reach a total together: N card
 //! types among them ([`Measure::CardTypes`]), as Nethergoyf's escape's "Exile any number of
 //! other cards from your graveyard with four or more card types among them", or a total mana
-//! value of N ([`Measure::TotalManaValue`]), collecting evidence.
+//! value of N ([`Measure::TotalManaValue`]), collecting evidence, or N mana symbols of a color
+//! ([`Measure::ManaSymbols`]).
 //!
 //! Implements: CR 205.2b, CR 701.59
 //!
@@ -22,6 +23,9 @@
 //!
 //! [CR 701.59a]: https://yawgatog.com/resources/magic-rules/#R70159a
 //! [CR 701.59b]: https://yawgatog.com/resources/magic-rules/#R70159b
+
+use vellum_card::Colors;
+use vellum_card::mana::devotion_symbols;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Measure, Types};
@@ -45,6 +49,8 @@ pub(crate) enum Total {
     CardTypes(u8),
     /// This much mana value in all.
     ManaValue(u8),
+    /// This many mana symbols of these colors among their mana costs.
+    ManaSymbols(u8, Colors),
 }
 
 impl Total {
@@ -53,6 +59,7 @@ impl Total {
         match measure {
             Measure::CardTypes(n) => Some(Total::CardTypes(n)),
             Measure::TotalManaValue(n) => Some(Total::ManaValue(n)),
+            Measure::ManaSymbols(n, colors) => Some(Total::ManaSymbols(n, colors)),
             Measure::Count(_)
             | Measure::TotalPower(_)
             | Measure::ForGeneric(_)
@@ -75,22 +82,30 @@ impl Total {
     /// The number it asks for.
     pub(crate) const fn n(self) -> u8 {
         match self {
-            Total::CardTypes(n) | Total::ManaValue(n) => n,
+            Total::CardTypes(n) | Total::ManaValue(n) | Total::ManaSymbols(n, _) => n,
         }
     }
 }
 
-/// What some cards have toward a [`Total`]: their card types, and their mana value in all.
+/// How many mana symbols of `colors` the mana cost of the card in `slot` has.
+fn symbols<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, colors: Colors) -> u64 {
+    u64::from(devotion_symbols(s.copiable(slot).mana_cost(t), colors))
+}
+
+/// What some cards have toward a [`Total`]: their card types, their mana value in all, and
+/// their mana symbols of the colors it names.
 #[derive(Clone, Copy)]
 struct Tally {
     types: Types,
     mana_value: u64,
+    symbols: u64,
 }
 
 impl Tally {
     const NONE: Tally = Tally {
         types: Types::NONE,
         mana_value: 0,
+        symbols: 0,
     };
 
     fn with<L: Layout>(self, s: &State<L>, t: &GameTable, slot: L::Slot, total: Total) -> Tally {
@@ -101,6 +116,10 @@ impl Tally {
             },
             Total::ManaValue(_) => Tally {
                 mana_value: self.mana_value.saturating_add(s.mana_value(t, slot)),
+                ..self
+            },
+            Total::ManaSymbols(_, colors) => Tally {
+                symbols: self.symbols.saturating_add(symbols(s, t, slot, colors)),
                 ..self
             },
         }
@@ -115,6 +134,7 @@ impl Tally {
         match total {
             Total::CardTypes(_) => u64::from(self.types.0.count_ones()),
             Total::ManaValue(_) => self.mana_value,
+            Total::ManaSymbols(..) => self.symbols,
         }
     }
 
@@ -127,6 +147,7 @@ impl Tally {
         match total {
             Total::CardTypes(_) => !s.types(t, slot).minus(self.types).is_empty(),
             Total::ManaValue(_) => s.mana_value(t, slot) > 0,
+            Total::ManaSymbols(_, colors) => symbols(s, t, slot, colors) > 0,
         }
     }
 }
@@ -297,7 +318,12 @@ pub(super) fn perform<L: Layout>(
             return Ok(());
         }
     }
+    let keeps = super::keeps_paid(t, top(s), action, None);
     pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
+    // Each card is recorded as the new object it is in exile (see CR 608.2k).
+    if keeps {
+        super::record_paid(s, t, sink, action, paying.chosen)?;
+    }
     super::object_picks::link_paid(s, t, sink, action, paying.chosen)?;
     pay(s, t, sink, c, paying.part + 1)
 }

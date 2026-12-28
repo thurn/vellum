@@ -19,6 +19,14 @@ impl Trigger {
         .batched()
     }
 
+    /// "Whenever a player or permanent becomes the target of an ability you control"
+    /// ([`TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility`]). Loki, God of Mischief.
+    pub const PLAYER_OR_PERMANENT_TARGETED_BY_YOUR_ABILITY: Trigger = Trigger::of(
+        TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility,
+        Subject::A(Filter::Any),
+    )
+    .whose(Players::You);
+
     /// "Whenever a spell or ability an opponent controls causes [permanent] to be put into your
     /// graveyard from the battlefield" ([`TriggerEvent::PutIntoGraveyardByOpponent`]): destroyed,
     /// sacrificed or put there as an instruction of a spell or ability that resolves, or as a payment made while

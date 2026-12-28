@@ -427,6 +427,8 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         Measure::ForGeneric(n) => Some((n, Measure::ForGeneric)),
         Measure::CardTypes(n) => Some((n, Measure::CardTypes)),
         Measure::TotalManaValue(n) => Some((n, Measure::TotalManaValue)),
+        // Its colors make it no `fn(u8) -> Measure`: below.
+        Measure::ManaSymbols(..) => None,
         Measure::AtLeast(n) => Some((n, Measure::AtLeast)),
         Measure::DifferentNames(n) => Some((n, Measure::DifferentNames)),
         Measure::SharedColor(n) => Some((n, Measure::SharedColor)),
@@ -446,6 +448,13 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         // Fixed evidence instead: none, and one more than none.
         Measure::TargetsManaValue => Some((1, Measure::TotalManaValue)),
     };
+    if let Measure::ManaSymbols(symbols, colors) = chosen.measure {
+        out.extend(unsigned(symbols).map(|n| {
+            let measure = Measure::ManaSymbols(n, colors);
+            let other = vellum_card::Chosen { measure, ..chosen };
+            (n.to_string(), CostPart::Chosen(action, other))
+        }));
+    }
     if let Some((count, measure)) = measure_count {
         out.extend(unsigned(count).map(|n| {
             (

@@ -375,7 +375,7 @@ pub(in crate::casting) fn decision<L: Layout>(
                 .count(u16::from(step_count(entry.x.to_u64())?))
                 .most(left_to_pick(s, t, entry, c, action, chosen)),
         ),
-        Measure::CardTypes(n) | Measure::TotalManaValue(n) => (
+        Measure::CardTypes(n) | Measure::TotalManaValue(n) | Measure::ManaSymbols(n, _) => (
             DecisionKind::ChooseUpTo,
             Candidates::Options(totals::answers(s, t, c)?),
             prompt.count(u16::from(n)).most(u16::from(left)),

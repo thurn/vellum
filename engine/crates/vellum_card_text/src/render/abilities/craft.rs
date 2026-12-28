@@ -28,6 +28,7 @@ impl Ctx {
             | Measure::UpTo(_)
             | Measure::ExactlyX
             | Measure::TotalManaValue(_)
+            | Measure::ManaSymbols(..)
             | Measure::TotalManaValueX
             | Measure::DifferentNames(_)
             | Measure::SameName(_)

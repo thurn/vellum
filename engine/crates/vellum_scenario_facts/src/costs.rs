@@ -190,6 +190,8 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                     out.filtered = chosen.filter != vellum_card::Filter::Any;
                 }
                 Measure::TargetsManaValue => out.targets_mana_value = true,
+                // The generated scenarios stock no graveyard for it: the card's own do.
+                Measure::ManaSymbols(..) => {}
                 Measure::ForGeneric(n) => out.for_generic = Some(n),
                 Measure::UpTo(n) => out.up_to = Some(n),
                 Measure::ForGenericX => out.for_generic_x = true,

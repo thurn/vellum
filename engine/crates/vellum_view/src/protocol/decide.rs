@@ -21,6 +21,7 @@ use super::asker::{
     any_number_what, decision_does, exiled_with_what, several_targets_what, targeting_face,
 };
 use super::candidates::{additional_cost_label, asks_additional_cost};
+use super::costs::settles_x;
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
     Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, choice_label, name,
@@ -528,6 +529,13 @@ fn paid_what<L: Layout>(
             render_cost_permanents(left, words)
                 .map(|what| format!("{what} with total mana value {}", prompt.count))
         }
+        // "Exile black cards with 15 or more mana symbols."
+        (Purpose::ExileCost, CostAction::Exile)
+            if matches!(chosen.measure, Measure::ManaSymbols(..)) =>
+        {
+            let what = render_card_filter(chosen.filter, words);
+            Some(format!("{what} with {} or more mana symbols", prompt.count))
+        }
         // "Exile a creature you control.": permanents, as the cost's own text names them.
         (Purpose::ExileCost | Purpose::ExileOtherCost, CostAction::Exile)
             if chosen.zone == Zone::Battlefield =>
@@ -546,16 +554,6 @@ fn paid_what<L: Layout>(
         }
         _ => None,
     }
-}
-
-/// Whether the object a cost takes says what X is: its filter compares a characteristic with X, or
-/// it is casualty X's "a creature with power X", whose filter asks only that X isn't negative.
-fn settles_x(filter: Filter) -> bool {
-    let not_negative = |part: &Filter| {
-        part.stat_number(vellum_card::Stat::Power) == Some((vellum_card::Comparison::AtLeast, 0))
-    };
-    filter.equal_to_x().is_some()
-        || matches!(filter, Filter::All(parts) if parts.iter().any(not_negative))
 }
 
 /// What the asker's filter or target spec says a prompt's candidates are, for `{what}`.

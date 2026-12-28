@@ -560,3 +560,13 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, mounts: bool, grant
         cost_parts(parts)
     }
 }
+
+/// Whether the object a cost takes says what X is: its filter compares a characteristic with X, or
+/// it is casualty X's "a creature with power X", whose filter asks only that X isn't negative.
+pub(super) fn settles_x(filter: Filter) -> bool {
+    let not_negative = |part: &Filter| {
+        part.stat_number(vellum_card::Stat::Power) == Some((vellum_card::Comparison::AtLeast, 0))
+    };
+    filter.equal_to_x().is_some()
+        || matches!(filter, Filter::All(parts) if parts.iter().any(not_negative))
+}

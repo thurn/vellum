@@ -334,6 +334,12 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             candidates_through(s, t, player, itself, action, chosen, words),
             super::Total::ManaValue(n),
         ),
+        Measure::ManaSymbols(n, colors) => super::totals::payable(
+            s,
+            t,
+            candidates_through(s, t, player, itself, action, chosen, words),
+            super::Total::ManaSymbols(n, colors),
+        ),
         // Whichever X they come to: one object is enough for some X ([`super::exact_total`]).
         Measure::TotalManaValueX => {
             !candidates_through(s, t, player, itself, action, chosen, words).is_empty()
@@ -486,6 +492,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::CardTypes(_)
             | Measure::AtLeast(_)
             | Measure::TotalManaValue(_)
+            | Measure::ManaSymbols(..)
             | Measure::TotalManaValueX,
         )
         | (CostAction::ExileAny, Measure::Count(_)) => Purpose::ExileCost,

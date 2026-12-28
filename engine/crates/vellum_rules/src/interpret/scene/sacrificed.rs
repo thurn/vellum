@@ -202,4 +202,16 @@ impl<L: Layout> Scene<'_, L> {
             unreachable!("the card's check refuses another filter of what a cost took")
         }
     }
+
+    /// Each object of the group that the ability's cost took ([`State::record_paid_group`]),
+    /// while it is the object it was (see CR 400.7).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn paid_group_slots(&self) -> Bitboard<L::Slot> {
+        self.s
+            .each_carried(self.subject.info)
+            .filter_map(|paid| self.s.current(paid))
+            .map(|paid| paid.reference().slot)
+            .collect()
+    }
 }

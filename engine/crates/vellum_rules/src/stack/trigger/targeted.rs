@@ -92,7 +92,8 @@ pub(super) fn targeted<L: Layout>(
         )
         | (
             TargetedTrigger::BecomesTargetOfBackupAbility
-            | TargetedTrigger::BecomesTargetOfAbilityOf(_),
+            | TargetedTrigger::BecomesTargetOfAbilityOf(_)
+            | TargetedTrigger::PlayerOrPermanentOfAbility,
             Some(_),
         ) => None,
         (TargetedTrigger::BecomesTargetOfAbilityOf(filter), None) => {
@@ -105,6 +106,7 @@ pub(super) fn targeted<L: Layout>(
             Some(spell),
         ) if !filter.matches(s, t, spell.slot, you, &words()) => None,
         (TargetedTrigger::BecomesTarget, _)
+        | (TargetedTrigger::PlayerOrPermanentOfAbility, None)
         | (
             TargetedTrigger::BecomesTargetOfSpellPermanent
             | TargetedTrigger::BecomesTargetOfSpellPermanentOf(_),

@@ -204,7 +204,7 @@ pub(in crate::casting) fn record_paid<L: Layout>(
     chosen: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     let Some(slot) = chosen.sole() else {
-        if (super::top(s).ability_in(t)).is_some_and(vellum_card::Ability::reads_each_tapped) {
+        if (super::top(s).ability_in(t)).is_some_and(vellum_card::Ability::reads_each_paid) {
             s.record_paid_group(chosen)?;
         }
         return Ok(());

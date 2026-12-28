@@ -114,6 +114,7 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
                 event,
                 TriggerEvent::YouBecomeTargetOfSpellOrAbility
                     | TriggerEvent::YouBecomeTargetOfSpell
+                    | TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility
             ),
             Capability::WatchesPlayersTargeted,
         )

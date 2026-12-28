@@ -407,7 +407,7 @@ pub(super) fn fires<L: Layout>(
             let matches = if t.can_either(Capability::ManaValueAmount, Capability::ReadsChosen)
                 || !t.rules_of(RuleKind::GrantPayment).is_empty()
             {
-                subject.matches_cast(spell, controller, words)?
+                subject.matches_cast(spell, controller, of.source, words)?
             } else {
                 subject.matches(spell, words)
             };

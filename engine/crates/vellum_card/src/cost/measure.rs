@@ -3,6 +3,7 @@
 #[cfg(doc)]
 use super::GrantedKeyword;
 use super::{Chosen, CostAction, CostPart, Filter, Zone};
+use crate::characteristics::Colors;
 #[cfg(doc)]
 use crate::effect::Objects;
 
@@ -43,6 +44,13 @@ pub enum Measure {
     /// types among them." A card of two types counts for both
     /// (see [CR 205.2b](https://yawgatog.com/resources/magic-rules/#R2052b)).
     CardTypes(u8),
+    /// Any number with at least this many mana symbols of these colors among their mana costs,
+    /// as Baron Helmut Zemo's boast cost: "Exile any number of black cards from your graveyard
+    /// with fifteen or more black mana symbols among their mana costs". A symbol counts as it
+    /// does for devotion ([`crate::mana::devotion_symbols`]), so a hybrid {B/G} is one black
+    /// symbol ([CR 107.4e](https://yawgatog.com/resources/magic-rules/#R1074e)): "A hybrid mana
+    /// symbol is also a colored mana symbol".
+    ManaSymbols(u8, Colors),
     /// This many or more, as Altar of the Wretched's craft materials "one or more creatures",
     /// Radiant Lotus's "Sacrifice one or more artifacts" and Corpseweft's "Exile one or more
     /// creature cards from your graveyard". An effect of an activated ability

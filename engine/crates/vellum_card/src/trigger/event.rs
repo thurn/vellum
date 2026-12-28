@@ -133,6 +133,7 @@ impl TriggerEvent {
                     | Self::YouBecomeTargetOfSpell
                     | Self::PutOntoStack
                     | Self::BecomesTargetOfBackupAbility
+                    | Self::PlayerOrPermanentBecomesTargetOfAbility
                     | Self::BecomesTargetOfAbilityOf(_)
                     | Self::BecomeTargetOfActivatedAbility
                     | Self::GainsLife

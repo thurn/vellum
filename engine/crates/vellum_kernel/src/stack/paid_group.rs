@@ -1,5 +1,5 @@
 //! Several permanents that the cost of an activated ability tapped, kept for its effect to read
-//! each of them ([`vellum_card::Ability::reads_each_tapped`]).
+//! each of them ([`vellum_card::Ability::reads_each_paid`]).
 //!
 //! Implements: none. Stores them for the rules that pay costs and resolve abilities.
 //!
@@ -46,7 +46,7 @@ impl<L: Layout> StackEntry<L> {
             ..TriggerInfo::default()
         };
         if let Some(group) = self.paid_group()
-            && ability.reads_each_tapped()
+            && ability.reads_each_paid()
         {
             info.subject = group;
         }

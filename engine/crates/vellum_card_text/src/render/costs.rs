@@ -24,7 +24,7 @@ pub use prompts::{
 
 use super::Ctx;
 use super::filters::{Kind, zone_name};
-use super::words::{capitalized, counted, list, mana_text, number, with_article};
+use super::words::{capitalized, color_words, counted, list, mana_text, number, with_article};
 use crate::Filter;
 use crate::ability::{Ability, Limit, Timing};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure, Removed};
@@ -637,6 +637,11 @@ impl Ctx {
             Measure::CardTypes(n) => format!(" with {} or more card types among them", number(n)),
             Measure::TotalManaValue(n) => format!(" with total mana value {n} or greater"),
             Measure::TotalManaValueX => " with total mana value X".to_owned(),
+            Measure::ManaSymbols(n, colors) => format!(
+                " with {} or more {} mana symbols among their mana costs",
+                number(n),
+                color_words(colors)
+            ),
             Measure::SharedColor(_) => " that share a color".to_owned(),
             Measure::Count(_)
             | Measure::TotalPower(_)
