@@ -4071,10 +4071,10 @@ One landing built it at 18 commits for one test. So a landing asks the hub first
   stops counting once a commit after it changed the check's own file or the
   check passed after it. A cloud container's own comparison never counts here,
   because the fleet has to confirm it. A fleet verification of a cloud landing's
-  failure files such a regression when it confirms the failure. The
-  landing leaves the check out under that ticket, without a build. A cloud
-  session could read only its own ticket's regressions before, so it never
-  learned of one that the fleet had just confirmed for it.
+  failure files such a regression when it confirms the failure. The landing
+  leaves the check out under that ticket, without a build. A cloud session could
+  read only its own ticket's regressions before, so it never learned of one that
+  the fleet had just confirmed for it.
 - **An earlier pass on `staging`.** A check that passes on `staging` and fails
   with the change refuses the landing, and most comparisons only confirmed that.
   Of 73 builds of `staging` over 30 seconds between 7:30 AM and 1:13 PM Pacific
