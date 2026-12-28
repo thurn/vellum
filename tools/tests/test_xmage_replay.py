@@ -29,7 +29,13 @@ from vellum_tools.xmage_take import (
 )
 from vellum_tools.payment_trace import payment_position
 from vellum_tools.xmage_costs import unasked_x, without_cost_taps
-from vellum_tools.xmage_java import Faces, entering_counters
+from vellum_tools.xmage_java import (
+    ORDER,
+    Export,
+    Faces,
+    battlefield_card,
+    entering_counters,
+)
 from vellum_tools.xmage_rule_text import attach_text, rule_text
 from vellum_tools.xmage_payment import Payments
 from vellum_tools.xmage_trace import ObjectPayment, Position, resolved_above
@@ -677,3 +683,38 @@ def test_payment_uses_the_recorded_color_of_a_dual_land() -> None:
         None,
     )
     assert lines[0] == cards.tap_source(at, "playerA", "Serpent's Pass", "{T}: Add {U}")
+
+
+def test_setup_hand_look_queues_one_opponent_and_one_type() -> None:
+    name = "Arachne, Psionic Weaver"
+    cards = facts(
+        name,
+        "As Arachne enters, look at an opponent's hand, then choose a card type "
+        "other than creature.",
+        [],
+    )
+    faces = Faces({}, {}, {}, {}, cards.oracle)
+    permanent: Json = {"card": name, "tapped": False, "face": 0, "counters": None}
+    lines = battlefield_card(faces, cards, "playerB", permanent, "PrecombatMain", 0)
+    assert [line for line in lines if line.startswith("setChoice")] == [
+        'setChoice(playerB, "PlayerA");',
+        'setChoice(playerB, "Land");',
+    ]
+
+
+def test_a_replay_ending_in_combat_stops_before_survival_triggers() -> None:
+    entry: Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": []}, {"battlefield": []}],
+        },
+        "actions": [],
+        "cards": {},
+    }
+    export = Export(card="Defiant Survivor", scenario="stop", method="stop")
+    writer = Exporter(entry, Faces({}, {}, {}, {}, {}), export)
+    writer.last = (1, ORDER.index("EndOfCombat"))
+    writer.stop()
+    assert writer.lines == ["setStopAt(1, PhaseStep.END_COMBAT);", "execute();"]

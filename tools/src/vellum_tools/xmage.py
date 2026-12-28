@@ -472,7 +472,6 @@ class Exporter:
         xmage_guards.refuse_untapped_vault(self, who, permanent)
         xmage_guards.refuse_setup_choice(self, permanent)
         xmage_guards.refuse_unfiltered_copy_of_hand_cast(self, who, permanent)
-        xmage_commander.choose_type_at_setup(self, who, permanent)
         alias = self.source_aliases.get((who, index))
         self.lines.extend(
             battlefield_card(
@@ -823,13 +822,17 @@ class Exporter:
         xmage_answer.queue_answer(self, action, p, of, enter_as_copy=enter_as_copy)
 
     def stop(self) -> None:
-        """Stops at the first step after the last position that every turn has."""
+        """Stops when XMage has completed the last scripted position."""
         xmage_guards.refuse_unresolved_may_trigger(self)
         xmage_guards.refuse_unresolved_targeted_enters_trigger(self)
         xmage_assert.leave_stack_unscripted(self)
         turn, step = self.last
         later = [s for s in EVERY_TURN if ORDER.index(s) > step]
-        if later:
+        if ORDER[step] == "EndOfCombat":
+            # XMage pauses after playing the stop step. Entering the second main phase
+            # would trigger survival and other abilities outside this scenario.
+            self.emit(f"setStopAt({turn}, PhaseStep.END_COMBAT);")
+        elif later:
             xmage_guards.refuse_targeted_step_trigger(self, later[0])
             xmage_guards.refuse_cleanup_discard(self, later[0])
             self.emit(f"setStopAt({turn}, PhaseStep.{STEPS[later[0]]});")
