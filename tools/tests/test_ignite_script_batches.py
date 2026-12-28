@@ -213,7 +213,7 @@ sys.exit(2)
 def test_fixed_fixtures_share_card_scans_within_each_listing(
     tmp_path: Path, calls: list[list[str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    deck_source = tmp_path / script.DECKS
+    deck_source: Path = tmp_path / script.DECKS
     deck_source.parent.mkdir(parents=True)
     deck_source.write_text("""
         "starter" => Some(NamedDeck { list: STARTER, shared: false, }),
@@ -242,7 +242,7 @@ def test_fixed_fixtures_share_card_scans_within_each_listing(
     alpha = f"{script.CARDS}/cards_1/set/alpha.rs"
     beta = f"{script.CARDS}/cards_1/set/beta.rs"
     reads: list[str] = []
-    read_text = Path.read_text
+    read_text: Callable[..., str] = Path.read_text
 
     def count_reads(path: Path, *args: Any, **kwargs: Any) -> str:
         if path.suffix == ".rs" and path != deck_source:

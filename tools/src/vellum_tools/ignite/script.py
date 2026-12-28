@@ -439,11 +439,14 @@ def fixed_fixture_cards(
 
     if not all((root / path).is_file() for path in (DECKS, STORE, SET_GROUPS)):
         return {}
-    source = code_only((root / DECKS).read_text())
-    groups = set_groups.SetGroups(set_groups.load(root / SET_GROUPS))
+    source: str = code_only((root / DECKS).read_text())
+    groups: set_groups.SetGroups = set_groups.SetGroups(
+        set_groups.load(root / SET_GROUPS)
+    )
     fixed: dict[str, list[str]] = {}
-    with card_store.Store(root / STORE) as store:
-        constants = registry.spelled(store.path)
+    store: card_store.Store = card_store.Store(root / STORE)
+    with store:
+        constants: dict[str, tuple[str, ...]] = registry.spelled(store.path)
 
         # Share the lookup and source scan only within this checkout listing.
         @memoize
