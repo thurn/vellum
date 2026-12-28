@@ -672,6 +672,7 @@ public final class VellumForgeHarness {
                 protectBattles();
                 applyCommanderSetup();
                 applyRingSetup();
+                applyRadSetup();
                 applyAnteSetup();
                 if (scenario.has("day_night")) {
                     // Forge keeps day and night as a Boolean that is true at night.
@@ -780,6 +781,25 @@ public final class VellumForgeHarness {
                             .findFirst()
                             .orElseThrow(() -> new StepFailed("p" + p + " has no " + name + " to bear the Ring"));
                     p.setRingBearer(bearer);
+                }
+            }
+        }
+
+        /**
+         * Gives each seat its starting rad counters. GameState's `counters` line gives counters
+         * without the parameters of an event, which Forge reads for rad counters alone, to find
+         * the set whose Radiation picture it shows.
+         */
+        private void applyRadSetup() {
+            if (!scenario.has("rad")) {
+                return;
+            }
+            JsonArray seats = scenario.getAsJsonArray("rad");
+            for (int seat = 0; seat < seats.size(); seat++) {
+                int count = seats.get(seat).getAsInt();
+                if (count > 0) {
+                    game.getRegisteredPlayers().get(seat).addCounterInternal(
+                            CounterEnumType.RAD, count, null, false, null, AbilityKey.newMap());
                 }
             }
         }

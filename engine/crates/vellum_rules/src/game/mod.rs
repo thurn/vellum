@@ -15,6 +15,7 @@ pub(crate) mod linked_life;
 pub(crate) mod mulligan_action;
 pub(crate) mod opening_hand;
 pub(crate) mod plot_top;
+pub(crate) mod radiation;
 pub(crate) mod restart;
 pub(crate) mod special;
 pub(crate) mod speed;

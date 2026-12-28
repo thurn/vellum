@@ -12,6 +12,7 @@ use crate::departed::explorer_matches;
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::game::radiation::LifeLossCause;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::ReplacementKind;
@@ -300,6 +301,8 @@ fn gain_changes<L: Layout>(
 /// With `floored`, an ability keeps this damage from reducing the life total below a number that is
 /// at least 1 ([`Rewrite::DamageLifeFloor`]), so the total is not "reduced to 0 or less".
 ///
+/// `cause` says whether the loss is from radiation (see CR 729.1a).
+///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 #[inline]
 pub(crate) fn life_lost<L: Layout, N: Number>(
@@ -307,11 +310,12 @@ pub(crate) fn life_lost<L: Layout, N: Number>(
     player: Seat,
     amount: N,
     floored: bool,
+    cause: LifeLossCause,
 ) -> Result<N, Full> {
     if !(game.table.replaces_any()).replaces(ReplacementKind::LifeLoss) || amount.is_zero() {
         return Ok(amount);
     }
-    let lost = replaced_loss(game, player, amount.to_i64(), floored)?;
+    let lost = replaced_loss(game, player, amount.to_i64(), floored, cause)?;
     N::try_from_i64(lost).ok_or_else(Full::here)
 }
 
@@ -327,6 +331,11 @@ fn replaced_loss<L: Layout>(
     player: Seat,
     mut loss: i64,
     floored: bool,
+    #[expect(
+        unused_variables,
+        reason = "no effect of the vocabulary replaces only the life lost from radiation yet"
+    )]
+    cause: LifeLossCause,
 ) -> Result<i64, Full> {
     use crate::game::{ending, life};
     use crate::replacement::event::LossCause;

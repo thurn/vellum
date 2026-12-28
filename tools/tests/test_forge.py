@@ -219,6 +219,19 @@ def test_counter_setup_and_missing_counter_in_mixed_batch() -> None:
     ]
 
 
+def test_starting_rad_counters_are_left_to_the_harness() -> None:
+    entry = dumped()[2]
+    player = cast(list[Json], cast(Json, entry["setup"])["players"])[1]
+    player["counters"] = [
+        {"kind": "Energy", "count": 3},
+        {"kind": "Rad", "count": 2},
+    ]
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    assert lines(scenarios[0]["state"])["p1counters"] == "ENERGY=3"
+    assert scenarios[0]["rad"] == [0, 2]
+
+
 def test_player_counters_are_set_up_and_asserted_for_the_correct_seat() -> None:
     entry = dumped()[2]
     player = cast(list[Json], cast(Json, entry["setup"])["players"])[1]

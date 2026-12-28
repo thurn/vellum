@@ -2,18 +2,18 @@
 //! ([`Shape::Designation`]). A card that can give a player one lists its
 //! definition among what it creates ([`CardDef::creating`]), as a card lists its emblem, so a
 //! game's table holds the designation's abilities. The inherent ability of speed is kept the same
-//! way ([`Shape::Inherent`]).
+//! way ([`Shape::Inherent`]), and so is that of rad counters.
 
 use crate::definition::Shape;
 use crate::effect::build::{
     become_monarch, carried_object, creature, delay_with, discard, draw, lose_life,
-    may_cast_copy_free, permanents, sacrifice, sequence, take_initiative, venture_into_undercity,
-    you,
+    may_cast_copy_free, nonland, permanents, sacrifice, sequence, take_initiative,
+    venture_into_undercity, you,
 };
 use crate::{
-    Ability, Amount, Behavior, BlockedBy, CardDef, Comparison, Condition, Dealing, DealtTo, Effect,
-    Face, Filter, LayerSpec, Modification, Objects, PlayerDesignation, Players, Subject,
-    Supertypes, Trigger, TriggerEvent, TurnStep, Types, card, card_with_shape,
+    Ability, Amount, Behavior, BlockedBy, CardDef, Comparison, Condition, CounterKind, Dealing,
+    DealtTo, Effect, Face, Filter, LayerSpec, Modification, Objects, PlayerDesignation, Players,
+    Subject, Supertypes, Trigger, TriggerEvent, TurnStep, Types, card, card_with_shape,
 };
 
 /// The monarch's two abilities
@@ -108,6 +108,52 @@ pub static SPEED: CardDef = card_with_shape(
                 by: 1,
             })]),
     ],
+);
+
+/// "The number of rad counters they have".
+const RAD_COUNTERS: Amount = Amount::PlayerCounters(Players::ThatPlayer, CounterKind::Rad);
+
+/// "If that player has one or more rad counters".
+static HAS_RAD: Condition = Condition::Compare(RAD_COUNTERS, Comparison::AtLeast, Amount::Fixed(1));
+
+/// "Each nonland card milled this way".
+const NONLAND_MILLED: Amount = Amount::Count(&Objects::Matching(&Objects::Milled, nonland()));
+
+/// The inherent triggered ability of rad counters ([CR 729.1]): "This ability has no source and
+/// is controlled by the active player. This is an exception to rule 113.8. The full text of this
+/// ability is “At the beginning of each player’s precombat main phase, if that player has one or
+/// more rad counters, that player mills a number of cards equal to the number of rad counters
+/// they have. For each nonland card milled this way, that player loses 1 life and removes one
+/// rad counter from themselves.”" It names the player whose phase began, not "you", since another
+/// player may control a copy of it. The rules match it once, as the active player's
+/// (`vellum_rules`' `game::radiation`). A game's table adds it by itself when one of its cards
+/// gives rad counters (`vellum_kernel`'s `Capability::Radiation`).
+///
+/// [CR 729.1]: https://yawgatog.com/resources/magic-rules/#R7291
+pub static RADIATION: CardDef = card_with_shape(
+    "Radiation",
+    Shape::Inherent,
+    &[Face::EMPTY.abilities(&[Ability::triggered(&Trigger::step(
+        TurnStep::PrecombatMain,
+        Players::EachPlayer,
+    ))
+    .only_if(&HAS_RAD)
+    .effect(&sequence(&[
+        Effect::Mill {
+            player: Players::ThatPlayer,
+            count: RAD_COUNTERS,
+        },
+        Effect::LoseLife {
+            player: Players::ThatPlayer,
+            amount: NONLAND_MILLED,
+        },
+        Effect::RemovePlayerCounters {
+            player: Players::ThatPlayer,
+            kind: Some(CounterKind::Rad),
+            count: NONLAND_MILLED,
+            up_to: false,
+        },
+    ]))])],
 );
 
 /// The two triggered abilities of suspend that work in exile ([CR 702.62a]), which a card there

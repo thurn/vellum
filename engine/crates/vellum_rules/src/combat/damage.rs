@@ -15,6 +15,7 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::life;
+use crate::game::radiation::LifeLossCause;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
@@ -448,6 +449,7 @@ fn deal_to_player<L: Layout>(
             player,
             base.amount,
             base.most.is_some(),
+            LifeLossCause::Ordinary,
         )?)?
     } else {
         L::Count::ZERO

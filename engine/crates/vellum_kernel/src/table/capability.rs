@@ -807,4 +807,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Duration::UntilYourNextUpkeep`]), so the beginning of every upkeep ends
     /// the active player's.
     UntilYourNextUpkeep = 334,
+    /// A card gives a player rad counters, so the table holds the triggered ability they cause
+    /// ([`vellum_card::designations::RADIATION`]), which is matched as the active player's
+    /// where those of the designations are ([`Capability::PlayerMarks`]).
+    Radiation = 335,
 }

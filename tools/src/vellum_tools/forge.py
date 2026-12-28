@@ -37,6 +37,7 @@ from .forge_payment import (
     starts_payment,
     taps,
 )
+from .forge_rad import rad_setup
 from .forge_positions import (
     advance_step,
     PHASES as PHASES,
@@ -181,7 +182,8 @@ def state_text(
             kind = COUNTERS.get(cast(str, entry["kind"]))
             if kind is None:
                 raise Unsupported(f"starting {entry['kind']} counters on a player")
-            counters.append(f"{kind}={entry['count']}")
+            if kind != "RAD":  # The harness gives these after loading (`rad_setup`).
+                counters.append(f"{kind}={entry['count']}")
         if counters:
             lines.append(f"p{seat}counters={','.join(counters)}")
         marker = CommanderMark(cast(list[str], player.get("commanders", [])))
@@ -806,6 +808,8 @@ def export(
             if (ring := ring_setup(setup)) is not None:
                 # GameState has no line for the Ring: the harness sets it after loading.
                 scenario["ring"] = ring
+            if (rad := rad_setup(setup)) is not None:
+                scenario["rad"] = rad
             if "final" in entry:
                 scenario["final"] = entry["final"]
             if steps and steps[0]["op"] == "resolve":

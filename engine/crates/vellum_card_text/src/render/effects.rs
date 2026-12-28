@@ -594,6 +594,17 @@ impl Ctx {
                     // "You get X {E}", and "an amount of {E} equal to" any other number.
                     (CounterKind::Energy, crate::Amount::X) => "X {E}".to_owned(),
                     (CounterKind::Energy, count) => c.energy_counted(count),
+                    // "You get half X rad counters, rounded up."
+                    (
+                        _,
+                        crate::Amount::Half {
+                            of: crate::Amount::X,
+                            round_up,
+                        },
+                    ) => {
+                        let way = if round_up { "up" } else { "down" };
+                        format!("half X {} counters, rounded {way}", kind.name())
+                    }
                     _ => c.quantity(count, &format!("{} counters", kind.name())),
                 }),
             ],

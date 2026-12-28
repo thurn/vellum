@@ -284,6 +284,7 @@ mod priced_by_targets;
 mod processing;
 mod proliferating;
 pub mod punisher;
+mod radiation;
 mod random_and_saved_counts;
 mod random_returns;
 mod read_as_it_applies;
@@ -725,6 +726,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     shared::BY_CARD,
     shared_qualities::BY_CARD,
     speed::BY_CARD,
+    radiation::BY_CARD,
     spell_control::BY_CARD,
     spell_exchanges::BY_CARD,
     excepted_copies::BY_CARD,

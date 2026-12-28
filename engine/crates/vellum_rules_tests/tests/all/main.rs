@@ -441,6 +441,7 @@ mod prowl;
 mod pt_counters;
 mod put_on_bottom_instead;
 mod quality_protection;
+mod radiation;
 mod random_piles;
 mod read_ahead;
 mod reconfigure;

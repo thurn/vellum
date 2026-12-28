@@ -12,7 +12,7 @@ use super::{
 };
 use crate::card::{FaceAbility, FaceIx, Trigger, Words};
 use crate::fixed::Full;
-use crate::game::designations;
+use crate::game::{designations, radiation};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
@@ -647,7 +647,8 @@ pub(super) fn look_back_emblems<L: Layout>(
 }
 
 /// Out of line: matches triggered abilities of player designations (monarch, initiative) in
-/// games that have them.
+/// games that have them, and that of rad counters, which the active player controls
+/// ([`crate::game::radiation`]).
 #[cold]
 #[inline(never)]
 pub(super) fn visit_designations<L: Layout>(
@@ -660,6 +661,9 @@ pub(super) fn visit_designations<L: Layout>(
         if let Some((holder, card)) = designations::held(s, t, designation) {
             visit_of(s, t, k, holder, card, None, visit)?;
         }
+    }
+    if let Some((active, card)) = radiation::watching(s, t, k) {
+        visit_of(s, t, k, active, card, None, visit)?;
     }
     Ok(())
 }

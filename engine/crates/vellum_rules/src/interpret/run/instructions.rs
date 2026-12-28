@@ -26,6 +26,11 @@ use crate::{
 };
 
 impl<L: Layout> Run<'_, '_, L> {
+    /// The definition whose spell or ability this is.
+    pub(crate) fn ability_card(&self) -> L::Card {
+        self.subject.of.card
+    }
+
     /// Carries out one instruction, an arm for each entry. A group's outcome is its last one's.
     #[inline]
     #[allow(clippy::too_many_lines)]
