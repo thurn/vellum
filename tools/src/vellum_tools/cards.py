@@ -58,7 +58,7 @@ from . import (
     set_groups,
 )
 from .deck_printings import DeckPrinting, deck_printings
-from .unprinted_tokens import TOKEN_TYPE_LINES, UNPRINTED_TOKENS
+from .unprinted_tokens import type_line_correction, unprinted_by_maker
 
 # Scryfall's card back images: /<size>/<id[0]>/<id[1]>/<card_back_id>.jpg.
 DATA: Path = paths.REPO / "data"
@@ -543,8 +543,8 @@ def store_faces(card: Json, token: bool) -> list[Json]:
                 record[key] = face[key]
         if printed and "printed_text" in face:
             record["oracle_text"] = face["printed_text"]
-        if token and name in TOKEN_TYPE_LINES:
-            stale, current = TOKEN_TYPE_LINES[name]
+        if token and (correction := type_line_correction(name)) is not None:
+            stale, current = correction
             if record.get("type_line") == stale:
                 record["type_line"] = current
         # Scryfall can list combined colors on a split card without listing each half's.
@@ -627,6 +627,7 @@ def build_store(pool: Pool) -> Built:
     tokens: dict[str, Json] = {}
     named: dict[str, list[tuple[Json, Json]]] = {}
     rooms = dungeon_rooms.measured()
+    unprinted_tokens = unprinted_by_maker()
     for oracle, card in pool.shown.items():
         links: list[Json] = []
         for linked in made(card):
@@ -637,7 +638,7 @@ def build_store(pool: Pool) -> Built:
                 linked, store_record(pool.by_id[linked], token=True)
             )
             links.append({"name": token["name"], "scryfall_id": linked})
-        for unprinted in UNPRINTED_TOKENS.get(str(card["name"]), []):
+        for unprinted in unprinted_tokens.get(str(card["name"]), []):
             linked = str(unprinted["scryfall_id"])
             tokens.setdefault(linked, unprinted)
             links.append({"name": unprinted["name"], "scryfall_id": linked})

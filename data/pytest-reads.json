@@ -194,6 +194,7 @@
       "data/catalogs.json",
       "data/deck-printings.csv",
       "data/dungeon-rooms.json",
+      "data/unprinted-tokens.json",
       "engine/cards",
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",

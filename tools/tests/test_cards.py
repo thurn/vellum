@@ -225,6 +225,31 @@ def printing(set_code: str, number: str, released: str, **extra: object) -> card
     }
 
 
+def test_cards_that_make_the_same_unprinted_token_link_to_one_record(
+    tmp_path: Path,
+) -> None:
+    makers = {
+        "Homarid Spawning Bed": printing("fem", "21", "1994-11-01"),
+        "Sarpadian Empires, Vol. VII": printing("tsp", "262", "2006-10-06"),
+    }
+    pool = sample_pool()
+    for name, maker in makers.items():
+        maker.update(name=name, oracle_id=name)
+        pool.shown[name] = pool.first[name] = maker
+
+    path = tmp_path / "store.tsv"
+    card_store.write(path, cards.build_store(pool).lines)
+    with card_store.Store(path) as store:
+        (token,) = store.tokens("Camarid Token")
+        assert first_face(token)["type_line"] == "Token Creature — Camarid"
+        for name in makers:
+            card = store.card(name)
+            assert card is not None
+            assert card["tokens"] == [
+                {"name": "Camarid Token", "scryfall_id": token["scryfall_id"]}
+            ]
+
+
 def test_printings_go_oldest_first_and_pins_win() -> None:
     newest = printing("fdn", "9", "2024-11-15")
     found = [

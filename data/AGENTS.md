@@ -28,6 +28,10 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   sorted so it can be searched by seeking
   (`tools/src/vellum_tools/card_store.py` defines the format). The app embeds it
   (`vellum_card_store`).
+- `unprinted-tokens.json` gives `just cards` the token and emblem records
+  missing from Scryfall, with the cards that create them. Their fixed IDs have
+  no linked art. It also gives the stale and corrected type lines for printed
+  tokens whose type lines have yet to be updated in Scryfall.
 - `set-groups.json`, also written by `just cards`, says which crate each card
   file goes in. Each crate covers a fixed range of first-printing sets that
   never changes (`set_groups.py`).
