@@ -2811,9 +2811,9 @@ The fields:
   and their tests replace theirs in the newest listing, which is then kept for
   the tree's inputs. When those packages have other features alone than in their
   workspace, the `scope_dependents` that depend on them are added if that avoids
-  building the whole workspace. A package gets no tests from another package's code here,
-  since the repository has no procedural macros and no exported macro writes a
-  test; a workspace where one did could not use this.
+  building the whole workspace. A package gets no tests from another package's
+  code here, since the repository has no procedural macros and no exported macro
+  writes a test; a workspace where one did could not use this.
 - The listing that an agent's `ignite test` makes for a name lacks the other
   packages' tests, so it is not kept as the family's. The daemon remembers what
   it found of each package, per tree, under that package's hash. The tree's next
