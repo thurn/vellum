@@ -243,6 +243,16 @@ pub(super) fn cast_during_combat(condition: &vellum_card::Condition) -> Option<s
     let (attacker, step) = if condition.any(&|c| {
         matches!(
             c,
+            Condition::Not(Condition::During {
+                point: TurnPoint::BeforeStep(TurnStep::DeclareBlockers),
+                ..
+            })
+        )
+    }) {
+        (P1, TurnStep::DeclareBlockers)
+    } else if condition.any(&|c| {
+        matches!(
+            c,
             Condition::BeenAttackedThisStep(_)
                 | Condition::During {
                     point: TurnPoint::Step(TurnStep::DeclareAttackers),
