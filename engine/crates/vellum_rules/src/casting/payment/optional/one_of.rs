@@ -34,7 +34,8 @@ pub fn offered_costs(ability: &'static Ability) -> &'static [Cost] {
             {
                 Some(*costs)
             } else if let Effect::Unless { cost, .. } = instruction {
-                discard_or_mana_ways(cost).or_else(|| cost.sacrifice_or_life().map(|(ways, _)| ways))
+                discard_or_mana_ways(cost)
+                    .or_else(|| cost.sacrifice_or_life().map(|(ways, _)| ways))
             } else {
                 None
             };

@@ -189,8 +189,7 @@ pub(crate) fn aimed_reduction<L: Layout>(
     // "This ability costs {1} less to activate if it targets a creature with power 3 or less."
     let own = own.saturating_add(ability.target_reduction().map_or(0, |(generic, filter)| {
         let accepted = targets.iter().any(|&target| {
-            s.object(target).on_battlefield()
-                && filter.matches(s, t, target, player, &Words::NONE)
+            s.object(target).on_battlefield() && filter.matches(s, t, target, player, &Words::NONE)
         });
         if accepted { u32::from(generic) } else { 0 }
     }));

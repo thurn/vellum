@@ -5,7 +5,7 @@
 //!
 //! Implements: none. The amounts are those of the parent module's instructions.
 
-use vellum_card::{Amount, CounterKind, Cost, CostAction, CostPart, Players, Removed};
+use vellum_card::{Amount, Cost, CostAction, CostPart, CounterKind, Players, Removed};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::own_mana_cost;
@@ -15,8 +15,8 @@ use super::optional::{
 use super::{UNLESS, may_pay, may_pay_for, may_pay_life, unless_about, unless_life_about};
 use crate::bitboard::Bitboard;
 use crate::card::{ManaCost, Prompt, Purpose, Stop};
-use crate::ids::Seat;
 use crate::continuous::rule_change;
+use crate::ids::Seat;
 use crate::interpret::{Run, choices};
 use crate::layout::Layout;
 use crate::zones::counters;
