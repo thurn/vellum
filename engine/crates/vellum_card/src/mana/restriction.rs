@@ -187,6 +187,10 @@ pub enum AlsoPays {
     /// The equip abilities of any permanent (see CR 702.6a), as Freya Crescent's "Spend this
     /// mana only to cast an Equipment spell or activate an equip ability." says.
     EquipAbilities,
+    /// The power-up abilities of any permanent (see CR 702.193a), whatever each costs: Quinjet
+    /// Technician's "Spend this mana only to activate power-up abilities.", whose `cast` accepts
+    /// no spell.
+    PowerUp,
     /// The level abilities of any Class ([CR 717.2c]): "The phrase “to gain a Class level” means
     /// “to activate an ability indicated by a class level bar.”" Sorcerer Class's "Spend this mana
     /// only to cast an instant or sorcery spell or to gain a Class level."
@@ -285,6 +289,7 @@ impl AlsoPays {
             AlsoPays::Nothing
             | AlsoPays::Everything
             | AlsoPays::EquipAbilities
+            | AlsoPays::PowerUp
             | AlsoPays::ClassLevel
             | AlsoPays::Disturb
             | AlsoPays::SpecialActions(_)
@@ -307,6 +312,7 @@ impl AlsoPays {
             | AlsoPays::AbilitiesOfSources(_)
             | AlsoPays::AbilitiesOrColorlessCost(_)
             | AlsoPays::EquipAbilities
+            | AlsoPays::PowerUp
             | AlsoPays::ClassLevel
             | AlsoPays::SpecialActions(_) => true,
             AlsoPays::Nothing

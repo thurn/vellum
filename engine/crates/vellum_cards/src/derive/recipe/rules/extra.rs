@@ -12,7 +12,7 @@ use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1};
 use vellum_scenario_types::{ME, THEM};
 
-use super::super::acts::boast;
+use super::super::acts::{boast, power_up};
 use super::super::opening::ninjutsu_opening;
 use super::super::spells::conspire_creatures;
 use super::super::{Opening, Recipe, open_recipe, source_name};
@@ -455,6 +455,11 @@ fn ability_cost_openings(
     }
     if only == CostedAbilities::Boast {
         out.extend([P0, P1].map(|player| boast(def, place, player, 1)));
+        return;
+    }
+    if only == CostedAbilities::FirstPowerUpFree {
+        // With no lands, only a player who may pay {0} can activate it.
+        out.extend([(P0, 0), (P0, 5), (P1, 0)].map(|(player, n)| power_up(def, place, player, n)));
         return;
     }
     if only == CostedAbilities::FirstEachTurn {

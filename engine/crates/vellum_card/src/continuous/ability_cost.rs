@@ -77,6 +77,43 @@ pub enum CostedAbilities {
     ///
     /// [CR 702.29f]: https://yawgatog.com/resources/magic-rules/#R70229f
     FreeCycling,
+    /// "The first power-up ability you activate during each of your turns", for which {0} may be
+    /// paid rather than its whole cost ([CR 118.9]): "An alternative cost is a cost listed in a
+    /// spell's text, or applied to it from another effect, that its controller may pay rather than
+    /// paying the spell's mana cost." What raises or lowers the total is then applied to {0}
+    /// ([CR 118.9d]). The first is the first one activated, whatever was paid for it, also
+    /// before the permanent that says this arrived, and two such permanents still give one. {0}
+    /// is paid without asking for a cost of mana alone, which no player prefers to pay, and for a
+    /// cost with {X} the choice of X decides it, since {0} makes X 0. Advancing the Spirit
+    /// ([`AbilityCost::FIRST_POWER_UP_FREE`]).
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    /// [CR 118.9d]: https://yawgatog.com/resources/magic-rules/#R1189d
+    FirstPowerUpFree,
+}
+
+impl CostedAbilities {
+    /// The costs that the player may pay {0} rather than, for a change that offers that, as
+    /// Oracle text says it to "you". None for one that takes off or adds mana.
+    pub const fn free_costs(self) -> Option<&'static str> {
+        match self {
+            CostedAbilities::FreeCycling => Some("cycling costs"),
+            CostedAbilities::FirstPowerUpFree => Some(
+                "the power-up cost of the first power-up ability you activate during each of your turns",
+            ),
+            CostedAbilities::Any
+            | CostedAbilities::Equip
+            | CostedAbilities::Exhaust
+            | CostedAbilities::Plot
+            | CostedAbilities::Foretell
+            | CostedAbilities::Ninjutsu
+            | CostedAbilities::Boast
+            | CostedAbilities::PowerUp
+            | CostedAbilities::Loyalty
+            | CostedAbilities::FirstEachTurn
+            | CostedAbilities::FirstTargetingOwnCreature => None,
+        }
+    }
 }
 
 /// "[Sources'] activated abilities cost {N} less to activate", or more: a cost reduction of
@@ -183,6 +220,19 @@ impl AbilityCost {
     pub const OWN_CREATURE: Filter =
         Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
 
+    /// "You may pay {0} rather than pay the power-up cost of the first power-up ability you activate
+    /// during each of your turns." ([`CostedAbilities::FirstPowerUpFree`]), for
+    /// [`Players::You`]. Advancing the Spirit.
+    pub const FIRST_POWER_UP_FREE: Self = AbilityCost {
+        sources: AbilitySources::Any,
+        mana_abilities: false,
+        less: 0,
+        min_mana: 0,
+        more: 0,
+        only: CostedAbilities::FirstPowerUpFree,
+        targeting: None,
+    };
+
     /// "The first activated ability you activate during your turn that targets a creature you control
     /// costs {`less`} less to activate" ([`CostedAbilities::FirstTargetingOwnCreature`]). No mana
     /// ability has a target ([CR 605.1a]), so the text says nothing of those.
@@ -220,7 +270,7 @@ impl AbilityCost {
     /// none of them targets anything. One to the first ability of a turn is of artifacts.
     pub(crate) const fn is_one_change(&self, by: Option<&Amount>) -> bool {
         let targets = self.targeting.is_some();
-        if matches!(self.only, CostedAbilities::FreeCycling) {
+        if self.only.free_costs().is_some() {
             return by.is_none()
                 && !targets
                 && matches!(self.sources, AbilitySources::Any)

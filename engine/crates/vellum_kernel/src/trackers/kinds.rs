@@ -535,6 +535,10 @@ kinds! {
         /// "whenever you attack with creatures with total power 12 or greater for the first time
         /// each turn", reads it.
         AttackedPowerEarlierCombats = "greatest total power of attackers declared in an earlier combat this turn" => None,
+        /// The power-up abilities the player activated this turn, whatever they paid, each counted
+        /// once its costs are paid (`vellum_card`'s `CostedAbilities::FirstPowerUpFree`). Kept only
+        /// in a game with a card that says so, which reads whether it is 0.
+        PowerUpActivations = "power-up abilities activated this turn" => None,
     }
 }
 

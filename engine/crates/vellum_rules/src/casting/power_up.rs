@@ -24,9 +24,14 @@ use crate::layout::Layout;
 use crate::state::{State, Tracker};
 use crate::table::GameTable;
 
-/// The mana `ability` of the object in `slot` costs to activate: its printed mana cost, less the
-/// object's mana cost if it is a power-up ability and the object entered the battlefield this
-/// turn. Read only in a game with `Capability::AbilityCostReduction`.
+/// What activating `ability` of the object in `slot` costs, less the object's mana cost if it is a
+/// power-up ability and the object entered the battlefield this turn. `cost` has the increases and
+/// the generic mana of an announced X already, which the reduction takes as it does printed
+/// generic mana (see [CR 601.2f], and see CR 107.4b: "Numerical symbols (such as {1}) and variable
+/// symbols (such as {X}) represent generic mana in costs."). Read only in a game with
+/// `Capability::AbilityCostReduction`.
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 #[cold]
 #[inline(never)]
 pub(super) fn powered_up<L: Layout>(
@@ -34,12 +39,16 @@ pub(super) fn powered_up<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     ability: &Ability,
-    printed: ManaCost,
-) -> ManaCost {
+    cost: ManaCost<u64>,
+) -> ManaCost<u64> {
     if ability.limit() != Limit::PowerUp || !s.tracked(Tracker::EnteredThisTurn, slot) {
-        return printed;
+        return cost;
     }
-    printed.reduced_by(&mana_cost_of(s, t, slot))
+    // A printed mana cost takes off less than a byte holds, so what is above that stays.
+    let capped = cost.map_generic(|n| u8::try_from(n).unwrap_or(u8::MAX));
+    let left = capped.reduced_by(&mana_cost_of(s, t, slot));
+    let above = cost.generic.saturating_sub(capped.generic.into());
+    left.map_generic(|n| above.saturating_add(n.into()))
 }
 
 /// The mana cost of the permanent in `slot`, by which another cost is reduced: none for a

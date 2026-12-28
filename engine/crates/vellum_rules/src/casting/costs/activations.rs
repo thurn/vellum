@@ -34,11 +34,6 @@ pub(super) fn before_reductions<L: Layout>(
     } else if c.cost_choice().is_some() {
         printed = cost_choice::with_ability_choice(a.cost(), c, printed);
     }
-    if t.can(Capability::AbilityCostReduction)
-        && let Some(source) = entry.source().filter(|&o| s.is_current(o))
-    {
-        printed = super::super::power_up::powered_up(s, t, source.slot, a, printed);
-    }
     // Increases before reductions (see CR 601.2f), as they were when the activation began.
     let mut more = c.activation_increase().to_u64();
     if c.mana_reduced() {
@@ -48,6 +43,12 @@ pub(super) fn before_reductions<L: Layout>(
         (u64::from(n).saturating_add(more))
             .saturating_add(u64::from(printed.x).saturating_mul(entry.x.to_u64()))
     });
+    // After the increases and X, so that they are reduced too.
+    if t.can(Capability::AbilityCostReduction)
+        && let Some(source) = entry.source().filter(|&o| s.is_current(o))
+    {
+        cost = super::super::power_up::powered_up(s, t, source.slot, a, cost);
+    }
     if cost.phyrexian() > 0 {
         cost = super::super::phyrexian::paying_life(cost, c);
     }
@@ -253,7 +254,7 @@ pub(in crate::casting) fn lock_aimed_reduction<L: Layout>(
 
 /// Whether `player` may pay {0} rather than the cost of `ability`, one without {X}, as they would
 /// activate it now ([`vellum_card::EquipRule::FirstIsFree`],
-/// [`vellum_card::CostedAbilities::FreeCycling`]).
+/// [`vellum_card::CostedAbilities::free_costs`]).
 #[inline]
 pub fn activation_costs_nothing<L: Layout>(
     s: &State<L>,
@@ -338,16 +339,15 @@ fn changed_mana<L: Layout>(
     let x_is_zero = with.map_or(ability.cost().mana.x == 0, |(x, _)| x == 0);
     if reduces && x_is_zero && rule_change::pays_nothing(s, t, player, slot, ability) {
         cost = ManaCost::NONE;
-    } else if reduces {
-        cost = super::super::power_up::powered_up(s, t, slot, ability, cost);
     }
-    if let Some((x, life)) = with {
+    if let Some((x, _)) = with {
         cost = cost.with_x(x);
+    }
+    let life = with.map_or(0, |(_, life)| life);
+    if !reduces {
         if life > 0 {
             cost = cost.paying_life(life);
         }
-    }
-    if !reduces {
         if t.can(Capability::SpendOnlyOnX)
             && let Some((x, _)) = with
         {
@@ -366,6 +366,11 @@ fn changed_mana<L: Layout>(
     let mut cost = rules.raised(cost);
     if mana_reduction(s, t, player, slot, ability) {
         cost = less_mana(ability, cost, 0);
+    }
+    cost = super::super::power_up::powered_up(s, t, slot, ability, cost.map_generic(u64::from))
+        .map_generic(|n| u8::try_from(n).unwrap_or(u8::MAX));
+    if life > 0 {
+        cost = cost.paying_life(life);
     }
     let mut reduction = ability_cost::reduction_of(cost, own, rules);
     if aimed {

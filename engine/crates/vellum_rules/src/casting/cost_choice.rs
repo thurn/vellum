@@ -28,7 +28,9 @@
 //! [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 //! [CR 701.68b]: https://yawgatog.com/resources/magic-rules/#R70168b
 
-use crate::card::{Ability, Cost, CostAction, CostPart, Face, ManaCost, Prompt, Purpose, Words};
+use crate::card::{
+    Ability, Cost, CostAction, CostPart, Face, Limit, ManaCost, Prompt, Purpose, Words,
+};
 use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
@@ -71,8 +73,8 @@ pub fn cost_alternatives<L: Layout>(s: &State<L>, t: &GameTable) -> &'static [Co
 }
 
 /// The alternative at `index` that the [`Purpose::CostChoice`] question about the spell or ability on
-/// top of the stack offers: one of [`cost_alternatives`], or, of a cycling ability that may be
-/// activated for {0}, that and its printed cost.
+/// top of the stack offers: one of [`cost_alternatives`], or, of a cycling or power-up ability that
+/// may be activated for {0}, that and its printed cost.
 pub fn cost_alternative<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -85,10 +87,24 @@ pub fn cost_alternative<L: Layout>(
     of_entry(t, entry).get(usize::from(index))
 }
 
-/// The cycling ability `entry` on the stack, if a permanent now lets its player pay {0} rather than
-/// its cost ([`vellum_card::CostedAbilities::FreeCycling`]). One test in a game with no such card.
+/// Whether the player says as they activate `ability` whether they pay {0} rather than its cost,
+/// where a permanent offers that ([`vellum_card::CostedAbilities::free_costs`]): with X for a cost
+/// with {X}, and as a choice of costs where they may prefer the printed one ([`may_be_preferred`]).
+/// For an equip ability {0} is always paid ([`vellum_card::EquipRule::FirstIsFree`]).
+pub(super) fn says_whether_free(ability: &Ability) -> bool {
+    may_be_offered_free(ability)
+        && (ability.cost().announces_x() || may_be_preferred(ability.cost()))
+}
+
+fn may_be_offered_free(ability: &Ability) -> bool {
+    ability.is_cycling() || ability.limit() == Limit::PowerUp
+}
+
+/// The cycling or power-up ability `entry` on the stack, if a permanent now lets its player pay {0}
+/// rather than its cost ([`vellum_card::CostedAbilities::free_costs`]). One test in a game with no
+/// such card.
 #[inline]
-pub(super) fn free_cycling<L: Layout>(
+pub(super) fn offered_free<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
@@ -99,12 +115,12 @@ pub(super) fn free_cycling<L: Layout>(
     let StackItem::Activated { of, .. } = entry.item else {
         return None;
     };
-    let ability = entry.ability_in(t).filter(|ability| ability.is_cycling())?;
+    let ability = (entry.ability_in(t)).filter(|ability| may_be_offered_free(ability))?;
     let source = of.source.filter(|&source| s.is_current(source))?;
     rule_change::pays_nothing(s, t, entry.controller(), source.slot, ability).then_some(ability)
 }
 
-/// The printed cost of the cycling ability `entry`, where its player may pay that or {0} and could
+/// The printed cost of the cycling or power-up ability `entry`, where its player may pay that or {0} and could
 /// want either: "you may pay {0} rather than pay cycling costs" leaves "Cycling—Pay 2 life" and
 /// "Cycling—Sacrifice a land" to be paid. No player prefers to pay mana, so a cost of mana alone
 /// is not asked about, and for one with {X} the choice of X decides it.
@@ -113,10 +129,10 @@ fn beside_nothing<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
 ) -> Option<&'static Cost> {
-    (free_cycling(s, t, entry).map(Ability::cost)).filter(|cost| may_be_preferred(cost))
+    (offered_free(s, t, entry).map(Ability::cost)).filter(|cost| may_be_preferred(cost))
 }
 
-/// Whether a player offered {0} rather than the cycling cost `cost` is asked which to pay
+/// Whether a player offered {0} rather than the printed cost `cost` is asked which to pay
 /// ([`beside_nothing`]).
 pub(super) fn may_be_preferred(cost: &Cost) -> bool {
     let discards = |part: &CostPart| *part == CostPart::DISCARD;

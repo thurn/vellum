@@ -473,10 +473,9 @@ impl RuleChange {
                     format!("{paid}, for number {n} of them each turn")
                 })
             }
-            (Governed::AbilityCosts(cost), _)
-                if matches!(cost.only, crate::CostedAbilities::FreeCycling) =>
-            {
-                "paying {0} rather than pay cycling costs".to_owned()
+            (Governed::AbilityCosts(cost), _) if cost.only.free_costs().is_some() => {
+                let costs = cost.only.free_costs().unwrap_or_default();
+                format!("paying {{0}} rather than pay {costs}")
             }
             (Governed::AbilityCosts(cost), _) if cost.more > 0 => format!(
                 "paying {} more to activate the abilities of {}",

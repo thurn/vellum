@@ -797,8 +797,7 @@ class Exporter:
         self.activated_text = text
         self.emit(activate_on_stack(self.at(p), who, named, p.spell_on_top()))
         xmage_pool.spend_for_ability(self, who, written, how, index)
-        if text.startswith("Cycling"):
-            xmage_costs.free_cycling(self, who, card, p)
+        xmage_costs.offered_free(self, who, card, p, text)
         if "waterbend {" in text.partition(":")[0].lower():
             if not xmage_waterbend.picks_next(self):
                 xmage_waterbend.stop(self, who, p)

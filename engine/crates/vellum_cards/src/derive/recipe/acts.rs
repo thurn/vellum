@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 34] = [
+pub(super) const ALL: [Act; 35] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -38,6 +38,7 @@ pub(super) const ALL: [Act; 34] = [
     Act::ActivatesNinjutsu,
     Act::ActivatesLoyalty,
     Act::ActivatesBoast,
+    Act::ActivatesPowerUp,
     Act::ActivatesOutlast,
     Act::ActivatesEmbalm,
     Act::ActivatesEternalize,
@@ -141,6 +142,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             "foretell a card",
         )),
         Act::ActivatesBoast => Some(boast(def, place, player, 1)),
+        Act::ActivatesPowerUp => Some(power_up(def, place, player, 5)),
         Act::ActivatesOutlast => outlast(def, place, player),
         // Sacred Cat's first ability is embalm {W}, and Proven Combatant's eternalize {4}{U}{U}.
         Act::ActivatesEmbalm => Some(graveyard_copy(
@@ -287,6 +289,17 @@ pub(super) fn boast(def: &'static CardDef, place: Place, player: Seat, times: u8
             names::FEARLESS_LIBERATOR,
             0,
         )));
+    }
+    out
+}
+
+/// `player` activates Brave Brawler's "Power-up — {4}{W}: Put two +1/+1 counters on this creature."
+/// with `lands` Plains.
+pub(super) fn power_up(def: &'static CardDef, place: Place, player: Seat, lands: u8) -> Opening {
+    let label = format!("activate a power-up ability as {player} with {lands} lands");
+    let mut out = activate_other(def, place, player, (&label, names::BRAVE_BRAWLER, 0));
+    for _ in 0..lands {
+        out.permanent(player, names::PLAINS);
     }
     out
 }

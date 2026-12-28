@@ -668,10 +668,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             spells,
             enters_with,
         } => exiled::owned(spells, enters_with),
-        // Free cycling has no number, source or other kind of ability to vary.
-        G::AbilityCosts(cost) if cost.only == vellum_card::CostedAbilities::FreeCycling => {
-            Vec::new()
-        }
+        // An offer of {0} has no number, source or other kind of ability to vary.
+        G::AbilityCosts(cost) if cost.only.free_costs().is_some() => Vec::new(),
         G::AbilityCosts(cost) => ability_cost_neighbours(cost),
         G::AbilityCostsBy { cost, less } => ability_costs_by_neighbours(cost, less),
         G::UnlockCosts(change) => unlock_cost_neighbours(change),

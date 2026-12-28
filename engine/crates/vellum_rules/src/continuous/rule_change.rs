@@ -113,7 +113,7 @@ pub(crate) use player::{
     settle_for_draws, started_protections, unspent_mana,
 };
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
-pub(crate) use power_up::power_up_open;
+pub(crate) use power_up::{power_up_activated, power_up_open};
 pub(crate) use sacrifice::{
     cant_be_sacrificed, cant_sacrifice_to_pay, cant_turn_face_up, payment_restricted, sacrificable,
     says_of_itself,

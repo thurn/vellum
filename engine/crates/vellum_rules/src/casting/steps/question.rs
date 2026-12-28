@@ -214,7 +214,7 @@ pub(crate) fn perform<L: Layout>(
                 unreachable!("an X answer");
             };
             s.announce_x(x);
-            if x.is_zero() && super::super::cost_choice::free_cycling(s, t, top(s)).is_some() {
+            if x.is_zero() && super::super::cost_choice::offered_free(s, t, top(s)).is_some() {
                 c.pay_nothing();
             }
             super::super::costs::lock_reduction(s, t, &mut c)?;

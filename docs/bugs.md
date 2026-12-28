@@ -29,6 +29,15 @@ was not found and fixed in the same session. Newest first.
   listen too. Guard: the scenarios on the card, whose games have no other
   listener. No type ties a capability to the events its notes depend on.
 
+- A power-up ability activated the turn its creature entered cost too much when
+  something raised its cost or it had {X}. With `Suppression Field`, "Power-up —
+  {3}" of a {4} creature cost {2} instead of {1}, and `Stature, Size Shifter`
+  would not have had X reduced by a more expensive mana cost. The creature's
+  mana cost was taken off the printed cost alone, before the increases and the
+  mana of X were added. It is now taken off last. Guard: two tests in
+  `first_power_ups.rs`. No type tells a cost with its increases from one
+  without, since both are a `ManaCost`.
+
 - An Aura's "target creature other than enchanted creature" could target the
   enchanted creature (`Due Diligence`, `Kjeldoran Pride`). The target search
   applied that filter only to "any target" specs, because a filter alone can't

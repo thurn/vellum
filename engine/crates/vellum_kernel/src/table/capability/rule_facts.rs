@@ -63,6 +63,13 @@ pub(super) fn counts_own_creatures_aimed(rule: &RuleChange) -> bool {
         .is_some_and(|(cost, _)| cost.only == CostedAbilities::FirstTargetingOwnCreature)
 }
 
+/// Whether `rule` asks which power-up ability of a turn is the player's first
+/// ([`CostedAbilities::FirstPowerUpFree`]).
+pub(super) fn counts_power_ups(rule: &RuleChange) -> bool {
+    (rule.what.ability_cost())
+        .is_some_and(|(cost, _)| cost.only == CostedAbilities::FirstPowerUpFree)
+}
+
 /// Whether `rule` changes what kicked spells cost, or what spells of some power do, or what those
 /// that share a card type with a linked card do.
 fn spell_price_facts(rule: &RuleChange) -> Capabilities {
