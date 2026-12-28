@@ -12898,5 +12898,23 @@
     "card": "Thrumming Stone",
     "scenario": "Thrumming Stone gives ripple to a spell without it",
     "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hokori, Dust Drinker",
+    "scenario": "generated 76:  on the battlefield tapped permanents",
+    "gap": "XMage asks the upkeep's player to choose the land to untap as a target while the ability resolves, and the script gives that choice as an object answer, so XMage finds no target for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hokori, Dust Drinker",
+    "scenario": "A player untaps one of their tapped lands in their upkeep and the other stays tapped",
+    "gap": "XMage asks the upkeep's player to choose the land to untap as a target while the ability resolves, and the script gives that choice as an object answer, so XMage finds no target for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hokori, Dust Drinker",
+    "scenario": "generated 74: reach P1's upkeep before drawing on the battlefield",
+    "gap": "XMage asks the upkeep's player to choose the land to untap as a target while the ability resolves, and the script gives that choice as an object answer, so XMage finds no target for it."
   }
 ]

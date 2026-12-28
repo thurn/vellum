@@ -14048,5 +14048,65 @@
     "diff": [
       "Thunderheads: create a 3/3 blue Weird creature token with {+flying and+} defender [-and flying-] . exile it at the beginning of the next end step ."
     ]
+  },
+  "Akuta, Born of Ash": {
+    "reason": "wording",
+    "note": "More cards than each opponent is a hand larger than the largest hand among the opponents, which the renderer says that way.",
+    "missing": [
+      "more"
+    ],
+    "extra": [
+      "among",
+      "greater",
+      "greatest"
+    ]
+  },
+  "Ayumi, the Last Visitor": {
+    "reason": "wording",
+    "note": "Legendary landwalk is defined as not being blockable as long as the defending player controls a legendary land, which the renderer says in full.",
+    "missing": [
+      "landwalk"
+    ],
+    "extra": [
+      "blocked",
+      "can't",
+      "control",
+      "defending",
+      "land",
+      "long",
+      "player"
+    ]
+  },
+  "Brothers Yamazaki": {
+    "reason": "wording",
+    "note": "The legend rule is off as long as, which is if, exactly two permanents have the name.",
+    "missing": [],
+    "extra": [
+      "long"
+    ]
+  },
+  "Heartless Hidetsugu": {
+    "reason": "wording",
+    "note": "Half a player's life total is half that player's life.",
+    "missing": [
+      "total"
+    ],
+    "extra": []
+  },
+  "Hisoka, Minamo Sensei": {
+    "reason": "wording",
+    "note": "The renderer puts the mana value condition before the counter. The ability counters the target only if its mana value equals the discarded card's.",
+    "missing": [
+      "same"
+    ],
+    "extra": []
+  },
+  "Hokori, Dust Drinker": {
+    "reason": "wording",
+    "note": "Untapping a land of their choice is choosing a tapped land they control, the only kind that can be untapped, and then untapping it.",
+    "missing": [],
+    "extra": [
+      "tapped"
+    ]
   }
 }
