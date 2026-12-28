@@ -13870,5 +13870,29 @@
     "card": "Jinxed Choker",
     "scenario": "generated 38: count three counters on the source on the battlefield",
     "gap": "Vellum answers a one-of choice between putting and removing a counter that the Forge harness never matches to Forge's AddOrRemoveCounter question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summoner's Egg",
+    "scenario": "Summoner's Egg leaves a card that is no creature in exile",
+    "gap": "XMage asks yes or no for the optional enters ability before it asks which card to exile. The script queues only the card, so XMage declines and exiles nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summoner's Egg",
+    "scenario": "Summoner's Egg puts the creature card it hid onto the battlefield",
+    "gap": "XMage asks yes or no for the optional enters ability before it asks which card to exile. The script queues only the card, so XMage declines and exiles nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summoner's Egg",
+    "scenario": "generated 10: target the source with removal from hand",
+    "gap": "XMage asks yes or no for the optional enters ability before it asks which card to exile. The script queues only the card, so XMage declines and exiles nothing."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thought Dissector",
+    "scenario": "Thought Dissector is sacrificed for an artifact that enters as a creature",
+    "gap": "The Forge harness does not answer Cursed Mirror's choice of a creature to copy as it enters, so Forge has no copy of Wetland Sambar. XMage and Vellum pass the scenario."
   }
 ]

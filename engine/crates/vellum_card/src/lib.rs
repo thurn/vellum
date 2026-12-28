@@ -111,7 +111,9 @@ pub use effect::{
     TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana,
     UpkeepAction, UpkeepLimit, ZoneMoves,
 };
-pub use effect::{ByType, CastBudget, Choose, ChooseTotal, PutTo, Revealed, fraction};
+pub use effect::{
+    ByType, CastBudget, Choose, ChooseTotal, PutTo, RevealCapped, Revealed, fraction,
+};
 pub use effect::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use facts::Quantities;
 pub use filter::{CombatSide, Filter, SharedQuality, Stat, StatValue};
@@ -207,8 +209,8 @@ pub mod prelude {
         Mode, ModeCount, Modification, Named, NextSpellFlash, NextTime, Objects, OpeningHand,
         OptionKind, PerPlayer, PickLimit, Place, PlayerDesignation, PlayerRules, Players,
         PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Quality,
-        Recipients, Reference, ReferenceNoun, Replacement, Revealed, Rewrite, Room, RuleChange,
-        SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef,
+        Recipients, Reference, ReferenceNoun, Replacement, RevealCapped, Revealed, Rewrite, Room,
+        RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef,
         ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, Span,
         SparedAuras, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes,
         Taken, Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords,

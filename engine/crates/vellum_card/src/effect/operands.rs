@@ -111,6 +111,7 @@ impl Effect {
                 | ChoiceEffect::ChooseLandOrNonlandRevealUntil
                 | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
                 | ChoiceEffect::ChooseColors
+                | ChoiceEffect::GreatestExiledTakesExtraTurn
                 | ChoiceEffect::FlipCoinsRange(_)
                 | ChoiceEffect::FlipUntilLoss
                 | ChoiceEffect::FlipPair { .. }
@@ -555,6 +556,11 @@ impl Effect {
                 | ChoiceEffect::ReturnOneOf { .. }
                 | ChoiceEffect::EachPlayerChoosesCreatureType { .. }),
             ) => chosen::held(c),
+            Effect::Choice(ChoiceEffect::RevealUntilCapped(capped)) => {
+                Operands::of_players(&capped.player)
+                    .filter(Some(&capped.filter))
+                    .amount(&capped.cards)
+            }
             Effect::Choice(ChoiceEffect::FlipUntilAllHeads { with, .. }) => {
                 Operands::of_players(with)
             }

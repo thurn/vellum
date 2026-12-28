@@ -267,7 +267,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 player,
                 filter,
                 then,
-            } => crate::actions::reveal::until_instruction(self, player, filter, then, None)?,
+            } => crate::actions::reveal::until_instruction(self, player, filter, then, None, None)?,
             Effect::RevealUntilCounted {
                 player,
                 filter,
@@ -279,6 +279,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 filter,
                 Some(then),
                 Some(count),
+                None,
             )?,
             Effect::Transform(objects) => transform::instruction(self, objects)?,
             Effect::Meld(partner) => meld::instruction(self, partner, false)?,

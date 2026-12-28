@@ -101,8 +101,8 @@ fn note_revealed<L: Layout>(
 /// player before the filter reads it, so a card whose identity was not yet fixed is fixed
 /// first. With no such card the whole library is revealed (see [CR 609.3]): "If an effect
 /// attempts to do something impossible, it does only as much as possible." Without `then` the
-/// cards stay in the library. With it, revealing stops at the [`Revealed::matches`]th card
-/// accepted, the cards that matched go where [`Revealed::found`]
+/// cards stay in the library. A `cap` also stops it once that many cards are revealed. With
+/// `then`, revealing stops at the [`Revealed::matches`]th card accepted, the cards that matched go where [`Revealed::found`]
 /// names ([`PutTo::BattlefieldUnderYours`] giving them to the ability's controller) and the other cards revealed where [`Revealed::rest`] names, or every card revealed
 /// there when none matched, as Hermit Druid's "Put that card into your hand and all other
 /// cards revealed this way into your graveyard" does. The outcome is every revealed card, and
@@ -117,15 +117,20 @@ pub(crate) fn until_instruction<L: Layout>(
     filter: Filter,
     then: Option<&Revealed>,
     count: Option<Amount>,
+    cap: Option<Amount>,
 ) -> Result<Outcome<L>, Stop> {
     // Read before anything is revealed (see CR 608.2h).
+    if count.is_some() || cap.is_some() {
+        let (game, _) = run.resolving();
+        layers::refresh(game.state, game.table, game.sink)?;
+    }
     let wanted = match count {
-        Some(amount) => {
-            let (game, _) = run.resolving();
-            layers::refresh(game.state, game.table, game.sink)?;
-            run.scene().count_amount(amount)?
-        }
+        Some(amount) => run.scene().count_amount(amount)?,
         None => u32::from(then.map_or(1, |then| then.matches)),
+    };
+    let mut left = match cap {
+        Some(amount) => run.scene().count_amount(amount)?,
+        None => u32::MAX,
     };
     let Some(revealer) = run.one(player) else {
         return Ok(Outcome::NOTHING);
@@ -154,12 +159,13 @@ pub(crate) fn until_instruction<L: Layout>(
     let mut matched = Bitboard::EMPTY;
     let mut wanted = wanted;
     // Read the library anew for each card: revealing a card may fix which card it is.
-    while wanted > 0 {
+    while wanted > 0 && left > 0 {
         let next =
             (game.state.library_cards_from_top(revealer)).find(|&slot| !shown.contains(slot));
         let Some(slot) = next else { break };
         reveal(game, revealer, slot);
         shown.insert(slot);
+        left -= 1;
         let accepted = match chosen_name {
             Some(name) => name.is_some_and(|name| game.state.has_name(game.table, slot, name)),
             None => !no_match && filter.matches_x(game.state, game.table, slot, you, &words, x),
@@ -206,8 +212,13 @@ pub(crate) fn until_instruction<L: Layout>(
         last,
         ..Outcome::acted_on(game.state, shown)
     };
-    if then.is_none() && run.game().table.can(Capability::ReadsRevealed) {
-        run.note_revealed(revealer, shown);
+    if then.is_none() {
+        // The cards stay in the library, where a later instruction may still name them after
+        // others: "Put the revealed cards on the bottom of your library in any order."
+        run.keep_looked(shown);
+        if run.game().table.can(Capability::ReadsRevealed) {
+            run.note_revealed(revealer, shown);
+        }
     }
     Ok(outcome)
 }
