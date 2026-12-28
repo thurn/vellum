@@ -785,6 +785,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         vellum_card::Duration::UntilYourNextEndStep => {
             Duration::until_your_next_end_step(run.you())
         }
+        vellum_card::Duration::UntilYourNextUpkeep => Duration::until_your_next_upkeep(run.you()),
         vellum_card::Duration::UntilNextEndStep => Duration::UntilNextEndStep,
         vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(run.you()),
         // "Until your next turn, players may play cards they exiled this way": "you" is the

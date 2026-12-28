@@ -803,4 +803,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Governed::PlayOwnExiledThisTurn`]), so each card exiled by an instruction that
     /// links it to its source remembers who exiled it ([`crate::Memo::ExiledThisTurnBy`]).
     ReadsExiledThisTurn = 333,
+    /// An effect lasts "until your next upkeep"
+    /// ([`vellum_card::Duration::UntilYourNextUpkeep`]), so the beginning of every upkeep ends
+    /// the active player's.
+    UntilYourNextUpkeep = 334,
 }

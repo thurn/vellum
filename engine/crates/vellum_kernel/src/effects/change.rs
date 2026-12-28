@@ -428,7 +428,8 @@ impl<L: Layout> LayerChange<L> {
                 Protection::ColorWords(_)
                 | Protection::ChosenColor
                 | Protection::ColorlessOrChosenColor
-                | Protection::ArtifactOrChosenColor => {
+                | Protection::ArtifactOrChosenColor
+                | Protection::SourceChosenColor => {
                     unreachable!("the colors were settled above")
                 }
             },

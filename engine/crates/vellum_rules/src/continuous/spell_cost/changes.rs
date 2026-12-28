@@ -84,7 +84,7 @@ const MOST_SYMBOLS: u128 = (1 << SYMBOL_BITS) - 1;
 ///
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 pub(super) fn for_cast(change: SpellCost, t: &GameTable, face: &Face, costs: Castings) -> bool {
-    if let SpellCost::LessForKind(kind, _) = change {
+    if let SpellCost::LessForKind(kind, _) | SpellCost::MoreForKind(kind, _) = change {
         costs.kinds(face, t.keyed_grants()).contains(kind)
     } else {
         true
@@ -105,7 +105,7 @@ impl CostChanges {
         // At most one byte per rule per permanent, of which the slot pool has at most 512, and
         // a count of at most `u32::MAX` for each.
         match change {
-            SpellCost::More(n) => self.more += u64::from(n),
+            SpellCost::More(n) | SpellCost::MoreForKind(_, n) => self.more += u64::from(n),
             // `by` is what is added now, none on the caster's own turn.
             SpellCost::MoreBy(_) | SpellCost::MoreOffTurn(_) => self.more += u64::from(by),
             SpellCost::Less(n)

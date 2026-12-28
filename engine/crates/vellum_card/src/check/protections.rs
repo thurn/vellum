@@ -19,6 +19,9 @@ impl Scope<'_> {
             | Protection::PermanentsCastThisTurn
             | Protection::ColorsOf(Objects::Those)
             | Protection::CardTypesOf(Objects::ExiledWithThis) => Ok(()),
+            Protection::SourceChosenColor => Err(Malformed::NotYet(
+                "a static ability that says the color its source chose as a resolving ability does",
+            )),
             Protection::ColorlessOrChosenColor => Err(Malformed::NotYet(
                 "a static ability that gives protection from colorless or a chosen color",
             )),
@@ -79,6 +82,7 @@ impl Scope<'_> {
             | Protection::ChosenColor
             | Protection::ColorlessOrChosenColor
             | Protection::ArtifactOrChosenColor
+            | Protection::SourceChosenColor
             | Protection::From(Filter::Chosen(crate::ChosenKind::CardType))
             | Protection::PermanentsCastThisTurn => Ok(()),
             Protection::ChosenName => Err(Malformed::NotYet(

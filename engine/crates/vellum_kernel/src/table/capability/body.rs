@@ -639,6 +639,9 @@ fn duration_capabilities(duration: vellum_card::Duration) -> Capabilities {
     ) | Capabilities::when(
         duration == Duration::UntilNextEndStep,
         Capability::UntilNextEndStep,
+    ) | Capabilities::when(
+        duration == Duration::UntilYourNextUpkeep,
+        Capability::UntilYourNextUpkeep,
     )
 }
 

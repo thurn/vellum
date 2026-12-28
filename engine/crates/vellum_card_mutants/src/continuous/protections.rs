@@ -43,6 +43,7 @@ pub(super) fn other_qualities(from: Protection) -> Vec<Protection> {
         Protection::YOUR_OPPONENTS | Protection::CHOSEN_PLAYER | Protection::CardTypesOf(_) => {
             vec![Protection::EVERYTHING]
         }
+        Protection::SourceChosenColor => vec![Protection::ChosenColor],
         // Colorless alone, and a color alone.
         Protection::ColorlessOrChosenColor => {
             vec![Protection::COLORLESS, Protection::ChosenColor]

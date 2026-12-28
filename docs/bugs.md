@@ -19,6 +19,24 @@ was not found and fixed in the same session. Newest first.
   `Paying::accepts` and `Paying::rides` now take the words as an argument, so a
   new caller has to say whose they are.
 
+- While `Lost in Thought` was being written, paying to ignore one copy of it
+  would have left its creature unable to activate abilities as long as a second
+  copy was on the battlefield, and one payment would have lifted the ban for
+  every player. The ban on activating was first written as a condition on the
+  ability, which the list of locked permanents never read for each permanent.
+  The attack and activation bans now ask, for each permanent that makes them,
+  whether the player ignores it (`ignoring::ignores`), as the ban on searching
+  does. Guard: the scenario on `Lost in Thought` with two copies. No type makes
+  a ban ask who ignores it.
+
+- While `Floating Shield` was being written, sacrificing it would have given
+  protection from nothing unless another card in the game read a chosen value,
+  because only those cards made the game keep what a permanent that left had
+  chosen. `Protection::SourceChosenColor` now sets `Capability::ReadsChosen`.
+  Guard: the scenario on `Floating Shield`, in which no other card reads a
+  choice. No type ties a read of a departed permanent to the capability that
+  keeps it.
+
 - In a game in the `Large` layout, which keeps identical tokens in one slot,
   combat damage to one token whose own ability prevents it and removes that many
   +1/+1 counters, as `Protean Hydra` does, removed them from every token in the

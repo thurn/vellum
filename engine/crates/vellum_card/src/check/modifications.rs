@@ -121,6 +121,11 @@ impl Scope<'_> {
         {
             return Err(Malformed::Rules);
         }
+        // A kind of spell that is permitted as usual changes nothing: only the mark for a next
+        // spell names one so ([`crate::NextSpellFlash`]), and it is checked apart.
+        if matches!(rule.what, Governed::CastSpells(_)) && matches!(rule.when, When::AsUsual) {
+            return Err(Malformed::Rules);
+        }
         if let Err(malformed) = changes_spell(rule.what) {
             return Err(malformed);
         }

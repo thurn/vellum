@@ -131,6 +131,20 @@ impl Ctx {
                     "each {spell} costs {{{n}}} more to cast except during its controller's turn"
                 )
             }
+            SpellCost::MoreForKind(kind, n)
+                if players == Players::EachOpponent && spells == Filter::Any =>
+            {
+                format!(
+                    "{} costs your opponents pay cost {{{n}}} more",
+                    cost_name(kind)
+                )
+            }
+            SpellCost::MoreForKind(kind, n) => {
+                format!(
+                    "{plural} cost {{{n}}} more to cast if you pay their {} costs",
+                    cost_name(kind)
+                )
+            }
             SpellCost::LessForKind(kind, n) if players == Players::You && spells == Filter::Any => {
                 format!("{} costs you pay cost {{{n}}} less", cost_name(kind))
             }
@@ -302,6 +316,10 @@ impl Ctx {
             SpellCost::MoreOffTurn(n) => {
                 format!("{one} {{{n}}} more to cast except during its controller's turn")
             }
+            SpellCost::MoreForKind(kind, n) => format!(
+                "{one} {{{n}}} more to cast if you pay its {} cost",
+                cost_name(kind)
+            ),
             SpellCost::LessForKind(kind, n) => format!(
                 "{one} {{{n}}} less to cast if you pay its {} cost",
                 cost_name(kind)
@@ -542,6 +560,10 @@ impl Ctx {
             SpellCost::MoreOffTurn(n) => {
                 format!("this spell costs {{{n}}} more to cast except during your turn")
             }
+            SpellCost::MoreForKind(kind, n) => format!(
+                "this spell costs {{{n}}} more to cast if you pay its {} cost",
+                cost_name(kind)
+            ),
             SpellCost::LessForKind(kind, n) => format!(
                 "this spell costs {{{n}}} less to cast if you pay its {} cost",
                 cost_name(kind)

@@ -190,6 +190,12 @@ pub enum Duration {
     ///
     /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
     WhileAnyCarriedExiled,
+    /// "Until your next upkeep": it ends as the next upkeep step of the ability's controller
+    /// begins, before what triggers then ([CR 500.6]). One created during that upkeep lasts
+    /// until the following one, and it lasts through the untap step. Erhnam Djinn.
+    ///
+    /// [CR 500.6]: https://yawgatog.com/resources/magic-rules/#R5006
+    UntilYourNextUpkeep,
 }
 
 /// What a [`Duration::WhileSource`] asks of the source, besides staying on the battlefield.

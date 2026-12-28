@@ -82,6 +82,8 @@ fn settled<L: Layout>(
                 return Err(None);
             }
         }
+        // A resolving effect alone says it, and settles it to colors.
+        Protection::SourceChosenColor => return Err(None),
         Protection::ColorsOf(&objects) => colors_among(s, t, objects, reader),
         Protection::CardTypesOf(&objects) => {
             return Ok(Protections::from_types(types_among(s, t, objects, reader)));

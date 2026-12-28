@@ -248,6 +248,7 @@ pub(super) fn modify_neighbours(
         Duration::UntilNextEndStep => &[Duration::EndOfTurn, Duration::Indefinite],
         Duration::UntilYourNextTurn
         | Duration::UntilYourNextEndStep
+        | Duration::UntilYourNextUpkeep
         | Duration::EndOfTheirNextTurn
         | Duration::UntilTheirNextTurn(_)
         | Duration::DuringTheirNextTurn

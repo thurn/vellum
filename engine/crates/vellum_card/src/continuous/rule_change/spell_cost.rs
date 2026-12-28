@@ -31,6 +31,11 @@ pub enum SpellCost {
     ///
     /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
     LessForKind(crate::CastingKind, u8),
+    /// "Flashback costs your opponents pay cost {2} more": [`SpellCost::More`] only when the
+    /// caster announces this kind of cost ([CR 601.2b]). Catalyst Stone.
+    ///
+    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    MoreForKind(crate::CastingKind, u8),
     /// "Cost {1} less to cast for each [object]": a cost reduction of as much generic mana as
     /// the amount is as the total cost is determined, with the same limits as [`Less`]
     /// ([CR 601.2f]). Read with the object with the ability as "this" and its controller as
@@ -241,6 +246,7 @@ impl SpellCost {
             | SpellCost::MoreBy(_)
             | SpellCost::Less(_)
             | SpellCost::LessForKind(..)
+            | SpellCost::MoreForKind(..)
             | SpellCost::LessBy(_)
             | SpellCost::NextLessBy(_)
             | SpellCost::NextUndaunted
@@ -262,6 +268,9 @@ impl SpellCost {
 pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
     match change {
         SpellCost::More(n) => format!("paying {n} more for {spells}"),
+        SpellCost::MoreForKind(kind, n) => {
+            format!("paying {n} more for the {kind:?} cost of {spells}")
+        }
         SpellCost::LessForKind(kind, n) => {
             format!("paying {n} less for the {kind:?} cost of {spells}")
         }

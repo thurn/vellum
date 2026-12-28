@@ -85,6 +85,9 @@ pub(crate) fn failure<L: Layout>(
     if ignores(s, t, slot, player) {
         return Ok(Some(Failure::Limit));
     }
+    if a.is_pay_to_ignore_as_enchanted() && host_controller(s, slot) != Some(player) {
+        return Ok(Some(Failure::Limit));
+    }
     special_action_failure(s, t, player, slot, ability, a)
 }
 
@@ -94,4 +97,9 @@ pub(crate) fn ignores<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, pla
     !ignored.is_empty()
         && (s.object_rule_numbers(s.object_ref(slot), ignored))
             .any(|seat| usize::try_from(seat) == Ok(player.index()))
+}
+
+/// Who controls what the permanent in `slot` is attached to, if it is attached to a permanent.
+pub(crate) fn host_controller<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<Seat> {
+    (s.object(slot).attached_to()).map(|host| s.controller(host))
 }

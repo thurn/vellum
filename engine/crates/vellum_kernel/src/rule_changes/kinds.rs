@@ -53,6 +53,7 @@ impl RuleKind {
             self,
             RuleKind::CastOnlyAsSorcery
                 | RuleKind::CastAsInstant
+                | RuleKind::CastMarked
                 | RuleKind::CantCast
                 | RuleKind::PlayerCantAttack
                 | RuleKind::CantActivateNamed
