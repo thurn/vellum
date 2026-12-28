@@ -22,11 +22,7 @@ static MODES: Modal = Modal::choose(
                     cards_in(
                         Zone::Graveyard,
                         &target_player(),
-                        Filter::Types(
-                            Types::ARTIFACT
-                                .union(Types::INSTANT)
-                                .union(Types::SORCERY),
-                        ),
+                        Filter::Types(Types::ARTIFACT.union(Types::INSTANT).union(Types::SORCERY)),
                     ),
                     1,
                 ),
