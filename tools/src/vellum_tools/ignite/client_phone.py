@@ -81,6 +81,7 @@ KEY_PATHS = (
     "data/client/profiles",
     "data/design-tokens.json",
     "data/ui-conventions.json",
+    "data/ui-timing.json",
     "data/card-store.tsv",
     "data/catalogs.json",
     "data/set-groups.json",
