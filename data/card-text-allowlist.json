@@ -17936,5 +17936,24 @@
     "extra": [
       "blocked"
     ]
+  },
+  "Fire Lord Ozai": {
+    "reason": "wording",
+    "note": "The renderer says \"as steps and phases end\" for every kept mana. The mana lasts until the combat phase ends, and only steps end before that, so \"as steps end\" is the same.",
+    "missing": [],
+    "extra": [
+      "phase"
+    ]
+  },
+  "The Blue Spirit": {
+    "reason": "wording",
+    "note": "The permission holds for creature spells while no creature spell has been cast this turn, which is the first creature spell each turn.",
+    "missing": [
+      "first"
+    ],
+    "extra": [
+      "long",
+      "not"
+    ]
   }
 }

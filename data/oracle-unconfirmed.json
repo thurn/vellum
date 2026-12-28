@@ -3010,5 +3010,23 @@
       "\"'Behold a [quality]' means 'Reveal a [quality] card from your hand ",
       "or choose a [quality] permanent you control on the battlefield.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scarring Memories",
+    "scenario": "A legendary creature that stays home does not give this flash",
+    "kind": "harmless",
+    "reason": [
+      "XMage lists Scarring Memories as playable in combat whatever is ",
+      "attacking, because CantFlashUnlessConditionEffect does not apply while ",
+      "the game is only checking what is playable. It refuses the cast itself ",
+      "when no legendary creature is attacking, so the spell can't be cast."
+    ],
+    "cr": [
+      "CR 601.3 (https://yawgatog.com/resources/magic-rules/#R6013): \"A ",
+      "player can begin to cast a spell only if a rule or effect allows that ",
+      "player to cast it and no rule or effect prohibits that player from ",
+      "casting it.\""
+    ]
   }
 ]

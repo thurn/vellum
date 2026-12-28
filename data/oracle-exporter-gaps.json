@@ -14393,5 +14393,12 @@
     "card": "Michelangelo, Improviser",
     "scenario": "no card need be put onto the battlefield",
     "gap": "Forge does not ask the choice of a creature card and a land card as the script answers it, so it takes its own default and its game no longer matches the script."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fire Lord Ozai",
+    "scenario": "A countered free spell still uses up the one play among three exiled cards",
+    "gap": "XMage's test player casts Counterspell at the only spell on the stack without taking the target that the script queued for it, and the test then fails because that target is left over. Every assertion about the game passes first, the countered spell and the lost second play among them. Forge plays the scenario and agrees with Vellum.",
+    "failure": "(Targets of PlayerD) Count are not equal (found [Grizzly Bears]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
   }
 ]
