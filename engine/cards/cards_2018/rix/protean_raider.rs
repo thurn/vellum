@@ -25,5 +25,36 @@ pub static CARD: CardDef = Printed::ProteanRaider
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const RAIDER: &str = Card::ProteanRaider;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Protean Raider cast without an attack this turn enters as itself")
+            .interaction(&[BEARS])
+            .hand(P0, &[RAIDER])
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Mountain, BEARS])
+            .actions(&[
+                ME.casts(RAIDER),
+                Resolve,
+                ME.has(Zone::Battlefield, RAIDER, 1),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.has(Zone::Battlefield, RAIDER, 1),
+                ME.controls(BEARS, 1),
+            ]),
+        Scenario::new("Protean Raider cast after an attack enters as a copy of the attacker")
+            .interaction(&[BEARS])
+            .hand(P0, &[RAIDER])
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Mountain, BEARS])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(BEARS),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(18),
+                ME.casts(RAIDER),
+                Resolve,
+                ME.picks_up_to(BEARS),
+                ME.controls(BEARS, 2),
+            ]),
+    ];
 }
