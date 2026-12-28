@@ -6897,12 +6897,12 @@ holds no lease, and ends when the train needs the machine. Otherwise the
 conflict becomes a durable P0 adaptation ticket, which names the checks that do
 not pass on `staging`, and shipment does not wait for it. Until 2026-12-24 every
 conflict became a ticket, and train 35's was closed with nothing changed because
-`staging` had another fix of the same tests. The train's join with `staging` does
-not wait for it either, and the next train owes it (see
+`staging` had another fix of the same tests. The train's join with `staging`
+does not wait for it either, and the next train owes it (see
 [Adaptations that the next train owes](#adaptations-that-the-next-train-owes)).
 So the ticket has allocation 1000, counts as work that holds `master` back, and
-may use the build slot reserved for such work. The machine that holds
-the author's transcript is only a preference in its metadata, with no `machine:`
+may use the build slot reserved for such work. The machine that holds the
+author's transcript is only a preference in its metadata, with no `machine:`
 label (see
 [Work that holds master back goes to the fastest machine](#work-that-holds-master-back-goes-to-the-fastest-machine)).
 Until 2026-12-24 the ticket had that label and allocation 300, and three of them
@@ -7080,10 +7080,11 @@ same way, but `staging` moving does not end its gate (see step 3 above, under
 what happens after a repair lands). Before this, landings moved `staging` during
 each gate of train 32's join on December 23, 2026. A conflict gets a P0 owner
 and does not undo the shipment. No published branch is rewritten. A pending
-adaptation does not hold the join, and passes to the next train (see below). The ledger credits delivery from the exclusions
-recorded with the observed promotion. A deferred change keeps its original
-receipt and earns credit once, when its verified replacement reaches `master`. A
-reconciliation merge is never counted as product work.
+adaptation does not hold the join, and passes to the next train (see below). The
+ledger credits delivery from the exclusions recorded with the observed
+promotion. A deferred change keeps its original receipt and earns credit once,
+when its verified replacement reaches `master`. A reconciliation merge is never
+counted as product work.
 
 The hub records when each step of the join began, in `train_join_steps`: merging
 and waiting for a build tree, the gate, the wait for the `staging` lease, and
@@ -7102,11 +7103,11 @@ The hub now offers the join at once when only open adaptation tickets are left.
 Until December 28, 2026 it first waited 20 minutes for them. Of the 13 trains
 from 37 to 56 that had one open, 11 waited all that time for nothing, and no
 train could be cut meanwhile. An adaptation that lands soon after the next cut
-still reaches that train, as described below. The join keeps
-`staging`'s own side of every file, and its commit message names each ticket and
-the repair it adapts. The train completes, and the next cut follows the ordinary
-rules. An adaptation ticket that was closed without a landing still holds the
-join until `ignite train nominate` names the landing that replaced it.
+still reaches that train, as described below. The join keeps `staging`'s own
+side of every file, and its commit message names each ticket and the repair it
+adapts. The train completes, and the next cut follows the ordinary rules. An
+adaptation ticket that was closed without a landing still holds the join until
+`ignite train nominate` names the landing that replaced it.
 
 At the next cut the hub looks at each adaptation that completed trains left
 open. One whose landing is in the cut is settled, and nothing is owed. The train
@@ -7203,9 +7204,9 @@ evidence for the current generation (listing complete or not, and how many
 checks are required, passed, failed, without a verdict and deferred), and the
 journal: every Git effect of the train, every operator remedy below, every new
 generation with its cause and every step of the join with `staging`, oldest
-first, with who asked and why. Under the
-first block it names each adaptation the train owes, with its ticket, the repair
-and the checks, or each one that a complete train left to the next.
+first, with who asked and why. Under the first block it names each adaptation
+the train owes, with its ticket, the repair and the checks, or each one that a
+complete train left to the next.
 
 The dashboard's Trains page (`/trains`) lists every train the hub has kept, with
 its state, cut time, time to ship, landings, tickets, generations, failed
