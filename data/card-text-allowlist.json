@@ -16758,5 +16758,58 @@
       "dr"
     ],
     "extra": []
+  },
+  "First Contact": {
+    "reason": "wording",
+    "note": "The condition counts the spells you have cast this game while this one resolves, so exactly one means this spell was the first.",
+    "missing": [
+      "first"
+    ],
+    "extra": [
+      "1",
+      "exactly"
+    ]
+  },
+  "Holo-Engineer": {
+    "reason": "wording",
+    "note": "Every token is a permanent, so \"permanent tokens\" covers the same tokens as \"tokens\".",
+    "diff": [
+      "Holo-Engineer: if one or more {+permanent+} tokens would be created under your control , that many 3/3 colorless Illusion artifact creature tokens are created instead ."
+    ]
+  },
+  "Nyota Uhura, Communications": {
+    "reason": "wording",
+    "note": "\"You draw a card\" and \"draw a card\" are the same instruction to the ability's controller.",
+    "diff": [
+      "Nyota Uhura, Communications: open a Channel — whenever an opponent casts a spell with mana value equal to the chosen number , [-you-] draw a card ."
+    ]
+  },
+  "Vulcan Mind-Meld": {
+    "reason": "wording",
+    "note": "Each player's permission is given as that player exiles, before the other exile; nobody can act between the two, so the outcome is the same as giving both afterwards.",
+    "diff": [
+      "Vulcan Mind-Meld: target opponent looks at the top card of your library [-, then-] {+and+} exiles it face down . [-you-] {+for as long as that card remains exiled , that player may play it . mana of any type can be spent to cast that spell .+} look at the top two cards of [-their-] {+that player's+} library [-, then-] {+and+} exile them face down . [-for each card exiled this way , the player who exiled it-] {+you+} may play [-it-] {+the exiled cards+} for as long as [-it remains-] {+they remain+} exiled . mana of any type can be spent to cast spells this way ."
+    ]
+  },
+  "Mirror Universe Intrusion": {
+    "reason": "wording",
+    "note": "Kicked, it creates one copy of each creature the targeted opponent controls, each with menace, in place of the single copy.",
+    "diff": [
+      "Mirror Universe Intrusion: create a token that's a copy of target creature an opponent controls , except it has menace . if ~ was kicked , create a token that's a copy of [-that creature-] {+creatures target opponent controls+} , except it has menace instead [-for each creature target opponent controls-] ."
+    ]
+  },
+  "Temporal Conqueror": {
+    "reason": "wording",
+    "note": "\"Then\" only orders two instructions that the renderer prints in the same order.",
+    "diff": [
+      "Temporal Conqueror: whenever ~ enters , mill three cards . [-then-] return a land card from your graveyard to your hand . if you can't , create a Treasure token ."
+    ]
+  },
+  "Will Riker, First in the Field": {
+    "reason": "wording",
+    "note": "The delayed ability carries both lands that entered and sacrifices each one its controller still controls.",
+    "diff": [
+      "Will Riker, First in the Field: at the beginning of combat on your turn , reveal cards from the top of your library until you reveal two land cards . put those land cards onto the battlefield and the rest on the bottom of your library in a random order . sacrifice [-those lands-] {+that card+} at the beginning of your next end step ."
+    ]
   }
 }
