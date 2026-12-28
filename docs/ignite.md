@@ -10248,8 +10248,8 @@ checks staging access from the worker's checkout with its runtime environment
 loaded and Git's terminal prompts disabled. A refused fetch stops setup before
 the worker can exchange its claim code. When the mounted checkout needs a
 writable replacement, setup looks for a verified local Git source: first a
-mounted repository under `/workspace` with a valid `HEAD`, an `origin` remote and
-`tools/cloud/setup_codex.sh`, and when the mount is incomplete, the
+mounted repository under `/workspace` with a valid `HEAD`, an `origin` remote
+and `tools/cloud/setup_codex.sh`, and when the mount is incomplete, the
 self-contained bare mirror `source.git` that `setup_codex.sh` published inside
 the environment directory (`VELLUM_CODEX_HOME`). It keeps managed files
 read-only, clones into a private directory under `/workspace/scratch`, verifies
