@@ -343,6 +343,20 @@ fn a_table_refuses_a_card_that_creates_what_it_does_not_list() {
 }
 
 #[test]
+fn keeping_a_token_name_for_display_does_not_make_it_a_card_name() {
+    let table = GameTable::new(
+        Format::CONSTRUCTED,
+        &MAKERS,
+        [&[(4, "Alpha")], &[(1, "Listing Maker")]],
+    )
+    .unwrap();
+    let kept = table.permanent_name_to_keep("Beta").unwrap();
+    assert_eq!(table.name_kept_as(kept), Some("Beta"));
+    assert_eq!(table.number_to_keep("Beta"), None);
+    assert_eq!(table.permanent_name_to_keep(""), None);
+}
+
+#[test]
 fn get_finds_each_name_and_misses_unknown() {
     assert!(std::ptr::eq(TABLE.get("Beta").unwrap(), &raw const BETA));
     assert!(TABLE.get("Gamma").is_none());

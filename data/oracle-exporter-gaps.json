@@ -1,6 +1,12 @@
 [
   {
     "oracle": "xmage",
+    "card": "Badgermole Cub",
+    "scenario": "An earthbent land token cannot return after Unmake exiles it",
+    "gap": "XMage has no Mountain token class, so the exporter seeds the starting token as an ordinary Mountain card, and the assertion for a Mountain token finds no such permanent."
+  },
+  {
+    "oracle": "xmage",
     "card": "Cautery Sliver",
     "scenario": "generated 66: activate granted ability 1 on the battlefield with exclusive partners",
     "gap": "Both granted abilities begin \"{1}, Sacrifice\", and the script's activation picks XMage's damage ability instead of the prevention ability, so XMage damages Jace."

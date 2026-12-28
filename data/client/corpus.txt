@@ -1010,6 +1010,7 @@ azorius-signet/trinisphere-raises-a-spell-but-not-the-signet-activation
 azorius-signet/two-signets-and-one-land-pay-1ww-only-by-spending-u-into-the-second
 badgermole-cub/an-earthbent-land-exiled-by-unmake-returns-tapped
 badgermole-cub/an-earthbent-land-returned-to-hand-stays-there
+badgermole-cub/an-earthbent-land-token-cannot-return-after-unmake-exiles-it
 badgermole-cub/an-earthbent-windswept-heath-fetches-bayou-and-returns-tapped
 badgermole-cub/an-earthbent-windswept-heath-returns-tapped-after-paying-its-own-sacrifice-cost
 badgermole-cub/an-opponents-creature-tapped-for-mana-adds-no-extra-g
