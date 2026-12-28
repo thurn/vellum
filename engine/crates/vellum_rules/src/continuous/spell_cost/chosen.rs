@@ -5,6 +5,7 @@
 
 use vellum_card::{ChosenKind, Face, Filter, Words, Zone};
 use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
+use vellum_kernel::filter::subtypes_share_creature_type;
 use vellum_kernel::layout::Layout;
 
 use super::super::rule_change::{Spelled, accepts_through};
@@ -20,8 +21,20 @@ use crate::table::{Capability, GameTable};
 #[inline]
 pub(super) fn reads_maker(t: &GameTable, spells: Filter) -> bool {
     matches!(spells, Filter::Chosen(_))
+        || shares_with_maker(spells)
         || t.can_either(Capability::ReadsChosen, Capability::PricesByLinkedExile)
             && (spells.reads_chosen() || spells.shares_card_type_with().is_some())
+}
+
+/// Whether `spells` asks for a creature type shared with the permanent that says it
+/// ([`Filter::SharesCreatureTypeWithThis`]).
+fn shares_with_maker(spells: Filter) -> bool {
+    let shares = |part: &Filter| *part == Filter::SharesCreatureTypeWithThis;
+    if let Filter::All(parts) = spells {
+        parts.iter().any(shares)
+    } else {
+        shares(&spells)
+    }
 }
 
 /// Whether `spells`, which asks the permanent `source` ([`reads_maker`]), accepts the spell with
@@ -49,6 +62,8 @@ pub(super) fn accepts_with_maker<L: Layout>(
     let one = |part: Filter| {
         if let Filter::Chosen(kind) = part {
             has_chosen_value(s, t, (source, kind), spell, face, spelled)
+        } else if part == Filter::SharesCreatureTypeWithThis {
+            shares_creature_type(s, t, source, face, spelled)
         } else if let Filter::SharesCardTypeWith(&cards) = part {
             let you = s.derived(source).controller;
             (spelled.map_or(face.types, |c| c.types))
@@ -119,4 +134,23 @@ fn has_chosen_name<L: Layout>(
                 s.copiable(spell).has_name_as_spell(t, face, name)
             }
         })
+}
+
+/// Whether the spell with `face` and the permanent `source` have a creature type in common, each
+/// as it is now (see [CR 205.3m]): "Creatures and kindreds share their lists of subtypes; these
+/// subtypes are called creature types." A changeling spell has every one.
+///
+/// [CR 205.3m]: https://yawgatog.com/resources/magic-rules/#R2053m
+fn shares_creature_type<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: L::Slot,
+    face: &Face,
+    spelled: Option<&Spelled>,
+) -> bool {
+    let spells = spelled.map_or_else(
+        || t.subtypes().of(face.subtypes.read(&Words::NONE)),
+        |c| c.subtypes,
+    );
+    subtypes_share_creature_type(t, spells, s.derived(source).subtypes)
 }

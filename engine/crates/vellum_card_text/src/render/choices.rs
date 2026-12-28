@@ -505,7 +505,8 @@ impl Ctx {
             }
             ChoiceEffect::RevealUntilCapped(capped) => self.reveal_until_capped(*capped),
             ChoiceEffect::GreatestExiledTakesExtraTurn => GREATEST_EXILED.to_owned(),
-            ChoiceEffect::EachPlayerChoosesCreatureType { .. } => {
+            ChoiceEffect::EachPlayerChoosesCreatureType { .. }
+            | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. } => {
                 "each player chooses a creature type".to_owned()
             }
             ChoiceEffect::EachPlayerSecretlyChoosesNumber => {
@@ -553,6 +554,9 @@ impl Ctx {
             return Some(clauses);
         }
         if let Some(clauses) = self.chosen_types_returned(effects) {
+            return Some(clauses);
+        }
+        if let Some(clauses) = self.unchosen_types_destroyed(effects) {
             return Some(clauses);
         }
         if let [
@@ -661,27 +665,6 @@ impl Ctx {
 }
 
 impl Ctx {
-    /// "Each player chooses a creature type. Each player returns all creature cards of a type
-    /// chosen this way from their graveyard to the battlefield."
-    fn chosen_types_returned(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        let [
-            Effect::Choice(choice @ ChoiceEffect::EachPlayerChoosesCreatureType { among }),
-            Effect::ReturnToBattlefield(Objects::Those),
-        ] = effects
-        else {
-            return None;
-        };
-        let card = Kind::Card(None);
-        let cards = self.noun(*among, card).plural(card);
-        Some(vec![
-            self.choice(choice),
-            format!(
-                "each player returns all {cards} of a type chosen this way from their \
-                 graveyard to the battlefield"
-            ),
-        ])
-    }
-
     /// "Copy it, then reselect the targets at random for the spell and the copy. The new targets
     /// can't be you or a permanent you control": the copy's targets and the spell's.
     pub(super) fn reselected_together(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

@@ -3,7 +3,8 @@
 //!
 //! Implements: none. Reads the amount such a change starts with, and adds up the entries.
 
-use vellum_card::{Amount, Face, Governed, Named, Objects, RuleChange, SpellCost};
+use vellum_card::{Amount, ChosenKind, Face, Governed, Named, Objects, RuleChange, SpellCost};
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::Rules;
 
@@ -111,6 +112,11 @@ pub(in super::super) fn amount<L: Layout>(
         && filter.is_mana_value_of_that_spell()
     {
         Amount::ManaValue(Objects::TriggeredOn)
+    } else if (rule.what.started_group())
+        .is_some_and(|filter| filter.chosen_kind() == Some(ChosenKind::CreatureType))
+    {
+        // The type chosen earlier in the same resolution, which the filter reads as X.
+        return Ok(Some(run.chosen_value().map_or(0, ChosenValue::x)));
     } else if let Some(amount) =
         (rule.what.started_group()).and_then(|filter| filter.reads_amount())
     {

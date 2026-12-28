@@ -403,6 +403,16 @@ pub const fn choose_value(player: Players, kind: ChosenKind) -> Effect {
     }
 }
 
+/// [`Effect::ChooseValue`] of a creature type among those `among` leaves, [`Filter::Not`] of one
+/// creature type: "choose a creature type other than Wall".
+pub const fn choose_creature_type_among(player: Players, among: &'static Filter) -> Effect {
+    Effect::ChooseValue {
+        player,
+        kind: ChosenKind::CreatureType,
+        among: Some(among),
+    }
+}
+
 /// [`Effect::ChooseValue`] of a player among those `among` names, a [`Filter::Whose`]: "you choose
 /// one of them", as Loxodon Peacekeeper says. With one such player nothing is asked.
 pub const fn choose_player_among(player: Players, among: &'static Filter) -> Effect {

@@ -159,7 +159,7 @@ impl Malformed {
                 "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 5 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 5 modes (\"Choose one or both\" or \"Choose one or more\"), or `ModeCount::up_to` of the ability's n <= 5 modes, or `ModeCount::pawprints(n)` with n <= 5, `repeating()` and every mode `Mode::pawprints(1..=n)`: escalate any other count in `data/card-escalations.json`"
             }
             Malformed::ChosenAmong => {
-                "`Effect::ChooseValue.among` restricts a card name, or a card type by `Filter::Types` or `Filter::Not` of one, or a player by `Filter::Whose`: drop it or escalate the card in `data/card-escalations.json`"
+                "`Effect::ChooseValue.among` restricts a card name, or a card type by `Filter::Types` or `Filter::Not` of one, a creature type by `Filter::Not` of one creature type, or a player by `Filter::Whose`: drop it or escalate the card in `data/card-escalations.json`"
             }
             Malformed::SecretChoice => {
                 "`ChoiceEffect::ChooseSecretly` chooses one of two or more creature types, and `CostAction::RevealChoice` needs an ability of the same face that chooses secretly"

@@ -175,3 +175,18 @@ def queue_looked_at_opponent(exporter: Exporter, who: str, source: str | None) -
     if "enters, look at an opponent's hand" in text:
         opponent = "PlayerB" if who == "playerA" else "PlayerA"
         exporter.emit(f"setChoice({who}, {xmage_java.java_string(opponent)});")
+
+
+OPPONENT_CHOOSES_TYPE = "enters, an opponent chooses a creature type"
+
+
+def queue_opponent_who_chooses(
+    exporter: Exporter, chooser: str, source: str | None
+) -> None:
+    """Name the opponent who chooses a creature type as a permanent enters (Callous Oppressor).
+
+    XMage has the permanent's controller target that opponent, even when there is only one.
+    """
+    if OPPONENT_CHOOSES_TYPE in exporter.cards.oracle.get(source or "", ""):
+        controller = "playerB" if chooser == "playerA" else "playerA"
+        exporter.emit(f"addTarget({controller}, {chooser});")

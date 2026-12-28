@@ -96,6 +96,13 @@ impl Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::CardType, Some(among)))
     }
 
+    /// "As this enters, an opponent chooses a [kind]" ([`Rewrite::ChooseByOpponent`]). The
+    /// permanent remembers the value as one its controller chose would be
+    /// ([`Replacement::choose_as_enters`]). Callous Oppressor.
+    pub const fn choose_by_opponent_as_enters(kind: ChosenKind) -> Replacement {
+        Replacement::this_enters(Rewrite::ChooseByOpponent(kind))
+    }
+
     /// "As this enters, choose a number" ([`ChosenKind::A_NUMBER`]). The permanent remembers the
     /// number for as long as it stays, and [`Filter::ChosenNumberIs`] reads it.
     pub const fn choose_number_as_enters() -> Replacement {
@@ -359,6 +366,7 @@ impl Rewrite {
         matches!(
             self,
             Rewrite::Choose(..)
+                | Rewrite::ChooseByOpponent(_)
                 | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }

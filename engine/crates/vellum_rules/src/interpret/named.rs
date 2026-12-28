@@ -19,7 +19,7 @@
 use vellum_card::{
     Ability, ChosenKind, CombatSide, Filter, Governed, Objects, Players, Words, ZoneSet,
 };
-use vellum_card::{SharedQuality, StatValue};
+use vellum_card::{SharedQuality, StatValue, Subtypes};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
@@ -100,12 +100,16 @@ pub(crate) fn instruction<L: Layout>(
             let types = kind == ChosenKind::CardType;
             let prompt = Prompt::new(if types {
                 Purpose::CardType
+            } else if kind == ChosenKind::CreatureType {
+                kind.purpose()
             } else {
                 Purpose::CardNameOfKind
             });
             let keep = |n| {
                 if types {
                     card_type_passes(filter, CARD_TYPES[usize::from(n)].0)
+                } else if kind == ChosenKind::CreatureType {
+                    !is_excluded_type(t, filter, n)
                 } else {
                     card_kind_passes(t, filter, n, player)
                 }
@@ -127,6 +131,20 @@ pub(crate) fn instruction<L: Layout>(
         run.note_named(player, value);
     }
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
+}
+
+/// Whether `filter`, "other than [creature type]", leaves out the creature type numbered `n`
+/// (see [CR 205.3m]): "Creatures and kindreds share their lists of subtypes; these subtypes
+/// are called creature types." A type no card of the game names has no number, and is offered
+/// only as "another creature type", which stands for none in particular.
+///
+/// [CR 205.3m]: https://yawgatog.com/resources/magic-rules/#R2053m
+fn is_excluded_type(t: &GameTable, filter: Filter, n: u8) -> bool {
+    let Filter::Not(&Filter::SubtypeWord(word)) = filter else {
+        return false;
+    };
+    let excluded = t.subtypes().of(Subtypes::NONE.with(word.printed()));
+    n != ANOTHER && excluded.has_creature_type(n)
 }
 
 /// "Each player chooses a card name": each in turn order from the active player, knowing the names

@@ -149,7 +149,8 @@ pub(super) fn to_try<'a, L: Layout>(
 }
 
 /// Whether the caster of `entry`, on top of the stack, chooses a creature type before the targets
-/// of `spec`. One with no target to choose, for an X of 0, is not asked: nothing reads the answer.
+/// of `spec`, "up to [number]" of them among these. One with no target to choose, for an X of 0, is
+/// not asked: nothing reads the answer.
 #[inline]
 pub(in crate::casting) fn asks<L: Layout>(
     s: &State<L>,
@@ -163,8 +164,8 @@ pub(in crate::casting) fn asks<L: Layout>(
 #[cold]
 #[inline(never)]
 fn yet_to_choose<L: Layout>(s: &State<L>, entry: &StackEntry<L>, spec: &TargetSpec) -> bool {
-    let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
-    spec.required_at(x) > 0 && (entry.spell()).is_some_and(|spell| s.chosen(spell.slot).is_none())
+    spec.most(vellum_kernel::UnsignedNumber::to_u8_saturating(entry.x), 0) > 0
+        && (entry.spell()).is_some_and(|spell| s.chosen(spell.slot).is_none())
 }
 
 /// The question of [`CastStep::TargetType`]: which of the creature types that enough creatures the
@@ -180,7 +181,7 @@ pub(in crate::casting) fn decision<L: Layout>(
     let entry = top(s);
     let spell = entry.spell().expect("a spell chooses the type");
     let spec = target_spec(s, t, entry, c.spec).expect("the pending target spec");
-    let need = spec.required_at(vellum_kernel::UnsignedNumber::to_u64(entry.x));
+    let required = spec.required_at(vellum_kernel::UnsignedNumber::to_u64(entry.x));
     let itself = Itself::top(entry);
     let left = spec.most(vellum_kernel::UnsignedNumber::to_u8_saturating(entry.x), 0);
     let aimed = Casting {
@@ -194,6 +195,10 @@ pub(in crate::casting) fn decision<L: Layout>(
         probe.remember(spell.slot, Memo::Chosen(value)).is_err()
             || target_options(&probe, t, &aimed).count(&probe) > 0
     };
+    // "Up to" requires none. The types offered are still those of some candidate, if any has
+    // one, since the others would choose nothing. With no candidate at all, every type is.
+    let some = || types(t).any(|n| of_type(s, t, spec, c.player, itself, n) > 0);
+    let need = if required == 0 && some() { 1 } else { required };
     catalog::decision_among(
         t,
         c.player,
@@ -202,7 +207,8 @@ pub(in crate::casting) fn decision<L: Layout>(
         Bitboard::single(spell.slot),
         |n| {
             of_type(s, t, spec, c.player, itself, u64::from(n) + 1) >= need
-                && (!costs::priced(t) || affordable(n))
+                // With none required, choosing no target pays whatever the type.
+                && (required == 0 || !costs::priced(t) || affordable(n))
         },
     )
 }

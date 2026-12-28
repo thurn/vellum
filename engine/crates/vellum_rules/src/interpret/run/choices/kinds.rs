@@ -66,6 +66,51 @@ pub(super) fn until_capped<L: Layout>(
     crate::actions::reveal::until_instruction(run, player, filter, Some(then), None, Some(cards))
 }
 
+/// The type each player chooses, in turn order from the active player, knowing the types chosen
+/// before theirs (see CR 101.4), as the instruction is reached (see CR 608.2d), as a filter
+/// reads each.
+#[cold]
+#[inline(never)]
+fn creature_type_of_each<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Vec<u32>, Stop> {
+    let kind = ChosenKind::CreatureType;
+    let mut types = Vec::new();
+    for player in run.in_turn_order(Players::EachPlayer) {
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(kind.purpose());
+        let about = Bitboard::EMPTY;
+        let value =
+            choices::catalog_among(game, resolution, player, kind, prompt, about, |_| true)?;
+        game.sink.note(Event::ValueChosen { player, value });
+        // "Another creature type" too, which a card with every creature type has.
+        types.push(value.x());
+    }
+    Ok(types)
+}
+
+/// "Each player chooses a creature type. Destroy all creatures that aren't of a type chosen this
+/// way." The outcome is every permanent that `among` accepts and that has none of the chosen
+/// types, for the next instruction to destroy at once (see CR 701.8a). A creature with no
+/// creature type has none of them.
+#[cold]
+#[inline(never)]
+pub(super) fn each_chooses_creature_type_sparing<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let types = creature_type_of_each(run)?;
+    let battlefield = run.state().battlefield().iter().copied().collect();
+    let accepted = run.scene().passing(battlefield, among);
+    let you = run.resolution().entry.controller();
+    let (game, resolution) = run.resolving();
+    let words = resolution.words(game);
+    let of_a_type = Filter::Chosen(ChosenKind::CreatureType);
+    let others = accepted.filter(|slot| {
+        let has = |&n| of_a_type.matches_x(game.state, game.table, slot, you, &words, n);
+        !types.iter().any(has)
+    });
+    Ok(Outcome::acted_on(run.state(), others))
+}
+
 /// "Each player chooses a creature type." Each chooses in turn order from the active player (see
 /// CR 101.4), as the instruction is reached (see CR 608.2d). The outcome is every card in every
 /// graveyard that `among` accepts and that has a chosen type, for the next instruction to move
@@ -76,28 +121,16 @@ pub(super) fn each_chooses_creature_type<L: Layout>(
     run: &mut Run<'_, '_, L>,
     among: Filter,
 ) -> Result<Outcome<L>, Stop> {
-    let kind = ChosenKind::CreatureType;
-    let mut types = Vec::new();
-    let players = run.in_turn_order(Players::EachPlayer);
-    for player in players.clone() {
-        let (game, resolution) = run.resolving();
-        let prompt = Prompt::new(kind.purpose());
-        let about = Bitboard::EMPTY;
-        let value =
-            choices::catalog_among(game, resolution, player, kind, prompt, about, |_| true)?;
-        game.sink.note(Event::ValueChosen { player, value });
-        // "Another creature type" too, which a card with every creature type has.
-        types.push(value.x());
-    }
+    let types = creature_type_of_each(run)?;
     let mut chosen = Bitboard::EMPTY;
-    for player in players {
+    for player in run.in_turn_order(Players::EachPlayer) {
         let graveyard = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
         let theirs = run
             .scene()
             .passing(run.state().only_cards(graveyard), among);
         let (game, resolution) = run.resolving();
         let words = resolution.words(game);
-        let of_a_type = Filter::Chosen(kind);
+        let of_a_type = Filter::Chosen(ChosenKind::CreatureType);
         chosen |= theirs.filter(|slot| {
             let has = |&n| of_a_type.matches_x(game.state, game.table, slot, player, &words, n);
             types.iter().any(has)

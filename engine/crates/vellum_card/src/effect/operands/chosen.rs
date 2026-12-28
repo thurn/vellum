@@ -102,7 +102,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     if let ChoiceEffect::EachPlayerSecretlyChoosesNumber = choice {
         return Operands::of_players(&Players::EachPlayer);
     }
-    if let ChoiceEffect::EachPlayerChoosesCreatureType { among } = choice {
+    if let ChoiceEffect::EachPlayerChoosesCreatureType { among }
+    | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { among } = choice
+    {
         return Operands::NONE.filter(Some(among));
     }
     if let ChoiceEffect::DealDividedDamage {

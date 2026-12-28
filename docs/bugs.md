@@ -188,6 +188,14 @@ was not found and fixed in the same session. Newest first.
   card said this before `Overblaze`. The effect now keeps the object. Guard: the
   two scenarios of `Overblaze`.
 
+- A spell that returns "up to three target creature cards of the creature type
+  of your choice", `Aphetto Dredging`, could ask for a creature type with no
+  types to answer: with no creature card in the graveyard, in a game where a
+  card prices spells by their targets (`Terror of the Peaks`). Each type offered
+  had to leave a target that could be paid for, though "up to" needs none. That
+  test now applies only where a target is required. Guard: the scenario "Aphetto
+  Dredging is cast with no creature card while targets are priced".
+
 - The name of a spell cast this turn was forgotten once its caster left the
   game. Each name is now noted on the player who cast the spell, so that a card
   can ask about one player's spells, and every effect on a player ends as they

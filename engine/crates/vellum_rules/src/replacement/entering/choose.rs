@@ -57,6 +57,32 @@ pub(crate) fn player<L: Layout>(
     Ok(Some(catalog::player_value(chosen)))
 }
 
+/// "As this enters, an opponent chooses a [kind]" ([`vellum_card::Rewrite::ChooseByOpponent`]):
+/// `controller` picks which opponent, where there are several, and that opponent chooses the
+/// value, before the permanent enters (see [CR 614.12a]): "If a replacement effect that modifies
+/// how a permanent enters the battlefield requires a choice, that choice is made before the
+/// permanent enters the battlefield." With no opponent left, nothing is chosen.
+///
+/// Out of line: only a game with such a card comes here.
+///
+/// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+#[cold]
+#[inline(never)]
+pub(crate) fn by_opponent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    controller: Seat,
+    kind: ChosenKind,
+) -> Result<(), Full> {
+    let opponent = player(s, sink, slot, controller, ChosenKind::Opponent)?;
+    if let Some(ChosenValue::Player(opponent)) = opponent {
+        super::choose(s, t, sink, slot, opponent, (kind, None))?;
+    }
+    Ok(())
+}
+
 /// The two colors `chooser` chooses for the permanent in `slot` as it enters
 /// ([`ChosenKind::TwoColors`]): one color question, then another that leaves out the first
 /// answer.

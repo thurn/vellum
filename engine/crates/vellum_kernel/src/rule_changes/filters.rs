@@ -161,8 +161,8 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
 }
 
 /// [`of_a_permanent`], or in a conjunction with the creature type that the permanent that makes the
-/// change chose. Only the reader of the abilities that trigger an additional time passes that
-/// value (the rules' `said_to_trigger_again`).
+/// change chose. The readers of the abilities that trigger an additional time (the rules'
+/// `said_to_trigger_again`) and of the creatures that must attack pass that value.
 pub(super) fn of_a_permanent_or_the_chosen_type(filter: Filter) -> bool {
     if let Filter::All(filters) = filter {
         (filters.iter().copied()).all(of_a_permanent_or_the_chosen_type)

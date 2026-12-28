@@ -247,6 +247,14 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::SearchFilter, name, build(changed));
             }
         }
+        ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { among } => {
+            let build =
+                |among| Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { among });
+            let valid = |filter: Filter| accepted(build(filter));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+        }
         ChoiceEffect::ChooseOneForEachPlayer {
             players,
             among,

@@ -342,6 +342,9 @@ pub(super) fn entering<L: Layout>(
                 sink.chosen.push((slot, word))?;
             }
             Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
+            Rewrite::ChooseByOpponent(kind) => {
+                choose::by_opponent(s, t, sink, slot, controller, kind)?;
+            }
             Rewrite::ChooseRandomNumber { min, max } => {
                 let n = crate::chance::random_number(s, sink, controller, min, max)?;
                 let chosen = u8::try_from(n).unwrap_or(u8::MAX);

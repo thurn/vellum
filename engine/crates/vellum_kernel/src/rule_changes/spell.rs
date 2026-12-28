@@ -224,12 +224,15 @@ pub(super) fn of_cast_zone_and_characteristics(filter: Filter) -> bool {
     }
 }
 
-/// Whether a filter asks for the creature type chosen for the permanent that says it, itself or
-/// in a conjunction, and otherwise only for what the spell is by its own characteristics. None of
+/// Whether a filter asks for the creature type chosen for the permanent that says it, or for a
+/// creature type shared with that permanent, itself or in a conjunction, and otherwise only for what the spell is by its own characteristics. None of
 /// them is its mana value, whose X the reader of a change to what a spell costs tries with no
 /// permanent at hand.
 fn of_chosen_type_and_characteristics(filter: Filter) -> bool {
-    let of_the_type = |f: Filter| f == Filter::Chosen(vellum_card::ChosenKind::CreatureType);
+    let of_the_type = |f: Filter| {
+        f == Filter::Chosen(vellum_card::ChosenKind::CreatureType)
+            || f == Filter::SharesCreatureTypeWithThis
+    };
     if let Filter::All(filters) = filter {
         filters.iter().any(|&f| of_the_type(f))
             && (filters.iter())

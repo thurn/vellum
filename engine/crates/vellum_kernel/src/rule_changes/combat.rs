@@ -11,7 +11,7 @@
 
 use vellum_card::{BlockedBy, Filter, Governed, Node, Objects, Players, RuleChange, When, Zone};
 
-use super::filters::of_a_permanent;
+use super::filters::{of_a_permanent, of_a_permanent_or_the_chosen_type};
 use super::{RuleKind, Unchecked};
 
 /// Whether `players` is allowed on a `Governed::CastSpells` rule with `when`. A resolving effect may
@@ -211,8 +211,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         ) => for_controller(rule, RuleKind::MustAttack),
         // "Goblin creatures attack each combat if able.": the filter is read as attackers are
         // declared.
+        // "Creatures of the creature type of your choice attack this turn if able": the type is
+        // kept with the rule as the effect begins.
         what @ Governed::MustAttack(_) if let Some(group) = what.group() => {
-            if !of_a_permanent(group.filter) {
+            if !of_a_permanent_or_the_chosen_type(group.filter) {
                 return Err(Unchecked::Filter);
             }
             // "Creatures target opponent controls attack this turn if able": the filter's "you" is

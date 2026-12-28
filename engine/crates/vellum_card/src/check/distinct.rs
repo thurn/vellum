@@ -102,20 +102,19 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
 
 /// Why a spell's targets can't have some value its caster chooses.
 const CHOSEN_VALUE: Malformed = Malformed::NotYet(
-    "a value chosen as a spell is cast other than one creature type for its required targets",
+    "a value chosen as a spell is cast other than one creature type for its targets",
 );
 
 /// Whether the targets of a spell say "of the creature type of your choice" only where its caster
-/// can choose it: one creature type, for one instance of the word "target" that requires some.
+/// can choose it: one creature type, for one instance of the word "target".
 const fn chosen_types(targets: &[TargetSpec]) -> bool {
     let mut i = 0;
     while i < targets.len() {
         if targets[i].filter.chosen_values() > 0
-            && (targets[i].optional
-                || !matches!(
-                    targets[i].filter.chosen_kind(),
-                    Some(ChosenKind::CreatureType)
-                ))
+            && !matches!(
+                targets[i].filter.chosen_kind(),
+                Some(ChosenKind::CreatureType)
+            )
         {
             return false;
         }

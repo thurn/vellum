@@ -209,6 +209,11 @@ impl Ctx {
             Filter::Chosen(crate::ChosenKind::Parity) => {
                 noun.suffix("without mana value of the chosen quality".to_owned());
             }
+            // "Creatures that aren't of the chosen type".
+            Filter::Chosen(crate::ChosenKind::CreatureType) => noun.numbered_suffix(
+                "that isn't of the chosen type".to_owned(),
+                "that aren't of the chosen type".to_owned(),
+            ),
             Filter::Named(name) => noun.suffix(format!("not named {name}")),
             // "Target attacking creature without flying": a creature lacking one keyword. A
             // set of several keywords means having all of them, which "without a and b"

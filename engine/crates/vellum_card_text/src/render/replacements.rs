@@ -246,6 +246,9 @@ impl Ctx {
                 vec![format!("as {this} enters, choose a color word")]
             }
             (_, Rewrite::Choose(kind, None)) => vec![super::chosen::as_enters(&this, kind)],
+            (_, Rewrite::ChooseByOpponent(kind)) => {
+                vec![super::chosen::as_enters_of_opponent(&this, kind)]
+            }
             (_, Rewrite::ChooseRandomNumber { min, max }) => {
                 let choices = if max - min <= 5 {
                     let nums: Vec<String> = (min..=max).map(|n| n.to_string()).collect();

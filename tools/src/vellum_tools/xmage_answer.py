@@ -640,6 +640,7 @@ def queue_answer(
         xmage_commander.queue_looked_at_opponent(exporter, who, source)
         exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
     elif action.get("purpose", p.purpose) == "creature-type" and what == "Named":
+        xmage_commander.queue_opponent_who_chooses(exporter, who, source)
         exporter.emit(f"setChoice({who}, {java_string(creature_type(pick['name']))});")
     elif purpose_of(action, p) == "planeswalker-type" and what == "Named":
         name = java_string(planeswalker_type(pick["name"]))

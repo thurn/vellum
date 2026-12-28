@@ -47,6 +47,10 @@ impl Ctx {
                 let left_out = crate::render::words::types(types).join(" or ");
                 format!("a card type other than {left_out}")
             }
+            // "Choose a creature type other than Wall".
+            (ChosenKind::CreatureType, Some(&Filter::Not(&Filter::SubtypeWord(word)))) => {
+                format!("a creature type other than {}", word.printed().name())
+            }
             // "Choose a nonland card name", as Cabal Therapy says.
             (_, Some(among)) => {
                 let kind = crate::render::filters::Kind::Card(None);

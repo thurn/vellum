@@ -349,6 +349,7 @@ impl Ability {
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
+                | Rewrite::ChooseByOpponent(_)
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)

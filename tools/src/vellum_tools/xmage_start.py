@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from typing import cast
 
 from .card_facts import Cards, Unsupported
+from .xmage_commander import OPPONENT_CHOOSES_TYPE
 from .xmage_java import (
     ANOTHER_CARD,
     COUNTERS,
@@ -160,6 +161,12 @@ def entry_choices(cards: Cards, name: str, who: str) -> list[str]:
     elif "cast a creature spell of the chosen type" in oracle:
         # Vellum's setup chooses no type, which pays as a type no card names does: changelings.
         lines.append(f'setChoice({who}, "Kithkin");')  # As `creature_type` does.
+    elif OPPONENT_CHOOSES_TYPE in oracle:
+        # Vellum's setup chooses no type, so no creature is of it. They name Homarid, which no
+        # creature of a scenario is, to match.
+        opponent = "playerB" if who == "playerA" else "playerA"
+        lines.append(f"addTarget({who}, {opponent});")
+        lines.append(f'setChoice({opponent}, "Homarid");')
     elif choice := cards.skipped_enter_choice(name):
         answer = setup_choice(oracle, choice)
         lines.append(f"setChoice({who}, {java_string(answer)});")

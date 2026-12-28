@@ -8,8 +8,27 @@ use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::definition::CardDef;
 use crate::effect::{Amount, Branches, ChoiceEffect, Effect, Players};
+use crate::filter::Filter;
 use crate::ids::ZoneSet;
 use crate::prompt::Shape;
+
+/// Whether an [`Effect::ChooseValue`] of `kind` may offer only the values `filter` accepts
+/// ([`Malformed::ChosenAmong`]).
+pub(super) const fn narrows(kind: ChosenKind, filter: Filter) -> bool {
+    matches!(
+        (kind, filter),
+        (ChosenKind::CardName, _)
+            | (
+                ChosenKind::CardType,
+                Filter::Types(_) | Filter::Not(&Filter::Types(_))
+            )
+            | (
+                ChosenKind::CreatureType,
+                Filter::Not(&Filter::SubtypeWord(_))
+            )
+            | (ChosenKind::Player, Filter::Whose(_))
+    )
+}
 
 /// Whether `choice` is one the engine asks: a secret choice among two or more creature types,
 /// one pick for each player, one of two or more tokens, a counter put or removed, or one of up to
@@ -60,6 +79,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::GreatestExiledTakesExtraTurn
         | ChoiceEffect::ChooseColors
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
+        | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }
         | ChoiceEffect::EachPlayerSecretlyChoosesNumber
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::MoveCountersAmong { .. }

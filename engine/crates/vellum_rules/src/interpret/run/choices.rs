@@ -140,6 +140,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
             kinds::each_chooses_creature_type(run, among)
         }
+        ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { among } => {
+            kinds::each_chooses_creature_type_sparing(run, among)
+        }
         ChoiceEffect::EachPlayerSecretlyChoosesNumber => secret_numbers::instruction(run),
         ChoiceEffect::ChooseUnchosenCardCopy(names) => copy_unchosen_card(run, names),
         ChoiceEffect::FlipCoinsRange(flips) => crate::actions::coins::flip_chosen(run, flips),

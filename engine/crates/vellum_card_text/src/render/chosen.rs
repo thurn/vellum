@@ -7,7 +7,9 @@ use super::filters::Kind;
 use crate::ability::Ability;
 use crate::continuous::Modification;
 use crate::continuous::Rewrite;
-use crate::{ChosenKind, ExceptIx, Filter, Objects, TriggerEvent, Types};
+use crate::{
+    ChoiceEffect, ChosenKind, Effect, ExceptIx, Filter, Objects, Regeneration, TriggerEvent, Types,
+};
 
 /// The player a permanent chose as it entered, or a resolution chose
 /// ([`crate::Players::Chosen`]).
@@ -16,6 +18,11 @@ pub(super) const PLAYER: &str = "the chosen player";
 /// "As this creature enters, choose a player": `this` chooses a value of `kind` as it enters.
 pub(super) fn as_enters(this: &str, kind: ChosenKind) -> String {
     format!("as {this} enters, choose {}", self::kind(kind))
+}
+
+/// "As [this] enters, an opponent chooses a creature type" ([`Rewrite::ChooseByOpponent`]).
+pub(super) fn as_enters_of_opponent(this: &str, kind: ChosenKind) -> String {
+    format!("as {this} enters, an opponent chooses {}", self::kind(kind))
 }
 
 /// What [`Modification::ReadColorWordsAsChosen`] says.
@@ -28,6 +35,49 @@ pub(super) fn color_words() -> Part {
 }
 
 impl Ctx {
+    /// "Each player chooses a creature type. Each player returns all creature cards of a type
+    /// chosen this way from their graveyard to the battlefield."
+    pub(super) fn chosen_types_returned(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(choice @ ChoiceEffect::EachPlayerChoosesCreatureType { among }),
+            Effect::ReturnToBattlefield(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        let card = Kind::Card(None);
+        let cards = self.noun(*among, card).plural(card);
+        Some(vec![
+            self.choice(choice),
+            format!(
+                "each player returns all {cards} of a type chosen this way from their \
+                 graveyard to the battlefield"
+            ),
+        ])
+    }
+
+    /// "Each player chooses a creature type. Destroy all creatures that aren't of a type chosen
+    /// this way. They can't be regenerated."
+    pub(super) fn unchosen_types_destroyed(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(choice @ ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { among }),
+            Effect::Destroy {
+                objects: Objects::Those,
+                regeneration: Regeneration::Forbidden,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let kind = Kind::Permanent;
+        let permanents = self.noun(*among, kind).plural(kind);
+        Some(vec![
+            self.choice(choice),
+            format!("destroy all {permanents} that aren't of a type chosen this way"),
+            "they can't be regenerated".to_owned(),
+        ])
+    }
+
     /// Whether the color the face's object chooses as it enters is a word for its own text change.
     pub(super) fn chooses_color_word(&self) -> bool {
         self.face.is_some_and(|face| {

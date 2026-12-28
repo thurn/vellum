@@ -6844,14 +6844,6 @@
       "may"
     ]
   },
-  "Crippling Fear": {
-    "reason": "wording",
-    "note": "\"Creatures that isn't a permanent of that type\" is the renderer's words for the creatures that aren't of the chosen type.",
-    "missing": [],
-    "extra": [
-      "permanent"
-    ]
-  },
   "Divine Gambit": {
     "reason": "wording",
     "note": "Putting a card from your hand onto the battlefield puts it there under your control, and that player owns the card they choose from their hand.",
@@ -16203,5 +16195,14 @@
     "diff": [
       "Voq, Torchbearer: choH'a' — you may have ~ enter as a copy of [-a-] {+any+} creature card in a graveyard , except it's a Klingon Spy in addition to its other types and {+it+} has menace ."
     ]
+  },
+  "Walking Desecration": {
+    "reason": "wording",
+    "note": "Choosing a creature type as the ability resolves and then requiring creatures of that type to attack is what \"creatures of the creature type of your choice attack\" means.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": []
   }
 }

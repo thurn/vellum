@@ -220,6 +220,7 @@ fn kinds(
                 | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)
                 | Rewrite::Choose(..)
+                | Rewrite::ChooseByOpponent(_)
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
@@ -725,6 +726,7 @@ fn kinds(
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
+                | Rewrite::ChooseByOpponent(_)
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)

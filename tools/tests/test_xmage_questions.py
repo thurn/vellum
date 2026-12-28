@@ -8,7 +8,13 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import xmage_choices, xmage_classes, xmage_devour, xmage_forced
+from vellum_tools import (
+    xmage_choices,
+    xmage_classes,
+    xmage_commander,
+    xmage_devour,
+    xmage_forced,
+)
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.mana_symbols import typecycling_line
 from vellum_tools.xmage import Exporter
@@ -451,3 +457,14 @@ def test_cast_queues_damage_share_only_for_the_kicked_target(
         if kicked
         else ['addTarget(playerA, "Serra Angel");']
     )
+
+
+def test_the_controller_names_the_opponent_who_chooses_a_type() -> None:
+    lines: list[str] = []
+    text = "As this creature enters, an opponent chooses a creature type."
+    cards = SimpleNamespace(oracle={"Callous Oppressor": text})
+    exporter = cast(Exporter, SimpleNamespace(cards=cards, emit=lines.append))
+
+    xmage_commander.queue_opponent_who_chooses(exporter, "playerB", "Callous Oppressor")
+
+    assert lines == ["addTarget(playerA, playerB);"]

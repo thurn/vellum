@@ -9,7 +9,7 @@ use crate::event::Replaces;
 
 use super::filters::{
     of_a_permanent, of_a_permanent_beside_a_target, of_a_permanent_or_an_amount,
-    reads_block_rule_source,
+    of_a_permanent_or_the_chosen_type, reads_block_rule_source,
 };
 use super::{RuleChanges, RuleKind, Unchecked};
 
@@ -90,10 +90,13 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
 /// value of the object that started it. Creatures that can't block or can't attack may be compared
 /// with an amount, which the effect counts as it begins and keeps
 /// ([`crate::effects::Continuous::RuleBy`]), or may leave out a target
-/// ([`Governed::spared_target`]).
+/// ([`Governed::spared_target`]). Creatures that must attack may be of the creature type chosen
+/// as the effect resolved, which it keeps the same way.
 fn starts_a_group(rule: &RuleChange) -> bool {
     rule.what.started_group().is_some_and(|filter| {
         of_a_permanent(filter)
+            || matches!(rule.what, Governed::MustAttack(_))
+                && of_a_permanent_or_the_chosen_type(filter)
             || matches!(rule.what, Governed::Block(_) | Governed::Attack(_))
                 && (of_a_permanent_or_an_amount(filter) || of_a_permanent_beside_a_target(filter))
     })

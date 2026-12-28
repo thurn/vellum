@@ -565,7 +565,8 @@ impl Effect {
                 | ChoiceEffect::SeparatePermanentsRandom { .. }
                 | ChoiceEffect::EachPlayerSecretlyChoosesNumber
                 | ChoiceEffect::ReturnOneOf { .. }
-                | ChoiceEffect::EachPlayerChoosesCreatureType { .. }),
+                | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
+                | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }),
             ) => chosen::held(c),
             Effect::Choice(ChoiceEffect::RevealUntilCapped(capped)) => {
                 Operands::of_players(&capped.player)

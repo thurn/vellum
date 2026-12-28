@@ -240,6 +240,12 @@ pub enum ChoiceEffect {
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     EachPlayerChoosesCreatureType { among: Filter },
+    /// "Each player chooses a creature type. Destroy all [permanents `among` accepts] that
+    /// aren't of a type chosen this way": each player chooses as for
+    /// [`ChoiceEffect::EachPlayerChoosesCreatureType`], and the next instruction acts on every
+    /// permanent on the battlefield that `among` accepts and that has none of the chosen types,
+    /// at once, as [`Objects::Those`](super::Objects::Those). Harsh Mercy.
+    EachPlayerChoosesCreatureTypeSparing { among: Filter },
     /// "Each player secretly chooses a number. Then those numbers are revealed. Each player with the
     /// highest number loses that much life." Each player in turn order from the active player
     /// chooses ([CR 101.4]), and no player learns another's number until every one is chosen. The

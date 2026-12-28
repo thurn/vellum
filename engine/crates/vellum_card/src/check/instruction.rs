@@ -591,21 +591,7 @@ impl Scope<'_> {
                 kind,
                 among: Some(filter),
                 ..
-            } if !matches!(
-                (*kind, **filter),
-                (crate::continuous::ChosenKind::CardName, _)
-                    | (
-                        crate::continuous::ChosenKind::CardType,
-                        crate::Filter::Types(_) | crate::Filter::Not(&crate::Filter::Types(_))
-                    )
-                    | (
-                        crate::continuous::ChosenKind::Player,
-                        crate::Filter::Whose(_)
-                    )
-            ) =>
-            {
-                Err(Malformed::ChosenAmong)
-            }
+            } if !super::choices::narrows(*kind, **filter) => Err(Malformed::ChosenAmong),
             Effect::Choice(crate::ChoiceEffect::NoteUnnotedCreatureType) => {
                 super::trigger::notes_creature_type(self.ability)
             }

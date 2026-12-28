@@ -292,6 +292,10 @@ pub enum Rewrite {
     /// and only the names of cards the filter accepts are offered
     /// ([`Replacement::choose_name_as_enters_among`]).
     Choose(ChosenKind, Option<&'static Filter>),
+    /// An opponent its controller picks chooses a value of this kind as it enters, which the
+    /// permanent remembers as for [`Rewrite::Choose`]
+    /// ([`Replacement::choose_by_opponent_as_enters`]).
+    ChooseByOpponent(ChosenKind),
     /// Multiplies the replaced number by N, whatever it counts (damage dealt, tokens created or
     /// counters placed): "twice that many" or "double that damage" is 2.
     Multiply(u8),
