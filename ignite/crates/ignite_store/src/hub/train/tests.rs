@@ -564,6 +564,37 @@ fn exclusions_and_the_latest_missed_boundary_survive_reconciliation() {
     assert_eq!(dispositions(&conn, next.pin.train).unwrap(), [decision]);
 }
 
+fn second_check() -> ResultKey {
+    ResultKey {
+        check: CheckName::new("unit:second").unwrap(),
+        platform: None,
+        ..key()
+    }
+}
+
+fn record_fix(conn: &Connection, seq: i64, commit: &str) {
+    conn.execute(
+        "INSERT INTO check_fix_outcomes(close_seq,check_name,ticket,at,outcome,source,fixing_commit)
+         VALUES (?1,'unit:test','T1',?2,'test-only','regression',?3)",
+        params![seq, NOW.to_string(), commit],
+    ).unwrap();
+}
+
+#[test]
+fn conflicting_exclusion_lists_both_possible_repairs_without_choosing_one() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let (_, lease) = conflicted_second_train(&mut conn);
+    record_fix(&conn, 3, "ffff");
+    let mut tx = conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .unwrap();
+    nomination::conflicted(&mut tx, &lease, &sha("cccc"), "conflict", NOW).unwrap();
+    let report = status(&tx).unwrap().active.unwrap().blocked.unwrap();
+    assert!(report.contains("eeee (T1"));
+    assert!(report.contains("ffff (T1"));
+    assert!(report.contains("nominate cccc <receipt>"));
+}
+
 /// Train 1 excluded `cccc`, which stayed on staging, and its owner `T3` closed. Train 2's cut
 /// holds `eeee`, a fix landed under another ticket, so its exclusion of `cccc` conflicts.
 fn conflicted_second_train(conn: &mut Connection) -> (Pin, Lease) {
@@ -574,7 +605,7 @@ fn conflicted_second_train(conn: &mut Connection) -> (Pin, Lease) {
         train: BranchDisposition::Removed(sha("dddd")),
         staging: BranchDisposition::Retained,
         owner: "T3".parse().unwrap(),
-        evidence: vec![key()],
+        evidence: vec![key(), second_check()],
         verified_replacement: None,
     };
     write(conn, |tx| {
@@ -599,7 +630,9 @@ fn conflicted_second_train(conn: &mut Connection) -> (Pin, Lease) {
     .unwrap();
     let next = write(conn, |tx| {
         let later = NOW.plus_seconds(30.0);
-        let members = [group("eeee"), group("ffff")];
+        let mut bundle = group("eeee");
+        bundle.commits.insert(0, sha("eeed"));
+        let members = [group("aaaa"), group("cccc"), bundle, group("ffff")];
         let next = start(tx, &pin.head, later, &sha("ffff"), &members, later)?;
         finish(tx, &change(tx, &next.pin, Operation::Cut, None, "ffff")?)?;
         Ok(next.pin)
@@ -609,22 +642,36 @@ fn conflicted_second_train(conn: &mut Connection) -> (Pin, Lease) {
         acquire(tx, &next, &Operation::Exclude(sha("cccc")))
     })
     .unwrap();
+    record_fix(conn, 1, "eeed");
+    record_fix(conn, 2, "abcd"); // Same ticket and check, outside the cut.
+    record_fix(conn, 4, "aaaa"); // Earlier in this cut.
     (next, lease)
+}
+
+fn assert_conflict_advice(conn: &Connection, record: &Record) {
+    let comments = crate::hub::tickets::comments(conn, "T3").unwrap();
+    assert_eq!(comments.len(), 1);
+    for text in [record.blocked.as_ref().unwrap(), &comments[0].text] {
+        assert!(text.contains("eeee (T1 for unit:test)"));
+        assert!(text.contains("ignite train nominate cccc eeee --owner T3 --reason"));
+        assert!(text.contains("unit:test (linux)"));
+        assert!(text.contains("unit:second (portable)"));
+        assert!(!text.contains("abcd"));
+        assert!(!text.contains("aaaa"));
+    }
 }
 
 #[test]
 fn a_conflicting_exclusion_reopens_its_owner_and_a_nomination_needs_the_original_pass() {
     let mut conn = hub::open_in_memory().unwrap();
     let (pin, lease) = conflicted_second_train(&mut conn);
-    let conflict = |conn: &mut Connection| {
+    for _ in 0..2 {
         let mut tx = conn
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .unwrap();
         nomination::conflicted(&mut tx, &lease, &sha("cccc"), "src/a conflicts", NOW).unwrap();
         tx.commit().unwrap();
-    };
-    conflict(&mut conn);
-    conflict(&mut conn);
+    }
     let record = status(&conn).unwrap().active.unwrap();
     assert_eq!(
         record.exclusion_conflict.as_ref().unwrap().owner.as_str(),
@@ -639,7 +686,7 @@ fn a_conflicting_exclusion_reopens_its_owner_and_a_nomination_needs_the_original
         (owner.status, owner.allocation),
         (TicketStatus::Open, Some(50))
     );
-    assert_eq!(crate::hub::tickets::comments(&conn, "T3").unwrap().len(), 1);
+    assert_conflict_advice(&conn, &record);
     // The conflict holds the train at this head only, and only while it verifies or repairs.
     let holding = |conn: &Connection| nomination::holding_owner(conn).unwrap();
     assert_eq!(holding(&conn), Some("T3".parse().unwrap()));
@@ -687,7 +734,7 @@ fn a_conflicting_exclusion_reopens_its_owner_and_a_nomination_needs_the_original
     assert_eq!(after.metadata, owner.metadata);
     assert_eq!(
         restoration::plan(&conn, pin.train).unwrap().rechecks(),
-        [key()]
+        [key(), second_check()]
     );
 
     let evidence = |passed: Vec<ResultKey>| Evidence {
@@ -708,9 +755,11 @@ fn a_conflicting_exclusion_reopens_its_owner_and_a_nomination_needs_the_original
     other.check = CheckName::new("unit:other").unwrap();
     write(&mut conn, |tx| {
         assert!(restoration::verified(tx, &record, &[evidence(vec![other])]).is_err());
-        restoration::verified(tx, &record, &[evidence(vec![key()])])?;
+        assert!(restoration::verified(tx, &record, &[evidence(vec![key()])]).is_err());
+        let passes = evidence(vec![key(), second_check()]);
+        restoration::verified(tx, &record, std::slice::from_ref(&passes))?;
         // A second completion after a restart finds nothing left to credit.
-        restoration::verified(tx, &record, &[evidence(vec![key()])])
+        restoration::verified(tx, &record, &[passes])
     })
     .unwrap();
     let credited = dispositions(&conn, pin.train).unwrap();

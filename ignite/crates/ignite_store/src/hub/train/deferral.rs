@@ -232,9 +232,14 @@ pub(crate) fn begin(
     for receipt in sources {
         // One commit can undo several culprits. Each stays with the ticket that owns its own
         // failure, and returns only once its own checks pass. The rest depend on a culprit.
-        let (owner, evidence) = culprit_of(&owners, pin, os, receipt)
-            .filter(|_| receipt != &source)
-            .unwrap_or_else(|| (owner.clone(), vec![result.clone()]));
+        let (owner, evidence) = culprit_of(
+            &owners,
+            pin,
+            os,
+            receipt,
+            (receipt == &source).then_some(owner),
+        )
+        .unwrap_or_else(|| (owner.clone(), vec![result.clone()]));
         let decision = Disposition {
             pin: pin.clone(),
             source: receipt.clone(),
@@ -257,20 +262,27 @@ fn culprit_of(
     pin: &Pin,
     os: Os,
     receipt: &Commit,
+    primary: Option<&TicketId>,
 ) -> Option<(TicketId, Vec<ResultKey>)> {
     owners.iter().find_map(|(id, repair)| {
+        // The lease identifies the primary owner and one triggering failure. The
+        // replacement must pass every failure attributed to it across verifiers.
+        let mut owns = false;
         let mut results = Vec::new();
         for seen in &repair.evidence {
             if seen.pin == *pin
-                && seen.platform == os
                 && seen.culprit() == Some(receipt)
                 && let Some(result) = &seen.result
-                && !results.contains(result)
             {
-                results.push(result.clone());
+                if seen.platform == os && primary.is_none_or(|owner| owner == id) {
+                    owns = true;
+                }
+                if !results.contains(result) {
+                    results.push(result.clone());
+                }
             }
         }
-        (!results.is_empty()).then(|| (id.clone(), results))
+        owns.then(|| (id.clone(), results))
     })
 }
 

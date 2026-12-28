@@ -10,7 +10,8 @@
 //! operator remedy, so it is journaled, and it lifts the exclusion only once every canonical
 //! verifier passes the original failing checks at this head (see `restoration::verified`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
 
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::tickets::{BatchRequest, Operation as Edit, Status, TicketFields};
@@ -63,13 +64,19 @@ pub(crate) fn conflicted(
     let (mut train, _) = authorize(tx, lease, now)?;
     let deferred = earlier(tx, &train, source)?;
     let owner = deferred.owner.clone();
-    notify(tx, &train, &deferred, reason, lease, now)?;
+    let advice = instructions(tx, &train, &deferred)?;
     train.blocked = Some(format!(
-        "The exclusion of {source} conflicts with later work at {}. {owner} owns its repair: \
-         land a fix, or nominate the landing in this cut that fixed it with `ignite train \
-         nominate`.",
+        "The exclusion of {source} conflicts with later work at {}. {owner} owns its repair.\n{advice}",
         train.pin.head
     ));
+    notify(
+        tx,
+        &train,
+        &deferred,
+        &format!("{reason}\n\n{advice}"),
+        lease,
+        now,
+    )?;
     train.exclusion_conflict = Some(ExclusionConflict {
         source: source.clone(),
         head: train.pin.head.clone(),
@@ -77,6 +84,84 @@ pub(crate) fn conflicted(
         reason: reason.to_owned(),
     });
     save(tx, &train)
+}
+
+fn excluded(conn: &Connection, train: &Record) -> Result<BTreeSet<Commit>> {
+    Ok(exclusions(conn)?
+        .into_iter()
+        .chain(
+            dispositions(conn, train.pin.train)?
+                .into_iter()
+                .filter(|d| matches!(d.train, Removed(_))),
+        )
+        .map(|d| d.source)
+        .collect())
+}
+
+/// A ticket can land more than once. Match the recorded fixing commit to its
+/// group in this cut, even when a different commit ends the bundle.
+fn instructions(conn: &Connection, train: &Record, deferred: &Disposition) -> Result<String> {
+    let source = &deferred.source;
+    let owner = &deferred.owner;
+    let members = groups(conn, train.pin.train)?;
+    let start = members
+        .iter()
+        .position(|g| g.receipt == *source)
+        .map_or(0, |i| i + 1);
+    let excluded = excluded(conn, train)?;
+    let mut by_commit = BTreeMap::new();
+    for group in &members[start..] {
+        if !excluded.contains(&group.receipt) {
+            for commit in &group.commits {
+                by_commit.insert(commit.as_str(), group);
+            }
+        }
+    }
+    let mut fixes = conn.prepare(
+        "SELECT ticket, fixing_commit FROM check_fix_history
+         WHERE check_name=?1 AND fixing_commit IS NOT NULL AND outcome != 'none'",
+    )?;
+    let mut matches = BTreeMap::new();
+    let mut checks = BTreeSet::new();
+    for key in &deferred.evidence {
+        let platform = key.platform.map_or("portable", |os| os.as_str());
+        checks.insert(format!("{} ({platform})", key.check));
+        let mut rows = fixes.query([key.check.as_str()])?;
+        while let Some(row) = rows.next()? {
+            let ticket: String = row.get(0)?;
+            let commit: String = row.get(1)?;
+            if let Some(group) = by_commit.get(commit.as_str())
+                && group.tickets.iter().any(|(id, _)| id.as_str() == ticket)
+            {
+                matches
+                    .entry(&group.receipt)
+                    .or_insert_with(BTreeSet::new)
+                    .insert(format!("{ticket} for {}", key.check));
+            }
+        }
+    }
+    let checks = checks.into_iter().collect::<Vec<_>>().join(", ");
+    let mut advice = format!(
+        "Every canonical verifier must finish at head {}. The exclusion lifts only when \
+         the original checks all pass on their required platforms ({checks}).\n",
+        train.pin.head
+    );
+    for (receipt, fixes) in &matches {
+        let fixes = fixes.iter().cloned().collect::<Vec<_>>().join(", ");
+        let _ = writeln!(advice, "Possible repair in this cut: {receipt} ({fixes}).");
+    }
+    let mut receipts = matches.keys();
+    let receipt = match (receipts.next(), receipts.next()) {
+        (Some(only), None) => only.as_str(),
+        _ => "<receipt>",
+    };
+    let _ = write!(
+        advice,
+        "If you confirm a landing in this cut fixed the failure, nominate it with \
+         `ignite train nominate {source} {receipt} --owner {owner} --reason \"<why it fixes it>\"`. \
+         Otherwise land the fix under {owner}. The next train verifies it as the replacement."
+    );
+    Ok(advice)
 }
 
 /// Record `receipt` as the replacement for the deferred landing `source`. The caller checked
@@ -108,11 +193,7 @@ pub(super) fn nominate(
             "the nominated receipt must land after the deferred landing",
         ));
     }
-    if exclusions(tx)?.iter().any(|d| d.source == *receipt)
-        || dispositions(tx, train.pin.train)?
-            .iter()
-            .any(|d| d.source == *receipt && matches!(d.train, Removed(_)))
-    {
+    if excluded(tx, train)?.contains(receipt) {
         return Err(reject("the nominated receipt is itself excluded"));
     }
     // The replacement lives on the row of the train that first excluded the source, where an
@@ -190,24 +271,11 @@ fn notify(
     if ticket.metadata.get(KEY) == Some(&marker) {
         return Ok(());
     }
-    let checks = deferred
-        .evidence
-        .iter()
-        .map(|k| k.check.to_string())
-        .collect::<Vec<_>>()
-        .join(", ");
     let text = format!(
-        "Release train {train_id} cannot exclude the deferred landing {source} at head {head}, \
-         because its inverse patch conflicts with later work. {reason}\n\n\
-         The train is held until this ticket resolves it, and until then the ticket is offered \
-         ahead of other work whatever its allocation. The original failure was {checks}.\n\
-         - If a landing already in the train's cut fixed that failure, nominate it with \
-         `ignite train nominate {source} <receipt> --owner {owner} --reason \"<why it fixes \
-         it>\"`. Every canonical verifier then runs {checks} again at this head, and the \
-         exclusion lifts only if they pass.\n\
-         - Otherwise land the fix under this ticket. The next train verifies it as the \
-         replacement.",
-        train_id = train.pin.train.0,
+        "Release train {} cannot exclude the deferred landing {source} at head {head}, \
+         because its inverse patch conflicts with later work. The train is held until this \
+         ticket resolves it. Until then it is offered ahead of other work whatever its allocation.\n{reason}",
+        train.pin.train.0,
     );
     let mut ops = Vec::new();
     let closed = ticket.status == Status::Closed;
