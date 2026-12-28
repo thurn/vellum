@@ -6,7 +6,7 @@
 //! When enchanted permanent dies or is put into exile, return that card to the battlefield under
 //! your control.
 // End of the generated card header.
-// Provisional (unread 84c9c46ff16c, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -28,9 +28,55 @@ pub static CARD: CardDef = Printed::KayasGhostform
             },
         )
         .effect(&put_onto_battlefield(&onto_battlefield_under(
-            that_card(),
+            that_card_where_it_went(),
             you(),
         ))),
     ])
-    .wordings(&[Wording::of(1).refers(&[(1, Reference::That(ReferenceNoun::Card))])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const FORM: &str = Card::KayasGhostform;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Kaya's Ghostform returns a creature that died")
+            .interaction(&[Card::Murder])
+            .hand(P0, &[FORM, Card::Murder])
+            .battlefield(
+                P0,
+                &[
+                    Prop::Vanilla,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .actions(&[
+                ME.casts(FORM),
+                Resolve,
+                ME.casts(Card::Murder),
+                Resolve,
+                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                Resolve,
+                ME.controls(Prop::Vanilla, 1),
+                ME.has(Zone::Graveyard, FORM, 1),
+            ]),
+        Scenario::new("Kaya's Ghostform returns a creature that was exiled")
+            .interaction(&[Card::SwordsToPlowshares])
+            .hand(P0, &[FORM, Card::SwordsToPlowshares])
+            .battlefield(P0, &[Prop::Vanilla, Card::Swamp, Card::Plains])
+            .actions(&[
+                ME.casts(FORM),
+                Resolve,
+                ME.casts(Card::SwordsToPlowshares),
+                Resolve,
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                Resolve,
+                ME.controls(Prop::Vanilla, 1),
+                ME.has(Zone::Graveyard, FORM, 1),
+            ]),
+    ];
+}

@@ -233,6 +233,10 @@ pub enum Malformed {
     Tally,
     /// [`Objects::TriggeredOn`] in an ability that is not triggered: no event was about anything.
     TriggeredOn,
+    /// An instruction that moves [`Objects::TriggeredOn`] in an ability that triggers on "a
+    /// creature dies" or "leaves the battlefield": the permanent has left the battlefield, so nothing would move. The card it
+    /// became is [`Objects::TriggeredOnIn`].
+    Departed,
     /// [`Effect::Choose`] with a prompt that is not a pick of one object, which is the one
     /// choice the interpreter asks; or a hidden pick that is not optional, or not among the
     /// cards of a hand or library each player has ([`Objects::InZoneOf`]), the one kind of

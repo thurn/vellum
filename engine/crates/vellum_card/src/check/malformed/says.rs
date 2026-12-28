@@ -258,6 +258,9 @@ impl Malformed {
             Malformed::DoOnceWithoutChoice => {
                 "\"do this only once each turn\" needs an effect that offers a choice: put the action in `may(...)`, `Effect::MayPay`, `Effect::MayPayAnyCounters` or `Effect::MayCast`"
             }
+            Malformed::Departed => {
+                "the permanent has left the battlefield, so an instruction that moves `that_card()` (`Objects::TriggeredOn`) moves nothing: name the card it became, `that_card_from_your_graveyard()` or `that_card_where_it_went()` (`Objects::TriggeredOnIn`)"
+            }
             Malformed::TriggeredOn => {
                 "`Objects::TriggeredOn` and a triggered ability, `Amount::TimesResolvedThisTurn` a triggered or activated one, and `ExileMatch::SharesTypeWithTriggeringSpell` a cast trigger: move the instruction into one"
             }

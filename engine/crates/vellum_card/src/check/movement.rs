@@ -54,7 +54,7 @@ pub(super) const fn hidden_choice(objects: Objects, optional: bool) -> bool {
 /// moves from one zone to another becomes a new object with no memory of, or relation to, its
 /// previous existence."
 #[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction that moves nothing.
-const fn moved_by(effect: &Effect) -> Option<&Objects> {
+pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
     match effect {
         Effect::Counter(objects)
         | Effect::OnStack(

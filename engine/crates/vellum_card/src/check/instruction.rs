@@ -32,7 +32,10 @@ impl Scope<'_> {
         if let Err(malformed) = super::both(
             both(
                 super::counters::placed_by(self.face, effect),
-                self.arrival_amounts(effect),
+                both(
+                    self.arrival_amounts(effect),
+                    self.moves_what_is_there(effect),
+                ),
             ),
             both(
                 super::prevention::rider(self, effect),

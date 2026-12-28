@@ -37,6 +37,20 @@ was not found and fixed in the same session. Newest first.
   creature's abilities trigger an additional time would have made a second Wolf.
   It now uses `enqueue_reflexive`. Guard: the card's scenario with
   `Roaming Throne`. No type separates reflexive abilities from other triggers.
+- `Ares, God of War` was reported to ignore attackers that died: "Whenever an
+  attacking creature you control dies, return that card to its owner's hand"
+  left the card in the graveyard. The ability did trigger, because a dies
+  trigger is matched while the creature is still attacking (CR 603.10a), but the
+  draft returned `that_card()`. For "a creature dies" that names the permanent,
+  which has left, so the instruction moved nothing. The card it became is
+  `that_card_from_your_graveyard()`. Guard: card validation refuses an
+  instruction that moves `Objects::TriggeredOn` in an ability that triggers on a
+  permanent dying or leaving the battlefield (`Malformed::Departed`), except
+  where the reference does find the card, with a test in `vellum_card`'s
+  `check/tests/departed.rs`. Scenarios of `Ares, God of War` and
+  `Kardur, Doomscourge` hold the trigger itself. The new check found
+  `Kaya's Ghostform` making the same mistake for "dies or is put into exile", so
+  it returned nothing either. It now has a scenario for each of the two zones.
 
 - While `Seifer, Balamb Rival` was being written, review found that attacking
   two players with `Bitter Work` would have asked for the order of two identical

@@ -5,10 +5,13 @@ use super::checked;
 use crate::Players;
 use crate::ability::Ability;
 use crate::check::Malformed;
-use crate::effect::build::{creature, destroy, exile, sequence, that_card, you};
+use crate::effect::build::{
+    creature, destroy, exile, return_to_hand, sequence, that_card, that_card_from_your_graveyard,
+    you,
+};
 use crate::effect::{Amount, Effect};
 use crate::filter::Filter;
-use crate::trigger::Trigger;
+use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 const fn then_gains(first: Effect, amount: Amount) -> [Effect; 2] {
     [
@@ -53,4 +56,20 @@ fn a_cast_spells_mana_value_is_read_after_it_was_countered() {
         &const { then_gains(exile(that_card()), Amount::ManaValue(that_card())) },
     ))];
     assert_eq!(checked(SPELL), Ok(()));
+}
+
+/// "Whenever a creature dies, return that card to its owner's hand": the card is in the graveyard,
+/// where only the reference to that zone finds it. "When enchanted creature dies" finds it with
+/// either.
+#[test]
+fn a_dies_trigger_moves_the_card_in_the_graveyard() {
+    const DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::A(creature()));
+    const HOST_DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::AttachedTo);
+    const PERMANENT: &[Ability] = &[Ability::triggered(&DIES).effect(&return_to_hand(that_card()))];
+    const CARD: &[Ability] =
+        &[Ability::triggered(&DIES).effect(&return_to_hand(that_card_from_your_graveyard()))];
+    const HOST: &[Ability] = &[Ability::triggered(&HOST_DIES).effect(&return_to_hand(that_card()))];
+    assert_eq!(checked(PERMANENT), Err(Malformed::Departed));
+    assert_eq!(checked(CARD), Ok(()));
+    assert_eq!(checked(HOST), Ok(()));
 }
