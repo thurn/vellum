@@ -9399,11 +9399,12 @@ keeps the ticket after the turn's first two hours. A session that has made
 contact but whose `ignite start` has recorded no tree has not started its
 ticket, so its posts do not count: it is woken 30 minutes after contact and its
 ticket is taken back 30 minutes later, whatever it answers, unless a running
-`ignite start` reports progress. When the session sent its committed work to the ticket's saved-work ref before it went silent (see
-below), the give-back records that ref as the ticket's saved work and its note
-names it, so the next `ignite start` resumes from it. The sessions it follows
-are kept in `cloud-launches.json` in the Ignite home, so a restarted daemon goes
-on following them. The file also holds each reservation from the moment the hub
+`ignite start` reports progress. When the session sent its committed work to the
+ticket's saved-work ref before it went silent (see below), the give-back records
+that ref as the ticket's saved work and its note names it, so the next
+`ignite start` resumes from it. The sessions it follows are kept in
+`cloud-launches.json` in the Ignite home, so a restarted daemon goes on
+following them. The file also holds each reservation from the moment the hub
 gives it until its session is registered or the hub takes it back, because the
 hub offers no other cloud ticket while a reservation waits to be launched. A
 daemon that starts with one there registers and prompts the session if the
