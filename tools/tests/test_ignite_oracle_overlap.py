@@ -238,7 +238,10 @@ def test_listing_warms_compatible_paired_batches(
     }
     second = {**first, "name": "second", "body": "assertTrue(false);"}
     entries = [first, second]
-    monkeypatch.setattr(oracle, "binary", lambda _: manifest)
+    # The real dump compiles its scenarios in, so an edit to one is a new build.
+    program: Path = tmp_path / "vellum_scenario"
+    program.write_text("first build")
+    monkeypatch.setattr(oracle, "binary", lambda _: program)
     monkeypatch.setattr(
         oracle,
         "dump_lines",
@@ -331,6 +334,7 @@ def test_listing_warms_compatible_paired_batches(
 
     calls.clear()
     first["body"] = "assertTrue(false);"
+    program.write_text("second build")
     assert [line["outcome"] for line in run(first, first)] == ["fail", "fail"]
     assert calls == [("xmage", "first"), ("forge", "first")]
 
