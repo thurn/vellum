@@ -14174,5 +14174,23 @@
     "card": "Steam Vines",
     "scenario": "the tapped land's controller takes the damage and moves the Aura",
     "gap": "XMage's test player finds no ability to cast Grizzly Bears on the enchanted land's controller's turn, so the land is never tapped. The cause is not established; Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Liquid Fire",
+    "scenario": "generated 2: cast from hand",
+    "gap": "Forge announces the number as ChooseNumber, which the harness does not answer from the script, so Forge chooses its own."
+  },
+  {
+    "oracle": "forge",
+    "card": "Liquid Fire",
+    "scenario": "generated 13: cast from hand with filter partners",
+    "gap": "Forge announces the number as ChooseNumber, which the harness does not answer from the script, so Forge chooses its own."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Charmed Pendant",
+    "scenario": "Charmed Pendant adds one mana for a hybrid symbol",
+    "gap": "XMage asks for every hybrid symbol's color as one choice among the combinations, where Vellum asks one color for each symbol, so the script's first color is not among its choices."
   }
 ]

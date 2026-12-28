@@ -126,6 +126,8 @@ impl Ctx {
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::DiscardSharingNames { .. }
+            | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,
         }
     }

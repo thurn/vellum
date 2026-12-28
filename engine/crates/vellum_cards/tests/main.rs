@@ -21,6 +21,7 @@ mod inspection;
 mod keyword_costs;
 mod land_types;
 mod loss_replacement;
+mod milled_cards;
 mod million_tokens;
 mod one_of_several_events;
 mod outlet_while_resolving;

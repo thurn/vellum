@@ -97,6 +97,8 @@ impl Ctx {
                 of: Amount::Life(_),
                 ..
             } if unit == "life" => self.amount(amount),
+            // "5 minus X damage", of a number the spell chose.
+            Amount::Difference(&Amount::Fixed(n), &Amount::X) => format!("{n} minus X {unit}"),
             other @ (Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)
             | Amount::DiscardedThisWayBy(_)

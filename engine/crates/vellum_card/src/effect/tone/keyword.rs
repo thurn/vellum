@@ -104,6 +104,8 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::WishOntoLibrary { .. }
         | KeywordEffect::ChooseRandomNumber { .. }
         | KeywordEffect::CollectEvidenceX(_)
+        | KeywordEffect::DiscardSharingNames { .. }
+        | KeywordEffect::ManaOfMilledSymbols(_)
         | KeywordEffect::ExileAndCollectEvidence { .. } => ToneAcc::None,
     }
 }

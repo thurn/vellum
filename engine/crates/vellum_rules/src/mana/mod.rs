@@ -74,9 +74,9 @@ use vellum_card::mana::SymbolCount;
 pub use add::add;
 pub(crate) use add::{
     add_combination_instruction, add_in_colors_of, add_instruction, add_kept_in_colors,
-    add_kept_instruction, add_kept_restricted_instruction, add_of_kind_instruction,
-    add_of_one_color_instruction, add_product_instruction, add_two_colors_instruction,
-    choose_color,
+    add_kept_instruction, add_kept_restricted_instruction, add_milled_symbols,
+    add_of_kind_instruction, add_of_one_color_instruction, add_product_instruction,
+    add_two_colors_instruction, choose_color,
 };
 pub(crate) use changes::Product as ManaProduct;
 pub(crate) use cost_added::add_mana_cost_of;

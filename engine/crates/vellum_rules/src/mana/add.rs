@@ -3,8 +3,8 @@
 //! Implements: CR 106.3
 
 use vellum_card::{
-    Amount, ChosenKind, ColorChooser, Colors, Duration, Effect, ManaRestriction, OneColorTerms,
-    Players, Prompt, TwoColorMana,
+    Amount, ChosenKind, ColorChooser, Colors, Duration, Effect, FaceIx, ManaCost, ManaRestriction,
+    OneColorTerms, Players, Prompt, TwoColorMana,
 };
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::mana_memory::marks::maker;
@@ -661,4 +661,88 @@ fn add_restricted<L: Layout>(
         game.sink.note(event);
     }
     Ok(())
+}
+
+/// The mana cost of the milled `card`. Once it has left the zone it was milled to, the card's
+/// own printed cost, both halves of a split card: whatever it has become since is another object
+/// (see CR 608.2h).
+#[allow(clippy::disallowed_methods, reason = "reads the card as printed")]
+fn milled_cost<L: Layout>(run: &Run<'_, '_, L>, card: ObjectRef<L>) -> ManaCost {
+    let (state, t) = (run.state(), run.scene().t);
+    if state.is_current(card) {
+        return state.copiable(card.slot).mana_cost(t);
+    }
+    let def = t.def(state.definition(card.slot).record(t).0);
+    let cost = def.front().cost;
+    if def.shape.is_split() {
+        cost.plus(def.face(FaceIx::BACK).cost)
+    } else {
+        cost
+    }
+}
+
+/// [`KeywordEffect::ManaOfMilledSymbols`](vellum_card::KeywordEffect::ManaOfMilledSymbols):
+/// one mana of each colored mana symbol in the mana cost of the card the ability's cost milled
+/// (see CR 608.2k), which the ability's stack entry keeps. The card's mana cost is read wherever
+/// it went. A hybrid symbol adds one mana of either of its colors, chosen as the ability
+/// resolves (see CR 608.2d), and every choice is made before any mana is added.
+#[cold]
+#[inline(never)]
+pub(crate) fn add_milled_symbols<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+) -> Result<Outcome<L>, Stop> {
+    let Some(card) = run.scene().paid_object() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let cost = milled_cost(run, card);
+    let source = run.resolution().entry.object();
+    let about = source
+        .filter(|&object| run.state().is_current(object))
+        .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot));
+    let monocolored = cost.hybrid.monocolored();
+    let mut picks = L::Queue::<(Seat, usize), 32>::default();
+    for player in run.in_turn_order(players) {
+        for (colors, count) in cost.hybrid.pairs() {
+            for _ in 0..count {
+                let prompt = Prompt::new(Purpose::ManaColor).count(1).most(1);
+                let (game, resolution) = run.resolving();
+                let ChosenValue::Color(color) = choices::catalog_among(
+                    game,
+                    resolution,
+                    player,
+                    ChosenKind::Color,
+                    prompt,
+                    about,
+                    |i| colors & (1 << i) != 0,
+                )?
+                else {
+                    unreachable!("an answer among the colors offered");
+                };
+                picks.push((player, color.0.trailing_zeros() as usize))?;
+            }
+        }
+    }
+    let mut added = 0_u32;
+    for player in run.in_turn_order(players) {
+        for (i, &color) in ManaColor::ALL.iter().take(5).enumerate() {
+            let count = u64::from(cost.symbols[i]) + u64::from(monocolored.count(i));
+            if count > 0 {
+                let amount = L::Mana::try_from_u64(count).ok_or(Full::here())?;
+                add(run.game(), player, source, color, amount)?;
+                added += u32::try_from(count).map_err(|_| Full::here())?;
+            }
+        }
+    }
+    for &(player, kind) in picks.as_slice() {
+        add(
+            run.game(),
+            player,
+            source,
+            ManaColor::ALL[kind],
+            L::Mana::ONE,
+        )?;
+        added += 1;
+    }
+    Ok(Outcome::of(Bitboard::EMPTY, added)?)
 }

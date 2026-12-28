@@ -12174,3 +12174,19 @@ was not found and fixed in the same session. Newest first.
   so it counted as always possible. A discard at random from an empty hand now
   ends a repeat whose other instructions are all "if you do". Guard:
   `the_loop_ends_without_a_question_when_the_hand_runs_out`.
+- A card exiled by one instruction could not then deal damage:
+  `Selfless Exorcist`'s "that card deals damage equal to its power" dealt none,
+  because a damage source that is no permanent was only found when it had left
+  the battlefield or was a spell. `Scene::source_elsewhere` now finds the exiled
+  card. Guard: `Selfless Exorcist`'s generated scenarios, which XMage and Forge
+  also play.
+
+- While writing `Charmed Pendant` and `Shifty Doppelganger`, review found that
+  the Pendant counted a milled card that had shuffled itself back into the
+  library, chose among several milled cards by slot, and read whatever a moved
+  card had become, and that a stolen Doppelganger returned to its owner. Guards:
+  `a_milled_card_that_returns_to_the_library_adds_no_mana` in
+  `vellum_cards/tests/milled_cards.rs`, and the scenario "A stolen Shifty
+  Doppelganger returns under the activator's control". The other two cases have
+  no guard: no card in the pool makes its controller mill more than the cost
+  says.

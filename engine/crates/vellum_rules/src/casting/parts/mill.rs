@@ -3,12 +3,14 @@
 //!
 //! Implements: none. Pays a mill cost last, as the parent module's payment order says.
 
+use vellum_card::{Ability, Behavior, Effect, KeywordEffect};
+
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::State;
+use crate::state::{State, Zone, ZoneKey};
 use crate::table::GameTable;
 
 use super::super::steps::top;
@@ -36,10 +38,32 @@ pub(super) fn pay_last<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let entry = top(s);
-    let Some(n) = entry.ability_in(t).and_then(|a| a.cost().mills()) else {
+    let Some(ability) = entry.ability_in(t) else {
+        return Ok(());
+    };
+    let Some(n) = ability.cost().mills() else {
         return Ok(());
     };
     let player = entry.controller();
+    let reads_milled = names_milled(ability);
+    // Of several milled, as a replacement effect may make it, the one that was on top.
+    let top = crate::zones::library::top(s, player, 1);
     crate::actions::mill::mill(&mut Game::new(s, t, sink), player, L::Count::from(n))?;
+    // "The milled card" (see CR 701.17c): the ability keeps it where it went, unless that was
+    // back into the library, where no effect finds it.
+    let left = top & !s.zone(ZoneKey::Of(player, Zone::Library));
+    if reads_milled && let Some(&slot) = left.sorted(|card| card).first() {
+        let card = s.object_ref(slot);
+        s.record_paid_object(card);
+    }
     Ok(())
+}
+
+/// Whether the effect of `ability` names the card its cost milled
+/// ([`vellum_card::KeywordEffect::ManaOfMilledSymbols`]). Only an ability with a mill cost asks.
+fn names_milled(ability: &Ability) -> bool {
+    matches!(
+        ability.body(),
+        Behavior::Data(Effect::Keyword(KeywordEffect::ManaOfMilledSymbols(_)))
+    )
 }

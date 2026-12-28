@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Reads the casting options its parent module's rules choose (see CR 107.3).
 
+use vellum_card::Types;
+
 use crate::card::{Ability, CastingOption, Castings, Face, KeyedGrants};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -28,7 +30,10 @@ pub(crate) fn x_range_start(
 ) -> Option<u8> {
     // Most casts choose no casting option and have no additional cost.
     if costs.is_empty() && face.additional_cost.is_empty() {
-        return (face.cost.x > 0 && !free).then(|| spell_least_x(face, costs));
+        if face.cost.x == 0 {
+            return chooses_number(face).then_some(0);
+        }
+        return (!free).then(|| spell_least_x(face, costs));
     }
     let start = x_range_with_costs(face, costs, grants, free);
     if face.cost.x > 0 {
@@ -54,7 +59,9 @@ fn x_range_with_costs(
     grants: &KeyedGrants,
     free: bool,
 ) -> Option<u8> {
-    if !face.additional_cost.is_empty() && additional_x(face) {
+    if !face.additional_cost.is_empty() && additional_x(face)
+        || face.cost.x == 0 && chooses_number(face)
+    {
         return Some(0);
     }
     if costs.is_empty() {
@@ -169,6 +176,18 @@ pub(crate) fn within_x_max<L: Layout>(
         return Ok(true);
     };
     Ok(x <= u64::from(crate::interpret::amount_for(s, t, slot, player, *max)?))
+}
+
+/// Whether the spell has its caster announce an X that no cost of it holds: "As an additional
+/// cost to cast this spell, choose a number between 0 and 5" (see CR 601.2b), written as a limit
+/// on X ([`vellum_card::Governed::SpellXAtMost`]) on a face with no {X}. The number is chosen
+/// even when the spell is cast without paying its mana cost. Only an instant or sorcery with a
+/// spell ability beside the limit says this, so other faces are not searched.
+#[inline]
+fn chooses_number(face: &Face) -> bool {
+    face.abilities.len() > 1
+        && (face.types.contains(Types::INSTANT) || face.types.contains(Types::SORCERY))
+        && face.max_x().is_some()
 }
 
 /// Whether `face`'s additional cost has an X: a waterbend cost's {X}
