@@ -73,7 +73,7 @@ pub enum Quality {
     ///
     /// [CR 202.1]: https://yawgatog.com/resources/magic-rules/#R2021
     ManaCost,
-    /// Planeswalker types ([CR 205.3j]): "Planeswalkers have their own list of subtypes; these
+    /// Planeswalker types ([CR 205.3j]): "Planeswalkers have their own unique set of subtypes; these
     /// subtypes are called planeswalker types." Tam, the Possibility's "the number of
     /// planeswalker types among planeswalkers you control". A type that several of them have
     /// counts once.
