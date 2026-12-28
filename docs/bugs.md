@@ -12510,10 +12510,10 @@ was not found and fixed in the same session. Newest first.
   wherever it compares power with loyalty. No guard: an attack that gains
   nothing breaks no rule, so no check can tell it from a poor choice.
 - The creature that a Warrior of `Sosuke, Son of Seshiro` damaged survived the
-  end of combat, and so did a creature that `Stone-Tongue Basilisk` damaged.
-  The delayed ability read `that_card()`, the object an ability triggered on,
-  but an ability that waits for a step triggers on no object, so it destroyed
-  nothing. The damage trigger now carries the creature to the delayed ability
+  end of combat, and so did a creature that `Stone-Tongue Basilisk` damaged. The
+  delayed ability read `that_card()`, the object an ability triggered on, but an
+  ability that waits for a step triggers on no object, so it destroyed nothing.
+  The damage trigger now carries the creature to the delayed ability
   (`delay_with`), which destroys `carried_object()`. Guard: card validation
   refuses a delayed step ability that reads the object it triggered on
   (`Malformed::TriggeredOn`), with a test in `vellum_card`'s `check/tests.rs`,
