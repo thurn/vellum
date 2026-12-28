@@ -35,8 +35,7 @@ impl Ctx {
             format!("{cost}: {}", self.modal(modal, modal.modes.iter()))
         } else if let Some(trigger) = ability.trigger() {
             self.begin(&[], ability.trigger());
-            let lead = self.trigger_text(trigger);
-            let lead = self.trigger_condition(lead, ability);
+            let lead = self.trigger_lead(trigger, ability);
             self.modal_after(&lead, ability, modal)
         } else {
             let modes = self.modal(modal, modal.modes.iter());
