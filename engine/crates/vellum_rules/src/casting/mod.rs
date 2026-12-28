@@ -110,8 +110,9 @@ pub(crate) use legal::their_library::{
     lands as their_library_lands, opponents as opponents_whose_library_plays,
 };
 pub use legal::{
-    Action, Failure, castable_from_graveyard, life_cost_for_mana, miracle_payable,
-    only_aftermath_from_graveyard, payable_responses, phyrexian_least_life, pointless, why,
+    Action, Failure, castable_from_graveyard, life_cost_for_amount, life_cost_for_mana,
+    miracle_payable, only_aftermath_from_graveyard, payable_responses, phyrexian_least_life,
+    pointless, why,
 };
 pub(crate) use legal::{priority_options, refusal, why::special_action_failure};
 pub(crate) use parts::raise_foraged;

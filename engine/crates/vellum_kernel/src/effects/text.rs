@@ -251,6 +251,7 @@ impl<L: Layout> State<L> {
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
                 | Payload::EntersWith(..)
+                | Payload::EntersWithBy(_)
                 | Payload::Replacing(_)
                 | Payload::ReplacingAbout(..)
                 | Payload::NextDraw(_)

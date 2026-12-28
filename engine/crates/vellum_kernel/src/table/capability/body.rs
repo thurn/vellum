@@ -198,7 +198,8 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
                 Rider::Rule(_)
                 | Rider::RuleFor { .. }
                 | Rider::Triggers { .. }
-                | Rider::EntersWithCounters { .. },
+                | Rider::EntersWithCounters { .. }
+                | Rider::EntersWithCountersBy { .. },
             )
             | None => Capabilities::NONE,
         }

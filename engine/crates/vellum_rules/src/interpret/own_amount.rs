@@ -106,6 +106,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::Devoured(_)
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
+        | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
@@ -139,6 +140,8 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
+        | Amount::CommanderCasts(_)
+        | Amount::IdentityColors(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore

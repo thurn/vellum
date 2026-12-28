@@ -281,6 +281,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Devoured(_)
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
+        | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
@@ -314,6 +315,8 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
+        | Amount::CommanderCasts(_)
+        | Amount::IdentityColors(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore

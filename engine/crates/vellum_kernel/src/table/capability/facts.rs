@@ -320,6 +320,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         | Node::Condition(Condition::ActivatedAtLeastThisTurn(_)) => {
             Capability::CountsResolutions.bit()
         }
+        Node::Amount(Amount::CommanderCasts(_)) => Capability::CountsCommanderCasts.bit(),
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Filter(Filter::AttackedOrBlockedSinceYourLastUpkeep) => {
             Capability::AttackedOrBlockedSinceUpkeep.bit() | Capability::BlockDeclarationRules.bit()

@@ -43,6 +43,10 @@ impl<L: Layout> Paying<L> {
             return false;
         };
         rider.spells().is_none_or(|spells| {
+            // No face says whose commander a card is.
+            if spells == Filter::YOUR_COMMANDER_CARD {
+                return self.casts_commander(s, true);
+            }
             (self.spell).is_some_and(|(card, face)| {
                 let spell = t.def(card).face(face);
                 let spelled = self.spelled(s, t, spell);
@@ -84,7 +88,11 @@ impl<L: Layout> Paying<L> {
         t.restrictions().iter().any(|&restriction| {
             matches!(
                 restriction.rider,
-                Some(Rider::Triggers { .. } | Rider::EntersWithCounters { .. })
+                Some(
+                    Rider::Triggers { .. }
+                        | Rider::EntersWithCounters { .. }
+                        | Rider::EntersWithCountersBy { .. }
+                )
             ) && (
                 // Some of the mana may name other spells than its card prints.
                 s.keeps_words()
@@ -151,6 +159,13 @@ pub(super) fn ride<L: Layout>(
             counter, amount, ..
         } => {
             let effect = Continuous::EntersWith(spell, counter, amount.into());
+            s.start_effect(source, effect, Duration::Indefinite)?;
+        }
+        // The same, of a number that is not settled until the spell has become cast.
+        Rider::EntersWithCountersBy { .. } => {
+            let id = t.restriction_id(restriction);
+            let id = id.expect("a restriction the game numbered");
+            let effect = Continuous::EntersWithBy(spell, id);
             s.start_effect(source, effect, Duration::Indefinite)?;
         }
     }
@@ -312,7 +327,8 @@ pub(super) fn asks_about(
         | Rider::RuleFor { .. }
         | Rider::Gains { .. }
         | Rider::Triggers { .. }
-        | Rider::EntersWithCounters { .. } => None,
+        | Rider::EntersWithCounters { .. }
+        | Rider::EntersWithCountersBy { .. } => None,
     })
 }
 

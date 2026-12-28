@@ -209,6 +209,7 @@ impl Scope<'_> {
             Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
+            | Amount::CastsOfCommander(_)
             | Amount::TimesKicked
             | Amount::TimesKickedOf(_)
             | Amount::CrewersThisTurn
@@ -566,6 +567,8 @@ impl Scope<'_> {
             | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
+            | Amount::CommanderCasts(players)
+            | Amount::IdentityColors(players)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Party(players) => self.players(players),
             Amount::Tally(_, crate::Tally::NoncombatDamage(crate::ManaColor::Colorless), _) => {
@@ -697,6 +700,12 @@ impl Scope<'_> {
             )),
             Amount::AttacksThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::AttacksThisTurn outside what a static ability changes of each permanent",
+            )),
+            Amount::CastsOfCommander(objects @ (Objects::This | Objects::TriggeredOn)) => {
+                self.objects(objects)
+            }
+            Amount::CastsOfCommander(_) => Err(Malformed::NotYet(
+                "Amount::CastsOfCommander of anything but Objects::This and Objects::TriggeredOn",
             )),
             Amount::TimesMutated(_) => Err(Malformed::NotYet(
                 "Amount::TimesMutated of anything but Objects::This",

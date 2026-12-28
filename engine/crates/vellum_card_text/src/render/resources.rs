@@ -159,6 +159,7 @@ impl Ctx {
     }
 
     /// "Add {G}{G}", or "add an amount of {G} equal to its power".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn add_mana_of_kind(
         &mut self,
         player: Players,
@@ -204,6 +205,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
+            | Amount::CastsOfCommander(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
@@ -234,6 +236,8 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
+            | Amount::CommanderCasts(_)
+            | Amount::IdentityColors(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
@@ -307,6 +311,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
+            | Amount::CastsOfCommander(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
@@ -340,6 +345,8 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
+            | Amount::CommanderCasts(_)
+            | Amount::IdentityColors(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
@@ -438,6 +445,7 @@ impl Ctx {
                         | Amount::Devoured(_)
                         | Amount::DevouredMatching(..)
                         | Amount::TimesMutated(_)
+                        | Amount::CastsOfCommander(_)
                         | Amount::Divided { .. }
                         | Amount::DividedEvenly { .. }
                         | Amount::PlayersAttacked
@@ -465,6 +473,8 @@ impl Ctx {
                         | Amount::PlayerCount(_)
                         | Amount::NotedLifeTotal(_)
                         | Amount::StartingLife(_)
+                        | Amount::CommanderCasts(_)
+                        | Amount::IdentityColors(_)
                         | Amount::Tally(..)
                         | Amount::TimesResolvedThisTurn
                         | Amount::SpellsCastBefore

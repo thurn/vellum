@@ -24,7 +24,7 @@ use crate::object::Object;
 use crate::players::seated_entries;
 use crate::relayout::bits;
 use crate::state::{State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 impl GameTable {
     /// The color identity of `player`'s commander as the mana kinds of its colors, a bit per
@@ -336,11 +336,20 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// How many times `player` has cast a commander of theirs from the command zone, either of two
+    /// (see CR 903.8).
+    pub fn commander_casts(&self, player: Seat) -> u32 {
+        self.commanders_of(player)
+            .fold(0, |sum, slot| sum + u32::from(self.casts(slot)))
+    }
+
     /// Records that the commander in `slot` was cast from the command zone (see CR 903.8). A
-    /// count past what a byte holds stays at its most.
+    /// count past what a byte holds stays at its most. In a game with a card that counts the casts
+    /// ([`vellum_card::Amount::CommanderCasts`]), a static ability may be the one that does, so
+    /// the layers read again.
     #[cold]
     #[inline(never)]
-    pub fn count_commander_cast(&mut self, slot: L::Slot) {
+    pub fn count_commander_cast(&mut self, t: &GameTable, slot: L::Slot) {
         let Some((owner, place)) = self.commander_place(slot) else {
             debug_assert!(false, "a commander cast from the command zone");
             return;
@@ -349,6 +358,7 @@ impl<L: Layout> State<L> {
             let casts = &mut c.casts[owner.index()][place];
             *casts = casts.saturating_add(1);
         }
+        self.flags.derived_dirty |= t.can(Capability::CountsCommanderCasts);
     }
 
     /// Sets how many times the commander in `slot` has been cast from the command zone, for a
@@ -363,6 +373,7 @@ impl<L: Layout> State<L> {
         if let Some(c) = self.command.get_mut() {
             c.casts[owner.index()][place] = casts;
         }
+        self.flags.derived_dirty = true;
     }
 
     /// Sets how much combat damage the commander in `commander` has dealt `victim`, for a game

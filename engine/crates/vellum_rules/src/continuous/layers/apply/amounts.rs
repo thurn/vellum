@@ -348,6 +348,12 @@ pub(super) fn defined<L: Layout>(
         Amount::CompletedDungeonsDistinct(crate::card::Players::You) => {
             usize::from(s.dungeon_place(by.you).completed_distinct())
         }
+        // "For each time you've cast your commander from the command zone this game" (see CR 903.8),
+        // of the controller as layer 2 left the permanent. Casting one marks the results stale
+        // (`State::count_commander_cast`).
+        Amount::CommanderCasts(crate::card::Players::You) => {
+            usize::try_from(s.commander_casts(by.you)).unwrap_or(usize::MAX)
+        }
         // "For each +1/+1 counter on this Equipment": the counters on the permanent with the
         // ability, which no layer changes.
         Amount::Counters(Objects::This, kind) => {
@@ -407,6 +413,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::Devoured(_)
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
+        | Amount::CastsOfCommander(_)
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
@@ -438,6 +445,8 @@ pub(super) fn defined<L: Layout>(
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
+        | Amount::CommanderCasts(_)
+        | Amount::IdentityColors(_)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore

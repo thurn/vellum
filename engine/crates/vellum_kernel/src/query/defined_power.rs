@@ -451,6 +451,7 @@ impl<L: Layout> State<L> {
             | Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
+            | Amount::CastsOfCommander(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
@@ -482,6 +483,8 @@ impl<L: Layout> State<L> {
             | Amount::PlayerCount(_)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
+            | Amount::CommanderCasts(_)
+            | Amount::IdentityColors(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore

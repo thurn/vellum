@@ -151,11 +151,12 @@ impl Cost {
     }
 
     /// The amount of a cost that is "Pay life equal to [amount]" and nothing more
-    /// ([`CostPart::LifeFor`]), mana aside.
+    /// ([`CostPart::LifeFor`]), mana and {T} aside.
     #[inline]
     pub const fn life_for(&self) -> Option<&'static crate::Amount> {
         if self.kinds & kinds::OTHER != 0
-            && let [CostPart::LifeFor(amount)] = self.parts
+            && let [CostPart::LifeFor(amount)]
+            | [CostPart::This(CostAction::Tap), CostPart::LifeFor(amount)] = self.parts
         {
             Some(amount)
         } else {

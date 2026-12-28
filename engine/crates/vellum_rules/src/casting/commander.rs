@@ -11,10 +11,15 @@
 //!
 //! [CR 903.8]: https://yawgatog.com/resources/magic-rules/#R9038
 
+use super::steps::top;
 use crate::bitboard::Bitboard;
+use crate::continuous::layers;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::state::State;
+use crate::table::{Capability, GameTable};
 
 /// The commanders `player` owns in the command zone, which they may cast from there. Out of
 /// line: only a game with a card in the command zone comes here.
@@ -36,4 +41,24 @@ pub(super) fn castable<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot) -> 
 #[inline]
 pub(super) fn tax<L: Layout>(s: &State<L>, slot: L::Slot) -> u64 {
     2 * u64::from(s.casts(slot))
+}
+
+/// Counts the cast of the spell on top of the stack, a commander just cast from the command zone.
+/// In a game where a static ability may read the count, the layer results are refreshed for what
+/// triggers on the cast.
+#[cold]
+#[inline(never)]
+pub(super) fn count_cast<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let Some(spell) = top(s).object() else {
+        return Ok(());
+    };
+    s.count_commander_cast(t, spell.slot);
+    if t.can(Capability::CountsCommanderCasts) {
+        layers::refresh(s, t, sink)?;
+    }
+    Ok(())
 }

@@ -314,9 +314,9 @@ pub use casting::{
     chosen_cost_being_paid, converge_x, cost_alternative, cost_alternatives, cost_being_cast,
     cost_from_exile, cost_from_their_hand, cost_in_hand, costs_in_hand_change,
     exact_total_being_paid, exiles_what_is_beheld, forage_objects, giving_up_any_number,
-    graveyard_life_cost, life_cost_for_mana, mana_before_parts, may_tap_more, miracle_payable,
-    objects_being_chosen, offered_costs, only_aftermath_from_graveyard, payable_responses,
-    permission_met, phyrexian_least_life, playable_from_their_hand, pointless,
+    graveyard_life_cost, life_cost_for_amount, life_cost_for_mana, mana_before_parts, may_tap_more,
+    miracle_payable, objects_being_chosen, offered_costs, only_aftermath_from_graveyard,
+    payable_responses, permission_met, phyrexian_least_life, playable_from_their_hand, pointless,
     quality_being_beheld, share_creature_type, target_takes, target_tone, targets_together,
     waterbends,
 };

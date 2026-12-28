@@ -6,7 +6,7 @@
 //!
 //! [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 
-use crate::card::{Ability, CostAction, CostPart, Words};
+use crate::card::{Ability, Amount, CostAction, CostPart, Players, Words};
 use crate::fixed::Full;
 use crate::game::life;
 use crate::ids::Seat;
@@ -96,6 +96,30 @@ pub(in crate::casting) fn life_for<L: Layout>(
         .transpose()
 }
 
+/// The life that the ability `a` of the object in `slot` costs `player` to activate now, where that
+/// is life equal to an amount, and 0 for any other cost.
+#[cold]
+#[inline(never)]
+pub fn life_cost_for_amount<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    a: &Ability,
+) -> u32 {
+    (life_for(s, t, player, slot, a).ok().flatten()).unwrap_or(0)
+}
+
+/// Whether `amount` counts the colors in the color identity of `player`'s commander and they have
+/// none, so that a cost of that much life can't be paid (see [CR 903.4f]): "If an ability refers to
+/// the colors or number of colors in a commander's color identity, that quality is undefined if
+/// that player doesn't have a commander."
+///
+/// [CR 903.4f]: https://yawgatog.com/resources/magic-rules/#R9034f
+fn undefined<L: Layout>(s: &State<L>, player: Seat, amount: &Amount) -> bool {
+    matches!(amount, Amount::IdentityColors(Players::You)) && s.commanders_of(player).is_empty()
+}
+
 /// The least X that the ability `a` of the object in `slot` is activated for, or the life it costs
 /// where that is an amount, which its steps keep as an X: none where the player can't pay that life.
 #[inline]
@@ -107,8 +131,11 @@ pub(super) fn least_paid_x<L: Layout, const TARGETS: bool>(
     a: &Ability,
     pays_nothing: bool,
 ) -> Option<u64> {
-    if a.cost().life_for().is_none() || pays_nothing {
+    let Some(amount) = a.cost().life_for().filter(|_| !pays_nothing) else {
         return Some(a.least_x().into());
+    };
+    if undefined(s, now.player, amount) {
+        return None;
     }
     let Ok(life) = life_for(s, t, now.player, slot, a) else {
         now.probe.mark_incomplete();

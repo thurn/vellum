@@ -98,6 +98,24 @@ impl<L: Layout> Policy<'_, L> {
         !self.can_spend_temporary_mana(slot, a, discards_hand, sacrifices_self)
     }
 
+    /// Whether `a` has {X} in its cost and this seat has no mana to spare for X. It would be
+    /// activated for X = 0, which does the least the ability can, and could be activated so again
+    /// and again, as Illusionary Mask's would offer only cards that cost nothing each time.
+    #[inline]
+    pub(super) fn lacks_mana_for_x(&self, a: &vellum_engine::card::Ability) -> bool {
+        let mana = a.cost().mana;
+        mana.x > 0 && self.untapped_mana_sources(self.me) <= usize::from(mana.mana_value())
+    }
+
+    /// Whether the life that `a` of the permanent in `slot` costs, an amount worked out as it is
+    /// activated, would leave this seat at five life or less.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn life_too_dear(&self, slot: L::Slot, a: &vellum_engine::card::Ability) -> bool {
+        let cost = vellum_engine::life_cost_for_amount(self.obs.shown(), self.t, self.me, slot, a);
+        cost > 0 && self.obs.player(self.me).life().quantity_i64() - i64::from(cost) <= 5
+    }
+
     /// Whether the deciding player has any visible follow-up spell, activated ability, or
     /// stack interaction that could spend the temporary mana `ability` adds before it
     /// empties at the end of the current step or phase.

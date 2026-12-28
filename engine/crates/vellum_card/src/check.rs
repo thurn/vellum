@@ -287,6 +287,18 @@ const fn check_abilities(
         {
             return Err(Malformed::Delayed);
         }
+        // The rules read the number of the spell alone, as it becomes a permanent.
+        if let Some(restriction) = abilities[i].spend()
+            && let Some(crate::Rider::EntersWithCountersBy { amount, .. }) = restriction.rider
+            && !matches!(
+                amount,
+                crate::Amount::CastsOfCommander(crate::Objects::This)
+            )
+        {
+            return Err(Malformed::NotYet(
+                "Rider::EntersWithCountersBy of anything but Amount::CastsOfCommander of the spell",
+            ));
+        }
         if let Some(restriction) = abilities[i].spend()
             && let Some(sources) = restriction.also.ability_sources()
             && !source_reads_chosen_directly(*sources)

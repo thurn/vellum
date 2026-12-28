@@ -783,6 +783,16 @@ impl Ctx {
             Amount::NotedLifeTotal(objects) => {
                 format!("the last noted life total for {}", self.objects(objects))
             }
+            Amount::CommanderCasts(players) => {
+                format!("the number of times {}", self.has_cast_commander(players))
+            }
+            Amount::CastsOfCommander(_) => {
+                "the number of times it's been cast from the command zone this game".to_owned()
+            }
+            Amount::IdentityColors(players) => format!(
+                "the number of colors in {} commanders' color identity",
+                self.possessive(players)
+            ),
             Amount::StartingLife(players) => {
                 format!("{} starting life total", self.possessive(players))
             }

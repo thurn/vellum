@@ -197,6 +197,19 @@ impl Ctx {
         format!("{} speed", self.possessive(players))
     }
 
+    /// Who has cast the commanders an amount counts ([`crate::Amount::CommanderCasts`]): "you've cast
+    /// your commander from the command zone this game", "they've cast a commander from ...".
+    pub(super) fn has_cast_commander(&mut self, players: Players) -> String {
+        let who = if players == Players::You {
+            "you've cast your".to_owned()
+        } else if matches!(players, Players::Target(_)) {
+            "they've cast a".to_owned()
+        } else {
+            format!("{} has cast a", self.player(players))
+        };
+        format!("{who} commander from the command zone this game")
+    }
+
     /// Who completed the dungeons an amount counts: "you've completed", "that player has
     /// completed" ([`crate::Amount::CompletedDungeonsDistinct`]).
     pub(super) fn has_completed(&mut self, players: Players) -> String {

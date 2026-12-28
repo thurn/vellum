@@ -606,11 +606,7 @@ impl<L: Layout> Policy<'_, L> {
         {
             return worth;
         }
-        // An ability with {X} in its cost activated with no mana to spare for X is activated
-        // for X = 0, which does the least the ability can, and could be activated so again and
-        // again, as Illusionary Mask's would offer only cards that cost nothing each time.
-        let mana = a.cost().mana;
-        if mana.x > 0 && self.untapped_mana_sources(self.me) <= usize::from(mana.mana_value()) {
+        if self.lacks_mana_for_x(a) || cost.life_for().is_some() && self.life_too_dear(slot, a) {
             return 0;
         }
         // The same of a cost that removes X, any number or all of its permanent's counters, while

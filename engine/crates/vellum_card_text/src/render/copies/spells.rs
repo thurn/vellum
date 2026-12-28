@@ -3,9 +3,11 @@
 use super::Ctx;
 use crate::effect::{Amount, CopyChange, Objects, Players};
 use crate::index::ExceptIx;
+use crate::{Subject, TriggerEvent};
 
 impl Ctx {
     /// How many copies: "", " twice", " 3 times", " X times" or " for each of [amount]".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     fn copy_times(&mut self, count: Amount) -> String {
         match count {
             Amount::Fixed(1) => String::new(),
@@ -15,6 +17,9 @@ impl Ctx {
             Amount::YourInstantsAndSorceriesCastBefore => {
                 " for each other instant and sorcery spell you've cast before it this turn"
                     .to_owned()
+            }
+            Amount::CommanderCasts(players) => {
+                format!(" for each time {}", self.has_cast_commander(players))
             }
             other @ (Amount::ThatMany
             | Amount::CountersPaid
@@ -45,6 +50,7 @@ impl Ctx {
             | Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
+            | Amount::CastsOfCommander(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
@@ -78,6 +84,7 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
+            | Amount::IdentityColors(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
@@ -196,7 +203,14 @@ impl Ctx {
         let rest = format!("{times}{except}");
         // Demonstrate's "That player copies the spell": another player puts the copy on the
         // stack and chooses its targets.
-        let copy = if controller == Players::You {
+        let itself = spells == Objects::This
+            && (self.trigger).is_some_and(|t| {
+                t.event == TriggerEvent::Casts && matches!(t.subject, Subject::This)
+            });
+        let copy = if itself && controller == Players::You {
+            // "When you cast this spell, copy it for each time ...".
+            format!("copy it{rest}")
+        } else if controller == Players::You {
             self.acts(("copy", "copies"), spells, &rest)
         } else {
             self.clause(controller, ("copy", "copies"), |c| {

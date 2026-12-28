@@ -4,9 +4,10 @@
 //!
 //! Implements: none. The parent module owns the replacements of entering (see CR 614.12).
 
-use vellum_card::{Amount, Node, Objects};
+use vellum_card::{Amount, Node, Objects, Rider};
 use vellum_kernel::elsewhere::enters_with_counters;
 use vellum_kernel::filter::names_as_x;
+use vellum_kernel::mana_memory::RestrictionId;
 use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::query::Copiable;
 
@@ -508,6 +509,29 @@ pub(crate) fn enters_with_additional<L: Layout>(
         affected.insert(slot);
     }
     Ok(Outcome::acted_on(run.state(), affected))
+}
+
+/// The counters that the rider of the mana restriction `id` gives the permanent that the spell in
+/// `slot`, cast by `controller`, is becoming ([`Rider::EntersWithCountersBy`]). The number is read
+/// now, once the cast that the mana paid for has been counted.
+#[cold]
+#[inline(never)]
+pub(super) fn ridden_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    controller: Seat,
+    id: RestrictionId,
+) -> Result<(CounterKind, L::Count), Full> {
+    let Some(Rider::EntersWithCountersBy {
+        counter, amount, ..
+    }) = t.restriction(id).rider
+    else {
+        unreachable!("only such a rider starts the effect");
+    };
+    let n = crate::interpret::amount_for(s, t, slot, controller, *amount)?;
+    let n = L::Count::try_from_u64(n.into()).ok_or(Full::here())?;
+    Ok((counter, n))
 }
 
 /// The number of colors actually spent to cast the spell in this slot (see CR 702.44a):

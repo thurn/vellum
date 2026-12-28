@@ -355,8 +355,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .map(|(name, which)| (name, Amount::Devoured(which)))
             .collect(),
         Amount::DevouredMatching(which, filter) => devoured::matching(which, *filter),
-        // Once, however often it has mutated.
-        Amount::TimesMutated(_) => vec![("one".to_owned(), Amount::Fixed(1))],
+        // Once, however often it has mutated, or for however many colors.
+        Amount::TimesMutated(_) | Amount::IdentityColors(_) => {
+            vec![("one".to_owned(), Amount::Fixed(1))]
+        }
         Amount::ManaSpent(which) => objects(which)
             .into_iter()
             .map(|(name, which)| (name, Amount::ManaSpent(which)))
@@ -507,6 +509,19 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         Amount::NotedLifeTotal(_) => {
             vec![("current life total".to_owned(), Amount::Life(Players::You))]
         }
+        Amount::CommanderCasts(who) => {
+            let mut out: Neighbours<Amount> = chooser(who)
+                .into_iter()
+                .map(|(name, who)| (name, Amount::CommanderCasts(who)))
+                .collect();
+            out.push(("one, not casts".to_owned(), Amount::Fixed(1)));
+            out
+        }
+        // Each cast of the player's commanders, not of this one alone.
+        Amount::CastsOfCommander(_) => vec![(
+            "of either commander".to_owned(),
+            Amount::CommanderCasts(Players::You),
+        )],
         Amount::StartingLife(who) => vec![(
             "life total, not starting life total".to_owned(),
             Amount::Life(who),

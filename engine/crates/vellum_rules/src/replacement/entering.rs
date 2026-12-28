@@ -35,6 +35,7 @@ pub(crate) use others::{enters_with_additional, gained_types};
 
 use vellum_card::{Amount, ChosenKind, Filter, Objects};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
+use vellum_kernel::effects::enters_with::EntryCounters;
 use vellum_kernel::event::EnteringCopy;
 use vellum_kernel::query::Copiable;
 
@@ -516,7 +517,11 @@ pub(super) fn entering<L: Layout>(
     // The counters a resolved effect gave this spell, each a replacement effect (CR 614.1c) that
     // modifies how the permanent enters. The spell is still in this slot, and an object that
     // is no spell has none.
-    for (kind, n) in s.entry_counters(s.object_ref(slot)) {
+    for counters in s.entry_counters(s.object_ref(slot)) {
+        let (kind, n) = match counters {
+            EntryCounters::Fixed(kind, n) => (kind, n),
+            EntryCounters::By(id) => others::ridden_counters(s, t, slot, controller, id)?,
+        };
         entry.enters_with(kind, n)?;
     }
     crate::casting::pay_more_for_counters::entering_counters(s, t, slot, &mut entry)?;
