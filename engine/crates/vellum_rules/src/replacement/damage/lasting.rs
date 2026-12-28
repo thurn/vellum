@@ -125,7 +125,9 @@ pub(super) fn stored<L: Layout>(
 /// The instruction that deals damage to a permanent instead ([`Rewrite::DealtTo`]): that
 /// permanent is the one `to` names now: the source itself, a target, one chosen earlier in the
 /// resolution or one enchanted by the source, as it was last if the source has left. With none on the
-/// battlefield, nothing starts.
+/// battlefield, nothing starts. When `matching` is about the damage to the source of the ability,
+/// the effect keeps that permanent as the object it is, and nothing starts once it has left the
+/// battlefield (see CR 400.7).
 fn redirection<L: Layout>(
     run: &mut Run<'_, '_, L>,
     matching: &'static DamageMatch,
@@ -138,9 +140,20 @@ fn redirection<L: Layout>(
     if !run.game().state.object(chosen).on_battlefield() {
         return Ok(Outcome::NOTHING);
     }
+    let protected = if let Some(Recipients::Permanents(from @ Objects::This)) = matching.to {
+        let Some(from) = run.permanents(from).slots().sole() else {
+            return Ok(Outcome::NOTHING);
+        };
+        Some(run.state().object_ref(from))
+    } else {
+        None
+    };
     let (stored, duration) = stored(run, matching, duration, 0);
     let (game, resolution) = run.resolving();
-    let effect = stored.with_colors(resolution.words(game).color_changes());
+    let mut effect = stored.with_colors(resolution.words(game).color_changes());
+    if let Some(protected) = protected {
+        effect = effect.with_protected(protected);
+    }
     let chosen = game.state.object_ref(chosen);
     continuous::start(
         game,
@@ -295,7 +308,8 @@ fn accepts<L: Layout>(
 ) -> bool {
     let words = || Words::of_color_changes(at.effect.colors);
     let to = match p.to {
-        // "The next 1 damage that would be dealt to this creature": to the object it was.
+        // "The next 1 damage that would be dealt to this creature", or "all damage that would be
+        // dealt to it": to the object it was.
         to if let Some(protected) = at.effect.protected() => {
             to == Recipient::Permanent(protected) && s.is_current(protected)
         }

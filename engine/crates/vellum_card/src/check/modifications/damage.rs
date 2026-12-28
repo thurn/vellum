@@ -18,7 +18,8 @@ impl Scope<'_> {
     /// ([`crate::DamageMatch::players_and_kind`]), and the end is one that no object bounds. An amount
     /// ([`crate::Rewrite::PlusAmount`]) is read once, as it resolves (see CR 611.2d). Or it deals
     /// the damage to permanents of a kind to the one chosen just before instead
-    /// ([`crate::Rewrite::DealtTo`] of [`Objects::Those`]; see CR 614.9), or the next few damage
+    /// ([`crate::Rewrite::DealtTo`] of [`Objects::Those`]; see CR 614.9), or the damage to this
+    /// permanent to a target, or the next few damage
     /// to you and your permanents, to this permanent or to a target, to one target
     /// ([`crate::Rewrite::RedirectNext`]), or all damage from a chosen source to a target to
     /// another target or to this permanent ([`crate::Rewrite::RedirectAllFrom`]), or the
@@ -52,18 +53,22 @@ impl Scope<'_> {
         // to enchanted creature instead": the creature enchanted as the instruction resolves. Or
         // "... is dealt to the chosen permanent instead": the one chosen. Or "all combat damage
         // that would be dealt to you ... is dealt to this creature instead", or "... to target
-        // attacking creature instead".
+        // attacking creature instead". Or "all damage that would be dealt to it this turn is dealt
+        // to target creature instead", of the permanent with the ability.
         if let crate::Rewrite::DealtTo(to) = rewrite {
             return if (matches!(to, Objects::Those)
                 && (to_permanents_of_a_kind(matching) || to_you_and_yours(matching)))
                 || (matches!(to, Objects::AttachedTo) && to_you_and_yours(matching))
                 || (matches!(to, Objects::This | Objects::Target(_))
                     && matches!(matching.to, Some(Recipients::Players(Players::You))))
+                || (matches!(to, Objects::Target(_))
+                    && matches!(duration, Duration::EndOfTurn)
+                    && matches!(matching.to, Some(Recipients::Permanents(Objects::This))))
             {
                 Ok(())
             } else {
                 Err(Malformed::NotYet(
-                    "a lasting redirection of damage other than of permanents of a kind to those chosen, or of yours to this creature or a target",
+                    "a lasting redirection of damage other than of permanents of a kind to those chosen, of yours to this creature or a target, or of this permanent to a target this turn",
                 ))
             };
         }

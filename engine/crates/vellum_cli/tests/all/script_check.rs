@@ -264,14 +264,70 @@ pub(super) fn assert_same_discovery(
     }
 }
 
-/// The target survives every copy. With no scripted answer left the caster keeps
-/// copying the spell while the recording waits for the next turn.
+/// Each Felidar Guardian may exile the other, which returns and may do the same. Its controller says
+/// yes each time, with no scripted answer left, so the game never leaves the turn while the
+/// recording waits for the next one. The mana comes from artifacts that are sacrificed for it, so
+/// that a Guardian has nothing else to exile.
 #[test]
 fn a_decision_stall_fails_one_card_once() {
-    use vellum_card_names::names::{CHAIN_OF_ACID, DARKSTEEL_CITADEL, LLANOWAR_ELVES};
-    use vellum_engine::{DecisionKind, TurnStep};
+    use vellum_card_names::names::{FELIDAR_GUARDIAN, LOTUS_PETAL};
+    use vellum_engine::TurnStep;
 
-    const LOOP: &[Scenario] = &[Scenario::new("Indestructible target")
+    const LOOP: &[Scenario] = &[Scenario::new("Two guardians")
+        .hand(P0, &[FELIDAR_GUARDIAN])
+        .battlefield(
+            P0,
+            &[
+                FELIDAR_GUARDIAN,
+                LOTUS_PETAL,
+                LOTUS_PETAL,
+                LOTUS_PETAL,
+                LOTUS_PETAL,
+            ],
+        )
+        .actions(&[
+            Action::cast(P0, FELIDAR_GUARDIAN),
+            Action::AdvanceTo {
+                turn: 2,
+                step: TurnStep::Upkeep,
+            },
+        ])];
+    static BATCH: Catalog = Catalog {
+        scenarios: || &[(FELIDAR_GUARDIAN, LOOP), (TUNDRA, TUNDRA_SCENARIOS)],
+        ..TEST
+    };
+    let fresh = specs::fresh(&BATCH, &[FELIDAR_GUARDIAN, TUNDRA]);
+    let mut checks = BTreeMap::new();
+    moments(&fresh.iter().collect::<Vec<_>>(), &[], &mut checks);
+    let failures: Vec<_> = checks
+        .iter()
+        .filter_map(|(id, c)| Some((id.as_str(), c.failure.as_deref()?)))
+        .collect();
+    assert_eq!(
+        failures,
+        [("felidar-guardian/two-guardians/yours", "decisionsPerTurn")],
+        "dropped: {:?}",
+        fresh[0].generated.get().unwrap().dropped
+    );
+    assert!(fresh[0].moments().is_empty());
+    assert_eq!(fresh[0].played().len(), 1);
+    for view in View::ALL {
+        assert!(checks.contains_key(&format!(
+            "tundra/script-check-on-another-card/{}",
+            view.name()
+        )));
+    }
+}
+
+/// Chain of Acid destroys nothing indestructible, so its target survives every copy and each copy
+/// offers another. With no scripted answer left the caster takes one copy and stops there, so the
+/// recording reaches the next turn.
+#[test]
+fn a_spell_that_offers_a_copy_of_itself_is_copied_once() {
+    use vellum_card_names::names::{CHAIN_OF_ACID, DARKSTEEL_CITADEL, LLANOWAR_ELVES};
+    use vellum_engine::TurnStep;
+
+    const COPIES: &[Scenario] = &[Scenario::new("Indestructible target")
         .hand(P0, &[CHAIN_OF_ACID])
         .battlefield(
             P0,
@@ -284,36 +340,14 @@ fn a_decision_stall_fails_one_card_once() {
         )
         .actions(&[
             Action::cast(P0, CHAIN_OF_ACID),
-            Action::choose(P0, DecisionKind::Target, DARKSTEEL_CITADEL),
             Action::AdvanceTo {
                 turn: 2,
                 step: TurnStep::Upkeep,
             },
         ])];
-    static BATCH: Catalog = Catalog {
-        scenarios: || &[(CHAIN_OF_ACID, LOOP), (TUNDRA, TUNDRA_SCENARIOS)],
-        ..TEST
-    };
-    let fresh = specs::fresh(&BATCH, &[CHAIN_OF_ACID, TUNDRA]);
-    let mut checks = BTreeMap::new();
-    moments(&fresh.iter().collect::<Vec<_>>(), &[], &mut checks);
-    let failures: Vec<_> = checks
-        .iter()
-        .filter_map(|(id, c)| Some((id.as_str(), c.failure.as_deref()?)))
-        .collect();
-    assert_eq!(
-        failures,
-        [(
-            "chain-of-acid/indestructible-target/yours",
-            "decisionsPerTurn"
-        )]
-    );
-    assert!(fresh[0].moments().is_empty());
-    assert_eq!(fresh[0].played().len(), 1);
-    for view in View::ALL {
-        assert!(checks.contains_key(&format!(
-            "tundra/script-check-on-another-card/{}",
-            view.name()
-        )));
-    }
+    let def = TEST.cards.get(CHAIN_OF_ACID).unwrap();
+    let generated = specs::auto::generate(&TEST, def, COPIES);
+    assert!(generated.played.iter().all(|p| p.panic.is_none()));
+    let kept = (generated.moments.iter()).any(|m| m.name == "indestructible-target");
+    assert!(kept, "dropped: {:?}", generated.dropped);
 }

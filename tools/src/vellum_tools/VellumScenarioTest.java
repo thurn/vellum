@@ -2678,6 +2678,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 actualKeywords.add("HEXPROOF_FROM_" + color);
             }
         }
+        // "~ is every creature type" says in words what changeling does. XMage builds both from one
+        // class, and only the ability's text tells them apart.
+        if (permanent.getAbilities(currentGame).stream()
+                .filter(mage.abilities.keyword.ChangelingAbility.class::isInstance)
+                .noneMatch(ability -> ability.getRule().toLowerCase().startsWith("changeling"))) {
+            actualKeywords.remove("CHANGELING");
+        }
         Assert.assertEquals("keywords of " + name, snapshotNames(keywords), actualKeywords);
         Assert.assertEquals("damage marked on " + name, damage, permanent.getDamage());
         Assert.assertEquals("attachment on " + name, host, permanent.getAttachedTo());

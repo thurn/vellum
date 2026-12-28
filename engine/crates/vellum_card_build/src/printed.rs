@@ -190,6 +190,15 @@ fn has_keyword(text: &str, keyword: &str) -> bool {
         .any(|words| words.trim().eq_ignore_ascii_case(keyword))
 }
 
+/// Whether `text` is or has the paragraph "[name] is every creature type.", the
+/// characteristic-defining ability that changeling stands for, said without the keyword.
+fn says_every_creature_type(text: &str, name: &str) -> bool {
+    text.lines().any(|line| {
+        line.strip_prefix(name)
+            .is_some_and(|says| says.trim_end_matches(['.', ' ']) == " is every creature type")
+    })
+}
+
 /// The second set of characteristics a prototype card prints in its inset frame, read from
 /// its Oracle text's first line, "Prototype {1}{U}{U} — 2/1" ([CR 719.1]): "The inset frame
 /// contains the prototype keyword ability as well as a second set of power, toughness, and
@@ -314,8 +323,11 @@ pub fn face_source(face: &Face, index: usize, subtypes: &Subtypes) -> Result<Str
         .then(|| format!("vellum_card::Subtypes::of(&[{}])", variants.join(", ")));
     let text = crate::complete::without_reminders(face.oracle_text.as_deref().unwrap_or_default());
     // Changeling defines the face's subtypes in every zone (see CR 702.73a). The
-    // generated face lists the subtypes, and the card's keyword renders the ability.
-    match (has_keyword(&text, "changeling"), of) {
+    // generated face lists the subtypes, and the card's keyword renders the ability. The same
+    // ability may be said in words instead, as Mistform Ultimus says it, and then the face
+    // has no keyword.
+    let every = has_keyword(&text, "changeling") || says_every_creature_type(&text, name);
+    match (every, of) {
         (true, of) => {
             let every = "vellum_card::Subtypes::every(vellum_card::Types::CREATURE)";
             let all = of.map_or(every.to_string(), |of| format!("{every}.union({of})"));

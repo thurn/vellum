@@ -314,3 +314,24 @@ fn both_seats_see_changeling_on_the_spell_permanent_and_token() {
     .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(seen, [[true; 3]; 2]);
 }
+
+/// Mistform Ultimus says in words that it is every creature type, so it has no keyword for the
+/// client to show. Its type line is marked as a changeling's is, in hand and on the battlefield.
+#[test]
+fn a_card_that_says_it_is_every_creature_type_is_marked_as_a_changeling_is() {
+    use vellum_cards::names::MISTFORM_ULTIMUS;
+
+    const BOTH: Scenario = BASE
+        .hand(P0, &[MISTFORM_ULTIMUS])
+        .battlefield(P0, &[MISTFORM_ULTIMUS]);
+    let play = Play::scenario(&BOTH);
+    for zone in [ZoneName::Hand, ZoneName::Battlefield] {
+        let slot = play.named(MISTFORM_ULTIMUS, zone, Side::YOU)[0];
+        let object = play.view.objects.iter().find(|o| o.slot == slot).unwrap();
+        assert_eq!(
+            object.type_line.as_deref(),
+            Some("Legendary Creature — Illusion (All)")
+        );
+        assert_eq!(object.keywords, []);
+    }
+}

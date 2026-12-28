@@ -1,15 +1,16 @@
 //! Damage to one permanent that is dealt to another instead (CR 614.9): the next few to the
 //! permanent with the ability ([`vellum_card::Rewrite::RedirectNext`]), and all of it from a chosen
 //! source to a target, which the permanent with the ability is dealt
-//! ([`vellum_card::Rewrite::RedirectAllFrom`]).
+//! ([`vellum_card::Rewrite::RedirectAllFrom`]), and all of it to the permanent with the ability
+//! ([`vellum_card::Rewrite::DealtTo`]).
 
 use vellum_card::effect::build::{
     creature as a_creature, redirect_all_from_chosen_source, redirect_next_from_this, target, this,
 };
 use vellum_card::prelude::card;
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, Effect, Face, ManaCost, ObjectAbility, Objects, Recipients,
-    TargetSpec, Types, Zone as CardZone,
+    Ability, Amount, CardDef, Cost, DamageMatch, Duration, Effect, Face, Filter, ManaCost,
+    ObjectAbility, Objects, Recipients, Rewrite, TargetSpec, Types, Zone as CardZone,
 };
 
 use super::LAND;
@@ -18,7 +19,7 @@ use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{Recipient, Sink};
 use crate::facade::state::Zone;
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, Decklist, Opt, Profile};
 
 const CREATURE: Face = Face {
     has_mana_cost: true,
@@ -43,6 +44,22 @@ static WARDEN: CardDef = card(
         .target(&TargetSpec::creature())
         .effect(&redirect_all_from_chosen_source(target(), this()))])],
 );
+/// "{0}: All damage that would be dealt to this creature this turn is dealt to target creature
+/// instead."
+static ZEALOT: CardDef = card(
+    "Test Zealot",
+    &[CREATURE.abilities(&[Ability::activated(Cost::NONE)
+        .target(&TargetSpec::creature())
+        .effect(&Effect::ReplaceDamage {
+            matching: &DamageMatch {
+                source: Filter::Any,
+                to: Some(Recipients::Permanents(this())),
+                combat: None,
+            },
+            rewrite: Rewrite::DealtTo(target()),
+            duration: Duration::EndOfTurn,
+        })])],
+);
 static BIG: CardDef = card("Test Big", &[CREATURE]);
 /// What deals the damage. A prompt offers one of two creatures that nothing tells apart, so it is
 /// another card than the target.
@@ -64,11 +81,13 @@ static QUAKE: CardDef = card(
     })])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &MARTYR, &WARDEN, &BIG, &SOURCE, &QUAKE]);
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &MARTYR, &WARDEN, &ZEALOT, &BIG, &SOURCE, &QUAKE]);
 const DECK: &Decklist = &[
-    (30, LAND.name),
+    (28, LAND.name),
     (3, MARTYR.name),
     (2, WARDEN.name),
+    (2, ZEALOT.name),
     (3, BIG.name),
     (1, SOURCE.name),
     (1, QUAKE.name),
@@ -211,7 +230,7 @@ fn damage_to_a_creature_that_targeted_itself_stays_as_it_is() {
 /// The ability resolves without its source (see CR 614.9): nothing is asked and nothing begins.
 #[test]
 fn a_creature_that_left_before_its_ability_resolved_starts_nothing() {
-    for name in [MARTYR.name, WARDEN.name] {
+    for name in [MARTYR.name, WARDEN.name, ZEALOT.name] {
         let mut g = game();
         let this = mine(&mut g, name);
         let target = mine(&mut g, BIG.name);
@@ -226,5 +245,50 @@ fn a_creature_that_left_before_its_ability_resolved_starts_nothing() {
         }
         g.pass_both();
         assert!(!g.s.has_damage_effects(), "{name}");
+    }
+}
+
+/// Every damage event of the turn is redirected, from any source, and only that to the creature whose
+/// ability it was. The effect ends with the turn.
+#[test]
+fn all_damage_to_this_creature_alone_is_redirected_until_the_turn_ends() {
+    let mut g = game();
+    let (zealot, twin) = (mine(&mut g, ZEALOT.name), mine(&mut g, ZEALOT.name));
+    let source = g.give(g.them, SOURCE.name, Zone::Battlefield);
+    let target = g.give(g.them, BIG.name, Zone::Battlefield);
+    activate(&mut g, zealot, target);
+    deal(&mut g, source, zealot, 3);
+    deal(&mut g, source, twin, 1);
+    deal(&mut g, twin, zealot, 2);
+    assert_eq!(damage(&g, [zealot, twin, target]), [0, 1, 5]);
+    // Nobody attacks, blocks or casts anything: the first option is always to do nothing.
+    let active = g.s.turn().active();
+    while g.s.turn().active() == active {
+        g.decide();
+        if g.s.turn().active() == active {
+            g.choose(Choice(0));
+        }
+    }
+    deal(&mut g, source, zealot, 2);
+    assert_eq!(damage(&g, [zealot, target]), [2, 0]);
+}
+
+/// The new recipient left, so the damage is dealt as it would have been (see CR 614.9), and a
+/// creature that came back is a new object (see CR 400.7), whose damage is its own.
+#[test]
+fn all_damage_stays_when_the_target_or_this_creature_left() {
+    for leaves_first in [true, false] {
+        let mut g = game();
+        let zealot = mine(&mut g, ZEALOT.name);
+        let source = g.give(g.them, SOURCE.name, Zone::Battlefield);
+        let target = g.give(g.them, BIG.name, Zone::Battlefield);
+        activate(&mut g, zealot, target);
+        let left = if leaves_first { zealot } else { target };
+        for zone in [Zone::Exile, Zone::Battlefield] {
+            g.s.move_object(&mut Sink::off(), left, zone, Place::Top)
+                .unwrap();
+        }
+        deal(&mut g, source, zealot, 2);
+        assert_eq!(damage(&g, [zealot, target]), [2, 0]);
     }
 }

@@ -338,6 +338,26 @@ fn keywords_after_chapters(face: &Face) -> Keywords {
     }
 }
 
+/// The characteristics that a face says in words because nothing else on it shows them.
+fn said_characteristics(face: &Face) -> Vec<String> {
+    let mut lines = Vec::new();
+    // A spell with no mana cost to show its colors says them: "Awaken the Maelstrom is all
+    // colors."
+    if !face.has_mana_cost
+        && face.colors == crate::Colors::ALL
+        && face.types.intersects(Types::INSTANT.union(Types::SORCERY))
+    {
+        lines.push(format!("{} is all colors.", face.name));
+    }
+    // Every creature type is what changeling gives a face. One without the keyword says so.
+    if !face.keywords.contains(Keywords::CHANGELING)
+        && (face.subtypes.read(&Words::NONE)).contains_all(crate::Subtypes::every(Types::CREATURE))
+    {
+        lines.push(format!("{} is every creature type.", face.name));
+    }
+    lines
+}
+
 /// The rules text before the face's numbered abilities, in Oracle order.
 fn opening_paragraphs(
     ctx: &mut Ctx,
@@ -359,14 +379,7 @@ fn opening_paragraphs(
     if let Some(condition) = face.flash_if {
         lines.push(ctx.flash_permission(*condition));
     }
-    // A spell with no mana cost to show its colors says them: "Awaken the Maelstrom is all
-    // colors."
-    if !face.has_mana_cost
-        && face.colors == crate::Colors::ALL
-        && face.types.intersects(Types::INSTANT.union(Types::SORCERY))
-    {
-        lines.push(format!("{} is all colors.", face.name));
-    }
+    lines.extend(said_characteristics(face));
     if face.keywords.contains(Keywords::DEVOID) {
         lines.push(
             if face

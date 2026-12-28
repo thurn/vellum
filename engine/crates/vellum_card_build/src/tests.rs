@@ -600,7 +600,8 @@ fn typed_or_unknown_characteristics_fail_the_build() {
 }
 
 /// A face with changeling, a characteristic-defining ability, prints every creature type, with
-/// its printed ones too; reminder text and other words don't make one.
+/// its printed ones too, and so does one that says the ability in words of itself; reminder text
+/// and other words don't make one.
 #[test]
 fn a_changeling_face_is_every_creature_type() {
     let face = |text: &str| -> vellum_card_store::Face {
@@ -616,21 +617,20 @@ fn a_changeling_face_is_every_creature_type() {
     for text in [
         "Changeling (This card is every creature type.)",
         "Flying, changeling",
+        "Shapeshifter is every creature type (even if this card isn't on the battlefield).",
     ] {
         let source = face_source(&face(text), 0, &subtypes()).unwrap();
         assert!(source.contains(every), "{text}: {source}");
     }
-    let source = face_source(
-        &face("Creatures you control have changeling."),
-        0,
-        &subtypes(),
-    )
-    .unwrap();
-    assert!(
-        source
-            .contains("\n    .subtypes(vellum_card::Subtypes::of(&[vellum_card::Subtype::Human]))"),
-        "{source}"
-    );
+    let human = "\n    .subtypes(vellum_card::Subtypes::of(&[vellum_card::Subtype::Human]))";
+    for text in [
+        "Creatures you control have changeling.",
+        "Enchanted creature is every creature type.",
+        "Shapeshifter is every creature type until end of turn.",
+    ] {
+        let source = face_source(&face(text), 0, &subtypes()).unwrap();
+        assert!(source.contains(human), "{text}: {source}");
+    }
 }
 
 #[test]

@@ -105,8 +105,9 @@ pub fn lock(progress: &Shared) -> std::sync::MutexGuard<'_, Progress> {
 /// triggers as the session orders the human's ([`trigger_to_stack`]), so a board plays the same
 /// from either chair, and answers a question with one answer; any other decision is the
 /// script's failure. Once its actions are taken,
-/// it passes priority and takes the first candidate of anything else. Its view is the true
-/// state: a script names the cards it means.
+/// it passes priority and takes the first candidate of anything else, but a copy of a spell that
+/// asks yes or no is told no ([`copies_again`]). Its view is the true state: a script names the
+/// cards it means.
 pub struct Scripted {
     table: GameTable,
     seat: Seat,
@@ -220,13 +221,23 @@ impl Scripted {
 
     /// A decision its script leaves to it short of `next`: discarding to hand size in a
     /// cleanup (the first cards), and combat (no attackers, no blockers, as a scenario's
-    /// passing does).
+    /// passing does). Once its actions are taken, also the offer of another copy
+    /// ([`copies_again`]).
     fn by_default<L: Layout>(
         &self,
-        s: &vellum_engine::State<L>,
+        obs: Observation<'_, L>,
         d: &Decision<L>,
         next: Option<Action>,
     ) -> Option<Choice> {
+        let s = obs.unmasked_root();
+        if next.is_none() && copies_again(obs, d) {
+            return vellum_scenario::answer(
+                &self.table,
+                s,
+                d,
+                &Action::answer(d.player, d.kind, Pick::No),
+            );
+        }
         let scripted = matches!(next, Some(Action::Answer { kind, .. }) if kind == d.kind);
         if d.prompt.purpose == Purpose::Cleanup && !scripted {
             return Some(Choice(0));
@@ -346,7 +357,7 @@ impl Scripted {
         if d.kind == DecisionKind::TriggerOrder {
             return trigger_to_stack(s, &self.table, d);
         }
-        if let Some(c) = self.by_default(s, d, next) {
+        if let Some(c) = self.by_default(obs, d, next) {
             return c;
         }
         if let Some(action) = next
@@ -362,6 +373,17 @@ impl Scripted {
         }
         Choice(0)
     }
+}
+
+/// Whether `d` is a yes-or-no question asked by a copy of a spell as it resolves. A spell that
+/// offers a copy of itself makes the same offer again in each copy (Chain of Smog: "That player may
+/// copy this spell"), so a script that always said yes would never leave the turn.
+fn copies_again<L: Layout>(obs: Observation<'_, L>, d: &Decision<L>) -> bool {
+    d.kind == DecisionKind::YesNo
+        && obs.resolving_entry().is_some_and(|entry| {
+            matches!(entry.item, StackItem::Spell { object, .. }
+                if obs.unmasked_root().object(object.slot).is_token())
+        })
 }
 
 /// How many [`Action::Resolve`]s come just before each deciding action of `actions`, by its

@@ -548,7 +548,10 @@ pub enum Rewrite {
     /// player with the same damage dealt to another battle, creature, planeswalker, or player;
     /// such effects are called redirection effects." It is not prevention, so damage that can't
     /// be prevented is redirected too. With no such permanent on the battlefield it does
-    /// nothing. The engine reads [`Objects::AttachedTo`] and [`Objects::This`].
+    /// nothing. The engine reads [`Objects::AttachedTo`] and [`Objects::This`]. A resolved
+    /// [`crate::Effect::ReplaceDamage`] also has a target or a chosen permanent dealt it, among
+    /// others the damage to the permanent with the ability: "all damage that would be dealt to
+    /// it this turn is dealt to target creature instead" (Karona's Zealot).
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     DealtTo(Objects),

@@ -1,6 +1,6 @@
-//! The type line of a card with changeling.
+//! The type line of a card that is every creature type.
 
-use vellum_engine::card::Keywords;
+use vellum_engine::card::{Keywords, Subtypes, Types, Words};
 use vellum_engine::{GameTable, Layout, Observation, Zone};
 
 use super::rules_text::{printed_type_line, type_line_face};
@@ -12,6 +12,8 @@ use super::rules_text::{printed_type_line, type_line_face};
 /// "Changeling is a characteristic-defining ability. “Changeling” means “This object is every
 /// creature type.” This ability works everywhere, even outside the game." On the battlefield
 /// another effect can replace those types, so the line follows the permanent's current ones.
+/// A card that says the ability in words, as Mistform Ultimus does, has no keyword, but its face
+/// prints every creature type as a changeling's does.
 pub(super) fn mark_every_creature_type<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -24,10 +26,9 @@ pub(super) fn mark_every_creature_type<L: Layout>(
     }
     let Some(card) = obs.card(slot) else { return };
     let def = t.def(card);
-    if !def
-        .face(object.face())
-        .keywords
-        .intersects(Keywords::CHANGELING)
+    let face = def.face(object.face());
+    if !face.keywords.intersects(Keywords::CHANGELING)
+        && !(face.subtypes.read(&Words::NONE)).contains_all(Subtypes::every(Types::CREATURE))
     {
         return;
     }
