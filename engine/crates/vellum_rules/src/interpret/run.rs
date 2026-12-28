@@ -19,7 +19,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::may;
-use crate::interpret::scene::{Known, Outcome, Registers, Sacrificed, Scene};
+use crate::interpret::scene::{Known, Outcome, Registers, Scene};
 use crate::layout::{Layout, Queue, Table, TargetRow};
 use crate::resolution::Resolution;
 use crate::state::{

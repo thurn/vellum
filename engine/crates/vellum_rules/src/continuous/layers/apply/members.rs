@@ -20,6 +20,15 @@ use crate::layout::Layout;
 use crate::state::Derived;
 use crate::table::GameTable;
 
+/// The permanent in `slot` and the creature it is paired with, if any.
+fn pair<L: Layout>(s: &Rederive<'_, L>, slot: L::Slot) -> Bitboard<L::Slot> {
+    let mut pair = Bitboard::single(slot);
+    if let Some(other) = s.paired_with_in(slot, s.rows()) {
+        pair.insert(other);
+    }
+    pair
+}
+
 /// The permanents `ability`, a static ability of the permanent at battlefield position `at`,
 /// applies to now, or none if its "as long as" does not hold. Both
 /// are read against the layer results so far ([CR 611.3a]): "A continuous effect generated
@@ -73,13 +82,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
             .map_or(Bitboard::EMPTY, Bitboard::single),
         // Soulbond's "each of those creatures": this permanent and the creature it is paired
         // with, read against the layer results so far (see CR 702.95e).
-        Objects::Pair => {
-            let mut pair = Bitboard::single(slot);
-            if let Some(other) = s.paired_with_in(slot, s.rows()) {
-                pair.insert(other);
-            }
-            pair
-        }
+        Objects::Pair => pair(s, slot),
         // The creature it chose as it entered, whoever controls that now (see CR 607.2d).
         Objects::ChosenPermanent => {
             s.linked(LinkKind::ChosenAsEntered, s.object_ref(slot)) & s.permanents().slots()

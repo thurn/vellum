@@ -2,8 +2,6 @@
 //!
 //! Implements: none. The references that read these cite their rules.
 
-use vellum_card::{Objects, Players};
-
 use super::Run;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -17,8 +15,8 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 
     /// Keeps the permanents whose abilities an instruction countered
-    /// ([`Objects::CounteredSources`]), and all those whose abilities it tried to counter
-    /// ([`Objects::SourcesToCounter`]).
+    /// ([`vellum_card::Objects::CounteredSources`]), and all those whose abilities it tried to counter
+    /// ([`vellum_card::Objects::SourcesToCounter`]).
     pub(crate) fn keep_counter_sources(
         &mut self,
         countered: Bitboard<L::Slot>,
@@ -29,26 +27,26 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 
     /// Keeps the players who did not pay what an instruction offered each of them, for the rest of
-    /// the effect ([`Players::Unpaid`]).
+    /// the effect ([`vellum_card::Players::Unpaid`]).
     pub(crate) fn keep_unpaid(&mut self, unpaid: PlayerSet) {
         self.registers.unpaid = unpaid;
     }
 
     /// Keeps the players an instruction to sacrifice or to discard found nothing for, for the
-    /// rest of the effect ([`Players::Unable`]).
+    /// rest of the effect ([`vellum_card::Players::Unable`]).
     pub(crate) fn keep_unable(&mut self, unable: PlayerSet) {
         self.registers.unable = unable;
     }
 
     /// Adds `tapped`, which an instruction to tap has just tapped, to what the effect has
-    /// tapped ([`Objects::Tapped`]).
+    /// tapped ([`vellum_card::Objects::Tapped`]).
     pub(crate) fn keep_tapped(&mut self, tapped: L::Slot) {
         let tapped = self.game.state.object_ref(tapped);
         self.registers.tapped.push(tapped);
     }
 
     /// Keeps `milled`, where they are now, as what the last instruction to mill milled
-    /// ([`Objects::Milled`]).
+    /// ([`vellum_card::Objects::Milled`]).
     pub(crate) fn keep_milled(&mut self, milled: Bitboard<L::Slot>) {
         let s = &*self.game.state;
         self.registers.milled = milled.fold(Vec::new(), |mut kept, slot| {

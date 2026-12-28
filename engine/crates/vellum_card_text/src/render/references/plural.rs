@@ -16,8 +16,7 @@ impl Ctx {
             // Nor does the one card in either of two zones.
             Objects::CounteredSources
             | Objects::SourcesToCounter
-            | Objects::Matching(&Objects::CounteredSources, _)
-            | Objects::Matching(&Objects::SourcesToCounter, _)
+            | Objects::Matching(&(Objects::CounteredSources | Objects::SourcesToCounter), _)
             | Objects::And(&Objects::TriggeredOnIn(_), &Objects::TriggeredOnIn(_))
             // "This card" and "the other exiled card".
             | Objects::Matching(
