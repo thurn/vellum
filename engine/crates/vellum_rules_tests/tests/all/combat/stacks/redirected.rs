@@ -2,7 +2,7 @@
 //! where a stack of tokens deals or is dealt the damage: each token's damage counts.
 
 use vellum_card::effect::build::redirect_next_to_any_target;
-use vellum_card::{ColorChanges, FaceIx, Recipients, TargetSpec};
+use vellum_card::{FaceIx, Recipients, TargetSpec};
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::state::{
     Continuous, DamageEffect, Duration, Shield, ShieldFilter, ShieldLimit, ShieldScope, Subject,
@@ -64,7 +64,7 @@ fn game(you: fn(&LargeGame) -> Seat, to: fn(&LargeGame) -> Seat) -> (LargeGame, 
     let spell = g.put_card(you, DETOUR.name);
     g.s.move_object(&mut Sink::off(), spell, Zone::Graveyard, Place::Top)
         .unwrap();
-    let effect = DamageEffect::new(FaceIx::FRONT, None, 0, 0, you, ColorChanges::NONE).with_left(3);
+    let effect = DamageEffect::new(FaceIx::FRONT, None, 0, 0, you).with_left(3);
     let card = g.t.index_named(DETOUR.name).unwrap();
     let redirect = Continuous::DamageTo(Subject::Player(to), effect);
     g.s.start_effect(card, redirect, Duration::EndOfTurn)

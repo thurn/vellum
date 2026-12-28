@@ -18,7 +18,7 @@ use crate::object::ObjectRef;
 use crate::reference::Permanent;
 use crate::relayout::{number, slot};
 use crate::state::{DelayedTrigger, StackEntry, State};
-use vellum_card::{AbilityIx, ColorChanges, Colors, CounterKind, FaceAbility, FaceIx};
+use vellum_card::{AbilityIx, Colors, CounterKind, FaceAbility, FaceIx};
 
 use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 
@@ -258,11 +258,10 @@ pub struct FilterAt {
     /// the shield.
     pub face: FaceIx,
     pub ability: Option<FaceAbility>,
-    /// The color words of the text the filter is read through: those of the ability's source
-    /// as the ability went on the stack, which the shield keeps once that object has changed
-    /// or gone ([`vellum_card::Words`]). Its subtype words read as printed: the payload has no
-    /// room for them, and no card's filter for a shield names a subtype.
-    pub colors: ColorChanges,
+    /// The words of the text the filter is read through, by their index among the state's captured
+    /// ones ([`State::words_by`]): those of the ability's source as the ability went on the stack,
+    /// which the shield keeps once that object has changed or gone ([`vellum_card::Words`]).
+    pub words: u8,
 }
 
 /// When a prevention shield is used up.
@@ -310,7 +309,7 @@ pub struct ChosenSource<L: Layout = Small> {
     face: FaceIx,
     incarnation: u16,
     ability: Option<FaceAbility>,
-    colors: ColorChanges,
+    words: u8,
 }
 
 impl<L: Layout> ChosenSource<L> {
@@ -320,7 +319,7 @@ impl<L: Layout> ChosenSource<L> {
             face: filter.face,
             incarnation: object.incarnation,
             ability: filter.ability,
-            colors: filter.colors,
+            words: filter.words,
         }
     }
 
@@ -343,7 +342,7 @@ impl<L: Layout> ChosenSource<L> {
         FilterAt {
             face: self.face,
             ability: self.ability,
-            colors: self.colors,
+            words: self.words,
         }
     }
 
@@ -353,7 +352,7 @@ impl<L: Layout> ChosenSource<L> {
             face: self.face,
             incarnation: self.incarnation,
             ability: self.ability,
-            colors: self.colors,
+            words: self.words,
         }
     }
 }

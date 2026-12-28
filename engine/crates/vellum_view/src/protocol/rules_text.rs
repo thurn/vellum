@@ -335,11 +335,12 @@ pub(super) fn object_rules<L: Layout>(
         && let Some(card) = obs.card(slot)
     {
         let copy = obs.shown().copiable(slot);
-        let printed = if words.is_none() {
-            copy.subtypes(t)
-        } else {
-            t.subtypes().of(copy.face(t).subtypes.read(&words))
-        };
+        let printed = copy.own_subtypes(t, &words);
+        if copy.reads_own_subtypes() {
+            // A text change on the token's creator changed words of its type line.
+            let name = type_line_face(t.def(card), object.face());
+            type_line = Some(type_line_with_subtypes(name, printed.iter(t.subtypes())));
+        }
         let subtypes = copy.with_excepted_subtypes(t, printed);
         copy_subtypes = Some(subtypes);
         if subtypes != printed {

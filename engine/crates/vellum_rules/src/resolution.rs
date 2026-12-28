@@ -177,6 +177,18 @@ impl<'a, L: Layout> Resolution<'a, L> {
             .unwrap_or_else(|| game.state.entry_words(&self.entry))
     }
 
+    /// The index by which an effect that this resolution starts keeps [`Resolution::words`], since
+    /// the effect lasts when the text it came from has changed or gone
+    /// ([`crate::state::State::capture_ability_words`]).
+    ///
+    /// # Errors
+    ///
+    /// When the layout has no more room for distinct word maps.
+    pub fn kept_words(&self, game: &mut Game<'_, L>) -> Result<u8, crate::fixed::Full> {
+        let words = self.words(game);
+        game.state.capture_ability_words(words)
+    }
+
     /// The player who controls the spell or ability
     /// (see [CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of
     /// the spell or ability follows its instructions in the order written."

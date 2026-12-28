@@ -30,9 +30,11 @@ use creature_types::CreatureTypeWords;
 /// Thirteen bytes, which is what a continuous effect that keeps one has room for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Words {
-    /// What each color word reads as: a [`ColorChanges`].
+    /// What each color word reads as: for each color in [`Colors::EACH`]'s order, three bits naming
+    /// the color ([`AS_PRINTED`]).
     colors: [u8; 2],
-    /// What each basic land type word reads as: a [`LandChanges`], and [`CREATURE_TYPES_CHANGED`].
+    /// What each basic land type word reads as, likewise, in [`BasicLandTypes::SUBTYPES`]' order,
+    /// and [`CREATURE_TYPES_CHANGED`].
     subtypes: [u8; 2],
     /// What each creature type word that reads as another reads as.
     creature_types: CreatureTypeWords,
@@ -44,7 +46,10 @@ const _: () = assert!(size_of::<Words>() == 13);
 /// one test tells the many readers of a game without a text change that no subtype word does.
 const CREATURE_TYPES_CHANGED: u16 = 1 << 15;
 
-/// The place that word `i` of a packed [`ColorChanges`] or [`LandChanges`] reads as.
+/// Five packed words that each read as themselves: three bits a word.
+const AS_PRINTED: u16 = 0b100_011_010_001_000;
+
+/// The place that word `i` of the packed colors or basic land types reads as.
 fn reads_as(packed: u16, i: usize) -> usize {
     usize::from((packed >> (3 * i)) & 0b111)
 }
@@ -71,8 +76,8 @@ impl Default for Words {
 impl Words {
     /// No changes: each word reads as itself.
     pub const NONE: Words = Words {
-        colors: ColorChanges::NONE.0.to_le_bytes(),
-        subtypes: LandChanges::NONE.0.to_le_bytes(),
+        colors: AS_PRINTED.to_le_bytes(),
+        subtypes: AS_PRINTED.to_le_bytes(),
         creature_types: CreatureTypeWords::NONE,
     };
 
@@ -208,54 +213,6 @@ impl Words {
             }
         }
         read
-    }
-}
-
-/// The color words of a [`Words`] alone, in two bytes: for each color in [`Colors::EACH`]'s
-/// order, three bits naming the color it reads as. What an effect that outlives the object
-/// whose text it was made from keeps of that text, where a whole [`Words`] has no room.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct ColorChanges(u16);
-
-impl ColorChanges {
-    /// Each color word reads as itself.
-    pub const NONE: ColorChanges = ColorChanges(0b100_011_010_001_000);
-}
-
-/// The basic land type words of a [`Words`] alone, in two bytes: for each basic land type in
-/// [`BasicLandTypes::SUBTYPES`]' order, three bits naming the basic land type it reads as.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct LandChanges(u16);
-
-impl LandChanges {
-    /// Each basic land type word reads as itself.
-    pub const NONE: LandChanges = LandChanges(0b100_011_010_001_000);
-}
-
-impl Words {
-    /// Its color words alone.
-    pub fn color_changes(&self) -> ColorChanges {
-        ColorChanges(u16::from_le_bytes(self.colors))
-    }
-
-    /// Its basic land type words alone.
-    pub fn land_changes(&self) -> LandChanges {
-        LandChanges(u16::from_le_bytes(self.subtypes) & !CREATURE_TYPES_CHANGED)
-    }
-
-    /// Words whose color words read as `changes` say, and whose subtypes read as printed.
-    pub fn of_color_changes(changes: ColorChanges) -> Words {
-        Self::of_changes(changes, LandChanges::NONE)
-    }
-
-    /// Words whose color words read as `colors` say and whose basic land type words read as
-    /// `lands` say.
-    pub fn of_changes(colors: ColorChanges, lands: LandChanges) -> Words {
-        Words {
-            colors: colors.0.to_le_bytes(),
-            subtypes: lands.0.to_le_bytes(),
-            creature_types: CreatureTypeWords::NONE,
-        }
     }
 }
 
@@ -565,8 +522,7 @@ impl LandTypeWords {
 #[cfg(test)]
 mod tests {
     use super::{
-        BasicLandWord, ColorChanges, ColorWords, LandTypeWords, SubtypeWord, SubtypeWords,
-        TextWord, Words,
+        BasicLandWord, ColorWords, LandTypeWords, SubtypeWord, SubtypeWords, TextWord, Words,
     };
     use crate::characteristics::{BasicLandTypes, Colors, Keywords, Subtype, Subtypes};
 
@@ -666,15 +622,5 @@ mod tests {
         assert!(forest.to(cave).is_none());
         assert!(red.to(TextWord::Color(Colors::BLUE)).is_some());
         assert_eq!(forest.name(), "Forest");
-    }
-
-    /// A shield keeps the color words of a text in two bytes and reads them back the same.
-    #[test]
-    fn color_changes_round_trip() {
-        assert_eq!(Words::NONE.color_changes(), ColorChanges::NONE);
-        let words = Words::NONE.changing_color(Colors::RED, Colors::BLUE);
-        let back = Words::of_color_changes(words.color_changes());
-        assert_eq!(ColorWords::new(Colors::RED).read(&back), Colors::BLUE);
-        assert_eq!(back, words);
     }
 }

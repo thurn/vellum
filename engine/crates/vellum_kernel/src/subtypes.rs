@@ -144,6 +144,12 @@ impl SubtypeNumbers {
         (n != UNNUMBERED).then_some(usize::from(n))
     }
 
+    /// The number of `subtype` as an addition to copiable values keeps it, if the game's cards name
+    /// it ([`crate::additions::Addition::read_subtype`]).
+    pub(crate) fn number_of(&self, subtype: Subtype) -> Option<u8> {
+        self.number(subtype).and_then(|n| u8::try_from(n).ok())
+    }
+
     /// The subtype numbered `n`, if the game numbers one so.
     #[inline]
     pub fn subtype(&self, n: u8) -> Option<Subtype> {

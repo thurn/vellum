@@ -8,7 +8,7 @@
 //!
 //! [`Rewrite::RedirectNext`]: vellum_card::Rewrite::RedirectNext
 
-use vellum_card::{ColorChanges, DamageMatch, Objects, Recipients, RedirectedAmount};
+use vellum_card::{DamageMatch, Objects, Recipients, RedirectedAmount};
 
 use super::lasting::stored;
 use super::modifiers::redirected_to;
@@ -76,8 +76,8 @@ pub(super) fn instruction<L: Layout>(
     };
     let (stored, duration) = stored(run, matching, duration, 0);
     let (game, resolution) = run.resolving();
-    let colors: ColorChanges = resolution.words(game).color_changes();
-    let mut effect = stored.with_colors(colors).with_from(from).with_left(amount);
+    let words = resolution.kept_words(game)?;
+    let mut effect = stored.with_words(words).with_from(from).with_left(amount);
     if let Some(protected) = protected {
         effect = effect.with_protected(protected);
     }

@@ -252,7 +252,7 @@ fn candidates<L: Layout>(
         else {
             continue;
         };
-        let words = Words::of_color_changes(at.effect.colors);
+        let words = s.words_by(None, at.effect.words);
         if !applied.contains(&Some(from))
             && puts(by, p.by, at.player)
             && accepts(s, t, p.on, (at.player, &words), objects, entering)?

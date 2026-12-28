@@ -6,7 +6,7 @@
 //!
 //! [`Rewrite::RedirectNextEvent`]: vellum_card::Rewrite::RedirectNextEvent
 
-use vellum_card::{DamageMatch, Filter, Objects, Players, Recipients, Words};
+use vellum_card::{DamageMatch, Filter, Objects, Players, Recipients};
 
 use super::lasting::stored;
 use super::{Candidate, Change, Damage, Key, Prevented, accepts_source, redirect_next};
@@ -56,8 +56,8 @@ pub(super) fn instruction<L: Layout>(
     }
     let (stored, duration) = stored(run, matching, duration, 0);
     let (game, resolution) = run.resolving();
-    let colors = resolution.words(game).color_changes();
-    let mut effect = stored.with_colors(colors).with_from(from);
+    let words = resolution.kept_words(game)?;
+    let mut effect = stored.with_words(words).with_from(from);
     if let (Some(Recipients::Both(_, Objects::This)), Some(this)) = (matching.to, this) {
         effect = effect.with_protected(this);
     }
@@ -97,7 +97,7 @@ pub(super) fn candidate<L: Layout>(
                 matching.source,
                 p.source,
                 you,
-                &Words::of_color_changes(at.effect.colors),
+                &s.words_by(None, at.effect.words),
             ));
     if !applies {
         return Ok(None);

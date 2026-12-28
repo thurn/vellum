@@ -9,7 +9,7 @@
 //!
 //! Implements: none. Starts a replacement effect (see CR 614.1a) and gives it to its spell.
 
-use vellum_card::{Filter, KeywordEffect, Players, Words};
+use vellum_card::{Filter, KeywordEffect, Players};
 use vellum_kernel::reference::Spell;
 
 use crate::filter::Evaluate;
@@ -42,7 +42,7 @@ pub(crate) fn instruction<L: Layout>(
         face,
         ability,
         part,
-        colors: resolution.words(game).color_changes(),
+        words: resolution.kept_words(game)?,
     };
     for player in named.in_seat_order() {
         let waits = Continuous::Replacing(player, replacement);
@@ -72,7 +72,7 @@ pub(crate) fn cast<L: Layout>(
             .find(|at| {
                 at.player == player
                     && waited_for(t, at).is_some_and(|(spells, zone)| {
-                        let words = Words::of_color_changes(at.effect.colors);
+                        let words = s.words_by(None, at.effect.words);
                         // "From your hand" is the player's own.
                         zone == from
                             && (zone != Zone::Hand

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The module above applies them.
 
-use vellum_card::{AddedToken, Subtype, Types};
+use vellum_card::{AddedToken, Subtype, Types, Words};
 use vellum_kernel::UnsignedNumber;
 
 use crate::card::Rewrite;
@@ -42,8 +42,9 @@ pub(in crate::replacement) enum Change {
     /// ([`Rewrite::PlusTokenEach`]).
     PlusEach(AddedToken),
     /// Makes that many of each of these tokens instead of the tokens with one of these
-    /// subtypes ([`Rewrite::ReplaceWithTokens`]).
-    Replace(&'static [Subtype], &'static [AddedToken]),
+    /// subtypes, read through these words of the text that names them
+    /// ([`Rewrite::ReplaceWithTokens`]).
+    Replace(&'static [Subtype], &'static [AddedToken], Words),
     /// Offers that many of one of these tokens instead of all of them
     /// ([`Rewrite::MayCreateInstead`]).
     Instead(&'static [AddedToken]),

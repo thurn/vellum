@@ -130,13 +130,19 @@ fn type_line<L: Layout>(
         return Ok(Changed::default());
     }
     let slot = s.battlefield()[i];
-    let read = t.subtypes().of(face.subtypes.read(&words));
     // A copy keeps the subtypes its exceptions add (see CR 707.9b): they are not words of the
     // type line the copy took.
     let subtypes = if s.object(slot).flags().has(Flag::Copy) {
-        s.copiable(slot).with_excepted_subtypes(t, read)
+        let values = s.copiable(slot);
+        values.with_excepted_subtypes(t, values.own_subtypes(t, &words))
     } else {
-        read
+        t.subtypes().of(face.subtypes.read(&words))
+    };
+    let own_lands = if s.object(slot).flags().has(Flag::Copy) {
+        let values = s.copiable(slot);
+        (values.own_land_types(t, &Words::NONE)).zip(values.own_land_types(t, &words))
+    } else {
+        None
     };
     let d = &mut s.results()[i];
     d.subtypes = subtypes;
@@ -145,7 +151,12 @@ fn type_line<L: Layout>(
         return Ok(Changed::default());
     }
     let printed = BasicLandTypes::of(face.subtypes.read(&Words::NONE));
-    let now = BasicLandTypes::of(face.subtypes.read(&words));
+    let mut now = BasicLandTypes::of(face.subtypes.read(&words));
+    if let Some((before, read)) = own_lands {
+        // Layer 1 gave the token the mana of the types its creator's text defined.
+        d.keywords = d.keywords.minus(before.minus(printed).mana());
+        now = read;
+    }
     if printed == now {
         return Ok(Changed::default());
     }

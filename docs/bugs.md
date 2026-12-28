@@ -12220,3 +12220,18 @@ was not found and fixed in the same session. Newest first.
   Doppelganger returns under the activator's control". The other two cases have
   no guard: no card in the pool makes its controller mill more than the cost
   says.
+
+- With "Goblin" changed to "Elf" by `Artificial Evolution`, `Dragon Fodder`
+  still made Goblins, and with "red" changed to "blue" by `Mind Bend`,
+  `Krenko, Mob Boss` still made red ones. `Séance`'s copy was still a Spirit
+  after "Spirit" was changed, and `Repel the Abominable` still spared Humans
+  after "Human" was. A token was built from its own definition, whose words
+  nothing read through its creator's text changes, and an effect that outlasts
+  its spell had room for the color words of the text alone. What a token's color
+  and subtype words read as is now part of its copiable values
+  (`Copiable::read_through`), a copy exception keeps what its creature type
+  reads as (`Copiable::with_addition_read`), and a lasting effect names a whole
+  captured set of words by its index (`Resolution::kept_words`). Guard: the
+  scenarios in `vellum_cards/src/tests/text.rs`, one for each reader.
+  `ColorChanges` and `LandChanges`, which kept a part of a text's words, are
+  gone, so an effect can no longer keep some of the words and drop the others.

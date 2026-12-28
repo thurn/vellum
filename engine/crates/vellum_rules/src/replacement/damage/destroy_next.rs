@@ -5,7 +5,7 @@
 //!
 //! [`Rewrite::DestroyInsteadOnce`]: vellum_card::Rewrite::DestroyInsteadOnce
 
-use vellum_card::{DamageMatch, Filter, Objects, Recipients, Words};
+use vellum_card::{DamageMatch, Filter, Objects, Recipients};
 
 use super::lasting::stored;
 use super::{Candidate, Change, Damage, Key, Prevented, accepts_source, shown_of};
@@ -38,7 +38,7 @@ pub(super) fn instruction<L: Layout>(
     let on = Subject::Object(run.state().object_ref(slot));
     let (stored, duration) = stored(run, matching, duration, 0);
     let (game, resolution) = run.resolving();
-    let effect = stored.with_colors(resolution.words(game).color_changes());
+    let effect = stored.with_words(resolution.kept_words(game)?);
     continuous::start(game, resolution, Continuous::DamageTo(on, effect), duration)?;
     Ok(Outcome::acted_on(run.state(), Bitboard::single(slot)))
 }
@@ -58,7 +58,7 @@ pub(super) fn candidate<L: Layout>(
     let applies = on == Some(p.to)
         && matching.combat.is_none_or(|combat| combat == p.combat)
         && (matching.source == Filter::Any || {
-            let words = Words::of_color_changes(at.effect.colors);
+            let words = s.words_by(None, at.effect.words);
             accepts_source(s, t, matching.source, p.source, you, &words)
         });
     if !applies {

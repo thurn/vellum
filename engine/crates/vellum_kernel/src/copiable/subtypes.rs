@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The parent module declares the rules of copy exceptions.
 
-use vellum_card::{CopyChange, FaceIx, Keywords, Types};
+use vellum_card::{CopyChange, FaceIx, Keywords, Types, Words};
 
 use super::Copiable;
 use super::additions::AdditionList as _;
@@ -43,7 +43,8 @@ impl<L: Layout> Copiable<L> {
     }
 
     /// The printed subtypes of the face that is up, by the game's numbers. Those a copy's
-    /// exceptions add are [`Copiable::excepted_subtypes`].
+    /// exceptions add are [`Copiable::excepted_subtypes`], and those a token has where a text change
+    /// changed its creator's words are [`Copiable::own_subtypes`].
     #[inline]
     pub fn subtypes(self, t: &GameTable) -> GameSubtypes {
         let subtypes = t.face_subtypes(self.card, self.face);
@@ -59,11 +60,11 @@ impl<L: Layout> Copiable<L> {
     #[cold]
     #[inline(never)]
     pub fn excepted_subtypes(self, t: &GameTable) -> GameSubtypes {
-        self.with_excepted_subtypes(t, self.subtypes(t))
+        self.with_excepted_subtypes(t, self.own_subtypes(t, &Words::NONE))
     }
 
-    /// `printed`, the subtypes of the face that is up as some reader takes them, with those
-    /// the exceptions add (CR 707.9b). The layers pass the face's subtypes read through the
+    /// `printed`, the subtypes these values have before any exception ([`Copiable::own_subtypes`]),
+    /// with those the exceptions add (CR 707.9b). The layers pass them read through the
     /// permanent's text changes. Only subtypes that match the copy's card types in layer 1
     /// can be added ([CR 205.3d]): "An object can’t gain a subtype that doesn’t correspond
     /// to one of that object’s types." An animation in layer 4 cannot make the exception apply.
@@ -78,18 +79,23 @@ impl<L: Layout> Copiable<L> {
             Some((_, Some(n))) => printed.with_numbered(n),
             _ => printed,
         };
-        self.additions
-            .iter()
-            .flat_map(|addition| addition.changes(t))
-            .fold(printed, |subtypes, change| match *change {
+        // What a subtype word reads as is of the same card type as the word.
+        let with = |subtypes: GameSubtypes, printed, read| match read {
+            None => subtypes.with(t.subtypes(), printed),
+            Some(Some(n)) => subtypes.with_numbered(n),
+            Some(None) => subtypes,
+        };
+        (self.additions.iter().enumerate())
+            .flat_map(|(place, addition)| self.changes_read(place, addition, t))
+            .fold(printed, |subtypes, (change, read)| match *change {
                 CopyChange::AddSubtype(subtype) if types.intersects(subtype.card_type()) => {
-                    subtypes.with(t.subtypes(), subtype)
+                    with(subtypes, subtype, read)
                 }
                 // See CR 205.1a: "when an effect sets one or more of an object's subtypes, the new
                 // subtype(s) replaces any existing subtypes from the appropriate set".
                 CopyChange::CreatureType(subtype) if types.intersects(subtype.card_type()) => {
-                    (subtypes.without_types(t.subtypes(), subtype.card_type()))
-                        .with(t.subtypes(), subtype)
+                    let others = subtypes.without_types(t.subtypes(), subtype.card_type());
+                    with(others, subtype, read)
                 }
                 // See CR 205.1a: "If an object’s card type is removed, the subtypes correlated with
                 // that card type will remain if they are also the subtypes of a card type the

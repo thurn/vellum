@@ -4,9 +4,7 @@
 //!
 //! Implements: none. The damage module applies them with the other replacements of damage.
 
-use vellum_card::{
-    ColorChanges, DamageMatch, Filter, Objects, Players, Recipients, Rewrite, Words,
-};
+use vellum_card::{DamageMatch, Filter, Objects, Players, Recipients, Rewrite};
 
 use vellum_kernel::filter::Evaluate as _;
 
@@ -108,7 +106,7 @@ pub(crate) fn instruction<L: Layout>(
     }
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        let effect = stored.with_colors(resolution.words(game).color_changes());
+        let effect = stored.with_words(resolution.kept_words(game)?);
         continuous::start(
             game,
             resolution,
@@ -119,7 +117,7 @@ pub(crate) fn instruction<L: Layout>(
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
 }
 
-/// What the store keeps of the resolving instruction about `matching`, its color words aside,
+/// What the store keeps of the resolving instruction about `matching`, its words aside,
 /// and how long it lasts. `amount` is what it counts ([`DamageEffect::amount`]).
 pub(super) fn stored<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -132,7 +130,7 @@ pub(super) fn stored<L: Layout>(
     let part = ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.damage_change_part(matching))
         .expect("the instruction is in the ability it came from");
-    let effect = DamageEffect::new(face, ability, part, amount, controller, ColorChanges::NONE);
+    let effect = DamageEffect::new(face, ability, part, amount, controller);
     (effect, continuous::lasting(duration, controller))
 }
 
@@ -164,7 +162,7 @@ fn redirection<L: Layout>(
     };
     let (stored, duration) = stored(run, matching, duration, 0);
     let (game, resolution) = run.resolving();
-    let mut effect = stored.with_colors(resolution.words(game).color_changes());
+    let mut effect = stored.with_words(resolution.kept_words(game)?);
     if let Some(protected) = protected {
         effect = effect.with_protected(protected);
     }
@@ -320,7 +318,7 @@ fn accepts<L: Layout>(
     (matching, redirects): (&DamageMatch, bool),
     p: &Damage<L>,
 ) -> bool {
-    let words = || Words::of_color_changes(at.effect.colors);
+    let words = || s.words_by(None, at.effect.words);
     let to = match p.to {
         // "The next 1 damage that would be dealt to this creature", or "all damage that would be
         // dealt to it": to the object it was.

@@ -189,7 +189,7 @@ pub(super) fn next<L: Layout>(
             continue;
         };
         let which = Which::Started(at.source, at.timestamp);
-        let words = Words::of_color_changes(at.effect.colors);
+        let words = s.words_by(None, at.effect.words);
         if !applied.done.contains(&which)
             && accepts(objects, at.player, &words)?
             && let Some(values) = original(s, t, &at)

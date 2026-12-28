@@ -10,7 +10,7 @@
 
 pub(crate) mod next_resolve;
 
-use vellum_card::{Ability, Amount, Duration, Filter, Replaced, Replacement, Rewrite, Words};
+use vellum_card::{Ability, Amount, Duration, Filter, Replaced, Replacement, Rewrite};
 use vellum_kernel::query::Copiable;
 
 use super::Move;
@@ -58,7 +58,7 @@ pub(crate) fn instruction<L: Layout>(
         face,
         ability,
         part,
-        colors: resolution.words(game).color_changes(),
+        words: resolution.kept_words(game)?,
     };
     let effect = match about {
         Some((about, x)) => Continuous::ReplacingAbout(controller, effect, about, x),
@@ -172,7 +172,7 @@ fn found<L: Layout>(
         let Some((objects, instead)) = redirected(t, &at, proposal) else {
             continue;
         };
-        let words = Words::of_color_changes(at.effect.colors);
+        let words = s.words_by(None, at.effect.words);
         let applies = if proposal.to == Zone::Battlefield {
             let as_it_enters = Entry {
                 controller: Some(entering_player(s, slot, proposal.entry.controller)),
@@ -237,7 +237,7 @@ pub(super) fn enters_with<L: Layout>(
         } else {
             continue;
         };
-        let words = Words::of_color_changes(at.effect.colors);
+        let words = s.words_by(None, at.effect.words);
         if layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
             objects.matches(as_it_would_exist, t, slot, at.player, &words)
         })? {

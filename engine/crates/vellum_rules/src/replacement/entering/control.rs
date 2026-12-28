@@ -5,7 +5,7 @@
 //! Implements: none. Asks the choice of a replacement whose rules the parent module applies.
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{ChosenKind, Filter, Players, Prompt, Replacement, Words};
+use vellum_card::{ChosenKind, Filter, Players, Prompt, Replacement};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::query::Copiable;
 
@@ -178,7 +178,7 @@ fn takers<L: Layout>(
         {
             continue;
         }
-        let words = Words::of_color_changes(at.effect.colors);
+        let words = s.words_by(None, at.effect.words);
         let objects: &Filter = objects;
         if layers::entered(
             s,

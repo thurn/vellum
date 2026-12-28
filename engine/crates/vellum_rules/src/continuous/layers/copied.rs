@@ -3,7 +3,7 @@
 
 use vellum_kernel::derive::Rederive;
 
-use crate::card::AbilityIx;
+use crate::card::{AbilityIx, Words};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::{AbilityMask, GrantRow, GrantSource};
@@ -14,8 +14,9 @@ use super::{Applying, Listed, list_static, merged};
 /// Applies the copiable values before listing the permanent's static abilities. An ability
 /// omitted by a copy exception (see [CR 707.9d]) has no effect to list.
 ///
-/// Returns whether the copy omits a printed ability, whether it has merged faces, and
-/// whether the ability mask and the list had room. Only permanents with a copy effect
+/// Returns whether the copy omits a printed ability, whether its mana is otherwise not its face's
+/// (it has merged faces, or is a land token whose basic land types a text change on its creator
+/// changed), and whether the ability mask and the list had room. Only permanents with a copy effect
 /// take this path.
 ///
 /// [CR 707.9d]: https://yawgatog.com/resources/magic-rules/#R7079d
@@ -37,6 +38,7 @@ pub(super) fn list<L: Layout>(
     let omitted = !{ base.lost }.is_empty();
     s.results()[at] = base;
     listed = listed.and(copy_grants(s, t, at));
+    let lands = s.copiable(slot).own_land_types(t, &Words::NONE).is_some();
     let what = s.definition(slot);
     let (source, face) = what.record(t);
     for (ability, order) in what.face(t).abilities.iter().zip(0..) {
@@ -56,9 +58,9 @@ pub(super) fn list<L: Layout>(
     }
     if t.can(Capability::Merges) {
         let (merged, full) = merged::list(s, t, list, at);
-        return (omitted, merged, listed.and(full));
+        return (omitted, merged || lands, listed.and(full));
     }
-    (omitted, false, listed)
+    (omitted, lands, listed)
 }
 
 /// Adds a row of the table of grants for each ability that the exceptions of the copy effect on

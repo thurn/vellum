@@ -111,7 +111,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
         FilterAt {
             face,
             ability,
-            colors: resolution.words(game).color_changes(),
+            words: resolution.kept_words(game)?,
         }
     };
     let any_damage_to = side == PreventSide::To && !combat_only;
