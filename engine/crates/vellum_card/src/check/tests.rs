@@ -887,6 +887,7 @@ mod ante;
 mod bending;
 mod cast_memory;
 mod colored_reduction;
+mod compared_attackers;
 mod counters;
 mod craft;
 mod cycled;

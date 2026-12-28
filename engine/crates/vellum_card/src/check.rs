@@ -35,6 +35,7 @@ mod casting;
 mod choices;
 mod chosen_costs;
 mod coin_flips;
+mod compared_attackers;
 mod costs;
 mod scope;
 mod search;

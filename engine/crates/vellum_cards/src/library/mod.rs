@@ -84,6 +84,7 @@ pub mod cost_took;
 pub mod costs;
 mod costs_that_read_payment;
 mod costs_that_take_many;
+mod counted_attack_bans;
 pub mod counted_casts_and_face_up_exiles;
 pub mod counted_counter_costs;
 pub mod counted_reductions;
@@ -439,6 +440,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     attacking::BY_CARD,
     bans_and_partial_prevention::BY_CARD,
     barred_attacks::BY_CARD,
+    counted_attack_bans::BY_CARD,
     barred_hands::BY_CARD,
     hand_limits_and_untap_emblem::BY_CARD,
     base_power::BY_CARD,

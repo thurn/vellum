@@ -24,9 +24,10 @@ use vellum_card::{AbilityKind, Filter, Group, Words};
 
 use super::makers;
 use crate::filter::Evaluate as _;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleId, RuleKind, Rules, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// How far to count: a restriction asks only whether there is one. [`Up::ToAll`] has how much each
 /// rule change counts ([`total`]).
@@ -113,9 +114,8 @@ fn made<L: Layout>(
         if other && maker == slot && s.multiplicity(slot) == 1 {
             continue;
         }
-        // The value or the player that "of the chosen type" or "enchanted player" names.
-        let named = crate::filter::names_as_x(s, t, maker, &filter);
-        if filter.matches_x(s, t, slot, you, &s.words_of(maker), named) {
+        let compared = compared_with(s, t, maker, you, &filter);
+        if filter.matches_x(s, t, slot, you, &s.words_of(maker), compared) {
             let Up::ToAll(number) = up else {
                 return 1;
             };
@@ -136,6 +136,26 @@ fn made<L: Layout>(
         }
     }
     count
+}
+
+/// The value of X with which `filter`, of a rule change that `maker` makes, reads a permanent: the
+/// amount that it compares a stat with, as it is now for `maker` and its controller `you` ("power
+/// greater than the number of cards in your hand"), or else the value or the player that "of the
+/// chosen type" or "enchanted player" names. An amount too large to count is more than any stat.
+fn compared_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    maker: L::Slot,
+    you: Seat,
+    filter: &Filter,
+) -> u32 {
+    if t.can(Capability::ManaValueAmount)
+        && let Some(&amount) = filter.reads_amount()
+    {
+        return crate::interpret::amount_for_chosen(s, t, maker, you, amount, None)
+            .unwrap_or(u32::MAX);
+    }
+    crate::filter::names_as_x(s, t, maker, filter)
 }
 
 /// [`count`] of the resolved effects that started one of `rules`.
