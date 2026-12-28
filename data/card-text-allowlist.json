@@ -13870,18 +13870,6 @@
       "Thunderheads: create a 3/3 blue Weird creature token with {+flying and+} defender [-and flying-] . exile it at the beginning of the next end step ."
     ]
   },
-  "Akuta, Born of Ash": {
-    "reason": "wording",
-    "note": "More cards than each opponent is a hand larger than the largest hand among the opponents, which the renderer says that way.",
-    "missing": [
-      "more"
-    ],
-    "extra": [
-      "among",
-      "greater",
-      "greatest"
-    ]
-  },
   "Ayumi, the Last Visitor": {
     "reason": "wording",
     "note": "Legendary landwalk is defined as not being blockable as long as the defending player controls a legendary land, which the renderer says in full.",

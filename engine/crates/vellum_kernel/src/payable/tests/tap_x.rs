@@ -1,11 +1,14 @@
 //! Mana abilities whose cost taps X chosen permanents.
 
-use vellum_card::{Ability, Amount, Cost, CostPart, Filter, ManaColor, Term, mana};
+use vellum_card::{Ability, Amount, Cost, CostPart, Filter, Players, Term, mana};
 
 use super::{CREATURE, Unpayable, ability};
 use crate::table::{is_outlet_mana, tap_x_mana};
 
 const TAPS: CostPart = CostPart::tap_x(Filter::Token);
+const TAPS_CREATURES: CostPart = CostPart::tap_x(CREATURE);
+/// As much mana as its controller has life, which X does not say.
+const LIFE_OF_ANY: &[Term] = &[Term::counted_each_of(0b1_1111, Amount::Life(Players::You))];
 const X_OF_ANY: &[Term] = &[Term::counted_each_of(0b1_1111, Amount::X)];
 
 fn makes_x(parts: &'static [CostPart]) -> Ability {
@@ -37,7 +40,7 @@ fn a_mana_ability_that_taps_x_permanents_has_no_other_cost() {
     };
     refused(makes_x(&[TAPS]));
     refused(makes_x(&[CostPart::TAP, TAPS, CostPart::SACRIFICE]));
-    refused(makes_x(&[CostPart::TAP, TAPS, CostPart::tap_x(CREATURE)]));
+    refused(makes_x(&[CostPart::TAP, TAPS, TAPS_CREATURES]));
     refused(makes_x(&[
         CostPart::TAP,
         TAPS,
@@ -50,6 +53,6 @@ fn a_mana_ability_that_taps_x_permanents_has_no_other_cost() {
     ));
     refused(Ability::mana_of(
         Cost::of_parts(&[CostPart::TAP, TAPS]),
-        &[Term::one(ManaColor::Green)],
+        LIFE_OF_ANY,
     ));
 }

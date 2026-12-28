@@ -437,6 +437,23 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
             assert_eq!(d.about.count(), 1, "missing encoded card: {at}");
             assert_battlefield_candidates_exclude_subject(state, d, "encoded card", at);
         }
+        // Several replacements of one draw that come from one permanent, as two activations of
+        // Words of War do: `about` is that permanent, and each is offered as what it targets. One
+        // whose target has left is offered as the permanent, so that may be a candidate too.
+        (Shape::Pick, Part::Pick)
+            if d.prompt.purpose == Purpose::Replace && !d.about.is_empty() =>
+        {
+            assert!(d.len() > 1, "one replacement is no choice: {at}");
+            let is_target = |option| match option {
+                Opt::Player(_) => true,
+                Opt::Object(slot) => !d.about.contains(slot),
+                _ => false,
+            };
+            assert!(
+                d.candidates.options().any(is_target),
+                "no replacement is offered as its target: {at}"
+            );
+        }
         // Separating permanents into piles: `about` names the permanents already placed in a
         // pile, which are excluded from the remaining candidates offered for the next pile.
         (Shape::Split, Part::First) if d.prompt.purpose == Purpose::SeparateRevealed => {

@@ -109,15 +109,6 @@ pub enum Event<L: Layout = Small> {
         player: Seat,
         value: ChosenValue<L>,
     },
-    /// A player voted for an option of a spell or ability (see [CR 701.38a]): "To vote, each
-    /// player, starting with a specified player and proceeding in turn order, chooses one of those
-    /// choices." The option is in the card's own word. Kept for presentation.
-    ///
-    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
-    Voted {
-        player: Seat,
-        option: &'static str,
-    },
     /// A resolving effect chose this permanent or changed its stats, or a cost beheld it. The
     /// event tag names the cause.
     PermanentAffected {
@@ -557,6 +548,16 @@ pub enum Event<L: Layout = Small> {
     /// [CR 702.170c]: https://yawgatog.com/resources/magic-rules/#R702170c
     BecomesPlotted {
         card: ObjectRef<L>,
+    },
+    /// A player voted for an option of a spell or ability (see [CR 701.38a]): "To vote, each
+    /// player, starting with a specified player and proceeding in turn order, chooses one of those
+    /// choices." The option is in the card's own word. Kept for presentation.
+    /// Appended after the others, so that adding it renumbered none of them.
+    ///
+    /// [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+    Voted {
+        player: Seat,
+        option: &'static str,
     },
 }
 
