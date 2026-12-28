@@ -19,6 +19,7 @@ use crate::layout::Layout;
 use crate::state::{AttackTarget, Pending, RuleKind, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
+use vellum_kernel::Number as _;
 
 const MAX_ENUMERATED: usize = 100_000;
 
@@ -36,6 +37,8 @@ pub(super) struct RefBlocker<L: Layout> {
     pub(super) slot: L::Slot,
     already_blocking: bool,
     alone: bool,
+    needs_greater: bool,
+    power: i64,
     /// Its requirements to block one attacker: the attacker's index, and whether it already
     /// blocks that attacker.
     pairs: Vec<(usize, bool)>,
@@ -169,6 +172,16 @@ impl<L: Layout> BlockEnv<L> {
                 .common(t.rules_of(RuleKind::Alone))
                 .iter()
                 .any(|id| matches!(t.rule(id).what, Governed::Alone { block: true, .. }));
+            let needs_greater = combat_rules_on(s, t, slot)
+                .common(t.rules_of(RuleKind::Alone))
+                .iter()
+                .any(|id| {
+                    matches!(
+                        t.rule(id).what,
+                        Governed::UnlessGreaterPower { block: true, .. }
+                    )
+                });
+            let power = s.power(t, slot).to_i64();
             let more = if multiple {
                 rule_change::more_blocks(s, t, slot)
             } else {
@@ -213,6 +226,8 @@ impl<L: Layout> BlockEnv<L> {
                 slot,
                 already_blocking,
                 alone,
+                needs_greater,
+                power,
                 pairs,
                 any,
                 cost,
@@ -376,6 +391,7 @@ impl<L: Layout> BlockEnv<L> {
         let mut total_blockers = 0usize;
         let (mut blocker_mask, mut paid) = (0usize, 0usize);
         let mut sole_alone = false;
+        let (mut max_power, mut max_need): (Option<i64>, Option<i64>) = (None, None);
         for (i, b) in self.blockers.iter().enumerate() {
             if b.already_blocking || current[i] != 0 {
                 total_blockers += 1;
@@ -384,9 +400,16 @@ impl<L: Layout> BlockEnv<L> {
                 if total_blockers == 1 {
                     sole_alone = b.alone;
                 }
+                max_power = Some(max_power.map_or(b.power, |m| m.max(b.power)));
+                if b.needs_greater {
+                    max_need = Some(max_need.map_or(b.power, |m| m.max(b.power)));
+                }
             }
         }
-        if total_blockers > self.limit.min(self.paid_for) || (total_blockers == 1 && sole_alone) {
+        if total_blockers > self.limit.min(self.paid_for)
+            || (total_blockers == 1 && sole_alone)
+            || max_need.is_some_and(|n| max_power.is_none_or(|m| m <= n))
+        {
             return None;
         }
         if let Some(payable) = &self.payable

@@ -105,6 +105,7 @@ pub(super) fn not_parts(
                 | Filter::ActivatedThisTurn
                 | Filter::BlockedThisTurn
                 | Filter::AttackedThisTurn
+                | Filter::AttackedOrBlockedSinceYourLastUpkeep
                 | Filter::FaceDown
                 | Filter::Transformed
                 | Filter::Nameless

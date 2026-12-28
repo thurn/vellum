@@ -46,6 +46,9 @@ pub(super) fn add_history(noun: &mut Noun, filter: Filter) {
     let did = match filter {
         Filter::AttackedThisTurn => "that attacked this turn",
         Filter::BlockedThisTurn => "that blocked this turn",
+        Filter::AttackedOrBlockedSinceYourLastUpkeep => {
+            "that attacked or blocked since your last upkeep"
+        }
         Filter::AttackedThisCombat => "that attacked this combat",
         Filter::EnteredThisTurn => "that entered this turn",
         Filter::EnteredSinceYourLastTurnEnded => "that entered since your last turn ended",

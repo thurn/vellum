@@ -40,6 +40,7 @@ impl Filter {
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
+            | Filter::AttackedOrBlockedSinceYourLastUpkeep
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)

@@ -113,6 +113,34 @@ impl Ctx {
                 };
                 format!("{} can't {verbs} alone", self.objects(creatures))
             }
+            Governed::UnlessGreaterPower {
+                attack,
+                block,
+                creatures,
+            } => {
+                let subject = self.objects(creatures);
+                match (attack, block) {
+                    (true, true) => {
+                        let mut chars = subject.chars();
+                        let cap = match chars.next() {
+                            Some(c) => c.to_uppercase().collect::<String>() + chars.as_str(),
+                            None => String::new(),
+                        };
+                        format!(
+                            "{subject} can't attack unless a creature with greater power also \
+                             attacks.\n{cap} can't block unless a creature with greater power \
+                             also blocks"
+                        )
+                    }
+                    (true, false) => format!(
+                        "{subject} can't attack unless a creature with greater power also attacks"
+                    ),
+                    (false, true) => format!(
+                        "{subject} can't block unless a creature with greater power also blocks"
+                    ),
+                    (false, false) => format!("{subject} can do nothing"),
+                }
+            }
             Governed::OnlyAttacksAlone(creatures) => {
                 format!("{} can only attack alone", self.objects(creatures))
             }
@@ -177,6 +205,7 @@ impl Ctx {
             | Governed::Attack(_)
             | Governed::AttackOrBlock(_)
             | Governed::AttackYouOrYourPlaneswalkers(_)
+            | Governed::AttackYou(_)
             | Governed::AttackItsOwner(_)
             | Governed::ActivateAbilities { .. }
             | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)

@@ -426,6 +426,7 @@ impl Ctx {
             Filter::DiscardedByYouThisTurn => noun.suffix(DISCARDED.to_owned()),
             Filter::AttackedThisTurn
             | Filter::BlockedThisTurn
+            | Filter::AttackedOrBlockedSinceYourLastUpkeep
             | Filter::AttackedThisCombat
             | Filter::EnteredThisTurn
             | Filter::EnteredSinceYourLastTurnEnded

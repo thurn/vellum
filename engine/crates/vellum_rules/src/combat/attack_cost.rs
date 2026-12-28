@@ -429,7 +429,8 @@ pub(super) fn keep_targets_payable_for<L: Layout>(
     let funds = Funds::<L>::of(s, t, s.turn().active())?;
     let needs_company = !t.rules_of(RuleKind::Alone).is_empty()
         && s.count_objects(attackers) == 1
-        && super::requirements::cant_attack_alone(s, t, chosen);
+        && (super::requirements::cant_attack_alone(s, t, chosen)
+            || super::requirements::needs_greater_power_to_attack(s, t, chosen));
     let mut kept: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for &opt in targets.as_slice() {
         let target = target_of(s, opt);
@@ -460,9 +461,19 @@ fn pays_for_company<L: Layout>(
     let moved = Some((chosen, target));
     let owed = total_with(s, t, alone, moved, Summed::Mana)?;
     let life = total_with(s, t, alone, moved, Summed::Life)?;
-    for other in super::eligible_attackers::<L, false>(s, t)
-        .filter(|&slot| slot != chosen && super::requirements::may_join(s, t, alone, slot))
-    {
+    let needs_greater = super::requirements::needs_greater_power_to_attack(s, t, chosen);
+    let chosen_power = if needs_greater {
+        s.power(t, chosen).to_i64()
+    } else {
+        0
+    };
+    for other in super::eligible_attackers::<L, false>(s, t).filter(|&slot| {
+        slot != chosen
+            && super::requirements::may_join(s, t, alone, slot)
+            && (!needs_greater
+                || (!super::requirements::needs_greater_power_to_attack(s, t, slot)
+                    && s.power(t, slot).to_i64() > chosen_power))
+    }) {
         let mut both = alone;
         both.insert(other);
         for &opt in super::attackable::targets(s, t, other)?.as_slice() {

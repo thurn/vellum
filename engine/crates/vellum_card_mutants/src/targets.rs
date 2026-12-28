@@ -586,6 +586,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::FaceDown
         | Filter::Transformed
         | Filter::Nameless

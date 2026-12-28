@@ -437,6 +437,10 @@ impl RuleKind {
                 Governed::AttackYouOrYourPlaneswalkers(Objects::All {
                     zone: Zone::Battlefield,
                     filter,
+                })
+                | Governed::AttackYou(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
                 }),
                 When::Never,
             ) => {
@@ -587,6 +591,7 @@ impl RuleKind {
                 | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::Goaded
                 | Governed::Alone { .. }
+                | Governed::UnlessGreaterPower { .. }
                 | Governed::OnlyAttacksAlone(_)
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)
@@ -728,6 +733,7 @@ impl RuleKind {
                 | Governed::Attack(_)
                 | Governed::AttackOrBlock(_)
                 | Governed::AttackYouOrYourPlaneswalkers(_)
+                | Governed::AttackYou(_)
                 | Governed::AttackItsOwner(_)
                 | Governed::ActivateAbilities { .. }
                 | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)

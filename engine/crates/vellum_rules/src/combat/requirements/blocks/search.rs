@@ -9,12 +9,49 @@
 //! Implements: none. Blocker search helper for `combat::requirements`.
 
 use super::additional::{Few, FewBlocks, Placed};
-use super::{BlockBoard, BlockPair, TrackedAttacker, can_block_restricted, cant_block_alone};
+use super::{
+    BlockBoard, BlockPair, TrackedAttacker, can_block_restricted, cant_block_alone,
+    needs_greater_power_to_block,
+};
 use crate::card::Types;
 use crate::continuous::rule_change;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
+use vellum_kernel::Number as _;
+
+/// Running count and power summary of blockers chosen in [`BlockSearch`].
+#[derive(Clone, Copy, Default)]
+pub(super) struct BlockerState {
+    pub(super) total: u16,
+    pub(super) sole_alone: bool,
+    pub(super) max_power: Option<i64>,
+    pub(super) max_need: Option<i64>,
+}
+
+impl BlockerState {
+    pub(super) fn add(self, count: u16, alone: bool, power: i64, needs_greater: bool) -> Self {
+        if count == 0 {
+            return self;
+        }
+        let total = self.total + count;
+        Self {
+            total,
+            sole_alone: total == 1
+                && if self.total == 0 {
+                    alone
+                } else {
+                    self.sole_alone
+                },
+            max_power: Some(self.max_power.map_or(power, |m| m.max(power))),
+            max_need: if needs_greater {
+                Some(self.max_need.map_or(power, |m| m.max(power)))
+            } else {
+                self.max_need
+            },
+        }
+    }
+}
 
 /// A class of interchangeable undeclared blockers that each block at most one attacker.
 struct NormalClass {
@@ -26,6 +63,8 @@ struct NormalClass {
     pairs: Vec<u32>,
     can_block_plain: bool,
     alone: bool,
+    power: i64,
+    needs_greater: bool,
     count: u16,
     max_mb: u32,
 }
@@ -45,6 +84,8 @@ struct AnyClass {
     required: u32,
     can_block_plain: bool,
     alone: bool,
+    power: i64,
+    needs_greater: bool,
     count: u16,
     unrestricted_mb: u32,
     restricted_mb: u32,
@@ -57,6 +98,7 @@ pub(super) struct BlockSearch {
     any: Vec<AnyClass>,
     pub(super) limit: u16,
     pub(super) has_any_alone: bool,
+    pub(super) has_any_greater: bool,
     pub(super) goal: Option<u32>,
     pub(super) best: Option<u32>,
     /// Upper bound on total `MustBlock` gain from normal classes `idx..`.
@@ -106,9 +148,9 @@ pub(super) fn best_block<L: Layout>(
         return None;
     }
 
-    let mut already_blockers_count = 0u16;
-    let mut already_alone = false;
+    let mut initial = BlockerState::default();
     let mut has_any_alone = false;
+    let mut has_any_greater = false;
     let mut base_any_restricted = vec![0u16; tracked_attackers.len()];
     let mut normal: Vec<NormalClass> = Vec::new();
     let mut any: Vec<AnyClass> = Vec::new();
@@ -140,13 +182,17 @@ pub(super) fn best_block<L: Layout>(
         }
         let is_blocking = o.is_blocking() || is_extra_blocker;
         if is_blocking {
-            already_blockers_count += 1;
             pairs_fixed += board.any_required(slot);
             let alone = board.has_alone_rule && cant_block_alone(s, t, slot);
-            if already_blockers_count == 1 {
-                already_alone = alone;
-            }
+            let needs_greater = board.has_alone_rule && needs_greater_power_to_block(s, t, slot);
+            let power = if board.has_alone_rule {
+                s.power(t, slot).to_i64()
+            } else {
+                0
+            };
+            initial = initial.add(1, alone, power, needs_greater);
             has_any_alone |= alone;
+            has_any_greater |= needs_greater;
             let pairs = if required_pairs.is_empty() {
                 Vec::new()
             } else {
@@ -188,6 +234,8 @@ pub(super) fn best_block<L: Layout>(
                         required: 0,
                         can_block_plain: false,
                         alone,
+                        power,
+                        needs_greater,
                         declared: true,
                         left,
                     });
@@ -232,7 +280,14 @@ pub(super) fn best_block<L: Layout>(
             continue;
         }
         let alone = board.has_alone_rule && cant_block_alone(s, t, slot);
+        let needs_greater = board.has_alone_rule && needs_greater_power_to_block(s, t, slot);
+        let power = if board.has_alone_rule {
+            s.power(t, slot).to_i64()
+        } else {
+            0
+        };
         has_any_alone |= alone;
+        has_any_greater |= needs_greater;
         let pairs = if required_pairs.is_empty() {
             vec![0; board.tracked.len()]
         } else {
@@ -251,6 +306,8 @@ pub(super) fn best_block<L: Layout>(
                 required,
                 can_block_plain,
                 alone,
+                power,
+                needs_greater,
                 declared: false,
                 left,
             });
@@ -276,6 +333,8 @@ pub(super) fn best_block<L: Layout>(
                     && c.required == required
                     && c.can_block_plain == can_block_plain
                     && c.alone == alone
+                    && c.power == power
+                    && c.needs_greater == needs_greater
             }) {
                 existing.count += 1;
             } else {
@@ -289,6 +348,8 @@ pub(super) fn best_block<L: Layout>(
                     required,
                     can_block_plain,
                     alone,
+                    power,
+                    needs_greater,
                     count: 1,
                     unrestricted_mb,
                     restricted_mb,
@@ -310,6 +371,8 @@ pub(super) fn best_block<L: Layout>(
                     && c.pairs == class_pairs
                     && c.can_block_plain == can_block_plain
                     && c.alone == alone
+                    && c.power == power
+                    && c.needs_greater == needs_greater
             }) {
                 existing.count += 1;
             } else {
@@ -319,6 +382,8 @@ pub(super) fn best_block<L: Layout>(
                     pairs: class_pairs,
                     can_block_plain,
                     alone,
+                    power,
+                    needs_greater,
                     count: 1,
                     max_mb,
                 });
@@ -326,7 +391,7 @@ pub(super) fn best_block<L: Layout>(
         }
     }
 
-    if already_blockers_count > limit {
+    if initial.total > limit {
         return None;
     }
 
@@ -361,6 +426,7 @@ pub(super) fn best_block<L: Layout>(
         any,
         limit,
         has_any_alone,
+        has_any_greater,
         goal,
         best: None,
         normal_suffix_max,
@@ -374,7 +440,7 @@ pub(super) fn best_block<L: Layout>(
         &few,
         0,
         &[],
-        (already_blockers_count, already_alone),
+        initial,
         &mut Placed {
             counts: &mut counts,
             any_restricted: &mut any_restricted,
@@ -425,8 +491,7 @@ impl BlockSearch {
         class_idx: usize,
         opt_idx: usize,
         left_in_class: u16,
-        total_blockers: u16,
-        sole_alone: bool,
+        state: BlockerState,
         counts: &mut [u16],
         any_restricted: &mut [u16],
         any_chosen_restricted_only: &mut Vec<usize>,
@@ -435,14 +500,7 @@ impl BlockSearch {
             return;
         }
         if class_idx == self.normal.len() {
-            self.search_any(
-                0,
-                total_blockers,
-                sole_alone,
-                counts,
-                any_restricted,
-                any_chosen_restricted_only,
-            );
+            self.search_any(0, state, counts, any_restricted, any_chosen_restricted_only);
             return;
         }
         let left = if opt_idx == 0 {
@@ -455,9 +513,10 @@ impl BlockSearch {
             left_in_class
         };
 
-        let rem_limit = self.limit - total_blockers;
+        let rem_limit = self.limit - state.total;
         let tracked_len = self.normal[class_idx].tracked.len();
-        let has_plain = self.normal[class_idx].can_block_plain && self.has_any_alone;
+        let has_plain =
+            self.normal[class_idx].can_block_plain && (self.has_any_alone || self.has_any_greater);
         let total_opts = tracked_len + usize::from(has_plain);
 
         if opt_idx == total_opts || left == 0 || rem_limit == 0 {
@@ -465,8 +524,7 @@ impl BlockSearch {
                 class_idx + 1,
                 0,
                 0,
-                total_blockers,
-                sole_alone,
+                state,
                 counts,
                 any_restricted,
                 any_chosen_restricted_only,
@@ -475,6 +533,19 @@ impl BlockSearch {
         }
 
         let class_alone = self.normal[class_idx].alone;
+        let class_power = self.normal[class_idx].power;
+        let class_needs_greater = self.normal[class_idx].needs_greater;
+        let alone_need = if self.has_any_alone {
+            2u16.saturating_sub(state.total)
+        } else {
+            0
+        };
+        let greater_need = u16::from(
+            self.has_any_greater
+                && !class_needs_greater
+                && state.max_power.is_none_or(|m| class_power > m),
+        );
+        let company_need = alone_need.max(greater_need);
         if opt_idx < tracked_len {
             let atk = self.normal[class_idx].tracked[opt_idx];
             let pair = self.normal[class_idx].pairs[opt_idx];
@@ -484,31 +555,19 @@ impl BlockSearch {
                 left.min(rem_limit).min(room)
             } else {
                 // Extra blockers matter only to reach this attacker's minimum or
-                // to give a blocker that can't block alone company.
+                // to give a blocker company or greater power.
                 let need = a.minimum.saturating_sub(counts[atk]);
-                let alone_need = if self.has_any_alone {
-                    2u16.saturating_sub(total_blockers)
-                } else {
-                    0
-                };
-                left.min(rem_limit).min(need.max(alone_need)).min(room)
+                left.min(rem_limit).min(need.max(company_need)).min(room)
             };
             for k in (0..=max_k).rev() {
                 counts[atk] += k;
                 self.pairs_chosen += u32::from(k) * pair;
-                let new_total = total_blockers + k;
-                let new_sole_alone = new_total == 1
-                    && if total_blockers == 0 {
-                        class_alone
-                    } else {
-                        sole_alone
-                    };
+                let next_state = state.add(k, class_alone, class_power, class_needs_greater);
                 self.search_normal(
                     class_idx,
                     opt_idx + 1,
                     left - k,
-                    new_total,
-                    new_sole_alone,
+                    next_state,
                     counts,
                     any_restricted,
                     any_chosen_restricted_only,
@@ -520,26 +579,15 @@ impl BlockSearch {
                 }
             }
         } else {
-            // Plain attacker option: only useful to raise `total_blockers` to 2.
-            let max_k = if total_blockers < 2 {
-                left.min(rem_limit).min(2 - total_blockers)
-            } else {
-                0
-            };
+            // Plain attacker option: only useful as company or greater-power anchor.
+            let max_k = left.min(rem_limit).min(company_need);
             for k in (0..=max_k).rev() {
-                let new_total = total_blockers + k;
-                let new_sole_alone = new_total == 1
-                    && if total_blockers == 0 {
-                        class_alone
-                    } else {
-                        sole_alone
-                    };
+                let next_state = state.add(k, class_alone, class_power, class_needs_greater);
                 self.search_normal(
                     class_idx + 1,
                     0,
                     0,
-                    new_total,
-                    new_sole_alone,
+                    next_state,
                     counts,
                     any_restricted,
                     any_chosen_restricted_only,
@@ -558,8 +606,7 @@ impl BlockSearch {
     fn search_any(
         &mut self,
         any_idx: usize,
-        total_blockers: u16,
-        sole_alone: bool,
+        state: BlockerState,
         counts: &mut [u16],
         any_restricted: &mut [u16],
         any_chosen_restricted_only: &mut Vec<usize>,
@@ -568,22 +615,18 @@ impl BlockSearch {
             return;
         }
         if any_idx == self.any.len() {
-            self.evaluate_leaf(
-                total_blockers,
-                sole_alone,
-                counts,
-                any_restricted,
-                any_chosen_restricted_only,
-            );
+            self.evaluate_leaf(state, counts, any_restricted, any_chosen_restricted_only);
             return;
         }
         let ub = self.upper_bound(self.normal.len(), any_idx, counts, any_restricted);
         if self.best.is_some_and(|b| ub <= b) || self.goal.is_some_and(|g| ub < g) {
             return;
         }
-        let rem_limit = self.limit - total_blockers;
+        let rem_limit = self.limit - state.total;
         let max_k = self.any[any_idx].count.min(rem_limit);
         let class_alone = self.any[any_idx].alone;
+        let class_power = self.any[any_idx].power;
+        let class_needs_greater = self.any[any_idx].needs_greater;
         let restricted_only =
             self.any[any_idx].unrestricted.is_empty() && !self.any[any_idx].can_block_plain;
 
@@ -605,17 +648,10 @@ impl BlockSearch {
                     self.pairs_at_minimum.extend_from_slice(pairs);
                 }
             }
-            let new_total = total_blockers + k;
-            let new_sole_alone = new_total == 1
-                && if total_blockers == 0 {
-                    class_alone
-                } else {
-                    sole_alone
-                };
+            let next_state = state.add(k, class_alone, class_power, class_needs_greater);
             self.search_any(
                 any_idx + 1,
-                new_total,
-                new_sole_alone,
+                next_state,
                 counts,
                 any_restricted,
                 any_chosen_restricted_only,
@@ -696,13 +732,16 @@ impl BlockSearch {
     #[inline(never)]
     fn evaluate_leaf(
         &mut self,
-        total_blockers: u16,
-        sole_alone: bool,
+        state: BlockerState,
         counts: &[u16],
         any_restricted: &[u16],
         any_chosen_restricted_only: &[usize],
     ) {
-        if total_blockers == 1 && sole_alone {
+        if (state.total == 1 && state.sole_alone)
+            || state
+                .max_need
+                .is_some_and(|n| state.max_power.is_none_or(|m| m <= n))
+        {
             return;
         }
         if !any_chosen_restricted_only.is_empty()

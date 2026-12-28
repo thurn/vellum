@@ -311,6 +311,7 @@ impl Scope<'_> {
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
+            | Filter::AttackedOrBlockedSinceYourLastUpkeep
             | Filter::WithCounter(_)
             | Filter::CountersAtLeast(..)
             | Filter::Tapped

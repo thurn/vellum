@@ -53,6 +53,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Tapped

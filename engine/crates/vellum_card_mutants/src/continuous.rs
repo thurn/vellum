@@ -532,6 +532,22 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         }
         G::AttackOrBlock(o) => combat::either_ban(o),
         G::AttackYouOrYourPlaneswalkers(o) => combat::ban_on_attacking_you(o),
+        G::AttackYou(o) => vec![(
+            "attack you or planeswalkers".to_owned(),
+            G::AttackYouOrYourPlaneswalkers(o),
+        )],
+        G::UnlessGreaterPower {
+            attack,
+            block,
+            creatures,
+        } => vec![(
+            "alone instead of greater power".to_owned(),
+            G::Alone {
+                attack,
+                block,
+                creatures,
+            },
+        )],
         G::AttackItsOwner(o) => combat::ban_on_attacking_its_owner(o),
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
         G::BlockAdditional(o, more) => combat::blocks_more(o, more),

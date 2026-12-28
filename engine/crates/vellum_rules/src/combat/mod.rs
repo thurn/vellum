@@ -447,6 +447,9 @@ fn declare_attacker<L: Layout>(
         .is_some();
     let first = counts_creatures && !s.tracked(Tracker::AttackedThisTurn, attacker.slot());
     s.track(t, Tracker::AttackedThisTurn, attacker);
+    if t.can(Capability::AttackedOrBlockedSinceUpkeep) {
+        s.remember_attacked_or_blocked_since_upkeep(attacker.slot())?;
+    }
     if t.can(Capability::AttackedThisCombat) {
         s.mark(
             attacker.slot(),

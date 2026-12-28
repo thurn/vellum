@@ -85,6 +85,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }

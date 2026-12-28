@@ -119,6 +119,8 @@ pub enum Governed {
     /// Charmed Apple's "Each creature that's enchanted by an Aura you control can't attack you
     /// or planeswalkers you control." says. [Rules](combat_docs#attackyouoryourplaneswalkers).
     AttackYouOrYourPlaneswalkers(Objects),
+    /// Attacking "you" (not your planeswalkers) with these creatures (see CR 508.1c).
+    AttackYou(Objects),
     /// Attacking their owner with these creatures. [Rules](combat_docs#attackitsowner).
     AttackItsOwner(Objects),
     /// Activating the activated abilities of the sources these name, as "Activated
@@ -441,6 +443,12 @@ pub enum Governed {
     /// "[Creatures] can't attack or block alone": a restriction on each of these creatures
     /// as an attacker if `attack`, and as a blocker if `block`. [Rules](combat_docs#alone).
     Alone {
+        attack: bool,
+        block: bool,
+        creatures: Objects,
+    },
+    /// "[Creatures] can't attack/block unless a creature with greater power also does" (see CR 508.1c, 509.1b).
+    UnlessGreaterPower {
         attack: bool,
         block: bool,
         creatures: Objects,
@@ -794,15 +802,7 @@ pub enum Governed {
     ///
     /// [CR 702.89a]: https://yawgatog.com/resources/magic-rules/#R70289a
     UmbraArmor(Objects),
-    /// "Players can't untap more than one nonbasic land during their untap steps.": each player
-    /// it applies to untaps at most `limit` of the permanents a filter accepts in their untap
-    /// step ([CR 502.3]): "effects can keep one or more of a player’s permanents from
-    /// untapping." The player chooses which, and the others stay tapped. It says nothing of a
-    /// permanent that untaps in another player's untap step or by an effect, and each
-    /// permanent that says it applies on its own, so two of one card still allow `limit`. Made
-    /// with [`When::Never`]. Winter Moon and Damping Field say it.
-    ///
-    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    /// "Players can't untap more than [limit] matching permanents during their untap steps" (see CR 502.3).
     UntapAtMost { permanents: Filter, limit: u8 },
     /// Hexproof on the permanents the expression names. [Rules](opponent_docs#ignorehexproof).
     IgnoreHexproof(Objects),

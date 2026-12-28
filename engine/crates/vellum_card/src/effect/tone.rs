@@ -668,6 +668,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
         | Governed::UntapInUntapStep(_)
         | Governed::ActivateLoyaltyAbilities(_)
@@ -765,6 +766,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlocksAnyIfAble(_)
         | Governed::Goaded
         | Governed::Alone { .. }
+        | Governed::UnlessGreaterPower { .. }
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::AttackCost(_)

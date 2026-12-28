@@ -525,6 +525,9 @@ impl Ctx {
         if filter == Filter::BlockedThisTurn {
             return format!("{what} didn't block this turn");
         }
+        if filter == Filter::AttackedOrBlockedSinceYourLastUpkeep {
+            return format!("{what} didn't attack or block since your last upkeep");
+        }
         if filter == Filter::AttackedThisCombat {
             return format!("{what} didn't attack this combat");
         }

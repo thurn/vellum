@@ -11941,5 +11941,23 @@
     "card": "Volcano Hellion",
     "scenario": "generated 10: cast from hand with a shield counter",
     "gap": "Vellum answered a choose-number choice for p0 that Forge never asked for; the Forge harness does not handle this purpose. XMage plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Form of the Dragon",
+    "scenario": "generated 188: deal 5 to a creature that survives on the battlefield",
+    "gap": "XMage advances through an earlier end step to reach the scenario's starting turn, triggering Form of the Dragon's end-step life-setting ability on PlayerB before the scenario begins. Forge plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Balduvian Warlord",
+    "scenario": "Balduvian Warlord moves a sole blocker, unblocking the first attacker",
+    "gap": "XMage's Balduvian Warlord asks for the attacking creature to block through a Target prompt that the exporter does not script (Vellum models it as ChooseObject), so XMage stops with a missing TARGET definition. Forge plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Balduvian Warlord",
+    "scenario": "An attacker blocked by another creature this combat stays blocked",
+    "gap": "XMage's Balduvian Warlord asks for the attacking creature to block through a Target prompt that the exporter does not script (Vellum models it as ChooseObject), so XMage stops with a missing TARGET definition. Forge plays this scenario."
   }
 ]

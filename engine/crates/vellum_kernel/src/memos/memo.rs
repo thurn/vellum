@@ -541,6 +541,9 @@ pub enum Memo<L: Layout = Small> {
     EmblemOf(Link<L>),
     /// This object attacked or blocked by declaration this combat. A zone change ends the memo.
     DeclaredThisCombat,
+    /// The players since whose last upkeep ended this creature was declared as an attacker or
+    /// blocker (see CR 508.4, see CR 509.1g). Only written with [`crate::Capability::AttackedOrBlockedSinceUpkeep`].
+    AttackedOrBlockedSinceUpkeep(PlayerSet),
     /// The players allowed to examine this card in exile (see [CR 406.3]). A player who
     /// remembers its identity from a previous zone need not have that permission.
     ///
@@ -671,6 +674,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
+            | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Attacks(..)
             | Memo::Met(..)
             | Memo::EnteredSinceTurnOf(_)
@@ -793,6 +797,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::FirstCast(..)
             | Memo::CombatDamaged(_)
+            | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Attacks(..)
             | Memo::BlockedThisTurn
             | Memo::DeclaredThisCombat

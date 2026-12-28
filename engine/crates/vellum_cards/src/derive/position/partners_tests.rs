@@ -143,6 +143,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::WasKicked

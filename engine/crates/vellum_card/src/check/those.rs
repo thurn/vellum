@@ -89,6 +89,7 @@ const fn asks_status(filter: &Filter) -> bool {
         | Filter::AttackingPlayer(_)
         | Filter::Unblocked
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::AttackedThisCombat
         | Filter::BlockedThisTurn
         | Filter::Saddled

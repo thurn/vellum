@@ -177,6 +177,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Token

@@ -72,6 +72,8 @@ pub enum Filter {
     AttackedThisTurn,
     /// Was declared as a blocker this turn, even if it has left combat since (see CR 509.1g).
     BlockedThisTurn,
+    /// Was declared as an attacker or blocker since your last upkeep ended (see CR 508.4, 509.1g).
+    AttackedOrBlockedSinceYourLastUpkeep,
     /// Was declared as an attacker in the combat phase in progress, and is the same object still
     /// (see CR 508.4). A creature put onto the battlefield attacking never attacked. It stays true
     /// of one removed from combat, and is false again once the combat phase ends. Tolsimir,
@@ -79,12 +81,7 @@ pub enum Filter {
     AttackedThisCombat,
     /// Was dealt damage this turn, including damage that left no mark.
     DealtDamageThisTurn,
-    /// Was dealt damage this turn that was not combat damage ([CR 120.2b]): "Damage may be dealt as
-    /// an effect of a spell or ability." Damage that was prevented was not dealt (see CR
-    /// 615.6), and a permanent that left the battlefield and returned is a new object that was
-    /// dealt none (see CR 400.7). Grisly Sigil.
-    ///
-    /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
+    /// Was dealt noncombat damage this turn (see CR 120.2b, CR 615.6, CR 400.7). Grisly Sigil.
     DealtNoncombatDamageThisTurn,
     /// Is a spell on the stack that was cast. Its negation, among spells, is "that wasn't cast", as
     /// of a copy of a spell ([CR 707.10]): "a copy of a spell isn't cast". A copy that an effect

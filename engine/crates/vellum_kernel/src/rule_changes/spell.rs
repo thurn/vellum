@@ -362,6 +362,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Token
@@ -575,6 +576,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Tapped

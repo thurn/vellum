@@ -70,6 +70,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         }
         Governed::Goaded => "with goaded creatures".to_owned(),
         Governed::Alone { .. } => "with creatures that can't attack or block alone".to_owned(),
+        Governed::UnlessGreaterPower { .. } => {
+            "with creatures that can't attack or block without greater power".to_owned()
+        }
         Governed::OnlyAttacksAlone(_) => "with creatures that can only attack alone".to_owned(),
         Governed::CombatLimit {
             attackers,
@@ -118,6 +121,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
@@ -341,11 +345,15 @@ impl RuleChange {
                 "with creatures that can't attack, or only some players".to_owned()
             }
             (
-                Governed::AttackYouOrYourPlaneswalkers(_) | Governed::AttackItsOwner(_),
+                Governed::AttackYouOrYourPlaneswalkers(_)
+                | Governed::AttackYou(_)
+                | Governed::AttackItsOwner(_),
                 When::Never,
             ) => "with creatures that can't attack some players".to_owned(),
             (
-                Governed::AttackYouOrYourPlaneswalkers(_) | Governed::AttackItsOwner(_),
+                Governed::AttackYouOrYourPlaneswalkers(_)
+                | Governed::AttackYou(_)
+                | Governed::AttackItsOwner(_),
                 When::OnlyAsSorcery | When::AsInstant,
             ) => "with creatures that attack some players at a changed time".to_owned(),
             (Governed::AttackOrBlock(_), When::Never) => {
@@ -574,6 +582,7 @@ impl RuleChange {
                 | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::Goaded
                 | Governed::Alone { .. }
+                | Governed::UnlessGreaterPower { .. }
                 | Governed::OnlyAttacksAlone(_)
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)

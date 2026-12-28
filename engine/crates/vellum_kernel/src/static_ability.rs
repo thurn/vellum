@@ -803,7 +803,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
-        | Filter::AttackedThisTurn => false,
+        | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep => false,
         Filter::Not(filter) | Filter::EquippedWith(filter) => read_when(*filter, settled),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().all(|&filter| read_when(filter, settled))
@@ -811,11 +812,9 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
     }
 }
 
-/// Whether a static ability's permission to play cards may have `condition` although the layers
-/// don't read it: whether the permanent attacked this turn, as "As long as The Lunar Whale
-/// attacked this turn, you may play the top card of your library." says. The layers put such a
-/// permission in force without asking, and the rules read the condition as the player is offered
-/// what they may play, so declaring an attacker marks no layer result stale.
+/// Whether a static ability's permission to play cards may have `condition` without the layers
+/// reading it (e.g. "As long as this creature attacked this turn..."): the rules read it when
+/// offering plays, so declaring an attacker marks no layer result stale.
 pub(crate) fn reads_as_asked(condition: &vellum_card::Condition) -> bool {
     *condition == vellum_card::Condition::Is(Objects::This, Filter::AttackedThisTurn)
 }

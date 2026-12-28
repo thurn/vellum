@@ -319,6 +319,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::WasCast
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::WithCounter(_)
         | Filter::Tapped
         | Filter::Token
@@ -624,6 +625,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Tapped

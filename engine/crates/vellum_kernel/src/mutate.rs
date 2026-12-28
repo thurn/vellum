@@ -718,6 +718,18 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// Makes a blocked attacking creature unblocked (see [CR 509.1h]).
+    ///
+    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+    #[inline]
+    pub fn become_unblocked(&mut self, attacker: Permanent<L>) {
+        if let CombatRole::Attacking { blocked, .. } = &mut self.object_mut(attacker.slot()).combat
+        {
+            *blocked = false;
+            self.blocks_changed();
+        }
+    }
+
     /// Records that a creature had first strike or double strike as the first combat damage
     /// step began. It assigns damage in the second step only if it then has double strike
     /// (see [CR 510.4]).

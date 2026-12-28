@@ -33,6 +33,35 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// Records that `blocker` blocked `attacker` during this combat (see CR 509.1h).
+    #[cold]
+    pub fn remember_block_pair(
+        &mut self,
+        blocker: crate::reference::Permanent<L>,
+        attacker: crate::reference::Permanent<L>,
+    ) -> Result<(), Full> {
+        let memo = Memo::BlockedEarlierBy(Link::to(self.object_ref(blocker.slot())));
+        if self.memos.has(Kinds::CONVOKED, attacker.slot(), memo) {
+            return Ok(());
+        }
+        self.remember(attacker.slot(), memo)
+    }
+
+    /// Whether any creature other than `blocker` has blocked `attacker` in this combat, even one
+    /// that has left combat or the battlefield since (see CR 509.1h).
+    #[cold]
+    pub fn was_blocked_by_other_this_combat(
+        &self,
+        attacker: L::Slot,
+        blocker: ObjectRef<L>,
+    ) -> bool {
+        let this_blocker = Link::to(blocker);
+        self.memos.of(Kinds::CONVOKED).iter().any(|e| {
+            e.slot == attacker
+                && matches!(e.memo, Memo::BlockedEarlierBy(link) if link != this_blocker)
+        })
+    }
+
     /// The same attacking objects still on the battlefield. The link names the original
     /// blocker even after it leaves (see CR 608.2h: "the effect uses the object's last
     /// known information").

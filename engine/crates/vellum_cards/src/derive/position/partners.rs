@@ -557,6 +557,7 @@ pub(in crate::derive) fn printed(
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         // A position starts with no permission to cast an exiled card.

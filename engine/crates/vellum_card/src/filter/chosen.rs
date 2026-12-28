@@ -70,6 +70,7 @@ impl Filter {
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
+            | Filter::AttackedOrBlockedSinceYourLastUpkeep
             | Filter::WithCounter(_)
             | Filter::CountersAtLeast(..)
             | Filter::Token
@@ -213,6 +214,7 @@ impl Filter {
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
+            | Filter::AttackedOrBlockedSinceYourLastUpkeep
             | Filter::WithCounter(_)
             | Filter::CountersAtLeast(..)
             | Filter::Token
@@ -359,6 +361,7 @@ impl Filter {
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
+            | Filter::AttackedOrBlockedSinceYourLastUpkeep
             | Filter::WithCounter(_)
             | Filter::CountersAtLeast(..)
             | Filter::Token
@@ -505,6 +508,7 @@ impl Filter {
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
+            | Filter::AttackedOrBlockedSinceYourLastUpkeep
             | Filter::WithCounter(_)
             | Filter::CountersAtLeast(..)
             | Filter::Token

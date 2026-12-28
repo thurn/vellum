@@ -288,6 +288,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
@@ -363,6 +364,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::MustAttackYouOrPlaneswalkers
         | Governed::Goaded
         | Governed::Alone { .. }
+        | Governed::UnlessGreaterPower { .. }
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::BlockedBy { .. }
@@ -460,6 +462,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Tapped

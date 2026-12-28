@@ -677,9 +677,13 @@ impl crate::RuleChange {
             | Governed::Alone {
                 creatures: objects, ..
             }
+            | Governed::UnlessGreaterPower {
+                creatures: objects, ..
+            }
             | Governed::AttackOrBlock(objects)
             | Governed::CombatCostOn(objects, _)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
+            | Governed::AttackYou(objects)
             | Governed::AttackItsOwner(objects) => {
                 objects.walk(visit);
             }

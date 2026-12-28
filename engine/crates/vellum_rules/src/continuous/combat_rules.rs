@@ -749,6 +749,10 @@ pub(crate) fn players_barring<L: Layout>(
                 if holds() && filter.matches(s, t, slot, d.controller, &s.words_of(maker)) {
                     with_planeswalkers.insert(d.controller);
                 }
+            } else if let Governed::AttackYou(Objects::All { filter, .. }) = what {
+                if holds() && filter.matches(s, t, slot, d.controller, &s.words_of(maker)) {
+                    alone.insert(d.controller);
+                }
             } else if let Governed::AttackItsOwner(Objects::This) = what {
                 if maker == slot
                     && holds()

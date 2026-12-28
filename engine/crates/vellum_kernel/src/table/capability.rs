@@ -711,4 +711,8 @@ with_first_capabilities! {
     /// ([`Modification::LoseProtectionFrom`](vellum_card::Modification::LoseProtectionFrom)), so a
     /// protection from colors that a row or a face gives asks which of them were lost since.
     LosesProtectionFromColors = 301,
+    /// A card asks whether a creature attacked or blocked since your last upkeep
+    /// ([`vellum_card::Filter::AttackedOrBlockedSinceYourLastUpkeep`]), so each declared attacker
+    /// and blocker records it until each player's upkeep ends.
+    AttackedOrBlockedSinceUpkeep = 302,
 }

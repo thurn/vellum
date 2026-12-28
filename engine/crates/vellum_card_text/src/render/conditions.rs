@@ -125,6 +125,12 @@ impl Ctx {
             Condition::Is(objects, Filter::BlockedThisTurn) => {
                 format!("{} blocked this turn", self.objects(objects))
             }
+            Condition::Is(objects, Filter::AttackedOrBlockedSinceYourLastUpkeep) => {
+                format!(
+                    "{} attacked or blocked since your last upkeep",
+                    self.objects(objects)
+                )
+            }
             // "If another Desert was returned this way": the permanent returned is another one.
             Condition::Is(Objects::Other(&Objects::Those), filter)
                 if self.done_this_way == Some("returned") =>

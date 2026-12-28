@@ -67,6 +67,9 @@ pub(crate) fn create<L: Layout>(
         let first_for_attacker = !s.object(attacker.slot()).is_blocked();
         s.declare_blocker(blocker);
         s.block(blocker, attacker)?;
+        if game.table.can(crate::table::Capability::ReadsEarlierBlocks) {
+            s.remember_block_pair(blocker, attacker)?;
+        }
         // A static ability may ask which creatures are blocking.
         layers::refresh(s, game.table, game.sink)?;
         if game.table.listens_anywhere().hears(EventKind::Blocked) {

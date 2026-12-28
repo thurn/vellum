@@ -287,6 +287,11 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             attack,
             block,
             creatures: Objects::This | Objects::AttachedTo,
+        }
+        | Governed::UnlessGreaterPower {
+            attack,
+            block,
+            creatures: Objects::This | Objects::AttachedTo,
         } if attack || block => for_controller(rule, RuleKind::Alone),
         // Of the same creatures, or of the creature an effect names as it resolves.
         Governed::OnlyAttacksAlone(Objects::This | Objects::AttachedTo | Objects::Target(_)) => {
@@ -350,6 +355,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttacksPermanentIfAble(..)
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
         | Governed::Alone { .. }
+        | Governed::UnlessGreaterPower { .. }
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::BlockCost(_)
@@ -374,6 +380,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
+        | Governed::AttackYou(_)
         | Governed::AttackItsOwner(_)
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)

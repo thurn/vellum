@@ -6,7 +6,7 @@ use super::{Kinds, Link, Memo, Memos};
 use crate::fit::Misfit;
 use crate::fixed::Full;
 use crate::ids::SlotId as _;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::object::AttackTarget;
 use crate::state::{State, Zone};
 
@@ -93,6 +93,77 @@ impl<L: Layout> State<L> {
     pub(crate) fn forget_declarations(&mut self) {
         let done = self.memos.end(|e| e.memo != Memo::DeclaredThisCombat);
         self.settle_ended(done);
+    }
+
+    /// Records that `slot` was declared as an attacker or blocker since each player's last upkeep
+    /// ended (see CR 508.4, see CR 509.1g).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Full`] when the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn remember_attacked_or_blocked_since_upkeep(&mut self, slot: L::Slot) -> Result<(), Full> {
+        let all = self.players();
+        if self.memos.kinds.0 & Kinds::USED_THIS_TURN != 0 {
+            let mut updated = false;
+            for e in self.memos.entries.as_mut_slice() {
+                if e.slot == slot
+                    && let Memo::AttackedOrBlockedSinceUpkeep(players) = &mut e.memo
+                {
+                    *players = all;
+                    updated = true;
+                }
+            }
+            if updated {
+                return Ok(());
+            }
+        }
+        self.remember(slot, Memo::AttackedOrBlockedSinceUpkeep(all))
+    }
+
+    /// Whether `slot` was declared as an attacker or blocker since `player`'s last upkeep ended.
+    #[cold]
+    #[inline(never)]
+    pub fn attacked_or_blocked_since_upkeep(
+        &self,
+        slot: L::Slot,
+        player: crate::ids::Seat,
+    ) -> bool {
+        self.memos
+            .find(Kinds::USED_THIS_TURN, slot, |memo| {
+                if let Memo::AttackedOrBlockedSinceUpkeep(players) = memo {
+                    players.contains(player).then_some(())
+                } else {
+                    None
+                }
+            })
+            .is_some()
+    }
+
+    /// Clears `player` from every creature's attacked-or-blocked-since-upkeep memo as `player`'s
+    /// upkeep ends.
+    #[cold]
+    #[inline(never)]
+    pub fn clear_attacked_or_blocked_since_upkeep(&mut self, player: crate::ids::Seat) {
+        if self.memos.kinds.0 & Kinds::USED_THIS_TURN == 0 {
+            return;
+        }
+        let mut any_empty = false;
+        for e in self.memos.entries.as_mut_slice() {
+            if let Memo::AttackedOrBlockedSinceUpkeep(players) = &mut e.memo {
+                players.remove(player);
+                if players.is_empty() {
+                    any_empty = true;
+                }
+            }
+        }
+        if any_empty {
+            let done = self.memos.end(|e| {
+                !matches!(e.memo, Memo::AttackedOrBlockedSinceUpkeep(players) if players.is_empty())
+            });
+            self.settle_ended(done);
+        }
     }
 
     /// Has the card in `card`, in its owner's hand, remember what `target` names: what a
@@ -213,6 +284,7 @@ impl<L: Layout> State<L> {
                 | Memo::DeclaredThisCombat
                 | Memo::PutIntoGraveyardThisTurn(_)
                 | Memo::CombatDamaged(_)
+                | Memo::AttackedOrBlockedSinceUpkeep(_)
                 | Memo::Attacks(..)
                 | Memo::Met(..)
                 | Memo::EnteredSinceTurnOf(_)

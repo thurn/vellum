@@ -30,6 +30,7 @@ mod keep_in_hand;
 mod learn;
 mod link_exiled;
 mod lose_mana;
+mod move_blocker;
 mod next_spell;
 mod next_time;
 mod pair;
@@ -158,6 +159,7 @@ pub(crate) fn keyword<L: Layout>(
             )?)
         }
         KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
+        KeywordEffect::MoveBlocker { blocker } => move_blocker::instruction(run, blocker),
         KeywordEffect::MoveAllCounters { from, to } => {
             Ok(crate::zones::counters::moved::all(run, from, to)?)
         }

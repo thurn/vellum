@@ -360,6 +360,13 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             );
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Pair { .. }) = instruction {
             walked.set(walked.get() | Capability::Soulbond.bit());
+        } else if let Effect::Keyword(vellum_card::KeywordEffect::MoveBlocker { .. }) = instruction
+        {
+            walked.set(
+                walked.get()
+                    | Capability::ReadsEarlierBlocks.bit()
+                    | Capability::BlockDeclarationRules.bit(),
+            );
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Ante(
             vellum_card::AnteEffect::ExchangeOwnership { .. },
         )) = instruction

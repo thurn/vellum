@@ -9,10 +9,14 @@
 //!
 //! Implements: none. Blocker search helper for `combat::requirements`.
 
-use super::search::BlockSearch;
+use super::search::{BlockSearch, BlockerState};
 
 /// A blocker with room for more than one attacker and fewer than it could block.
 #[derive(Clone, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "four independent blocking flags"
+)]
 pub(super) struct FewBlocks {
     /// The tracked attackers it can still block.
     pub(super) tracked: Vec<usize>,
@@ -22,6 +26,8 @@ pub(super) struct FewBlocks {
     pub(super) required: u32,
     pub(super) can_block_plain: bool,
     pub(super) alone: bool,
+    pub(super) power: i64,
+    pub(super) needs_greater: bool,
     /// Whether it is a declared blocker already, which adds nothing to how many creatures block.
     pub(super) declared: bool,
     /// How many more attackers it may block (see CR 509.1a).
@@ -104,7 +110,7 @@ impl BlockSearch {
         few: &Few,
         idx: usize,
         previous: &[usize],
-        (total_blockers, sole_alone): (u16, bool),
+        state: BlockerState,
         placed: &mut Placed<'_>,
     ) {
         if self.hit_goal() {
@@ -115,8 +121,7 @@ impl BlockSearch {
                 0,
                 0,
                 0,
-                total_blockers,
-                sole_alone,
+                state,
                 placed.counts,
                 placed.any_restricted,
                 placed.any_chosen_restricted_only,
@@ -129,14 +134,7 @@ impl BlockSearch {
             return;
         }
         let mut chosen = Vec::new();
-        self.choose_few(
-            few,
-            (idx, 0),
-            previous,
-            &mut chosen,
-            (total_blockers, sole_alone),
-            placed,
-        );
+        self.choose_few(few, (idx, 0), previous, &mut chosen, state, placed);
     }
 
     /// Goes on choosing what blocker `idx` blocks, from its attacker `option` on, with `chosen`
@@ -149,7 +147,7 @@ impl BlockSearch {
         (idx, option): (usize, usize),
         previous: &[usize],
         chosen: &mut Vec<usize>,
-        (total_blockers, sole_alone): (u16, bool),
+        state: BlockerState,
         placed: &mut Placed<'_>,
     ) {
         if self.hit_goal() {
@@ -157,21 +155,19 @@ impl BlockSearch {
         }
         let blocker = &few.blockers[idx];
         // An undeclared creature that blocks is one creature more against the limit.
-        let may_block = blocker.declared || total_blockers < self.limit;
+        let may_block = blocker.declared || state.total < self.limit;
         if may_block && chosen.len() < blocker.left && option < blocker.tracked.len() {
             let (attacker, pair) = (blocker.tracked[option], blocker.pairs[option]);
             if placed.counts[attacker] < self.attackers[attacker].maximum {
                 placed.counts[attacker] += 1;
                 self.pairs_chosen += pair;
                 chosen.push(attacker);
-                let so_far = (total_blockers, sole_alone);
-                self.choose_few(few, (idx, option + 1), previous, chosen, so_far, placed);
+                self.choose_few(few, (idx, option + 1), previous, chosen, state, placed);
                 chosen.pop();
                 self.pairs_chosen -= pair;
                 placed.counts[attacker] -= 1;
             }
-            let so_far = (total_blockers, sole_alone);
-            self.choose_few(few, (idx, option + 1), previous, chosen, so_far, placed);
+            self.choose_few(few, (idx, option + 1), previous, chosen, state, placed);
             return;
         }
         // Of two blockers that nothing tells apart, the first takes what is tried first.
@@ -179,8 +175,9 @@ impl BlockSearch {
             return;
         }
         // Blocking an attacker that nothing tracks matters only as company for a creature that
-        // can't block alone.
-        let plain = may_block && blocker.can_block_plain && self.has_any_alone;
+        // can't block alone or needs greater power.
+        let plain =
+            may_block && blocker.can_block_plain && (self.has_any_alone || self.has_any_greater);
         if !chosen.is_empty() || plain {
             let gained = if blocker.declared {
                 0
@@ -189,15 +186,15 @@ impl BlockSearch {
             };
             self.pairs_chosen += gained;
             let after = if blocker.declared {
-                (total_blockers, sole_alone)
+                state
             } else {
-                (total_blockers + 1, total_blockers == 0 && blocker.alone)
+                state.add(1, blocker.alone, blocker.power, blocker.needs_greater)
             };
             self.search_few(few, idx + 1, chosen, after, placed);
             self.pairs_chosen -= gained;
         }
         if chosen.is_empty() {
-            self.search_few(few, idx + 1, chosen, (total_blockers, sole_alone), placed);
+            self.search_few(few, idx + 1, chosen, state, placed);
         }
     }
 }

@@ -25,7 +25,7 @@
 use super::solitary::may_join;
 use super::{
     Aim, AttackBoard, AttackPick, Chosen, attack_limit, cant_attack_alone, free_places,
-    must_attack_count_at,
+    must_attack_count_at, needs_greater_power_to_attack,
 };
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost::{self, AttackCosts};
@@ -40,6 +40,7 @@ use crate::ids::{Seat, SlotId};
 use crate::layout::{Layout, Queue};
 use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
+use vellum_kernel::Number as _;
 use vellum_kernel::filter::is_for;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -253,7 +254,8 @@ impl Hosts {
                 let its = board.eligible[other.at];
                 !creature.funds
                     && !other.funds
-                    && (its.required, its.alone) == (pick.required, pick.alone)
+                    && (its.required, its.alone, its.power, its.needs_greater)
+                        == (pick.required, pick.alone, pick.power, pick.needs_greater)
                     && other.toward == creature.toward
                     && !is_extra(creature.at)
                     && !is_extra(other.at)
@@ -329,6 +331,8 @@ impl<S: SlotId> Joining<S> {
                 0
             },
             alone: cant_attack_alone(s, t, slot),
+            power: s.power(t, slot).to_i64(),
+            needs_greater: needs_greater_power_to_attack(s, t, slot),
         };
         let at = (self.board.eligible.iter()).position(|pick| pick.slot == slot);
         let best = (self.hosts.without(at)).best(&self.board, s, t, Some(pick), costs)?;
@@ -375,7 +379,12 @@ fn keep_targets_in_force<L: Layout>(
     }
     let mut chosen = Chosen::default();
     for &slot in (s.battlefield().iter()).filter(|&&slot| declared.contains(slot)) {
-        chosen = chosen.with(0, cant_attack_alone(s, t, slot));
+        chosen = chosen.with(
+            0,
+            cant_attack_alone(s, t, slot),
+            s.power(t, slot).to_i64(),
+            needs_greater_power_to_attack(s, t, slot),
+        );
     }
     let mut eligible = Vec::new();
     for slot in eligible_attackers::<L, false>(s, t) {

@@ -138,6 +138,15 @@ impl Ctx {
             Governed::AttackYouOrYourPlaneswalkers(attackers) => {
                 return self.attack_you_restriction(attackers, &who, rule.when);
             }
+            Governed::AttackYou(attackers) => {
+                let creatures = self.banned_creatures(attackers);
+                return match rule.when {
+                    When::Never => format!("{creatures} can't attack {who}"),
+                    When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
+                        format!("{creatures} can attack {who} only at a changed time")
+                    }
+                };
+            }
             Governed::AttackItsOwner(attackers) => {
                 return format!("{} can't attack its owner", self.objects(attackers));
             }
@@ -632,6 +641,7 @@ impl Ctx {
             | Governed::MustAttackYouOrPlaneswalkers
             | Governed::Goaded
             | Governed::Alone { .. }
+            | Governed::UnlessGreaterPower { .. }
             | Governed::OnlyAttacksAlone(_)
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)

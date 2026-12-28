@@ -262,6 +262,9 @@ impl Evaluate for Filter {
             // See CR 707.10: "a copy of a spell isn't cast". A copy that was cast remembers it.
             Filter::WasCast => o.zone() == Zone::Stack && (!o.is_token() || s.was_cast(slot)),
             Filter::AttackedThisTurn => s.tracked(crate::trackers::Tracker::AttackedThisTurn, slot),
+            Filter::AttackedOrBlockedSinceYourLastUpkeep => {
+                s.attacked_or_blocked_since_upkeep(slot, you)
+            }
             Filter::AttackedThisCombat => s.attacked_this_combat(slot),
             Filter::EnteredThisTurn => s.tracked(crate::trackers::Tracker::EnteredThisTurn, slot),
             Filter::WithCounter(Some(kind)) => !s.counters_of(slot, kind).is_zero(),
@@ -616,6 +619,7 @@ fn matches_printed(
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
+        | Filter::AttackedOrBlockedSinceYourLastUpkeep
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Tapped

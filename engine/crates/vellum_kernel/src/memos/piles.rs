@@ -155,6 +155,7 @@ impl<L: Layout> State<L> {
                 | Memo::DeclaredThisCombat
                 | Memo::PutIntoGraveyardThisTurn(_)
                 | Memo::CombatDamaged(_)
+                | Memo::AttackedOrBlockedSinceUpkeep(_)
                 | Memo::Attacks(..)
                 | Memo::Met(..)
                 | Memo::EnteredSinceTurnOf(_)

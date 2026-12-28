@@ -348,6 +348,10 @@ fn next_step<L: Layout>(
     if t.can(Capability::Echo) && s.turn().step() == TurnStep::Upkeep {
         crate::keywords::echo::upkeep_ends(s);
     }
+    if t.can(Capability::AttackedOrBlockedSinceUpkeep) && s.turn().step() == TurnStep::Upkeep {
+        let active = s.turn().active();
+        s.clear_attacked_or_blocked_since_upkeep(active);
+    }
     if t.can(Capability::TurnStructure) {
         let next = planned_next(s, t, sink)?;
         // A plan whose combat steps left are skipped leaves combat for the next phase.

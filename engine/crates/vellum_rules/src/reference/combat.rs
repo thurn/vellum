@@ -39,6 +39,7 @@ use crate::mana::Paying;
 use crate::state::{AttackTarget, Pending, RuleKind, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::Governed;
+use vellum_kernel::Number as _;
 use vellum_kernel::decision::interchangeable;
 
 mod blocking;
@@ -204,6 +205,10 @@ fn attacks_permanent<L: Layout>(
 /// free if they can, and otherwise whichever defending players make the total payable; the
 /// creatures attacking already pay for the player each attacks; and the attackers without
 /// vigilance can't tap for mana to pay. `None` where the cost or the mana can't be said.
+#[allow(
+    clippy::too_many_lines,
+    reason = "enumerates all legal attack subsets with every combat restriction"
+)]
 fn enumerate_attacks<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -233,6 +238,17 @@ fn enumerate_attacks<L: Layout>(
             .common(t.rules_of(RuleKind::Alone))
             .iter()
             .any(|id| matches!(t.rule(id).what, Governed::Alone { attack: true, .. }))
+    };
+    let needs_greater = |slot: L::Slot| {
+        combat_rules_on(s, t, slot)
+            .common(t.rules_of(RuleKind::Alone))
+            .iter()
+            .any(|id| {
+                matches!(
+                    t.rule(id).what,
+                    Governed::UnlessGreaterPower { attack: true, .. }
+                )
+            })
     };
     let is_solitary = |slot: L::Slot| {
         combat_rules_on(s, t, slot)
@@ -286,6 +302,16 @@ fn enumerate_attacks<L: Layout>(
         }
         if chosen.len() == 1 && is_alone(chosen[0]) {
             continue;
+        }
+        if chosen.iter().any(|&slot| needs_greater(slot)) {
+            let max_power = chosen.iter().map(|&slot| s.power(t, slot).to_i64()).max();
+            if chosen
+                .iter()
+                .filter(|&&slot| needs_greater(slot))
+                .any(|&slot| max_power.is_none_or(|m| m <= s.power(t, slot).to_i64()))
+            {
+                continue;
+            }
         }
         if chosen.len() > 1 && chosen.iter().any(|&slot| is_solitary(slot)) {
             continue;

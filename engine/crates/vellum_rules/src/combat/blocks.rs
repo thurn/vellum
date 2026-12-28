@@ -104,7 +104,10 @@ fn block_declaration_rules<L: Layout>(
     if t.can(Capability::ReadsEarlierBlocks) {
         s.remember_block_pairs()?;
     }
-    if t.can(Capability::ReadsBlockedThisTurn) || t.can(Capability::CombatDeclarations) {
+    if t.can(Capability::ReadsBlockedThisTurn)
+        || t.can(Capability::CombatDeclarations)
+        || t.can(Capability::AttackedOrBlockedSinceUpkeep)
+    {
         note_blockers(s, t)?;
     }
     if t.listens_anywhere().hears(EventKind::Block) {
@@ -129,6 +132,9 @@ fn note_blockers<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full>
             }
             if t.can(Capability::CombatDeclarations) {
                 s.remember_declaration(slot)?;
+            }
+            if t.can(Capability::AttackedOrBlockedSinceUpkeep) {
+                s.remember_attacked_or_blocked_since_upkeep(slot)?;
             }
         }
     }

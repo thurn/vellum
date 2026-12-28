@@ -125,7 +125,8 @@ impl<L: Layout> Memo<L> {
             Memo::FaceDownUnder(knew) | Memo::ExileViewers(knew) => !knew.is_empty(),
             Memo::CombatDamaged(players)
             | Memo::Met(players, _)
-            | Memo::EnteredSinceTurnOf(players) => !players.is_empty(),
+            | Memo::EnteredSinceTurnOf(players)
+            | Memo::AttackedOrBlockedSinceUpkeep(players) => !players.is_empty(),
             // The card of the permanent it was under left a card or a token in its slot.
             Memo::ExiledFromPileOf(by) => zone(by.slot) != Zone::Nowhere,
             // An object exiled "until" its exiler leaves returns as it leaves (see CR 610.3).
@@ -296,6 +297,9 @@ impl<L: Layout> Memo<L> {
             Memo::BlockedThisTurn => Memo::BlockedThisTurn,
             Memo::DeclaredThisCombat => Memo::DeclaredThisCombat,
             Memo::CombatDamaged(players) => Memo::CombatDamaged(players),
+            Memo::AttackedOrBlockedSinceUpkeep(players) => {
+                Memo::AttackedOrBlockedSinceUpkeep(players)
+            }
             Memo::Attacks(players, times) => Memo::Attacks(players, number(times)),
             Memo::Met(players, number) => Memo::Met(players, number),
             Memo::EnteredSinceTurnOf(players) => Memo::EnteredSinceTurnOf(players),

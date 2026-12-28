@@ -302,6 +302,9 @@ pub enum KeywordEffect {
     /// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
     /// [CR 506.4b]: https://yawgatog.com/resources/magic-rules/#R5064b
     RemoveFromCombat(Objects),
+    /// Remove a blocking creature from combat, unblocking attackers no other creature blocked
+    /// this combat, then have it block an attacking creature of your choice (see CR 509.1h, 509.3c).
+    MoveBlocker { blocker: Objects },
     /// Repeat the indexed delayed trigger for this object this turn. As with
     /// [`Effect::Delay`], the trigger carries the object. Each hit supplies its own amount.
     RepeatDamageWatch(Objects, u8),
@@ -506,7 +509,8 @@ impl KeywordEffect {
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. }
-            | KeywordEffect::DigBothAndFight { .. } => true,
+            | KeywordEffect::DigBothAndFight { .. }
+            | KeywordEffect::MoveBlocker { .. } => true,
             KeywordEffect::Players(effect) => effect.asks(),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
@@ -615,6 +619,7 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(objects)
             | KeywordEffect::RepeatDamageWatch(objects, _)
             | KeywordEffect::RemoveFromCombat(objects)
+            | KeywordEffect::MoveBlocker { blocker: objects }
             | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::GainInExile(super::CardGrant { cards: objects, .. })
             | KeywordEffect::GrantSpellAbility(super::CardGrant { cards: objects, .. })
@@ -749,6 +754,7 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
             | KeywordEffect::Cipher
             | KeywordEffect::GainSuspend(_)

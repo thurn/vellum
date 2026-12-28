@@ -293,6 +293,13 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::RemoveFromCombat(objects) => {
             status(objects, KeywordEffect::RemoveFromCombat, add);
         }
+        KeywordEffect::MoveBlocker { blocker } => {
+            add(
+                Kind::EffectObjects,
+                "remove from combat only".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::RemoveFromCombat(blocker))),
+            );
+        }
         KeywordEffect::Populate { player } => {
             other_players(player, |player| KeywordEffect::Populate { player }, add);
         }
