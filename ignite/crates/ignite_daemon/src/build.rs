@@ -82,7 +82,7 @@ mod room;
 mod store;
 mod workspaces;
 use cargo::{WholeKey, package_args};
-pub(crate) use cargo::{command, whole_exclude};
+pub(crate) use cargo::{can_share_listing_packages, command, resolution_files, whole_exclude};
 pub(crate) use execute::outputs_overlap;
 pub(crate) use flight::BuildProgress;
 use flight::Flight;

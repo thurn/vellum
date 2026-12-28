@@ -10,6 +10,11 @@
     "expect": "down"
   },
   {
+    "label": "After a focused Rust test request for A and B, a request for B and C can list C alone and still run the requested tests of both packages.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "After staging advances, a release gate reuses the selected packages’ test listing when only source in an independent workspace member changed.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
