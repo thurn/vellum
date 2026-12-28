@@ -265,6 +265,9 @@ impl Scope<'_> {
             Amount::UpkeepManaSpent(_) => Err(Malformed::NotYet(
                 "Amount::UpkeepManaSpent outside a cumulative upkeep paid trigger",
             )),
+            Amount::DestroyedMatching(filter) | Amount::PowerExiledMatching(filter) => {
+                self.left_kind(filter)
+            }
             // Only a permanent's own memo says what it devoured.
             Amount::Fixed(_)
             | Amount::CrewersThisTurn

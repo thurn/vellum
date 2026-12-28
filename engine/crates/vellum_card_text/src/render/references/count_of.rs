@@ -103,6 +103,12 @@ impl Ctx {
                 let one = super::super::words::with_article(singular);
                 format!("{one} for each 1 life {who} paid this way")
             }
+            // "A Spirit token for each nontoken creature you controlled that was destroyed this way".
+            Amount::DestroyedMatching(&filter) => {
+                let one = super::super::words::with_article(singular);
+                let (kind, whose) = self.kind_that_left(filter, false);
+                format!("{one} for each {kind}{whose} destroyed this way")
+            }
             // "A card for each past vote".
             Amount::Votes(option) => {
                 let one = super::super::words::with_article(singular);
@@ -484,6 +490,7 @@ impl Ctx {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::PowerExiledMatching(_)
             | Amount::DestroyedThisWay
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)

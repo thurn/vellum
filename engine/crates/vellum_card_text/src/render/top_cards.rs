@@ -231,6 +231,8 @@ impl Ctx {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::DestroyedMatching(_)
+            | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
             | Amount::Carried

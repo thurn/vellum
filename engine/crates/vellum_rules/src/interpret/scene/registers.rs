@@ -91,7 +91,8 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) destroyed: Bitboard<L::Slot>,
     /// The pre-move references of the permanents destroyed by this resolution, for reading their
     /// last-known battlefield characteristics (see CR 608.2h). Empty unless `ReadsDestroyed`.
-    pub(crate) destroyed_refs: Vec<ObjectRef<L>>,
+    /// Each comes with how many permanents it stood for, as a stack of tokens is several.
+    pub(crate) destroyed_refs: Vec<(ObjectRef<L>, u64)>,
     /// How many permanents the destroy instructions of this resolution destroyed, each token of a
     /// stack counted ([`vellum_card::Amount::DestroyedThisWay`]). Zero unless `ReadsDestroyed`.
     pub(crate) destroyed_count: i64,
@@ -126,8 +127,9 @@ pub(crate) struct Registers<L: Layout> {
     /// ([`vellum_card::Objects::ExiledThisWay`]), kept in a game with a card that reads it.
     pub(crate) exiled: Vec<ObjectRef<L>>,
     /// The pre-move references of the permanents this resolution exiled, for
-    /// [`vellum_card::Condition::ExiledMatching`]. Empty unless `ReadsDestroyed`.
-    pub(crate) exiled_permanents: Vec<ObjectRef<L>>,
+    /// [`vellum_card::Condition::ExiledMatching`] and [`vellum_card::Amount::PowerExiledMatching`],
+    /// each with how many permanents it stood for. Empty unless `ReadsDestroyed`.
+    pub(crate) exiled_permanents: Vec<(ObjectRef<L>, u64)>,
     /// What the library-to-graveyard instructions of this resolution put into a graveyard
     /// ([`vellum_card::Objects::PutIntoGraveyardThisWay`]), kept in a game with a card that reads it.
     pub(crate) put_into_graveyard: Vec<ObjectRef<L>>,
@@ -255,7 +257,7 @@ impl<L: Layout> Registers<L> {
                 if let Some(row) = s.last_known(object) {
                     self.destroyed_by.push((row.derived.controller, tokens));
                 }
-                self.destroyed_refs.push(object);
+                self.destroyed_refs.push((object, tokens));
                 let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
                 self.destroyed_count = self.destroyed_count.saturating_add(tokens);
             }

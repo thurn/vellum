@@ -322,6 +322,8 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::DestroyedMatching(_)
+            | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
             | Amount::Carried
@@ -463,6 +465,8 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
+        | Amount::DestroyedMatching(_)
+        | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
         | Amount::Carried
@@ -545,6 +549,7 @@ fn reads_life(amount: &Amount) -> bool {
 }
 
 /// Whether the layers' reading of `amount` counts the cards in a hand.
+#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 fn reads_hand(amount: &Amount) -> bool {
     match amount {
         Amount::Count(objects) if HandScope::of(objects).is_some() => true,
@@ -563,6 +568,8 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
+        | Amount::DestroyedMatching(_)
+        | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
         | Amount::Carried
@@ -673,6 +680,8 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
+        | Amount::DestroyedMatching(_)
+        | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
         | Amount::Carried

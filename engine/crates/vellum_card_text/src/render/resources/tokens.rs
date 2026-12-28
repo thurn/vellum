@@ -199,6 +199,10 @@ impl Ctx {
             &format!("{kind} counter"),
             &format!("{kind} counters"),
         );
+        // "... and puts a number of +1/+1 counters on it equal to the total power of ...".
+        if let Some((number, amount)) = counters.split_once(" equal to ") {
+            return format!("{created} and {put} {number} on {on} equal to {amount}");
+        }
         format!("{created}, then {put} {counters} on {on}")
     }
 

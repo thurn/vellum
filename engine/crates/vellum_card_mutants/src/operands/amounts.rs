@@ -16,6 +16,7 @@ use super::{
 
 mod devoured;
 mod stats;
+mod this_way;
 mod zone_moves;
 
 /// An amount one higher and one lower, or with one inner operand changed while preserving the
@@ -354,6 +355,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, which)| (name, Amount::Devoured(which)))
             .collect(),
+        Amount::DestroyedMatching(filter) => this_way::destroyed(*filter),
+        Amount::PowerExiledMatching(filter) => this_way::power_exiled(*filter),
         Amount::DevouredMatching(which, filter) => devoured::matching(which, *filter),
         // Once, however often it has mutated, or for however many colors.
         Amount::TimesMutated(_) | Amount::IdentityColors(_) => {

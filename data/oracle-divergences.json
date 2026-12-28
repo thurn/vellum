@@ -15508,5 +15508,31 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Ceaseless Conflict",
+    "scenario": "A creature you had taken control of counts as yours",
+    "reason": [
+      "Forge's script counts the destroyed creatures it remembers by the ",
+      "state of the cards now in the graveyard, where each is its owner's, ",
+      "instead of by their last known information, so a creature you had ",
+      "taken control of makes no Spirit."
+    ],
+    "code": "forge-gui/res/cardsfolder/c/ceaseless_conflict.txt#SVar:X",
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]

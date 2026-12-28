@@ -212,6 +212,7 @@ mod lasting_effects;
 pub mod lasting_replacements;
 pub mod layer_amounts;
 pub mod layer_conditions;
+mod left_this_way;
 mod legendary_spells;
 #[expect(
     clippy::module_inception,
@@ -608,6 +609,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     delved_keywords::BY_CARD,
     exiled_by_type::BY_CARD,
     destroyed_reveals::BY_CARD,
+    left_this_way::BY_CARD,
     processing::BY_CARD,
     expend::BY_CARD,
     exploring::BY_CARD,

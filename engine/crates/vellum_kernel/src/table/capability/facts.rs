@@ -457,7 +457,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::Paid(_) | Objects::Sacrificed)
         | Node::Amount(Amount::TotalPowerPaid) => Capability::ReadsPaid.bit(),
         Node::Objects(Objects::DestroyedBySpell)
-        | Node::Amount(Amount::DestroyedThisWay | Amount::NontokensExiledThisWay)
+        | Node::Amount(
+            Amount::DestroyedThisWay
+            | Amount::NontokensExiledThisWay
+            | Amount::DestroyedMatching(_)
+            | Amount::PowerExiledMatching(_),
+        )
         | Node::Condition(Condition::ExiledMatching(_)) => Capability::ReadsDestroyed.bit(),
         Node::Objects(
             Objects::Tapped

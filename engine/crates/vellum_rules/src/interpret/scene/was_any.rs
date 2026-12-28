@@ -6,14 +6,38 @@
 use super::Scene;
 use crate::layout::Layout;
 use crate::state::ObjectRef;
-use vellum_card::Filter;
+use vellum_card::{Amount, Filter};
+use vellum_kernel::Number as _;
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether any permanent of `refs` passed `filter` as it last existed (see CR 608.2h):
     /// "the effect uses the object's last known information."
-    pub(super) fn any_was(&self, refs: &[ObjectRef<L>], filter: Filter) -> bool {
-        refs.iter().any(|&object| {
+    pub(super) fn any_was(&self, refs: &[(ObjectRef<L>, u64)], filter: Filter) -> bool {
+        refs.iter().any(|&(object, _)| {
             (self.s.last_known(object)).is_some_and(|row| self.was_kind(row, filter))
         })
+    }
+
+    /// [`Amount::DestroyedMatching`] and [`Amount::PowerExiledMatching`]: of the permanents this
+    /// resolution destroyed or exiled that the filter matched as they last existed, how many there
+    /// were or their total power, each token of a stack for itself (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn left_matching(&self, amount: Amount) -> i64 {
+        let (refs, filter, power) = if let Amount::DestroyedMatching(filter) = amount {
+            (&self.registers.destroyed_refs, filter, false)
+        } else if let Amount::PowerExiledMatching(filter) = amount {
+            (&self.registers.exiled_permanents, filter, true)
+        } else {
+            unreachable!("only the amounts of what matched as it left come here")
+        };
+        (refs.iter())
+            .filter_map(|&(object, tokens)| Some((self.s.last_known(object)?, tokens)))
+            .filter(|&(row, _)| self.was_kind(row, *filter))
+            .fold(0i64, |sum, (row, tokens)| {
+                let each = if power { row.derived.power.to_i64() } else { 1 };
+                let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
+                sum.saturating_add(each.saturating_mul(tokens))
+            })
     }
 }

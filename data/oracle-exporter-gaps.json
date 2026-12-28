@@ -14326,5 +14326,17 @@
     "card": "Hulk's Thunderclap",
     "scenario": "Hulk's Thunderclap that beheld nothing has no artifact to target",
     "gap": "XMage has no class for the card, so no divergence can be confirmed. Forge asks for the artifact or enchantment even when no Gamma creature was beheld (CR 601.2c), because SpellAbility.setupTargets doesn't read the instruction's OptionalCost condition. The answer changes nothing, since nothing is then destroyed, and the script has none to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ultron the Annihilator",
+    "scenario": "Each opponent of two loses life as an artifact token dies",
+    "gap": "The exporter starts the game with a Robot Villain token on the battlefield, and XMage has no token class of that name for it to put there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ultron the Annihilator",
+    "scenario": "Each opponent of two loses life as an artifact token dies",
+    "gap": "The scenario starts with a Robot Villain token on the battlefield, and the harness cannot put a token there before the game begins."
   }
 ]

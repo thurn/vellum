@@ -2,7 +2,7 @@
 //! life lost this way", "for each creature card put into a graveyard this way".
 
 use super::Ctx;
-use super::filters::Kind;
+use super::filters::{Kind, Noun};
 use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::render::words::with_article;
@@ -293,6 +293,34 @@ impl Ctx {
             .map(|(_, noun)| noun.to_owned());
         (target.or_else(|| self.destroyed_this_way.clone()))
             .unwrap_or_else(|| "permanent".to_owned())
+    }
+
+    /// What `filter` matched as it left the battlefield, and the words before "destroyed this way"
+    /// that say who controlled it: "nontoken creature" and " you controlled that was"
+    /// ([`Amount::DestroyedMatching`], [`Amount::PowerExiledMatching`]).
+    pub(super) fn kind_that_left(&mut self, filter: Filter, several: bool) -> (String, String) {
+        let (mut noun, mut who) = (Noun::default(), None);
+        let parts = match &filter {
+            Filter::All(parts) => *parts,
+            other => std::slice::from_ref(other),
+        };
+        for &part in parts {
+            if let Filter::Whose(&players) = part {
+                who = Some(match players {
+                    Players::ThatPlayer => "they".to_owned(),
+                    other => self.player(other),
+                });
+            } else {
+                self.add(&mut noun, part, Kind::Permanent);
+            }
+        }
+        let (noun, was) = if several {
+            (noun.plural(Kind::Permanent), "were")
+        } else {
+            (noun.singular(Kind::Permanent), "was")
+        };
+        let whose = who.map_or_else(String::new, |who| format!(" {who} controlled that {was}"));
+        (noun, whose)
     }
 
     /// Records the kind of permanent a destruction of every one of them names.

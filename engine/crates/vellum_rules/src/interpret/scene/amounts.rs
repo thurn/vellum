@@ -260,6 +260,9 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ThatMany => self.registers.outcome.number.to_i64(),
             Amount::CountersPaid => self.registers.counters_paid.to_i64(),
             Amount::DestroyedThisWay => self.registers.destroyed_count,
+            Amount::DestroyedMatching(_) | Amount::PowerExiledMatching(_) => {
+                self.left_matching(amount)
+            }
             Amount::NontokensExiledThisWay => self.registers.outcome.exiled_nontokens.to_i64(),
             Amount::KeptOnTop => self.registers.kept_on_top.to_i64(),
             Amount::Votes(option) => i64::from(self.registers.votes[usize::from(option)]),

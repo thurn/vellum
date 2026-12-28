@@ -563,6 +563,14 @@ impl Ctx {
             }) if **players == Players::EachPlayer => {
                 "the total number of cards in all players' hands".to_owned()
             }
+            Amount::DestroyedMatching(&filter) => {
+                let (those, whose) = self.kind_that_left(filter, true);
+                format!("the number of {those}{whose} destroyed this way")
+            }
+            Amount::PowerExiledMatching(&filter) => {
+                let (those, whose) = self.kind_that_left(filter, true);
+                format!("the total power of {those}{whose} exiled this way")
+            }
             Amount::NontokensExiledThisWay => {
                 "the number of nontoken permanents exiled this way".to_owned()
             }

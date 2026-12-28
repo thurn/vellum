@@ -379,7 +379,10 @@ impl Amount {
                 ..
             }
             | Amount::PlayersAttacked => {}
-            Amount::WereAttached(filter) | Amount::WerePermanents(filter) => filter.walk(visit),
+            Amount::WereAttached(filter)
+            | Amount::WerePermanents(filter)
+            | Amount::DestroyedMatching(filter)
+            | Amount::PowerExiledMatching(filter) => filter.walk(visit),
             Amount::DevouredMatching(objects, filter) => {
                 objects.walk(visit);
                 filter.walk(visit);

@@ -172,7 +172,8 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// Whether `row` says of its permanent what `filter` asks: its card types, supertypes,
-    /// subtypes, colors, whether it was multicolored, and whether it was modified or suspected.
+    /// subtypes, colors, whether it was multicolored, modified, suspected or a token, and who
+    /// controlled it.
     pub(super) fn was_kind(
         &self,
         row: &vellum_kernel::state::LastKnown<L>,
@@ -192,6 +193,10 @@ impl<L: Layout> Scene<'_, L> {
             row.was_modified()
         } else if matches!(filter, Filter::Suspected) {
             row.was_suspected()
+        } else if matches!(filter, Filter::Token) {
+            row.is_token()
+        } else if let Filter::Whose(players) = filter {
+            self.players(*players).contains(row.derived.controller)
         } else if let Filter::Not(filter) = filter {
             !self.was_kind(row, *filter)
         } else if let Filter::All(filters) = filter {

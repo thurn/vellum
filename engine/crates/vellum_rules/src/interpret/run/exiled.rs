@@ -25,12 +25,13 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 
     /// Keeps a last-known row of each permanent among `leaving`, which an instruction is about
-    /// to exile, and returns their references (see CR 608.2h). Empty in a game with no card that
+    /// to exile, and returns their references, each with how many permanents it stands for (see
+    /// CR 608.2h). Empty in a game with no card that
     /// asks what was exiled.
     pub(crate) fn permanents_to_exile(
         &mut self,
         leaving: Bitboard<L::Slot>,
-    ) -> Result<Vec<ObjectRef<L>>, Full> {
+    ) -> Result<Vec<(ObjectRef<L>, u64)>, Full> {
         let mut refs = Vec::new();
         if !self.game.table.can(Capability::ReadsDestroyed) {
             return Ok(refs);
@@ -45,7 +46,7 @@ impl<L: Layout> Run<'_, '_, L> {
             let object = game.state.object_ref(slot);
             if let Some(permanent) = game.state.permanent(object) {
                 game.state.record_last_known(permanent)?;
-                refs.push(object);
+                refs.push((object, crate::combat::damage::tokens_of(game.state, object)));
             }
         }
         Ok(refs)
@@ -53,12 +54,12 @@ impl<L: Layout> Run<'_, '_, L> {
 
     /// Keeps the permanents that reached exile and counts those that were nontokens
     /// as they left (see CR 608.2h).
-    pub(crate) fn keep_exiled_permanents(&mut self, refs: &[ObjectRef<L>]) -> L::Count {
+    pub(crate) fn keep_exiled_permanents(&mut self, refs: &[(ObjectRef<L>, u64)]) -> L::Count {
         let s = &*self.game.state;
         let mut nontokens = 0;
-        for &object in refs {
+        for &(object, tokens) in refs {
             if !s.is_current(object) && s.object(object.slot).zone() == Zone::Exile {
-                self.registers.exiled_permanents.push(object);
+                self.registers.exiled_permanents.push((object, tokens));
                 if s.last_known(object).is_some_and(|row| !row.is_token()) {
                     nontokens += 1;
                 }

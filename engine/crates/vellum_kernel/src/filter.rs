@@ -777,7 +777,10 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         }
     });
     read && (that_player == 0
-        || that_player == that_player_in_targets(def) + that_player_among_milled(def))
+        || that_player
+            == that_player_in_targets(def)
+                + that_player_among_milled(def)
+                + that_player_of_what_left(def))
         && (enchanted == 0 || enchanted == players::enchanted_in_statics(def))
         && (active_opponent == 0 || active_opponent == players::active_opponent_targets(def))
         && (extreme_life == 0 || extreme_life == players::extreme_life_choices(def))
@@ -795,6 +798,28 @@ fn that_player_among_milled(def: &CardDef) -> usize {
                 Filter::Owned(Players::ThatPlayer)
             ))
         ));
+    });
+    found
+}
+
+/// How many filters of `def` ask what "that player" controlled of what a resolution destroyed or
+/// exiled ([`vellum_card::Amount::PowerExiledMatching`]), which its scene reads as the player of
+/// an [`vellum_card::Effect::ForEachPlayer`].
+fn that_player_of_what_left(def: &CardDef) -> usize {
+    let mut found = 0;
+    def.walk(&mut |node| {
+        if let vellum_card::Node::Amount(
+            vellum_card::Amount::DestroyedMatching(filter)
+            | vellum_card::Amount::PowerExiledMatching(filter),
+        ) = node
+        {
+            filter.walk(&mut |node| {
+                found += usize::from(matches!(
+                    node,
+                    vellum_card::Node::Filter(Filter::Whose(Players::ThatPlayer))
+                ));
+            });
+        }
     });
     found
 }

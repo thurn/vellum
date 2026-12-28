@@ -61,6 +61,7 @@ mod flanking;
 mod history;
 mod instruction;
 mod lasting_replacement;
+mod left;
 mod look_places;
 mod loyalty;
 mod malformed;
