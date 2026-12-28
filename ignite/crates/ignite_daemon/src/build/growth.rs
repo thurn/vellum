@@ -177,6 +177,7 @@ impl State {
             cold,
         };
         self.reservations.insert(key.clone(), reservation);
+        self.room_epoch = self.room_epoch.wrapping_add(1);
     }
 
     /// Moves the readings of the reservations in `running` up by `freed` bytes that were

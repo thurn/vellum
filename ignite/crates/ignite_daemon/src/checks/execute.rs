@@ -152,7 +152,8 @@ impl Checks {
                 self.attempts(ctx, tree, name, runner, batch, options, run, &mut repairs);
             let done = last || run.skipped > 0 || stopped(stop);
             if done {
-                drop(guard.products.take());
+                self.report_full_disk(tree, run);
+                guard.release_products_and_room();
             }
             self.settle(ctx, tree, family, attempts, options, run);
             self.close_journals(name, run.skipped == 0);
@@ -169,7 +170,6 @@ impl Checks {
             run_batch(pending, true);
         }
         drop(guard);
-        self.report_full_disk(tree, run);
     }
 
     /// Runs `pending` until each has a verdict: a failure runs once more at once, unless the

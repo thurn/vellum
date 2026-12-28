@@ -1,6 +1,6 @@
 //! Waiting for a build slot and for free space on the volume holding the trees.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, TryLockError};
 use std::path::Path;
 #[cfg(test)]
@@ -352,6 +352,7 @@ impl BuildManager {
                     "stopped waiting for disk space to build in {tree}"
                 )));
             }
+            let epoch = super::lock(&self.state).room_epoch;
             let (root, fallback) = volume();
             let free = probe.available(&root);
             crate::steps::waited::observe_free_bytes(free);
@@ -359,6 +360,11 @@ impl BuildManager {
                 trees.saw_free(tree, free);
             }
             let mut state = super::lock(&self.state);
+            // A peer can write or release space before it gives up its reservation. Do not
+            // admit a build or start reclaiming with a reading from before that change.
+            if state.room_epoch != epoch {
+                continue;
+            }
             let estimate = Self::estimate(&state, own, present, held, (fallback, most));
             let admit = |state: &mut super::State| {
                 if let Some(own) = own {
@@ -390,11 +396,20 @@ impl BuildManager {
                     ShortOutcome::Fail(err) => break Err(err),
                 }
             }
-            if let Some(own) = own {
-                state.waiting_for_room.insert(own.clone());
+            if let Some(own) = own
+                && state.waiting_for_room.insert(own.clone())
+            {
+                state.room_epoch = state.room_epoch.wrapping_add(1);
             }
             let epoch = state.room_epoch;
+            let peers = state
+                .flights
+                .keys()
+                .filter(|key| Some(*key) != own && !state.waiting_for_room.contains(*key))
+                .map(|(request, _)| request.product.clone())
+                .collect::<BTreeSet<_>>();
             drop(state);
+            let peers = peers.into_iter().collect::<Vec<_>>().join(", ");
             update_disk_wait(
                 &mut waiting,
                 tree,
@@ -402,6 +417,7 @@ impl BuildManager {
                 (free, reserved),
                 estimate,
                 warm,
+                &peers,
             );
             pause_for_room(probe, stopped, &|| {
                 super::lock(&self.state).room_epoch != epoch
@@ -539,13 +555,22 @@ fn update_disk_wait(
     space: (u64, u64),
     estimate: Estimate,
     warm: bool,
+    peers: &str,
 ) {
-    match waiting {
-        Some(current) => {
-            let reason = disk_wait_reason(product, space, estimate, warm);
-            current.update(&reason, None, None);
-        }
-        None => *waiting = Some(disk_wait(tree, product, space, estimate, warm)),
+    let reason = disk_wait_reason(product, space, estimate, warm, peers);
+    if let Some(current) = waiting {
+        current.update(&reason, None, None);
+    } else {
+        let (free, reserved) = space;
+        crate::steps::waited::disk_admission(
+            product,
+            free,
+            estimate.bytes,
+            reserved,
+            estimate.measured,
+        );
+        eprintln!("ignite: {tree} waits to build: {reason}");
+        *waiting = Some(crate::steps::waiting(reason));
     }
 }
 
@@ -554,35 +579,17 @@ fn disk_wait_reason(
     (free, reserved): (u64, u64),
     estimate: Estimate,
     warm: bool,
+    peers: &str,
 ) -> String {
     let source = estimate_source(estimate, product, warm);
     let cause = limiting_cause(free, estimate.bytes, reserved);
     format!(
         "{DISK_WAIT} {cause}; {} GB free, under the {} GB {product} may need ({source}) \
-         plus {} GB that running builds may still write",
+         plus {} GB that running builds may still write (waiting for {peers})",
         gb(free),
         gb(estimate.bytes),
         gb(reserved),
     )
-}
-
-fn disk_wait(
-    tree: &TreeId,
-    product: &str,
-    (free, reserved): (u64, u64),
-    estimate: Estimate,
-    warm: bool,
-) -> crate::steps::Waiting {
-    crate::steps::waited::disk_admission(
-        product,
-        free,
-        estimate.bytes,
-        reserved,
-        estimate.measured,
-    );
-    let reason = disk_wait_reason(product, (free, reserved), estimate, warm);
-    eprintln!("ignite: {tree} waits to build: {reason}");
-    crate::steps::waiting(reason)
 }
 
 /// Keeps a build's outputs in place through publication of its result. Supervisors

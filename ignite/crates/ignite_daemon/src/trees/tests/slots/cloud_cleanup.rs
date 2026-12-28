@@ -1,8 +1,35 @@
 //! Single-tree cloud checkout build preparation: headroom vs disk pressure.
 
+use std::collections::BTreeSet;
+
 use super::*;
-use crate::build::NativeRoom;
+use crate::build::DiskRoom;
+use crate::trees::RoomReclaim;
 use crate::trees::slots::CLOUD_HEADROOM_BYTES;
+
+struct TestRoom {
+    free: Option<u64>,
+    pauses: AtomicU64,
+}
+
+impl TestRoom {
+    fn new(free: Option<u64>) -> Self {
+        Self {
+            free,
+            pauses: AtomicU64::new(0),
+        }
+    }
+}
+
+impl DiskRoom for TestRoom {
+    fn available(&self, _: &Path) -> Option<u64> {
+        self.free
+    }
+
+    fn pause(&self, _: std::time::Duration) {
+        assert_eq!(self.pauses.fetch_add(1, Ordering::Relaxed), 0);
+    }
+}
 
 fn populate_checkout(f: &Fixture) -> (TreeLease, PathBuf) {
     let lease = f.lease("T.1", false);
@@ -45,7 +72,7 @@ fn cloud_checkout_with_headroom_keeps_incremental_caches_above_nominal_ceiling()
                 150,
                 Some(available),
                 (100, 0),
-                &NativeRoom,
+                &TestRoom::new(Some(available)),
                 &|| false,
             )
             .unwrap();
@@ -66,6 +93,55 @@ fn cloud_checkout_with_headroom_keeps_incremental_caches_above_nominal_ceiling()
 }
 
 #[test]
+fn a_checkout_skips_cleanup_if_space_returns_before_the_cleanup_lock() {
+    let f = Fixture::checkout_only(1);
+    let (lease, profile) = populate_checkout(&f);
+
+    f.trees
+        .prepare_checkout_build(
+            &lease.tree,
+            400,
+            Some(75),
+            (100, 0),
+            &TestRoom::new(Some(100)),
+            &must_not_wait,
+        )
+        .unwrap();
+    assert_eq!(
+        fs::read_dir(profile.join("incremental")).unwrap().count(),
+        2
+    );
+    assert_eq!(f.builds.releases(), 0);
+}
+
+#[test]
+fn admission_does_not_retry_a_trim_that_ran_out_of_caches_during_preparation() {
+    let f = Fixture::checkout_only(1);
+    let (lease, profile) = populate_checkout(&f);
+
+    f.trees
+        .prepare_checkout_build(
+            &lease.tree,
+            400,
+            Some(75),
+            (200, 0),
+            &TestRoom::new(Some(75)),
+            &must_not_wait,
+        )
+        .unwrap();
+    assert_eq!(f.builds.releases(), 1);
+    assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
+
+    let _reader = running_check(&lease);
+    let result = f
+        .trees
+        .reclaim_for_room(&lease.tree, (75, 165), &BTreeSet::new(), || false)
+        .unwrap();
+    assert!(matches!(result, RoomReclaim::Cleaned(0)));
+    assert_eq!(f.builds.releases(), 1);
+}
+
+#[test]
 fn cloud_checkout_under_disk_pressure_reclaims_deficit_and_preserves_built_commit() {
     let f = Fixture::checkout_only(1);
     let (lease, profile) = populate_checkout(&f);
@@ -74,7 +150,14 @@ fn cloud_checkout_under_disk_pressure_reclaims_deficit_and_preserves_built_commi
     // deficit is 45 bytes: even though 210 bytes is under the nominal 400-byte ceiling, disk
     // pressure trims one 50-byte incremental cache and keeps the rest and `built_commit`.
     f.trees
-        .prepare_checkout_build(&lease.tree, 400, Some(75), (100, 0), &NativeRoom, &|| false)
+        .prepare_checkout_build(
+            &lease.tree,
+            400,
+            Some(75),
+            (100, 0),
+            &TestRoom::new(Some(75)),
+            &|| false,
+        )
         .unwrap();
     assert_eq!(
         disk::Size::Logical
@@ -104,7 +187,14 @@ fn cloud_checkout_under_severe_disk_pressure_escalates_and_invalidates_built_com
     // 220-byte headroom free, so cleanup escalates to the profile and invalidates the cached
     // `built_commit`.
     f.trees
-        .prepare_checkout_build(&lease.tree, 400, Some(0), (220, 0), &NativeRoom, &|| false)
+        .prepare_checkout_build(
+            &lease.tree,
+            400,
+            Some(0),
+            (220, 0),
+            &TestRoom::new(Some(0)),
+            &|| false,
+        )
         .unwrap();
     assert!(!profile.exists());
     assert_eq!(f.trees.row(&lease.tree).unwrap().built_commit, None);
@@ -130,7 +220,7 @@ fn a_checkout_with_room_for_a_build_keeps_its_compiled_profile() {
                 400,
                 Some(free),
                 (200, growth),
-                &NativeRoom,
+                &TestRoom::new(Some(free)),
                 &|| false,
             )
             .unwrap();
@@ -154,7 +244,14 @@ fn cloud_checkout_falls_back_to_nominal_ceiling_when_free_space_is_unknown() {
     let ceiling = disk::Size::Private.measure(&outputs).unwrap() - 1;
 
     f.trees
-        .prepare_checkout_build(&lease.tree, ceiling, None, (100, 0), &NativeRoom, &|| false)
+        .prepare_checkout_build(
+            &lease.tree,
+            ceiling,
+            None,
+            (100, 0),
+            &TestRoom::new(None),
+            &|| false,
+        )
         .unwrap();
     assert!(disk::Size::Private.measure(&outputs).unwrap() < ceiling);
     assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
@@ -189,7 +286,7 @@ fn a_build_beside_a_running_check_trims_unused_caches_without_waiting() {
             400,
             Some(75),
             (100, 0),
-            &NativeRoom,
+            &TestRoom::new(Some(75)),
             &must_not_wait,
         )
         .unwrap();
@@ -219,7 +316,7 @@ fn a_build_beside_a_running_check_keeps_the_caches_that_a_running_cargo_uses() {
             400,
             Some(75),
             (100, 0),
-            &NativeRoom,
+            &TestRoom::new(Some(75)),
             &must_not_wait,
         )
         .unwrap();
@@ -237,11 +334,11 @@ fn a_build_beside_a_running_check_waits_when_trimming_leaves_too_little_room() {
     let cargo = fs::File::open(profile.join(".cargo-build-lock")).unwrap();
     cargo.lock().unwrap();
 
-    let asked = std::cell::Cell::new(false);
-    let stopped = || asked.replace(true);
+    let room = TestRoom::new(Some(40));
+    let stopped = || room.pauses.load(Ordering::Relaxed) == 1;
     let error = f
         .trees
-        .prepare_checkout_build(&lease.tree, 400, Some(40), (100, 0), &NativeRoom, &stopped)
+        .prepare_checkout_build(&lease.tree, 400, Some(40), (100, 0), &room, &stopped)
         .unwrap_err();
     assert!(error.to_string().contains("stopped waiting to clean"));
     assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());

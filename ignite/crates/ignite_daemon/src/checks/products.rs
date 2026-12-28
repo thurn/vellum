@@ -518,8 +518,15 @@ pub(super) fn all_current(
 /// Release the products after the last command, before storing results.
 pub(super) struct Held {
     _outside: Option<File>,
-    _room: Option<super::command_room::Admitted>,
     pub(super) products: Option<Products>,
+    room: Option<super::command_room::Admitted>,
+}
+
+impl Held {
+    pub(super) fn release_products_and_room(&mut self) {
+        drop(self.products.take());
+        drop(self.room.take());
+    }
 }
 
 impl Checks {
@@ -560,8 +567,8 @@ impl Checks {
         }
         Ok(Held {
             _outside: outside,
-            _room: room,
             products,
+            room,
         })
     }
 }

@@ -27,6 +27,7 @@ struct Volume {
     caches: PathBuf,
     targets: Vec<(PathBuf, u64)>,
     lowest: Mutex<u64>,
+    on_pause: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl DiskRoom for Volume {
@@ -45,8 +46,13 @@ impl DiskRoom for Volume {
     }
 
     fn pause(&self, _: Duration) {
-        // Long enough for a `git` that runs in the checkout to end.
-        std::thread::sleep(Duration::from_millis(50));
+        let next = self.on_pause.lock().unwrap().take();
+        if let Some(release) = next {
+            release();
+        } else {
+            // Long enough for a `git` that runs in the checkout to end.
+            std::thread::sleep(Duration::from_millis(50));
+        }
     }
 }
 
@@ -157,6 +163,7 @@ impl Container {
             caches,
             targets: Vec::new(),
             lowest: Mutex::new(empty),
+            on_pause: Mutex::default(),
         });
         Container {
             world,
@@ -266,6 +273,79 @@ fn two_checks_that_compile_take_turns_and_the_first_ones_caches_make_room() {
     // Whichever ran second had the other's caches deleted before it started.
     let caches = fs::read_dir(&container.volume.caches).unwrap();
     assert_eq!(caches.count(), 1);
+}
+
+#[test]
+fn a_waiting_family_admits_on_peer_exit_without_reclaiming_warm_caches() {
+    let container = Container::new("", &[], 19 * GB, Vec::new());
+    container.compiler.compile("warm");
+    let cache = container.volume.caches.join("warm");
+    let room = Arc::new(CommandRoom::with_probe(
+        &container.checkout.trees,
+        container.volume.clone(),
+        10 * GB,
+        BTreeSet::new(),
+    ));
+    let admit = |family| room.admit(&container.tree, family, true, &[], &|| false);
+    let alpha = admit("alpha").unwrap().unwrap();
+
+    let steps = Steps::new(container.world.ctx.clock.clone());
+    let activity = steps.begin(Kind::Verb("land".to_owned()), Work::default());
+    let _entered = activity.enter();
+    let waiting = activity.clone();
+    let warm = cache.clone();
+    *container.volume.on_pause.lock().unwrap() = Some(Box::new(move || {
+        assert_eq!(
+            waiting.view().waiting_for.as_deref(),
+            Some("disk space for beta: the alpha check to finish")
+        );
+        assert!(
+            warm.exists(),
+            "cleanup ran while alpha held the reservation"
+        );
+        drop(alpha);
+    }));
+
+    assert!(admit("beta").unwrap().is_some());
+    assert!(container.volume.on_pause.lock().unwrap().is_none());
+    assert!(cache.exists());
+}
+
+#[test]
+fn overlapping_compilers_do_not_each_claim_the_same_drop_in_free_space() {
+    let container = Container::new("", &[], 26 * GB, Vec::new());
+    let room = Arc::new(CommandRoom::with_probe(
+        &container.checkout.trees,
+        container.volume.clone(),
+        10 * GB,
+        BTreeSet::new(),
+    ));
+    let admit = |family| room.admit(&container.tree, family, true, &[], &|| false);
+    let alpha = admit("alpha").unwrap().unwrap();
+    let beta = admit("beta").unwrap().unwrap();
+    container.compiler.compile("alpha");
+    container.compiler.compile("beta");
+    assert_eq!(
+        container.volume.available(&container.checkout.repo),
+        Some(12 * GB)
+    );
+
+    // This space fits only one compiler. The drop since the first two admissions is not evidence
+    // that each writer has finished writing, even after one of them exits.
+    // The first pause releases alpha. The next releases beta, with the free space unchanged.
+    let volume = Arc::downgrade(&container.volume);
+    *container.volume.on_pause.lock().unwrap() = Some(Box::new(move || {
+        drop(alpha);
+        *volume.upgrade().unwrap().on_pause.lock().unwrap() = Some(Box::new(move || drop(beta)));
+    }));
+
+    let gamma = admit("gamma").unwrap().unwrap();
+    assert!(container.volume.on_pause.lock().unwrap().is_none());
+    assert_eq!(
+        container.volume.available(&container.checkout.repo),
+        Some(12 * GB)
+    );
+    drop(gamma);
 }
 
 #[test]

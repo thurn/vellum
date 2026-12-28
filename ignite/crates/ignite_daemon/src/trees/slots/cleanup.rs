@@ -1,7 +1,8 @@
 //! Enforcing a tree's build output ceiling and disk headroom before a build starts.
 
+use std::collections::BTreeSet;
 use std::fs::{File, TryLockError};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use ignite_core::capacity::BYTES_PER_GB;
@@ -227,10 +228,51 @@ impl Trees {
         self.forget_sizing(tree, &sizing);
         let dirs = self.directories(&self.lock(), &row);
         self.lock().build_space.deferred.remove(tree);
-        // Another build may have cleaned while this one waited for the lock.
-        if size.measure(&dirs)? <= limit {
+        // Another build may have freed enough space while this one waited for the lock.
+        // Check the volume before measuring the targets again, then use the current deficit.
+        let room = room.map(|mut room| {
+            room.free = probe.available(Path::new(&row.path)).unwrap_or(room.free);
+            room
+        });
+        if room.is_some_and(|room| room.free >= room.headroom) {
             return Ok(());
         }
+        let bytes = size.measure(&dirs)?;
+        let limit = room.map_or(limit, |room| bytes.saturating_sub(room.deficit()));
+        if bytes <= limit {
+            return Ok(());
+        }
+        let mode = room.map_or(mode, |room| room.mode(bytes));
+        let released = self.clean_build_outputs(
+            tree,
+            &dirs,
+            &measured.fingerprints,
+            (limit, size, mode),
+            &mut guard,
+        )?;
+        if let Some(room) = room {
+            // A shortfall after every safe pass leaves nothing for admission's trim to find.
+            // An attempt that met its target can still have useful caches left to trim.
+            let exhausted = released < bytes - limit;
+            let free = exhausted.then(|| {
+                probe
+                    .available(Path::new(&row.path))
+                    .unwrap_or_else(|| room.free.saturating_add(released))
+            });
+            self.record_trim(tree, free, &dirs);
+        }
+        Ok(())
+    }
+
+    /// Cleans and records the outputs while the caller holds the exclusive command lock.
+    fn clean_build_outputs(
+        &self,
+        tree: &TreeId,
+        dirs: &[PathBuf],
+        used: &BTreeSet<PathBuf>,
+        (limit, size, mode): (u64, disk::Size, disk::CleanupMode),
+        guard: &mut File,
+    ) -> Result<u64> {
         let step_label = match mode {
             disk::CleanupMode::Headroom { .. } => format!("cleaning {tree} under disk pressure"),
             disk::CleanupMode::Routine
@@ -251,12 +293,12 @@ impl Trees {
         let mut result = None;
         self.releasing_outputs(&mut || {
             result = Some(disk::clean(
-                &dirs,
+                dirs,
                 limit,
-                &measured.fingerprints,
+                used,
                 size,
                 mode,
-                || self.invalidate_outputs(tree, &mut guard),
+                || self.invalidate_outputs(tree, guard),
                 |stage, bytes| {
                     passes.push(stage);
                     released = released.saturating_add(bytes);
@@ -268,11 +310,11 @@ impl Trees {
         });
         let family = (!passes.is_empty()).then(|| passes.join(","));
         // A tree that keeps its builds can have nothing left to trim at each of a round's builds.
-        if family.is_some() || !keep_builds {
+        if family.is_some() || !matches!(mode, disk::CleanupMode::KeepBuilds { .. }) {
             self.record_tree_event(&self.lock(), tree, "clean", family, Some(released), None);
         }
         result.transpose()?;
-        Ok(())
+        Ok(released)
     }
 
     /// Whether `row` is a landing tree that holds a build of the commit it has checked out, which

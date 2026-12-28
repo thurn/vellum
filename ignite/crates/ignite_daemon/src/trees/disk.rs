@@ -119,6 +119,11 @@ impl Trees {
                 return Ok(RoomReclaim::Blocked(reason));
             }
         };
+        // A different family can finish the trim between the first check and taking the lock.
+        let trim = trim && !self.nothing_to_trim(tree, free, &dirs);
+        if !trim && (discardable.is_empty() || !may_discard()) {
+            return Ok(RoomReclaim::Cleaned(0));
+        }
         let _reclaiming = reclaiming(tree, free, needed);
         let mut released = 0;
         let mut fruitless = false;
@@ -188,7 +193,7 @@ impl Trees {
     /// Remembers the free space and the targets after a trim that left nothing to delete, or
     /// forgets the last one for `None`. Only a single-tree checkout remembers: on a machine with
     /// several trees, the others change the free space, which then says nothing about this tree.
-    fn record_trim(&self, tree: &TreeId, at: Option<u64>, dirs: &[PathBuf]) {
+    pub(super) fn record_trim(&self, tree: &TreeId, at: Option<u64>, dirs: &[PathBuf]) {
         let last = at.filter(|_| self.config().checkout_only).map(|free| {
             let targets = Targets::read(dirs).map(Arc::new);
             Trimmed { free, targets }

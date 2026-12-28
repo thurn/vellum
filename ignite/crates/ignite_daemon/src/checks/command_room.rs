@@ -64,6 +64,7 @@ pub(crate) struct CommandRoom {
 #[derive(Default)]
 struct State {
     next: u64,
+    epoch: u64,
     /// The families whose commands run, by claim, with the bytes each reserved.
     running: BTreeMap<u64, Claim>,
     /// Whether the watchdog has tried reclaiming space since it fell below the start floor.
@@ -75,6 +76,7 @@ struct State {
 }
 
 struct Claim {
+    family: String,
     bytes: u64,
     start_free: Option<u64>,
 }
@@ -91,8 +93,20 @@ impl State {
             .sum()
     }
 
-    fn compiling(&self) -> bool {
-        self.running.values().any(|claim| claim.bytes > 0)
+    fn needed(&self, growth: u64, headroom: u64, free: Option<u64>) -> u64 {
+        let required = if growth == 0 {
+            headroom
+        } else {
+            growth.saturating_add(free.map_or(0, |free| self.reserved(free)))
+        };
+        required.max(START_BYTES)
+    }
+
+    fn compiling_family(&self) -> Option<&str> {
+        self.running
+            .values()
+            .find(|claim| claim.bytes > 0)
+            .map(|claim| claim.family.as_str())
     }
 }
 
@@ -104,7 +118,9 @@ pub(super) struct Admitted {
 
 impl Drop for Admitted {
     fn drop(&mut self) {
-        self.room.lock().running.remove(&self.id);
+        let mut state = self.room.lock();
+        state.running.remove(&self.id);
+        state.epoch += 1;
     }
 }
 
@@ -155,11 +171,32 @@ impl CommandRoom {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn claim(self: &Arc<Self>, state: &mut State, bytes: u64, free: Option<u64>) -> Admitted {
+    fn claim(
+        self: &Arc<Self>,
+        state: &mut State,
+        family: &str,
+        bytes: u64,
+        mut start_free: Option<u64>,
+    ) -> Admitted {
+        if bytes > 0 && state.compiling_family().is_some() {
+            // Overlapping claims see the same writes. After one of them exits, the space
+            // it used is still gone and must not count as writes by the surviving claim.
+            start_free = None;
+            for peer in state.running.values_mut() {
+                peer.start_free = None;
+            }
+        }
         let id = state.next;
         state.next += 1;
-        let start_free = free;
-        state.running.insert(id, Claim { bytes, start_free });
+        state.epoch += 1;
+        state.running.insert(
+            id,
+            Claim {
+                family: family.to_owned(),
+                bytes,
+                start_free,
+            },
+        );
         Admitted {
             room: self.clone(),
             id,
@@ -167,7 +204,7 @@ impl CommandRoom {
     }
 
     /// Makes room for the commands of `family` in `tree`, which compile when `compiles`.
-    fn admit(
+    pub(super) fn admit(
         self: &Arc<Self>,
         tree: &TreeId,
         family: &str,
@@ -185,19 +222,25 @@ impl CommandRoom {
         let headroom = self.headroom;
         let growth = if compiles { headroom } else { 0 };
         let mut rechecks = CLEANUP_RECHECKS;
-        let mut waiting = None;
+        let mut waiting: Option<crate::steps::Waiting> = None;
         loop {
             if stopped() {
                 return Err(Error::Conflict(format!(
                     "stopped waiting for disk space to run {family}"
                 )));
             }
+            let epoch = self.lock().epoch;
             let free = self.probe.available(&path);
             if let Some(free) = free {
                 trees.saw_free(tree, free);
             }
-            let needed = {
+            let (needed, peer) = {
                 let mut state = self.lock();
+                // A reading made before a claim changed can miss the departing family's last
+                // writes or cleanup. Take a fresh reading before making another decision.
+                if state.epoch != epoch {
+                    continue;
+                }
                 if state.running.is_empty() {
                     state.full = None;
                     state.reported = false;
@@ -208,16 +251,15 @@ impl CommandRoom {
                         "{DISK_FULL} before {family} started"
                     )));
                 }
-                let reserved = free.map_or(0, |free| state.reserved(free));
-                let needed = if compiles {
-                    growth + reserved
-                } else {
-                    headroom
-                };
-                if free.is_none_or(|free| free >= needed.max(START_BYTES)) {
-                    return Ok(Some(self.claim(&mut state, growth, free)));
+                let needed = state.needed(growth, headroom, free);
+                if free.is_none_or(|free| free >= needed) {
+                    return Ok(Some(self.claim(&mut state, family, growth, free)));
                 }
-                needed
+                let peer = state
+                    .compiling_family()
+                    .filter(|_| compiles)
+                    .map(|peer| format!("the {peer} check to finish"));
+                (needed, peer)
             };
             let free = free.unwrap_or_default();
             if free < START_BYTES {
@@ -230,22 +272,30 @@ impl CommandRoom {
                     continue;
                 }
             }
-            let deficit = needed
-                .max(START_BYTES)
-                .saturating_add(headroom / 5)
-                .saturating_sub(free);
-            let cleanup = Self::clean(&trees, tree, free, deficit)?;
-            if matches!(cleanup, Cleanup::Freed) {
-                continue;
-            }
-            let blocker = {
+            let blocker = if let Some(peer) = peer.as_ref().filter(|_| free >= START_BYTES) {
+                // A compiling check holds the tree against incremental cleanup. Recheck
+                // admission as its reservation changes before asking to clean the tree.
+                peer.clone()
+            } else {
+                let deficit = needed.saturating_add(headroom / 5).saturating_sub(free);
+                let cleanup = Self::clean(&trees, tree, free, deficit)?;
+                if matches!(cleanup, Cleanup::Freed) {
+                    continue;
+                }
+                let free = self.probe.available(&path).unwrap_or(free);
                 let mut state = self.lock();
-                match cleanup {
-                    _ if compiles && state.compiling() => {
-                        "another check that compiles to finish".to_owned()
-                    }
+                if state.epoch != epoch || state.full.is_some() {
+                    continue;
+                }
+                if free >= state.needed(growth, headroom, Some(free)) {
+                    return Ok(Some(self.claim(&mut state, family, growth, Some(free))));
+                }
+                match (peer, cleanup) {
+                    (Some(peer), _) => peer,
                     // A short command, such as `git`, can be all that is in the way.
-                    Cleanup::Busy(reason) if (compiles || free < START_BYTES) && rechecks > 0 => {
+                    (None, Cleanup::Busy(reason))
+                        if (compiles || free < START_BYTES) && rechecks > 0 =>
+                    {
                         rechecks -= 1;
                         reason
                     }
@@ -253,12 +303,15 @@ impl CommandRoom {
                         drop(state);
                         return Err(Error::Conflict(self.message(&trees, tree, free)));
                     }
-                    _ => return Ok(Some(self.claim(&mut state, growth, Some(free)))),
+                    _ => return Ok(Some(self.claim(&mut state, family, growth, Some(free)))),
                 }
             };
-            waiting.get_or_insert_with(|| {
-                crate::steps::waiting(format!("disk space for {family}: {blocker}"))
-            });
+            let reason = format!("disk space for {family}: {blocker}");
+            if let Some(waiting) = &mut waiting {
+                waiting.update(&reason, None, None);
+            } else {
+                waiting = Some(crate::steps::waiting(reason));
+            }
             self.probe.pause(RECHECK);
         }
     }
