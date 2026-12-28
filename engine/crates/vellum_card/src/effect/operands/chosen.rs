@@ -36,6 +36,13 @@ const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
 /// sacrifice and reads two filters, [`ChoiceEffect::SacrificeByFilters`] and
 /// [`ChoiceEffect::ChooseByTypeSacrificeRest`], or [`ChoiceEffect::DealDividedDamage`].
 pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
+    if let ChoiceEffect::ChooseUntilUnpaid { chooser, among, .. } = choice {
+        return Operands::of_players(chooser).objects(among);
+    }
+    if let ChoiceEffect::RevealForDestroyed { matching } = choice {
+        return Operands::of_objects(&crate::effect::Objects::DestroyedBySpell)
+            .filter(Some(matching));
+    }
     if let ChoiceEffect::DealDividedDamage {
         from,
         among,

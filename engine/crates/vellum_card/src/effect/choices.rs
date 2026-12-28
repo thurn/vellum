@@ -17,6 +17,7 @@ use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::filter::Filter;
+use crate::mana::ManaCost;
 use crate::prompt::Prompt;
 use crate::{Zone, ZoneSet};
 
@@ -66,6 +67,14 @@ pub enum ChoiceEffect {
         players: Players,
         among: Filter,
         prompt: Prompt,
+    },
+    /// "[Chooser] chooses one of `among`. You may pay `cost`. If you do, repeat this process
+    /// except that they can't choose a card already chosen." The next instruction acts on the
+    /// last card chosen, as [`Objects::Those`](super::Objects::Those). Shrouded Lore.
+    ChooseUntilUnpaid {
+        chooser: Players,
+        among: Objects,
+        cost: ManaCost,
     },
     /// "Create your choice of a [token], a [token], or a [token]": the ability's controller
     /// chooses one of `tokens` as the instruction is reached ([CR 608.2d]), and creates one.

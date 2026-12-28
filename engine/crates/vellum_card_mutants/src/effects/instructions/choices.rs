@@ -217,6 +217,22 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             among,
             prompt,
         } => in_each_graveyard(players, among, prompt, add),
+        ChoiceEffect::ChooseUntilUnpaid {
+            chooser,
+            among,
+            cost,
+        } => {
+            for (name, among) in objects(among) {
+                let changed = Effect::Choice(ChoiceEffect::ChooseUntilUnpaid {
+                    chooser,
+                    among,
+                    cost,
+                });
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+        }
         // The kinds of counters among other permanents.
         ChoiceEffect::PutEachKindAmong { among, onto } => {
             for (name, among) in objects(among) {

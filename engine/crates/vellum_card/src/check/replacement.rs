@@ -22,7 +22,7 @@ impl Scope<'_> {
         }
         match self.ability.replacement() {
             Some(replacement) if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) => {
-                as_turned_up(replacement.rewrite)
+                self.as_turned_up(replacement.rewrite)
             }
             Some(replacement) => match replacement.rewrite {
                 Rewrite::EnterAsCopy {
@@ -443,6 +443,35 @@ impl Scope<'_> {
         }
         Ok(())
     }
+
+    /// Whether `rewrite` is something a permanent can do as it is turned face up. It is on the
+    /// battlefield already and no spell became it then, so an amount that counts a spell's costs or
+    /// the cards exiled to pay them says nothing of it.
+    const fn as_turned_up(self, rewrite: Rewrite) -> Checked {
+        if let Rewrite::EntersAsForm(forms) = rewrite {
+            return self.forms(forms);
+        }
+        if matches!(
+            rewrite,
+            Rewrite::EntersWithCounters(
+                _,
+                Amount::Fixed(1..)
+                    | Amount::Count(
+                        Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        } | Objects::Other(Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        }),
+                    ),
+            )
+        ) {
+            Ok(())
+        } else {
+            Err(Malformed::EntersWith)
+        }
+    }
 }
 
 /// Copies made outside entry cannot evaluate an as-this-enters condition.
@@ -459,32 +488,6 @@ pub(super) const fn plain_exception(face: &crate::Face, ix: ExceptIx) -> bool {
         i += 1;
     }
     true
-}
-
-/// Whether `rewrite` is something a permanent can do as it is turned face up. It is on the
-/// battlefield already and no spell became it then, so an amount that counts a spell's costs or
-/// the cards exiled to pay them says nothing of it.
-const fn as_turned_up(rewrite: Rewrite) -> Checked {
-    if matches!(
-        rewrite,
-        Rewrite::EntersWithCounters(
-            _,
-            Amount::Fixed(1..)
-                | Amount::Count(
-                    Objects::All {
-                        zone: Zone::Battlefield,
-                        ..
-                    } | Objects::Other(Objects::All {
-                        zone: Zone::Battlefield,
-                        ..
-                    }),
-                ),
-        )
-    ) {
-        Ok(())
-    } else {
-        Err(Malformed::EntersWith)
-    }
 }
 
 /// Whether only "would die" asks what the permanent with the ability dealt damage to this turn

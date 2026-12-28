@@ -29,11 +29,22 @@ REMOVE_ONE = "remove-one-counter"
 COPY_ORDER = "copy-order"
 
 
+# Pure power/toughness forms ("your choice of 5/1 or 1/5") that XMage offers as "a 5/1 creature".
+PT_FORM: re.Pattern[str] = re.compile(r"\b(\d+/\d+)\b")
+
+
 def forms(oracle: Mapping[str, str]) -> list[str]:
     """The forms of the one card in `oracle` that becomes one of several as it enters."""
     for text in oracle.values():
-        if "it becomes your choice of" in text:
-            return [size + rest for size, rest in FORM.findall(text)]
+        marker = "it becomes your choice of"
+        if marker in text:
+            found = [size + rest for size, rest in FORM.findall(text)]
+            if found:
+                return found
+            tail = text.split(marker, 1)[1].split(".", 1)[0]
+            pts = PT_FORM.findall(tail)
+            if pts:
+                return [f"a {pt} creature" for pt in pts]
     raise Unsupported("a choice of form that no card's Oracle text words")
 
 

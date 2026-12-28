@@ -54,12 +54,13 @@ pub(in crate::casting) fn decision<L: Layout>(
     for opponent in choosers(s, t, c).in_seat_order() {
         options.push(Opt::Player(opponent))?;
     }
-    let spell = crate::casting::steps::top(s).object().expect("a spell");
+    let entry = crate::casting::steps::top(s);
+    let about = entry
+        .object()
+        .or_else(|| entry.source())
+        .map_or(Bitboard::EMPTY, |o| Bitboard::single(o.slot));
     let prompt = Prompt::new(Purpose::ChoosePlayer);
-    Ok(
-        Decision::options(c.player, DecisionKind::ChooseObject, options, prompt)
-            .about(Bitboard::single(spell.slot)),
-    )
+    Ok(Decision::options(c.player, DecisionKind::ChooseObject, options, prompt).about(about))
 }
 
 /// The opponent the caster chose now chooses the target.

@@ -4,14 +4,19 @@
 //!
 //! Implements: CR 701.40g, CR 708.8, CR 708.11
 
-use vellum_card::{Objects, Replaced, Rewrite, Span};
+use vellum_card::{
+    Ability, Cost, ExceptIx, ManaCost, Objects, Prompt, Purpose, Replaced, Rewrite, Span,
+};
 use vellum_kernel::Number as _;
+use vellum_kernel::copiable::additions::Addition;
+use vellum_kernel::profile::Stops;
 use vellum_kernel::reference::Permanent;
 
 use crate::bitboard::Bitboard;
 use crate::card::{CardDef, Stop};
 use crate::continuous::layers;
 use crate::continuous::rule_change::cant_turn_face_up;
+use crate::decision::{Choice, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -19,7 +24,7 @@ use crate::interpret::{self, Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::replacement;
 use crate::replacement::event::{self, Event, Sink};
-use crate::state::{Count, State, Zone};
+use crate::state::{Count, Duration, FaceUpPayment, Pending, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::{self, counters::Putter};
 
@@ -38,14 +43,140 @@ pub(super) fn turned_up<L: Layout>(
     sink: &mut Sink<L>,
     permanent: Permanent<L>,
     by: Seat,
+    can_pause_special: bool,
 ) -> Result<(), Full> {
     s.turn_face_up(t, permanent);
     note_face_down_play(s, t, by)?;
     layers::refresh(s, t, sink)?;
     crate::game::designations::check_permanents(s, t, sink)?;
-    if t.can(Capability::ActsAsTurnedUp) {
-        act_as_turned_up(s, t, sink, permanent)?;
+    if t.can(Capability::ActsAsTurnedUp)
+        && !act_as_turned_up(s, t, sink, permanent, can_pause_special)?
+    {
+        return Ok(());
     }
+    let turned = Event::TurnedFaceUp {
+        object: permanent.into(),
+        by,
+    };
+    event::settle(s, t, sink, turned)
+}
+
+/// A choice a permanent's own "as this is turned face up" ability asks while turning face up
+/// (see [CR 708.11]).
+///
+/// [CR 708.11]: https://yawgatog.com/resources/magic-rules/#R70811
+#[derive(Clone, Copy)]
+enum TurnUpChoice {
+    /// "As this creature is turned face up, it becomes your choice of [forms]" (see CR 707.2).
+    Form(&'static [ExceptIx]),
+}
+
+/// The first "as this is turned face up" ability of the face-up permanent in `slot` that asks a
+/// choice, if any.
+fn pending_choice<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Option<(&'static Ability, TurnUpChoice)> {
+    replacement::statics(s, t, slot, |_, r| match (r.replaces, r.rewrite) {
+        (Replaced::ThisTurnedFaceUp, Rewrite::EntersAsForm(forms)) => {
+            Some(TurnUpChoice::Form(forms))
+        }
+        _ => None,
+    })
+    .next()
+    .map(|(_, ability, choice)| (ability, choice))
+}
+
+/// The decision for the turn-up choice of the face-up permanent in `slot`, used both inline
+/// (through [`replacement::answer`]) and when a special action pauses in
+/// [`Pending::TurningFaceUp`].
+#[cold]
+#[inline(never)]
+pub(super) fn choice_decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<Decision<L>, Full> {
+    let (_, choice) = pending_choice(s, t, slot).expect("a turn-up choice");
+    let controller = s.controller(slot);
+    match choice {
+        TurnUpChoice::Form(forms) => {
+            let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+            for form in forms {
+                options.push(Opt::Number(L::Count::from(form.get())))?;
+            }
+            Ok(Decision::options(
+                controller,
+                DecisionKind::Mode,
+                options,
+                Prompt::new(Purpose::Form),
+            )
+            .about(Bitboard::single(slot)))
+        }
+    }
+}
+
+/// Applies the player's answer `option` to the turn-up choice of `permanent`.
+///
+/// For [`TurnUpChoice::Form`], the chosen form modifies copiable values (see [CR 707.2]):
+/// "The copiable values are the values derived from the text printed on the object ... as
+/// modified by other copy effects, by its face-down status, and by “as . . . enters” and
+/// “as . . . is turned face up” abilities that set power and toughness (and may also set
+/// additional characteristics)."
+///
+/// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+#[cold]
+#[inline(never)]
+fn apply_choice<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    permanent: Permanent<L>,
+    option: Opt<L>,
+) -> Result<(), Full> {
+    let slot = permanent.slot();
+    let Some((ability, choice)) = pending_choice(s, t, slot) else {
+        return Ok(());
+    };
+    match choice {
+        TurnUpChoice::Form(forms) => {
+            let form = if let Opt::Number(n) = option {
+                forms
+                    .iter()
+                    .copied()
+                    .find(|f| L::Count::from(f.get()) == n)
+                    .unwrap_or(forms[0])
+            } else {
+                forms[0]
+            };
+            crate::coverage::hit(ability);
+            let (card, face_up) = s.copiable(slot).record(t);
+            let values = s
+                .copiable(slot)
+                .recorded(t)
+                .with_addition(Addition::new(card, face_up, form))?;
+            s.become_copy(t, card, permanent, values, Duration::Indefinite)
+        }
+    }
+}
+
+/// Finishes turning `permanent` face up once the player answered its paused special-action
+/// turn-up choice with `option`: applies the choice, any counters, refreshes layers, and settles
+/// [`Event::TurnedFaceUp`].
+#[cold]
+#[inline(never)]
+pub(super) fn finish_with_choice<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+    by: Seat,
+    option: Opt<L>,
+) -> Result<(), Full> {
+    apply_choice(s, t, permanent, option)?;
+    layers::refresh(s, t, sink)?;
+    apply_turned_up_counters(s, t, sink, permanent)?;
+    layers::refresh(s, t, sink)?;
     let turned = Event::TurnedFaceUp {
         object: permanent.into(),
         by,
@@ -57,8 +188,7 @@ pub(super) fn turned_up<L: Layout>(
 /// turned face up ([CR 708.11]): "If a face-down permanent would have an 'As [this permanent] is
 /// turned face up . . .' ability after it's turned face up, that ability is applied while that
 /// permanent is being turned face up, not afterward." The abilities are those it has now, so one
-/// that lost them all does nothing. Each puts counters on it, and all of them are counted before
-/// any is put.
+/// that lost them all does nothing. Returns `false` if a special action paused for a choice.
 ///
 /// Out of line: only a game with a card that says so comes here.
 ///
@@ -66,6 +196,44 @@ pub(super) fn turned_up<L: Layout>(
 #[cold]
 #[inline(never)]
 fn act_as_turned_up<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+    can_pause_special: bool,
+) -> Result<bool, Full> {
+    let slot = permanent.slot();
+    if pending_choice(s, t, slot).is_some() {
+        let d = choice_decision(s, t, slot)?;
+        let option = if sink.asking.is_open() {
+            let picked = replacement::answer(s, sink, &d)?;
+            d.candidates
+                .option(picked)
+                .or_else(|| d.candidates.object(picked).map(Opt::Object))
+                .expect("a turn-up choice")
+        } else if can_pause_special && (d.len() > 1 || s.profile().stops == Stops::Forced) {
+            s.ask(Pending::TurningFaceUp {
+                slot,
+                cost: Cost::mana(ManaCost::default()),
+                payment: FaceUpPayment::Mana(ManaCost::default()),
+            });
+            return Ok(false);
+        } else {
+            d.candidates
+                .option(Choice(0))
+                .or_else(|| d.candidates.object(Choice(0)).map(Opt::Object))
+                .expect("a turn-up choice")
+        };
+        apply_choice(s, t, permanent, option)?;
+        layers::refresh(s, t, sink)?;
+    }
+    apply_turned_up_counters(s, t, sink, permanent)?;
+    layers::refresh(s, t, sink)?;
+    Ok(true)
+}
+
+/// Applies every "as this is turned face up, put counters on it" ability of `permanent`.
+fn apply_turned_up_counters<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -89,7 +257,7 @@ fn act_as_turned_up<L: Layout>(
         let mut game = Game::new(s, t, sink);
         zones::counters::add(&mut game, permanent, kind, n, Putter::effect(controller))?;
     }
-    layers::refresh(s, t, sink)
+    Ok(())
 }
 
 /// Notes for the turn that a permanent entered face down under `player`'s control or that
@@ -178,7 +346,7 @@ pub(crate) fn turn_up_instruction<L: Layout>(
             let permanent = s.permanent_at(slot).expect("a permanent named");
             // No cost was paid, so no X was chosen for one.
             s.take_x(slot, L::Count::ZERO)?;
-            turned_up(s, t, game.sink, permanent, by)?;
+            turned_up(s, t, game.sink, permanent, by, false)?;
             turned.insert(slot);
         } else if down
             && !cant_turn_face_up(s, t, slot)
@@ -238,5 +406,5 @@ fn turn_up_if_used<L: Layout>(
     };
     let controller = s.controller(slot);
     s.take_x(slot, L::Count::ZERO)?;
-    turned_up(s, t, sink, permanent, controller)
+    turned_up(s, t, sink, permanent, controller, false)
 }

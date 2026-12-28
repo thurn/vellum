@@ -260,6 +260,42 @@ impl Ctx {
                 let card = with_article(&card);
                 format!("for each {who}, choose {card} in that player's graveyard")
             }
+            &ChoiceEffect::ChooseUntilUnpaid {
+                chooser,
+                among,
+                cost,
+            } => {
+                let who = self.player(chooser);
+                let again = if who.contains("opponent") {
+                    "that opponent"
+                } else {
+                    "that player"
+                };
+                let what = match among {
+                    Objects::InZoneOf {
+                        zone,
+                        players,
+                        filter,
+                    } => {
+                        let card = self
+                            .noun(filter, Kind::Card(None))
+                            .singular(Kind::Card(None));
+                        format!(
+                            "{} in {} {}",
+                            with_article(&card),
+                            self.possessive(*players),
+                            super::words::zone_name(zone)
+                        )
+                    }
+                    other => self.objects(other),
+                };
+                format!(
+                    "{who} chooses {what}. You may pay {}. If you do, repeat this process except \
+                     {again} can't choose a card already chosen for {}",
+                    super::words::mana_text(cost),
+                    self.this_word()
+                )
+            }
             ChoiceEffect::CreateOneOf { tokens } => {
                 let one = |token| self.created_tokens(token, Amount::Fixed(1), Arrival::NONE);
                 let tokens: Vec<String> = tokens.iter().copied().map(one).collect();
@@ -443,6 +479,16 @@ impl Ctx {
         }
         if let Some(clauses) = self.chosen_types_returned(effects) {
             return Some(clauses);
+        }
+        if let [
+            Effect::Choice(choice @ ChoiceEffect::ChooseUntilUnpaid { .. }),
+            Effect::ReturnToHand(Objects::Those),
+        ] = effects
+        {
+            return Some(vec![
+                self.choice(choice),
+                "then put the last chosen card into your hand".to_owned(),
+            ]);
         }
         let [
             Effect::Choice(ChoiceEffect::ChooseForEachPlayer { players, among, .. }),

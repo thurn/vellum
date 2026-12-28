@@ -208,10 +208,13 @@ fn form_to_enter<L: Layout>(
     };
     let values = entering_values(s, t, slot, entry, copy);
     let face = values.face(t);
-    let Some((n, ability, forms)) = (0u8..)
-        .zip(face.abilities)
-        .find_map(|(n, a)| Some((n, a, a.replacement()?.rewrite.forms()?)))
-    else {
+    let Some((n, ability, forms)) = (0u8..).zip(face.abilities).find_map(|(n, a)| {
+        let r = a.replacement()?;
+        (r.replaces == vellum_card::Replaced::ThisEnters)
+            .then(|| r.rewrite.forms())
+            .flatten()
+            .map(|forms| (n, a, forms))
+    }) else {
         return Ok(None);
     };
     if layers::lost_entering(s, t, slot, entry, face, copy)?.contains(AbilityIx::new(n)) {

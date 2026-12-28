@@ -565,13 +565,12 @@ impl Effect {
                 | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
                 | ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. },
             ) => Operands::of_players(players).filter(Some(among)),
-            // What was destroyed is read as cards put into a graveyard this way are, so it is kept.
-            Effect::Choice(ChoiceEffect::RevealForDestroyed { matching }) =>
-                Operands::of_objects(&Objects::DestroyedBySpell).filter(Some(matching)),
             Effect::Choice(
                 c @ (ChoiceEffect::SacrificeByFilters { .. }
                 | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
-                | ChoiceEffect::DealDividedDamage { .. }),
+                | ChoiceEffect::DealDividedDamage { .. }
+                | ChoiceEffect::RevealForDestroyed { .. }
+                | ChoiceEffect::ChooseUntilUnpaid { .. }),
             ) => chosen::held(c),
             Effect::Choice(
                 ChoiceEffect::KeepInGraveyardExileRest { players, .. }

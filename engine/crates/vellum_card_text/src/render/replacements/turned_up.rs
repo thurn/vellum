@@ -6,8 +6,44 @@ use crate::ability::Ability;
 use crate::continuous::{Replaced, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::Amount;
+use crate::index::ExceptIx;
 
 impl Ctx {
+    /// "As this creature is turned face up, it becomes your choice of 5/1 or 1/5".
+    pub(super) fn turned_up_as_form(&self, this: &str, forms: &[ExceptIx]) -> String {
+        format!(
+            "as {this} is turned face up, {}",
+            self.becomes_form_list(forms)
+        )
+    }
+
+    /// "As this creature enters or is turned face up, it becomes your choice of 5/1 or 1/5.":
+    /// two replacements of one paragraph that offer the same forms.
+    pub(in crate::render) fn enters_or_turned_up_as_form(
+        &self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let (enters, turned) = (before.replacement()?, ability.replacement()?);
+        let Rewrite::EntersAsForm(forms) = turned.rewrite else {
+            return None;
+        };
+        if enters.replaces != Replaced::ThisEnters
+            || turned.replaces != Replaced::ThisTurnedFaceUp
+            || enters.rewrite != turned.rewrite
+            || before.condition().is_some()
+            || ability.condition().is_some()
+        {
+            return None;
+        }
+        let text = format!(
+            "as {} enters or is turned face up, {}",
+            self.this,
+            self.becomes_form_list(forms)
+        );
+        Some(super::super::abilities::sentences(&[text]))
+    }
+
     /// "As this creature is turned face up, put four +1/+1 counters on it".
     pub(super) fn turned_up_with_counters(
         &mut self,

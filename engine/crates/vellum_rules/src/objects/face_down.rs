@@ -495,6 +495,11 @@ pub(crate) fn decision<L: Layout>(
                 filter: None,
             });
         }
+        FaceUpPayment::Mana(remaining)
+            if remaining.is_zero() && !s.object(slot).face().is_face_down() =>
+        {
+            return turn_up::choice_decision(s, t, slot);
+        }
         FaceUpPayment::Mana(remaining) => remaining,
         FaceUpPayment::Objects(paying) => {
             let (action, chosen) = chosen_part(cost, paying.part);
@@ -595,6 +600,12 @@ pub(crate) fn perform<L: Layout>(
                 unreachable!("a value of X");
             };
             return pay_with_x(s, t, sink, permanent, cost, x);
+        }
+        FaceUpPayment::Mana(remaining)
+            if remaining.is_zero() && !s.object(slot).face().is_face_down() =>
+        {
+            s.settle_question();
+            return turn_up::finish_with_choice(s, t, sink, permanent, player, option);
         }
         FaceUpPayment::Mana(remaining) => remaining,
         FaceUpPayment::Objects(mut paying) => {
@@ -825,7 +836,7 @@ fn pay_other_parts<L: Layout>(
                 crate::zones::counters::Putter::effect(game.state.controller(permanent.slot()));
             crate::zones::counters::add(&mut game, permanent, plus_one, 1u8.into(), by)?;
         }
-        turned_up(s, t, sink, permanent, player)?;
+        turned_up(s, t, sink, permanent, player, true)?;
     }
     Ok(())
 }

@@ -7,8 +7,8 @@
 
 use vellum_card::{
     Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, CounterKind, Duration, Filter,
-    LibraryOrder, ModeIx, ModePicks, Modification, Objects, Players, Prompt, Purpose, Subtype,
-    Types,
+    LibraryOrder, ManaCost, ModeIx, ModePicks, Modification, Objects, Players, Prompt, Purpose,
+    Subtype, Types,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -66,6 +66,11 @@ pub(super) fn instruction<L: Layout>(
             among,
             prompt,
         } => in_each_graveyard(run, players, among, prompt),
+        ChoiceEffect::ChooseUntilUnpaid {
+            chooser,
+            among,
+            cost,
+        } => choose_until_unpaid(run, chooser, among, cost),
         ChoiceEffect::CreateOneOf { tokens } => create_one_of(run, tokens),
         ChoiceEffect::ModifyOneOf {
             objects,
@@ -332,6 +337,50 @@ fn in_each_graveyard<L: Layout>(
         chosen.insert(picked);
     }
     Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// "[Chooser] chooses one of `among`. You may pay `cost`. If you do, repeat this process except
+/// that they can't choose a card already chosen" (see [CR 608.2d]). Stops when no unchosen card
+/// remains or when the ability's controller declines (or cannot pay) `cost`. The outcome is the
+/// last card chosen, or nothing if `among` is empty.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+fn choose_until_unpaid<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    chooser: Players,
+    among: Objects,
+    cost: ManaCost,
+) -> Result<Outcome<L>, Stop> {
+    let Some(chooser) = run.chooser(chooser) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let you = run.you();
+    let mut excluded = Bitboard::EMPTY;
+    let mut last = Bitboard::EMPTY;
+    let pick_prompt = Prompt::new(Purpose::Choose).most(1);
+    let pay_prompt = Prompt::new(Purpose::MayPay);
+    loop {
+        let remaining = run.scene().objects(among) & !excluded;
+        if remaining.is_empty() {
+            break;
+        }
+        let (game, resolution) = run.resolving();
+        let picked = choices::pick(game, resolution, chooser, remaining, pick_prompt)?;
+        excluded.insert(picked);
+        last = Bitboard::single(picked);
+        // When every card has been chosen, there is no further question and the last card stays
+        // the last chosen one.
+        let more = run.scene().objects(among) & !excluded;
+        if more.is_empty() {
+            break;
+        }
+        let (game, resolution) = run.resolving();
+        let paid = crate::casting::payment::may_pay(game, resolution, you, cost, pay_prompt, last)?;
+        if !paid {
+            break;
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), last))
 }
 
 /// "Create your choice of a Blood token, a Clue token, or a Food token." The ability's controller

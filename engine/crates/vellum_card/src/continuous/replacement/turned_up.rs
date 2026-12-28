@@ -3,8 +3,27 @@
 use super::{Replaced, Replacement, Rewrite};
 use crate::Amount;
 use crate::counter::CounterKind;
+use crate::index::ExceptIx;
 
 impl Replacement {
+    /// "As this creature is turned face up, it becomes your choice of [forms]" ([CR 708.11],
+    /// [CR 707.2]): the controller chooses one of `forms` while the permanent is being turned face
+    /// up, before state-based actions are checked and before anything triggers. The chosen form is
+    /// part of its copiable values.
+    ///
+    /// "As this creature enters or is turned face up, it becomes your choice of 5/1 or 1/5"
+    /// (Aquamorph Entity) is [`Replacement::enters_as_form`] and then this one, with the same
+    /// forms, [`crate::Ability::in_paragraph_before`].
+    ///
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    /// [CR 708.11]: https://yawgatog.com/resources/magic-rules/#R70811
+    pub const fn turned_face_up_as_form(forms: &'static [ExceptIx]) -> Replacement {
+        Replacement {
+            replaces: Replaced::ThisTurnedFaceUp,
+            rewrite: Rewrite::EntersAsForm(forms),
+        }
+    }
+
     /// "As this creature is turned face up, put N [kind] counters on it." ([CR 708.11]): "If a
     /// face-down permanent would have an 'As [this permanent] is turned face up . . .' ability
     /// after it's turned face up, that ability is applied while that permanent is being turned

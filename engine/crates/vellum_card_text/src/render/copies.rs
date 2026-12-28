@@ -647,6 +647,27 @@ impl Ctx {
     /// "As this creature enters, it becomes your choice of a 3/3 creature with flying, a 2/5
     /// creature with vigilance, or a 0/12 creature with defender" (see CR 707.2).
     pub(super) fn enters_as_form(&mut self, forms: &[ExceptIx]) -> String {
+        format!("as {} enters, {}", self.this, self.becomes_form_list(forms))
+    }
+
+    /// "It becomes your choice of 5/1 or 1/5", or "it becomes your choice of a 3/3 artifact
+    /// creature, ... in addition to its other types".
+    pub(super) fn becomes_form_list(&self, forms: &[ExceptIx]) -> String {
+        let parts: Vec<Form> = forms
+            .iter()
+            .filter_map(|&ix| form_parts(self.face?.excepts.get(ix.index())?))
+            .collect();
+        // Pure power/toughness forms ("5/1 or 1/5") omit the type noun.
+        if parts
+            .iter()
+            .all(|form| form.subtype.is_none() && form.keywords.is_none())
+        {
+            let pts: Vec<String> = parts.into_iter().map(|form| form.pt).collect();
+            return format!(
+                "it becomes your choice of {}",
+                super::words::list(&pts, "or")
+            );
+        }
         // "A 3/3 artifact creature", of an artifact creature.
         let artifact = (self.face).is_some_and(|face| face.types.intersects(Types::ARTIFACT));
         let kind = if artifact {
@@ -655,16 +676,15 @@ impl Ctx {
             "creature"
         };
         let mut adds_types = false;
-        let forms: Vec<String> = forms
-            .iter()
-            .filter_map(|&ix| {
-                let form = form_parts(self.face?.excepts.get(ix.index())?)?;
+        let rendered: Vec<String> = parts
+            .into_iter()
+            .map(|form| {
                 adds_types |= form.subtype.is_some();
                 let subtype = (form.subtype).map_or_else(String::new, |name| format!(" {name}"));
                 let with = (form.keywords)
                     .map_or_else(String::new, |keywords| format!(" with {keywords}"));
                 let pt = form.pt;
-                Some(with_article(&format!("{pt}{subtype} {kind}{with}")))
+                with_article(&format!("{pt}{subtype} {kind}{with}"))
             })
             .collect();
         // "Or a 1/6 Wall artifact creature with defender in addition to its other types".
@@ -674,9 +694,8 @@ impl Ctx {
             ""
         };
         format!(
-            "as {} enters, it becomes your choice of {}{others}",
-            self.this,
-            super::words::list(&forms, "or")
+            "it becomes your choice of {}{others}",
+            super::words::list(&rendered, "or")
         )
     }
 

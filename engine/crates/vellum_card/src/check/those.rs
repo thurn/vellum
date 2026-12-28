@@ -33,7 +33,10 @@ impl Those {
         } else if matches!(
             effect,
             Effect::Choose { .. }
-                | Effect::Choice(crate::ChoiceEffect::GuessChosenManaValue { .. })
+                | Effect::Choice(
+                    crate::ChoiceEffect::GuessChosenManaValue { .. }
+                        | crate::ChoiceEffect::ChooseUntilUnpaid { .. }
+                )
         ) {
             Those::Chosen
         } else if matches!(

@@ -248,7 +248,8 @@ fn kinds(
             // a game with [`crate::table::Capability::ActsAsTurnedUp`], so it adds no kind.
             | (
                 Replaced::ThisTurnedFaceUp,
-                Rewrite::EntersWithCounters(
+                Rewrite::EntersAsForm(_)
+                | Rewrite::EntersWithCounters(
                     _,
                     vellum_card::Amount::Fixed(1..)
                     | vellum_card::Amount::Count(

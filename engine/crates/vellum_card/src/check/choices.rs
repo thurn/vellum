@@ -14,6 +14,10 @@ use crate::prompt::Shape;
 /// Whether `choice` is one the engine asks: a secret choice among two or more creature types,
 /// one pick for each player, one of two or more tokens, a counter put or removed, or one of up to
 /// eight different card names.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, an arm per choice effect"
+)]
 pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
     match choice {
         ChoiceEffect::ChooseSecretly { kind, among } => {
@@ -61,6 +65,13 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::RevealForDestroyed { .. }
         | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
         | ChoiceEffect::DealDividedDamage { .. } => Ok(()),
+        ChoiceEffect::ChooseUntilUnpaid { cost, .. } => {
+            if cost.x == 0 {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
         // One type has no order to choose.
         ChoiceEffect::SacrificeInChosenOrder { filters, .. } => orders_card_types(filters),
         // One filter is `Effect::SacrificeChosen`, and the walk reads two.

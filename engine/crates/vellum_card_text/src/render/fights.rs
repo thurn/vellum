@@ -133,6 +133,22 @@ impl Ctx {
     /// The clauses of such a fight, or of such a bite ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a):
     /// "A spell or ability may instruct a creature to fight another creature").
     pub(super) fn fight_named_before(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        if let [
+            Effect::Tap(Objects::Target(first)),
+            Effect::Tap(Objects::Target(second)),
+            Effect::Fight(Objects::Target(f1), Objects::Target(f2)),
+        ] = *effects
+            && first == f1
+            && second == f2
+            && !self.mentioned.contains(&true)
+        {
+            let one = self.target(first)?;
+            let other = self.target(second)?;
+            return Some(vec![
+                format!("tap {one} and {other}"),
+                "those creatures fight each other".to_owned(),
+            ]);
+        }
         // The gift is given before the other effects, and its keyword line says it (CR 702.174j).
         let effects = match effects {
             [gift, rest @ ..] if gift.promised_gift().is_some() => rest,

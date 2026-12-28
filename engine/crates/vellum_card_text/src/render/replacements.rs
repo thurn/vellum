@@ -317,6 +317,9 @@ impl Ctx {
             ) => {
                 vec![self.copy_entering_with_counters(rewrite)]
             }
+            (Replaced::ThisTurnedFaceUp, Rewrite::EntersAsForm(forms)) => {
+                vec![self.turned_up_as_form(&this, forms)]
+            }
             (_, Rewrite::EntersAsForm(forms)) => vec![self.enters_as_form(forms)],
             (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) => {
                 vec![self.replaced_put_into(objects, zone, instead, None)]

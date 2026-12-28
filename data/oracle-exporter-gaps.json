@@ -12043,5 +12043,77 @@
     "card": "Sarpadian Empires, Vol. VII",
     "scenario": "Choosing blue Camarid lets Sarpadian Empires create a Camarid token",
     "gap": "Forge's harness does not handle the 'anchor' choice purpose when Sarpadian Empires, Vol. VII enters the battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aquamorph Entity",
+    "scenario": "Aquamorph Entity enters as a 5/1",
+    "gap": "Forge lists Aquamorph Entity's form choices in reverse order (1/5 at index 0, 5/1 at index 1) compared to Oracle text order, so the Forge exporter's positional index selects the opposite form. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aquamorph Entity",
+    "scenario": "Aquamorph Entity enters face down then turns face up as a 1/5",
+    "gap": "Forge lists Aquamorph Entity's form choices in reverse order (1/5 at index 0, 5/1 at index 1) compared to Oracle text order, so the Forge exporter's positional index selects the opposite form. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aquamorph Entity",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge lists Aquamorph Entity's form choices in reverse order (1/5 at index 0, 5/1 at index 1) compared to Oracle text order, so the Forge exporter's positional index selects the opposite form. XMage plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Magus of the Arena",
+    "scenario": "Magus of the Arena chooses which opponent picks in multiplayer",
+    "gap": "The XMage exporter records targets under the activator (PlayerA) and cannot script an opponent choosing the target of another player's ability, failing with Missing TARGET def for PlayerA."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Magus of the Arena",
+    "scenario": "Magus of the Arena taps both creatures and has them fight",
+    "gap": "The XMage exporter records targets under the activator (PlayerA) and cannot script an opponent choosing the target of another player's ability, failing with Missing TARGET def for PlayerA."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Magus of the Arena",
+    "scenario": "generated 6: activate ability 0 on the battlefield with creatures to fight",
+    "gap": "The XMage exporter records targets under the activator (PlayerA) and cannot script an opponent choosing the target of another player's ability, failing with Missing TARGET def for PlayerA."
+  },
+  {
+    "oracle": "forge",
+    "card": "Magus of the Arena",
+    "scenario": "Magus of the Arena chooses which opponent picks in multiplayer",
+    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Magus of the Arena",
+    "scenario": "Magus of the Arena taps both creatures and has them fight",
+    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Magus of the Arena",
+    "scenario": "generated 6: activate ability 0 on the battlefield with creatures to fight",
+    "gap": "The Forge harness reports an unscripted target among [] because it does not script an opponent choosing the target of another player's ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shrouded Lore",
+    "scenario": "Shrouded Lore repeats when paid and excludes already chosen cards",
+    "gap": "XMage's Shrouded Lore asks the opponent to pick a card in the graveyard through a Target prompt that the exporter does not script (Vellum models it as ChooseObject), failing with Missing TARGET def for PlayerB. Forge plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shrouded Lore",
+    "scenario": "Shrouded Lore returns the opponent's chosen card when unpaid",
+    "gap": "XMage's Shrouded Lore asks the opponent to pick a card in the graveyard through a Target prompt that the exporter does not script (Vellum models it as ChooseObject), failing with Missing TARGET def for PlayerB. Forge plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shrouded Lore",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's Shrouded Lore asks the opponent to pick a card in the graveyard through a Target prompt that the exporter does not script (Vellum models it as ChooseObject), failing with Missing TARGET def for PlayerB. Forge plays this scenario."
   }
 ]
