@@ -13714,5 +13714,17 @@
     "card": "Chain of Vapor",
     "scenario": "generated 10: cast from hand",
     "gap": "The script stops with the opponent's new target for the copy unanswered, as for String of Disappearances, where the harness does not follow an opponent's separate choice to copy and retarget."
+  },
+  {
+    "oracle": "forge",
+    "card": "Goblin Flectomancer",
+    "scenario": "generated 2: activate ability 0 in response to Oust on the battlefield",
+    "gap": "Forge's script marks the change of targets as not optional, so Forge never asks Vellum's \"you may\"; the harness then finds that yes where it expects the new target and Forge picks one itself."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ink-Treader Nephilim",
+    "scenario": "an opponent's spell copies to the creatures that it could target",
+    "gap": "XMage asks the copy's controller again and again whether to reset a target for the copy that no creature is legal for, so the script never gets past the question."
   }
 ]

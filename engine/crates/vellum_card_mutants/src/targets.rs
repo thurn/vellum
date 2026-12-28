@@ -202,10 +202,10 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 15] {
                 ..*spec
             },
         )),
-        spec.mana_value_at_most_target.is_some().then_some((
-            "of any mana value",
+        spec.at_most_target.is_some().then_some((
+            "compared with no other target",
             TargetSpec {
-                mana_value_at_most_target: None,
+                at_most_target: None,
                 ..*spec
             },
         )),

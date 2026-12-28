@@ -10,6 +10,15 @@ use crate::trigger::{Act, CastNumber, Subject, TriggerEvent};
 use super::{Checked, Malformed, Scope};
 
 impl Scope<'_> {
+    /// Checks a condition that asks what the spell a cast trigger is about targets, which the
+    /// rules read with the ability's source (`Condition::Is` of `Objects::TriggeredOn`).
+    pub(super) const fn cast_spell_targets(self, what: &Recipients) -> Checked {
+        match self.ability.trigger() {
+            Some(trigger) if trigger.event.is_cast() && !trigger.delayed => what_read(what),
+            _ => Err(Malformed::SpellTargets),
+        }
+    }
+
     /// Checks `filter` where it is read of a spell being cast or on the stack, with its
     /// source passed to it: a spell target's filter or the spells of a rule that changes spell
     /// costs. A [`Filter::Targets`] is allowed here and nowhere [`Scope::filter`] is asked.

@@ -85,6 +85,15 @@ pub const fn counter_to_top_of_library(spells: Objects) -> Effect {
     }
 }
 
+/// [`Effect::CounterInto`] its owner's hand: "counter [spell]. If that spell is countered this
+/// way, put it into its owner's hand instead of into that player's graveyard."
+pub const fn counter_to_hand(spells: Objects) -> Effect {
+    Effect::CounterInto {
+        spells,
+        zone: Zone::Hand,
+    }
+}
+
 /// [`Effect::ExiledInstead`] with [`Departure::Dying`]: "If [objects] would die this turn, exile
 /// [them] instead", as Lava Coil and Scorching Dragonfire say of the creature they damaged. It
 /// replaces only a move to the graveyard and ends with the turn ([CR 700.4]): "The term dies

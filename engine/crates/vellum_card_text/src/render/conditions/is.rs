@@ -312,6 +312,14 @@ impl Ctx {
         {
             return said;
         }
+        // "If that spell targets only this creature".
+        if let (Objects::TriggeredOn, Filter::Targets { .. }) = (objects, filter) {
+            let card = Kind::Card(None);
+            let noun = self.noun(filter, card).indefinite(card);
+            if let Some(targets) = noun.strip_prefix("a card that ") {
+                return format!("{} {targets}", self.objects(objects));
+            }
+        }
         // "Whenever another permanent you control is turned face up, if it's a creature".
         if let (Objects::TriggeredOn, Filter::Types(set)) = (objects, filter)
             && (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::TurnedFaceUp)

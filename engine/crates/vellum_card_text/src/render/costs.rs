@@ -214,7 +214,8 @@ impl Ctx {
         if ability.timing() == Timing::Sorcery {
             text.push_str(" Activate only as a sorcery.");
         }
-        if ability.timing() == Timing::AsInstant {
+        // Only the engine activates a chosen player's mana at priority alone; no card says so.
+        if ability.timing() == Timing::AsInstant && !ability.is_for_chosen_player() {
             text.push_str(" Activate only as an instant.");
         }
     }

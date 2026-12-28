@@ -245,9 +245,8 @@ impl Scope<'_> {
                 ..
             } => Err(Malformed::NoCounters),
             Effect::CounterInto { zone, .. } => match zone {
-                Zone::Exile | Zone::Library => Ok(()),
-                Zone::Hand
-                | Zone::Battlefield
+                Zone::Exile | Zone::Library | Zone::Hand => Ok(()),
+                Zone::Battlefield
                 | Zone::Graveyard
                 | Zone::Stack
                 | Zone::Nowhere

@@ -59,12 +59,9 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
                         "a target that shares a card type with another in a mode",
                     ));
                 }
-                if modal.modes[i].targets[j]
-                    .mana_value_at_most_target
-                    .is_some()
-                {
+                if modal.modes[i].targets[j].at_most_target.is_some() {
                     return Err(Malformed::NotYet(
-                        "a target compared with the mana value of another in a mode",
+                        "a target compared with a number of another in a mode",
                     ));
                 }
                 j += 1;
@@ -254,8 +251,8 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         }
         // "That shares a card type with it" and "with equal or lesser mana value" name the one
         // permanent an earlier target chose, for one other permanent.
-        let compares = targets[i].shares_card_type_with.is_some()
-            || targets[i].mana_value_at_most_target.is_some();
+        let compares =
+            targets[i].shares_card_type_with.is_some() || targets[i].at_most_target.is_some();
         if compares
             && let Some(of) = targets[i].follows()
             && !((of as usize) < i
@@ -306,7 +303,7 @@ const fn compares_card_types(filter: &Filter) -> bool {
 const fn links_twice(spec: &TargetSpec) -> bool {
     spec.controlled_by_target.is_some() as u8
         + spec.shares_card_type_with.is_some() as u8
-        + spec.mana_value_at_most_target.is_some() as u8
+        + spec.at_most_target.is_some() as u8
         > 1
 }
 

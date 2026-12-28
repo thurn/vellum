@@ -600,6 +600,7 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::RevealOneOfEachToHand
                 | Found::RandomDistinctToHand { .. }
                 | Found::OneOfEach(_)
+                | Found::OntoBattlefieldUpToTotal { .. }
                 | Found::Sorted { .. }
                 | Found::ByType(_)
                 | Found::MayEnterElseHand(_)

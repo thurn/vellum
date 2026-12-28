@@ -50,6 +50,21 @@ pub(crate) enum AimedAt {
     EveryOther,
 }
 
+/// `original` as a spell that `controller` controls and that is not the one on the stack, which
+/// the legality of a copy's targets is asked of.
+fn probe_of<L: Layout>(original: &StackEntry<L>, controller: Seat) -> StackEntry<L> {
+    let mut probe = original.clone();
+    probe.item = StackItem::Spell {
+        object: crate::state::ObjectRef::default(),
+        controller,
+        card: original.card(),
+        face: original.face(),
+        costs: original.costs(),
+        paid: original.paid(),
+    };
+    probe
+}
+
 /// The copy of the spell `of` names for each permanent that `to` names, every target of which is
 /// that permanent, put on the stack by the player `by` says. It is the spell that made the
 /// ability trigger, as it is on the stack or else as it last was there (see CR 608.2h). The new
@@ -73,6 +88,9 @@ pub(crate) enum AimedAt {
 ///
 /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
 /// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d
+///
+/// What a spell "could target" is asked of its own controller, so that "target creature an
+/// opponent controls" means their opponent, whoever controls the copies.
 #[cold]
 #[inline(never)]
 pub(crate) fn instruction<L: Layout>(
@@ -121,15 +139,12 @@ pub(crate) fn instruction<L: Layout>(
     }
     let controller = by.player(run);
     let t = run.game().table;
-    let mut probe: StackEntry<L> = original.clone();
-    probe.item = StackItem::Spell {
-        object: crate::state::ObjectRef::default(),
-        controller,
-        card: original.card(),
-        face: original.face(),
-        costs: original.costs(),
-        paid: original.paid(),
+    let judge = if every {
+        original.controller()
+    } else {
+        controller
     };
+    let probe = probe_of(&original, judge);
     let qualities = rule_change::asks_what_targets(t).then(|| (what.colors(t), what.types(t)));
     let left_out = targeted_already(run.state(), &probe, to, by);
     let mut players = PlayerSet::NOBODY;

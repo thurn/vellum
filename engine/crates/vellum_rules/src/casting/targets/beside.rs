@@ -111,8 +111,9 @@ pub(super) fn stands<L: Layout>(
             let types = |target: Target<L>| target.as_object().map(|r| s.types(t, r.slot));
             (of(n).and_then(types).zip(types(target))).is_some_and(|(a, b)| a.intersects(b))
         })
-        && spec.mana_value_at_most_target.is_none_or(|n| {
-            let value = |target: Target<L>| target.as_object().map(|r| s.mana_value(t, r.slot));
+        && spec.at_most_target.is_none_or(|(stat, n)| {
+            let value =
+                |target: Target<L>| target.as_object().map(|r| s.filter_stat(t, r.slot, stat));
             (of(n).and_then(value).zip(value(target))).is_some_and(|(most, own)| own <= most)
         })
 }

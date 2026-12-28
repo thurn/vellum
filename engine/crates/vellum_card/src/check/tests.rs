@@ -295,7 +295,7 @@ fn mana_added_outside_a_mana_ability_is_refused() {
 }
 
 #[test]
-fn a_countered_spell_put_anywhere_but_exile_or_library_is_refused() {
+fn a_countered_spell_is_put_only_into_exile_a_library_or_a_hand() {
     const A_SPELL: TargetSpec = TargetSpec::one(TargetKind::Spell, Filter::Any);
     const REMAND: &[Ability] =
         &[Ability::spell()
@@ -304,13 +304,21 @@ fn a_countered_spell_put_anywhere_but_exile_or_library_is_refused() {
                 spells: target(),
                 zone: Zone::Hand,
             })];
+    const ANYWHERE_ELSE: &[Ability] =
+        &[Ability::spell()
+            .targeting(&[A_SPELL])
+            .effect(&Effect::CounterInto {
+                spells: target(),
+                zone: Zone::Battlefield,
+            })];
     const DISSIPATE: &[Ability] = &[Ability::spell()
         .targeting(&[A_SPELL])
         .effect(&counter_and_exile(target()))];
     const MEMORY_LAPSE: &[Ability] = &[Ability::spell()
         .targeting(&[A_SPELL])
         .effect(&counter_to_top_of_library(target()))];
-    assert_eq!(checked(REMAND), Err(Malformed::Countered));
+    assert_eq!(checked(ANYWHERE_ELSE), Err(Malformed::Countered));
+    assert_eq!(checked(REMAND), Ok(()));
     assert_eq!(checked(DISSIPATE), Ok(()));
     assert_eq!(checked(MEMORY_LAPSE), Ok(()));
 }

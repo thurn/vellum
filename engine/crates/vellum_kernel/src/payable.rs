@@ -547,8 +547,9 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     if a.names_paid() && !keeps_paid_object(a) {
         return Err(Unpayable::Named);
     }
-    // No payment plans the mana of a player its controller chooses, which only an outlet's can be.
-    if a.is_for_chosen_player() && !is_outlet_mana(a) {
+    // No payment plans the mana of a player its controller chooses, which only an outlet's or an
+    // instant-only ability's can be.
+    if a.is_for_chosen_player() && !is_outlet_mana(a) && !is_instant_mana(a) {
         return Err(Unpayable::Named);
     }
     activation::check(a)

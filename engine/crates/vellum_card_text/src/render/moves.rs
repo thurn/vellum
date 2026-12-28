@@ -3,11 +3,12 @@
 //! the game. Where it goes is named by `zones.rs`'s words for a zone and its owner.
 
 mod attached;
+mod counter;
 mod graveyard;
 mod search;
 
 use super::Ctx;
-use super::filters::{Kind, zone_name};
+use super::filters::Kind;
 use super::words::{counted, list, with_article};
 use super::zones::owners;
 use crate::counter::CounterKind;
@@ -58,39 +59,6 @@ impl Ctx {
             format!("{cards} of them face down and {put} the rest {rest}")
         });
         vec![looks, exile]
-    }
-
-    /// "Counter target spell. If that spell is countered this way, exile it instead of
-    /// putting it into its owner's graveyard." (Or "put it on top of its owner's library
-    /// instead of into that player's graveyard.")
-    pub(super) fn counter_into(&mut self, spells: Objects, zone: Zone) -> Vec<String> {
-        let counter = self.acts(("counter", "counters"), spells, "");
-        let second = match zone {
-            Zone::Exile => {
-                "if that spell is countered this way, exile it instead of putting it into its \
-                 owner's graveyard"
-                    .to_owned()
-            }
-            Zone::Library => {
-                "if that spell is countered this way, put it on top of its owner's library \
-                 instead of into that player's graveyard"
-                    .to_owned()
-            }
-            other @ (Zone::Hand
-            | Zone::Battlefield
-            | Zone::Graveyard
-            | Zone::Stack
-            | Zone::Nowhere
-            | Zone::Merged
-            | Zone::Outside
-            | Zone::Ante
-            | Zone::Command) => format!(
-                "if that spell is countered this way, put it into its owner's {} instead of \
-                 putting it into its owner's graveyard",
-                zone_name(other)
-            ),
-        };
-        vec![counter, second]
     }
 
     /// "Put a card from among those cards into your hand", of the cards milled before.
@@ -731,6 +699,10 @@ impl Ctx {
                     // "Up to two basic land cards and/or Town cards with different names".
                     let cards = format!("up to {}", c.count_of(count, &one, &many));
                     return format!("{library} library for {cards} with different names, {put} {it} onto the battlefield tapped, then {shuffle}");
+                }
+                Found::OntoBattlefieldUpToTotal { stat, total } => {
+                    let stat = stat.name();
+                    return format!("{library} library for any number of {many} with total {stat} {total} or less, {put} them onto the battlefield, then {shuffle}");
                 }
                 Found::DifferentNamesOntoBattlefield => {
                     let cards = format!("up to {}", c.count_of(count, &one, &many));

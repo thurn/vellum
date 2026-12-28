@@ -3,7 +3,7 @@
 //! "for each opponent, up to one target ... that player controls" ([`TargetSpec::per`]). Also by
 //! the card types of an earlier target: "that shares a card type with it"
 //! ([`TargetSpec::shares_card_type_with`]), and by its mana value: "with equal or lesser mana
-//! value" ([`TargetSpec::mana_value_at_most_target`]). Each is part of what makes a target legal, so it is
+//! value" ([`TargetSpec::at_most_target`]). Each is part of what makes a target legal, so it is
 //! applied as each target is chosen (see [CR 601.2c]).
 //!
 //! Everything here is out of line and runs only for a spec with such a restriction.
@@ -14,9 +14,10 @@
 //! [`TargetSpec::same_owner`]: vellum_card::TargetSpec::same_owner
 //! [`TargetSpec::per`]: vellum_card::TargetSpec::per
 //! [`TargetSpec::shares_card_type_with`]: vellum_card::TargetSpec::shares_card_type_with
-//! [`TargetSpec::mana_value_at_most_target`]: vellum_card::TargetSpec::mana_value_at_most_target
+//! [`TargetSpec::at_most_target`]: vellum_card::TargetSpec::at_most_target
 
-use vellum_card::{PerPlayer, Players, SpecIx, TargetSpec, Types};
+use vellum_card::{PerPlayer, Players, SpecIx, Stat, TargetSpec, Types};
+use vellum_kernel::Number as _;
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -124,26 +125,35 @@ pub(super) fn shares_type_with_chosen<L: Layout>(
     types.is_none_or(|types| s.types(t, object).intersects(types))
 }
 
-/// Whether the mana value of the permanent `object` is at most that of the permanent chosen for
-/// the spec `of` ([`TargetSpec::mana_value_at_most_target`]), as that permanent is now, or as it
-/// last existed once it has left (see CR 608.2h). True where nothing says what that was.
+/// Whether the number `stat` of the permanent `object`, its mana value or power, is at most that
+/// of the permanent chosen for the spec `of` ([`TargetSpec::at_most_target`]), as that permanent
+/// is now, or as it last existed once it has left (see CR 608.2h). True where nothing says what
+/// that was.
 ///
 /// See CR 608.2b: "Other changes to the game state may cause a target to no longer be legal; for
 /// example, its characteristics may have changed".
 #[cold]
 #[inline(never)]
-pub(super) fn at_most_chosen_mana_value<L: Layout>(
+pub(super) fn at_most_chosen<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
-    of: u8,
+    (stat, of): (Stat, u8),
     object: L::Slot,
 ) -> bool {
     let chosen = placed(entry.targets.as_slice())
         .find(|&(_, target)| target.spec().index() == usize::from(of))
         .and_then(|(_, target)| target.as_object());
-    let most = chosen.and_then(|chosen| super::amounts::mana_value_of(s, t, chosen));
-    most.is_none_or(|most| s.mana_value(t, object) <= most)
+    let most = chosen.and_then(|chosen| {
+        if s.is_current(chosen) {
+            Some(s.filter_stat(t, chosen.slot, stat))
+        } else if stat == Stat::Power {
+            s.last_known(chosen).map(|row| row.derived.power.to_i64())
+        } else {
+            super::amounts::mana_value_of(s, t, chosen).and_then(|value| value.try_into().ok())
+        }
+    });
+    most.is_none_or(|most| s.filter_stat(t, object, stat) <= most)
 }
 
 /// Takes out of `set`, the options of the spec at `ix`, the players who control no permanent
@@ -200,9 +210,9 @@ fn pairs<L: Layout>(
     let mut same = if spec.shares_card_type_with.is_some() {
         let types = s.types(t, slot);
         others.filter(|other| s.types(t, other).intersects(types))
-    } else if spec.mana_value_at_most_target.is_some() {
-        let most = s.mana_value(t, slot);
-        others.filter(|other| s.mana_value(t, other) <= most)
+    } else if let Some((stat, _)) = spec.at_most_target {
+        let most = s.filter_stat(t, slot, stat);
+        others.filter(|other| s.filter_stat(t, other, stat) <= most)
     } else {
         others.filter(|other| s.controller(other) == s.controller(slot))
     };
@@ -286,9 +296,11 @@ pub(super) fn narrow_host<L: Layout>(
                     set.objects = set
                         .objects
                         .filter(|slot| s.types(t, slot).intersects(types));
-                } else if spec.mana_value_at_most_target.is_some() {
-                    let least = s.mana_value(t, object.slot);
-                    set.objects = set.objects.filter(|slot| s.mana_value(t, slot) >= least);
+                } else if let Some((stat, _)) = spec.at_most_target {
+                    let least = s.filter_stat(t, object.slot, stat);
+                    set.objects = set
+                        .objects
+                        .filter(|slot| s.filter_stat(t, slot, stat) >= least);
                 } else {
                     let theirs = s.controller(object.slot);
                     set.objects = set.objects.filter(|slot| s.controller(slot) == theirs);
@@ -497,10 +509,10 @@ pub(super) fn narrow<L: Layout>(
             .objects
             .filter(|slot| shares_type_with_chosen(s, t, entry, of, slot));
     }
-    if let Some(of) = spec.mana_value_at_most_target {
+    if let Some(of) = spec.at_most_target {
         set.objects = set
             .objects
-            .filter(|slot| at_most_chosen_mana_value(s, t, entry, of, slot));
+            .filter(|slot| at_most_chosen(s, t, entry, of, slot));
     }
     if spec.per != PerPlayer::No {
         // A changed target stays with its player, "that player" (see CR 608.2b).
@@ -616,11 +628,11 @@ pub(crate) fn may_keep<L: Layout>(
             .filter(|&object| s.is_current(object))
             .is_none_or(|object| shares_type_with_chosen(s, t, entry, of, object.slot));
     }
-    if let Some(of) = spec.mana_value_at_most_target {
+    if let Some(of) = spec.at_most_target {
         return kept
             .as_object()
             .filter(|&object| s.is_current(object))
-            .is_none_or(|object| at_most_chosen_mana_value(s, t, entry, of, object.slot));
+            .is_none_or(|object| at_most_chosen(s, t, entry, of, object.slot));
     }
     let Some(own) = owner(kept).filter(|_| spec.same_owner) else {
         return true;

@@ -655,6 +655,10 @@ impl Scope<'_> {
             Condition::Is(Objects::Paid(_) | Objects::DestroyedBySpell, filter) => {
                 super::costs::paid_kind(filter)
             }
+            // "If that spell targets only this creature", of the spell a cast trigger is about.
+            Condition::Is(Objects::TriggeredOn, Filter::Targets { what, .. }) => {
+                self.cast_spell_targets(what)
+            }
             // Kept of a moved target too: see `Known` in `vellum_rules`.
             Condition::Is(objects, Filter::DealtDamageThisTurn | Filter::Attacking) => {
                 self.objects(objects)

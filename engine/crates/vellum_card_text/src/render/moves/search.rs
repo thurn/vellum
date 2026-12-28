@@ -158,6 +158,7 @@ impl Ctx {
             | Found::DifferentNamesExileOpponentShuffles { .. }
             | Found::DifferentNamesOntoBattlefieldTapped
             | Found::DifferentNamesOntoBattlefield
+            | Found::OntoBattlefieldUpToTotal { .. }
             | Found::DifferentNamesRevealToHand
             | Found::RandomDistinctToHand { .. }
             | Found::DifferentQualityOpponentShuffles { .. }
@@ -295,6 +296,7 @@ impl Ctx {
                 | Found::DifferentNamesOpponentSplitToHand
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesOntoBattlefield
+                | Found::OntoBattlefieldUpToTotal { .. }
                 | Found::DifferentNamesRevealToHand
                 | Found::RandomDistinctToHand { .. }
                 | Found::DifferentQualityOpponentShuffles { .. }

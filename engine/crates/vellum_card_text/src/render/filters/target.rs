@@ -6,6 +6,7 @@ use super::super::words::{colors, number, types as type_names};
 use super::super::zone_moves::put_there;
 use super::{Filter, Kind, Noun, Suffix, TargetKind, TargetSpec, Zone, in_stack, list};
 use crate::effect::{Amount, Players, Quality};
+use crate::filter::Stat;
 use crate::{ChosenKind, CounterKind, PerPlayer, TriggerEvent, Types};
 
 const INSTANT_OR_SORCERY: Types = Types::INSTANT.union(Types::SORCERY);
@@ -166,7 +167,7 @@ impl Ctx {
         let apart = follows_player
             || (spec
                 .shares_card_type_with
-                .or(spec.mana_value_at_most_target))
+                .or(spec.at_most_target.map(|(_, of)| of)))
             .is_some_and(|of| {
                 (self.targets.get(usize::from(of))).is_some_and(|first| {
                     is_whose(first.filter, &Players::You)
@@ -237,8 +238,16 @@ impl Ctx {
             format!("{named} attached to that {}", self.host_noun(of))
         } else if spec.shares_card_type_with.is_some() {
             format!("{named} that shares a card type with it")
-        } else if spec.mana_value_at_most_target.is_some() {
+        } else if let Some((Stat::ManaValue, _)) = spec.at_most_target {
             format!("{named} with equal or lesser mana value")
+        } else if let Some((stat, of)) = spec.at_most_target {
+            let stat = stat.name();
+            // Only creatures have power.
+            let earlier = match spec.at_most_target {
+                Some((Stat::Power, _)) => "creature".to_owned(),
+                _ => self.host_noun(of).to_string(),
+            };
+            format!("{named} with {stat} less than or equal to that {earlier}'s {stat}")
         } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
             format!("{named} from a single graveyard")
         } else {

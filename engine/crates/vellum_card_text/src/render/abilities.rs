@@ -173,7 +173,7 @@ impl Ctx {
                 let prefix = limit_keyword(ability.limit());
                 let mut said = sentences(&self.body(ability.body()));
                 if ability.is_for_chosen_player() {
-                    said = said.replace("The chosen player", "That player");
+                    said = said::for_chosen_player(&said);
                 }
                 let mut text = format!("{prefix}{cost}: {said}");
                 self.mana_activation_instructions(ability, &mut text);

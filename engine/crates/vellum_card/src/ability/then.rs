@@ -4,7 +4,7 @@
 use super::{Ability, AbilityKind, Behavior};
 use crate::ChosenKind;
 use crate::cost::Cost;
-use crate::effect::{Amount, Effect, Players};
+use crate::effect::{Amount, Effect, OneColorTerms, Players};
 use crate::mana::{Kinds, ManaSet, Term};
 
 /// The builder and reader of a mana ability's instructions after its mana.
@@ -133,8 +133,35 @@ impl Ability {
         ability
     }
 
+    /// "[Cost]: Choose a player. That player adds one mana of any color they choose.", as
+    /// Spectral Searchlight does. It is a mana ability ([CR 605.1a]), so it doesn't use the
+    /// stack. No payment activates it: it is activated at priority alone, as an instant-only
+    /// mana ability is. `cost` is {T}, which takes no choice.
+    ///
+    /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+    pub const fn mana_of_any_color_for_chosen_player(cost: Cost) -> Ability {
+        static BODY: Effect = Effect::Sequence(&[
+            Effect::ChooseValue {
+                player: Players::You,
+                kind: ChosenKind::Player,
+                among: None,
+            },
+            Effect::AddManaOfOneColor {
+                player: Players::Chosen,
+                amount: Amount::Fixed(1),
+                terms: OneColorTerms::PLAIN,
+            },
+        ]);
+        Ability {
+            body: Behavior::Data(&BODY),
+            timing: super::Timing::AsInstant,
+            ..Ability::mana(cost, ManaSet::any_color(1))
+        }
+    }
+
     /// Whether this is a mana ability whose mana goes to a player its controller chooses
-    /// ([`Ability::mana_for_chosen_player`]).
+    /// ([`Ability::mana_for_chosen_player`],
+    /// [`Ability::mana_of_any_color_for_chosen_player`]).
     #[inline]
     pub const fn is_for_chosen_player(&self) -> bool {
         matches!(self.kind, AbilityKind::Mana)
@@ -150,6 +177,10 @@ impl Ability {
                         player: Players::Chosen,
                         amount: Amount::Fixed(_),
                         spent_only: None,
+                        ..
+                    } | Effect::AddManaOfOneColor {
+                        player: Players::Chosen,
+                        amount: Amount::Fixed(_),
                         ..
                     },
                 ]))

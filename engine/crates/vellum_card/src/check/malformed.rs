@@ -130,7 +130,8 @@ pub enum Malformed {
     EndTurn,
     /// [`Effect::RestartGame`] or [`Effect::Subgame`] outside a spell or nonmana ability.
     NewGame,
-    /// [`Effect::CounterInto`] a zone other than exile or the top of its owner's library, which
+    /// [`Effect::CounterInto`] a zone other than exile, the top of its owner's library or its
+    /// owner's hand, which
     /// are the places the engine puts a countered spell instead of its owner's graveyard.
     Countered,
     /// [`Effect::Delay`] of an ability its face does not have, or of one that is not a

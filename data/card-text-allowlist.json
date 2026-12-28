@@ -15144,5 +15144,19 @@
       "player"
     ],
     "extra": []
+  },
+  "Tunnel Vision": {
+    "reason": "wording",
+    "note": "The target player reveals until a card with the chosen name; if one is revealed, the other revealed cards go to that player's graveyard and that card is put on top of their library, else they shuffle.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "not",
+      "owner",
+      "you"
+    ],
+    "order": "reveal, shuffle -> reveal, reveal, shuffle"
   }
 }

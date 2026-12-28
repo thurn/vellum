@@ -158,6 +158,10 @@ pub enum TargetChange {
     /// say of a spell or ability with a single target: every target must be changed to
     /// another legal target, and if any can't be, none is.
     ChangeTheTarget,
+    /// "Change the targets of [spell]" (see CR 115.7a), as Goblin Flectomancer says of a spell
+    /// with any number of targets: every target is changed to a different legal target, or none
+    /// is. A spell without targets is left as it is.
+    ChangeEveryTarget,
     /// "You may choose new targets for [spell]" (see CR 115.7d), as Swerve, Imp's Mischief and
     /// Deflecting Swat say: each target may be left as it is, even an illegal one, or changed
     /// to a legal one.

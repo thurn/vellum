@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Evaluates the filter of a search (see CR 701.23a).
 
-use vellum_card::Words;
+use vellum_card::{Stat, Words};
 
 use crate::bitboard::Bitboard;
 use crate::filter::{Evaluate, Filter};
@@ -24,6 +24,9 @@ pub(super) struct Described<L: Layout> {
     pub(super) kept: Bitboard<L::Slot>,
     /// Whether the search finds exactly two cards with different names, or none.
     pub(super) two: bool,
+    /// The most that one number of the cards found may add up to, as "with total mana value 6
+    /// or less" says.
+    pub(super) total: Option<(Stat, u8)>,
 }
 
 impl<L: Layout> Described<L> {
@@ -34,6 +37,7 @@ impl<L: Layout> Described<L> {
             named: None,
             kept: Bitboard::EMPTY,
             two: false,
+            total: None,
         }
     }
 
@@ -48,6 +52,7 @@ impl<L: Layout> Described<L> {
             named,
             kept: Bitboard::EMPTY,
             two: false,
+            total: None,
         }
     }
 
