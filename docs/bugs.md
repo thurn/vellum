@@ -29,6 +29,14 @@ was not found and fixed in the same session. Newest first.
   `an_opponents_card_is_not_cast_though_an_effect_permits_it`. No type stops
   this class: a zone does not say whose it is.
 
+- Seven tokens dealt 56 damage instead of 14 after a spell triggered all seven
+  of their abilities and then had them each deal damage again. Each trigger's
+  power read multiplied the power of its own source by the stack size.
+  [`35fae815fd`](https://github.com/thurn/vellum/commit/35fae815fd794a1efb56b3c9b542867a2cef6061)
+  reads one token when an amount refers to the ability's own source.
+  `a_token_of_a_stack_that_deals_damage_itself_deals_it_once` checks the total
+  from both the individual triggers and the spell.
+
 - The kernel layout test saw `Memo::ExileViewers` hash as 97 instead of 96.
   Inserting `AttackedOrBlockedSinceUpkeep` before it shifted the hash number of
   every later variant because the derived hash uses declaration order.
