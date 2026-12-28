@@ -6035,14 +6035,12 @@
   },
   "Necromentia": {
     "reason": "wording",
-    "note": "\"A card name that isn't a basic land card name\" is a name other than a basic land card name, and one token per card exiled from the hand is made by that same player.",
+    "note": "The name choice excludes basic land card names. After the opponent shuffles, \"that many\" counts the cards exiled from their hand, so the opponent creates one token for each of those cards.",
     "missing": [
-      "exiled",
-      "other"
+      "exiled"
     ],
     "extra": [
-      "many",
-      "not"
+      "many"
     ]
   },
   "Peer into the Abyss": {
@@ -12225,10 +12223,12 @@
   },
   "Pale Wayfarer": {
     "reason": "wording",
-    "note": "The renderer says \"your choice\" after naming the creature's controller as the chooser, so the controller of the target chooses the color.",
-    "missing": [],
+    "note": "The rendered activation has the target creature's controller choose a color in one sentence and gives the creature protection from that color in the next.",
+    "missing": [
+      "choice"
+    ],
     "extra": [
-      "your"
+      "chosen"
     ]
   },
   "Scarscale Ritual": {
@@ -12542,22 +12542,6 @@
       "owner"
     ],
     "order": "attach, shuffle -> shuffle"
-  },
-  "Declaration of Naught": {
-    "reason": "wording",
-    "note": "\"That name\" in the activated ability is the card name chosen as the enchantment entered.",
-    "missing": [
-      "chosen"
-    ],
-    "extra": []
-  },
-  "Pack's Disdain": {
-    "reason": "wording",
-    "note": "\"That type\" is the creature type chosen just before, as the spell resolves.",
-    "missing": [
-      "chosen"
-    ],
-    "extra": []
   },
   "Hypergenesis": {
     "reason": "wording",
@@ -13247,14 +13231,6 @@
       "could",
       "enchant",
       "other"
-    ]
-  },
-  "Reverse Damage": {
-    "reason": "wording",
-    "note": "The renderer writes \"if damage is prevented this way, you gain that much life\" instead of \"you gain life equal to the damage prevented this way\"; both mean the same.",
-    "missing": [],
-    "extra": [
-      "much"
     ]
   },
   "Nezumi Graverobber // Nighteyes the Desecrator": {
