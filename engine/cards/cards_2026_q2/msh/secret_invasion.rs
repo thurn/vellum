@@ -57,7 +57,6 @@ pub mod scenarios {
         ME.casts(INVASION),
         Resolve,
         ME.target_count(1),
-        ME.targets(GIANT),
         Resolve,
         THEM.has(Zone::Exile, GIANT, 1),
         ME.controls(GIANT, 1),

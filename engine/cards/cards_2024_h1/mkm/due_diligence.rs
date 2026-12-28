@@ -52,7 +52,7 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] =
         &[Scenario::new("Due Diligence's trigger can't target the enchanted creature")
-            .battlefield(P0, &[BEARS, GIANT, GIANT, Card::Plains, Card::Plains, Card::Plains])
+            .battlefield(P0, &[BEARS, GIANT, Card::PearledUnicorn, Card::Plains, Card::Plains, Card::Plains])
             .hand(P0, &[DILIGENCE])
             .actions(&[
                 ME.casts(DILIGENCE),
