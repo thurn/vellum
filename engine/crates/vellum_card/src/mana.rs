@@ -34,15 +34,13 @@ use crate::filter::Filter;
 /// So the mana value and the colors read `symbols` as they would of {B}.
 ///
 /// A hybrid Phyrexian symbol, such as {R/G/P}, is held among the hybrid symbols instead
-/// ([`Hybrid::phyrexian_pair`]): "A hybrid Phyrexian mana symbol is both of its component
-/// colors."
+/// ([`Hybrid::phyrexian_pair`]): "A hybrid Phyrexian mana symbol is both of its component colors."
 ///
 /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct ManaCost<N = u8, S: SymbolCount = u8> {
     pub generic: N,
-    /// Symbols by [`ManaColor`] index: W, U, B, R, G, C. A Phyrexian symbol is one of its
-    /// color's.
+    /// Symbols by [`ManaColor`] index: W, U, B, R, G, C. A Phyrexian symbol is one of its color's.
     pub symbols: [S; 6],
     /// How many {X} symbols it has
     /// ([CR 107.3a](https://yawgatog.com/resources/magic-rules/#R1073a)): their value is
@@ -524,6 +522,11 @@ pub enum Kinds {
     /// The color the source permanent chose as it entered ([`crate::ChosenKind::Color`]), as
     /// Heraldic Banner and Coldsteel Heart produce. With no chosen color, produces no mana.
     Chosen,
+    /// The type of mana that the source permanent noted last ([`crate::KeywordEffect::NoteManaSpent`]),
+    /// which may be colorless. With none noted, produces no mana (see CR 106.5). Where the note
+    /// holds several types, the player picks one of them. Jeweled Amulet's "one mana of this
+    /// artifact's last noted type".
+    LastNoted,
     /// Any color among the cards in the controller's graveyard that the filter, one of type
     /// lines, accepts, as The Grey Havens' "any color among legendary creature cards in your
     /// graveyard". With none, produces no mana ([CR 106.5]): "If an ability would produce one

@@ -11,7 +11,8 @@ use crate::filter::Filter;
 /// low five bits are the number (at most 31), the sixth counts only attackers of the
 /// ability's controller, the seventh counts each attacked player separately, the eighth says
 /// "exactly" rather than "at least", the ninth counts only attackers of planeswalkers the
-/// ability's controller controls, and the tenth counts each attacked planeswalker separately.
+/// ability's controller controls, the tenth counts each attacked planeswalker separately, and the
+/// eleventh counts only attackers of opponents of the ability's controller.
 ///
 /// The number is part of the trigger event, not an intervening "if" clause, so it is read
 /// once, as the attackers are declared: a creature removed from combat before the ability
@@ -112,6 +113,27 @@ impl Declared {
     /// counted.
     pub const fn is_at_your_planeswalkers(self) -> bool {
         self.0 & Self::YOUR_PLANESWALKERS != 0
+    }
+
+    /// Count only the creatures that attack an opponent of the ability's controller.
+    const OPPONENT: u16 = 0x400;
+
+    /// "Attack one of your opponents": counted separately for each opponent of the ability's
+    /// controller who is attacked, whoever's creatures attack them, and never for a planeswalker
+    /// or a battle ([CR 508.3b]): such an ability "triggers if one or more creatures are declared
+    /// as attackers attacking that player or permanent." Garruk, Curse Breaker's "whenever one or
+    /// more creatures attack one of your opponents, those creatures get +2/+2", whose creatures
+    /// are [`crate::Objects::Carried`].
+    ///
+    /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
+    #[must_use]
+    pub const fn at_an_opponent(self) -> Self {
+        Self(self.0 | Self::PLAYER | Self::OPPONENT)
+    }
+
+    /// Whether only the creatures that attack opponents of the ability's controller are counted.
+    pub const fn is_at_an_opponent(self) -> bool {
+        self.0 & Self::OPPONENT != 0
     }
 
     /// The bits of the number.

@@ -440,6 +440,7 @@ fn product_amount<L: Layout>(
                 .then(|| super::chosen_color(s, source.slot))
                 .flatten()
                 .map_or(0, |c| 1 << c.index()),
+            Kinds::LastNoted => super::noted_types(s, source),
             Kinds::DevotionColor => unreachable!("counted above"),
         };
         if kinds != 0 {
@@ -510,6 +511,7 @@ fn continue_product<L: Layout>(
                 .then(|| super::chosen_color(s, source.slot))
                 .flatten()
                 .map_or(0, |c| 1 << c.index()),
+            Kinds::LastNoted => super::noted_types(s, source),
             Kinds::DevotionColor => unreachable!("asked above"),
         };
         if kinds == 0 {

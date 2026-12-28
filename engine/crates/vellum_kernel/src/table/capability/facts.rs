@@ -450,7 +450,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay,
         )
-        | Node::Players(Players::DidntDiscard(_))
+        | Node::Players(Players::DidntDiscard(_) | Players::DidntDiscardCount { .. })
         | Node::Amount(Amount::DiscardedThisWayBy(_)) => Capability::ReadsKeptObjects.bit(),
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Objects(Objects::Creator) => Capability::NamesCreator.bit(),

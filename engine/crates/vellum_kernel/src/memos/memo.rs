@@ -641,6 +641,10 @@ pub enum Memo<L: Layout = Small> {
     /// ability. It ends as the card leaves exile or as the next turn begins. Written only with
     /// [`crate::Capability::ReadsExiledThisTurn`].
     ExiledThisTurnBy(Seat),
+    /// The types of mana noted for this permanent last
+    /// ([`vellum_card::KeywordEffect::NoteManaSpent`]), a bit for each
+    /// [`vellum_card::ManaColor`], never none. A copy has no note.
+    NotedMana(u8),
 }
 
 impl<L: Layout> Memo<L> {
@@ -667,6 +671,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SecretChoice { .. }
             | Memo::NotedLife(_)
             | Memo::NotedType(_)
+            | Memo::NotedMana(_)
             | Memo::LinkedPlayer(_) => Kinds::CHOSEN,
             Memo::Really(_) | Memo::Doors(_) | Memo::FaceUnderCopy(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_)

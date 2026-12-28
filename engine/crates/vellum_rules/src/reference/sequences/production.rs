@@ -102,6 +102,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                     Kinds::Chosen => {
                         crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
                     }
+                    Kinds::LastNoted => s.noted_mana(slot),
                     Kinds::CouldProduce(_) | Kinds::ColorsCouldProduce(_) => 0,
                     // Any color: this bounds what the permanent could produce.
                     Kinds::DevotionColor | Kinds::DifferentColors => 0b1_1111,

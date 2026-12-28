@@ -54,7 +54,7 @@ impl KeywordEffect {
             | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
-            | KeywordEffect::Harness
+            | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
             | KeywordEffect::Cipher
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt

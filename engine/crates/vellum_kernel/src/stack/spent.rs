@@ -76,10 +76,11 @@ impl<L: Layout> StackEntry<L> {
 
 impl<L: Layout> StackEntry<L> {
     /// What an activated ability with no X reads of the mana spent to activate it: a bit for each
-    /// color spent ([`vellum_card::Amount::ActivationColorsSpent`]), or for each subtype of
+    /// color spent ([`vellum_card::Amount::ActivationColorsSpent`]), for each type of mana spent
+    /// ([`vellum_card::KeywordEffect::NoteManaSpent`]), or for each subtype of
     /// [`crate::GameTable::mana_marks`] that made some of it
     /// ([`vellum_card::Condition::ActivationSpentFrom`]). The card table allows an ability only
-    /// one of the two, and only where nothing else uses the entry's X, which holds it.
+    /// one of the three, and only where nothing else uses the entry's X, which holds it.
     #[inline]
     pub fn activation_spent(&self) -> u8 {
         self.x.to_u8_saturating()

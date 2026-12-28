@@ -7,7 +7,8 @@
 //! spent to cast this spell".
 //!
 //! And the colors of mana spent to activate an ability (`Amount::ActivationColorsSpent`): Paragon of
-//! Modernity's "If exactly three colors of mana were spent to activate this ability".
+//! Modernity's "If exactly three colors of mana were spent to activate this ability". And the types
+//! of that mana, colorless among them, which `KeywordEffect::NoteManaSpent` notes: Jeweled Amulet.
 //!
 //! Implements: none. Records the mana an activation spent and compares a mana cost with it.
 //!
@@ -91,6 +92,12 @@ pub(crate) fn colors_of<N: Copy + Default + PartialEq>(spent: &[N; 6]) -> u8 {
     (0..5)
         .filter(|&k| spent[k] != N::default())
         .fold(0, |colors, k| colors | 1 << k)
+}
+
+/// The types among `spent`, a bit per [`ManaColor`], colorless mana's included (see CR 106.1b).
+fn types_of<N: Copy + Default + PartialEq>(spent: &[N; 6]) -> u8 {
+    let colorless = spent[ManaColor::Colorless.index()] != N::default();
+    colors_of(spent) | u8::from(colorless) << ManaColor::Colorless.index()
 }
 
 /// Records `spent`, mana just spent paying the cost of what `c` casts or activates, on its
@@ -186,9 +193,15 @@ fn record_read<L: Layout>(
     }
     if t.can(Capability::ColorsSpent)
         && c.kind == CastKind::Activation
-        && (entry.ability_in(t)).is_some_and(vellum_card::Ability::reads_activation_colors)
+        && let Some(ability) = entry.ability_in(t)
+        && ability.reads_activation_kinds()
     {
-        s.record_activation_spent(colors_of(&spent));
+        let kinds = if ability.notes_activation_mana() {
+            types_of(&spent)
+        } else {
+            colors_of(&spent)
+        };
+        s.record_activation_spent(kinds);
         return Ok(());
     }
     if !t.can(Capability::SpentOnX) {

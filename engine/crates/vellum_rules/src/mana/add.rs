@@ -192,6 +192,14 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 };
                 color
             }
+            vellum_card::Kinds::LastNoted => {
+                let bits = source.map_or(0, |source| super::noted_types(run.game().state, source));
+                if bits == 0 {
+                    continue;
+                }
+                debug_assert!(bits & (1 << chosen.index()) != 0);
+                chosen
+            }
             vellum_card::Kinds::DevotionColor => chosen,
             vellum_card::Kinds::DifferentColors => {
                 unreachable!("a mana ability of different colors asks as it makes its mana")

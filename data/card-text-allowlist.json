@@ -16288,5 +16288,24 @@
     "extra": [
       "permanent"
     ]
+  },
+  "Garruk, Veiled Butcher": {
+    "reason": "wording",
+    "note": "The renderer says a sacrificed permanent where the card says a creature, and the instruction before sacrifices only creatures.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Dack Fayden, Helping Hand": {
+    "reason": "wording",
+    "note": "The renderer puts the other revealed cards \"back into your library\", which shuffles that library as the Oracle text does.",
+    "missing": [
+      "shuffle"
+    ],
+    "extra": [
+      "back"
+    ],
+    "order": "reveal, reveal, shuffle -> reveal, reveal"
   }
 }

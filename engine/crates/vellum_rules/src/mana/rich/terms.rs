@@ -628,6 +628,7 @@ fn eval_activation<L: Layout>(
             | vellum_card::Kinds::IfControlsColor(_)
             | vellum_card::Kinds::CommanderIdentity
             | vellum_card::Kinds::Chosen
+            | vellum_card::Kinds::LastNoted
             | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
             | vellum_card::Kinds::ColorsAmong(_)) => changes::own_kinds(s, t, slot, kinds, &words),
             vellum_card::Kinds::DevotionColor | vellum_card::Kinds::DifferentColors => {

@@ -137,6 +137,32 @@ pub(crate) fn colors_of_source<L: Layout>(s: &State<L>, t: &GameTable, source: O
     }
 }
 
+/// The types of mana that the permanent `source` noted last ([`vellum_card::Kinds::LastNoted`]), a
+/// bit for each: none for one that has left, whose card is a new object (see CR 400.7).
+pub(crate) fn noted_types<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> u8 {
+    if s.is_current(source) {
+        s.noted_mana(source.slot)
+    } else {
+        0
+    }
+}
+
+/// The type of mana that the permanent in `slot` noted last, or `picked`, its player's choice, of
+/// several. None where it noted no type.
+pub(crate) fn noted_type<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    picked: vellum_card::ManaColor,
+) -> Option<vellum_card::ManaColor> {
+    let noted = s.noted_mana(slot);
+    if noted.is_power_of_two() {
+        return vellum_card::ManaColor::ALL
+            .get(noted.trailing_zeros() as usize)
+            .copied();
+    }
+    (noted != 0).then_some(picked)
+}
+
 /// Whether mana of the kinds and amounts of `amounts`, by [`ManaColor`] index, pays `cost`
 /// (X already announced): each of its symbols by mana of a kind it accepts, and the generic
 /// part by what is left.

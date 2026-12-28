@@ -54,6 +54,7 @@ impl Scope<'_> {
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
+            | Players::DidntDiscardCount { .. }
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife

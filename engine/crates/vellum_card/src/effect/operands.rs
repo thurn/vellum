@@ -585,7 +585,7 @@ impl Effect {
                 | ChoiceEffect::PutOrRemoveCounter { on, .. }
                 | ChoiceEffect::AdjustEachCounterKind { on }
                 | ChoiceEffect::ReturnEitherFace(on)
-                | ChoiceEffect::ControlAtRandom(on)
+                | ChoiceEffect::ControlAtRandom(on) | ChoiceEffect::DistributeControlToOpponents(on)
                 | ChoiceEffect::AddManaCostOf(on)
                 | ChoiceEffect::ModifyOneOf { objects: on, .. },
             ) => Operands::of_objects(on),

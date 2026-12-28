@@ -1,5 +1,5 @@
-//! The life total and creature types noted for a permanent
-//! ([`vellum_card::ChoiceEffect::NoteUnnotedCreatureType`]).
+//! The life total, creature types ([`vellum_card::ChoiceEffect::NoteUnnotedCreatureType`]) and
+//! types of mana ([`vellum_card::KeywordEffect::NoteManaSpent`]) noted for a permanent.
 //!
 //! While the permanent exists, each type is a memo of it ([`Memo::NotedType`]). An ability of it
 //! that notes a type may still be waiting or on the stack once it has left (see [CR 113.7a]):
@@ -90,6 +90,44 @@ impl<L: Layout> State<L> {
             }
         }
         self.remember(source.slot, Memo::NotedLife(PackedLife(life)))
+    }
+
+    /// The types of mana noted for this permanent last, a bit for each [`vellum_card::ManaColor`],
+    /// and 0 with no note.
+    #[cold]
+    #[inline(never)]
+    pub fn noted_mana(&self, slot: L::Slot) -> u8 {
+        (self.memos)
+            .find(Kinds::CHOSEN, slot, |memo| {
+                if let Memo::NotedMana(types) = memo {
+                    Some(types)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(0)
+    }
+
+    /// Replaces the types of mana noted for the permanent `source` with `types`. Nothing is noted
+    /// for one that has left, because only an ability of the same object reads the note (see CR
+    /// 400.7), or where no mana was spent.
+    ///
+    /// # Errors
+    ///
+    /// If there is no room for the note.
+    #[cold]
+    #[inline(never)]
+    pub fn note_mana(&mut self, source: ObjectRef<L>, types: u8) -> Result<(), Full> {
+        if types == 0 || self.permanent(source).is_none() {
+            return Ok(());
+        }
+        for row in self.memos.entries.as_mut_slice() {
+            if row.slot == source.slot && matches!(row.memo, Memo::NotedMana(_)) {
+                row.memo = Memo::NotedMana(types);
+                return Ok(());
+            }
+        }
+        self.remember(source.slot, Memo::NotedMana(types))
     }
 
     /// Read the player linked to this permanent, if any.

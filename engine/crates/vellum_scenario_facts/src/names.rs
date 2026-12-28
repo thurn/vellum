@@ -43,6 +43,7 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
         Players::DamagedThisWay => "DamagedThisWay".to_owned(),
         Players::Unpaid => "Unpaid".to_owned(),
         Players::DidntDiscard(_) => "DidntDiscard".to_owned(),
+        Players::DidntDiscardCount { count, .. } => format!("DidntDiscardCount {count}"),
         Players::DealtCombatDamageByThisThisTurn => "DealtCombatDamageByThisThisTurn".to_owned(),
         Players::AttackedByThisTurn(objects) => {
             format!("AttackedByThisTurn {}", objects_name(&objects))

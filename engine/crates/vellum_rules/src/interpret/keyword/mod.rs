@@ -35,6 +35,7 @@ mod lose_mana;
 mod move_blocker;
 mod next_spell;
 mod next_time;
+mod note_mana;
 mod opponent_top;
 mod pair;
 mod pay_life_in_turns;
@@ -223,6 +224,7 @@ pub(crate) fn keyword<L: Layout>(
             opponent_top::instruction(run, players)
         }
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
+        KeywordEffect::NoteManaSpent => Ok(note_mana::instruction(run)?),
         KeywordEffect::Cipher => cipher::instruction(run),
         KeywordEffect::AuraSwap => aura_swap::instruction(run),
         KeywordEffect::Haunt => haunt::instruction(run),

@@ -88,22 +88,22 @@ impl<L: Layout> Scene<'_, L> {
         any && self.passing(objects, filter) == objects
     }
 
-    /// The opponents who discarded no card that passes `filter` in the last instruction to
-    /// discard: a player who had no card is one of them (see CR 609.3).
+    /// The opponents who discarded fewer than `least` cards that pass `filter` in the last
+    /// instruction to discard: a player who had too few cards is one of them (see CR 609.3).
     #[cold]
     #[inline(never)]
-    pub(super) fn didnt_discard(&self, filter: Filter) -> PlayerSet {
+    pub(super) fn didnt_discard(&self, filter: Filter, least: u8) -> PlayerSet {
         let opponents = self.s.opponents_of(self.you());
         let mut who = opponents;
         for player in self.s.players_in_turn_order(opponents) {
             let theirs = self.discarded_by(PlayerSet::only(player));
-            if !self.passing(theirs, filter).is_empty()
-                || self
-                    .registers
-                    .revealed_discards
-                    .iter()
-                    .any(|&(by, card)| by == player && self.revealed_passes(by, card, filter))
-            {
+            let revealed = (self.registers.revealed_discards.iter())
+                .filter(|&&(by, card)| by == player && self.revealed_passes(by, card, filter))
+                .count();
+            let found = usize::try_from(self.passing(theirs, filter).count())
+                .unwrap_or(usize::MAX)
+                .saturating_add(revealed);
+            if found >= usize::from(least) {
                 who = who.without(player);
             }
         }

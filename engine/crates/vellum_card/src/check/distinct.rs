@@ -205,7 +205,8 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
             Some(Quality::Power | Quality::ManaValue)
                 if targets[i].exactly_x && !matches!(targets[i].kind, TargetKind::Player) => {}
             // Names have no such order: an object may have two of them (see CR 709.4c).
-            Some(Quality::Name | Quality::Power | Quality::ManaValue)
+            // A card may have several card types, of which it takes one that no other takes.
+            Some(Quality::Name | Quality::Power | Quality::ManaValue | Quality::CardType)
                 if targets[i].several()
                     && !targets[i].exactly_x
                     && targets[i].required() == 0

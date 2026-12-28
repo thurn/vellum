@@ -327,7 +327,9 @@ impl Players {
                 players.walk(visit);
                 condition.walk(visit);
             }
-            Players::DidntDiscard(filter) => filter.walk(visit),
+            Players::DidntDiscard(filter) | Players::DidntDiscardCount { filter, .. } => {
+                filter.walk(visit);
+            }
         }
     }
 }

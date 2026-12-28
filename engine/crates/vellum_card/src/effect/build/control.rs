@@ -1,8 +1,8 @@
 //! Builders for continuous effects, control changes and a permanent's status: tapped,
 //! phased out, attached, prepared or regenerating.
 
-use crate::continuous::{Duration, ManaChange, Modification, RuleChange};
-use crate::effect::{Amount, ByChoice, Effect, Objects, Players};
+use crate::continuous::{Duration, Governed, ManaChange, Modification, RuleChange, When};
+use crate::effect::{Amount, ByChoice, ChoiceEffect, Effect, KeywordEffect, Objects, Players};
 use crate::filter::Filter;
 
 /// [`Effect::Modify`]: "[objects] get, gain or become [modifications] [duration]", the
@@ -111,6 +111,28 @@ pub const fn change_rule(rule: &'static RuleChange, duration: Duration) -> Effec
 /// [`Effect::Goad`]: "goad [objects]".
 pub const fn goad(objects: Objects) -> Effect {
     Effect::Goad(objects)
+}
+
+/// "They're goaded for the rest of the game", of [`Objects::Those`]: [`Governed::GoadedMatching`]
+/// with no duration (see CR 611.2a), by the controller of what resolves. Dack Fayden, Helping Hand.
+pub const fn goad_those_for_the_game() -> Effect {
+    static GOADED: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::GoadedMatching(Objects::Those),
+        when: When::AsUsual,
+    };
+    change_rule(&GOADED, Duration::Indefinite)
+}
+
+/// [`ChoiceEffect::DistributeControlToOpponents`]: "for each of [permanents], choose a different
+/// opponent. Each opponent gains control of the permanent for which they were chosen".
+pub const fn distribute_control_to_opponents(permanents: Objects) -> Effect {
+    Effect::Choice(ChoiceEffect::DistributeControlToOpponents(permanents))
+}
+
+/// [`KeywordEffect::NoteManaSpent`]: "note the type of mana spent to pay this activation cost".
+pub const fn note_mana_spent() -> Effect {
+    Effect::Keyword(&KeywordEffect::NoteManaSpent)
 }
 
 /// [`Effect::ChangeMana`]: "[duration], whenever a player taps ... for mana, that player adds

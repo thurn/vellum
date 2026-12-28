@@ -79,7 +79,8 @@ fn pays_for_paid_card(a: &Ability) -> bool {
 /// ([`vellum_card::Amount::ActivationColorsSpent`],
 /// [`vellum_card::Condition::ActivationSpentFrom`]). The ability's stack entry keeps it where it
 /// would keep the ability's X ([`crate::state::StackEntry::activation_spent`]), so nothing else
-/// about the ability may use that place, and it reads either the colors or what made the mana.
+/// about the ability may use that place, and it reads only one of the colors, what made the mana
+/// and the types it notes ([`vellum_card::KeywordEffect::NoteManaSpent`]).
 fn keeps_mana(a: &Ability) -> bool {
     let cost = a.cost();
     let mut sources = false;
@@ -95,7 +96,12 @@ fn keeps_mana(a: &Ability) -> bool {
     if cost.announces_x() || a.takes_x_from_cost() || cost.parts().iter().any(uses_x) {
         return false;
     }
-    a.kind() == AbilityKind::Activated && !(sources && a.reads_activation_colors())
+    let reads = [
+        sources,
+        a.reads_activation_colors(),
+        a.notes_activation_mana(),
+    ];
+    a.kind() == AbilityKind::Activated && reads.into_iter().filter(|&reads| reads).count() <= 1
 }
 
 /// Whether the part of the cost of `a` that untaps chosen permanents, if it has one, is the only

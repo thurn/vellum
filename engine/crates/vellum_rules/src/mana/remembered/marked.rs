@@ -582,7 +582,7 @@ impl<L: Layout> Paying<L> {
                         && crate::casting::copies_as_it_enters(t, card, face))
             }
             StackItem::Activated { .. } => {
-                (entry.ability_in(t)).is_some_and(vellum_card::Ability::reads_activation_colors)
+                (entry.ability_in(t)).is_some_and(vellum_card::Ability::reads_activation_kinds)
             }
             StackItem::Triggered { .. } => false,
         };

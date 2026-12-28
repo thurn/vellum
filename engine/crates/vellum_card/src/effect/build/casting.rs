@@ -417,6 +417,28 @@ pub const fn may_cast_up_to_total(
     }
 }
 
+/// [`may_cast_any_number_of_copies`], limited by what the spells' mana values add up to: "copy
+/// [cards]. [Player] may cast any number of spells with total mana value [total] or less from
+/// among the copies without paying their mana costs". A permanent spell cast this way becomes a
+/// token as it resolves (see CR 707.10f). Uldaros Theorix.
+pub const fn may_cast_copies_free_up_to_total(
+    player: Players,
+    cards: Objects,
+    total: u8,
+) -> Effect {
+    Effect::MayCastUpTo {
+        player,
+        cards,
+        terms: &CastTerms::FREE,
+        max: CastBudget {
+            spells: CastBudget::ANY_NUMBER,
+            total_mana_value: Some(total),
+            copy: true,
+            if_able: false,
+        },
+    }
+}
+
 /// [`Effect::MayCastUpTo`] with [`CastBudget::if_able`]: "copy [cards]. [Player] casts the copies
 /// if able without paying their mana costs". Every copy that can be cast is, one after another
 /// in the order the player picks

@@ -49,6 +49,7 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
+            | KeywordEffect::NoteManaSpent
             | KeywordEffect::Cipher
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt
@@ -123,6 +124,7 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
+            | KeywordEffect::NoteManaSpent
             | KeywordEffect::Cipher
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt

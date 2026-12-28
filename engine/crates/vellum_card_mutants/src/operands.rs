@@ -75,7 +75,8 @@ fn other_players(player: Players) -> Neighbours<Players> {
         | Players::TargetOrController(_)
         | Players::DamagedThisWay
         | Players::Unpaid
-        | Players::DidntDiscard(_) => SIMPLE
+        | Players::DidntDiscard(_)
+        | Players::DidntDiscardCount { .. } => SIMPLE
             .into_iter()
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
@@ -85,8 +86,7 @@ fn other_players(player: Players) -> Neighbours<Players> {
             .chain([Players::Unable])
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
-        // Whoever's permanents it is, whether or not the source damaged them.
-        // And every opponent, whether or not they attacked.
+        // Every opponent, whether or not the source damaged them or they attacked.
         Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
@@ -96,9 +96,8 @@ fn other_players(player: Players) -> Neighbours<Players> {
         }
         Players::ControllerOf(o) => vec![("Players::OwnerOf".to_owned(), Players::OwnerOf(o))],
         Players::OwnerOf(o) => vec![("Players::ControllerOf".to_owned(), Players::ControllerOf(o))],
-        // "Each player" for "target player": in a two-player game the other player acts too,
-        // whichever one a scenario targets. "Each opponent" is the only player "target
-        // opponent" can choose, and "you" is no other player where the scenario targets you.
+        // "Each player" for "target player": in a two-player game the other player acts too. "Each
+        // opponent" is all "target opponent" can choose, and "you" may be whom a scenario targets.
         Players::Target(_) => vec![("Players::EachPlayer".to_owned(), Players::EachPlayer)],
         // In a two-player game no scenario could tell each opponent from the defending player.
         Players::ThatPlayer
@@ -299,6 +298,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::DamagedThisWay
         | Players::Unpaid
         | Players::DidntDiscard(_)
+        | Players::DidntDiscardCount { .. }
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
@@ -719,9 +719,8 @@ pub(super) fn objects_matching(
     here("Objects", &which, validated_objects(which, valid))
 }
 
-/// The neighbours of the objects an instruction names, as `build` puts each in the
-/// instruction, keeping and counting only those the definition check accepts
-/// ([`super::effects::accepted`]).
+/// The neighbours of the objects an instruction names, as `build` puts each in the instruction,
+/// keeping and counting only those the definition check accepts ([`super::effects::accepted`]).
 pub(super) fn objects_in(which: Objects, build: &dyn Fn(Objects) -> Effect) -> Neighbours<Objects> {
     here("Objects", &which, valid_objects(which, build))
 }

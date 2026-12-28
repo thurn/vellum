@@ -403,6 +403,7 @@ fn product_terms<L: Layout>(
             vellum_card::Kinds::Chosen => {
                 crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
             }
+            vellum_card::Kinds::LastNoted => s.noted_mana(slot),
             vellum_card::Kinds::DevotionColor => color,
             // The reference has no way to keep two units from sharing a color.
             vellum_card::Kinds::DifferentColors => return None,

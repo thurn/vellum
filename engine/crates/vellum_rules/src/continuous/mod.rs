@@ -38,7 +38,10 @@ mod until_cast;
 
 pub(crate) use by_choice::by_choice_instruction;
 pub use control::gain_control;
-pub(crate) use control::{at_random as control_at_random, can_exchange, exchange_instruction};
+pub(crate) use control::{
+    at_random as control_at_random, can_exchange, exchange_instruction,
+    to_opponents as control_to_opponents,
+};
 pub(crate) use rule_instruction::change_rule_instruction;
 
 use crate::PlayerSet;

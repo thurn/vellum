@@ -65,6 +65,7 @@ impl KeywordEffect {
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
+            | KeywordEffect::NoteManaSpent
             | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)

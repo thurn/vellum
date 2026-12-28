@@ -108,7 +108,8 @@ impl Ctx {
         if let Some(whole) = self.whole_phrase(spec) {
             return whole;
         }
-        let several = spec.several() && spec.per == PerPlayer::No;
+        let several =
+            spec.several() && spec.per == PerPlayer::No && !spec.is_one_of_each_card_type();
         let (prefix, named) = if let Some(name) = self.spell_or_permanent(spec, several) {
             ("", name)
         } else {
@@ -692,9 +693,9 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
         Some(Quality::Controller) => {
             noun.before_zone("controlled by different players".to_owned());
         }
+        Some(Quality::CardType) => noun.before_zone("of each card type".to_owned()),
         Some(
-            Quality::CardType
-            | Quality::PermanentType
+            Quality::PermanentType
             | Quality::CreatureType
             | Quality::BasicLandType
             | Quality::Color
@@ -710,6 +711,7 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
 /// "up to two " or "X ". One target says nothing.
 fn how_many(spec: TargetSpec) -> String {
     match (spec.optional, spec.count) {
+        _ if spec.is_one_of_each_card_type() => "up to one ".to_owned(),
         (true, _) if spec.up_to_x && spec.x_times == 2 => "up to twice X ".to_owned(),
         (true, _) if spec.up_to_x || spec.up_to_amount.is_some() => "up to X ".to_owned(),
         (true, _) if spec.up_to_carried => "up to that many ".to_owned(),

@@ -5,6 +5,10 @@ use crate::effect::{AnteEffect, KeywordEffect, Recipients};
 use crate::index::SpecIx;
 use crate::target::TargetTone;
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match over the instructions"
+)]
 pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
     match *kw {
         // It can no longer block.
@@ -81,6 +85,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Champion { .. }
         | KeywordEffect::Blight { .. }
         | KeywordEffect::Harness
+        | KeywordEffect::NoteManaSpent
         | KeywordEffect::IgnoreThis
         | KeywordEffect::Cipher
         | KeywordEffect::AuraSwap

@@ -400,7 +400,31 @@ pub(super) fn fire_each_defender<L: Layout>(
     (player, attackers): (Seat, Bitboard<L::Slot>),
     words: Option<Words>,
 ) -> Result<(), Full> {
-    let players = if declared.per_player() {
+    each_group(
+        s,
+        declared,
+        of.controller.seat(),
+        attackers,
+        &mut |s, group| fire_group(s, t, trigger, of, (player, group), words),
+    )
+}
+
+/// What is done with each group of attackers ([`each_group`]).
+type VisitGroup<'a, L> =
+    &'a mut dyn FnMut(&mut State<L>, Bitboard<<L as Layout>::Slot>) -> Result<(), Full>;
+
+/// Calls `visit` with the attackers of each player, and of each planeswalker, that `declared`
+/// counts apart for an ability `you` control. A group may be empty.
+fn each_group<L: Layout>(
+    s: &mut State<L>,
+    declared: Declared,
+    you: Seat,
+    attackers: Bitboard<L::Slot>,
+    visit: VisitGroup<'_, L>,
+) -> Result<(), Full> {
+    let players = if declared.is_at_an_opponent() {
+        s.opponents_of(you)
+    } else if declared.per_player() {
         s.players()
     } else {
         PlayerSet::NOBODY
@@ -408,7 +432,7 @@ pub(super) fn fire_each_defender<L: Layout>(
     for defender in players.in_seat_order() {
         let group = attackers
             .filter(|slot| s.object(slot).attack_target() == Some(AttackTarget::Player(defender)));
-        fire_group(s, t, trigger, of, (player, group), words)?;
+        visit(s, group)?;
     }
     if !declared.per_planeswalker() {
         return Ok(());
@@ -419,9 +443,54 @@ pub(super) fn fire_each_defender<L: Layout>(
             matches!(s.object(slot).attack_target(),
                 Some(AttackTarget::Planeswalker(attacked)) if attacked == walker)
         });
-        fire_group(s, t, trigger, of, (player, group), words)?;
+        visit(s, group)?;
     }
     Ok(())
+}
+
+/// The triggers that a declaration of attackers makes of `of`, a delayed ability whose trigger
+/// counts the attackers of each defender apart: "until your next turn, whenever one or more
+/// creatures attack one of your opponents, those creatures get +2/+2". One for each group that
+/// its trigger accepts, carrying the creatures of that group if its effect names them, in the
+/// order [`fire_each_defender`] takes them.
+#[cold]
+#[inline(never)]
+pub(super) fn delayed_groups<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    (trigger, declared): (&Trigger, Declared),
+    of: AbilityRef<L, TriggeredAbility>,
+    (player, attackers): (Seat, Bitboard<L::Slot>),
+) -> Result<Vec<PendingTrigger<L>>, Full> {
+    let mut made = Vec::new();
+    each_group(
+        s,
+        declared,
+        of.controller.seat(),
+        attackers,
+        &mut |s, group| {
+            let attack = MatchedEvent::Attack {
+                player,
+                attackers: group,
+            };
+            let mut of = of;
+            if group.is_empty() {
+                return Ok(());
+            }
+            if let Some(info) = super::fires(s, t, trigger, &mut of, &attack, None)? {
+                let mut pending = PendingTrigger {
+                    of,
+                    info,
+                    words: None,
+                    batch: Default::default(),
+                };
+                carry_attackers(s, t, (trigger, declared), &mut pending, &attack, None)?;
+                made.push(pending);
+            }
+            Ok(())
+        },
+    )?;
+    Ok(made)
 }
 
 /// Matches `group`, the attackers of one player or planeswalker, if there are any.

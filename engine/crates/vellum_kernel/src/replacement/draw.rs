@@ -53,6 +53,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::DamagedThisWay
         | Players::Unpaid
         | Players::DidntDiscard(_)
+        | Players::DidntDiscardCount { .. }
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou

@@ -59,6 +59,7 @@ impl Ctx {
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
+            | Players::DidntDiscardCount { .. }
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou

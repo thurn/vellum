@@ -3,6 +3,7 @@
 mod any;
 mod by_another;
 pub use by_another::{CarriedChoice, OpponentsChoice};
+mod each_type;
 mod elsewhere;
 mod linked;
 mod scaled;
@@ -256,13 +257,12 @@ pub struct TargetSpec {
     /// "Other than that creature": not the object the ability triggered on
     /// ([`TargetSpec::other_than_that`]).
     pub other_than_that: bool,
-    /// "Another target [kind]" in an ability with several target words: not an object or
-    /// player chosen for an earlier spec of the same ability, or of the same mode of a modal
-    /// spell (see [CR 115.3]): "If the spell or ability uses the word "target" in multiple
-    /// places, the same object or player can be chosen once for each instance of the word
-    /// "target" (as long as it fits the targeting criteria)." The word "another" takes that
-    /// freedom away. Consume Strength, Bond of Passion ("any other target"), Leeching Bite
-    /// ([`TargetSpec::distinct`]).
+    /// "Another target [kind]" in an ability with several target words: not an object or player
+    /// chosen for an earlier spec of the same ability, or of the same mode of a modal spell (see
+    /// [CR 115.3]): "If the spell or ability uses the word "target" in multiple places, the same
+    /// object or player can be chosen once for each instance of the word "target" (as long as it
+    /// fits the targeting criteria)." The word "another" takes that freedom away. Consume Strength,
+    /// Bond of Passion ("any other target"), Leeching Bite ([`TargetSpec::distinct`]).
     ///
     /// [CR 115.3]: https://yawgatog.com/resources/magic-rules/#R1153
     pub distinct: bool,

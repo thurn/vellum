@@ -513,6 +513,11 @@ pub enum Players {
     /// discarded and that pass the filter, because they had no card or discarded something
     /// else. Kroxa, Titan of Death's Hunger.
     DidntDiscard(&'static Filter),
+    /// "Each opponent who didn't discard [count] [filter] cards this way": the opponents of the
+    /// effect's controller who discarded fewer than `count` cards that pass the filter in the last
+    /// instruction to discard, whether they chose other cards or had too few to discard. With a
+    /// count of 1 it is [`Players::DidntDiscard`]. Garruk, Veiled Butcher.
+    DidntDiscardCount { filter: &'static Filter, count: u8 },
     /// "Each player who sacrificed a permanent this way": the players who actually sacrificed at
     /// least one permanent in the preceding instruction ([CR 701.21a]): "To sacrifice a permanent,
     /// its controller moves it from the battlefield directly to its owner's graveyard." Each is the
@@ -831,6 +836,7 @@ impl Players {
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
+            | Players::DidntDiscardCount { .. }
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::DefendingPlayer
