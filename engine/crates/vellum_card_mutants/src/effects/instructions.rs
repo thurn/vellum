@@ -15,6 +15,7 @@ mod bring;
 mod cards;
 mod casting;
 mod choices;
+mod copy_spell;
 mod counters;
 mod damage;
 mod dig;
@@ -445,44 +446,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 );
             }
         }
-        Effect::CopySpell {
-            spells,
-            count,
-            except,
-            new_targets,
-            controller,
-        } => {
-            let copy = |count, except, new_targets| Effect::CopySpell {
-                spells,
-                count,
-                except,
-                new_targets,
-                controller,
-            };
-            for (name, count) in amounts(count) {
-                add(Kind::Amount, name, copy(count, except, new_targets));
-            }
-            let other = |spells| Effect::CopySpell {
-                spells,
-                count,
-                except,
-                new_targets,
-                controller,
-            };
-            objects_of(spells, other, &mut add);
-            add(
-                Kind::CopyTargets,
-                format!("new_targets {}", !new_targets),
-                copy(count, except, !new_targets),
-            );
-            if except.is_some() {
-                add(
-                    Kind::CopyException,
-                    "except None".to_owned(),
-                    copy(count, None, new_targets),
-                );
-            }
-        }
+        Effect::CopySpell { .. } => copy_spell::local(*effect, &mut add),
         Effect::AddPlayerCounters { .. }
         | Effect::RemovePlayerCounters { .. }
         | Effect::MayPayAnyCounters { .. }

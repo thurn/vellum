@@ -27,6 +27,17 @@ const SNOW_LAND: Filter = Filter::All(&[
     Filter::Supertypes(Supertypes::SNOW),
 ]);
 
+/// The quality of the landwalk that `lands` make up, for those named other than by a land type.
+fn landwalk(lands: Filter) -> Option<&'static str> {
+    [
+        (NONBASIC_LAND, "nonbasic"),
+        (ARTIFACT_LAND, "artifact"),
+        (SNOW_LAND, "snow"),
+    ]
+    .into_iter()
+    .find_map(|(named, quality)| (lands == named).then_some(quality))
+}
+
 impl Ctx {
     /// "[Attackers] can't be blocked by Walls.", "... except by creatures with flying.", "...
     /// by more than one creature.", "... except by three or more creatures." and "... by
@@ -81,14 +92,11 @@ impl Ctx {
         // "Equipped creature has nonbasic landwalk." Said of another quality, or for a turn,
         // the restriction is spelled out.
         if let BlockedBy::DefendingPlayerControls(filter) = by {
-            if *filter == NONBASIC_LAND && !group && when.is_empty() {
-                return format!("{attackers} has nonbasic landwalk");
-            }
-            if *filter == ARTIFACT_LAND && !group && when.is_empty() {
-                return format!("{attackers} has artifact landwalk");
-            }
-            if *filter == SNOW_LAND && when.is_empty() {
-                return format!("{attackers} has snow landwalk");
+            if let Some(quality) = landwalk(*filter)
+                && !group
+                && when.is_empty()
+            {
+                return format!("{attackers} has {quality} landwalk");
             }
             let controlled = self
                 .noun(*filter, Kind::Permanent)

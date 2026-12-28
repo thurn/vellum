@@ -26,8 +26,9 @@ was not found and fixed in the same session. Newest first.
   Scourge, was offered to another player that an effect let cast it from there,
   because the check compared the zone and not whose graveyard it was. It now
   compares both. Guard:
-  `an_opponents_card_is_not_cast_though_an_effect_permits_it`. No type stops this
-  class: a zone does not say whose it is.
+  `an_opponents_card_is_not_cast_though_an_effect_permits_it`. No type stops
+  this class: a zone does not say whose it is.
+
 - The kernel layout test saw `Memo::ExileViewers` hash as 97 instead of 96.
   Inserting `AttackedOrBlockedSinceUpkeep` before it shifted the hash number of
   every later variant because the derived hash uses declaration order.
