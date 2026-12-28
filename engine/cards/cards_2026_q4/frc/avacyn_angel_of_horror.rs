@@ -22,7 +22,8 @@ const TRIGGER_0: Trigger = Trigger::of(
 pub static CARD: CardDef = Printed::AvacynAngelOfHorror
     .keywords(Keywords::DEATHTOUCH.union(Keywords::FLYING))
     .abilities(&[
-        Ability::triggered(&TRIGGER_0).effect(&delay_with(1, Objects::TriggeredOnIn(Zone::Graveyard))),
+        Ability::triggered(&TRIGGER_0)
+            .effect(&delay_with(1, Objects::TriggeredOnIn(Zone::Graveyard))),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next()).effect(
             &put_onto_battlefield(&PutOnto {
                 objects: carried_object(),

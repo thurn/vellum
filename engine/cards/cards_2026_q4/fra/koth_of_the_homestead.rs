@@ -38,18 +38,19 @@ pub static CARD: CardDef = Printed::KothOfTheHomestead
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "A Plains entering gains 1 life and puts a counter on the target",
-    )
-    .hand(P0, &[Card::Plains])
-    .battlefield(P0, &[Card::KothOfTheHomestead, Prop::Vanilla])
-    .actions(&[
-        ME.plays(Card::Plains),
-        Action::order_trigger(P0, Card::KothOfTheHomestead, 0),
-        ME.targets(Prop::Vanilla),
-        Resolve,
-        Resolve,
-        ME.life(21),
-        ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A Plains entering gains 1 life and puts a counter on the target")
+                .hand(P0, &[Card::Plains])
+                .battlefield(P0, &[Card::KothOfTheHomestead, Prop::Vanilla])
+                .actions(&[
+                    ME.plays(Card::Plains),
+                    Action::order_trigger(P0, Card::KothOfTheHomestead, 0),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    Resolve,
+                    ME.life(21),
+                    ME.counters(Prop::Vanilla, CounterKind::PlusOne, 1),
+                ]),
+        ];
 }
