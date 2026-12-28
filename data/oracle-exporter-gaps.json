@@ -13672,5 +13672,47 @@
     "card": "Sundering Titan",
     "scenario": "generated 8: target the source with removal on the battlefield",
     "gap": "Forge asks for the lands of the basic land types in another order than Vellum does, so the script's next land is not among Forge's candidates."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain of Silence",
+    "scenario": "generated 8: cast from hand",
+    "gap": "XMage asks the affected permanent's controller for the land to sacrifice as one optional pick, as Vellum does, and the answers the exporter queues do not fit that pick: XMage reports a missing or wrong answer there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain of Vapor",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks the affected permanent's controller for the land to sacrifice as one optional pick, as Vellum does, and the answers the exporter queues do not fit that pick: XMage reports a missing or wrong answer there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chain of Vapor",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The script stops with the opponent's new target for the copy unanswered, as for String of Disappearances, where the harness does not follow an opponent's separate choice to copy and retarget."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain of Vapor",
+    "scenario": "Chain of Vapor lets the bounced permanent's controller trade a land for a copy",
+    "gap": "XMage leaves unused the new target the exporter queues for the copy an opponent controls, after that opponent chose to copy the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chain of Vapor",
+    "scenario": "Chain of Vapor lets the bounced permanent's controller trade a land for a copy",
+    "gap": "The script stops with the opponent's new target for the copy unanswered, as for String of Disappearances, where the harness does not follow an opponent's separate choice to copy and retarget."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain of Vapor",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage leaves unused the new target the exporter queues for the copy an opponent controls, after that opponent chose to copy the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chain of Vapor",
+    "scenario": "generated 10: cast from hand",
+    "gap": "The script stops with the opponent's new target for the copy unanswered, as for String of Disappearances, where the harness does not follow an opponent's separate choice to copy and retarget."
   }
 ]

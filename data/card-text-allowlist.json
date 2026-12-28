@@ -15129,5 +15129,20 @@
       "battlefield"
     ],
     "extra": []
+  },
+  "Chain of Vapor": {
+    "reason": "wording",
+    "note": "The same instructions in the same order: the permanent's controller may sacrifice a land, and if they do, they may copy the spell and choose a new target for the copy.",
+    "diff": [
+      "Chain of Vapor: return target nonland permanent to its owner's hand . [-then that permanent's-] {+its+} controller may sacrifice a land of their choice . if [-the player does-] {+they do+} , [-they-] {+its controller+} may copy ~ [-and-] {+. they+} may choose [-a-] new [-target-] {+targets+} for [-that-] {+the+} copy ."
+    ]
+  },
+  "Lingering Death": {
+    "reason": "wording",
+    "note": "The sacrifice instruction has each permanent's controller sacrifice it, so the enchanted creature's controller sacrifices it, as \"that player sacrifices that creature\" says.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }

@@ -91,6 +91,24 @@ def test_an_ability_word_names_only_the_ability_it_is_printed_before() -> None:
     )
 
 
+def test_abilities_sharing_their_first_words_are_named_until_they_differ() -> None:
+    cost: Json = {"mana": "{U}"}
+    abilities: list[Json] = []
+    for i in range(2):
+        abilities.append({"index": f"Own {i}", "kind": "Activated", "cost": cost})
+    oracle = (
+        "{U}: Enchanted creature gains flying until end of turn.\n"
+        "{U}: Enchanted creature gains shroud until end of turn."
+    )
+    cards = facts("Aura", oracle, abilities)
+    assert rule_text(cards, "Aura", "Own", 0) == (
+        "{U}: Enchanted creature gains flying"
+    )
+    assert rule_text(cards, "Aura", "Own", 1) == (
+        "{U}: Enchanted creature gains shroud"
+    )
+
+
 def test_an_until_end_of_turn_effect_is_named_by_its_cost() -> None:
     cost: Json = {"mana": "{1}"}
     ability: Json = {"index": "Own 0", "kind": "Activated", "cost": cost}

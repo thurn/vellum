@@ -111,8 +111,14 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
             written.append(p[len(word) + len(" \u2014 ") :])
             words[written[-1]] = word
     shared = len(written) > 1
+    others = []
     if shared:
         own = shared_start(ability, cards.abilities(card), written)
+        others = [
+            p[len(oracle) :]
+            for p in written
+            if p != own and words.get(p) == words.get(own or "")
+        ]
         written = [own] if own is not None else []
     if len(written) != 1:
         return None
@@ -136,7 +142,21 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
         # Chandra's two "+1:" abilities: "+1: Chandra deals 2 damage to any target" would be
         # named by its cost alone, which her other one matches first.
         effect = f" {{this}}{after}"
-    return " ".join([text, *effect.split()[:EFFECT_WORDS]]).split(". ")[0]
+    words_needed = telling_words(rest, others)
+    return " ".join([text, *effect.split()[:words_needed]]).split(". ")[0]
+
+
+def telling_words(rest: str, others: list[str]) -> int:
+    """How many words of the effect `rest` it takes to differ from each of `others`, the
+    effects of the card's other abilities of the same cost, and at least `EFFECT_WORDS`.
+    """
+    words = rest.split()
+    count = EFFECT_WORDS
+    while count < len(words) and any(
+        o.split()[:count] == words[:count] for o in others
+    ):
+        count += 1
+    return count
 
 
 def attach_text(ability: Json, cost: Json, paragraphs: list[str]) -> str | None:
