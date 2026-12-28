@@ -142,6 +142,18 @@ def compared(oracle: str, rendered: str) -> Diff:
             "When this enters, for each {U}{U} spent to cast it, draw a card.",
             "When this enters, draw a card for each {U}{U} spent to cast it.",
         ),
+        (
+            "{2}: Enchanted land becomes a legendary 8/12 Spirit creature with trample "
+            "until end of turn. It's still a land.",
+            "{2}: Enchanted land becomes a legendary 8/12 Spirit creature with trample "
+            "in addition to its other types until end of turn.",
+        ),
+        (
+            "When enchanted Forest is put into a graveyard, you may return Bear from your "
+            "graveyard to your hand.",
+            "When enchanted Forest dies, if Bear is a card you own, you may return Bear "
+            "to its owner's hand.",
+        ),
     ],
 )
 def test_the_same_words_pass_except_for_a_card_that_needs_its_exact_text(

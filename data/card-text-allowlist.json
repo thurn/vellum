@@ -13705,5 +13705,68 @@
       "spell"
     ],
     "extra": []
+  },
+  "Night Dealings": {
+    "reason": "wording",
+    "note": "With no teams, another player than you is an opponent.",
+    "missing": [
+      "another",
+      "player"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Oni Possession": {
+    "reason": "wording",
+    "note": "Demon replaces the creature types and Spirit is added to it, so the creature is a Demon Spirit.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "other",
+      "type"
+    ]
+  },
+  "Genju of the Fens": {
+    "reason": "wording",
+    "note": "The renderer states each characteristic of the creature in turn and adds its types to the land's, which is what \"it's still a land\" says.",
+    "missing": [
+      "land",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Genju of the Fields": {
+    "reason": "wording",
+    "note": "The renderer states each characteristic of the creature in turn and adds its types to the land's, which is what \"it's still a land\" says.",
+    "missing": [
+      "land",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Mark of Sakiko": {
+    "reason": "wording",
+    "note": "An amount of {G} equal to that amount is that much {G}.",
+    "missing": [
+      "much"
+    ],
+    "extra": [
+      "amount"
+    ]
   }
 }

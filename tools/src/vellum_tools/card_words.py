@@ -51,6 +51,24 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # An Aura's land that becomes a creature "in addition to its other types" is still a land
+    # (CR 205.1b). This comes before the rules below, which drop those words.
+    (
+        r"\b(enchanted (?:plains|island|swamp|mountain|forest|land) becomes [^.]*?"
+        r"\bcreature(?: with \w+)?) in addition to its other types until end of turn ?\.",
+        r"\1 until end of turn . it's still a land .",
+    ),
+    # A permanent put into a graveyard from the battlefield dies (CR 700.4).
+    (
+        r"\b(enchanted (?:plains|island|swamp|mountain|forest|land)) is put into a graveyard\b",
+        r"\1 dies",
+    ),
+    # "Return this card from your graveyard" returns it only if you own it, which the
+    # renderer says as a condition. A card goes to its owner's hand (CR 400.3).
+    (
+        r"\bif ~ is a card you own ?, you may return ~ to its owner's hand\b",
+        "you may return ~ from your graveyard to your hand",
+    ),
     # "If it's a snow card, you may reveal it and put it into your hand", said of the one card
     # looked at, is a choice of that card only if it fits, which the renderer words as choosing
     # one from among it. The card is yours, so your hand is its owner's.
