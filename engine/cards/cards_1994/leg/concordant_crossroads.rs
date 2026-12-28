@@ -4,7 +4,7 @@
 //!
 //! All creatures have haste.
 // End of the generated card header.
-// Provisional (unread b3c1425ca6bf, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
