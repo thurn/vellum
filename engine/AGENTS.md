@@ -273,8 +273,10 @@ In `vellum_session`, read and write JSON through its `json` module, since
   `just set read <name>` records that someone compared a card that
   `just card ingest` wrote with its Oracle text and rulings, which removes
   `unread` from its line (`docs/engine-architecture.md` §17.3).
-- `just set list <code>` lists the cards printed in a set, reprints included,
-  and how each is implemented. `just set plan <code>` groups unwritten cards by
+- `just set list <code>...` lists the cards printed in a set, reprints included,
+  and how each is implemented. Name every set you want in one call, which reads
+  the printings and card files once and starts each row with its set's code.
+  `just set plan <code>` groups unwritten cards by
   what they need and writes `$VELLUM_CACHE/set-plan-<code>.json`. A tier says
   how far Phase's translator gets on a card, not what the card vocabulary can
   say: a card in any tier can still lack vocabulary. A blocker label stops

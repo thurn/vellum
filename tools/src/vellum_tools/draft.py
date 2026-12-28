@@ -741,6 +741,14 @@ def match_clause(
     return None
 
 
+def audited(files: dict[str, Path]) -> dict[str, Path]:
+    """The card files among `files` without the word that marks a draft nobody has read."""
+    # Imported here: `card_ingest` imports this module.
+    from .card_ingest import marker
+
+    return {name: path for name, path in files.items() if marker.digits(path) is None}
+
+
 class Drafter:
     """Share the pinned input and rendered fallback across a set of card drafts."""
 
@@ -765,16 +773,7 @@ class Drafter:
         """The audited card files: those without the word that marks a draft nobody has
         read, so a draft never borrows from, or is compared with, another unread draft.
         """
-        # Imported here: `card_ingest` imports this module.
-        from .card_ingest import marker
-
-        return {
-            name: path
-            for name, path in card_files.implemented(
-                self.sources.cards, self.sources.store
-            ).items()
-            if marker.digits(path) is None
-        }
+        return audited(card_files.implemented(self.sources.cards, self.sources.store))
 
     @cached_property
     def fallback(self) -> tuple[Candidate, ...]:

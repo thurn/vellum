@@ -194,7 +194,7 @@ card command *args:
 module command *args:
     {{ vl }} module "$@"
 
-# A set's cards: list <code>, plan <code> sorts the unwritten ones into tiers, check [<name>...] [--fast]
+# A set's cards: list <code>..., plan <code> sorts the unwritten ones into tiers, check [<name>...] [--fast]
 # [--mark] [--moments] tests the card files this change touches in one batch, seen <name>... [--corpus] records
 # that someone looked at a card's moments, read <name>... records that someone compared an ingested card with its
 # Oracle text and rulings, debt <code> (or --all, for a count over every card) says what is left to settle

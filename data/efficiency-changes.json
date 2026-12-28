@@ -5325,5 +5325,10 @@
     "label": "Landings that change Ignite's own source go one after another instead of gating side by side and discarding each other's passes. In the 6 hours to 8:45 AM Pacific on December 28, 2026 they lost 82 passes, 930 minutes of gate time, that way. A landing whose last pass had nothing to run may also hold the staging lease for its next one.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "`just set list` takes several set codes and reads Scryfall's printings and the card files once for all of them. Before, screening a group of sets read the same 54 MB file once per code.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
