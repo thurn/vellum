@@ -14636,5 +14636,18 @@
       "control",
       "owner"
     ]
+  },
+  "Testament of Faith": {
+    "reason": "wording",
+    "note": "The renderer says the base power and toughness, the creature type and the Wall subtype one at a time, which makes the same X/X Wall creature with defender in addition to its other types.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }

@@ -115,6 +115,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Darkwater Egg",
+    "scenario": "generated 3: spend the multi-term mana from ability 0 on the battlefield",
+    "gap": "XMage writes the Egg's ability as a SimpleActivatedAbility rather than a mana ability, so the script finds no mana ability to activate. It cannot be recorded as a divergence because Forge does not play the scenario either."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Darkwater Egg",
+    "scenario": "Darkwater Egg adds both its colors and draws a card",
+    "gap": "XMage writes the Egg's ability as a SimpleActivatedAbility rather than a mana ability, so the script finds no mana ability to activate. It cannot be recorded as a divergence because Forge does not play the scenario either."
+  },
+  {
+    "oracle": "forge",
+    "card": "Darkwater Egg",
+    "scenario": "Darkwater Egg adds both its colors and draws a card",
+    "gap": "The Forge harness finds no mana ability on the Egg in this scenario (it offers none); the cause in the harness or in Forge has not been found."
+  },
+  {
+    "oracle": "xmage",
     "card": "Deathrender",
     "scenario": "generated 14: equip a creature and destroy it on the battlefield",
     "gap": "The exporter answers \"you may put a creature card\" with a yes or no, but XMage asks no such question there: it only asks for up to one creature card."
@@ -184,6 +202,24 @@
     "card": "Mitotic Manipulation",
     "scenario": "generated 17: cast from hand with no creature among the top six cards",
     "gap": "XMage asks \"Put a card on the battlefield?\" as a yes or no question before the card is chosen, and the exporter writes no answer for it, so XMage fails with \"Missing CHOICE def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mossfire Egg",
+    "scenario": "generated 3: spend the multi-term mana from ability 0 on the battlefield",
+    "gap": "XMage writes the Egg's ability as a SimpleActivatedAbility rather than a mana ability, so the script finds no mana ability to activate. It cannot be recorded as a divergence because Forge does not play the scenario either."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mossfire Egg",
+    "scenario": "Mossfire Egg adds both its colors and draws a card",
+    "gap": "XMage writes the Egg's ability as a SimpleActivatedAbility rather than a mana ability, so the script finds no mana ability to activate. It cannot be recorded as a divergence because Forge does not play the scenario either."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mossfire Egg",
+    "scenario": "Mossfire Egg adds both its colors and draws a card",
+    "gap": "The Forge harness finds no mana ability on the Egg in this scenario (it offers none); the cause in the harness or in Forge has not been found."
   },
   {
     "oracle": "xmage",
@@ -265,6 +301,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Shadowblood Egg",
+    "scenario": "generated 3: spend the multi-term mana from ability 0 on the battlefield",
+    "gap": "XMage writes the Egg's ability as a SimpleActivatedAbility rather than a mana ability, so the script finds no mana ability to activate. It cannot be recorded as a divergence because Forge does not play the scenario either."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shadowblood Egg",
+    "scenario": "Shadowblood Egg adds both its colors and draws a card",
+    "gap": "XMage writes the Egg's ability as a SimpleActivatedAbility rather than a mana ability, so the script finds no mana ability to activate. It cannot be recorded as a divergence because Forge does not play the scenario either."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shadowblood Egg",
+    "scenario": "Shadowblood Egg adds both its colors and draws a card",
+    "gap": "The Forge harness finds no mana ability on the Egg in this scenario (it offers none); the cause in the harness or in Forge has not been found."
+  },
+  {
+    "oracle": "xmage",
     "card": "Signal the Clans",
     "scenario": "generated 12: search with 4 distinct matching cards in library from hand",
     "gap": "Signal the Clans chooses one of the revealed cards at random. Vellum and XMage use independent random number generators, so Vellum put Crimson Kobolds into the hand and XMage chose another of the three."
@@ -280,6 +334,42 @@
     "card": "Skullsnatcher",
     "scenario": "generated 13: activate ability 0 after blockers from hand",
     "gap": "XMage asks for the targets of the combat damage trigger while the damaged player's graveyard is empty; Vellum asks nothing, so the script has no answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skycloud Egg",
+    "scenario": "generated 2: tap ability 0 for mana on the battlefield",
+    "gap": "XMage writes the Egg's ability as a SimpleActivatedAbility rather than a mana ability, so the script finds no mana ability to activate. It cannot be recorded as a divergence because Forge does not play the scenario either."
+  },
+  {
+    "oracle": "forge",
+    "card": "Skycloud Egg",
+    "scenario": "generated 2: tap ability 0 for mana on the battlefield",
+    "gap": "The Forge harness finds no mana ability on Skycloud Egg in this scenario (it offers none); the cause in the harness or in Forge has not been found."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skycloud Egg",
+    "scenario": "generated 4: cannot spend the mana of ability 0 while tapped on the battlefield",
+    "gap": "XMage writes the Egg's ability as a SimpleActivatedAbility rather than a mana ability, so the script finds no mana ability to activate. It cannot be recorded as a divergence because Forge does not play the scenario either."
+  },
+  {
+    "oracle": "forge",
+    "card": "Skycloud Egg",
+    "scenario": "generated 4: cannot spend the mana of ability 0 while tapped on the battlefield",
+    "gap": "The Forge harness finds no mana ability on Skycloud Egg in this scenario (it offers none); the cause in the harness or in Forge has not been found."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skycloud Egg",
+    "scenario": "Skycloud Egg adds both its colors and draws a card",
+    "gap": "XMage writes the Egg's ability as a SimpleActivatedAbility rather than a mana ability, so the script finds no mana ability to activate. It cannot be recorded as a divergence because Forge does not play the scenario either."
+  },
+  {
+    "oracle": "forge",
+    "card": "Skycloud Egg",
+    "scenario": "Skycloud Egg adds both its colors and draws a card",
+    "gap": "The Forge harness finds no mana ability on the Egg in this scenario (it offers none); the cause in the harness or in Forge has not been found."
   },
   {
     "oracle": "forge",
