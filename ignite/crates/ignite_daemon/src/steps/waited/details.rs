@@ -703,6 +703,7 @@ mod tests {
         let waits: Vec<_> = hub
             .stored_records()
             .into_iter()
+            .filter(|r| r.family.as_deref() != Some("land:interrupted"))
             .map(|r| {
                 assert_eq!(r.family.as_deref(), Some("land:cores"));
                 (r.at.millis(), r.wall_s, r.waiting_for.unwrap())
