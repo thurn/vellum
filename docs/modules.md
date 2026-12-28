@@ -539,16 +539,17 @@ as an argument to another message.
 
 **A message that names its module.** The core's message ids are one closed Rust
 enum, generated from `data/words/`. A module's ids can't join it, or every edit
-to a module's text would rebuild the engine. `Msg::Module` holds
-the module's id, the message's id and its named arguments. In JSON it is
+to a module's text would rebuild the engine. `Msg::Module` holds the module's
+id, the message's id and its named arguments. In JSON it is
 `{"module": "planechase", "id": "chaos-ensues", "args": {"player": "Ana"}}`.
 Views, recordings, saves and multiplayer therefore carry a module's text as they
 carry the core's, and each player reads it in their own language.
 
 **Formatting.** `Words::with_modules` takes a slice of `ModuleWords`. Each entry
 pairs a module id with a function that returns its compiled Fluent files for a
-language tag, or an empty slice for a missing translation. The returned formatter
-shares the core bundles and keeps a separate cache for that set of modules.
+language tag, or an empty slice for a missing translation. The returned
+formatter shares the core bundles and keeps a separate cache for that set of
+modules.
 
 - Two modules, or a module and the core, can use the same id.
 - A message is looked up in the module's file for the player's language, then in
