@@ -458,6 +458,22 @@ pub(super) fn instruction<L: Layout>(
         {
             return run.carry_out_or_nothing(None);
         }
+        // Nor about putting the card that a permanent became onto the battlefield, where a token
+        // became none, the card has moved again, or a face-down permanent was an instant or sorcery
+        // card. "Do this only once each turn" is then not used up, because its action was not taken
+        // (see CR 603.2h).
+        Effect::PutOntoBattlefield(&vellum_card::PutOnto {
+            objects: objects @ Objects::TriggeredOnIn(_),
+            ..
+        }) => {
+            let t = run.game().table;
+            let s = run.state();
+            let cards = run.scene().objects(objects);
+            if cards.all(|slot| crate::zones::is_instant_or_sorcery(s, t, slot)) {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, Bitboard::EMPTY)
+        }
         // Nor about putting revealed cards into graveyards when nothing was revealed.
         Effect::PutIntoGraveyard(Objects::Those)
             if run.scene().objects(Objects::Those).is_empty() =>

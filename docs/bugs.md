@@ -12,6 +12,14 @@ was not found and fixed in the same session. Newest first.
   offers them before the first one alone. Guard: the scenario on
   `Turtles Forever` in which nothing may be cast once a card is found. No type
   stops another search from asking `search_pick` after a pick.
+- `Necroskitter` asked whether to put a dead token onto the battlefield, and
+  whether to put an instant card there that had died as a face-down creature.
+  Neither can be done (CR 608.2d), and for an ability that says "Do this only
+  once each turn" a "yes" would have used up the turn's action. The question was
+  asked without looking at the card. It is now skipped when no card can enter.
+  Guard: the scenarios of `The Reaper, King No More` in the library's
+  `departed_values`. No type tells an optional instruction that can do nothing
+  from one that can.
 
 - A target limited by "the number of counters among permanents you control"
   (`Dimension X Pizzasaur`) counted a stack of identical tokens once, so the

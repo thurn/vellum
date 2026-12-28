@@ -132,3 +132,19 @@ fn a_large_total_of_counters_is_written_in_words() {
             .contains("if there are thirty or more counters among creatures you control")
     );
 }
+
+#[test]
+fn the_card_a_permanent_became_is_put_or_returned() {
+    static TAKEN: crate::PutOnto =
+        crate::effect::build::onto_battlefield_under(that_card_from_your_graveyard(), Players::You);
+    static TAKE: crate::Effect = crate::effect::build::put_onto_battlefield(&TAKEN);
+    let ability = Ability::triggered(&Trigger::DIES).effect(&TAKE);
+    assert_eq!(
+        render_ability(&ability),
+        "When this permanent dies, return it to the battlefield under your control."
+    );
+    assert_eq!(
+        render_worded(&ability, Wording::of(0).says_put_onto()),
+        "When this permanent dies, put it onto the battlefield under your control."
+    );
+}

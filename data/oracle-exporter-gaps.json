@@ -14531,5 +14531,11 @@
     "card": "Turtles Forever",
     "scenario": "with three players the searcher picks the opponent who chooses",
     "gap": "The harness finds no question in Forge for which opponent chooses among the revealed cards: Forge is already asking for a card, so the script's answer naming player 2 matches none of its choices."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Reaper, King No More",
+    "scenario": "The Reaper takes a creature card after a token with a -1/-1 counter died",
+    "gap": "Forge asks whether to put the dead token onto the battlefield, which is impossible (CR 608.2d), and Vellum asks nothing. The exporter has no answer to send, so the harness accepts, and Forge counts that as the action done this turn."
   }
 ]

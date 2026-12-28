@@ -37,7 +37,8 @@ use crate::replacement::event::{self, CountersIf, Entry, EntryChange, Reason, Wa
 use crate::replacement::may_enter_attached_to;
 use crate::resolution::Resolution;
 use crate::stack;
-use crate::state::{CounterKind, ObjectRef, Zone};
+use crate::state::{CounterKind, ObjectRef, State, Zone};
+use crate::table::GameTable;
 use crate::zone::Place;
 use vellum_kernel::Attachment;
 use vellum_kernel::memos::LinkKind;
@@ -389,6 +390,15 @@ pub(crate) fn return_cards<L: Layout>(
     cards_onto_battlefield(run, objects, Reason::Effect, Entry::default())
 }
 
+/// Whether the card in `slot` is an instant or sorcery card, face up or down, which never enters the
+/// battlefield.
+pub(crate) fn is_instant_or_sorcery<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    // A split card off the stack has both halves' card types (see CR 709.4c).
+    let types = s.copiable(slot).types(t);
+    types.intersects(Types::INSTANT.union(Types::SORCERY))
+        || crate::objects::face_down::hides_instant_or_sorcery(s, t, slot)
+}
+
 /// [`onto_battlefield`] for the cards in `objects`.
 fn cards_onto_battlefield<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -400,12 +410,7 @@ fn cards_onto_battlefield<L: Layout>(
     // control of the player who performs the instruction.
     let taker = run.taker();
     let table = run.game().table;
-    let objects = objects.filter(|slot| {
-        // A split card off the stack has both halves' card types (see CR 709.4c).
-        let types = run.state().copiable(slot).types(table);
-        !types.intersects(Types::INSTANT.union(Types::SORCERY))
-            && !crate::objects::face_down::hides_instant_or_sorcery(run.state(), table, slot)
-    });
+    let objects = objects.filter(|slot| !is_instant_or_sorcery(run.state(), table, slot));
     if objects.is_empty() {
         return Ok(Outcome::NOTHING);
     }

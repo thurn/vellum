@@ -4,6 +4,8 @@
 //!
 //! [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 
+mod counters;
+
 use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
@@ -328,4 +330,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DRAGON, SHUFFLES_A_DEPARTED_CARD),
     (DREAD, SHUFFLES_A_DEPARTED_SOURCE),
     (LEMBAS, SHUFFLES_A_DEPARTED_ARTIFACT),
+    (counters::GOAT, counters::TAKEN_AND_KILLED),
+    (counters::COVENANT, counters::RETURNED),
+    (counters::URCHIN, counters::EXILED),
+    (counters::REAPER, counters::TAKEN),
 ];
