@@ -182,6 +182,7 @@ struct WaysTray<'a> {
     /// Points to a unit of the tray's space.
     per_stage: f32,
     banded: bool,
+    centered_pair: bool,
     /// The heights of the words over and under each face.
     upper: f32,
     lower: f32,
@@ -257,14 +258,47 @@ fn captioned<'a>(prompt: &'a PromptView, ways: &[&PromptButton]) -> Cow<'a, [Way
     displays
 }
 
+/// The portrait tray leaves a column for Phase. Center a pair of abilities across the
+/// table below it and above the viewer's life total (jD7VqaT8VC8 at 35:22.5).
+fn ability_pair(
+    prompt: &PromptView,
+    ways: &[&PromptButton],
+    input: &HudIn,
+    tray: Rect,
+    gap: f32,
+) -> Option<Rect> {
+    if ways.len() != 2
+        || !prompt.is(Purpose::Act)
+        || input.window.size.width > input.window.size.height
+        || !displays(prompt).is_empty()
+        || !ways.iter().any(|way| {
+            matches!(
+                way.label,
+                Msg::Id(
+                    MessageId::PromptCandidateTapFor | MessageId::PromptCandidateActivateCost,
+                    _
+                )
+            )
+        })
+    {
+        return None;
+    }
+    let bands = input.profile.bands()?;
+    let phase = input.profile.slot(SlotName::PhaseIcon)?.rect;
+    let top = tray.y.max(phase.bottom() + gap);
+    let bottom = input.placement_scene?.viewer_controls_bounds()?.y - gap;
+    (bottom > top).then(|| rect(bands.left, top, bands.right - bands.left, bottom - top))
+}
+
 /// Measures `ways`, the ways to use a card that `prompt` offers, for the tray they are drawn in.
 fn measure_ways<'a>(prompt: &'a PromptView, ways: &[&PromptButton], input: &HudIn) -> WaysTray<'a> {
     let space = input.profile.tray();
-    let (mut tray, per_stage) = space.on_window(input.window.size);
-    tray = clear_of_badges(clear_of_log(tray, input.log_panel), input);
+    let (tray, per_stage) = space.on_window(input.window.size);
+    let gap = space.gap * per_stage;
+    let pair = ability_pair(prompt, ways, input, tray, gap);
+    let mut tray = clear_of_badges(clear_of_log(pair.unwrap_or(tray), input.log_panel), input);
     #[expect(clippy::cast_precision_loss, reason = "a card has a few ways")]
     let count = ways.len() as f32;
-    let gap = space.gap * per_stage;
     // Keep the dimmed stack visible beside the choices on a compact window.
     if let Some(left) = input
         .placement_scene
@@ -327,11 +361,17 @@ fn measure_ways<'a>(prompt: &'a PromptView, ways: &[&PromptButton], input: &HudI
         .min(face_tall * space.card.width / space.card.height)
         .min(share)
         .max(0.0);
+    if pair.is_some() {
+        let height = width * space.card.height / space.card.width + (upper + lower) * per_stage;
+        tray.y += (tray.height - height).max(0.0) / 2.0;
+        tray.height = height.min(tray.height);
+    }
     WaysTray {
         tray,
         displays,
         per_stage,
         banded,
+        centered_pair: pair.is_some(),
         upper,
         lower,
         gap,
@@ -352,6 +392,7 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
         displays,
         per_stage,
         banded,
+        centered_pair,
         upper,
         lower: _,
         gap,
@@ -389,8 +430,9 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
                 .unwrap_or_default();
             let face = shown_face(face, input.faces);
             let mut button = draw_way(way, (face, printed), &displays, tile, input.words);
-            if spread {
-                button = button.width(width);
+            if spread || centered_pair {
+                // A longer cost must not push the other face away from the center.
+                button = button.width(share);
             } else if banded {
                 // Keep the press target at least the profile's touch width even when a short
                 // landscape window scales a card narrower than `target_points`.
@@ -411,10 +453,13 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
         .align_items(vertical)
         .child(choices);
     let mut top = tray.y;
-    if let (Some(scene), Some(slot)) = (
-        input.placement_scene,
-        input.profile.slot(SlotName::PromptWays),
-    ) {
+    // Moving a full-width pair back above the viewer's rows can cover Phase and View Battlefield.
+    if !centered_pair
+        && let (Some(scene), Some(slot)) = (
+            input.placement_scene,
+            input.profile.slot(SlotName::PromptWays),
+        )
+    {
         let area = slot.rect;
         let above = area.bottom() - tray.height;
         let candidates = [top, above]
@@ -447,14 +492,19 @@ fn cast_caption(label: &Msg) -> Option<WayCaption> {
     })
 }
 
-/// The ability face already names its source. Center the cost below it, as in
-/// 2VW6ZzmS8U4 at 6:24. Keep the full name on the button for navigation.
-fn activation_cost(label: &Msg) -> Option<&Msg> {
-    let Msg::Id(MessageId::PromptCandidateActivateCost, args) = label else {
+/// A face already names its source. Show its cost or its tap and mana output
+/// (hLEgbzXzmhM at 9:15), keeping the full button name for navigation.
+fn ability_caption(label: &Msg, words: &Words) -> Option<String> {
+    let Msg::Id(id, args) = label else {
         return None;
     };
-    args.iter().find_map(|(key, value)| match (key, value) {
-        (ArgName::Cost, Arg::Msg(cost)) => Some(cost.as_ref()),
+    args.iter().find_map(|(key, value)| match (id, key, value) {
+        (MessageId::PromptCandidateActivateCost, ArgName::Cost, Arg::Msg(cost)) => {
+            Some(words.format(cost))
+        }
+        (MessageId::PromptCandidateTapFor, ArgName::Mana, Arg::Text(mana)) => {
+            Some(words.format(&Msg::prompt_way_tap_mana(mana.as_str())))
+        }
         _ => None,
     })
 }
@@ -526,9 +576,7 @@ fn draw_way(
         })
         .map(Iterator::collect::<Vec<_>>);
     let label = words.format(&way.label);
-    let cost = face
-        .and_then(|_| activation_cost(&way.label))
-        .map(|cost| words.format(cost));
+    let cost = face.and_then(|_| ability_caption(&way.label, words));
     card_button(
         Choice {
             label: cost.as_deref().unwrap_or(&label),
