@@ -110,7 +110,12 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::KeepAmountSacrificeRest { .. }
         | ChoiceEffect::KeepInHandDiscardRest { .. }
         | ChoiceEffect::ExchangeChosenControl { .. }
-        | ChoiceEffect::CreateCopiesForControllers { .. } => Ok(()),
+        | ChoiceEffect::CreateCopiesForControllers { .. }
+        // Only the permanents an ability carries keep what they were once they have left.
+        | ChoiceEffect::CreateCopyOfOne {
+            among: crate::Objects::Carried,
+        } => Ok(()),
+        ChoiceEffect::CreateCopyOfOne { .. } => Err(Malformed::Copy),
         // One option has nothing to vote between, and a tally is kept for each.
         ChoiceEffect::Vote { options, .. } => {
             if options.len() > 1 && options.len() <= ChoiceEffect::MOST_VOTE_OPTIONS {

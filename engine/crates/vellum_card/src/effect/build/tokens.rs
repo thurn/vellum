@@ -282,3 +282,10 @@ pub const fn get_emblem(player: Players, emblem: &'static CardDef) -> Effect {
 pub const fn create_copies_for_controllers(of: Objects) -> Effect {
     Effect::Choice(crate::ChoiceEffect::CreateCopiesForControllers { of })
 }
+
+/// [`ChoiceEffect::CreateCopyOfOne`](crate::ChoiceEffect::CreateCopyOfOne): "create a token that's a
+/// copy of one of them", where the permanents are those that a "one or more ... enter" ability
+/// triggered on ([`Objects::Carried`]).
+pub const fn create_copy_of_one(among: Objects) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::CreateCopyOfOne { among })
+}

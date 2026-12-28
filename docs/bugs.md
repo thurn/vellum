@@ -12642,3 +12642,10 @@ was not found and fixed in the same session. Newest first.
   (`Malformed::TriggeredOn`), with a test in `vellum_card`'s `check/tests.rs`,
   and both cards have a scenario in which the damaged creature survives the
   damage.
+
+- `Moonlit Meditation` on a flipped creature, such as a flipped
+  `Akki Lavarunner`, offered tokens that were flipped too. Whether a permanent
+  is flipped is its status, which a copy does not take, but the replacement read
+  the creature's copiable values without clearing it, as every other instruction
+  that creates copies does. Both places that make such tokens now call
+  `as_copied`. Guard: `copies_of_a_flipped_creature_are_not_flipped`.

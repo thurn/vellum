@@ -195,7 +195,8 @@ impl Ctx {
             c @ (ChoiceEffect::KeepAmountSacrificeRest { .. }
             | ChoiceEffect::KeepInHandDiscardRest { .. }
             | ChoiceEffect::ExchangeChosenControl { .. }
-            | ChoiceEffect::CreateCopiesForControllers { .. }) => self.kept_or_copied(c),
+            | ChoiceEffect::CreateCopiesForControllers { .. }
+            | ChoiceEffect::CreateCopyOfOne { .. }) => self.kept_or_copied(c),
             ChoiceEffect::ChooseColors => "choose one or more colors".to_owned(),
             ChoiceEffect::ChooseSecretly { among, .. } => {
                 let names: Vec<String> = (among.iter()).map(|s| s.name().to_owned()).collect();

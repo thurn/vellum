@@ -198,7 +198,8 @@ impl Effect {
             | Effect::ReturnToBattlefield(_)
             | Effect::Choice(
                 super::ChoiceEffect::ReturnEitherFace(_)
-                | super::ChoiceEffect::ReturnOneOf { .. },
+                | super::ChoiceEffect::ReturnOneOf { .. }
+                | super::ChoiceEffect::CreateCopyOfOne { .. },
             )
             | Effect::PutOntoBattlefield(_)
             | Effect::Assimilate(_)

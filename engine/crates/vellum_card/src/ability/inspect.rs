@@ -415,6 +415,17 @@ impl Ability {
             && self.names(|objects| matches!(objects, Objects::Carried))
     }
 
+    /// Whether it has its controller choose one of the permanents that entered to copy
+    /// ([`crate::ChoiceEffect::CreateCopyOfOne`]).
+    pub fn copies_one_entrant(&self) -> bool {
+        matches!(self.body(), Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::Choice(crate::ChoiceEffect::CreateCopyOfOne { .. })
+            )
+        }))
+    }
+
     /// Whether its effect names one of the objects it carries apart from the others
     /// ([`Objects::CarriedPart`]).
     pub fn names_carried_part(&self) -> bool {

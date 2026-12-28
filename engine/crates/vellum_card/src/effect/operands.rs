@@ -546,6 +546,7 @@ impl Effect {
                 | ChoiceEffect::KeepInHandDiscardRest { .. }
                 | ChoiceEffect::ExchangeChosenControl { .. }
                 | ChoiceEffect::CreateCopiesForControllers { .. }
+                | ChoiceEffect::CreateCopyOfOne { .. }
                 | ChoiceEffect::BidLife
                 | ChoiceEffect::RedistributeLifeTotals
                 | ChoiceEffect::AlternateExileFromHand { .. }

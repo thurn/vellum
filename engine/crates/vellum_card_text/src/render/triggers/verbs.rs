@@ -25,7 +25,8 @@ impl Ctx {
                 }
             }
             TriggerEvent::EntersFromOrCastFrom(zone) => {
-                objects::enters_from_or_cast_from(zone, trigger.batched)
+                let named = (self.ability).is_some_and(|ability| ability.names_entrants());
+                objects::enters_from_or_cast_from(zone, trigger.batched, named)
             }
             TriggerEvent::EntersUntapped => "enters untapped".to_owned(),
             TriggerEvent::EntersCounting(kind) => filters::enters_counting(kind),

@@ -463,7 +463,7 @@ fn replaced<L: Layout>(
             ),
             // Every one of them is a copy of this instead (see CR 707.2).
             (None, Some(host)) => {
-                let what = game.state.copiable(host);
+                let what = as_copied(game.table, game.state.copiable(host));
                 (
                     what,
                     count,

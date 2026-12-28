@@ -254,6 +254,7 @@ impl Effects {
                 count,
                 ..
             } => e.tokens = amount(count),
+            Effect::Choice(ChoiceEffect::CreateCopyOfOne { .. }) => e.tokens = 1,
             Effect::Destroy { objects, .. }
             | Effect::Keyword(&KeywordEffect::DestroyThenDamageByPower { objects, .. })
             | Effect::Exile(objects)

@@ -25,6 +25,10 @@ const RAISE: &str = names::RAISE_THE_ALARM;
 const SELLSWORD: &str = names::CALLOUS_SELL_SWORD;
 const BOLT: &str = names::LIGHTNING_BOLT;
 const SAMBAR: &str = props::VANILLA.card;
+const CROWN: &str = names::MIRRORMIND_CROWN;
+const DIVINER: &str = names::TWILIGHT_DIVINER;
+const PAST: &str = names::RAISE_THE_PAST;
+const CRAWLER: &str = names::GRAVECRAWLER;
 
 /// One scenario or two for each clause, in the order of the cards above.
 pub const ENTERING_WAYS: &[Scenario] = &[
@@ -246,6 +250,78 @@ pub const DIED: &[Scenario] = &[
         ]),
 ];
 
+/// "The first time you would create one or more tokens each turn" of an Equipment, and "a copy of
+/// one of them" of the creatures that came from a graveyard together.
+pub const OFFERED_COPIES: &[Scenario] = &[
+    Scenario::new("Mirrormind Crown makes copies the first time each turn")
+        .interaction(&[RAISE])
+        .hand(P0, &[RAISE, RAISE])
+        .battlefield(
+            P0,
+            &[
+                CROWN,
+                BEARS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .actions(&[
+            ME.activates(CROWN, 1),
+            Resolve,
+            ME.casts(RAISE),
+            Resolve,
+            ME.yes(),
+            ME.controls(BEARS, 3),
+            ME.casts(RAISE),
+            Resolve,
+            ME.controls(BEARS, 3),
+        ]),
+    Scenario::new("Mirrormind Crown attached to nothing leaves the tokens as they are")
+        .interaction(&[RAISE])
+        .hand(P0, &[RAISE])
+        .battlefield(P0, &[CROWN, BEARS, names::PLAINS, names::PLAINS])
+        .actions(&[ME.casts(RAISE), Resolve, ME.controls(BEARS, 1)]),
+    Scenario::new("Twilight Diviner copies one of two creatures that return together")
+        .interaction(&[PAST])
+        .hand(P0, &[PAST])
+        .permanents(P0, &[Permanent::new(DIVINER)])
+        .battlefield(
+            P0,
+            &[names::PLAINS, names::PLAINS, names::PLAINS, names::PLAINS],
+        )
+        .graveyard(P0, &[BEARS, SAMBAR])
+        .actions(&[
+            ME.casts(PAST),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.picks(BEARS),
+            stack(0),
+            ME.controls(BEARS, 2),
+            ME.controls(SAMBAR, 1),
+        ]),
+    Scenario::new("Twilight Diviner copies a creature cast from a graveyard once each turn")
+        .interaction(&[CRAWLER])
+        .permanents(P0, &[Permanent::new(DIVINER), Permanent::new(CRAWLER)])
+        .battlefield(P0, &[names::SWAMP, names::SWAMP])
+        .graveyard(P0, &[CRAWLER, CRAWLER])
+        .actions(&[
+            ME.casts(CRAWLER),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.controls(CRAWLER, 3),
+            ME.casts(CRAWLER),
+            Resolve,
+            stack(0),
+            ME.controls(CRAWLER, 4),
+        ]),
+];
+
 /// The scenarios of each card.
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SELLSWORD, DIED),
@@ -258,4 +334,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (XU_IFIT, &[ENTERING_WAYS[4], ENTERING_MEETS[1]]),
     (MEDITATION, &[ENTERING_WAYS[5], ENTERING_WAYS[6]]),
     (INQUISITOR, &[ENTERING_WAYS[7]]),
+    (CROWN, &[OFFERED_COPIES[0], OFFERED_COPIES[1]]),
+    (DIVINER, &[OFFERED_COPIES[2], OFFERED_COPIES[3]]),
 ];

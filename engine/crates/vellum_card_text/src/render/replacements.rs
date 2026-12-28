@@ -787,7 +787,10 @@ impl Ctx {
             // "As long as a permanent left the battlefield under your control this turn, if a source
             // you control would deal noncombat damage": revolt's condition stands before the "if".
             // "As long as you control a creature, if damage dealt to a planeswalker" does too.
+            // "As long as this Equipment is attached to a creature, the first time you would create
+            // one or more tokens each turn" does too.
             if matches!(replaces, Replaced::AllLoyaltyFromDamage(_))
+                || matches!(rewrite, Rewrite::MayCreateCopiesOf(_))
                 || matches!(replaces, Replaced::Damage(_))
                     && ability.designation() == crate::ability::Designation::Revolt
             {

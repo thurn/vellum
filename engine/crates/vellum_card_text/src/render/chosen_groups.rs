@@ -66,6 +66,9 @@ impl Ctx {
                      creature"
                 )
             }
+            ChoiceEffect::CreateCopyOfOne { .. } => {
+                "create a token that's a copy of one of them".to_owned()
+            }
             _ => unreachable!("only the keeps, the exchange and the copies come here"),
         }
     }

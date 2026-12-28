@@ -5,12 +5,14 @@
 //! Implements: CR 111, CR 701.7a, CR 707.8a
 
 mod attacking_each;
+mod one_of;
 mod reading;
 mod sized_both;
 pub(crate) mod stack;
 mod together;
 
 pub(crate) use attacking_each::create_copy_attacking_each;
+pub(crate) use one_of::create_copy_of_one;
 pub(crate) use reading::ReadToken;
 use reading::defined;
 pub use reading::predefined;
@@ -164,7 +166,7 @@ fn create_batch<L: Layout>(
     if let Some(host) = copied {
         // The tokens are copies instead (see CR 707.2): with the X or the creator of a token
         // copied, not that of the tokens replaced, and not attached to what those would have been.
-        what = s.copiable(host);
+        what = as_copied(t, s.copiable(host));
         entry.link = EntryLink::None;
         entry = entry.inheriting(inherited(t, what, s.inherited(host)));
         entry.attach = None;

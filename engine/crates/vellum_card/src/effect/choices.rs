@@ -683,6 +683,15 @@ pub enum ChoiceEffect {
     ///
     /// [`build::create_copies_for_controllers`]: crate::build::create_copies_for_controllers
     CreateCopiesForControllers { of: Objects },
+    /// "Create a token that's a copy of one of them" ([`build::create_copy_of_one`]): the ability's
+    /// controller chooses one of `among` as the instruction is reached (see CR 608.2d) and creates
+    /// the token. One that has left the battlefield since the ability triggered is offered too, and
+    /// is copied as it last existed there ([CR 608.2h]): "if it's no longer in that zone ... the
+    /// effect uses the object's last known information." The outcome is the token. Twilight Diviner.
+    ///
+    /// [`build::create_copy_of_one`]: crate::build::create_copy_of_one
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    CreateCopyOfOne { among: Objects },
 }
 
 impl ChoiceEffect {

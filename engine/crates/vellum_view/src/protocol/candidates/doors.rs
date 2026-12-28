@@ -44,6 +44,23 @@ pub(crate) fn choice_label<L: Layout>(
             let half = face_name(t, obs, slot, door.face());
             Some(Msg::prompt_candidate_lock_door(card_arg(half)))
         }
+        Opt::Number(n)
+            if d.prompt.purpose == Purpose::Choose
+                && (obs.resolving_ability(t))
+                    .is_some_and(vellum_card::Ability::copies_one_entrant) =>
+        {
+            // "A copy of one of them", of one that has left the battlefield since.
+            let info = *obs.resolving_entry()?.info()?;
+            let place = n.to_usize().checked_sub(1)?;
+            let (row, ..) = obs.shown().departed_entrants(info).nth(place)?;
+            let name = row.copiable.name(t);
+            // A face-down permanent had no name.
+            Some(if name.is_empty() {
+                Msg::prompt_candidate_previous_object(Arg::Number(n.to_i64()))
+            } else {
+                card_label(Some(name))
+            })
+        }
         Opt::Number(n) if d.prompt.purpose == Purpose::Choose => {
             // Only the old permanent's public name is safe. Its slot may now be a
             // different token or a card in a hidden zone.

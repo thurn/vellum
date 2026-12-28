@@ -250,8 +250,9 @@ pub(crate) fn names_the_batch(ability: &Ability) -> bool {
 /// each time its trigger event occurs." `arrived` gives each permanent and the zone it came
 /// from, which "if one or more of them entered from exile or was cast from exile" reads.
 ///
-/// An ability whose effect names them carries all of them ([`State::carry_entrants`]), and one that asks what was spent to cast them keeps the sum over all of
-/// them as its amount ([`vellum_card::Amount::ManaSpentOnEntrants`]).
+/// An ability whose effect names them carries all of them ([`State::carry_entrants`]), or, with
+/// such an "if", those that came from the zone. One that asks what was spent to cast them keeps the
+/// sum over all of them as its amount ([`vellum_card::Amount::ManaSpentOnEntrants`]).
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
@@ -270,6 +271,10 @@ pub(crate) fn match_batched_entering<L: Layout>(
         } else {
             None
         };
+        // "If they entered or were cast from a graveyard, create a token that's a copy of one of
+        // them": the permanents that came from elsewhere are not among "them".
+        let named_from = origin
+            .filter(|_| t.can(Capability::CarriesEntrants) && ability(t, &of).names_entrants());
         let source = of.source.map(|source| source.slot);
         let controller = of.controller.seat();
         let subject = MatchSubject {
@@ -279,8 +284,9 @@ pub(crate) fn match_batched_entering<L: Layout>(
             source,
             controller,
         };
-        let matching = arrived.clone().filter(|&(slot, _)| {
-            !super::times::is_silent(s, t, slot)
+        let matching = arrived.clone().filter(|&(slot, from)| {
+            named_from.is_none_or(|zone| super::entered::came_from(s, slot, from, zone))
+                && !super::times::is_silent(s, t, slot)
                 && !super::times::is_silent_to(s, t, slot, of.source)
                 && subject.matches(s.object_ref(slot), || {
                     words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))

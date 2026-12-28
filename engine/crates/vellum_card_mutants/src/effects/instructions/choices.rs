@@ -438,6 +438,11 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             });
             add(Kind::EffectPlayers, format!("{other:?}"), changed);
         }
+        // A copy of each of them, with no choice.
+        ChoiceEffect::CreateCopyOfOne { among } => {
+            let each = vellum_card::effect::build::create_copy(Players::You, among);
+            add(Kind::EffectObjects, "each of them".to_owned(), each);
+        }
         // Each way up without the choice, and the choice for other cards.
         ChoiceEffect::ReturnEitherFace(cards) => {
             let down = Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards)));

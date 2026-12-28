@@ -238,6 +238,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::CreateCopiesForControllers { of } => Ok(
             crate::zones::tokens::create_copies_for_controllers(run, of)?,
         ),
+        ChoiceEffect::CreateCopyOfOne { among } => {
+            crate::zones::tokens::create_copy_of_one(run, among)
+        }
         ChoiceEffect::FlipUntilAllHeads { with, damage } => Ok(
             crate::actions::coins::flip_until_all_heads(run, with, damage)?,
         ),
