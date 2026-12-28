@@ -580,6 +580,7 @@ impl<L: Layout> Prevented<L> {
             }
             ShieldFilter::Any
             | ShieldFilter::Source(_)
+            | ShieldFilter::SourceOfColors(..)
             | ShieldFilter::FromObject(_)
             | ShieldFilter::Permanents(_)
             | ShieldFilter::OtherPermanents(_)

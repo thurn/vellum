@@ -4,8 +4,11 @@
 //!
 //! Implements: CR 111, CR 701.7a, CR 707.8a
 
+mod sized_both;
 pub(crate) mod stack;
 mod together;
+
+pub(crate) use sized_both::create_with_size;
 
 pub(crate) use together::enter_as_its_kind;
 use together::{Kinds, add_kind, create_each_count, create_for, host_left, make_kind};

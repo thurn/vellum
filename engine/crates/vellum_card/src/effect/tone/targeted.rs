@@ -51,6 +51,9 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
+        | Objects::WasAttachedToTarget(..)
+        | Objects::HostOfTarget(_)
+        | Objects::OtherExiledWithThis
         | Objects::RevealedBy(_)
         | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)

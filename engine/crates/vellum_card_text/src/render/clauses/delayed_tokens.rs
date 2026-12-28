@@ -59,6 +59,13 @@ impl Ctx {
                 self.carried_the_tokens = false;
                 Some(clauses)
             }
+            // Nor is "it" the token that attacks beside the creature whose size it has.
+            Effect::Bring(crate::Bring::TokenWithSizeArriving { .. }) => {
+                self.carried_the_tokens = true;
+                let clauses = self.delay_for_tokens(*ability, Amount::Fixed(1));
+                self.carried_the_tokens = false;
+                Some(clauses)
+            }
             Effect::CreateCopies { count, .. } | Effect::CreateTokens { count, .. } => {
                 Some(self.delay_for_tokens(*ability, *count))
             }

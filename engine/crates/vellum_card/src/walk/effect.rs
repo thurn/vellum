@@ -292,7 +292,10 @@ impl Effect {
             ) => put.counters,
             Effect::CreateTokens { arrival, .. } => arrival.counters,
             Effect::CreateCopies { arrival, .. }
-            | Effect::Bring(crate::Bring::SizedTokensArriving(_, arrival)) => arrival.counters,
+            | Effect::Bring(
+                crate::Bring::SizedTokensArriving(_, arrival)
+                | crate::Bring::TokenWithSizeArriving { arrival, .. },
+            ) => arrival.counters,
             _ => &[],
         }
     }

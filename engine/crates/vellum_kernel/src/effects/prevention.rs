@@ -44,6 +44,10 @@ pub enum ShieldFilter<L: Layout = Small> {
     Any,
     /// Damage from the source a player chose for it.
     Source(ChosenSource<L>),
+    /// Damage from the source a player chose for it "that shares a color with" other objects:
+    /// the chosen object and those objects' colors as the shield began. The source must still
+    /// have one of them as it would deal damage (see CR 615.9).
+    SourceOfColors(ObjectRef<L>, Colors),
     /// Damage from this specific object to the shielded permanent: both identities were captured
     /// when the shield was created (see [CR 615.1a]). No filter is rechecked (see CR 615.9, which
     /// applies only to chosen sources with a property filter).
@@ -158,6 +162,7 @@ impl<L: Layout> ShieldFilter<L> {
             Self::SourceDealsToPlayer(rider) => Some((rider.spell(), None)),
             Self::Any
             | Self::Source(_)
+            | Self::SourceOfColors(..)
             | Self::FromObject(_)
             | Self::Permanents(_)
             | Self::OtherPermanents(_)
@@ -182,6 +187,13 @@ impl<L: Layout> ShieldFilter<L> {
             ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
             ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
             ShieldFilter::OfColor(color) => ShieldFilter::OfColor(color),
+            ShieldFilter::SourceOfColors(o, colors) => ShieldFilter::SourceOfColors(
+                ObjectRef {
+                    slot: slot(o.slot),
+                    incarnation: o.incarnation,
+                },
+                colors,
+            ),
             ShieldFilter::Follows(follow) => ShieldFilter::Follows(follow),
             ShieldFilter::OfCreatureType(kind) => ShieldFilter::OfCreatureType(kind),
             ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
@@ -469,6 +481,7 @@ impl<L: Layout> State<L> {
                     }
                     continue;
                 }
+                ShieldFilter::SourceOfColors(object, _) => object,
                 ShieldFilter::DealsBack(rider) => &mut rider.source,
                 ShieldFilter::ByObject(rider) => {
                     if rider.target() == spell {
@@ -556,6 +569,7 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::Linked(_) => shield.scope.matches(true, true, combat),
                             ShieldFilter::Any
                             | ShieldFilter::Source(_)
+                            | ShieldFilter::SourceOfColors(..)
                             | ShieldFilter::FromObject(_)
                             | ShieldFilter::Sources(_)
                             | ShieldFilter::OfColor(_)
@@ -683,7 +697,9 @@ impl<L: Layout> ContinuousEffect<L> {
         };
         let source = match filter {
             ShieldFilter::Source(chosen) => Some(chosen.object()),
-            ShieldFilter::FromObject(source) => Some(source),
+            ShieldFilter::FromObject(source) | ShieldFilter::SourceOfColors(source, _) => {
+                Some(source)
+            }
             ShieldFilter::ByObject(rider) => Some(rider.target()),
             ShieldFilter::SourceDealsToPlayer(rider) => Some(rider.source()),
             ShieldFilter::DealsBack(rider) => Some(rider.source),

@@ -15645,5 +15645,63 @@
       "controller",
       "other"
     ]
+  },
+  "Mourner's Shield": {
+    "reason": "wording",
+    "note": "One shield covers damage to every permanent and player, which is all damage that would be dealt; the renderer names the recipients.",
+    "missing": [
+      "deal"
+    ],
+    "extra": [
+      "dealt",
+      "permanent",
+      "player"
+    ],
+    "order": "deal -> "
+  },
+  "Murderous Spoils": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"You\" before \"gain control\"; the spell's controller gains it.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Oblivion Stone": {
+    "reason": "wording",
+    "note": "\"Nonland permanents with no fate counters on them\" are the permanents \"without a fate counter\".",
+    "missing": [
+      "without"
+    ],
+    "extra": [
+      "no"
+    ]
+  },
+  "Ouphe Vandals": {
+    "reason": "wording",
+    "note": "The sources named are those still on the battlefield, so \"if it's on the battlefield\" is not said.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Spellweaver Helix": {
+    "reason": "wording",
+    "note": "The trigger asks for the shared name, and \"the other\" names nothing unless an exiled card has it; copying and casting are offered as one choice, since a copy that isn't cast ceases to exist.",
+    "missing": [
+      "1",
+      "if-done"
+    ],
+    "extra": []
+  },
+  "Unforge": {
+    "reason": "wording",
+    "note": "\"That creature\" is what the Equipment was attached to, and names nothing when it was attached to nothing.",
+    "missing": [
+      "attached",
+      "creature",
+      "was"
+    ],
+    "extra": []
   }
 }

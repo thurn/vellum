@@ -66,6 +66,9 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
+        | Objects::WasAttachedToTarget(..)
+        | Objects::HostOfTarget(_)
+        | Objects::OtherExiledWithThis
         | Objects::RevealedBy(_)
         | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)

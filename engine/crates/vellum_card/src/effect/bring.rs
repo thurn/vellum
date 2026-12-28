@@ -2,7 +2,7 @@
 //! tokens from one place to another in steps of their own.
 
 use super::operands::Operands;
-use super::{Arrival, Effect, Objects, Players, PutOnto, SizedTokens};
+use super::{Amount, Arrival, Effect, Objects, Players, PutOnto, SizedTokens};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
@@ -113,6 +113,18 @@ pub enum Bring {
     ///
     /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
     SizedTokensOfChosen(&'static SizedTokens),
+    /// "Create [a token] that's attacking. Its power is equal to [power] and its toughness is
+    /// equal to [toughness]": the ability's controller creates one, arriving as `arrival` says.
+    /// Both amounts are read once, as the instruction applies, and are copiable values of the
+    /// token ([CR 111.3]). Gemini Engine.
+    ///
+    /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
+    TokenWithSizeArriving {
+        token: &'static CardDef,
+        power: &'static Amount,
+        toughness: &'static Amount,
+        arrival: &'static Arrival,
+    },
 }
 
 impl Bring {
@@ -123,6 +135,7 @@ impl Bring {
             self,
             Bring::SizedTokensArriving(..)
                 | Bring::SizedTokensOfChosen(_)
+                | Bring::TokenWithSizeArriving { .. }
                 | Bring::ExileUntilLeaves { .. }
                 | Bring::ReturnCountedByType { .. }
                 | Bring::PutBlocking { .. }
@@ -136,6 +149,7 @@ impl Bring {
             Bring::SizedTokensArriving(..)
                 | Bring::SizedTokensOfChosen(_)
                 | Bring::TokenWithStats { .. }
+                | Bring::TokenWithSizeArriving { .. }
         )
     }
 
@@ -155,7 +169,8 @@ impl Bring {
             | Bring::PlayFromOutsideThisTurn
             | Bring::CastAnyNumberFromOutsideFree { .. }
             | Bring::ExchangeHandAndLibrary(_)
-            | Bring::TokenWithStats { .. } => None,
+            | Bring::TokenWithStats { .. }
+            | Bring::TokenWithSizeArriving { .. } => None,
         }
     }
 
@@ -190,6 +205,12 @@ impl Bring {
                 ..Operands::of_objects(&put.objects)
             },
             Bring::TokenWithStats { from, .. } => Operands::of_objects(from),
+            Bring::TokenWithSizeArriving {
+                power, toughness, ..
+            } => Operands {
+                size: Some(power),
+                ..Operands::of_players(&Players::You).amount(toughness)
+            },
             Bring::ExileUntilLeaves { objects, anchor } => Operands {
                 to: Some(anchor),
                 ..Operands::of_objects(objects)

@@ -248,6 +248,9 @@ impl Objects {
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
+            | Objects::WasAttachedToTarget(..)
+            | Objects::HostOfTarget(_)
+            | Objects::OtherExiledWithThis
             | Objects::Carried
             | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
