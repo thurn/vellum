@@ -369,31 +369,11 @@ fn replaced<L: Layout>(
                 let total = sum::<L>(counts.chain(added.iter().map(|&(_, n)| n)))?;
                 add::<L>(added, read(token), total)?;
             }
-            // "Instead create one of each": each token with one of the subtypes, those another
-            // effect added among them, becomes one of each of the tokens.
-            Change::Replace(subtypes, tokens, words) => {
-                let t = game.table;
-                let replaced = |kind: TokenKind| {
-                    let read = |&s| SubtypeWord::new(s).read(&words);
-                    (subtypes.iter().map(read)).any(|s| kind.is(t, Asked::Subtype(s)))
-                };
-                let mut total = L::Count::ZERO;
-                for (count, kind) in kinds.iter_mut() {
-                    if replaced(*kind) {
-                        total = total.checked_add(*count).ok_or(Full::here())?;
-                        *count = L::Count::ZERO;
-                    }
-                }
-                for ((token, count), kind) in std::mem::take(added).into_iter().zip(beside) {
-                    if replaced(kind) {
-                        total = total.checked_add(count).ok_or(Full::here())?;
-                    } else {
-                        add::<L>(added, token, count)?;
-                    }
-                }
-                for &token in tokens {
-                    add::<L>(added, read(token), total)?;
-                }
+            Change::Replace(subtypes, tokens, of) => {
+                let asked = (subtypes.iter()).map(|&s| SubtypeWord::new(s).read(&of));
+                let asked: Vec<_> = asked.collect();
+                let tokens = tokens.iter().map(|&token| read(token));
+                replace_each::<L>(game.table, &asked, tokens, kinds, (added, &beside))?;
             }
             Change::Instead(offered) => {
                 let Some(token) = chosen_instead(game, controller, offered, shown)? else {
@@ -432,6 +412,36 @@ fn replaced<L: Layout>(
             | Change::LoseThatMuchLife
             | Change::GainNoLife => {}
         }
+    }
+    Ok(())
+}
+
+/// "Instead create one of each": each token of `kinds` with one of the `subtypes`, and each of those
+/// `added` by another effect, whose kinds are `beside`, becomes one of each of `tokens`.
+fn replace_each<L: Layout>(
+    t: &GameTable,
+    subtypes: &[Subtype],
+    tokens: impl Iterator<Item = ReadToken>,
+    kinds: &mut [(L::Count, TokenKind)],
+    (added, beside): (&mut AddedTokens<L>, &[TokenKind]),
+) -> Result<(), Full> {
+    let replaced = |kind: TokenKind| subtypes.iter().any(|&s| kind.is(t, Asked::Subtype(s)));
+    let mut total = L::Count::ZERO;
+    for (count, kind) in kinds.iter_mut() {
+        if replaced(*kind) {
+            total = total.checked_add(*count).ok_or(Full::here())?;
+            *count = L::Count::ZERO;
+        }
+    }
+    for ((token, count), &kind) in std::mem::take(added).into_iter().zip(beside) {
+        if replaced(kind) {
+            total = total.checked_add(count).ok_or(Full::here())?;
+        } else {
+            add::<L>(added, token, count)?;
+        }
+    }
+    for token in tokens {
+        add::<L>(added, token, total)?;
     }
     Ok(())
 }
