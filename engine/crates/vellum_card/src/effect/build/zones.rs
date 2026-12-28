@@ -718,3 +718,24 @@ pub const fn explore(permanents: Objects) -> Effect {
 pub const fn manifest_dread(player: Players) -> Effect {
     Effect::ManifestDread(player)
 }
+
+/// [`ChoiceEffect::KeepAmountSacrificeRest`](crate::ChoiceEffect::KeepAmountSacrificeRest):
+/// "[players] chooses a number of [permanents] they control equal to [count], then sacrifices
+/// the rest".
+pub const fn keep_amount_and_sacrifice_rest(
+    players: Players,
+    among: Filter,
+    count: Amount,
+) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::KeepAmountSacrificeRest {
+        players,
+        among,
+        count,
+    })
+}
+
+/// [`ChoiceEffect::KeepInHandDiscardRest`](crate::ChoiceEffect::KeepInHandDiscardRest): "[player]
+/// chooses [count] cards in their hand and discards the rest".
+pub const fn keep_in_hand_and_discard_rest(player: Players, count: Amount) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::KeepInHandDiscardRest { player, count })
+}

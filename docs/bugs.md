@@ -46,6 +46,15 @@ was not found and fixed in the same session. Newest first.
   `a_spell_for_its_controllers_creatures_gets_no_copy_from_an_opponent` in
   `vellum_rules_tests` checks the stack before the copy could fail to resolve.
 
+- A first version of the choice of which cards to keep in a hand
+  (`ChoiceEffect::KeepInHandDiscardRest`) picked them with `choices::pick`,
+  which records a place in the candidate list. A state dealt to another player's
+  view holds other cards there, so an AI search replaying the answer could keep
+  other cards or find no card in that place. It now uses `choices::pick_shown`,
+  which records the card. Guard: none. A pick does not say whether its
+  candidates are hidden from other players, so no type or assertion tells which
+  call is wrong.
+
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with
   such a question pending. They are now at the end of the list. Guard: the test

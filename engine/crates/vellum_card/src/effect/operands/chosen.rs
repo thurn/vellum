@@ -36,8 +36,28 @@ const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
 /// sacrifice and reads two filters, [`ChoiceEffect::SacrificeByFilters`] and
 /// [`ChoiceEffect::ChooseByTypeSacrificeRest`], [`ChoiceEffect::DealDividedDamage`],
 /// [`ChoiceEffect::RevealForDestroyed`], [`ChoiceEffect::MayRevealAnyNumberFromHand`],
-/// [`ChoiceEffect::RevealHandAndTopChooseBottom`], or [`ChoiceEffect::BalanceToFewest`].
+/// [`ChoiceEffect::RevealHandAndTopChooseBottom`], [`ChoiceEffect::BalanceToFewest`], or one of
+/// the keeps, exchanges and copies after it.
 pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
+    if let ChoiceEffect::KeepAmountSacrificeRest {
+        players,
+        among,
+        count,
+    } = choice
+    {
+        return Operands::of_players(players)
+            .filter(Some(among))
+            .amount(count);
+    }
+    if let ChoiceEffect::KeepInHandDiscardRest { player, count } = choice {
+        return Operands::of_players(player).amount(count);
+    }
+    if let ChoiceEffect::ExchangeChosenControl { between, among } = choice {
+        return Operands::of_players(between).filter(Some(among));
+    }
+    if let ChoiceEffect::CreateCopiesForControllers { of } = choice {
+        return Operands::of_objects(of);
+    }
     if let ChoiceEffect::PutChosenCounterKind { objects, count, .. } = choice {
         return Operands::of_objects(objects).amount(count);
     }

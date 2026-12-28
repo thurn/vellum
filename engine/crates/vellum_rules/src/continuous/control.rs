@@ -3,16 +3,17 @@
 //!
 //! Implements: CR 701.12a, CR 701.12b
 
-use vellum_card::{Modification, Objects};
+use vellum_card::{Filter, Modification, Objects, Players, Prompt, Purpose};
 use vellum_kernel::reference::{Permanent, Permanents, Spell};
 
 use super::{bound, control_changes, layers, start};
 use crate::bitboard::Bitboard;
+use crate::card::Stop;
 use crate::casting::targets::random::below;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run};
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Event;
 use crate::resolution::Resolution;
@@ -300,6 +301,73 @@ pub(crate) fn exchange_instruction<L: Layout>(
         Some(Exchange::Permanents(a, b)) => exchange_permanents(run, a, b),
         Some(Exchange::WithSpell(permanent, spell)) => exchange_for_spell(run, permanent, spell),
     }
+}
+
+/// [`ChoiceEffect::ExchangeChosenControl`](vellum_card::ChoiceEffect): "choose any number of
+/// creatures target player controls. Choose the same number of creatures another target player
+/// controls. Those players exchange control of those creatures." The ability's controller makes
+/// both choices as it resolves (see CR 608.2d), and no more of the first player's than the second
+/// has, so that the exchange can be done whole (see
+/// [CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a): "if the entire exchange
+/// can't be completed, no part of the exchange occurs"). The changes of control begin together,
+/// with one timestamp, as for [`exchange_instruction`]. The outcome is the permanents exchanged.
+#[cold]
+#[inline(never)]
+pub(crate) fn exchange_chosen<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    between: Players,
+    among: Filter,
+) -> Result<Outcome<L>, Stop> {
+    // A target that has become illegal is not among them.
+    let players: Vec<Seat> = run.in_turn_order(between).collect();
+    let &[first, second] = players.as_slice() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let game = run.game();
+    layers::refresh(game.state, game.table, game.sink)?;
+    let pool_of = |player: Seat| {
+        let theirs = (run.state().in_zone(crate::state::Zone::Battlefield))
+            .filter(|slot| run.state().controller(slot) == player);
+        run.scene().passing(theirs, among)
+    };
+    let (ours, theirs) = (pool_of(first), pool_of(second));
+    let most = (run.state().count_objects(ours)).min(run.state().count_objects(theirs));
+    let most = u32::try_from(most).unwrap_or(u32::MAX);
+    if most == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    let you = run.you();
+    let prompt = Prompt::new(Purpose::Choose);
+    let shown = |n: u32| prompt.most(u16::try_from(n).unwrap_or(u16::MAX));
+    let (game, resolution) = run.resolving();
+    let a = choices::pick_up_to(game, resolution, you, ours, 0, most, shown(most))?;
+    let n = a.count();
+    if n == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    let b = choices::pick_up_to(game, resolution, you, theirs, n, n, shown(n))?;
+    let mut changes = Vec::new();
+    for (chosen, taker) in [(a, second), (b, first)] {
+        for slot in chosen.sorted(|slot| slot) {
+            let Some(permanent) = game.state.permanent_at(slot) else {
+                continue;
+            };
+            let permanent = split_permanent(game.state, game.sink, permanent)?;
+            changes.push((permanent, taker));
+        }
+    }
+    let effects: Vec<_> = (changes.iter())
+        .map(|&(permanent, taker)| Continuous::Layer(permanent, LayerChange::Control(taker)))
+        .collect();
+    (game.state).start_effects(resolution.entry.card(), &effects, Duration::Indefinite)?;
+    layers::refresh(game.state, game.table, game.sink)?;
+    let mut exchanged = Bitboard::EMPTY;
+    for (permanent, taker) in changes {
+        came_under_control(game, permanent, taker)?;
+        exchanged.insert(permanent.slot());
+    }
+    control_changes::changed(game)?;
+    Ok(Outcome::acted_on(game.state, exchanged))
 }
 
 /// Exchanges control of two permanents that different players control.

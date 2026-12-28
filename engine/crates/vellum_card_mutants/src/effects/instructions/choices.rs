@@ -75,6 +75,11 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
         | ChoiceEffect::PutChosenCounterKind { .. }
         | ChoiceEffect::BalanceToFewest
+        // Each has only the players, filter and objects that its text names.
+        | ChoiceEffect::KeepAmountSacrificeRest { .. }
+        | ChoiceEffect::KeepInHandDiscardRest { .. }
+        | ChoiceEffect::ExchangeChosenControl { .. }
+        | ChoiceEffect::CreateCopiesForControllers { .. }
         // It has no field to change, or only the one player its text names.
         | ChoiceEffect::BidLife
         | ChoiceEffect::RedistributeLifeTotals

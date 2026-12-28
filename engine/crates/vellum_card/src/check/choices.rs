@@ -81,7 +81,11 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
         | ChoiceEffect::FlipUntilLossOrStop { .. }
         | ChoiceEffect::PutCounterSacrificeRest { .. }
-        | ChoiceEffect::BalanceToFewest => Ok(()),
+        | ChoiceEffect::BalanceToFewest
+        | ChoiceEffect::KeepAmountSacrificeRest { .. }
+        | ChoiceEffect::KeepInHandDiscardRest { .. }
+        | ChoiceEffect::ExchangeChosenControl { .. }
+        | ChoiceEffect::CreateCopiesForControllers { .. } => Ok(()),
         // One kind has nothing to choose between.
         ChoiceEffect::PutChosenCounterKind { kinds, .. } => {
             if kinds.len() > 1 {

@@ -15949,5 +15949,55 @@
       "was"
     ],
     "extra": []
+  },
+  "Last Rites": {
+    "reason": "wording",
+    "note": "Any number includes zero, so \"you may discard any number\" is the same, and choosing that many cards from the revealed hand, which their owner discards, is one card for each card discarded this way.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": [
+      "among",
+      "many",
+      "may",
+      "owner"
+    ]
+  },
+  "Mist of Stagnation": {
+    "reason": "wording",
+    "note": "The permanents are chosen from among all permanents, one for each card in that player's graveyard, and then untapped.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Steam Vines": {
+    "reason": "wording",
+    "note": "The land's controller chooses a land this Aura could enchant and the Aura is attached to it; if the Aura has left, nobody is asked.",
+    "missing": [
+      "attache",
+      "choice",
+      "player"
+    ],
+    "extra": [
+      "1",
+      "attach",
+      "could",
+      "enchant",
+      "least"
+    ],
+    "order": "destroy, deal -> destroy, deal, attach"
+  },
+  "Wormfang Crab": {
+    "reason": "wording",
+    "note": "You choose which opponent chooses, that player chooses another permanent you control, and the linked exiled card returns under its owner's control.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "another",
+      "chosen",
+      "player"
+    ]
   }
 }

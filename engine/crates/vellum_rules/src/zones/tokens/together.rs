@@ -5,12 +5,14 @@
 //!
 //! Implements: none. Creates tokens under the rules its parent module declares.
 
-use vellum_card::{Amount, Arrival, CardDef, Players, Subtype};
+use vellum_card::{Amount, Arrival, CardDef, Objects, Players, Subtype};
 use vellum_kernel::event::OwnEntry;
 use vellum_kernel::memos::Inherited;
 use vellum_kernel::{Attachment, Number as _, UnsignedNumber as _};
 
-use super::{attacked_players, create_batch, inherited, make_added, reclaim_token_slots, stack};
+use super::{
+    as_copied, attacked_players, create_batch, inherited, make_added, reclaim_token_slots, stack,
+};
 use crate::PlayerSet;
 use crate::actions::attach::may_equip_in;
 use crate::bitboard::Bitboard;
@@ -136,6 +138,63 @@ pub(crate) fn create_by_each<L: Layout>(
     let kept = super::creator_kept(super::entry_link(run, token));
     let what = super::predefined(run.game().table, token);
     let tokens = create_each_count(run, &per_player, what, kept, Arrival::NONE)?;
+    Ok(Outcome::acted_on(run.state(), tokens))
+}
+
+/// [`ChoiceEffect::CreateCopiesForControllers`](vellum_card::ChoiceEffect): "for each creature
+/// token on the battlefield, its controller creates a token that's a copy of that creature"
+/// (see CR 707.2). The copies of every player enter as one event (see CR 608.2f). The outcome is
+/// the tokens.
+#[cold]
+#[inline(never)]
+pub(crate) fn create_copies_for_controllers<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    of: Objects,
+) -> Result<Outcome<L>, Full> {
+    let table = run.game().table;
+    // All read before any token is made, so no copy is copied.
+    let mut originals = run.permanents(of);
+    let mut originals_read = Vec::new();
+    while let Some(object) = run.state().next_permanent(&mut originals) {
+        let slot = object.slot();
+        let what = run.state().copiable(slot);
+        let kept = inherited(table, what, run.state().inherited(slot));
+        let copies = super::of_each(L::Count::ONE, run.state().multiplicity(slot))?;
+        originals_read.push((
+            run.state().controller(slot),
+            as_copied(table, what),
+            copies,
+            kept,
+        ));
+    }
+    let everyone = run.state().players();
+    let players: Vec<Seat> = run.state().players_in_turn_order(everyone).collect();
+    let game = run.game();
+    let mut by: Vec<(Seat, Kinds<L>)> = Vec::new();
+    for player in players {
+        if originals_read
+            .iter()
+            .all(|&(controller, ..)| controller != player)
+        {
+            continue;
+        }
+        let creator = crate::replacement::creator(game, player)?;
+        let had = by.iter().position(|(seat, _)| *seat == creator);
+        let at = had.unwrap_or_else(|| {
+            by.push((creator, Kinds::<L>::default()));
+            by.len() - 1
+        });
+        for &(controller, what, copies, kept) in &originals_read {
+            if controller == player {
+                add_kind(&mut by[at].1, what, copies, kept)?;
+            }
+        }
+    }
+    let mut each = Vec::with_capacity(by.len());
+    for (controller, kinds) in &by {
+        each.push(replaced(game, *controller, kinds.as_slice())?);
+    }
+    let tokens = enter_together(game, &each, Entry::default(), true, Hosts::None)?;
     Ok(Outcome::acted_on(run.state(), tokens))
 }
 

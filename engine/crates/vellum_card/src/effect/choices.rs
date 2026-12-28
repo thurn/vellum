@@ -578,6 +578,38 @@ pub enum ChoiceEffect {
         among: Filter,
         kind: crate::CounterKind,
     },
+    /// "Each player chooses a number of permanents they control equal to [count], then
+    /// sacrifices the rest" ([`build::keep_amount_and_sacrifice_rest`]). `count` is read once,
+    /// before anyone chooses. A player with that many or fewer keeps them all and isn't asked.
+    /// The outcome is that of the sacrifice. Balancing Act.
+    ///
+    /// [`build::keep_amount_and_sacrifice_rest`]: crate::build::keep_amount_and_sacrifice_rest
+    KeepAmountSacrificeRest {
+        players: Players,
+        among: Filter,
+        count: Amount,
+    },
+    /// "Choose [count] cards in your hand and discard the rest"
+    /// ([`build::keep_in_hand_and_discard_rest`]): in turn order each of `players` chooses the
+    /// cards to keep, and then all the others are discarded at once. `count` is read once. The
+    /// outcome is that of the discard. Breakthrough, Balancing Act.
+    ///
+    /// [`build::keep_in_hand_and_discard_rest`]: crate::build::keep_in_hand_and_discard_rest
+    KeepInHandDiscardRest { player: Players, count: Amount },
+    /// "Choose any number of creatures target player controls. Choose the same number of
+    /// creatures another target player controls. Those players exchange control of those
+    /// creatures" ([`build::exchange_chosen_control`]). `between` names the two players, and
+    /// the ability's controller makes both choices as it resolves (see CR 608.2d). With fewer
+    /// than two players left to it, nothing happens. Cultural Exchange.
+    ///
+    /// [`build::exchange_chosen_control`]: crate::build::exchange_chosen_control
+    ExchangeChosenControl { between: Players, among: Filter },
+    /// "For each [object of `of`], its controller creates a token that's a copy of that
+    /// creature" ([`build::create_copies_for_controllers`]). All the tokens enter as one event.
+    /// The outcome is the tokens. Parallel Evolution.
+    ///
+    /// [`build::create_copies_for_controllers`]: crate::build::create_copies_for_controllers
+    CreateCopiesForControllers { of: Objects },
 }
 
 /// The parts of a [`ChoiceEffect::RevealUntilCapped`].

@@ -14144,5 +14144,41 @@
     "card": "Spectral Searchlight",
     "scenario": "its controller activates it to pay as an effect asks for mana",
     "gap": "The exporter has no step that pays Mana Tithe's cost with an ability whose controller chooses who gets the mana, so Forge makes no such payment and the script stops there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Balancing Act",
+    "scenario": "both players come down to the fewest permanents and cards",
+    "gap": "Forge's Balance takes each pick as a permanent or card to sacrifice or discard, while Vellum asks for the ones to keep, so the script's picks are read the other way round."
+  },
+  {
+    "oracle": "forge",
+    "card": "Balancing Act",
+    "scenario": "generated 10: cast from hand with contrasting creatures of your own",
+    "gap": "Forge's Balance takes each pick as a permanent or card to sacrifice or discard, while Vellum asks for the ones to keep, so the script's picks are read the other way round."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Last Rites",
+    "scenario": "generated 19: cast from hand with filter partners",
+    "gap": "XMage asks the caster for a choice that the exporter emits no CHOICE def for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mist of Stagnation",
+    "scenario": "generated 81: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage asks the upkeep player for the permanents through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mist of Stagnation",
+    "scenario": "the upkeep player untaps one permanent for each card in their graveyard",
+    "gap": "XMage asks the upkeep player for the permanents through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Steam Vines",
+    "scenario": "the tapped land's controller takes the damage and moves the Aura",
+    "gap": "XMage's test player finds no ability to cast Grizzly Bears on the enchanted land's controller's turn, so the land is never tapped. The cause is not established; Forge plays the scenario."
   }
 ]

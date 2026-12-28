@@ -585,7 +585,7 @@ pub(crate) fn keep<L: Layout>(run: &mut Run<'_, '_, L>, keep: Effect) -> Result<
             players,
             (among, among),
             (&[], false),
-            Some(KeepLimit::Exactly(count)),
+            Some(KeepLimit::Exactly(u32::from(count))),
         ),
         Effect::KeepByTypeSacrificeRest {
             players,
@@ -618,7 +618,7 @@ pub(crate) enum KeepLimit {
     /// This many permanents or fewer.
     Count(u8),
     /// This many permanents, or all of them if there are fewer.
-    Exactly(u8),
+    Exactly(u32),
 }
 
 /// Each player chooses in turn order from those of their permanents `choose_from` accepts, then
@@ -764,7 +764,7 @@ pub(crate) fn keep_exactly<L: Layout>(
     resolution: &mut crate::resolution::Resolution<'_, L>,
     player: Seat,
     pool: Bitboard<L::Slot>,
-    count: u8,
+    count: u32,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     if game.state.count_objects(pool) <= u64::from(count) {
         return Ok(pool);
@@ -772,8 +772,8 @@ pub(crate) fn keep_exactly<L: Layout>(
     let mut kept = Bitboard::EMPTY;
     for left in (1..=count).rev() {
         let prompt = Prompt::new(Purpose::KeepExactly)
-            .count(u16::from(count))
-            .most(u16::from(left));
+            .count(u16::try_from(count).unwrap_or(u16::MAX))
+            .most(u16::try_from(left).unwrap_or(u16::MAX));
         let offered = pool & !kept;
         kept.insert(choices::pick(game, resolution, player, offered, prompt)?);
     }

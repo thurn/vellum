@@ -546,6 +546,10 @@ impl Effect {
                 | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
                 | ChoiceEffect::RevealHandAndTopChooseBottom { .. }
                 | ChoiceEffect::BalanceToFewest
+                | ChoiceEffect::KeepAmountSacrificeRest { .. }
+                | ChoiceEffect::KeepInHandDiscardRest { .. }
+                | ChoiceEffect::ExchangeChosenControl { .. }
+                | ChoiceEffect::CreateCopiesForControllers { .. }
                 | ChoiceEffect::BidLife
                 | ChoiceEffect::RedistributeLifeTotals
                 | ChoiceEffect::AlternateExileFromHand { .. }

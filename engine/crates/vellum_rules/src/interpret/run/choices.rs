@@ -26,6 +26,7 @@ mod draft_exiled;
 mod each_of;
 mod graveyard;
 mod hand_reveal;
+mod keeps;
 mod kinds;
 mod named_hand;
 mod own;
@@ -205,6 +206,18 @@ pub(super) fn instruction<L: Layout>(
             kind,
         } => counter_rest::instruction(run, players, among, kind),
         ChoiceEffect::BalanceToFewest => balance::balance_to_fewest(run),
+        ChoiceEffect::KeepAmountSacrificeRest {
+            players,
+            among,
+            count,
+        } => keeps::permanents(run, players, among, count),
+        ChoiceEffect::KeepInHandDiscardRest { player, count } => keeps::hand(run, player, count),
+        ChoiceEffect::ExchangeChosenControl { between, among } => {
+            continuous::control::exchange_chosen(run, between, among)
+        }
+        ChoiceEffect::CreateCopiesForControllers { of } => Ok(
+            crate::zones::tokens::create_copies_for_controllers(run, of)?,
+        ),
         ChoiceEffect::FlipUntilAllHeads { with, damage } => Ok(
             crate::actions::coins::flip_until_all_heads(run, with, damage)?,
         ),

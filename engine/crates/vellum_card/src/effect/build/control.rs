@@ -3,6 +3,7 @@
 
 use crate::continuous::{Duration, ManaChange, Modification, RuleChange};
 use crate::effect::{Amount, ByChoice, Effect, Objects, Players};
+use crate::filter::Filter;
 
 /// [`Effect::Modify`]: "[objects] get, gain or become [modifications] [duration]", the
 /// parts of one effect that begin together.
@@ -197,4 +198,11 @@ pub const fn modify_by_choice(
 /// [`Effect::BecomeBlocked`]: "[creatures] becomes blocked", though no creature blocks it.
 pub const fn become_blocked(attackers: Objects) -> Effect {
     Effect::BecomeBlocked(attackers)
+}
+
+/// [`ChoiceEffect::ExchangeChosenControl`](crate::ChoiceEffect::ExchangeChosenControl): "choose
+/// any number of [permanents] one of [the two players] controls and the same number the other
+/// controls. Those players exchange control of them".
+pub const fn exchange_chosen_control(between: Players, among: Filter) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::ExchangeChosenControl { between, among })
 }

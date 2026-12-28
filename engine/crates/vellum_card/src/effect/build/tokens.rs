@@ -276,3 +276,9 @@ pub const fn copy_spell_except_keeping_targets(spells: Objects, except: ExceptIx
 pub const fn get_emblem(player: Players, emblem: &'static CardDef) -> Effect {
     Effect::GetEmblem { player, emblem }
 }
+
+/// [`ChoiceEffect::CreateCopiesForControllers`](crate::ChoiceEffect::CreateCopiesForControllers):
+/// "for each of [objects], its controller creates a token that's a copy of it".
+pub const fn create_copies_for_controllers(of: Objects) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::CreateCopiesForControllers { of })
+}

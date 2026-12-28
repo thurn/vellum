@@ -1,0 +1,72 @@
+//! Templates for the choices of [`ChoiceEffect`] that act on a group of each player's: keeping
+//! a number of them, exchanging the same number of each, or copying each.
+
+use super::Ctx;
+use super::filters::Kind;
+use crate::effect::{Amount, ChoiceEffect, Objects, Players};
+use crate::ids::Zone;
+
+impl Ctx {
+    pub(super) fn kept_or_copied(&mut self, choice: &ChoiceEffect) -> String {
+        match *choice {
+            ChoiceEffect::KeepAmountSacrificeRest {
+                players,
+                among,
+                count,
+            } => {
+                let who = self.player(players);
+                let nouns = self.noun(among, Kind::Permanent).plural(Kind::Permanent);
+                let equal = if matches!(count, Amount::Fewest(..)) {
+                    format!(
+                        "the number of {nouns} controlled by the player who controls the fewest"
+                    )
+                } else {
+                    self.amount(count)
+                };
+                format!(
+                    "{who} chooses a number of {nouns} they control equal to {equal}, then \
+                     sacrifices the rest"
+                )
+            }
+            // "Each player discards cards the same way": as the keep of permanents before it.
+            ChoiceEffect::KeepInHandDiscardRest {
+                player: Players::EachPlayer,
+                count: Amount::Fewest(..),
+            } => "each player discards cards the same way".to_owned(),
+            ChoiceEffect::KeepInHandDiscardRest { player, count } => {
+                let count = self.amount(count);
+                if player == Players::You {
+                    format!("choose {count} cards in your hand and discard the rest")
+                } else {
+                    let who = self.player(player);
+                    format!("{who} chooses {count} cards in their hand and discards the rest")
+                }
+            }
+            ChoiceEffect::ExchangeChosenControl { among, .. } => {
+                let nouns = self.noun(among, Kind::Permanent).plural(Kind::Permanent);
+                format!(
+                    "choose any number of {nouns} target player controls. choose the same number \
+                     of {nouns} another target player controls. those players exchange control of \
+                     those {nouns}"
+                )
+            }
+            ChoiceEffect::CreateCopiesForControllers { of } => {
+                let each = match of {
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter,
+                    } => {
+                        let noun = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+                        format!("{noun} on the battlefield")
+                    }
+                    other => self.objects(other),
+                };
+                format!(
+                    "for each {each}, its controller creates a token that's a copy of that \
+                     creature"
+                )
+            }
+            _ => unreachable!("only the keeps, the exchange and the copies come here"),
+        }
+    }
+}
