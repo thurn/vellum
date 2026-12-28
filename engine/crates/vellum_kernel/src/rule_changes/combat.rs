@@ -59,6 +59,20 @@ pub(super) fn of_creatures_cant_attack(
     }
 }
 
+/// "Creatures can't attack you", for the controller of the permanent that says it. "Creatures they
+/// control can't attack you this turn" is for the player whom a resolving effect names.
+pub(super) fn of_creatures_cant_attack_you(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
+    let named = matches!(
+        (rule.what, rule.players),
+        (Governed::AttackYou(_), Players::ThatPlayer)
+    );
+    if named {
+        Ok(RuleKind::CantAttackYou)
+    } else {
+        for_controller(rule, RuleKind::CantAttackYou)
+    }
+}
+
 /// [`RuleKind::of`] for a combat requirement, restriction or cost to attack: the shapes the
 /// combat declarations find, each made with [`When::AsUsual`].
 #[allow(

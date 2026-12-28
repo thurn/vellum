@@ -34,7 +34,7 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Champion { .. }
             | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::WishUnrevealed { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)

@@ -204,7 +204,7 @@ impl Ctx {
                 };
                 vec![format!("{what} {gain} {}", self.granted(given.grant))]
             }
-            KeywordEffect::WishOntoLibrary { filter } => vec![self.wish_onto_library(filter)],
+            KeywordEffect::WishUnrevealed { filter, to } => vec![self.wish_unrevealed(filter, to)],
             // "Choose 1, 2, or 3 at random"
             KeywordEffect::ChooseRandomNumber { min, max } => {
                 let numbers: Vec<String> = (min..=max).map(|n| n.to_string()).collect();

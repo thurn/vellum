@@ -265,7 +265,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

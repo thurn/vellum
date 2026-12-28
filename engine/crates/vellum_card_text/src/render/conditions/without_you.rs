@@ -125,7 +125,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

@@ -551,7 +551,7 @@ fn last_drop_in_filter(
         | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::DealtDamageByThisThisTurn

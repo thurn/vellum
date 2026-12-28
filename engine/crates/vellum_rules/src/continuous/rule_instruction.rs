@@ -83,8 +83,9 @@ fn started<L: Layout>(
     let about = run.game().table.rule_id(rule).and_then(|id| {
         // A rule of a set of permanents is kept for the player who made it, and its filter is
         // read as the rule is applied (see CR 611.2c).
-        let on_a_permanent =
-            !run.game().table.player_rules().contains(id) && rule.what.started_group().is_none();
+        let on_a_permanent = !run.game().table.player_rules().contains(id)
+            && rule.what.started_group().is_none()
+            && !keeps_from_attacking_you(rule);
         on_a_permanent.then(|| rule.what.about()).flatten()
     });
     if let Some(objects) = about {
@@ -126,10 +127,22 @@ fn started<L: Layout>(
     if let Some(target) = rule.what.spared_target() {
         return beside_target(run, rule, target, players, duration);
     }
-    let by = spell_cost::started::amount(run, rule)?;
+    let by = if keeps_from_attacking_you(rule) {
+        // Who "you" is, whom the declaration of attackers protects.
+        u32::try_from(run.resolution().entry.controller().index()).ok()
+    } else {
+        spell_cost::started::amount(run, rule)?
+    };
     let (game, resolution) = run.resolving();
     change_rule_by(game, resolution, rule, by, players, duration)?;
     Outcome::of(Bitboard::EMPTY, 1)
+}
+
+/// Whether `rule` is "creatures [that player] controls can't attack you", an effect on that player:
+/// which creatures those are is read as attackers are declared, so one that arrives later can't
+/// attack either (see CR 611.2c at [`beside_target`]).
+fn keeps_from_attacking_you(rule: &RuleChange) -> bool {
+    matches!(rule.what, Governed::AttackYou(Objects::All { .. }))
 }
 
 /// The players `rule` is for as its effect begins. Those read for the controller are found without

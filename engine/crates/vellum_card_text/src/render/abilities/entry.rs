@@ -124,7 +124,7 @@ impl Ctx {
             | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::WishUnrevealed { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }

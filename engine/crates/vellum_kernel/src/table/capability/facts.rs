@@ -337,7 +337,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::SameNameAsSpellCastThisTurn) => {
             Capability::TracksSpellNamesCastThisTurn.bit()
         }
-        Node::Condition(Condition::CastFrom(..)) | Node::Filter(Filter::CastFromOwnersHand) => {
+        Node::Condition(Condition::CastFrom(..)) | Node::Filter(Filter::CastFrom(_)) => {
             Capability::RemembersCastZone.bit()
         }
         Node::Condition(Condition::EnteredOrCastFromYour(_)) => {

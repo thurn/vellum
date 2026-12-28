@@ -205,7 +205,7 @@ pub(super) fn passes<L: Layout>(
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
         Filter::Stat { .. }
         | Filter::ChosenNumberIs(_)
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::HasDisguise
         | Filter::HasMorph
         | Filter::HasAwaken
@@ -495,7 +495,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::InZone(_) => Characteristics::NONE,
         // Layer 6 gives and takes keywords and toxic, and takes disguise, disturb and unearth with
         // the other abilities.

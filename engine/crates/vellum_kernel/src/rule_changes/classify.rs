@@ -435,7 +435,7 @@ impl RuleKind {
                 if !of_a_permanent(filter) {
                     return Err(Unchecked::Filter);
                 }
-                for_controller(RuleKind::CantAttackYou)
+                super::combat::of_creatures_cant_attack_you(rule)
             }
             // "Each of those creatures can't attack you ...": started on each with "you" beside it.
             (

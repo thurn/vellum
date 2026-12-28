@@ -140,7 +140,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
-            | Filter::CastFromOwnersHand
+            | Filter::CastFrom(_)
             | Filter::Modified
             | Filter::Equipped
             | Filter::EquippedWith(_)

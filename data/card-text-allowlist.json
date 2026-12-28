@@ -16320,5 +16320,35 @@
       "chosen",
       "otherwise"
     ]
+  },
+  "Tainted Pact": {
+    "reason": "wording",
+    "note": "The renderer says each pass as conditions on what it did: the card is offered while no two cards exiled this way share a name, and the process goes on until one is taken or two share a name.",
+    "missing": [
+      "come",
+      "first",
+      "unless",
+      "until",
+      "whichever"
+    ],
+    "extra": [
+      "1",
+      "1",
+      "2",
+      "if-done",
+      "least",
+      "not",
+      "owner",
+      "true"
+    ],
+    "order": "exile, exile -> exile"
+  },
+  "False Memories": {
+    "reason": "wording",
+    "note": "The renderer says the choice of the seven cards before they are exiled together.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
   }
 }

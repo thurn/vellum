@@ -2,6 +2,7 @@
 
 use super::{KeywordEffect, next_resolve};
 use crate::effect::Players;
+use crate::ids::Zone;
 
 impl KeywordEffect {
     /// What the definition check asks of the entry alone, apart from its operands
@@ -76,7 +77,6 @@ impl KeywordEffect {
             | KeywordEffect::Players(_)
             | KeywordEffect::NextTime(_)
             | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)
@@ -90,6 +90,7 @@ impl KeywordEffect {
                 | super::UpkeepLimit::OnceEach(_)
                 | super::UpkeepLimit::CardsOfOneGraveyard(_) => Ok(()),
             },
+            KeywordEffect::WishUnrevealed { to, .. } => wished_to(*to),
             KeywordEffect::NextResolveToHand { spells, from, .. } => {
                 next_resolve::check(spells, *from)
             }
@@ -108,5 +109,16 @@ impl KeywordEffect {
                 }
             }
         }
+    }
+}
+
+/// A card that a wish does not reveal goes where only its owner sees it: their hand or library.
+const fn wished_to(to: Zone) -> Result<(), crate::Malformed> {
+    if matches!(to, Zone::Hand | Zone::Library) {
+        Ok(())
+    } else {
+        Err(crate::Malformed::NotYet(
+            "a wish for a card that goes anywhere but a hand or a library",
+        ))
     }
 }

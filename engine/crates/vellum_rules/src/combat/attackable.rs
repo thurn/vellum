@@ -11,7 +11,9 @@
 //! "They can't attack you or planeswalkers you control this turn."
 //! ([`vellum_card::Governed::BeAttackedWithPlaneswalkers`]) is the same restriction on every
 //! creature, started by a resolved effect on the player it protects. "Creatures can't attack you."
-//! ([`vellum_card::Governed::PlayerBeAttacked`]) leaves out the planeswalkers.
+//! ([`vellum_card::Governed::PlayerBeAttacked`]) leaves out the planeswalkers. So does "Creatures
+//! they control can't attack you this turn." ([`vellum_card::Governed::AttackYou`]), which is
+//! started on the player whose creatures those are.
 //!
 //! The other is a restriction of the creature's own that asks about the defending player, as
 //! "This creature can't attack unless defending player controls an Island." does. With more
@@ -36,13 +38,14 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring attackers (CR 508.1).
 
-use vellum_card::{Governed, Types};
+use vellum_card::{Governed, Objects, Types};
 
 use super::unattackable::{cant_be_attacked, declared_targets, keep_room, limits_possible};
 use super::{attack_cost, battles};
 use crate::PlayerSet;
 use crate::continuous::{combat_rules, rule_change};
 use crate::decision::{OPTIONS, Opt};
+use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -125,6 +128,7 @@ pub(crate) fn barred_by_permanents<L: Layout>(
         barred.players = barring.with_planeswalkers;
         barred.alone = barring.alone;
         barred_by_effects(s, slot, of_kind, &mut barred.players);
+        barred_by_effects_on_controller(s, t, slot, of_kind, &mut barred.alone);
     }
     let protecting = t.rules_of(RuleKind::PlayerCantBeAttacked);
     if !protecting.is_empty() {
@@ -154,10 +158,36 @@ fn barred_by_effects<L: Layout>(
     players: &mut PlayerSet,
 ) {
     for seat in s.object_rule_numbers(s.object_ref(slot), of_kind) {
-        if let Some(player) = (s.players().in_seat_order())
-            .find(|player| u32::try_from(player.index()).is_ok_and(|index| index == seat))
-        {
+        if let Some(player) = seated(s, seat) {
             players.insert(player);
+        }
+    }
+}
+
+/// The player at the seat an effect keeps as a number, if they are in the game still.
+fn seated<L: Layout>(s: &State<L>, seat: u32) -> Option<Seat> {
+    (s.players().in_seat_order())
+        .find(|player| u32::try_from(player.index()).is_ok_and(|index| index == seat))
+}
+
+/// Adds to `alone` those whom resolved effects on the controller of the creature in `slot` keep it
+/// from attacking, as "creatures they control can't attack you this turn" does: that player, and
+/// none of their planeswalkers. It is read of whoever controls the creature now (see CR 611.2c).
+#[cold]
+#[inline(never)]
+fn barred_by_effects_on_controller<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    of_kind: Rules,
+    alone: &mut PlayerSet,
+) {
+    for (id, seat, words) in s.started_rules_worded(s.controller(slot), of_kind) {
+        if let Governed::AttackYou(Objects::All { filter, .. }) = t.rule(id).what
+            && let Some(you) = seated(s, seat)
+            && filter.matches(s, t, slot, you, &words)
+        {
+            alone.insert(you);
         }
     }
 }

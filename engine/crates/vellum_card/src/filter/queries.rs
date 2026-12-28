@@ -197,7 +197,7 @@ impl Filter {
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
-            | Filter::CastFromOwnersHand
+            | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -360,7 +360,7 @@ impl Filter {
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
-            | Filter::CastFromOwnersHand
+            | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -504,7 +504,7 @@ impl Filter {
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
-            | Filter::CastFromOwnersHand
+            | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn
@@ -666,7 +666,7 @@ impl Filter {
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
-            | Filter::CastFromOwnersHand
+            | Filter::CastFrom(_)
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::DealtDamageByThisThisTurn

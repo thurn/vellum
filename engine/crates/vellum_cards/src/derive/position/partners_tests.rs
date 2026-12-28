@@ -174,7 +174,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasMorph
         | Filter::HasUnearth
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::Modified
         | Filter::Equipped
         | Filter::EquippedWith(_)

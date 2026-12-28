@@ -37,8 +37,8 @@ mod targets;
 mod zone;
 pub(super) use card_types::{is_bare_subject, names_noncreatures, need_not_be_creature};
 pub(super) use target::{enters_counting, on_battlefield_or_exiled};
-use zone::in_stack;
 pub(super) use zone::zone_of;
+use zone::{cast_from_place, in_stack};
 
 /// The kind of thing a filter is read over, which names it when the filter names no type:
 /// "permanent", "card", "spell", "player".
@@ -495,7 +495,10 @@ impl Ctx {
             | Filter::SharesLandTypeWith(_) => {
                 self.shares_with(noun, filter, ("shares", "share"));
             }
-            Filter::CastFromOwnersHand => noun.numbered_suffix(
+            Filter::CastFrom(zone) if zone != Zone::Hand => {
+                noun.suffix(format!("cast from {}", cast_from_place(zone)));
+            }
+            Filter::CastFrom(_) => noun.numbered_suffix(
                 "that was cast from its owner's hand".to_owned(),
                 "that were cast from their owners' hands".to_owned(),
             ),

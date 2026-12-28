@@ -198,8 +198,8 @@ pub(crate) fn keyword<L: Layout>(
             crate::replacement::lasting::next_resolve::instruction(run, effect, player)?,
         ),
         KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
-        KeywordEffect::WishOntoLibrary { filter } => {
-            crate::zones::outside::wish_onto_library(run, filter)
+        KeywordEffect::WishUnrevealed { filter, to } => {
+            crate::zones::outside::wish_unrevealed(run, filter, to)
         }
         KeywordEffect::ChooseRandomNumber { min, max } => {
             Ok(random_number::instruction(run, min, max)?)

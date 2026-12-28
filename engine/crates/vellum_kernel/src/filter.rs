@@ -366,7 +366,7 @@ impl Evaluate for Filter {
             | Filter::EnchantsCreature
             | Filter::DoubleFaced
             | Filter::Modal
-            | Filter::CastFromOwnersHand
+            | Filter::CastFrom(_)
             | Filter::Historic
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -695,7 +695,7 @@ fn matches_printed(
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         // A card that is no spell on the stack was not cast.
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         // A card that is no spell on the stack targets nothing.
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,

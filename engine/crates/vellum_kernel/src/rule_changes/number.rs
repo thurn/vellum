@@ -426,8 +426,17 @@ fn number_for(
         }
         // "Each of those creatures can't attack you or planeswalkers you control for as long as it
         // has a vow counter on it": the declaration of attackers reads the player the entry keeps.
+        // Or "creatures they control can't attack you this turn", which that player keeps.
         (false, false) if matches!(kind, RuleKind::CantAttackYou) => {
-            if matches!(rule.what, Governed::AttackYouOrYourPlaneswalkers(_)) {
+            if matches!(rule.what, Governed::AttackYouOrYourPlaneswalkers(_))
+                || matches!(
+                    (rule.what, rule.players),
+                    (
+                        Governed::AttackYou(Objects::All { .. }),
+                        vellum_card::Players::ThatPlayer
+                    )
+                )
+            {
                 Ok(Replaces::NONE)
             } else {
                 Err(Unchecked::Rule)

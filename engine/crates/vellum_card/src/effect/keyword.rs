@@ -485,13 +485,13 @@ pub enum KeywordEffect {
     ExtraTurn(super::ExtraTurn),
     /// What happens the next time a player or a permanent would do something ([`NextTime`]).
     NextTime(NextTime),
-    /// "You may put a [quality] card you own from outside the game on top of your library"
-    /// ([CR 400.11b]): "Some effects bring cards into a game from outside the game." It is
-    /// [`Effect::Wish`] with another destination, and the card is not revealed, since nothing says
-    /// so. The outcome is the card. The Raven's Warning.
+    /// "You may put a [quality] card you own from outside the game" into your hand or on top of your
+    /// library, as `to` says ([CR 400.11b]): "Some effects bring cards into a game from outside the
+    /// game." It is [`Effect::Wish`] for a card that is not revealed, since nothing says so. The
+    /// outcome is the card. The Raven's Warning, Death Wish.
     ///
     /// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
-    WishOntoLibrary { filter: Filter },
+    WishUnrevealed { filter: Filter, to: Zone },
     /// "Choose [min], ..., or [max] at random": each number is as likely as another, and no player
     /// decides. The count of the outcome is the number, which the next instruction reads as
     /// [`Amount::ThatMany`]. A permanent's own as it enters is
@@ -674,7 +674,7 @@ impl KeywordEffect {
                 filter: Some(&KeywordEffect::AURA_CARD),
                 ..Operands::NONE
             },
-            KeywordEffect::WishOntoLibrary { filter } => Operands {
+            KeywordEffect::WishUnrevealed { filter, .. } => Operands {
                 players: Some(&Players::You),
                 filter: Some(filter),
                 ..Operands::NONE
@@ -743,7 +743,7 @@ impl KeywordEffect {
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),
             KeywordEffect::Clash { .. }
             | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::WishUnrevealed { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::AuraSwap
             | KeywordEffect::EndCombatPhase

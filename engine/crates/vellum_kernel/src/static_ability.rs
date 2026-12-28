@@ -48,7 +48,9 @@ pub use condition::{
     state_condition, watched,
 };
 pub use emblems::limits_damage;
-pub(crate) use emblems::{check_emblem, has_static as emblem_has_static, speaks_of_giver};
+pub(crate) use emblems::{
+    check_emblem, gives_an_ability, has_static as emblem_has_static, speaks_of_giver,
+};
 use graveyards::reads_own_power;
 pub use graveyards::{
     GraveyardScope, HandScope, exiled_owned, exiled_you_own, graveyard_cards,
@@ -125,9 +127,8 @@ pub enum Unapplied {
     /// An emblem has an ability nothing reads from the command zone: a replacement effect other than
     /// a limit on damage, or a rule change that is not for players ([`check_emblem`]).
     EmblemAbility,
-    /// A static ability that works in a graveyard ([`crate::elsewhere`]) has several parts, or
-    /// reads its own object, which is no permanent there, or does something the layers don't
-    /// apply for a card, such as give an ability.
+    /// A static ability that works in a graveyard ([`crate::elsewhere`]) has several parts, reads
+    /// its own object, which is no permanent there, or does what the layers don't apply for a card.
     OffBattlefield,
 }
 
@@ -735,7 +736,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
             | Filter::SharesLandTypeWith(_)
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::Unpaired
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn

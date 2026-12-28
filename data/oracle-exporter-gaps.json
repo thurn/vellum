@@ -14216,5 +14216,25 @@
     "card": "Trade Secrets",
     "scenario": "generated 1: cast from hand",
     "gap": "Forge's script has the opponent name once how many times the process repeats, so it never asks whether to repeat it again, which Vellum asks after each pass."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Firecat Blitz",
+    "scenario": "generated 32: cast graveyard option 0 from the graveyard",
+    "gap": "casting a spell with flashback"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Riftstone Portal",
+    "scenario": "Riftstone Portal in the graveyard lets an Island pay for a white spell",
+    "failure": "Can't find ability to activate command: Cast Oust",
+    "gap": "The script taps the Island with its own \"{T}: Add {U}\", since the exporter does not see that a card in a graveyard gives lands a mana ability, so XMage has no white mana for the spell. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "False Memories",
+    "scenario": "generated 10: cast from hand",
+    "failure": "Missing TARGET def for turn 1, step END_TURN, PlayerA",
+    "gap": "XMage asks for the seven cards to exile from the graveyard as a target of the delayed ability, and the exporter does not queue that answer. Forge plays the scenario successfully."
   }
 ]

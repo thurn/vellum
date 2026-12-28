@@ -73,13 +73,24 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
         KeywordEffect::Behold { filter } => behold(*filter, add),
         KeywordEffect::Champion { filter } => champion(*filter, add),
-        KeywordEffect::WishOntoLibrary { filter } => {
-            // The card revealed into the hand instead, and no card at all.
+        KeywordEffect::WishUnrevealed { filter, to } => {
+            // The card revealed into the hand instead, one that goes to the other place, and no
+            // card at all.
             add(
                 Kind::Destination,
                 "into the hand".to_owned(),
                 Effect::Wish { filter },
             );
+            if to == Zone::Hand {
+                add(
+                    Kind::Destination,
+                    "on top of the library".to_owned(),
+                    Effect::Keyword(leak(KeywordEffect::WishUnrevealed {
+                        filter,
+                        to: Zone::Library,
+                    })),
+                );
+            }
             add(Kind::Keyword, "no wish".to_owned(), Effect::NOTHING);
         }
         KeywordEffect::ChooseRandomNumber { min, max } => {

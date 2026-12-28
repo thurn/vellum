@@ -43,7 +43,8 @@ pub(in super::super) fn says_how_long_last(what: Governed) -> bool {
 pub(in super::super) const fn says_this_turn_last(what: Governed) -> bool {
     matches!(
         what,
-        Governed::PreventDamage { .. }
+        Governed::AttackYou(_)
+            | Governed::PreventDamage { .. }
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayFromZone {
                 zones: ZoneSet::GRAVEYARD,

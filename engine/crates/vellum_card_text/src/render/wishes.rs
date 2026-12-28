@@ -6,15 +6,22 @@ use super::filters::Kind;
 use super::words::with_article;
 use crate::effect::Players;
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
-    /// "You may put a card you own from outside the game on top of your library".
-    pub(super) fn wish_onto_library(&mut self, filter: Filter) -> String {
+    /// "You may put a card you own from outside the game on top of your library", or "into your
+    /// hand".
+    pub(super) fn wish_unrevealed(&mut self, filter: Filter, to: Zone) -> String {
+        let place = if to == Zone::Library {
+            "on top of your library"
+        } else {
+            "into your hand"
+        };
         self.may = true;
         self.clause(Players::You, ("put", "puts"), |c| {
             let noun = c.noun(filter, Kind::Card(None)).singular(Kind::Card(None));
             format!(
-                "{} you own from outside the game on top of your library",
+                "{} you own from outside the game {place}",
                 with_article(&noun)
             )
         })

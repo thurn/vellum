@@ -39,14 +39,20 @@ impl Ctx {
         })
     }
 
-    /// "That creature is a black Zombie in addition to its other colors and types."
+    /// "That creature is a black Zombie in addition to its other colors and types." With a color set
+    /// in place of the others, "that creature is black and is a Nightmare in addition to its other
+    /// creature types."
     pub(super) fn colored_as_entering(&self, changed: &[Modification]) -> Option<String> {
-        let [
-            Modification::AddColorWords(colors),
-            Modification::AddSubtypeWord(word),
-        ] = changed
-        else {
-            return None;
+        let (colors, set, word) = match changed {
+            [
+                Modification::AddColorWords(colors),
+                Modification::AddSubtypeWord(word),
+            ] => (colors, false, word),
+            [
+                Modification::SetColorWords(colors),
+                Modification::AddSubtypeWord(word),
+            ] => (colors, true, word),
+            _ => return None,
         };
         let colors = colors.read(&self.words);
         let colors: Vec<String> = (crate::Colors::EACH.iter().zip(crate::Colors::NAMES))
@@ -54,6 +60,13 @@ impl Ctx {
             .map(|(_, name)| name.to_lowercase())
             .collect();
         let word = word.read(&self.words).name();
+        if set {
+            return Some(format!(
+                "that creature is {} and is {} in addition to its other creature types",
+                list(&colors, "and"),
+                super::super::words::with_article(word)
+            ));
+        }
         Some(format!(
             "that creature is a {} {word} in addition to its other colors and types",
             list(&colors, "and")

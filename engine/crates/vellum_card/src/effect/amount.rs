@@ -377,8 +377,9 @@ pub enum Amount {
     /// "The amount of damage dealt to it this turn": all of it, combat damage or not, added up as
     /// it was dealt. Damage that was prevented is none, and what became of the damage doesn't
     /// matter: some was dealt as counters, removed by regeneration, or dealt before the permanent
-    /// was a creature. Of [`Objects::This`] alone, which is read as it last existed once it has
-    /// left ([CR 608.2h]): "the effect uses the object's last known information." Tangled Colony.
+    /// was a creature. Of [`Objects::This`], which is read as it last existed once it has left
+    /// ([CR 608.2h]): "the effect uses the object's last known information." Tangled Colony. Or of a
+    /// target, "the damage already dealt to it this turn", 0 of one that is illegal. Whipkeeper.
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     DamageTakenThisTurn(&'static Objects),

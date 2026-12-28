@@ -103,7 +103,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::NextResolveToHand { .. }
         | KeywordEffect::BecomeSaddled(_)
         | KeywordEffect::Behold { .. }
-        | KeywordEffect::WishOntoLibrary { .. }
+        | KeywordEffect::WishUnrevealed { .. }
         | KeywordEffect::ChooseRandomNumber { .. }
         | KeywordEffect::CollectEvidenceX(_)
         | KeywordEffect::DiscardSharingNames { .. }

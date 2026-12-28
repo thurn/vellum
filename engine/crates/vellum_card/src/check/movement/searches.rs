@@ -35,7 +35,7 @@ pub(in crate::check) const fn unsayable_search(effect: &Effect) -> bool {
                 !(kinds.len() >= 2
                     && kinds.len() <= u32::BITS as usize
                     && (*n as usize) == kinds.len()
-                    && matches!(to, PutTo::Graveyard | PutTo::Hand { .. }))
+                    && matches!(to, PutTo::Graveyard | PutTo::Hand { .. } | PutTo::Battlefield { .. }))
             } else {
                 true
             }

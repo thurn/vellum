@@ -108,7 +108,8 @@ impl Scope<'_> {
     }
 }
 
-/// Whether `filter` asks only for what is printed on a card's type line.
+/// Whether `filter` asks only for what is printed on a card's type line, or for nothing at all, as
+/// "the number of cards in your graveyard" does.
 const fn printed_only(filter: &Filter) -> bool {
     if let Filter::All(filters) = filter {
         let mut i = 0;
@@ -122,7 +123,7 @@ const fn printed_only(filter: &Filter) -> bool {
     }
     matches!(
         filter,
-        Filter::Types(_) | Filter::Supertypes(_) | Filter::SubtypeWord(_)
+        Filter::Any | Filter::Types(_) | Filter::Supertypes(_) | Filter::SubtypeWord(_)
     )
 }
 

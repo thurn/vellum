@@ -38,7 +38,7 @@ pub(crate) fn wish_for<L: Layout>(
     player: crate::ids::Seat,
     filter: Filter,
 ) -> Result<Outcome<L>, Stop> {
-    bring_in(run, player, filter, Zone::Hand, false)
+    bring_in(run, player, filter, To::RevealedHand)
 }
 
 /// [`Bring::WishOrExile`](vellum_card::Bring::WishOrExile): [`wish`], which also offers each
@@ -51,31 +51,50 @@ pub(crate) fn wish_or_exile<L: Layout>(
     filter: Filter,
 ) -> Result<Outcome<L>, Stop> {
     let player = run.resolution().controller();
-    bring_in(run, player, filter, Zone::Hand, true)
+    bring_in(run, player, filter, To::HandAlsoFromExile)
 }
 
-/// [`KeywordEffect::WishOntoLibrary`](vellum_card::KeywordEffect::WishOntoLibrary): [`wish`] for a
-/// card that goes on top of its owner's library. The effect does not say to reveal it, so its owner
-/// alone knows which card it is.
-pub(crate) fn wish_onto_library<L: Layout>(
+/// [`KeywordEffect::WishUnrevealed`](vellum_card::KeywordEffect::WishUnrevealed): [`wish`] for a
+/// card that goes into its owner's hand or on top of their library, as `to` says. The effect does
+/// not say to reveal it, so its owner alone knows which card it is.
+pub(crate) fn wish_unrevealed<L: Layout>(
     run: &mut Run<'_, '_, L>,
     filter: Filter,
+    to: Zone,
 ) -> Result<Outcome<L>, Stop> {
     let player = run.resolution().controller();
-    bring_in(run, player, filter, Zone::Library, false)
+    let to = if to == Zone::Library {
+        To::LibraryTop
+    } else {
+        To::UnrevealedHand
+    };
+    bring_in(run, player, filter, to)
+}
+
+/// Where [`bring_in`] puts the card, and who sees it on the way.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum To {
+    /// Its owner's hand, revealed to everyone.
+    RevealedHand,
+    /// The same, with their face-up cards in exile offered too.
+    HandAlsoFromExile,
+    /// Its owner's hand, seen by nobody else.
+    UnrevealedHand,
+    /// The top of its owner's library, seen by nobody else.
+    LibraryTop,
 }
 
 /// Offers `player` each card they own outside the game that passes `filter`, and moves the one they
-/// choose to `to`: revealed into their hand, or unrevealed onto the top of their library. With
-/// `from_exile`, their face-up cards in exile that pass it are offered too, and the chosen one is
-/// put into their hand without a reveal, since it is in a public zone.
+/// choose to `to`. With [`To::HandAlsoFromExile`], their face-up cards in exile that pass it are
+/// offered too, and the chosen one is put into their hand without a reveal, since it is in a public
+/// zone.
 fn bring_in<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: crate::ids::Seat,
     filter: Filter,
-    to: Zone,
-    from_exile: bool,
+    to: To,
 ) -> Result<Outcome<L>, Stop> {
+    let from_exile = to == To::HandAlsoFromExile;
     let (game, resolution) = run.resolving();
     // See [CR 724.4]: "If information about cards outside the game would be visible to
     // the player being controlled, it’s visible only to that player, not the controller
@@ -129,7 +148,14 @@ fn bring_in<L: Layout>(
     let index = match decision.candidates.option(answer) {
         Some(Opt::Number(index)) => index,
         Some(Opt::Object(slot)) => {
-            event::move_one(game.state, game.table, game.sink, slot, to, Reason::Effect)?;
+            event::move_one(
+                game.state,
+                game.table,
+                game.sink,
+                slot,
+                Zone::Hand,
+                Reason::Effect,
+            )?;
             return Ok(Outcome::acted_on(
                 game.state,
                 std::iter::once(slot).collect(),
@@ -145,13 +171,24 @@ fn bring_in<L: Layout>(
             vellum_kernel::UnsignedNumber::to_u8_saturating(index),
         )?
         .expect("the wish chose an available sideboard occurrence");
-    if to == Zone::Library {
+    if to == To::LibraryTop {
         let card = game.state.object_ref(slot);
         library::put_into(game, player, card, Place::Top)?;
         super::look_at(game, player, Bitboard::single(slot));
     } else {
-        reveal::reveal(game, player, slot);
-        event::move_one(game.state, game.table, game.sink, slot, to, Reason::Effect)?;
+        // See CR 400.2: a hand is a hidden zone, so a card that no effect reveals is known to its
+        // owner alone.
+        if to != To::UnrevealedHand {
+            reveal::reveal(game, player, slot);
+        }
+        event::move_one(
+            game.state,
+            game.table,
+            game.sink,
+            slot,
+            Zone::Hand,
+            Reason::Effect,
+        )?;
     }
     Ok(Outcome::acted_on(
         game.state,

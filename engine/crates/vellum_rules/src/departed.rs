@@ -185,7 +185,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::EnchantsCreature
         | Filter::DoubleFaced
         | Filter::Modal
-        | Filter::CastFromOwnersHand
+        | Filter::CastFrom(_)
         | Filter::HasWarp
         | Filter::HasForetell
         | Filter::WasKicked

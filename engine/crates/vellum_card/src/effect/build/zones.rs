@@ -602,11 +602,21 @@ pub const fn wish(filter: Filter) -> Effect {
     Effect::Wish { filter }
 }
 
-/// [`crate::KeywordEffect::WishOntoLibrary`] of any card: "you may put a card you own from outside
+/// [`crate::KeywordEffect::WishUnrevealed`] of any card: "you may put a card you own from outside
 /// the game on top of your library".
 pub const fn wish_onto_library() -> Effect {
-    Effect::Keyword(&crate::KeywordEffect::WishOntoLibrary {
+    Effect::Keyword(&crate::KeywordEffect::WishUnrevealed {
         filter: Filter::Any,
+        to: Zone::Library,
+    })
+}
+
+/// [`crate::KeywordEffect::WishUnrevealed`] of any card: "you may put a card you own from outside
+/// the game into your hand", which nobody else sees.
+pub const fn wish_into_hand_unrevealed() -> Effect {
+    Effect::Keyword(&crate::KeywordEffect::WishUnrevealed {
+        filter: Filter::Any,
+        to: Zone::Hand,
     })
 }
 

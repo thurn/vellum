@@ -228,3 +228,42 @@ fn the_table_refuses_one_about_its_own_card() {
         }
     );
 }
+
+/// "As long as this card is in your graveyard, creatures you control have 'Creatures you control
+/// have flying.'": a static ability it gives would apply only from the layers' next run, so the
+/// table refuses it, as it refuses an emblem that gives one.
+#[test]
+fn the_table_refuses_one_that_gives_a_static_ability() {
+    static GIVES: CardDef = CardDef {
+        name: "Gives",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(2),
+            toughness: Some(2),
+            abilities: &[Ability::static_ability(&LayerSpec {
+                affected: YOUR_CREATURES,
+                condition: None,
+                modifications: &[Modification::grant(0)],
+            })
+            .in_graveyard()],
+            grants: &[Ability::static_ability(&LayerSpec {
+                affected: YOUR_CREATURES,
+                condition: None,
+                modifications: &[Modification::AddKeywords(Keywords::FLYING)],
+            })],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static GIVES_CARDS: CardTable = CardTable::new(&[&GIVES]);
+    let deck: &Decklist = &[(60, "Gives")];
+    assert_eq!(
+        GameTable::new(Format::CONSTRUCTED, &GIVES_CARDS, [deck, deck]).unwrap_err(),
+        TableError::Static {
+            card: "Gives",
+            unapplied: Unapplied::OffBattlefield,
+        }
+    );
+}

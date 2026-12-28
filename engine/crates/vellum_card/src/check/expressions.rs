@@ -524,7 +524,9 @@ impl Scope<'_> {
             | Amount::AbilitiesAmong(_, objects)
             | Amount::AllCounters(objects)
             | Amount::UnlockedDoors(objects)
-            | Amount::DamageTakenThisTurn(objects @ Objects::This) => self.objects(objects),
+            | Amount::DamageTakenThisTurn(objects @ (Objects::This | Objects::Target(_))) => {
+                self.objects(objects)
+            }
             Amount::DividedBy { by: 0, .. } => Err(Malformed::ZeroDivisor),
             Amount::DividedBy { of: amount, .. }
             | Amount::Times(_, amount)
@@ -660,9 +662,10 @@ impl Scope<'_> {
             Amount::BasePower(_) => Err(Malformed::NotYet(
                 "Amount::BasePower of anything but Objects::Each",
             )),
-            // Only the source of an ability keeps its last-known information for it.
+            // Only the source of an ability keeps its last-known information for it, and a target
+            // that has left is illegal.
             Amount::DamageTakenThisTurn(_) => Err(Malformed::NotYet(
-                "Amount::DamageTakenThisTurn of anything but Objects::This",
+                "Amount::DamageTakenThisTurn of anything but Objects::This and a target",
             )),
             Amount::DamageBySourceThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::DamageBySourceThisTurn of anything but Objects::This",

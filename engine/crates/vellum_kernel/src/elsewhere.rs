@@ -134,7 +134,8 @@ pub fn kind_of(given: &Ability) -> Option<EventKind> {
 /// the permanents a filter accepts, "you" being the card's owner, in one part. Its card is no
 /// permanent, so neither its amounts nor its "as long as" may read one of its own.
 pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
-    for ability in def.faces.iter().flat_map(|face| face.abilities) {
+    let abilities = |face: &'static Face| face.abilities.iter().map(move |ability| (face, ability));
+    for (face, ability) in def.faces.iter().flat_map(abilities) {
         let Some(spec) = in_graveyard(ability) else {
             continue;
         };
@@ -149,7 +150,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
             }
         );
         if !of_permanents
-            || !changes_a_group(*modification)
+            || !changes_a_group(face, *modification)
             || !spec.condition.is_none_or(|c| reads_no_source(&c))
         {
             return Err(Unapplied::OffBattlefield);
@@ -158,9 +159,12 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
     Ok(())
 }
 
-/// Whether the layers apply `m` for an ability of a card in a graveyard. An ability it would give
-/// is refused: the grants a debug build recounts are those of permanents and emblems.
-fn changes_a_group(m: Modification) -> bool {
+/// Whether the layers apply `m` for an ability of a card in a graveyard: `m` changes permanents by
+/// what it says alone, or gives them an ability that an emblem could.
+fn changes_a_group(face: &Face, m: Modification) -> bool {
+    if let Modification::Grant(grant) = m {
+        return crate::static_ability::gives_an_ability(face, grant.index());
+    }
     if let Modification::AddProtection(from) = m {
         return !crate::protection::needs_a_row(from);
     }
