@@ -15505,5 +15505,79 @@
     "extra": [
       "no"
     ]
+  },
+  "Balshan Beguiler": {
+    "reason": "wording",
+    "note": "The cards revealed are the top two of the damaged player's library, and the one you choose goes to that player's graveyard, which is its owner's.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Balthor the Defiled": {
+    "reason": "wording",
+    "note": "Returning all black and all red creature cards is returning the creature cards that are black or red, each under its owner's control.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Devoted Caretaker": {
+    "reason": "wording",
+    "note": "\"Instant spells\" and \"sorcery spells\" are the instant and sorcery sources on the stack, which the definition says; the renderer leaves out \"spells\".",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
+  },
+  "Graceful Antelope": {
+    "reason": "wording",
+    "note": "\"Until this creature leaves the battlefield\" and \"for as long as this creature remains on the battlefield\" end at the same moment.",
+    "missing": [
+      "leave",
+      "until"
+    ],
+    "extra": [
+      "long",
+      "remain"
+    ]
+  },
+  "Guiltfeeder": {
+    "reason": "wording",
+    "note": "Losing 1 life for each card is losing life equal to the number of cards.",
+    "missing": [
+      "1"
+    ],
+    "extra": [],
+    "order": "lose 1 -> lose"
+  },
+  "Transcendence": {
+    "reason": "wording",
+    "note": "Gaining 2 life for each 1 life lost is gaining twice the amount lost.",
+    "missing": [
+      "1",
+      "2",
+      "20",
+      "lost"
+    ],
+    "extra": [
+      "amount",
+      "twenty",
+      "twice"
+    ]
+  },
+  "Traveling Plague": {
+    "reason": "wording",
+    "note": "The Aura is in its owner's graveyard, and the enchanted creature's controller is the one it returns under.",
+    "missing": [
+      "graveyard",
+      "owner"
+    ],
+    "extra": [
+      "control"
+    ]
   }
 }

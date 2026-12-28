@@ -13943,5 +13943,11 @@
     "card": "Promise of Loyalty",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage's PromiseOfLoyaltyEffect looks for the creatures to sacrifice with the spell's ID where Battlefield.getActivePermanents takes a player's. The test games have a range of influence of one, in which that names no player and finds nothing, so nobody sacrifices. A game with an unlimited range ignores the ID and plays the card right."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Traveling Plague",
+    "scenario": "generated 78: reach a step while attached from hand",
+    "gap": "The Aura returns after the enchanted creature dies and its old controller chooses the other player's creature. XMage stops with the script's later actions unrun (\"Player PlayerA must have 0 actions but found 64\"); the cause on XMage's side was not determined. Forge plays the scenario successfully."
   }
 ]
