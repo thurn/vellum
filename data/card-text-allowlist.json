@@ -17707,5 +17707,14 @@
       "opponent"
     ],
     "order": "draw -> draw, draw"
+  },
+  "Secret Invasion": {
+    "reason": "wording",
+    "note": "\"For as long as ~ remains on the battlefield\" is the same duration as \"until ~ leaves the battlefield\".",
+    "missing": [],
+    "extra": [
+      "long",
+      "remain"
+    ]
   }
 }
