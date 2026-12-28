@@ -19,6 +19,13 @@ class Phrases(unittest.TestCase):
             " of them . the owner of that card discards it .",
         )
 
+    def test_returned_from_their_own_graveyard(self) -> None:
+        self.assert_same_words(
+            "target player returns an artifact card from their graveyard to their hand .",
+            "target player chooses a card from among artifact cards in their graveyard ."
+            " return it to its owner's hand .",
+        )
+
     def test_more_than_each_other_player(self) -> None:
         self.assert_same_words(
             "if a player controls more Wizards than each other player , the player who"

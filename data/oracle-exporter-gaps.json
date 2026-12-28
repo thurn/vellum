@@ -14326,5 +14326,47 @@
     "card": "Nick Fury, Agent of S.H.I.E.L.D.",
     "scenario": "Nick Fury's controller may transform the double-faced card he puts onto the battlefield",
     "gap": "Forge asks to confirm the transform, and the harness does not give that question Vellum's answer, so Forge's AI answers it and the card stays on its front face."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Donnie & April, Adorkable Duo",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "The player targeted by the second mode has one card to return, which Vellum picks itself, and XMage asks that player to choose it; the script queues no answer, so XMage stops with a missing choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Donnie & April, Adorkable Duo",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "The script names only the first mode's target player, since Vellum gives the second mode the only other player itself, and Forge then has no answer for that target and plays the second mode on the first player."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Everything Pizza",
+    "scenario": "Everything Pizza makes both opponents discard and splits its targets",
+    "gap": "An opponent has one card to discard, which Vellum discards without asking, and XMage asks that player to choose it; the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Everything Pizza",
+    "scenario": "generated 13: activate ability 1 on the battlefield",
+    "gap": "XMage asks each discarding opponent to choose a card as a target, and the script does not queue that opponent's answer as one, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kitsune, Dragon's Daughter",
+    "scenario": "generated 1: cast from hand",
+    "gap": "No two creatures with different controllers can be targeted, so Vellum drops the trigger without asking; XMage still asks for targets, and the script queues no answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mikey & Mona, Mutant Sitters",
+    "scenario": "generated 3: cast from hand",
+    "gap": "The targeted player controls one creature, which Vellum chooses itself, and XMage asks for it as a target; vellum answers a forced choice itself and the script queues no answer for it, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mikey & Mona, Mutant Sitters",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "The targeted player has one card or creature to choose, which Vellum picks itself; Vellum answers a forced choice itself and the script queues no answer for it, so XMage stops with a missing target."
   }
 ]

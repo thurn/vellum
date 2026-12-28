@@ -63,4 +63,11 @@ PHRASES: list[tuple[str, str]] = [
     # A token's creature types are stored as a set, which the renderer names in its own order,
     # not the order the card prints them.
     (r"\bsoldier wizard\b", "wizard soldier"),
+    # A player who returns a card from their own graveyard picks it among the cards there, and
+    # its owner's hand is theirs (Donnie & April, Adorkable Duo).
+    (
+        r"\bchooses a card from among ([^.]+?) cards in their graveyard ?\. return (?:it|that"
+        r" card) to its owner(?:'s)? hand\b",
+        r"returns a \1 card from their graveyard to their hand",
+    ),
 ]
