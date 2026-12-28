@@ -23,11 +23,12 @@ pub static CARD: CardDef = Printed::WayOfThePyromancer
             modifications: &[Modification::grant(0)],
         }),
     ])
-    .grants(&[Ability::activated(Cost::loyalty(1))
-        .effect(&add_mana_of_kind(
+    .grants(&[
+        Ability::activated(Cost::loyalty(1)).effect(&add_mana_of_kind(
             you(),
             ManaColor::Red,
             Amount::Fixed(1),
-        ))])
+        )),
+    ])
     .card()
     .creating(&[&JACE_TOKEN]);

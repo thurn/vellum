@@ -15,17 +15,19 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::WayOfTheParadox
     .abilities(&[
         when_enters(&empower_jace(Amount::Fixed(5))),
-        Ability::triggered(&Trigger::activates_loyalty(Players::You, Filter::Any)).effect(&sequence(&[
-            gain_life(you(), 1),
-            change_rule(
-                &RuleChange {
-                    players: Players::You,
-                    what: Governed::ExtraLandPlays(1),
-                    when: When::AsUsual,
-                },
-                Duration::EndOfTurn,
-            ),
-        ])),
+        Ability::triggered(&Trigger::activates_loyalty(Players::You, Filter::Any)).effect(
+            &sequence(&[
+                gain_life(you(), 1),
+                change_rule(
+                    &RuleChange {
+                        players: Players::You,
+                        what: Governed::ExtraLandPlays(1),
+                        when: When::AsUsual,
+                    },
+                    Duration::EndOfTurn,
+                ),
+            ]),
+        ),
     ])
     .card()
     .creating(&[&JACE_TOKEN]);

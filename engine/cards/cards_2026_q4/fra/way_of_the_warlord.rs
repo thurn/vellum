@@ -13,14 +13,17 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WayOfTheWarlord
-    .abilities(&[when_enters(&empower_jace(Amount::Fixed(5))), Ability::static_ability(&LayerSpec {
-        affected: permanents(Filter::All(&[
-            Filter::Types(Types::PLANESWALKER),
-            Filter::Whose(&Players::You),
-        ])),
-        condition: None,
-        modifications: &[Modification::grant(0)],
-    })])
+    .abilities(&[
+        when_enters(&empower_jace(Amount::Fixed(5))),
+        Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[
+                Filter::Types(Types::PLANESWALKER),
+                Filter::Whose(&Players::You),
+            ])),
+            condition: None,
+            modifications: &[Modification::grant(0)],
+        }),
+    ])
     .wordings(&[Wording::of(0).joined(&[Join::And])])
     .grants(&[Ability::activated(Cost::loyalty(-4))
         .targeting(&[
