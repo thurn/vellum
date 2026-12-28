@@ -195,6 +195,7 @@ digest_inputs = [
   "tools/src/vellum_tools/oracle_counters.py",
   "tools/src/vellum_tools/oracle_names.py",
   "tools/src/vellum_tools/outlets.py",
+  "tools/src/vellum_tools/player_designations.py",
   "tools/src/vellum_tools/payment_mana.py",
   "tools/src/vellum_tools/payment_trace.py",
   "tools/src/vellum_tools/random_choices.py",
@@ -340,6 +341,7 @@ inputs = [
   "tools/src/vellum_tools/moved_counters.py",
   "tools/src/vellum_tools/deck_printings.py",
   "tools/src/vellum_tools/outlets.py",
+  "tools/src/vellum_tools/player_designations.py",
   "tools/src/vellum_tools/random_choices.py",
 ]
 
@@ -407,6 +409,7 @@ digest_inputs = [
   "tools/src/vellum_tools/oracle_counters.py",
   "tools/src/vellum_tools/oracle_names.py",
   "tools/src/vellum_tools/outlets.py",
+  "tools/src/vellum_tools/player_designations.py",
   "tools/src/vellum_tools/payment_mana.py",
   "tools/src/vellum_tools/payment_trace.py",
   "tools/src/vellum_tools/random_choices.py",
