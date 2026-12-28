@@ -80,11 +80,8 @@ impl Faces {
                 return printed;
             }
         }
-        if let Some(key) = shown.token_printing.as_deref() {
-            let token = self.listed_board(key);
-            if token.0.is_some() {
-                return token;
-            }
+        if let Some(face) = self.list.token_face(shown) {
+            return self.listed_board_at(Some(face));
         }
         if shown.zone == ZoneName::Stack {
             let stack = self.listed_board_at(self.list.find_in(shown.zone, name));

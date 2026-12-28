@@ -400,3 +400,70 @@ fn cancelling_a_clue_payment_keeps_the_token_and_both_lands_untapped() {
     assert!(play.view.stack.is_empty());
     assert!(play.named(PLAINS, ZoneName::Hand, Side::YOU).is_empty());
 }
+
+/// Recorded frames cannot answer a new click or check which seats can submit it.
+/// Cancel a partial payment, then pay for the same token and watch it turn over.
+#[test]
+fn only_the_incubators_controller_can_pay_to_transform_it() {
+    use crate::shortcuts::recorded_among;
+    use vellum_cards::names::CHROME_HOST_SEEDSHARK;
+    use vellum_cards::tokens::INCUBATOR_TOKEN;
+    use vellum_engine::state::CounterKind;
+    use vellum_scenario::{P2, P3};
+    use vellum_session::StopsSetting;
+    use vellum_session::protocol::Status;
+
+    const BOARD: Scenario = Scenario::new("An Incubator with two counters and two untapped lands")
+        .seats(4)
+        .at(3, P0, TurnStep::Upkeep)
+        .library(P0, &[PLAINS; 3])
+        .battlefield(P0, &[CHROME_HOST_SEEDSHARK, ISLAND, ISLAND])
+        .hand(P0, &[PLAINS])
+        .permanents(
+            P0,
+            &[Permanent::token(INCUBATOR_TOKEN).counters(CounterKind::PlusOne, 2)],
+        );
+    let (game, view) = recorded_among(&BOARD, &[0], &[], |_| true);
+    let mut play = Play { game, view };
+    play.view = play
+        .game
+        .set_stops(StopsSetting {
+            auto_tap: false,
+            ..StopsSetting::SMART
+        })
+        .unwrap();
+    let token = play.named(INCUBATOR_TOKEN, ZoneName::Battlefield, Side::YOU)[0];
+    let lands = play.named(ISLAND, ZoneName::Battlefield, Side::YOU);
+    play.on(token);
+    assert!(
+        play.decision().prompt.is(Purpose::Mana),
+        "{}",
+        play.prompt()
+    );
+    let open = play.game.open().unwrap();
+    for seat in [P1, P2, P3] {
+        assert!(open.by(seat).is_err());
+        assert!(!matches!(
+            play.game.view_for(seat).status,
+            Status::Deciding { .. }
+        ));
+    }
+    let partial = play.on(lands[0]).expect("one Island cannot pay {2}");
+    assert!(partial.contains("cancel[Cancel]"), "{partial}");
+    play.view = play.game.cancel().unwrap();
+    assert_eq!(play.object(token).name.as_deref(), Some(INCUBATOR_TOKEN));
+    assert_eq!(tapped(&play, ISLAND), 0);
+    assert!(play.view.stack.is_empty());
+
+    play.on(token);
+    play.on(lands[0]);
+    play.on(lands[1]);
+    assert_eq!(tapped(&play, ISLAND), 2);
+    for seat in [P0, P1, P2, P3] {
+        let view = play.game.view_for(seat);
+        let shown = view.objects.iter().find(|o| o.slot == token).unwrap();
+        assert!(shown.transformed);
+        assert_eq!(shown.other_face.as_deref(), Some(INCUBATOR_TOKEN));
+        assert_eq!(shown.counters[0].count, 2);
+    }
+}

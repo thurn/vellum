@@ -302,7 +302,7 @@ impl FaceList {
             return Some(half);
         }
         (object.printing.and_then(|ix| self.printing(ix)))
-            .or_else(|| (object.token_printing.as_deref()).and_then(|printing| self.find(printing)))
+            .or_else(|| self.token_face(object))
             .map(|id| {
                 if object.zone == ZoneName::Stack {
                     self.stack_face(id)

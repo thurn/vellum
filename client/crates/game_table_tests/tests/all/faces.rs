@@ -93,6 +93,48 @@ fn a_token_uses_its_own_frame_while_its_printing_loads() {
     assert_eq!(faces.listed_board_of(&object, name).1, Some(2));
 }
 
+/// A layout check cannot distinguish two pictures in the same rectangle. The printing
+/// key stays the same even after the token turns over.
+#[test]
+fn a_transforming_token_shows_the_same_face_on_the_board_and_in_preview() {
+    use game_table::faces::Faces;
+    use kit_ui::input::FaceSize;
+    use vellum_card_records::{record, token_printing_key};
+    use vellum_protocol::protocol::{ObjectId, ObjectView, Side, ZoneName};
+
+    let name = "Incubator Token";
+    let back = "Phyrexian Token";
+    let entry = record(name, true, TokenMakers::NONE).unwrap();
+    let key = token_printing_key(&entry.name, &entry.scryfall_id);
+    let records = card_records_among([key.as_str()], TokenMakers::NONE);
+    let list = FaceList::from_records(&records);
+    let mut token = ObjectView::card(
+        ObjectId(1),
+        name,
+        ZoneName::Battlefield,
+        Side::YOU,
+        Side::YOU,
+    );
+    token.token = true;
+    token.token_printing = Some(key.into_boxed_str());
+    token.other_face = Some(back.to_owned());
+    let front = list.find_object(&token).unwrap();
+    let reverse = list.find(back).unwrap();
+    assert_ne!(front, reverse);
+    assert_eq!(list.transforms_into(front), Some(reverse));
+
+    let mut faces = Faces::new(list);
+    faces.arrived(front, FaceSize::Board, 1);
+    assert_eq!(faces.listed_board_of(&token, name).1, Some(1));
+    token.name = Some(back.to_owned());
+    token.other_face = Some(name.to_owned());
+    token.transformed = true;
+    assert_eq!(faces.list().find_object(&token), Some(reverse));
+    assert_eq!(faces.listed_board_of(&token, back).1, None);
+    faces.arrived(reverse, FaceSize::Board, 2);
+    assert_eq!(faces.listed_board_of(&token, back).1, Some(2));
+}
+
 #[test]
 fn flip_role_tokens_resolve_to_their_own_faces() {
     use vellum_card_records::{record, token_printing_key};
