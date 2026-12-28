@@ -46,7 +46,7 @@ pub static CARD: CardDef = Printed::YurikoBladeOfTheMighty
         )
         .effect(&modify(
             that_card(),
-            &[Modification::add_keywords(Keywords::DOUBLE_STRIKE)],
+            &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
             Duration::EndOfTurn,
         )),
     ])
