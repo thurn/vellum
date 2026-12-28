@@ -436,7 +436,10 @@ def test_full_inventory_reuses_store_lookups_until_the_paths_or_store_change(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls: list[Path] = []
-    resolve = card_files.record_of
+    resolve: Callable[
+        [Path, card_store.Store, dict[str, tuple[str, ...]]],
+        tuple[str, card_store.Json] | None,
+    ] = card_files.record_of
 
     def record_of(
         path: Path, store: card_store.Store, modules: dict[str, tuple[str, ...]]
