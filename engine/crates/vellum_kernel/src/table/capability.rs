@@ -696,7 +696,8 @@ with_first_capabilities! {
     /// ability keeps that number as it triggers.
     EntersCountingKicks = 296,
     /// A card asks whether an object has the same name as a spell that was cast this turn
-    /// ([`vellum_card::Filter::SameNameAsSpellCastThisTurn`]), so the names of each spell are noted
+    /// ([`vellum_card::Filter::SameNameAsSpellCastThisTurn`],
+    /// [`vellum_card::Condition::PlayerCastSameNameThisTurn`]), so the names of each spell are noted
     /// as it is cast ([`crate::State::note_spell_names`]).
     TracksSpellNamesCastThisTurn = 298,
     /// A filter asks for a name in common with a card exiled with its source
@@ -743,4 +744,7 @@ with_first_capabilities! {
     /// A card has or grants an ability that may put its permanent on top of its owner's library
     /// rather than into a graveyard ([`vellum_card::Rewrite::MayToLibraryTop`]).
     MayDieOntoLibrary = 311,
+    /// A card asks whether a player had no cards in hand as the turn began
+    /// ([`crate::trackers::TurnFlag::BeganEmptyHanded`]).
+    BeganEmptyHanded = 312,
 }

@@ -87,6 +87,7 @@ impl Ctx {
             Players::GiftRecipient => "they".to_owned(),
             Players::Chosen => super::super::chosen::PLAYER.to_owned(),
             Players::MostLife => "the player with the most life or tied for most life".to_owned(),
+            Players::LeastLife => "the player with the lowest life total".to_owned(),
             Players::Who(players, condition) => self.players_with(*players, condition),
             Players::Target(n) => self.target(n).unwrap_or_else(|| "that player".to_owned()),
             Players::LostLifeThisTurn => "each player who lost life this turn".to_owned(),
@@ -126,6 +127,7 @@ impl Ctx {
                 | Players::GiftRecipient
                 | Players::Chosen
                 | Players::MostLife
+                | Players::LeastLife
                 | Players::Who(..)
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
@@ -158,6 +160,14 @@ impl Ctx {
                 crate::Comparison::Equal,
                 crate::Amount::Fixed(n),
             ) => format!("{} with exactly {n} life", self.player(players)),
+            // "Each opponent who cast a spell this turn with the same name as that card".
+            crate::Condition::PlayerCastSameNameThisTurn(Players::You, objects) => {
+                format!(
+                    "{} who {}",
+                    self.player(players),
+                    self.cast_the_name_of(**objects, true)
+                )
+            }
             _ => format!(
                 "{} who {}",
                 self.player(players),
@@ -195,6 +205,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::LeastLife
             | Players::Who(..)
             | Players::ThatPlayer
             | Players::SubgameNonwinners

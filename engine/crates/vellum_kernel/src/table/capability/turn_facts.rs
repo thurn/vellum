@@ -16,6 +16,12 @@ pub(super) fn facts_of_the_turn(condition: &Condition) -> Capabilities {
     if matches!(condition, Condition::CrewedThisTurnBy(_)) {
         return Capability::ReadsCrewerKinds.bit();
     }
+    if matches!(condition, Condition::HadNoCardsInHandAtTurnStart(_)) {
+        return Capability::BeganEmptyHanded.bit();
+    }
+    if matches!(condition, Condition::PlayerCastSameNameThisTurn(..)) {
+        return Capability::TracksSpellNamesCastThisTurn.bit();
+    }
     // Whether the object that asks was itself cast tells which of the casts is another one.
     if matches!(condition, Condition::CastAnother(_)) {
         return Capability::TracksSpellCasts.bit() | Capability::RemembersCast.bit();

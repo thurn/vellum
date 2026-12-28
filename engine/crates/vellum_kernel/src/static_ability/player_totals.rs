@@ -44,6 +44,7 @@ pub(super) fn each_total<L: Layout>(
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
+        | Players::LeastLife
         | Players::Who(..)
         | Players::SubgameNonwinners
         | Players::ClashOpponent

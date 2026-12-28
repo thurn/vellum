@@ -52,7 +52,8 @@ impl Players {
             | Players::DefendingPlayer
             | Players::GiftRecipient
             | Players::Chosen
-            | Players::MostLife => false,
+            | Players::MostLife
+            | Players::LeastLife => false,
         }
     }
 }

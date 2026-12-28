@@ -105,6 +105,8 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
+        | Condition::HadNoCardsInHandAtTurnStart(_)
+        | Condition::PlayerCastSameNameThisTurn(..)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
@@ -213,6 +215,8 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::DrewInDrawStep(_)
+        | Condition::HadNoCardsInHandAtTurnStart(_)
+        | Condition::PlayerCastSameNameThisTurn(..)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
@@ -291,7 +295,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::LIBRARY,
         ),
         (
-            compared(|n| matches!(n, Counted::ExiledWithThisTypes | Counted::ExiledWithThis)),
+            compared(|n| matches!(n, Counted::ExiledWithThisTypes | Counted::ExiledWithThis(_))),
             Inputs::LINKED,
         ),
         (
@@ -437,6 +441,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::ExploitedByThis
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
+        | Condition::HadNoCardsInHandAtTurnStart(_)
+        | Condition::PlayerCastSameNameThisTurn(..)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
@@ -515,7 +521,7 @@ fn read_amount<L: Layout>(
         }
         Some(Counted::GraveyardManaValues(scope)) => wide(results.graveyard_mana_values(scope)),
         Some(Counted::ExiledWithThisTypes) => i64::from(results.exiled_card_types()),
-        Some(Counted::ExiledWithThis) => i64::from(results.exiled_with_count()),
+        Some(Counted::ExiledWithThis(cards)) => i64::from(results.exiled_with_count(cards)),
         Some(Counted::ExiledCards) => wide(s.cards_in_exile()),
         Some(Counted::OwnedInExile(of, quality)) => wide(results.exiled_cards(of, quality)),
         Some(Counted::Permanents(filter)) => wide(results.count(filter)),
@@ -714,6 +720,8 @@ pub fn holds<L: Layout>(
         | Condition::ExploitedByThis
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
+        | Condition::HadNoCardsInHandAtTurnStart(_)
+        | Condition::PlayerCastSameNameThisTurn(..)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)

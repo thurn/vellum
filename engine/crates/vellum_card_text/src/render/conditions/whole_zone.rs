@@ -73,6 +73,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::Creator
         | Objects::AttachedToOf(_)
         | Objects::ExiledWithThis
+        | Objects::LastExiledCreatureWithThis
         | Objects::ChosenPermanent
         | Objects::Pair
         | Objects::And(..)

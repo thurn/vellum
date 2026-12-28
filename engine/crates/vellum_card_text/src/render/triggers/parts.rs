@@ -537,6 +537,7 @@ impl Ctx {
                     | Players::GiftRecipient
                     | Players::Chosen
                     | Players::MostLife
+                    | Players::LeastLife
                     | Players::Who(..)
                     | Players::ThatPlayer
                     | Players::SubgameNonwinners
@@ -639,6 +640,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::LeastLife
             | Players::Who(..)
             | Players::ThatPlayer
             | Players::SubgameNonwinners

@@ -203,9 +203,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                                 | Payload::OneTime(_)
                                 | Payload::DamageSource(_)
                                 | Payload::DamageToPlayer(..)
+                                | Payload::SpellCast(_)
                         ),
-                        "an effect on a player that is no rule change, shield, damage change, move or \
-                         draw replacement, skipped step, source of damage, control or extra turn",
+                        "an effect on a player of a kind that only an object or the game has",
                         Some(At::Player(player)),
                     )?;
                     None
@@ -243,7 +243,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Affects::Game => {
                     check(
                         e.payload.is_of_the_game(),
-                        "a game-wide effect that is no change to mana or text, or note of damage or of a spell",
+                        "a game-wide effect that is no change to mana or text, or note of damage",
                         None,
                     )?;
                     None

@@ -79,6 +79,15 @@ impl Ctx {
                 let card = Kind::Card(None);
                 Some(format!("it's {}", self.noun(filter, card).indefinite(card)))
             }
+            // "As long as a card exiled with this creature is a creature card".
+            Objects::Matching(&Objects::ExiledWithThis, filter) => {
+                let card = Kind::Card(None);
+                Some(format!(
+                    "a card exiled with {} is {}",
+                    self.objects(Objects::This),
+                    self.noun(filter, card).indefinite(card)
+                ))
+            }
             _ => None,
         }
     }

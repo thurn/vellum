@@ -96,6 +96,7 @@ mod mobilize;
 mod modify;
 mod moves;
 mod named;
+mod noted;
 mod one_color;
 mod opening;
 mod paid;

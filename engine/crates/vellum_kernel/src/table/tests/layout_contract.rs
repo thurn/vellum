@@ -469,6 +469,7 @@ fn turn_trackers() {
         (TurnFlag::SpellWarped, 7, Capability::SpellsWarped),
         (TurnFlag::PlayedFromExile, 8, Capability::PlayedFromExile),
         (TurnFlag::Surveiled, 9, Capability::Surveiled),
+        (TurnFlag::BeganEmptyHanded, 10, Capability::BeganEmptyHanded),
     ];
     for (flag, bit, capability) in flags {
         assert_eq!(flag as u16, bit, "{flag:?}");

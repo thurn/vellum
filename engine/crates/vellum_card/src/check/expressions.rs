@@ -57,6 +57,7 @@ impl Scope<'_> {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::LeastLife
             | Players::LostLifeThisTurn => Ok(()),
             Players::TargetOrController(target) => match self.target(*target) {
                 Some(kind) if kind.permanent_or_player() => Ok(()),

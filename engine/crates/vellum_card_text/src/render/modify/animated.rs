@@ -225,7 +225,8 @@ impl Ctx {
                 | Modification::Lend(_)
                 | Modification::AddEveryBasicLandType
                 | Modification::GrantOthers
-                | Modification::AddEveryCreatureType => return None,
+                | Modification::AddEveryCreatureType
+                | Modification::CopyCreatureTypesFrom(_) => return None,
             }
         }
         let creature = creature?;

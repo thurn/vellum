@@ -56,8 +56,13 @@ pub(crate) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let (game, resolution) = run.resolving();
-    let Some(ChosenValue::Player(owner)) =
-        choices::player(game, resolution, player, ChosenKind::Player, eligible)?
+    let Some(ChosenValue::Player(owner)) = choices::player(
+        game,
+        resolution,
+        player,
+        (ChosenKind::Player, game.state.players()),
+        eligible,
+    )?
     else {
         return Ok(Outcome::NOTHING);
     };

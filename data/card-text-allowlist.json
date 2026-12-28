@@ -13987,5 +13987,13 @@
       "may",
       "not"
     ]
+  },
+  "Mindstorm Crown": {
+    "reason": "wording",
+    "note": "\"Otherwise\" says the same as \"if you had a card in hand\": you had either no cards in hand at the beginning of the turn or at least one.",
+    "missing": [],
+    "extra": [
+      "otherwise"
+    ]
   }
 }

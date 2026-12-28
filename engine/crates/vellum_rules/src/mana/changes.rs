@@ -358,6 +358,9 @@ impl<L: Layout> ChangeScan<L> {
 enum TapMatcher<L: Layout> {
     Filter(&'static Filter, Words),
     AttachedTo(L::Slot),
+    /// "A land with the same name as the exiled card" ([`Filter::is_named_as_exiled`]), of the cards
+    /// exiled with the permanent that has the ability.
+    NamedAsExiled(&'static Filter, Words, L::Slot),
 }
 
 /// The filter and the inputs that depend on the effect or permanent that supplies it.
@@ -417,6 +420,9 @@ impl<L: Layout> ActiveChange<L> {
         match &self.matcher {
             TapMatcher::Filter(filter, words) => filter.matches(s, t, slot, self.controller, words),
             TapMatcher::AttachedTo(attached) => *attached == slot,
+            TapMatcher::NamedAsExiled(filter, words, source) => {
+                added::named_as_exiled(s, t, (slot, *source), filter, (self.controller, words))
+            }
         }
     }
 }
@@ -471,7 +477,11 @@ fn active<'a, L: Layout>(
                 | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
                 | ManaChange::AddsChosenColor { source: filter }
                 | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {
-                    TapMatcher::Filter(filter, s.words_of(slot))
+                    if filter.is_named_as_exiled() {
+                        TapMatcher::NamedAsExiled(filter, s.words_of(slot), slot)
+                    } else {
+                        TapMatcher::Filter(filter, s.words_of(slot))
+                    }
                 }
                 ManaChange::Adds {
                     tapped: Tapped::AttachedTo,

@@ -26,13 +26,12 @@ pub(super) fn linked_inputs(amount: &Amount) -> Inputs {
             inputs = inputs.union(Inputs::GRAVEYARD_POWER);
         } else if let vellum_card::Node::Amount(
             Amount::Distinct(_, Objects::ExiledWithThis)
-            | Amount::Count(Objects::ExiledWithThis)
             | Amount::ManaValue(Objects::ExiledWithThis),
         ) = node
         {
             inputs = inputs.union(Inputs::LINKED);
         } else if let vellum_card::Node::Amount(Amount::Count(objects)) = node
-            && named_as_exiled(objects).is_some()
+            && (named_as_exiled(objects).is_some() || ExiledCards::of(objects).is_some())
         {
             inputs = inputs.union(Inputs::LINKED);
         }

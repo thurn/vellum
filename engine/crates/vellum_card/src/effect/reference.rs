@@ -173,6 +173,8 @@ pub enum Objects {
     /// instruction to exile them in the first ability." Known whether or not this is still
     /// where it was.
     ExiledWithThis,
+    /// "The last creature card exiled with it", of [`Objects::ExiledWithThis`]. Duplicant.
+    LastExiledCreatureWithThis,
     /// "Cards exiled this way": those the exile instructions of this resolution have put into
     /// exile that are still there.
     ExiledThisWay,
@@ -412,6 +414,7 @@ impl Objects {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
@@ -624,6 +627,8 @@ pub enum Players {
     ///
     /// [CR 702.105a]: https://yawgatog.com/resources/magic-rules/#R702105a
     MostLife,
+    /// "The player with the lowest life total", and each player tied for it (see CR 119.1).
+    LeastLife,
     /// Those of `players` for whom `condition` holds, read with each of them as "you" (as
     /// [`crate::Amount::PlayersWho`] and [`Recipients::PlayersWho`] do): "each player with
     /// exactly 13 life".
@@ -752,6 +757,7 @@ impl Objects {
             | Objects::AttachedTo
             | Objects::Creator
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
@@ -821,6 +827,7 @@ impl Players {
             | Players::EachPlayer
             | Players::Enchanted
             | Players::MostLife
+            | Players::LeastLife
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)

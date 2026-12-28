@@ -283,12 +283,8 @@ impl<L: Layout> MatchSubject<'_, L> {
     #[cold]
     #[inline(never)]
     fn names_an_exiled_card(&self, slot: L::Slot) -> bool {
-        let (s, t) = (self.state, self.table);
-        let names = s.names_of(t, slot);
-        self.source.is_some_and(|source| {
-            s.exiled_with(t, s.object_ref(source))
-                .any(|card| same_name(names, s.names_of(t, card)))
-        })
+        self.source
+            .is_some_and(|source| self.state.named_as_exiled_with(self.table, slot, source))
     }
 
     /// The keywords of the spell `caster` casts, if a rule change in force gives it one its face

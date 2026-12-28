@@ -451,7 +451,8 @@ impl Scope<'_> {
                 | Modification::GrantToCards(_)
                 | Modification::SetBasePower(_)
                 | Modification::SetBaseToughness(_)
-                | Modification::AddEveryCreatureType => self.modification(&modifications[i]),
+                | Modification::AddEveryCreatureType
+                | Modification::CopyCreatureTypesFrom(_) => self.modification(&modifications[i]),
                 Modification::Lend(lent) => self.resolved_loan(objects, lent),
             };
             checked = both(checked, part);
@@ -643,6 +644,7 @@ impl Scope<'_> {
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
             | Modification::AddEveryCreatureType => Ok(()),
+            Modification::CopyCreatureTypesFrom(of) => loans::creature_types(of),
             Modification::GrantToCards(grant) => {
                 let in_hand = crate::ZoneSet::HAND;
                 if self.given_to_cards(*grant, in_hand).is_ok() || self.given_to_spells(*grant) {
@@ -674,8 +676,7 @@ pub(super) const fn names(layer: &LayerSpec, name: &str) -> Checked {
 }
 
 /// Whether a static ability may make what it affects a copy of the permanent its own chose as it
-/// entered ([`Modification::CopyEntryChoice`]): the engine reads it only of an attachment, about
-/// what it is attached to, always.
+/// entered ([`Modification::CopyEntryChoice`]): only an attachment, always, of what it is on.
 pub(super) const fn copies_choice(layer: &LayerSpec) -> Checked {
     if matches!(layer.affected, Objects::AttachedTo) && layer.condition.is_none() {
         Ok(())
@@ -760,8 +761,7 @@ pub(super) const fn about_the_object(filter: &crate::Filter, permanents: bool) -
     )
 }
 
-/// Whether `matching` is of damage to "that player", or to them "or a permanent that player
-/// controls".
+/// Whether `matching` is of damage to "that player", or to them "or a permanent" of theirs.
 const fn about_that_player(matching: &crate::DamageMatch) -> bool {
     matches!(
         matching.to,

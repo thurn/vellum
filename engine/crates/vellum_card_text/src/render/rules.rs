@@ -414,6 +414,7 @@ impl Ctx {
                         | Players::GiftRecipient
                         | Players::Chosen
                         | Players::MostLife
+                        | Players::LeastLife
                         | Players::Who(..) => format!("{noun} {who} controls"),
                     }
                 } else {

@@ -245,7 +245,8 @@ impl<L: Layout> Scene<'_, L> {
                     .map_or(PlayerSet::NOBODY, PlayerSet::only),
             },
             // See CR 702.105a: "the player with the most life or tied for most life".
-            Players::MostLife => self.most_life(),
+            Players::MostLife => self.with_life(i64::max),
+            Players::LeastLife => self.with_life(i64::min),
             // Those of `players` for whom `condition` holds, read with each of them as "you".
             Players::Who(players, condition) => {
                 let mut who = PlayerSet::NOBODY;
@@ -417,17 +418,20 @@ impl<L: Layout> Scene<'_, L> {
         }
     }
 
-    /// Every player whose life total equals the greatest life total among players in the game.
-    fn most_life(&self) -> PlayerSet {
-        let mut max_life = i64::MIN;
-        for player in self.s.players().in_seat_order() {
-            max_life = max_life.max(self.s.player(player).life().to_i64());
-        }
+    /// Every player in the game whose life total is the one that `extreme` picks among all of them:
+    /// the greatest or the least.
+    fn with_life(&self, extreme: fn(i64, i64) -> i64) -> PlayerSet {
+        let players = self.s.players();
+        let life = |player| self.s.player(player).life().to_i64();
+        let Some(picked) = players.in_seat_order().map(life).reduce(extreme) else {
+            return PlayerSet::NOBODY;
+        };
         let mut who = PlayerSet::NOBODY;
-        for player in self.s.players().in_seat_order() {
-            if self.s.player(player).life().to_i64() == max_life {
-                who.insert(player);
-            }
+        for player in players
+            .in_seat_order()
+            .filter(|&player| life(player) == picked)
+        {
+            who.insert(player);
         }
         who
     }

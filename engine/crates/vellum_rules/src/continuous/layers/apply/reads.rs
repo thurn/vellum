@@ -76,13 +76,21 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             // The cards exiled with the permanent, which no layer changes. What a power defined
             // by one of those cards counts is settled before layer 7a, where this is read.
             | Amount::Power(
-                Objects::ExiledWithThis | Objects::Matching(&Objects::ExiledWithThis, _),
+                Objects::ExiledWithThis
+                | Objects::LastExiledCreatureWithThis
+                | Objects::Matching(&Objects::ExiledWithThis, _),
             )
             | Amount::Toughness(
-                Objects::ExiledWithThis | Objects::Matching(&Objects::ExiledWithThis, _),
+                Objects::ExiledWithThis
+                | Objects::LastExiledCreatureWithThis
+                | Objects::Matching(&Objects::ExiledWithThis, _),
             )
             | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
-            | Amount::Count(Objects::ExiledWithThis)
+            | Amount::Count(
+                &(Objects::ExiledWithThis
+                | Objects::LastExiledCreatureWithThis
+                | Objects::Matching(&Objects::ExiledWithThis, _)),
+            )
             // The counters on the permanent that the one with the ability is attached to.
             | Amount::AllCounters(Objects::AttachedTo)
             | Amount::AttacksThisTurn(Objects::Those)
@@ -331,6 +339,12 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | vellum_card::LentFrom::Target(_)
             | vellum_card::LentFrom::DelvePayment => Characteristics::NONE,
         };
+    }
+    // The cards exiled with the permanent, which no layer changes.
+    if let vellum_card::Modification::CopyCreatureTypesFrom(_) =
+        spec.modifications[usize::from(part)]
+    {
+        return Characteristics::NONE;
     }
     let (power, toughness) = static_ability::amounts_of(spec, part);
     [power, toughness]

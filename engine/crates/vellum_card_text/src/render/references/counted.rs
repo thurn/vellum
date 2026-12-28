@@ -245,6 +245,7 @@ impl Ctx {
             | Objects::Creator
             | Objects::AttachedToOf(_)
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)

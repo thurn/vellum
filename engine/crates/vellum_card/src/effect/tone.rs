@@ -1,7 +1,6 @@
 //! Whether an instruction helps or harms what a target chose, read from the card vocabulary.
 
 mod counters;
-
 use counters::{counter_tone, pt_tone};
 
 use super::{Effect, Objects, Players, Recipients};
@@ -27,7 +26,7 @@ enum ToneAcc {
     None,
     /// Every signal seen so far agrees on one tone.
     One(TargetTone),
-    /// Both beneficial and harmful signals were seen; falls back to neutral.
+    /// Both signals were seen; falls back to neutral.
     Mixed,
 }
 
@@ -606,6 +605,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::BorrowProtection(_)
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
+            | Modification::CopyCreatureTypesFrom(_)
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantDredge(_)

@@ -174,6 +174,7 @@ impl Scope<'_> {
                     Modification::AddTypes(_)
                         | Modification::AddSubtypeWord(_)
                         | Modification::AddEveryCreatureType
+                        | Modification::CopyCreatureTypesFrom(_)
                         | Modification::GrantOthers
                         | Modification::AddColorWords(_)
                         | Modification::SetBasePt(..)
@@ -235,6 +236,7 @@ impl Scope<'_> {
             | Objects::Granter
             | Objects::Creator
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
@@ -607,6 +609,7 @@ impl Scope<'_> {
                 ..
             }
             | Condition::DrewInDrawStep(players)
+            | Condition::HadNoCardsInHandAtTurnStart(players)
             | Condition::BentAll(players)
             | Condition::FaceDownPlay(players)
             | Condition::DealtExcessDamage(players)
@@ -692,6 +695,9 @@ impl Scope<'_> {
                 self.objects(o),
             ),
             Condition::PutCounterThisTurn(who, what, kind) => self.put_counter(who, what, *kind),
+            Condition::PlayerCastSameNameThisTurn(players, objects) => {
+                super::both(self.players(players), self.objects(objects))
+            }
             // A moved object is read where it went (CR 701.17c) or as it last was (CR 608.2h).
             Condition::HasChosenName(o)
             | Condition::WasControlledBy(o, _)

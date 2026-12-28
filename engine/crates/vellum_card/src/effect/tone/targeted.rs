@@ -31,6 +31,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::Granter
         | Objects::Creator
         | Objects::ExiledWithThis
+        | Objects::LastExiledCreatureWithThis
         | Objects::LibraryTop { .. }
         | Objects::LibraryBottom { .. }
         | Objects::ExceptThose(_)

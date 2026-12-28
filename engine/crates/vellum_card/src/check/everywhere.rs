@@ -46,6 +46,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantFlashback { .. }
                 | Modification::GrantToCards(_)
                 | Modification::AddEveryCreatureType
+                | Modification::CopyCreatureTypesFrom(_)
                 | Modification::GrantOthers
                 | Modification::LoseAllAbilities
         ) || matches!(

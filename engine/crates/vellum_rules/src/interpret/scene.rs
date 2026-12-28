@@ -554,6 +554,9 @@ impl<L: Layout> Scene<'_, L> {
                     s.exiled_with_read_by(self.t, of.card, s0)
                 })
             }
+            Objects::LastExiledCreatureWithThis => (self.subject.of.source)
+                .and_then(|source| s.last_exiled_creature(self.t, source))
+                .map_or(Bitboard::EMPTY, Bitboard::single),
             Objects::PutOntoBattlefieldWithThis => (self.subject.of.source)
                 .map_or(Bitboard::EMPTY, |s0| {
                     s.linked(LinkKind::PutOntoBattlefieldWith, s0)

@@ -79,3 +79,15 @@ impl Scope<'_> {
         }
     }
 }
+
+/// Whether an object has the creature types of `of`: only of the last creature card exiled with it
+/// so far ([`crate::Modification::CopyCreatureTypesFrom`]).
+pub(super) const fn creature_types(of: &crate::Objects) -> super::Checked {
+    if matches!(of, crate::Objects::LastExiledCreatureWithThis) {
+        Ok(())
+    } else {
+        Err(super::Malformed::NotYet(
+            "the creature types of anything but the last creature card exiled with this",
+        ))
+    }
+}

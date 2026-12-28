@@ -389,7 +389,8 @@ impl<L: Layout> LayerChange<L> {
             | Modification::ModifyPtBy { .. }
             | Modification::Lend(_)
             | Modification::BorrowKeywords { .. }
-            | Modification::BorrowProtection(_) => {
+            | Modification::BorrowProtection(_)
+            | Modification::CopyCreatureTypesFrom(_) => {
                 return Ok(Resolved::ReadInLayers);
             }
             Modification::ModifyPt(power, toughness) => {
@@ -592,7 +593,11 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetSubtype(_)
             | LayerChange::RemoveSubtype(_)
             | LayerChange::LoseCreatureTypes
-            | LayerChange::AddEveryCreatureType => Characteristics::SUBTYPES,
+            | LayerChange::AddEveryCreatureType
+            // "Has the creature types of [a card]".
+            | LayerChange::Read {
+                layer: Layer::Type, ..
+            } => Characteristics::SUBTYPES,
             LayerChange::SetLandTypes(_) => Characteristics::SUBTYPES
                 .union(Characteristics::ADDS_ABILITIES)
                 .union(Characteristics::REMOVES_ABILITIES),
@@ -648,6 +653,7 @@ impl<L: Layout> LayerChange<L> {
 pub fn read_layer(modification: Modification) -> Layer {
     match modification {
         Modification::DefinePt { .. } => Layer::PtDefining,
+        Modification::CopyCreatureTypesFrom(_) => Layer::Type,
         Modification::ModifyPtBy { .. } => Layer::PtModifying,
         Modification::BorrowKeywords { .. } | Modification::BorrowProtection(_) => Layer::Ability,
         Modification::Control

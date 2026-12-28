@@ -558,6 +558,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
+        | Players::LeastLife
         | Players::Who(..)
         | Players::SubgameNonwinners
         | Players::ClashOpponent

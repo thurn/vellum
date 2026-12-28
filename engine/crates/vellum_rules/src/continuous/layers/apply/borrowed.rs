@@ -1,9 +1,11 @@
-//! The keywords and the protections that a static ability borrows from cards in exile or in
-//! graveyards: "As long as a card exiled with [this] has flying, equipped creature has flying."
+//! The keywords, the protections and the creature types that a static ability takes from cards in
+//! exile or in graveyards: "As long as a card exiled with [this] has flying, equipped creature has flying."
 //!
 //! Implements: none. An ability borrowed is one the effect adds in layer 6 (see CR 613.1f).
+//!
+//! Creature types are set in layer 4 (see CR 613.1d).
 
-use vellum_card::{Filter, Keywords, LentFrom, Modification};
+use vellum_card::{Filter, Keywords, LentFrom, Modification, Types};
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::LinkKind;
@@ -145,6 +147,35 @@ pub(super) fn protect<L: Layout>(
             })?;
             let d = &mut s.results()[i];
             d.protection = d.protection.union(bits);
+        }
+        Ok(())
+    })
+}
+
+/// Gives each permanent in `members` that is a creature the creature types of the last creature card
+/// exiled with the permanent whose ability `by` reads, in place of its own
+/// ([`Modification::CopyCreatureTypesFrom`]). See CR 205.1a: "when an effect sets one or more of an
+/// object's subtypes, the new subtype(s) replaces any existing subtypes from the appropriate set".
+#[cold]
+#[inline(never)]
+pub(super) fn creature_types<L: Layout>(
+    s: &mut Rederive<'_, L>,
+    t: &GameTable,
+    members: Bitboard<L::Slot>,
+    by: Option<Reader>,
+) -> Result<(), Full> {
+    let at = by.and_then(|by| by.at).map(|at| s.battlefield()[at]);
+    let Some(card) = at.and_then(|at| s.last_exiled_creature(t, s.object_ref(at))) else {
+        return Ok(());
+    };
+    let given = s
+        .subtypes_now(t, card)
+        .of_types(t.subtypes(), Types::CREATURE);
+    for_each_member(s, members, |s, i| {
+        let d = &mut s.results()[i];
+        if d.types.intersects(Types::CREATURE.union(Types::KINDRED)) {
+            let kept = d.subtypes.without_types(t.subtypes(), Types::CREATURE);
+            d.subtypes = kept.union(given);
         }
         Ok(())
     })

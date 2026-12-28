@@ -62,6 +62,7 @@ impl Ctx {
             .or_else(|| for_each_kept_on_top(previous, effect, next))
             .or_else(|| self.both_gain_life(effect, next))
             .or_else(|| self.chosen_colors(effect, next))
+            .or_else(|| self.lowest_life_gains_control(effect, next))
     }
 
     /// "Target creature becomes the color or colors of your choice": the choice of the colors

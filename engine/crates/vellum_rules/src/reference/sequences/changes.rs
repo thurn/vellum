@@ -152,7 +152,22 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                     let matches = match tapped {
                         Tapped::A(filter) => {
                             let words = s.words_of(source_slot);
-                            filter.matches(s, t, slot, source_controller, &words)
+                            // "With the same name as the exiled card" reads the ability's source.
+                            let parts = if let vellum_card::Filter::All(parts) = filter {
+                                parts
+                            } else {
+                                std::slice::from_ref(&filter)
+                            };
+                            parts.iter().all(|part| {
+                                if let vellum_card::Filter::SameNameAs(
+                                    vellum_card::Objects::ExiledWithThis,
+                                ) = part
+                                {
+                                    s.named_as_exiled_with(t, slot, source_slot)
+                                } else {
+                                    part.matches(s, t, slot, source_controller, &words)
+                                }
+                            })
                         }
                         Tapped::Your(filter) => {
                             tapped_controller == source_controller && {

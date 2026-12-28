@@ -286,6 +286,15 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        Condition::HadNoCardsInHandAtTurnStart(who) => {
+            player_condition(who, Condition::HadNoCardsInHandAtTurnStart, rebuild, valid)
+        }
+        Condition::PlayerCastSameNameThisTurn(who, objects) => player_condition(
+            who,
+            |who| Condition::PlayerCastSameNameThisTurn(who, objects),
+            rebuild,
+            valid,
+        ),
         Condition::DrewInDrawStep(who) => {
             player_condition(who, Condition::DrewInDrawStep, rebuild, valid)
         }

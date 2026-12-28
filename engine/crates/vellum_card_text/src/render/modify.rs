@@ -392,6 +392,7 @@ impl Ctx {
                 | Modification::SetBasePower(_)
                 | Modification::SetBaseToughness(_)
                 | Modification::AddEveryCreatureType
+                | Modification::CopyCreatureTypesFrom(_)
                 | Modification::GrantOthers
                 | Modification::Lend(_) => {}
             }
@@ -507,7 +508,8 @@ impl Ctx {
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
-            | Modification::AddEveryCreatureType => {
+            | Modification::AddEveryCreatureType
+            | Modification::CopyCreatureTypesFrom(_) => {
                 format!("{} {}", verb("gains", "gain"), gained(modification))
             }
             Modification::GrantOthers => {

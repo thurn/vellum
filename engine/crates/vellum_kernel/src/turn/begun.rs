@@ -15,6 +15,7 @@ use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Table};
 use crate::state::State;
 use crate::table::{Capability, GameTable};
+use crate::trackers::TurnFlag;
 
 /// For each player, the turns they began beyond the turns that the turn order alone gives
 /// them, negative where they began fewer. The bounds of the byte hold it.
@@ -66,6 +67,18 @@ impl<L: Layout> TurnsBegun<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// Notes each player who has no cards in hand as the turn begins
+    /// ([`TurnFlag::BeganEmptyHanded`]).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn note_empty_hands(&mut self, t: &GameTable) {
+        for player in self.players().in_seat_order() {
+            if self.hand_size(player) == 0 {
+                self.flag_turn(t, TurnFlag::BeganEmptyHanded, player);
+            }
+        }
+    }
+
     /// The turns of the game `player` has begun, this one included: extra turns count, and a
     /// skipped turn does not. Right only in a game with [`Capability::TurnsBegun`].
     pub fn turns_begun(&self, player: Seat) -> u16 {

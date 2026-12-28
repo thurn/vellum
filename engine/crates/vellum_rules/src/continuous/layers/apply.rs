@@ -101,6 +101,15 @@ pub(super) fn apply_to_members<L: Layout>(
     if let Some(from) = borrows_protection(t, source, change) {
         return borrowed::protect(s, t, members, from, by);
     }
+    if matches!(
+        change,
+        LayerChange::Read {
+            layer: vellum_card::Layer::Type,
+            ..
+        }
+    ) {
+        return borrowed::creature_types(s, t, members, by);
+    }
     let each = reads_each::<L>(t, source, change);
     let change = settle(s, t, source, change, by)?;
     let mut applied = Ok(());
@@ -296,6 +305,9 @@ fn read<L: Layout>(
         unreachable!("a static ability's part names its ability and its controller");
     };
     let number = |amount| {
+        if let Some(value) = amounts::of_last_exiled(s, t, amount, by, member)? {
+            return <L::Pt as vellum_kernel::Number>::try_from_i64(value).ok_or(Full::here());
+        }
         if let Some(value) = s.signed_definition(amount, Some(by.you)) {
             return <L::Pt as vellum_kernel::Number>::try_from_i64(value).ok_or(Full::here());
         }
@@ -345,8 +357,8 @@ fn read<L: Layout>(
         Modification::BorrowKeywords { keywords, from } => {
             LayerChange::AddKeywords(borrow_keywords(s, t, keywords, *from, by))
         }
-        Modification::BorrowProtection(_) => {
-            unreachable!("a borrowed protection is applied by `borrowed::protect`")
+        Modification::BorrowProtection(_) | Modification::CopyCreatureTypesFrom(_) => {
+            unreachable!("`borrowed` applies what an ability takes from cards in exile")
         }
         Modification::Control
         | Modification::AddTypes(_)

@@ -252,10 +252,9 @@ impl Ctx {
             }
             Condition::BentAll(players) => self.done_all_four(players, true),
             Condition::FaceDownPlay(players) => self.face_down_play(players, true),
-            Condition::DrewInDrawStep(players) => format!(
-                "{} drew a card in their draw step this turn",
-                self.player(players)
-            ),
+            Condition::DrewInDrawStep(_)
+            | Condition::HadNoCardsInHandAtTurnStart(_)
+            | Condition::PlayerCastSameNameThisTurn(..) => self.noted_this_turn(condition, true),
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
             Condition::PlayedLandThisTurn => "you played a land this turn".to_owned(),
             Condition::IsExtraTurn => "it's an extra turn".to_owned(),
@@ -447,6 +446,7 @@ impl Ctx {
             | Objects::Creator
             | Objects::AttachedToOf(_)
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
@@ -598,10 +598,9 @@ impl Ctx {
             Condition::RolledAtLeast(n) => format!("none of those results was {n} or higher"),
             Condition::BentAll(players) => self.done_all_four(players, false),
             Condition::FaceDownPlay(players) => self.face_down_play(players, false),
-            Condition::DrewInDrawStep(players) => format!(
-                "{} didn't draw a card in their draw step this turn",
-                self.player(players)
-            ),
+            Condition::DrewInDrawStep(_)
+            | Condition::HadNoCardsInHandAtTurnStart(_)
+            | Condition::PlayerCastSameNameThisTurn(..) => self.noted_this_turn(condition, false),
             Condition::TurnOf(players) => format!("it isn't {} turn", self.possessive(players)),
             Condition::PlayedLandThisTurn => "you didn't play a land this turn".to_owned(),
             Condition::IsExtraTurn => "it isn't an extra turn".to_owned(),
@@ -790,6 +789,7 @@ impl Ctx {
                 | Players::GiftRecipient
                 | Players::Chosen
                 | Players::MostLife
+                | Players::LeastLife
                 | Players::Who(..)
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners

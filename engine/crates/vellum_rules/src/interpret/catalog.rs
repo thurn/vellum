@@ -198,8 +198,18 @@ pub(crate) fn player_decision<L: Layout>(
     kind: ChosenKind,
     about: Bitboard<L::Slot>,
 ) -> Result<Option<Decision<L>>, Full> {
+    player_decision_among(s, chooser, (kind, s.players()), about)
+}
+
+/// [`player_decision`] that offers only those of `among`.
+pub(crate) fn player_decision_among<L: Layout>(
+    s: &State<L>,
+    chooser: Seat,
+    (kind, among): (ChosenKind, crate::PlayerSet),
+    about: Bitboard<L::Slot>,
+) -> Result<Option<Decision<L>>, Full> {
     let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for seat in ChosenValue::<L>::players(s, chooser, kind) {
+    for seat in ChosenValue::<L>::players(s, chooser, kind).filter(|&seat| among.contains(seat)) {
         options.push(Opt::Player(seat))?;
     }
     if options.is_empty() {

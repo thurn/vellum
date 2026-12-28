@@ -472,6 +472,7 @@ pub(in crate::derive) fn matches(
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::LeastLife
             | Players::Who(..)
             | Players::EachOther(_)
             | Players::ControllerOf(_)

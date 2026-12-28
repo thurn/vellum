@@ -26,6 +26,7 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
+        | Players::LeastLife
         | Players::Who(..)
         | Players::SubgameNonwinners
         | Players::ClashOpponent

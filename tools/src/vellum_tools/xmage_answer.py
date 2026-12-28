@@ -623,15 +623,10 @@ def queue_answer(
         color = cast(int, pick["n"])
         color_choice(exporter, who, p, resolving, color)
     elif action.get("purpose", p.purpose) == "choose-player" and what == "Player":
-        if not (
-            xmage_classes.uses(resolving, "new TargetOpponent(true)")
-            and xmage_classes.uses(
-                resolving, "controller.chooseTarget(outcome, target,"
-            )
-        ):
+        if not xmage_classes.targets_chosen_player(resolving):
             choose_player(exporter, who, pick["player"])
         elif "purpose" not in action:
-            # The class chooses the opponent with `chooseTarget`, and only with several.
+            # The class chooses the player with `chooseTarget`, and only among several.
             exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
     elif purpose_of(action, p) == "choose-land-or-nonland" and what in ("Yes", "No"):
         # XMage asks "land or nonland" (`chooseUse`), yes for land, then which opponent

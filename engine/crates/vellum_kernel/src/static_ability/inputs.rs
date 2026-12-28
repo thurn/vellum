@@ -253,7 +253,7 @@ impl Inputs {
                     ..
                 } | Modification::BorrowProtection(
                     LentFrom::ExiledWithThis(_) | LentFrom::LastChosen
-                )
+                ) | Modification::CopyCreatureTypesFrom(_)
             )
         }) {
             inputs = inputs.union(Inputs::LINKED);

@@ -492,8 +492,6 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // those are marks the results stale while a permanent reads them ([`Inputs::LINKED`]), as
         // "the exiled card's mana value" does above.
         | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
-        // "The number of cards exiled with it" (see CR 607.2a), stale with the same input.
-        | Amount::Count(Objects::ExiledWithThis)
         // "For each counter on it", of the permanent that the one with the ability is attached
         // to: no layer changes its counters, and a change of them or of the attachment marks the
         // results stale ([`Inputs::ANY_COUNTERS`]).
@@ -503,9 +501,9 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::ColorsOf(Objects::AttachedTo | Objects::Those)
         // "The number of creatures it devoured", which is settled as the permanent enters.
         | Amount::Devoured(Objects::This) => Ok(()),
-        // "The total power of the exiled cards used to craft it" and "the exiled creature card's
-        // toughness", stale with the same input.
-        Amount::Power(ref objects) | Amount::Toughness(ref objects)
+        // "The total power of the exiled cards used to craft it", "the exiled creature card's
+        // toughness" and "the number of cards exiled with it", stale with the same input.
+        Amount::Power(ref objects) | Amount::Toughness(ref objects) | Amount::Count(&ref objects)
             if ExiledCards::of(objects).is_some() =>
         {
             Ok(())

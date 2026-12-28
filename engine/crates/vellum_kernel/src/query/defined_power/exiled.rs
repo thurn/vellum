@@ -6,6 +6,7 @@
 use vellum_card::{Amount, Filter, Objects, Types, Words};
 
 use super::CardAmount;
+use crate::bitboard::Bitboard;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
@@ -18,6 +19,8 @@ pub enum ExiledCards {
     /// "The exiled creature card": those of one of these card types in exile, named by
     /// [`Objects::Matching`]. A land that was a creature as it was exiled is not one.
     OfType(Types),
+    /// "The last creature card exiled with it": [`Objects::LastExiledCreatureWithThis`].
+    LastCreature,
 }
 
 impl ExiledCards {
@@ -26,6 +29,8 @@ impl ExiledCards {
     pub const fn of(objects: &Objects) -> Option<ExiledCards> {
         if matches!(objects, Objects::ExiledWithThis) {
             Some(ExiledCards::Every)
+        } else if matches!(objects, Objects::LastExiledCreatureWithThis) {
+            Some(ExiledCards::LastCreature)
         } else if let Objects::Matching(Objects::ExiledWithThis, Filter::Types(types)) = objects {
             Some(ExiledCards::OfType(*types))
         } else {
@@ -59,20 +64,47 @@ impl<L: Layout> State<L> {
         types.0.count_ones()
     }
 
-    /// The number of cards exiled with `source` (see
+    /// The number of the `cards` exiled with `source` (see
     /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability
     /// refers only to cards in the exile zone that were put there as a result of an
     /// instruction to exile them in the first ability." A token is not a card.
     #[cold]
     #[inline(never)]
-    pub fn exiled_with_count(&self, t: &GameTable, source: ObjectRef<L>) -> u32 {
-        let mut count = 0u32;
-        for slot in self.exiled_with(t, source).iter() {
-            if !self.object(slot).is_token() {
-                count = count.saturating_add(1);
+    pub fn exiled_with_count(
+        &self,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        cards: ExiledCards,
+    ) -> u32 {
+        self.exiled_cards(t, source, cards).count()
+    }
+
+    /// Those of the cards exiled with `source` that `cards` names. A token is not a card.
+    fn exiled_cards(
+        &self,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        cards: ExiledCards,
+    ) -> Bitboard<L::Slot> {
+        let exiled = self.exiled_with(t, source);
+        match cards {
+            ExiledCards::Every => exiled.filter(|slot| !self.object(slot).is_token()),
+            ExiledCards::OfType(types) => exiled.filter(|slot| {
+                !self.object(slot).is_token() && self.types_in_exile(t, slot).intersects(types)
+            }),
+            ExiledCards::LastCreature => {
+                (self.last_exiled_creature(t, source)).map_or(Bitboard::EMPTY, Bitboard::single)
             }
         }
-        count
+    }
+
+    /// "The last creature card exiled with" `source`, if one is still in exile. The links of the
+    /// cards are kept in the order the cards were exiled.
+    #[cold]
+    #[inline(never)]
+    pub fn last_exiled_creature(&self, t: &GameTable, source: ObjectRef<L>) -> Option<L::Slot> {
+        let creatures = self.exiled_cards(t, source, ExiledCards::OfType(Types::CREATURE));
+        self.last_linked(creatures)
     }
 
     /// The total power or toughness, as `stat` says, of the `cards` exiled with `source` (see
@@ -107,13 +139,23 @@ impl<L: Layout> State<L> {
         (cards, stat): (ExiledCards, PtStat),
         defined: CardAmount<'_, L>,
     ) -> usize {
+        let total = self.signed_exiled_total(t, source, (cards, stat), defined);
+        usize::try_from(total).unwrap_or(0)
+    }
+
+    /// [`State::exiled_total_by`] where the number can be below zero: one card's power is what it is
+    /// (see [CR 107.1b]): "If a calculation or comparison needs to use a negative value, it does so."
+    ///
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    pub fn signed_exiled_total(
+        &self,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        (cards, stat): (ExiledCards, PtStat),
+        defined: CardAmount<'_, L>,
+    ) -> i64 {
         use crate::layout::Number as _;
-        let total = (self.exiled_with(t, source).iter())
-            .filter(|&slot| !self.object(slot).is_token())
-            .filter(|&slot| match cards {
-                ExiledCards::Every => true,
-                ExiledCards::OfType(types) => self.types_in_exile(t, slot).intersects(types),
-            })
+        (self.exiled_cards(t, source, cards).iter())
             .map(|slot| {
                 let read = |amount: &Amount, you, words: &Words| defined(slot, amount, you, words);
                 let (power, toughness) = self.trace_pt_by(t, slot, &read, &mut |_, _, _| {});
@@ -122,8 +164,7 @@ impl<L: Layout> State<L> {
                     PtStat::Toughness => toughness.to_i64(),
                 }
             })
-            .fold(0, i64::saturating_add);
-        usize::try_from(total).unwrap_or(0)
+            .fold(0, i64::saturating_add)
     }
 
     /// The total mana value of the cards exiled with `source` (see [CR 607.3]): "If that ability

@@ -91,6 +91,7 @@ impl<L: Layout> State<L> {
     /// The power and toughness that the copiable `values` of the object in `slot` give it off the
     /// battlefield, for `you`: [`State::trace_pt_by`] of the face the object has now, or of
     /// another it would be cast with.
+    #[allow(clippy::too_many_lines, reason = "one arm per modification")]
     fn pt_of_values(
         &self,
         t: &GameTable,
@@ -186,6 +187,7 @@ impl<L: Layout> State<L> {
                     | Modification::SetBasePower(_)
                     | Modification::SetBaseToughness(_)
                     | Modification::AddEveryCreatureType
+                    | Modification::CopyCreatureTypesFrom(_)
                     | Modification::GrantOthers
                     | Modification::Lend(_) => {}
                 }
@@ -347,8 +349,8 @@ impl<L: Layout> State<L> {
                 usize::try_from(greatest.unwrap_or(0)).unwrap_or(usize::MAX)
             }
             // Off the battlefield it is a new object, which has exiled no cards (see CR 400.7).
-            Amount::Count(Objects::ExiledWithThis) => {
-                usize::try_from(self.exiled_with_count(t, self.object_ref(slot)))
+            Amount::Count(objects) if let Some(cards) = ExiledCards::of(objects) => {
+                usize::try_from(self.exiled_with_count(t, self.object_ref(slot), cards))
                     .unwrap_or(usize::MAX)
             }
             Amount::Greatest(Stat::ManaValue, objects)

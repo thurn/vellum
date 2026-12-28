@@ -90,6 +90,8 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::ExiledMatching(_)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
+        | Condition::HadNoCardsInHandAtTurnStart(_)
+        | Condition::PlayerCastSameNameThisTurn(..)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
@@ -173,7 +175,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::Others(_)
                 | Counted::OfHostsController(_)
                 | Counted::ExiledWithThisTypes
-                | Counted::ExiledWithThis
+                | Counted::ExiledWithThis(_)
                 | Counted::Hand
                 | Counted::FewestOpposingHand
                 | Counted::Library

@@ -3,6 +3,7 @@
 
 use super::Ctx;
 use super::filters::{Kind, zone_name, zone_of};
+use super::noted;
 use super::words::{list, plural};
 use crate::effect::{Amount, CarriedPart, Objects, Players};
 use crate::filter::Filter;
@@ -143,6 +144,7 @@ impl Ctx {
             Objects::Granter | Objects::Creator => self.name.clone(),
             Objects::ExiledWithThis if self.exiles_one_card() => "the exiled card".to_owned(),
             Objects::ExiledWithThis => self.exiled_with_this("it"),
+            Objects::LastExiledCreatureWithThis => noted::LAST_EXILED.to_owned(),
             // Soulbond's "each of those creatures": the creature and the one it is paired with.
             Objects::Pair => "each of those creatures".to_owned(),
             Objects::ChosenPermanent => self.chosen_permanent(),
@@ -340,6 +342,7 @@ impl Ctx {
             | Objects::Creator
             | Objects::AttachedToOf(_)
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::And(..)
@@ -393,6 +396,7 @@ impl Ctx {
             | Objects::InZoneOf { .. }
             | Objects::CardsIn { .. }
             | Objects::ExiledWithThis
+            | Objects::LastExiledCreatureWithThis
             | Objects::DestroyedBySpell
             | Objects::Tapped
             | Objects::Milled
