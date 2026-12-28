@@ -27,17 +27,26 @@ from .mana_symbols import (
     split_mana_ability,
     SYMBOLS,
     has_priced_mana,
-    has_variable_mana_tap,
     made_for_taps,
     priced_mana_text,
     sacrifice_tap_text,
+    tap_text,
     untapped_taps,
 )
 from .xmage_behold import beholds, reveals_up_to_one, sacrifices_to_kick
 from .xmage_guards import refuse_exhaust_mana
 from .xmage_java import REPEATED, java_string
 from .xmage_mana_choice import combination_amounts
-from .xmage_tap_colors import MANA_SYMBOLS, extra_any_color_choices, extra_type_choices
+from .xmage_tap_colors import (
+    MANA_SYMBOLS,
+    added_basic_land_colors,
+    asks_any_color,
+    counted_mana_text,
+    extra_any_color_choices,
+    extra_type_choices,
+    gives_every_basic_land_type,
+    reflected_tap,
+)
 from .xmage_tap_order import feeding_prices, spending
 from .xmage_trace import ObjectPayment, Position
 
@@ -89,8 +98,10 @@ class Payments:
                 raise Unsupported(f"{cost} with an unreplayable tap of {name}")
             color = java_string(cast(str, made["color"]))
             amount = cast(int, made["amount"])
+            chooses_color = str(asks_which_color(text)).lower()
             sources.append(
-                f"new ManaTap({java_string(name)}, {java_string(text)}, {color}, {amount})"
+                f"new ManaTap({java_string(name)}, {java_string(text)}, {color}, "
+                f"{amount}, {chooses_color})"
             )
         if mana:
             raise Unsupported(f"{cost} with mana from outside the recorded taps")
@@ -230,7 +241,7 @@ class Payments:
             # land and ask for a color. Replay the recorded taps unless doing so
             # would put a trigger on the stack before the action it pays for.
             if taps and any(
-                _any_color_mana(self.cards, t)
+                asks_any_color(self.cards, t)
                 for t in self.player_cards.get(who, set()).union(taps)
             ):
                 if not triggers:
@@ -266,7 +277,8 @@ class Payments:
             land_types_change
             or grants_mana
             or any(
-                self.cards.mana_choice(t) or _any_type_mana(self.cards, t) for t in taps
+                self.cards.mana_choice(t) or reflected_tap(self.cards.paragraphs(t))
+                for t in taps
             )
             # A source with no plain mana text (Mox Diamond's "one mana of any color") makes XMage
             # ask for its color, which the trace's mana answers.
@@ -429,6 +441,10 @@ class Payments:
             )
         land_types_change = self.cards.change_land_types()
         lines: list[str] = []
+        added_colors = (
+            added_basic_land_colors(self.cards) if land_types_change else set()
+        )
+        every_basic = land_types_change and gives_every_basic_land_type(self.cards)
         fed = feeding_prices(taps, mana)
         # With two or more prices paid, an earlier one's output floats while a later one is
         # paid, so each names the colors that pay it.
@@ -443,8 +459,32 @@ class Payments:
             ):
                 units = sum(cast(int, m.get("amount", 1)) for m in produced)
                 made = {**made, "amount": units}
-            if counted := self.cards.counted_removal_made(name, list(produced)):
-                # XMage asks how many counters to remove as it asks for an X.
+            color = cast(str, made["color"])
+            paragraphs = self.cards.paragraphs(name)
+            single = (
+                len(produced) == 1
+                and made.get("amount", 1) == 1
+                and not made["restricted"]
+            )
+            if (
+                single
+                and not land_types_change
+                and (reflected := reflected_tap(paragraphs))
+            ):
+                lines.append(
+                    f"tapReflectedMana({at}, {who}, {java_string(name)}, "
+                    f"{java_string(reflected)}, {java_string(color)});"
+                )
+                continue
+            fixed = "{T}: Add " + SYMBOLS[color]
+            printed_fixed = any(
+                a["kind"] == "Mana" and tap_text(a) == fixed
+                for a in self.cards.abilities(name)
+            )
+            if not (single and (printed_fixed or color in added_colors)) and (
+                counted := self.cards.counted_removal_made(name, list(produced))
+            ):
+                # A recorded single unit may use a free tap even beside a storage ability.
                 text, number = counted
                 lines.append(self.cards.tap_source(at, who, name, text))
                 lines.append(f'setChoice({who}, "X={number}");')
@@ -452,9 +492,12 @@ class Payments:
             priced = self.cards.priced_made_text(
                 name, produced, paid=any("spent" in m for m in produced)
             )
-            # A recorded price was paid to the card's own ability, whatever types lands gain.
+            # A mana price or a matched fixed bundle identifies the printed ability
+            # even when the land has gained a basic land type.
             if priced is not None and (
-                not land_types_change or any("spent" in m for m in produced)
+                not land_types_change
+                or priced.startswith("{T}: Add ")
+                or any("spent" in m for m in produced)
             ):
                 colors = [
                     cast(str, m["color"])
@@ -479,17 +522,14 @@ class Payments:
             if not land_types_change and not own_grant and len(produced) == 1:
                 # `made_text` can't tell the amount of Gaea's Cradle's own mana, and would
                 # name an opponent's grant in its place.
-                text = _counted_mana_text(self.cards, name, made) or text
-            if not own_grant and _any_type_mana(self.cards, name):
-                # An opponent's "any color" grant gives Reflecting Pool no ability.
+                text = counted_mana_text(self.cards, name, made) or text
+            if land_types_change and not own_grant and _any_type_mana(self.cards, name):
                 text = "{T}: Add one mana of any type"
             if land_types_change and not grants_mana:
                 # The type changer could be in another zone. A fixed tap can match
                 # the trace even when the source has several printed mana abilities.
-                color = cast(str, made["color"])
-                fixed_one_mana = (
-                    self.cards.taps_for_one_mana(name)
-                    and text == "{T}: Add " + SYMBOLS[color]
+                fixed_one_mana = text == fixed and (
+                    printed_fixed or self.cards.taps_for_one_mana(name)
                 )
                 # "Any color" holds whatever types a land gains (`tapChangedMana`).
                 if not fixed_one_mana and text != self.cards.mana_text(name):
@@ -497,7 +537,7 @@ class Payments:
             elif text is None:
                 text = self.cards.other_mana_text(name, made)
                 if text is None and len(produced) == 1:
-                    text = _counted_mana_text(self.cards, name, made)
+                    text = counted_mana_text(self.cards, name, made)
                 # Gemstone Caverns' one ability names colorless mana first and another
                 # color only under its counter.
                 whole = (
@@ -516,15 +556,15 @@ class Payments:
                         "choose a basic land type" in p.lower()
                         for p in self.cards.paragraphs(name)
                     ):
-                        text = "{T}: Add " + SYMBOLS[cast(str, made["color"])]
+                        text = fixed
             if (
                 text is None
                 and land_types_change
                 and not made["restricted"]
                 and made.get("amount", 1) == 1
-                and cast(str, made["color"]) in _added_basic_land_colors(self.cards)
+                and color in added_colors
             ):
-                text = "{T}: Add " + SYMBOLS[cast(str, made["color"])]
+                text = fixed
             if text is None:
                 raise Unsupported(f"tapping {name} for mana no ability text names")
             if land_types_change and (
@@ -532,12 +572,11 @@ class Payments:
                 # XMage gives such a land one ability for mana of any color in place of the
                 # ones of its basic land types.
                 or (
-                    _gives_every_basic_land_type(self.cards)
+                    every_basic
                     and text == "{T}: Add " + SYMBOLS[cast(str, made["color"])]
                     and made["color"] != "Colorless"
                 )
             ):
-                color = cast(str, made["color"])
                 priced = priced_mana_text(
                     self.cards.abilities(name), self.cards.paragraphs(name)
                 )
@@ -589,41 +628,11 @@ def asks_which_color(text: str) -> bool:
     return text.endswith("any color") or "mana of any one color" in text
 
 
-def _counted_mana_text(cards: Cards, source: str, made: Json) -> str | None:
-    """Select a single tap ability whose fixed color matches the recorded mana.
-
-    XMage computes the amount when the ability resolves, so its text does not
-    contain the number of mana symbols that the payment records.
-    """
-    if (
-        made["restricted"]
-        or source in cards.modal_back
-        or not has_variable_mana_tap(cards.abilities(source))
-    ):
-        return None
-    text = "{T}: Add " + SYMBOLS[cast(str, made["color"])]
-    if any(p.startswith(text + " for each ") for p in cards.paragraphs(source)):
-        return text
-    return None
-
-
 def _any_type_mana(cards: Cards, source: str) -> bool:
     """Whether `source` has a mana ability making mana of any type another permanent could
     produce, whose color XMage asks with a choice prompt when two or more types exist.
     """
     return any("any type that" in p for p in cards.paragraphs(source))
-
-
-def _any_color_mana(cards: Cards, source: str) -> bool:
-    """Whether `source` has a mana ability making one mana of any color, whose color XMage
-    asks with a choice prompt each time it taps the source. A payment XMage chooses the
-    sources of can tap it, and the script has no choice queued to answer the prompt
-    ("Missing CHOICE def", as with Gemstone Mine as the only source of the needed color).
-    """
-    return any(
-        ": Add " in p and "mana of any color" in p.partition(": Add ")[2]
-        for p in cards.paragraphs(source)
-    )
 
 
 def _multiple_land_mana_types(cards: Cards, names: set[str]) -> bool:
@@ -643,46 +652,6 @@ def _multiple_land_mana_types(cards: Cards, names: set[str]) -> bool:
                     if sym in p:
                         colors.add(col)
     return len(colors) > 1
-
-
-_BASIC_LAND_COLORS = {
-    "Plains": "White",
-    "Island": "Blue",
-    "Swamp": "Black",
-    "Mountain": "Red",
-    "Forest": "Green",
-}
-_ADDED_BASIC_LAND_TYPE: re.Pattern[str] = re.compile(
-    r"\b(?:Each|All) lands? (?:is|are) (?:a |an )?"
-    r"(Plains|Island|Swamp|Mountain|Forest)\b"
-    r" in addition to (?:its|their) other land types\.",
-    re.IGNORECASE,
-)
-
-
-def _gives_every_basic_land_type(cards: Cards) -> bool:
-    """Whether a card of the scenario gives lands all five basic land types."""
-    return any(
-        "gain all basic land types" in paragraph
-        for name in cards.faces
-        for paragraph in cards.paragraphs(name)
-    )
-
-
-def _added_basic_land_colors(cards: Cards) -> set[str]:
-    """The mana colors of basic land types added to all lands by cards in the
-    scenario that change land types (e.g. Forest adds Green, Swamp adds Black).
-    """
-    if _gives_every_basic_land_type(cards):
-        return set(_BASIC_LAND_COLORS.values())
-    colors: set[str] = set()
-    for name in cards.faces:
-        if not any(a.get("changes_land_types") for a in cards.abilities(name)):
-            continue
-        for paragraph in cards.paragraphs(name):
-            for match in _ADDED_BASIC_LAND_TYPE.finditer(paragraph):
-                colors.add(_BASIC_LAND_COLORS[match.group(1).capitalize()])
-    return colors
 
 
 # Additional costs whose yes-or-no question XMage skips when the cost cannot be paid: conspire

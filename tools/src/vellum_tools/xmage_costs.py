@@ -372,8 +372,13 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
     colors = {symbol for symbol in symbols if symbol.endswith("/P")}
     if len(colors) > 1 and 0 < with_life < phyrexian:
         raise Unsupported("a choice of which Phyrexian mana symbols to pay with life")
+    choice = f"setChoice({who}, true);"
+    if "X" in symbols:
+        # XMage announces X before asking how to pay each Phyrexian symbol.
+        at = exporter.at(exporter.trace[exporter.index])
+        choice = f'setOptionalChoice({who}, {at}, "Yes");'
     for _ in range(with_life):
-        exporter.emit(f"setChoice({who}, true);")
+        exporter.emit(choice)
 
 
 def free_cycling(exporter: Exporter, who: str, card: str, p: Position) -> None:

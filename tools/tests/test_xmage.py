@@ -2275,7 +2275,7 @@ def test_object_payment_attaches_scripted_and_forced_picks_to_one_cast(
     writer.answer(second, writer.trace[2])
     writer.forced(last, after)
 
-    mana = 'new ManaTap("Gold Myr", "{T}: Add {W}", "White", 1)'
+    mana = 'new ManaTap("Gold Myr", "{T}: Add {W}", "White", 1, false)'
     answer = xmage_java.java_string(color) if color else "null"
     assert export.body[-2:] == [
         f'castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{spell}");',

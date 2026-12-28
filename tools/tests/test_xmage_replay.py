@@ -422,7 +422,7 @@ def test_delve_replays_the_chosen_graveyard_cards_and_recorded_mana() -> None:
     assert script.answers == [pick, forced]
     assert Payments(swamp).for_cast("playerA", script) == (
         'setCastPayment(playerA, "Delve", new ManaTap[] '
-        '{new ManaTap("Swamp", "{T}: Add {B}", "Black", 1)}, new ObjectTap[] '
+        '{new ManaTap("Swamp", "{T}: Add {B}", "Black", 1, false)}, new ObjectTap[] '
         '{new ObjectTap("Memnite", null), new ObjectTap("Ornithopter", null)});'
     )
 
@@ -503,17 +503,17 @@ def test_a_cast_changeling_that_becomes_a_copy_hits_xmages_type_bug() -> None:
         (
             "floating",
             ["Arcane Sanctum", "Foul Orchard"],
-            'new ManaTap("Foul Orchard", "{T}: Add {G}", "Green", 1)',
+            'new ManaTap("Foul Orchard", "{T}: Add {G}", "Green", 1, false)',
         ),
         (
             "amplified",
             ["Arcane Sanctum", "Foul Orchard"],
-            'new ManaTap("Foul Orchard", "{T}: Add {G}", "Green", 2)',
+            'new ManaTap("Foul Orchard", "{T}: Add {G}", "Green", 2, false)',
         ),
         (
             "borrowed",
             ["Necrotic Ooze", "Foul Orchard"],
-            'new ManaTap("Necrotic Ooze", "{T}: Add one mana of any color", "White", 1)',
+            'new ManaTap("Necrotic Ooze", "{T}: Add one mana of any color", "White", 1, true)',
         ),
     ],
 )

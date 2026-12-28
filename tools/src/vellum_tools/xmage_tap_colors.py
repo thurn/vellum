@@ -3,9 +3,11 @@ leaves open."""
 
 from __future__ import annotations
 
+import re
 from typing import cast
 
 from .card_facts import Cards, Json
+from .mana_symbols import SYMBOLS, has_variable_mana_tap
 
 MANA_SYMBOLS = {
     "{W}": "White",
@@ -15,6 +17,16 @@ MANA_SYMBOLS = {
     "{G}": "Green",
     "{C}": "Colorless",
 }
+
+
+_REFLECTED_TAP = re.compile(
+    r"^\{T\}: Add one mana of any (?:color|type) that .+ could produce"
+)
+
+
+def reflected_tap(paragraphs: list[str]) -> str | None:
+    """The tap for mana of a type another land could produce, even when it costs only {T}."""
+    return next((m[0] for p in paragraphs if (m := _REFLECTED_TAP.match(p))), None)
 
 
 def extra_type_choices(name: str, text: str, mana: list[Json]) -> list[str]:
@@ -83,3 +95,74 @@ def extra_any_color_choices(
         if extra > 0:
             choices.extend([color] * extra)
     return choices
+
+
+def counted_mana_text(cards: Cards, source: str, made: Json) -> str | None:
+    """Select a single tap ability whose fixed color matches the recorded mana.
+
+    XMage computes the amount when the ability resolves, so its text does not
+    contain the number of mana symbols that the payment records.
+    """
+    if (
+        made["restricted"]
+        or source in cards.modal_back
+        or not has_variable_mana_tap(cards.abilities(source))
+    ):
+        return None
+    text = "{T}: Add " + SYMBOLS[cast(str, made["color"])]
+    if any(p.startswith(text + " for each ") for p in cards.paragraphs(source)):
+        return text
+    return None
+
+
+_BASIC_LAND_COLORS = {
+    "Plains": "White",
+    "Island": "Blue",
+    "Swamp": "Black",
+    "Mountain": "Red",
+    "Forest": "Green",
+}
+_ADDED_BASIC_LAND_TYPE: re.Pattern[str] = re.compile(
+    r"\b(?:Each|All) lands? (?:is|are) (?:a |an )?"
+    r"(Plains|Island|Swamp|Mountain|Forest)\b"
+    r" in addition to (?:its|their) other land types\.",
+    re.IGNORECASE,
+)
+
+
+def gives_every_basic_land_type(cards: Cards) -> bool:
+    """Whether a card of the scenario gives lands all five basic land types."""
+    return any(
+        "gain all basic land types" in paragraph
+        or "are every basic land type" in paragraph
+        for name in cards.faces
+        for paragraph in cards.paragraphs(name)
+    )
+
+
+def added_basic_land_colors(cards: Cards) -> set[str]:
+    """The mana colors of basic land types added to all lands by cards in the
+    scenario that change land types (e.g. Forest adds Green, Swamp adds Black).
+    """
+    if gives_every_basic_land_type(cards):
+        return set(_BASIC_LAND_COLORS.values())
+    colors: set[str] = set()
+    for name in cards.faces:
+        if not any(a.get("changes_land_types") for a in cards.abilities(name)):
+            continue
+        for paragraph in cards.paragraphs(name):
+            for match in _ADDED_BASIC_LAND_TYPE.finditer(paragraph):
+                colors.add(_BASIC_LAND_COLORS[match.group(1).capitalize()])
+    return colors
+
+
+def asks_any_color(cards: Cards, source: str) -> bool:
+    """Whether `source` has a mana ability making one mana of any color, whose color XMage
+    asks with a choice prompt each time it taps the source. A payment XMage chooses the
+    sources of can tap it, and the script has no choice queued to answer the prompt
+    ("Missing CHOICE def", as with Gemstone Mine as the only source of the needed color).
+    """
+    return any(
+        ": Add " in p and "mana of any color" in p.partition(": Add ")[2]
+        for p in cards.paragraphs(source)
+    )
