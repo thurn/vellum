@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   scenarios in `vellum_cards/src/tests/text/created.rs`, and `AddedTokens` and
   `TokenKind::instead` take a `ReadToken`, so a new caller has to say whose
   words they are.
+
 - While `Raph & Mikey, Troublemakers` was being written, their attack trigger
   stopped a debug build and could not have waited for a player's answer in a
   release build. The creature they reveal enters attacking what its controller
@@ -29,13 +30,7 @@ was not found and fixed in the same session. Newest first.
   the assertion in `Resolution::answer_with_stop` that a body which asks a
   question said it would, met by the scenarios of `REVEALED_ATTACKER` in
   `vellum_cards/src/library/multiplayer/arriving_attackers.rs`.
-- A player who activated `Words of War` twice with different targets and then drew
-  a card was not asked which activation replaced the draw: the older one always
-  applied, even when its target had left (CR 616.1). Each replacement was offered
-  as the object it came from, and a second one from the same object was dropped.
-  Activations from one object are now offered as their targets. Guard: the
-  scenarios of `Words of War` with two activations. No type makes two choices
-  that look alike an error.
+
 - A player who activated `Words of War` twice with different targets and then
   drew a card was not asked which activation replaced the draw: the older one
   always applied, even when its target had left (CR 616.1). Each replacement was
@@ -43,6 +38,15 @@ was not found and fixed in the same session. Newest first.
   dropped. Activations from one object are now offered as their targets. Guard:
   the scenarios of `Words of War` with two activations. No type makes two
   choices that look alike an error.
+
+- A player who activated `Words of War` twice with different targets and then
+  drew a card was not asked which activation replaced the draw: the older one
+  always applied, even when its target had left (CR 616.1). Each replacement was
+  offered as the object it came from, and a second one from the same object was
+  dropped. Activations from one object are now offered as their targets. Guard:
+  the scenarios of `Words of War` with two activations. No type makes two
+  choices that look alike an error.
+
 - Hone counters did nothing: `Dwalin, Weaponmaster` put one on each Equipment,
   and the equipped creatures' power stayed the same. The card was landed from a
   generated draft whose text matched, but no rule gave the counters their effect
