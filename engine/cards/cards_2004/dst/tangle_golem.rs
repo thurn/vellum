@@ -7,12 +7,11 @@
 // Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
-static AFFINITY: RuleChange = RuleChange::costs_less_for_each(&Amount::Count(&permanents(
-    Filter::All(&[
+static AFFINITY: RuleChange =
+    RuleChange::costs_less_for_each(&Amount::Count(&permanents(Filter::All(&[
         Filter::Subtype(Subtype::Forest),
         Filter::Whose(&Players::You),
-    ]),
-)));
+    ]))));
 
 pub static CARD: CardDef = Printed::TangleGolem
     .abilities(&[Ability::affinity(&AFFINITY)])

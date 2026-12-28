@@ -11,11 +11,13 @@ static CREATURE_SPELL: Filter = Filter::Types(Types::CREATURE);
 
 pub static CARD: CardDef = Printed::Tangleroot
     .abilities(&[
-        Ability::triggered(&Trigger::casts(Players::EachPlayer, CREATURE_SPELL)).effect(&add_mana_of_kind(
-            Players::ControllerOf(Objects::TriggeredOn),
-            ManaColor::Green,
-            Amount::Fixed(1),
-        )),
+        Ability::triggered(&Trigger::casts(Players::EachPlayer, CREATURE_SPELL)).effect(
+            &add_mana_of_kind(
+                Players::ControllerOf(Objects::TriggeredOn),
+                ManaColor::Green,
+                Amount::Fixed(1),
+            ),
+        ),
     ])
     .card();
 #[cfg(feature = "scenarios")]

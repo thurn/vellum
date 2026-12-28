@@ -17,8 +17,11 @@ static COMBAT_FROM_CREATURES: DamageMatch = DamageMatch {
 
 pub static CARD: CardDef = Printed::Thunderstaff
     .abilities(&[
-        Ability::replacing(&Replacement::prevents_some_damage(&COMBAT_FROM_CREATURES, 1))
-            .only_if(&Condition::Is(this(), Filter::Not(&Filter::Tapped))),
+        Ability::replacing(&Replacement::prevents_some_damage(
+            &COMBAT_FROM_CREATURES,
+            1,
+        ))
+        .only_if(&Condition::Is(this(), Filter::Not(&Filter::Tapped))),
         Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP])).effect(&modify(
             permanents(Filter::All(&[
                 Filter::Types(Types::CREATURE),

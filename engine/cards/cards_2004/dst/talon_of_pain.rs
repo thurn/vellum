@@ -41,23 +41,24 @@ pub mod scenarios {
     const TALON: &str = Card::TalonOfPain;
     const BOLT: &str = Card::LightningBolt;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("your spell's damage adds a counter and the Talon's own does not")
-            .interaction(&[BOLT])
-            .battlefield(P0, &[TALON, Card::Mountain, Card::Mountain])
-            .hand(P0, &[BOLT])
-            .actions(&[
-                ME.casts(BOLT),
-                ME.targets_player(THEM),
-                Resolve,
-                Resolve,
-                ME.counters(TALON, CounterKind::Charge, 1),
-                ME.activates(TALON, 1),
-                ME.x(1),
-                ME.targets_player(THEM),
-                Resolve,
-                THEM.life(16),
-                ME.counters(TALON, CounterKind::Charge, 0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("your spell's damage adds a counter and the Talon's own does not")
+                .interaction(&[BOLT])
+                .battlefield(P0, &[TALON, Card::Mountain, Card::Mountain])
+                .hand(P0, &[BOLT])
+                .actions(&[
+                    ME.casts(BOLT),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    Resolve,
+                    ME.counters(TALON, CounterKind::Charge, 1),
+                    ME.activates(TALON, 1),
+                    ME.x(1),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(16),
+                    ME.counters(TALON, CounterKind::Charge, 0),
+                ]),
+        ];
 }
