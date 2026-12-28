@@ -16,8 +16,8 @@
 //!   check.
 //!
 //! A family that reads a Cargo package also reads its workspace's manifest (which holds the
-//! shared dependency versions, lints and profiles), its reachable lock entries and the nearest toolchain
-//! file, so all three are added whenever a crate pattern is resolved. A workspace's lock file
+//! shared dependency versions, lints and profiles), its reachable lock entries, Cargo configuration
+//! above its packages and workspace, and the nearest toolchain file. A workspace's lock file
 //! need not sit beside its root manifest: Cargo's `resolver.lockfile-path` setting can keep it in
 //! a directory below the root, which [`Package::workspace`] then names and [`Package::root`]
 //! does not. A family that reads
@@ -54,6 +54,8 @@ const WORKSPACE_MANIFEST: &str = "Cargo.toml";
 
 /// The toolchain file names rustup looks for, in the order it prefers them.
 const TOOLCHAIN_FILES: &[&str] = &["rust-toolchain.toml", "rust-toolchain"];
+
+const CARGO_CONFIG_FILES: &[&str] = &[".cargo/config", ".cargo/config.toml"];
 
 /// Package subdirectories that hold only test, benchmark or example targets and are excluded
 /// by `crate-lib:<package>`.
@@ -273,6 +275,7 @@ pub fn resolve(
     }
     let mut workspaces = BTreeSet::new();
     let mut roots = BTreeSet::new();
+    let mut config_dirs = BTreeSet::new();
     for name in &crates {
         let package = graph
             .package(name)
@@ -282,6 +285,8 @@ pub fn resolve(
         }
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
+        config_dirs.extend(ancestor_dirs(&package.dir));
+        config_dirs.extend(ancestor_dirs(&package.workspace));
     }
     for name in &lib_crates {
         let package = graph
@@ -289,6 +294,8 @@ pub fn resolve(
             .ok_or_else(|| input_error(name.clone(), "is not a workspace package"))?;
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
+        config_dirs.extend(ancestor_dirs(&package.dir));
+        config_dirs.extend(ancestor_dirs(&package.workspace));
         if crates.contains(name) {
             continue;
         }
@@ -326,6 +333,7 @@ pub fn resolve(
             paths.insert(manifest);
         }
     }
+    paths.extend(cargo_config_paths(config_dirs).filter(|path| tracked.contains(path)));
     Ok(outermost(paths))
 }
 
@@ -374,8 +382,8 @@ fn is_non_lib_path(path: &str, pkg_dir: &str) -> bool {
 
 /// The paths of `changed` that `patterns` can read, in order. Unlike [`resolve`], this matches
 /// the patterns against the changed paths themselves, so a deleted file still counts. A crate
-/// pattern reads its packages' directories and their workspace's manifest, lock file and any
-/// toolchain file above it; `crate-lib:` excludes `tests/`, `benches/`, `examples/` and
+/// pattern reads its packages' directories and their workspace's manifest, lock file, Cargo
+/// configuration and toolchain files; `crate-lib:` excludes `tests/`, `benches/`, `examples/` and
 /// dev-dependencies; `crate-closure` stands for every package, since the checks it belongs to
 /// are not known here. A `crate:` or `crate-lib:` pattern that names no package is an error.
 pub fn touched(
@@ -409,6 +417,7 @@ pub fn touched_with_locks(
     let mut lib_dirs = Vec::new();
     let mut workspaces = BTreeSet::new();
     let mut roots = BTreeSet::new();
+    let mut config_dirs = BTreeSet::new();
     for name in &crates {
         let package = graph
             .package(name)
@@ -416,6 +425,8 @@ pub fn touched_with_locks(
         dirs.extend(package.source_dirs());
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
+        config_dirs.extend(ancestor_dirs(&package.dir));
+        config_dirs.extend(ancestor_dirs(&package.workspace));
     }
     for name in &lib_crates {
         let package = graph
@@ -426,9 +437,13 @@ pub fn touched_with_locks(
         }
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
+        config_dirs.extend(ancestor_dirs(&package.dir));
+        config_dirs.extend(ancestor_dirs(&package.workspace));
     }
+    let configs: BTreeSet<_> = cargo_config_paths(config_dirs).collect();
     let reads = |path: &str| {
-        globs.iter().any(|pattern| path_matches(pattern, path))
+        configs.contains(path)
+            || globs.iter().any(|pattern| path_matches(pattern, path))
             || dirs.iter().any(|dir| is_within(path, dir))
             || lib_dirs
                 .iter()
@@ -470,6 +485,7 @@ pub fn touches(
     }
     let mut workspaces = BTreeSet::new();
     let mut roots = BTreeSet::new();
+    let mut config_dirs = BTreeSet::new();
     for name in &crates {
         let package = graph
             .package(name)
@@ -477,6 +493,8 @@ pub fn touches(
         touched = touched || package.source_dirs().any(|dir| changed.any_matches(dir));
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
+        config_dirs.extend(ancestor_dirs(&package.dir));
+        config_dirs.extend(ancestor_dirs(&package.workspace));
     }
     for name in &lib_crates {
         let package = graph
@@ -491,6 +509,8 @@ pub fn touches(
         }
         workspaces.insert(package.workspace.as_str());
         roots.insert(package.root.as_str());
+        config_dirs.extend(ancestor_dirs(&package.dir));
+        config_dirs.extend(ancestor_dirs(&package.workspace));
     }
     if touched {
         return Ok(true);
@@ -499,16 +519,19 @@ pub fn touches(
         changed.contains(&join(workspace, WORKSPACE_MANIFEST))
             || (changed.contains(&join(workspace, LOCK_FILE))
                 && reads_lock(workspace, graph, &crates, &lib_crates, &changed.unchanged))
-            || toolchain_dirs(workspace).any(|dir| {
+            || ancestor_dirs(workspace).any(|dir| {
                 TOOLCHAIN_FILES
                     .iter()
                     .any(|name| changed.contains(&join(dir, name)))
             })
     };
-    Ok(workspaces.into_iter().any(in_workspace)
-        || roots
-            .into_iter()
-            .any(|root| changed.contains(&join(root, WORKSPACE_MANIFEST))))
+    Ok(
+        cargo_config_paths(config_dirs).any(|path| changed.contains(&path))
+            || workspaces.into_iter().any(in_workspace)
+            || roots
+                .into_iter()
+                .any(|root| changed.contains(&join(root, WORKSPACE_MANIFEST))),
+    )
 }
 
 fn reads_lock(
@@ -526,7 +549,7 @@ fn reads_lock(
 }
 
 /// `workspace` and each directory above it, up to the checkout's root.
-fn toolchain_dirs(workspace: &str) -> impl Iterator<Item = &str> {
+fn ancestor_dirs(workspace: &str) -> impl Iterator<Item = &str> {
     std::iter::successors(Some(workspace), |dir| {
         if dir.is_empty() {
             None
@@ -534,6 +557,11 @@ fn toolchain_dirs(workspace: &str) -> impl Iterator<Item = &str> {
             Some(dir.rsplit_once('/').map_or("", |(parent, _)| parent))
         }
     })
+}
+
+fn cargo_config_paths<'a>(dirs: impl IntoIterator<Item = &'a str>) -> impl Iterator<Item = String> {
+    dirs.into_iter()
+        .flat_map(|dir| CARGO_CONFIG_FILES.iter().map(move |file| join(dir, file)))
 }
 
 thread_local! {

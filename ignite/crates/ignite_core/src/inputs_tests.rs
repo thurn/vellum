@@ -94,6 +94,44 @@ fn a_package_is_untested_only_when_every_target_says_so() {
 }
 
 #[test]
+fn crate_inputs_include_cargo_configuration_from_package_and_workspace_ancestors() {
+    let expected = [
+        ".cargo/config.toml",
+        "ws/.cargo/config",
+        "ws/.cargo/config.toml",
+        "ws/crates/.cargo/config",
+    ];
+    let unrelated = "other/.cargo/config.toml";
+    let mut tracked = tracked();
+    tracked.extend(expected.map(str::to_owned));
+    tracked.push(unrelated.to_owned());
+    let graph = graph();
+    for pattern in ["crate:core", "crate-lib:core", "crate-closure"] {
+        let patterns = patterns(&[pattern]);
+        let resolved = resolve(&patterns, Some("core"), &graph, &tracked).unwrap();
+        for path in expected.into_iter().chain([unrelated]) {
+            let relevant = path != unrelated;
+            let changed = vec![path.to_owned()];
+            assert_eq!(
+                resolved.contains(&changed[0]),
+                relevant,
+                "{pattern}: {path}"
+            );
+            assert_eq!(
+                !touched(&patterns, &graph, &changed).unwrap().is_empty(),
+                relevant,
+                "{pattern}: {path}"
+            );
+            assert_eq!(
+                touches(&patterns, &graph, &ChangedPaths::new(&changed)).unwrap(),
+                relevant,
+                "{pattern}: {path}"
+            );
+        }
+    }
+}
+
+#[test]
 fn metadata_records_external_target_dirs_for_separate_test_packages() {
     let metadata = r#"{
       "packages": [

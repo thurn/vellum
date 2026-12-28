@@ -238,6 +238,7 @@ fn module_gate_lists_mixed_and_core_changes_and_runs_affected_modules() {
             &["alpha:check", "beta:check"][..],
         ),
         (&[API][..], &["alpha"][..], &["alpha:check"][..]),
+        (&[ALPHA, API][..], &["alpha"][..], &["alpha:check"][..]),
         (
             &[CORE][..],
             &["alpha", "beta"][..],
@@ -269,6 +270,13 @@ fn module_gate_replay_requires_both_sides_to_touch_the_check() {
         (
             ALPHA,
             WORDS,
+            &["alpha"][..],
+            &["alpha"][..],
+            &["alpha:check"][..],
+        ),
+        (
+            ALPHA,
+            DEPENDENCY,
             &["alpha"][..],
             &["alpha"][..],
             &["alpha:check"][..],
