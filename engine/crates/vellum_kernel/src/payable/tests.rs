@@ -608,14 +608,14 @@ fn a_table_refuses_a_cost_the_engine_cannot_pay() {
 #[test]
 fn a_spell_and_an_ability_each_pay_their_own_parts() {
     const REVEAL: CostPart = CostPart::reveal(Filter::Any);
+    const EXILED: CostPart = CostPart::exile(1, Zone::Hand, Filter::Any);
+    const DISCARDED: CostPart = CostPart::discard(Filter::Any);
     let spell = |part: &CostPart| supports(part, CostContext::Spell);
     let activation = |part: &CostPart| supports(part, CostContext::Activation);
     let exile = CostPart::exile(1, Zone::Hand, Filter::Any);
     assert!(spell(&exile) && activation(&exile));
     // Another part that takes a card from the hand could count on the same one.
     let of = |parts| ability(&activated(Cost::of_parts(parts)));
-    const EXILED: CostPart = CostPart::exile(1, Zone::Hand, Filter::Any);
-    const DISCARDED: CostPart = CostPart::discard(Filter::Any);
     assert_eq!(of(&[EXILED]), Ok(()));
     let refused = of(&[DISCARDED, EXILED]);
     assert_eq!(refused, Err(Unpayable::Part(EXILED)));
