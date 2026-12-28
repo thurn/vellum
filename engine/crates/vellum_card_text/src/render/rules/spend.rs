@@ -54,7 +54,14 @@ impl Ctx {
         {
             return rider;
         }
-        let only = self.spend_only_on(restriction, made);
+        let only = if restriction.cast == Filter::YOUR_COMMANDER_CARD
+            && restriction.also == AlsoPays::Nothing
+            && restriction.from == ZoneSet::ALL
+        {
+            "Spend this mana only to cast your commander.".to_owned()
+        } else {
+            self.spend_only_on(restriction, made)
+        };
         match named {
             Some(rider) if !rider.is_empty() => format!("{only} {rider}"),
             Some(_) | None => only,
@@ -219,12 +226,6 @@ impl Ctx {
 
     /// [`Ctx::spend_only`] less a rider that names the spells it is about.
     fn spend_only_on(&mut self, restriction: &'static ManaRestriction, made: &str) -> String {
-        if restriction.cast == Filter::YOUR_COMMANDER_CARD
-            && restriction.also == AlsoPays::Nothing
-            && restriction.from == ZoneSet::ALL
-        {
-            return "Spend this mana only to cast your commander.".to_owned();
-        }
         if restriction.also == AlsoPays::EverythingButGeneric {
             return "This mana can't be spent to pay generic mana costs.".to_owned();
         }
