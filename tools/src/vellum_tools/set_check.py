@@ -547,9 +547,7 @@ def packet(found: Verdicts) -> Json:
     }
 
 
-def unneeded_entries(
-    cards: Iterable[HandCard], found: Verdicts
-) -> dict[str, str]:
+def unneeded_entries(cards: Iterable[HandCard], found: Verdicts) -> dict[str, str]:
     """The allowlist entries that these cards no longer need (`card_text.unneeded`), judged by
     what their files say now."""
     exact = {

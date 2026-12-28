@@ -244,7 +244,11 @@ def affected(packages: list[str] | None) -> bool:
 
 
 def load(path: Path) -> Json:
-    return cast(Json, json.loads(path.read_text(encoding="utf-8"))) if path.exists() else {}
+    return (
+        cast(Json, json.loads(path.read_text(encoding="utf-8")))
+        if path.exists()
+        else {}
+    )
 
 
 ALLOWLIST_DIGEST_VERSION = "card-text-allowlist-v1"
