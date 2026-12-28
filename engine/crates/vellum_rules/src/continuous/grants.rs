@@ -22,8 +22,8 @@ pub(super) fn resolving_grant<L: Layout>(
     words: vellum_card::Words,
 ) -> LayerChange<L> {
     let (game, resolution) = run.resolving();
-    let entry = &resolution.entry;
-    let grant = crate::state::GrantRef::<L>::on_face(game.table, entry.card(), entry.face(), index);
+    let (card, face, _) = resolution.text();
+    let grant = crate::state::GrantRef::<L>::on_face(game.table, card, face, index);
     LayerChange::Grant(grant.grant, words)
 }
 
@@ -124,9 +124,8 @@ pub(crate) fn card_ability_instruction<L: Layout>(
     let cards = cards.filter(|slot| run.state().object(slot).zone() == Zone::Graveyard);
     for &slot in run.in_game_order(cards)?.iter() {
         let (game, resolution) = run.resolving();
-        let entry = &resolution.entry;
-        let card = entry.card();
-        let grant = GrantRef::<L>::on_face(game.table, card, entry.face(), grant).grant;
+        let (card, face, _) = resolution.text();
+        let grant = GrantRef::<L>::on_face(game.table, card, face, grant).grant;
         let given = Continuous::CardAbility(game.state.object_ref(slot), grant);
         game.state.start_effect(card, given, Duration::EndOfTurn)?;
     }
@@ -146,8 +145,7 @@ pub(super) fn others_of_the_card<L: Layout>(
     run: &mut Run<'_, '_, L>,
     words: vellum_card::Words,
 ) -> impl Iterator<Item = LayerChange<L>> + use<L> {
-    let entry = &run.resolution().entry;
-    let (card, face) = (entry.card(), entry.face());
+    let (card, face, _) = run.resolution().text();
     let printed = run.game().table.def(card).face(face);
     let grants = (0u8..).zip(printed.grants).map(move |(index, _)| index);
     let grants: Vec<_> = grants

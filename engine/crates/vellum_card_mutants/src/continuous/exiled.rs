@@ -184,7 +184,7 @@ fn played_by_its_exiler() -> Vec<(String, Governed)> {
 /// ([`Governed::PlayExiledWithThis`]), or those the player exiled with it
 /// ([`Governed::PlayOwnExiledWithThis`]).
 pub(super) fn played_linked(what: Governed) -> Vec<(String, Governed)> {
-    if let Governed::PlayOwnExiledWithThis = what {
+    if let Governed::PlayOwnExiledWithThis | Governed::PlayOwnExiledThisTurn = what {
         played_by_its_exiler()
     } else {
         played_for_any_color()

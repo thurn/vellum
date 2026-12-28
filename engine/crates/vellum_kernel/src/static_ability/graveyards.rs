@@ -224,6 +224,25 @@ impl HandScope {
     }
 }
 
+/// Whether `amount` is the most cards in the hand of any one opponent of the ability's controller:
+/// "the number of cards in the hand of the opponent with the most cards in hand". It is public, as
+/// the number of cards in every hand is ([`State::most_cards_in_an_opponents_hand`]).
+///
+/// [`State::most_cards_in_an_opponents_hand`]: crate::State::most_cards_in_an_opponents_hand
+pub const fn most_in_an_opponents_hand(amount: &Amount) -> bool {
+    matches!(
+        amount,
+        Amount::Most(
+            Players::EachOpponent,
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Hand,
+                players: Players::You,
+                filter: Filter::Any,
+            }),
+        )
+    )
+}
+
 /// The quality of the cards you own in exile that `objects` names, if a static ability can count
 /// them: [`Filter::Any`] for "cards you own in exile", and an [`owned_quality`] for "cards with
 /// flashback you own in exile". Cards exiled face down are among the first, since their owner is

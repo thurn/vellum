@@ -488,7 +488,8 @@ fn rules_in(rule: &RuleChange, is_static: bool) -> Vec<(Kind, String, RuleChange
         When::Never => Some(When::AsUsual),
         When::AsUsual => None,
         // "May choose not to untap" against "doesn't untap": the choice is the difference.
-        When::Optionally => Some(When::Never),
+        // "Only during their own turns" against "can't": whose turn it is is the difference.
+        When::Optionally | When::OnlyOnOwnTurn => Some(When::Never),
     };
     if let Some(when) = when {
         out.push((
@@ -660,7 +661,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastExiledWithThis { .. }
         | G::PlayExiledFreeOnceOnYourTurn
         | G::PlayLinkedOneSpellPerTurn => exiled::neighbours(what),
-        G::PlayExiledWithThis | G::PlayOwnExiledWithThis => exiled::played_linked(what),
+        G::PlayExiledWithThis | G::PlayOwnExiledWithThis | G::PlayOwnExiledThisTurn => {
+            exiled::played_linked(what)
+        }
         G::CastOwnedExiledWithThis {
             spells,
             enters_with,

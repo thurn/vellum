@@ -632,6 +632,10 @@ pub enum Memo<L: Layout = Small> {
     /// change ([`vellum_card::Governed::GrantReplicateCost`]), those of every permanent that makes it
     /// together. The rest are of the spell's mana cost.
     GrantedReplicateCost(crate::rule_changes::RuleId, L::Count),
+    /// This player exiled the card this turn, by an instruction that links it to the source of its
+    /// ability. It ends as the card leaves exile or as the next turn begins. Written only with
+    /// [`crate::Capability::ReadsExiledThisTurn`].
+    ExiledThisTurnBy(Seat),
 }
 
 impl<L: Layout> Memo<L> {
@@ -704,6 +708,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CameUnderControlThisTurn
             | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
+            | Memo::ExiledThisTurnBy(_)
             | Memo::CombatDamaged(_)
             | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Attacks(..)

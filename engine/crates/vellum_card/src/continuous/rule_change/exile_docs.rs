@@ -52,6 +52,15 @@
 //! which they may do while it stays exiled ([CR 406.3]), so that look tells whose card it is. Made
 //! with [`When::AsUsual`]. Shared Fate.
 //!
+//! # `PlayOwnExiledThisTurn`
+//!
+//! "Each player may play lands and cast spells from among cards they exiled with this artifact this
+//! turn.": as [`Governed::PlayOwnExiledWithThis`], but only on the turn a card was exiled, and the
+//! cards are exiled face up. [`Effect::ExileLinked`](crate::Effect::ExileLinked) exiles them: the
+//! player who exiled a card is the one whose event the ability replaces ("that player exiles that
+//! card"), or the ability's controller, and the card remembers them for the turn. Made with
+//! [`When::AsUsual`]. Uba Mask.
+//!
 //! # `PlayFromExile`
 //!
 //! "You may play cards you don't own with stash counters on them from exile": a permission to

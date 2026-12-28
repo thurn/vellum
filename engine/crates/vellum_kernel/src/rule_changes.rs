@@ -13,7 +13,7 @@
 
 use vellum_card::{
     AbilityKind, AbilitySources, CardDef, Condition, Face, Filter, Governed, KeyedGrants, Players,
-    RuleChange,
+    RuleChange, When,
 };
 
 mod activation;
@@ -128,6 +128,7 @@ fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
             | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
             | Governed::PlayOwnExiledWithThis
+            | Governed::PlayOwnExiledThisTurn
             | Governed::PlayFromZone { .. }
     )
 }
@@ -268,7 +269,10 @@ impl RuleChanges {
             let counter = &mut self.of_kind[RuleKind::CantBeCountered.index()];
             *counter = counter.with(id);
         }
-        if matches!(rule.what, Governed::CastSpells(Filter::Any)) {
+        // One about "their own turns" also asks whose turn it is, so its spells alone don't settle it.
+        if matches!(rule.what, Governed::CastSpells(Filter::Any))
+            && rule.when != When::OnlyOnOwnTurn
+        {
             self.of_every_spell = self.of_every_spell.with(id);
         }
         if kind.of_players() {

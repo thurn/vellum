@@ -10,7 +10,7 @@ use crate::effect::{Amount, Quality};
 use crate::filter::Filter;
 use crate::target::{PerPlayer, TargetKind, TargetSpec};
 use crate::trigger::{Subject, TriggerEvent};
-use crate::{CastingOption, ChosenKind};
+use crate::{CastingOption, ChosenKind, Removed};
 
 /// The most specs one ability or mode may link by distinctness, so that the rules check
 /// whether they can all be filled over at most thirty-two subsets of them. Rogues' Gallery
@@ -78,12 +78,14 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
         return Ok(());
     }
     // An activated ability announces an X in its mana cost as a spell does ({X}{B}{B}), or in a
-    // part paid with X objects ("Sacrifice X other creatures"), before its targets are chosen (see
-    // CR 601.2b). A permanent's own enters ability has the X of the spell that became it
+    // part paid with X objects ("Sacrifice X other creatures") or X counters of its own permanent
+    // ("Remove X ki counters from this creature"), before its targets are chosen (see CR 601.2b). A permanent's own enters ability has the X of the spell that became it
     // (CR 107.3m).
     let x = spell
         || (matches!(ability.kind(), AbilityKind::Activated)
-            && (ability.cost().mana.x > 0 || ability.cost().exactly_x().is_some()))
+            && (ability.cost().mana.x > 0
+                || ability.cost().exactly_x().is_some()
+                || matches!(ability.cost().removes_counted(), Some((_, Removed::X)))))
         || match ability.trigger() {
             Some(trigger) => {
                 matches!(trigger.event, TriggerEvent::Enters)
@@ -178,7 +180,7 @@ const fn any_counts_kicks(targets: &[TargetSpec]) -> bool {
 
 /// [`ability`] for one list of specs: an ability's own, or one mode's. With `x`, they are a
 /// spell's own or one of its modes', those of an activated ability whose cost has {X} or a part
-/// paid with X objects, or those of "When this enters", so the X may say how many there are ([`TargetSpec::exactly_x`]).
+/// paid with X objects or X counters, or those of "When this enters", so the X may say how many there are ([`TargetSpec::exactly_x`]).
 const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
     let mut i = 0;
     while i < targets.len() {

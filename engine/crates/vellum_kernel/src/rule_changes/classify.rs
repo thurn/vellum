@@ -377,7 +377,7 @@ impl RuleKind {
                 When::AsUsual,
             ) => exiled::kind(what).and_then(for_controller),
             // Asked of each player it applies to, of the cards that player exiled.
-            (Governed::PlayOwnExiledWithThis, When::AsUsual) => {
+            (Governed::PlayOwnExiledWithThis | Governed::PlayOwnExiledThisTurn, When::AsUsual) => {
                 for_players(RuleKind::CastExiledWithThis)
             }
             (Governed::BlockAnyNumber(Objects::This | Objects::Target(_)), When::AsUsual) => {
@@ -801,6 +801,7 @@ impl RuleKind {
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
                 | Governed::PlayOwnExiledWithThis
+                | Governed::PlayOwnExiledThisTurn
                 | Governed::LookAtExiledWithThis
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }

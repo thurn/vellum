@@ -8,6 +8,14 @@ pub enum When {
     /// effect allows or directs something to happen, and another effect states that it
     /// can't happen, the 'can't' effect takes precedence."
     OnlyAsSorcery,
+    /// "Only during their own turns": a restriction on the player who would act, who may do it only
+    /// while they are the active player ([CR 102.1]): "The active player is the player whose turn
+    /// it is." Whose turn it is is read as they would act, so with several players one change
+    /// stops everyone but that player. Only [`CastSpells`](crate::Governed::CastSpells) takes it.
+    /// Dosan the Falling Leaf.
+    ///
+    /// [CR 102.1]: https://yawgatog.com/resources/magic-rules/#R1021
+    OnlyOnOwnTurn,
     /// "Any time they could cast an instant", "as though it had flash"
     /// ([CR 702.8a](https://yawgatog.com/resources/magic-rules/#R7028a)): "'Flash' means
     /// 'You may play this card any time you could cast an instant.'" A permission.

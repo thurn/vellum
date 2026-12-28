@@ -365,6 +365,9 @@ impl<L: Layout> State<L> {
             Amount::Count(objects) if crate::filter::foretold_you_own(objects) => {
                 self.foretold_cards_owned(you)
             }
+            ref most if static_ability::most_in_an_opponents_hand(most) => {
+                self.most_cards_in_an_opponents_hand(you, None)
+            }
             // Its owner's hand counts the card itself while it is there. Only a permanent has
             // chosen a player.
             Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {
@@ -566,30 +569,6 @@ impl<L: Layout> State<L> {
             total = total.saturating_add(self.extra_devotion_of(t, you, extra));
         }
         total
-    }
-
-    /// The number of cards in the hands `scope` names for `you`, the controller of the ability or
-    /// the owner of its card off the battlefield, where `chosen` is the player its permanent chose.
-    /// Nobody's cards for a player who isn't there.
-    #[cold]
-    #[inline(never)]
-    pub fn cards_in_hand_scope(
-        &self,
-        scope: HandScope,
-        you: Option<Seat>,
-        chosen: Option<Seat>,
-    ) -> usize {
-        let players = match scope {
-            HandScope::All => self.players(),
-            HandScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),
-            HandScope::Opponents => you.map_or(PlayerSet::NOBODY, |you| self.opponents_of(you)),
-            HandScope::Chosen => chosen.map_or(PlayerSet::NOBODY, PlayerSet::only),
-            // The layers name that player themselves. Off the battlefield there is none.
-            HandScope::AttachedController => PlayerSet::NOBODY,
-        };
-        (players.in_seat_order())
-            .map(|seat| usize::try_from(self.hand_size(seat)).unwrap_or(usize::MAX))
-            .fold(0, usize::saturating_add)
     }
 
     /// The players whose graveyards `scope` names for `you`, the controller of the ability or
@@ -814,6 +793,7 @@ mod buried;
 mod exiled;
 pub use exiled::{ExiledCards, PtStat};
 mod filter;
+mod hands;
 mod signed;
 mod spell;
 mod symbols;

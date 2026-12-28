@@ -17,7 +17,8 @@ use super::mentions::{
     mentions_library_top, mentions_tapped,
 };
 use super::{
-    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, reads_counters, state_condition,
+    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, most_in_an_opponents_hand,
+    reads_counters, state_condition,
 };
 use linked::linked_inputs;
 use player_rules::player_rule_condition;
@@ -538,6 +539,7 @@ fn reads_life(amount: &Amount) -> bool {
 fn reads_hand(amount: &Amount) -> bool {
     match amount {
         Amount::Count(objects) if HandScope::of(objects).is_some() => true,
+        amount if most_in_an_opponents_hand(amount) => true,
         Amount::Times(_, amount)
         | Amount::Plus(_, amount)
         | Amount::AtMost(_, amount)

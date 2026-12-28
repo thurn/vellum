@@ -791,4 +791,8 @@ with_first_capabilities! {
     /// A static ability changes what spells cost from the command zone as well as from the
     /// battlefield ([`vellum_card::Ability::eminence`]), so a cost is asked of the cards there.
     Eminence = 322,
+    /// A card lets each player play the cards that they exiled with it this turn
+    /// ([`vellum_card::Governed::PlayOwnExiledThisTurn`]), so each card exiled by an instruction that
+    /// links it to its source remembers who exiled it ([`crate::Memo::ExiledThisTurnBy`]).
+    ReadsExiledThisTurn = 331,
 }

@@ -1,6 +1,7 @@
 //! How a change of damage that ends with the turn says so.
 
-use crate::continuous::Rewrite;
+use super::{Ctx, Dealt, damage_kind};
+use crate::continuous::{DamageMatch, Duration, Rewrite};
 use crate::effect::{Objects, Players, Recipients};
 use crate::filter::Filter;
 
@@ -52,4 +53,26 @@ pub(super) fn duration_before_dealer(
         || opponents;
     let subject = subject.strip_prefix("all ").unwrap_or(subject);
     all_by(after, damage, subject)
+}
+
+/// "Each time target permanent would deal damage to a permanent or player this turn, it deals double
+/// that damage to that permanent or player instead": a change until end of turn of what one target
+/// deals. None for any other change of damage.
+pub(super) fn each_time(
+    ctx: &mut Ctx,
+    matching: &DamageMatch,
+    dealt: Dealt,
+    duration: Duration,
+) -> Option<String> {
+    let (Filter::OneOf(dealer @ Objects::Target(_)), None, Dealt::Times(2), Duration::EndOfTurn) =
+        (matching.source, matching.to, dealt, duration)
+    else {
+        return None;
+    };
+    let dealer = ctx.objects(*dealer);
+    let damage = damage_kind(matching.combat);
+    Some(format!(
+        "each time {dealer} would deal {damage} to a permanent or player this turn, it deals double \
+         that damage to that permanent or player instead"
+    ))
 }

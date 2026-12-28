@@ -802,6 +802,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
                 | Governed::PlayOwnExiledWithThis
+                | Governed::PlayOwnExiledThisTurn
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
@@ -838,6 +839,9 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
     ) | Capabilities::when(
         matches!(rule.what, Governed::PlayFromExileOnceEachTurn { .. }),
         Capability::ReadsExilers,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::PlayOwnExiledThisTurn),
+        Capability::ReadsExiledThisTurn,
     )
 }
 

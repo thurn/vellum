@@ -98,6 +98,9 @@ fn any_number<L: Layout>(
                 // The player who exiled a card is the one who may look at it.
                 cards = cards.filter(|slot| s.may_look_in_exile(player, slot));
             }
+            if terms.own_this_turn {
+                cards = cards.filter(|slot| s.exiled_this_turn_by(slot, player));
+            }
             if let Some(spells) = terms.owned {
                 cards = cards.filter(|slot| {
                     s.object(slot).owner() == Some(player)
@@ -500,6 +503,7 @@ fn best_permission<L: Layout>(
             once_on_your_turn: a.once_on_your_turn && b.once_on_your_turn,
             one_spell_each_turn: a.one_spell_each_turn && b.one_spell_each_turn,
             own: a.own && b.own,
+            own_this_turn: a.own_this_turn && b.own_this_turn,
         })
 }
 

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Pays the parts the parent module declares, for effects that read them.
 
-use vellum_card::{Filter, Words};
+use vellum_card::{Amount, Filter, Node, Words};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 
@@ -71,6 +71,25 @@ pub(in crate::casting) fn casualty_x<L: Layout>(
     L::Count::try_from_u64(u64::try_from(power).unwrap_or(0)).ok_or_else(Full::here)
 }
 
+/// Whether the spell that `entry` is asks for the total power of what its additional cost sacrificed
+/// ([`Amount::TotalPowerPaid`]), rather than for how many permanents that was. The card table allows
+/// only one of the two (`vellum_kernel`'s `payable`).
+#[cold]
+#[inline(never)]
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+pub(super) fn reads_total_power<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
+    let StackItem::Spell { card, face, .. } = entry.item else {
+        return false;
+    };
+    let mut reads = false;
+    for ability in t.def(card).face(face).abilities {
+        ability.walk(&mut |node| {
+            reads |= matches!(node, Node::Amount(Amount::TotalPowerPaid));
+        });
+    }
+    reads
+}
+
 /// The total power of `chosen`, the permanents that a spell's additional cost is about to
 /// sacrifice together, for its effect to read once they are gone
 /// ([`vellum_card::Amount::TotalPowerPaid`]). Each has its power as it last is on the battlefield
@@ -123,7 +142,8 @@ pub(super) fn discarded_mana_value<L: Layout>(
 /// revealed card's power" do. The part of a keyword, such as bargain's
 /// sacrifice, is none that an effect names, but casualty X's, whose copy reads the power of what
 /// it sacrificed ([`casualty_x`]). Of any number of permanents that a spell sacrificed it keeps
-/// the total power ([`sacrificed_power`]), of any number that it tapped how many, and of the X
+/// how many, or their total power ([`reads_total_power`]), of any number that it tapped how many,
+/// and of the X
 /// cards that it discarded the total mana value ([`discarded_mana_value`]).
 #[inline]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]

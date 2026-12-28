@@ -143,6 +143,19 @@ was not found and fixed in the same session. Newest first.
   filter reads. `bounds_by_carried` now includes `Amount::WerePermanents`.
   Guard: the card's scenario returns a five-mana-value card.
 
+- A lasting replacement effect in the text of a card spliced onto a spell
+  stopped the game with "the instruction is in the ability it came from". The
+  effect is stored by its place on a card, and the code looked for it on the
+  spell, whose own text doesn't have it. `Resolution::text` now names the card
+  whose text is running, and every instruction that stores such a place uses it,
+  as does the source of the effect. Guard:
+  `a_spliced_cards_lasting_replacements_apply` in `vellum_rules_tests`.
+
+- A lasting change to the damage that one target deals accepted no damage,
+  because the target was no longer known when the damage was dealt. No written
+  card said this before `Overblaze`. The effect now keeps the object. Guard: the
+  two scenarios of `Overblaze`.
+
 - The name of a spell cast this turn was forgotten once its caster left the
   game. Each name is now noted on the player who cast the spell, so that a card
   can ask about one player's spells, and every effect on a player ends as they

@@ -107,9 +107,10 @@ pub(crate) fn prevent_instruction<L: Layout>(
     }
     let written = {
         let (game, resolution) = run.resolving();
+        let (_, face, ability) = resolution.text();
         FilterAt {
-            face: resolution.entry.face(),
-            ability: resolution.entry.ability(),
+            face,
+            ability,
             colors: resolution.words(game).color_changes(),
         }
     };
@@ -143,8 +144,8 @@ pub(crate) fn prevent_instruction<L: Layout>(
     // counters on the permanent it is on. A reflexive ability waits by itself, below.
     let puts_counters = then.is_some_and(|ability| {
         let (game, resolution) = run.resolving();
-        let entry = &resolution.entry;
-        (game.table.def(entry.card())).puts_prevented(entry.face(), ability)
+        let (card, face, _) = resolution.text();
+        (game.table.def(card)).puts_prevented(face, ability)
     });
     let rider = then
         .filter(|_| side == PreventSide::ByToPlayers || puts_counters)
@@ -152,7 +153,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
             let entry = &run.resolution().entry;
             ShieldRider {
                 by: entry.object(),
-                face: entry.face(),
+                face: run.resolution().text().1,
                 ability,
                 you: entry.controller(),
             }
@@ -393,7 +394,7 @@ fn object_shield<L: Layout>(
     let (Some(slot), Some(by)) = (shielded.sole(), entry.spell().or(entry.object())) else {
         return Ok(Outcome::NOTHING);
     };
-    let (you, face) = (entry.controller(), entry.face());
+    let (you, face) = (entry.controller(), run.resolution().text().1);
     let object = run.state().object_ref(slot);
     let shield = Shield {
         limit,
@@ -581,7 +582,7 @@ fn all_but_one<L: Layout>(
         filter: ShieldFilter::Linked(crate::state::LinkedRider::new(
             by,
             game.state().object_ref(excluded),
-            entry.face(),
+            resolution.text().1,
             ability,
         )),
     };
@@ -598,8 +599,9 @@ fn is_inline_player_rider<L: Layout>(run: &mut Run<'_, '_, L>, then: Option<Abil
         return false;
     };
     let (game, resolution) = run.resolving();
-    let def = game.table.def(resolution.entry.card());
-    let key = (resolution.entry.face(), ability);
+    let (card, face, _) = resolution.text();
+    let def = game.table.def(card);
+    let key = (face, ability);
     def.gains_prevented() == Some(key) || def.deals_prevented() == Some(key)
 }
 
@@ -610,7 +612,8 @@ fn is_inline_player_rider<L: Layout>(run: &mut Run<'_, '_, L>, then: Option<Abil
     reason = "reads the face that is resolving"
 )]
 fn resolving_index<L: Layout>(t: &GameTable, resolution: &Resolution<'_, L>) -> Option<AbilityIx> {
-    let face = t.def(resolution.entry.card()).face(resolution.entry.face());
+    let (card, face, _) = resolution.text();
+    let face = t.def(card).face(face);
     let index = (face.abilities.iter()).position(|a| std::ptr::eq(a, resolution.ability))?;
     u8::try_from(index).ok().map(AbilityIx::new)
 }
@@ -656,6 +659,7 @@ fn deals_on<L: Layout>(
     ability: AbilityIx,
     source: Option<ChosenSource<L>>,
 ) -> ShieldFilter<L> {
+    let (_, face, _) = run.resolution().text();
     let entry = &run.resolution().entry;
     let Some(spell) = entry.spell().or(entry.object()) else {
         return against(source);
@@ -666,7 +670,7 @@ fn deals_on<L: Layout>(
         if let Some(source) = source {
             return ShieldFilter::SourceDealsTo(SourceRider::new(spell, source.object(), target));
         }
-        return ShieldFilter::DealsTo(LinkedRider::new(spell, target, entry.face(), ability));
+        return ShieldFilter::DealsTo(LinkedRider::new(spell, target, face, ability));
     }
     let player = scene
         .players(Players::Target(to_deal))
@@ -682,7 +686,7 @@ fn deals_on<L: Layout>(
         (Some(player), None) => ShieldFilter::DealsToPlayer(PlayerRider {
             spell,
             player,
-            face: entry.face(),
+            face,
             ability,
         }),
     }
@@ -731,7 +735,7 @@ fn linked_shield<L: Layout>(
         filter: ShieldFilter::Linked(crate::state::LinkedRider::new(
             spell,
             game.state().object_ref(slot),
-            resolution.entry.face(),
+            resolution.text().1,
             ability,
         )),
     };

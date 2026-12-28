@@ -339,6 +339,7 @@ impl Governed {
             | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
             | Governed::PlayOwnExiledWithThis
+            | Governed::PlayOwnExiledThisTurn
             | Governed::LookAtExiledWithThis
             | Governed::UntapAtMost { .. }
             | Governed::UntapOnlyChosenType(_)

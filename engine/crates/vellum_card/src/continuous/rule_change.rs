@@ -758,6 +758,9 @@ pub enum Governed {
     /// "Each player may look at cards they exiled with this, and they may play lands and cast spells
     /// from among those cards." [Rules](exile_docs#playownexiledwiththis).
     PlayOwnExiledWithThis,
+    /// "Each player may play lands and cast spells from among cards they exiled with this artifact
+    /// this turn." [Rules](exile_docs#playownexiledthisturn).
+    PlayOwnExiledThisTurn,
     /// "You may look at cards exiled with this creature." [Rules](exile_docs#lookatexiledwiththis).
     LookAtExiledWithThis,
     /// "You may cast [spells] from among cards you own exiled with this creature."

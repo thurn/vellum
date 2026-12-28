@@ -183,6 +183,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
         | Governed::PlayOwnExiledWithThis
+        | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }

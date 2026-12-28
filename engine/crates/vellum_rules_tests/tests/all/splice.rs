@@ -6,8 +6,8 @@
 
 use vellum_card::prelude::{Ability, CardDef, Face, Types, gain_life, you};
 use vellum_card::{
-    Effect, Filter, Objects, Players, SpecIx, Subtype, SubtypeWord, SubtypeWords, Subtypes,
-    TargetSpec, Trigger, mana,
+    DamageMatch, Duration, Effect, Filter, Objects, Players, Rewrite, SpecIx, Subtype, SubtypeWord,
+    SubtypeWords, Subtypes, TargetSpec, Trigger, mana,
 };
 
 use super::LAND;
@@ -135,8 +135,47 @@ static DISCARDS: CardDef = vellum_card::card(
     }],
 );
 
+/// {W} Instant — Arcane: "If a source would deal damage to a permanent or player this turn, it
+/// deals double that damage instead. The next time you would draw a card this turn, you gain 5
+/// life instead. Splice onto Arcane {W}". Both effects are found again by their place on this
+/// card as damage is dealt and as a card would be drawn.
+static LASTS: CardDef = vellum_card::card(
+    "Test Splice Lasts",
+    &[Face {
+        cost: mana("{W}"),
+        types: Types::INSTANT,
+        subtypes: ARCANE_TYPE,
+        abilities: &[
+            Ability::splice_onto(&ARCANE, mana("{W}")),
+            Ability::spell().effect(&Effect::Sequence(&[
+                Effect::ReplaceDamage {
+                    matching: &DamageMatch::ANY,
+                    rewrite: Rewrite::Multiply(2),
+                    duration: Duration::EndOfTurn,
+                },
+                vellum_card::effect::build::replace_next_draw(you(), &GAINS),
+            ])),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static GAINS: Effect = gain_life(you(), 5);
+
+/// {W} Instant: "Draw a card."
+static DRAWS: CardDef = vellum_card::card(
+    "Test Splice Draws",
+    &[Face {
+        cost: mana("{W}"),
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&vellum_card::effect::build::draw(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &RAY, &RITUAL, &SLAY, &PLAIN, &COUNTER, &LATER, &DISCARDS,
+    &LAND, &RAY, &RITUAL, &SLAY, &PLAIN, &COUNTER, &LATER, &DISCARDS, &LASTS, &DRAWS,
 ]);
 
 const DECK: &Decklist = &[
@@ -148,6 +187,8 @@ const DECK: &Decklist = &[
     (2, "Test Splice Counter"),
     (2, "Test Splice Later"),
     (2, "Test Splice Discards"),
+    (2, "Test Splice Lasts"),
+    (2, "Test Splice Draws"),
 ];
 
 /// A game in which each player has `lands` untapped lands that tap for {W}.
@@ -353,4 +394,34 @@ fn spliced_text_that_asks_a_question_pauses_the_resolution() {
     assert_eq!(d.prompt.purpose, Purpose::Discard, "{d:?}");
     g.choose(Choice(0));
     assert_eq!(g.s.zone(ZoneKey::Of(me, Zone::Hand)).count(), 2);
+}
+
+/// The replacement effects of a spliced card's text are found on that card, not on the spell it was
+/// spliced onto, whose own text has none (see CR 702.47c). They last after the spell has left.
+#[test]
+fn a_spliced_cards_lasting_replacements_apply() {
+    let mut g = setup(5);
+    let (me, them) = (g.me, g.them);
+    let ritual = g.give(me, RITUAL.name, Zone::Hand);
+    let lasts = g.give(me, LASTS.name, Zone::Hand);
+    cast_spell(&mut g, ritual);
+    g.pick(Opt::Object(lasts));
+    g.pass_both();
+    assert_eq!(g.s.player(me).life(), 23);
+
+    let ray = g.give(me, RAY.name, Zone::Hand);
+    cast_spell(&mut g, ray);
+    if g.current().prompt.purpose == Purpose::Splice {
+        g.pick(Opt::Done);
+    }
+    g.pick(Opt::Player(them));
+    g.pass_both();
+    assert_eq!(g.s.player(them).life(), 16, "2 damage is doubled");
+
+    let draws = g.give(me, DRAWS.name, Zone::Hand);
+    let held = g.s.zone(ZoneKey::Of(me, Zone::Hand)).count();
+    cast_spell(&mut g, draws);
+    g.pass_both();
+    assert_eq!(g.s.player(me).life(), 28, "5 life rather than a card");
+    assert_eq!(g.s.zone(ZoneKey::Of(me, Zone::Hand)).count(), held - 1);
 }

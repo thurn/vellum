@@ -54,6 +54,7 @@ impl ChosenRemoval {
                 chosen.measure,
                 Measure::Count(_)
                     | Measure::AtLeast(_)
+                    | Measure::All
                     | Measure::DifferentNames(_)
                     | Measure::EachOf(_)
                     | Measure::TotalManaValueX

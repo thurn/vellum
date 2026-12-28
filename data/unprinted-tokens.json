@@ -166,6 +166,68 @@
           }
         ]
       }
+    },
+    {
+      "makers": [
+        "Tatsumasa, the Dragon's Fang"
+      ],
+      "record": {
+        "name": "Dragon Spirit Token",
+        "oracle_id": "ac1f6526-9b7a-544c-b0fa-d7548404f780",
+        "scryfall_id": "e6207087-4398-5b21-b493-c6c442dd0767",
+        "set": "chk",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [
+          "Flying"
+        ],
+        "faces": [
+          {
+            "name": "Dragon Spirit Token",
+            "mana_cost": "",
+            "type_line": "Token Creature — Dragon Spirit",
+            "oracle_text": "Flying",
+            "power": "5",
+            "toughness": "5",
+            "colors": [
+              "U"
+            ],
+            "side": "front"
+          }
+        ]
+      }
+    },
+    {
+      "makers": [
+        "Tomb of Urami"
+      ],
+      "record": {
+        "name": "Urami",
+        "oracle_id": "0ea719f1-10f3-5f21-bcb5-f8940e36bf69",
+        "scryfall_id": "4a522556-d895-5802-b962-1c6e318f5fd1",
+        "set": "sok",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [
+          "Flying"
+        ],
+        "faces": [
+          {
+            "name": "Urami",
+            "mana_cost": "",
+            "type_line": "Token Legendary Creature — Demon Spirit",
+            "oracle_text": "Flying",
+            "power": "5",
+            "toughness": "5",
+            "colors": [
+              "B"
+            ],
+            "side": "front"
+          }
+        ]
+      }
     }
   ],
   "type_lines": {

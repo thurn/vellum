@@ -296,6 +296,9 @@ pub(super) fn defined<L: Layout>(
         Amount::Count(objects) if crate::filter::foretold_you_own(objects) => {
             s.foretold_cards_owned(Some(by.you))
         }
+        ref most if static_ability::most_in_an_opponents_hand(most) => {
+            s.most_cards_in_an_opponents_hand(Some(by.you), None)
+        }
         Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {
             if scope == HandScope::AttachedController {
                 s.cards_in_hand_scope(HandScope::Controller, hosts_controller(s, by), None)

@@ -277,6 +277,20 @@ impl Ctx {
         )
     }
 
+    /// "Each player may play lands and cast spells from among cards they exiled with this artifact
+    /// this turn" ([`Governed::PlayOwnExiledThisTurn`]).
+    pub(super) fn own_exiled_this_turn(&self, who: &str, players: Players) -> String {
+        let they = if players == Players::You {
+            "you"
+        } else {
+            "they"
+        };
+        format!(
+            "{who} may play lands and cast spells from among cards {they} exiled with {} this turn",
+            self.this
+        )
+    }
+
     /// "You may cast Dinosaur creature spells from among cards you own exiled with this creature. If
     /// you cast a spell this way, that creature enters with a finality counter on it"
     /// ([`Governed::CastOwnedExiledWithThis`]).

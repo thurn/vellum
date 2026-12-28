@@ -125,6 +125,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::SpellTakenFrom(_)
             | Memo::ExiledBy(_)
+            | Memo::ExiledThisTurnBy(_)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
@@ -377,6 +378,7 @@ impl<L: Layout> Memo<L> {
             Memo::AmountAsCast(asked, amount) => Memo::AmountAsCast(asked, number(amount)),
             Memo::SpellTakenFrom(player) => Memo::SpellTakenFrom(player),
             Memo::ExiledBy(player) => Memo::ExiledBy(player),
+            Memo::ExiledThisTurnBy(player) => Memo::ExiledThisTurnBy(player),
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::PaidCounters(counter, count) => Memo::PaidCounters(counter, number(count)),
@@ -494,6 +496,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PaidCounters(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
             | Memo::ExiledBy(_)
+            | Memo::ExiledThisTurnBy(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)
             | Memo::EncodedOn(_)

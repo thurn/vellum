@@ -82,27 +82,27 @@ pub(super) fn keeps(face: &Face, a: &Ability) -> bool {
 }
 
 /// Whether the engine keeps what the spell ability `a` of `face` reads of the permanents its
-/// additional cost tapped, where that cost taps any number of them
-/// ([`CostPart::tap_any_number`]): how many ([`Amount::Count`] of [`Objects::Paid`]) and nothing
-/// else. The spell keeps the number as its X, so no cost it may be cast for has an {X} or sets
-/// one, and the ability reads no X.
-pub(super) fn keeps_tapped(face: &Face, a: &Ability) -> bool {
+/// additional cost tapped or sacrificed, where that cost takes any number of them
+/// ([`CostPart::tap_any_number`], [`CostPart::sacrifice_any_number`]): how many
+/// ([`Amount::Count`] of [`Objects::Paid`]) and nothing else. The spell keeps the number as its X,
+/// so no cost it may be cast for has an {X} or sets one, and the ability reads no X.
+pub(super) fn keeps_how_many(face: &Face, a: &Ability) -> bool {
     let mut with_objects = (face.additional_cost.iter())
         .filter(|part| matches!(part, CostPart::Chosen(..) | CostPart::Choose(_)));
-    let taps_any_number = matches!(
-        (with_objects.next(), with_objects.next()),
-        (
-            Some(CostPart::Chosen(
-                CostAction::Tap,
-                Chosen {
-                    measure: Measure::AtLeast(_),
-                    ..
-                },
-            )),
-            None,
-        )
-    );
-    if a.kind() != AbilityKind::Spell || !taps_any_number {
+    let (
+        Some(CostPart::Chosen(
+            action @ (CostAction::Tap | CostAction::Sacrifice),
+            Chosen {
+                measure: Measure::AtLeast(_),
+                ..
+            },
+        )),
+        None,
+    ) = (with_objects.next(), with_objects.next())
+    else {
+        return false;
+    };
+    if a.kind() != AbilityKind::Spell {
         return false;
     }
     let announces_x = face.cost.x > 0
@@ -119,7 +119,7 @@ pub(super) fn keeps_tapped(face: &Face, a: &Ability) -> bool {
                 })
         );
     });
-    !announces_x && !reads_x && names_only_how_many(a, CostAction::Tap)
+    !announces_x && !reads_x && names_only_how_many(a, *action)
 }
 
 /// Whether the engine keeps what the spell ability `a` of `face` reads of the cards its additional
@@ -166,7 +166,7 @@ mod tests {
     };
 
     use super::super::{Unpayable, ability};
-    use super::{keeps_discarded, keeps_tapped};
+    use super::{keeps_discarded, keeps_how_many};
     use vellum_card::effect::build::sequence;
 
     static TOKEN: CardDef = vellum_card::definition::card("Token", &[Face::EMPTY]);
@@ -257,10 +257,39 @@ mod tests {
             },
             ..TAPS
         };
-        assert!(keeps_tapped(&TAPS, &gains(&COUNTS)));
-        assert!(!keeps_tapped(&TAPS, &gains(&BESIDE_X)));
-        assert!(!keeps_tapped(&TAPS, &gains(&POWER)));
-        assert!(!keeps_tapped(&with_x_in_mana, &gains(&COUNTS)));
-        assert!(!keeps_tapped(&DISCARDS_X, &gains(&COUNTS)));
+        assert!(keeps_how_many(&TAPS, &gains(&COUNTS)));
+        assert!(!keeps_how_many(&TAPS, &gains(&BESIDE_X)));
+        assert!(!keeps_how_many(&TAPS, &gains(&POWER)));
+        assert!(!keeps_how_many(&with_x_in_mana, &gains(&COUNTS)));
+        assert!(!keeps_how_many(&DISCARDS_X, &gains(&COUNTS)));
+    }
+
+    /// "Sacrifice any number of Spirits ... for each Spirit sacrificed this way" counts only what was
+    /// sacrificed, and not beside the total power, which would take the same place.
+    #[test]
+    fn a_spell_keeps_how_many_it_sacrificed() {
+        const COUNT_TAPPED: Amount = Amount::Count(&Objects::Paid(CostAction::Tap));
+        static COUNTS: Effect = Effect::GainLife {
+            player: Players::You,
+            amount: COUNT_TAPPED,
+        };
+        const SACRIFICES: Face = Face {
+            additional_cost: &[CostPart::sacrifice_any_number(Filter::Any)],
+            ..Face::EMPTY
+        };
+        static SACRIFICED: Effect = Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Count(&Objects::Paid(CostAction::Sacrifice)),
+        };
+        static OF_BOTH: Effect = Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Sum(
+                &Amount::Count(&Objects::Paid(CostAction::Sacrifice)),
+                &Amount::TotalPowerPaid,
+            ),
+        };
+        assert!(keeps_how_many(&SACRIFICES, &gains(&SACRIFICED)));
+        assert!(!keeps_how_many(&SACRIFICES, &gains(&COUNTS)));
+        assert!(!keeps_how_many(&SACRIFICES, &gains(&OF_BOTH)));
     }
 }

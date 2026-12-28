@@ -134,6 +134,10 @@ pub(crate) fn exile_objects<L: Layout>(
     let permanents = run.permanents_to_exile(cards)?;
     exile::exile(run.game(), taker, cards)?;
     link_exiled(run.game(), found, source)?;
+    // "Cards they exiled with this artifact this turn".
+    if run.game().table.can(Capability::ReadsExiledThisTurn) {
+        run.game().state.note_exiled_this_turn(found, taker)?;
+    }
     let mut exiled = run.now_exiled(found)?;
     exiled.exiled_nontokens = run.keep_exiled_permanents(&permanents);
     run.keep_exiled(exiled.objects);

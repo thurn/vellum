@@ -52,7 +52,7 @@ pub(crate) use emblems::{check_emblem, has_static as emblem_has_static, speaks_o
 use graveyards::reads_own_power;
 pub use graveyards::{
     GraveyardScope, HandScope, exiled_owned, exiled_you_own, graveyard_cards,
-    greatest_graveyard_power, owned_quality, reads_printed,
+    greatest_graveyard_power, most_in_an_opponents_hand, owned_quality, reads_printed,
 };
 pub use inputs::Inputs;
 pub use namesakes::{
@@ -512,6 +512,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // Cards in hands: a move into or out of a hand marks the results stale while a permanent
         // reads them ([`Inputs::HAND`]).
         Amount::Count(objects) if HandScope::of(objects).is_some() => Ok(()),
+        ref most if most_in_an_opponents_hand(most) => Ok(()),
         // The cards you own in exile: a move into or out of exile marks the results stale while
         // a permanent counts them ([`Inputs::EXILE`]).
         Amount::Count(objects)

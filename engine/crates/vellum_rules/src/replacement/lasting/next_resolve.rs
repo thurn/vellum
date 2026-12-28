@@ -33,8 +33,7 @@ pub(crate) fn instruction<L: Layout>(
     players: Players,
 ) -> Result<Outcome<L>, Full> {
     let named = run.scene().players(players);
-    let entry = &run.resolution().entry;
-    let (card, face, ability) = (entry.card(), entry.face(), entry.ability());
+    let (card, face, ability) = run.resolution().text();
     let part = ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.next_resolve_part(effect))
         .expect("the instruction is in the ability it came from");

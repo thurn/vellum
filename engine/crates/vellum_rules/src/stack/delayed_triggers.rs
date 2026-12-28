@@ -46,11 +46,12 @@ pub(crate) fn source_of<L: Layout>(
     ability: TriggeredAbility,
 ) -> AbilityRef<L, TriggeredAbility> {
     let entry = &resolution.entry;
+    // Text spliced onto a spell is its own card's, and so are its abilities (see CR 702.47c).
+    let (card, face, _) = resolution.text();
     AbilityRef {
         source: entry.object(),
-        // Text spliced onto a spell is its own card's, and so are its abilities (see CR 702.47c).
-        card: resolution.text_of.map_or(entry.card(), |(card, _)| card),
-        face: resolution.text_of.map_or(entry.face(), |(_, face)| face),
+        card,
+        face,
         ability,
         controller: entry.controller().into(),
     }
