@@ -336,6 +336,18 @@ def test_a_bounce_lands_return_comes_from_the_target_queue(
     assert returns_as_target("Orzhov Basilica")
 
 
+def test_a_reveal_that_xmage_takes_by_itself_queues_no_pick(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def uses(card: str, name: str) -> bool:
+        return name == "RevealLibraryPutIntoHandEffect"
+
+    monkeypatch.setattr(xmage_classes, "uses", uses)
+    # Nothing is read or emitted: this exporter has neither card facts nor `emit`.
+    take = AutomaticTake("Merfolk Wayfinder", 0, ["Island", "Island", "Island"], 0)
+    automatic_take(cast(Exporter, SimpleNamespace(index=0)), take)
+
+
 def test_the_one_pick_of_a_look_xmage_asks_for_comes_from_the_target_queue(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -55,6 +55,18 @@ def uses(card: str, name: str) -> bool:
     return path is not None and name in path.read_text(errors="replace")
 
 
+def moves_matches_unasked(source: str) -> bool:
+    """Whether XMage's class for `source` puts every matching card into its owner's hand itself
+    (`RevealLibraryPutIntoHandEffect`, Merfolk Wayfinder's) and has no effect that picks."""
+    return uses(source, "RevealLibraryPutIntoHandEffect") and not any(
+        uses(source, name)
+        for name in (
+            "LookLibraryAndPickControllerEffect",
+            "RevealLibraryPickControllerEffect",
+        )
+    )
+
+
 def reveal_pick_optional(card: str) -> bool:
     """Whether XMage's class for `card` calls `RevealLibraryPickControllerEffect` with
     `optional = true` (the 5-arg default, or an explicit `true` 6th argument), so XMage
