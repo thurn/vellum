@@ -1,6 +1,7 @@
 use ignite_core::protocol::cloud::{CLOUD_ROUTES, TokenScope};
 use ignite_core::protocol::emergency::{Emergency, EmergencyScope};
-use ignite_core::protocol::tickets::LeaseOp;
+use ignite_core::protocol::leases::RELEASE_QUEUE;
+use ignite_core::protocol::tickets::{LeaseOp, LeaseReply};
 use ignite_store::hub::{emergency, leases};
 use serde_json::json;
 
@@ -245,4 +246,48 @@ fn a_work_token_takes_the_staging_lease_for_its_own_landing() {
     assert_eq!(payload["class"], serde_json::Value::Null);
     let lease = &leases::list(&db, now()).unwrap()[0];
     assert!(lease.expires_at.seconds_since(now()) <= 180.0);
+}
+
+/// A cloud landing that changes Ignite waits in a queue that fleet landings share, and holding it
+/// leaves the `staging` lease free for every other landing.
+#[test]
+fn a_work_token_takes_its_turn_in_the_release_queue_apart_from_the_staging_lease() {
+    let hubs = Hubs::start("release-queue");
+    let ticket = hubs.create("Change Ignite", None);
+    let tokens = hubs.session(&ticket);
+    let work = Some(tokens.work.as_str());
+    let holder = format!("cloud-{SESSION}:{ticket}");
+    let ask = |holder: &str| {
+        json!({"op": "acquire", "holder": holder, "ttl_s": 180, "lost": 0,
+               "payload": {"ticket": ticket}})
+        .to_string()
+    };
+    let fleet = |holder: &str| LeaseOp::Acquire {
+        holder: holder.to_owned(),
+        ttl_s: 180,
+        payload: Some(json!({"ticket": "T1"})),
+        no_queue: false,
+        lost: Some(0),
+    };
+    let mut db = hubs.db();
+    leases::apply(&mut db, RELEASE_QUEUE, &fleet("m-1:T1"), "m-1", now()).unwrap();
+
+    let other = hubs.cloud("POST", "/release-queue", work, ask("m-1:T1").as_bytes());
+    assert_eq!(other.status, 403, "{}", other.text());
+    let busy = hubs.cloud("POST", "/release-queue", work, ask(&holder).as_bytes());
+    assert_eq!(busy.status, 409, "{}", busy.text());
+    assert_eq!(busy.json()["payload"]["ticket"], "T1");
+
+    let release = LeaseOp::Release {
+        holder: "m-1:T1".to_owned(),
+        if_revision: None,
+    };
+    leases::apply(&mut db, RELEASE_QUEUE, &release, "m-1", now()).unwrap();
+    // The cloud landing asked first, so a landing that asks now waits behind it.
+    let later = leases::apply(&mut db, RELEASE_QUEUE, &fleet("m-1:T2"), "m-1", now()).unwrap();
+    assert!(matches!(later, LeaseReply::Busy(busy) if busy.position == Some(2)));
+    let held = hubs.cloud("POST", "/release-queue", work, ask(&holder).as_bytes());
+    assert_eq!(held.status, 200, "{}", held.text());
+    let card = leases::apply(&mut db, "staging", &fleet("m-1:T3"), "m-1", now()).unwrap();
+    assert!(matches!(card, LeaseReply::Held(_)));
 }

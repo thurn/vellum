@@ -14,6 +14,11 @@ pub const TURN_LIMIT_S: f64 = 4.0 * 60.0;
 /// pushes within this, and one that was cut off has given the lease back.
 pub const TURN_GRACE_S: f64 = 60.0;
 
+/// The lease that a landing of a change to Ignite's own source holds from its first pass until it
+/// ends, so that such landings go one after another in the order in which they asked. The lease on
+/// the integration branch is another one, so no other landing waits for this.
+pub const RELEASE_QUEUE: &str = "release-queue";
+
 /// One session waiting for a lease. The hub keeps them in the order in which they get it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LeaseWaiter {

@@ -571,8 +571,18 @@ impl Turns {
     /// ask for the lease. `gated` is its gate and `exact_tip` the families a turn judges (see
     /// `Landing::exact_tip_families`). A pass that carried one of them over is shorter than a
     /// turn may be, so it is no measure.
+    ///
+    /// A pass that ran no check at all shows that the results before it still hold, so the next
+    /// one may be a turn, whatever an earlier pass took. On December 28, 2026 a landing lost three
+    /// passes of 17 to 18 seconds that had nothing to run. Each was refused a turn because an
+    /// earlier pass had taken 678 seconds.
     pub(super) fn measure(&mut self, ctx: &Context, gated: &GateRun, exact_tip: &[String]) {
         let Some(began) = self.began else { return };
+        if gated.run.ran == 0 {
+            self.cut_off = false;
+            self.note_pass(ctx.clock.now().seconds_since(began), true);
+            return;
+        }
         let of_turn = |family: &&String| exact_tip.contains(*family);
         if gated.carried.iter().any(|family| of_turn(&family)) {
             return;

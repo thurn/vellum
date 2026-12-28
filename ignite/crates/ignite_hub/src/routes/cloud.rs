@@ -296,6 +296,7 @@ pub fn handle(
         CloudRouteKind::StagingLease => {
             cloud_lease::staging_lease(conn, grant, call.body, files, now)
         }
+        CloudRouteKind::ReleaseQueue => cloud_lease::release_queue(conn, grant, call.body, now),
         CloudRouteKind::Emergency => super::emergency_now::reply(conn, now),
         CloudRouteKind::LookupResults => {
             let Ok(request) = serde_json::from_slice(call.body) else {

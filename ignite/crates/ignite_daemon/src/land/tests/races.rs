@@ -486,6 +486,34 @@ fn a_landing_whose_last_pass_took_over_four_minutes_takes_no_turn_and_says_so() 
     );
 }
 
+/// A landing lost three passes of 17 to 18 seconds that ran no check, because each was refused a
+/// turn over an earlier pass of 678 seconds.
+#[test]
+fn a_pass_after_one_with_nothing_to_run_is_a_turn_whatever_an_earlier_pass_took() {
+    let world = cloud_ignite_change();
+    slow_gates(&world, &[300.0]);
+    // The second pass judges the exact-tip families. What lands during it touches none of them,
+    // so the third has nothing to run, and loses the tip just before its push.
+    let other = world.clone();
+    world.queue_hook(move || {
+        other.git.land_other(&[("engine/e.rs", "theirs")]);
+        other.clock.advance(678.0);
+    });
+    let mut before_push = world.git.landed_before_push.lock().unwrap();
+    before_push.push_back(vec![(IGNITE_B, "just before the push")]);
+    drop(before_push);
+    let held = slow_gates(&world, &[100.0]);
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let posted = comments(&world);
+    assert!(posted[2].contains("took 678 s and a turn"), "{posted:?}");
+    assert!(posted[2].contains("and ran 0 checks"), "{posted:?}");
+    assert_eq!(*held.lock().unwrap(), [Some(own())]);
+    assert!(reply.text.contains("in pass 4 ("), "{}", reply.text);
+}
+
 /// The first turn is cut off, and the first complete pass after it takes 5 minutes.
 #[test]
 fn a_landing_whose_turn_was_cut_off_takes_none_while_its_passes_are_too_long() {

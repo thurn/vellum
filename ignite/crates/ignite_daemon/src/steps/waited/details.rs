@@ -22,6 +22,7 @@ const BETWEEN_PASSES: &[&str] = &[
     "landing-tree",
     "landing-turn",
     "protected-landing",
+    "release-queue",
     "verification",
     "comparison",
 ];
@@ -766,6 +767,10 @@ mod tests {
             (
                 "the protected landing of t.lock, which this change conflicts with, to end",
                 "protected-landing",
+            ),
+            (
+                "the release queue, in which it is the turn of t.lock",
+                "release-queue",
             ),
             ("land-1 to release the idle job lock", "lock"),
             (

@@ -5320,5 +5320,10 @@
     "label": "A bare name in `ignite test` runs a check once when `client-interface-nightly` also lists it under `client-interface`. Before, tickets ran the daily sweep's copy as well, about 20 minutes a run.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Landings that change Ignite's own source go one after another instead of gating side by side and discarding each other's passes. In the 6 hours to 8:45 AM Pacific on December 28, 2026 they lost 82 passes, 930 minutes of gate time, that way. A landing whose last pass had nothing to run may also hold the staging lease for its next one.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

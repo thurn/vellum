@@ -63,6 +63,10 @@ pub(super) struct Timeline {
     /// How many checks the pass running now took from an earlier pass or the cache, and how many
     /// it ran, once its gate and its run of the release family passed.
     checked: Option<(u32, u32)>,
+    /// The seconds this run spent in the release queue (see `super::queue`).
+    queued_s: f64,
+    /// What to add to the comment on the pass running now when it waited in that queue first.
+    queued: String,
 }
 
 /// How a landing judges its change, as its pass comments say. On 2026-12-22 the comments of
@@ -165,6 +169,8 @@ impl Timeline {
             mode,
             turn: String::new(),
             checked: None,
+            queued_s: 0.0,
+            queued: String::new(),
         }
     }
 
@@ -213,7 +219,21 @@ impl Timeline {
         }
         self.pass_began = Some(now);
         self.turn.clear();
+        self.queued.clear();
         self.checked = None;
+    }
+
+    /// The pass running now first waited `seconds` in the release queue, for the landings
+    /// `waited_for`. The pass begins now, so that its time is that of its own work.
+    pub(super) fn queued(&mut self, ctx: &Context, seconds: f64, waited_for: &[String]) {
+        self.pass_began = Some(ctx.clock.now());
+        self.queued_s += seconds;
+        let of = if waited_for.is_empty() {
+            String::new()
+        } else {
+            format!(" for the landing of {}", waited_for.join(", then of "))
+        };
+        self.queued = format!(", after {seconds:.0} s in the release queue{of}");
     }
 
     /// The pass running now passed its checks: `reused` with an earlier result, `ran` afresh.
@@ -265,10 +285,11 @@ impl Timeline {
             .map_or_else(String::new, |handle| format!(" ({handle})"));
         let pass = self.ended.len();
         let text = format!(
-            "Landing{handle} pass {pass} ({}{}) took {seconds:.0} s and ended without landing: \
+            "Landing{handle} pass {pass} ({}{}{}) took {seconds:.0} s and ended without landing: \
              {cause}. {}{}Pass {} starts now.",
             self.mode.words(),
             self.turn,
+            self.queued,
             self.checked
                 .map_or_else(String::new, |(reused, ran)| format!(
                     "It reused {reused} check results and ran {ran} checks. "
@@ -349,6 +370,9 @@ impl Timeline {
         if let Some(cut_off) = self.cut_off_s {
             parts.push(format!("{cut_off:.0} s in earlier runs that were cut off"));
         }
+        if self.queued_s > 0.0 {
+            parts.push(format!("{:.0} s in the release queue", self.queued_s));
+        }
         if !self.ended.is_empty() {
             let passes = if self.ended.len() == 1 {
                 "pass"
@@ -386,6 +410,7 @@ impl Timeline {
         let mut waits = steps::current().map_or_default(|activity| activity.wait_intervals());
         json!({
             "took_s": now.seconds_since(self.began).max(0.0),
+            "release_queue_s": self.queued_s,
             "cut_off_s": self.cut_off_s.unwrap_or(0.0),
             "hub_waits": waits.remove("hub").unwrap_or_default(),
             "core_waits": waits.remove("cores").unwrap_or_default(),
@@ -505,6 +530,8 @@ mod tests {
             mode: Mode::ExactTip,
             turn: String::new(),
             checked: None,
+            queued_s: 0.0,
+            queued: String::new(),
         };
         let refused = Reply {
             exit: Exit::CheckFailed,
@@ -563,6 +590,8 @@ mod tests {
             mode: Mode::ExactTip,
             turn: String::new(),
             checked: None,
+            queued_s: 0.0,
+            queued: String::new(),
         };
         let _retry = waiting("the hub retry for POST /results/lookup");
         clock.advance(2.0);
@@ -603,6 +632,8 @@ mod tests {
             mode: Mode::ByVerdict,
             turn: String::new(),
             checked: None,
+            queued_s: 0.0,
+            queued: String::new(),
         };
         assert_eq!(
             timeline.lines(at(40.0), 31.0),

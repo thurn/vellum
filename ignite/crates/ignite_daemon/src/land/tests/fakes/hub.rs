@@ -47,7 +47,8 @@ pub struct LeaseHub {
     /// Every request about a protected landing, in order.
     pub protection_asks: Mutex<Vec<ProtectionRequest>>,
     pub leases: Mutex<HashMap<String, (String, Timestamp)>>,
-    /// What each acquired lease's holder said about itself, in order.
+    /// What each acquired lease's holder said about itself, in order, with the lease's name as
+    /// `lease`. An entry that a test adds without a name counts for every lease.
     pub acquired: Mutex<Vec<serde_json::Value>>,
     /// The place in the queue that a busy lease answers a waiting landing with.
     pub position: Mutex<Option<u32>>,
@@ -330,7 +331,8 @@ impl Hub for LeaseHub {
                             .acquired
                             .lock()
                             .unwrap()
-                            .last()
+                            .iter()
+                            .rfind(|said| said["lease"].is_null() || said["lease"] == name)
                             .cloned()
                             .unwrap_or_default(),
                     }));
@@ -341,6 +343,7 @@ impl Hub for LeaseHub {
                 if let LeaseOp::Acquire { payload, lost, .. } = op {
                     let mut said = payload.clone().unwrap_or_else(|| serde_json::json!({}));
                     said["lost"] = serde_json::json!(lost);
+                    said["lease"] = serde_json::json!(name);
                     if let Some(hook) = self.acquire_hook.lock().unwrap().as_ref() {
                         hook(&said);
                     }

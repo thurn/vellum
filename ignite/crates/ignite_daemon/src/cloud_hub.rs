@@ -42,6 +42,7 @@ use ignite_core::protocol::hub::{
     MetricsImport, NewResult, Record, RecordBatch, RegressionFiled, RegressionReport, ReportFiled,
     Reservation, ResultKey, TicketBrief, TipClaim, TipClaimReply, TipVerified,
 };
+use ignite_core::protocol::leases::RELEASE_QUEUE;
 use ignite_core::protocol::tell::{CloudTell, CloudTold};
 use ignite_core::protocol::tickets::{
     BatchReply, BatchRequest, FeedBatch, LeaseOp, LeaseReply, Operation, Status, TicketDetail,
@@ -409,7 +410,7 @@ impl CloudHub {
         timeout: Option<Duration>,
     ) -> Sent {
         let endpoint = path.split('?').next().unwrap_or(path);
-        let _waiting = (endpoint != "/staging-lease").then(|| {
+        let _waiting = (!matches!(endpoint, "/staging-lease" | "/release-queue")).then(|| {
             crate::steps::waited::waiting_for_hub(&format!("the hub for {method} {endpoint}"))
         });
         let url = self.session.url(path);
@@ -579,11 +580,16 @@ impl Hub for CloudHub {
         }
     }
 
-    /// The hub's answer about the `staging` lease (`POST /cloud/v1/staging-lease`). Any answer
+    /// The hub's answer about the `staging` lease (`POST /cloud/v1/staging-lease`), or about
+    /// [`RELEASE_QUEUE`] (`POST /cloud/v1/release-queue`). Any answer
     /// but a lease or its present holder is an error, such as an older hub's 404 for the route:
     /// it says nothing about who has the lease, so the landing asks again (see `land::lease`).
-    fn lease(&self, _name: &str, op: LeaseOp) -> Result<LeaseReply> {
-        let path = "/staging-lease";
+    fn lease(&self, name: &str, op: LeaseOp) -> Result<LeaseReply> {
+        let path = if name == RELEASE_QUEUE {
+            "/release-queue"
+        } else {
+            "/staging-lease"
+        };
         let body = serde_json::to_vec(&op).map_err(|error| Error::Invalid(error.to_string()))?;
         let sent = self.send_with(
             &self.short_agent,

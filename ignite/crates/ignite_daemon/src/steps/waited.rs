@@ -125,6 +125,8 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
         "verification"
     } else if what.starts_with("the protected landing of ") {
         "protected-landing"
+    } else if what.starts_with(RELEASE_QUEUE_WAIT) {
+        "release-queue"
     } else if what.starts_with("the landing of ") {
         "comparison"
     } else if cores {
@@ -161,6 +163,9 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
 /// Starts the text of the time spent deleting outputs on a short disk. It is not a wait for
 /// anything else, but it holds up the build or check that asked for the space.
 pub(crate) const DISK_RECLAIM: &str = "disk reclaim:";
+
+/// Starts the text of a landing's wait for its turn among those that change Ignite's own source.
+pub(crate) const RELEASE_QUEUE_WAIT: &str = "the release queue";
 
 const RESOURCE_PREFIX: &str = "the shared resource ";
 

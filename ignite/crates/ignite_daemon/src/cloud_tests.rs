@@ -568,6 +568,21 @@ fn an_unusable_answer_about_the_staging_lease_is_an_error_and_never_a_grant() {
         ask().unwrap_err();
     }
     assert!(cloud.lands_without_lease());
+    // The release queue has a route of its own, so that no other landing waits for it.
+    let release = LeaseOp::Release {
+        holder: "cloud-cse_1:T1.2".to_owned(),
+        if_revision: None,
+    };
+    let _ = cloud.lease(ignite_core::protocol::leases::RELEASE_QUEUE, release);
+    let urls: Vec<_> = hub
+        .seen
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|r| r.url.clone())
+        .collect();
+    assert_eq!(urls[..3], ["/cloud/v1/staging-lease"; 3]);
+    assert_eq!(urls[3], "/cloud/v1/release-queue");
     // A stopped hub gives no answer at all. This asks through a client of its own: `cloud` keeps
     // its connection to the fake hub open, which would hold the request until it timed out.
     let stopped = cloud_hub(crate::hubclient::tests::stopped_hub_port());

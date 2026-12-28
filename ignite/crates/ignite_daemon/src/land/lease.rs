@@ -21,11 +21,11 @@ pub(crate) const BUSY_WAIT_S: f64 = 10.0;
 /// How long a landing asks again, with no usable answer from the hub, before it goes on without
 /// the lease where it may ([`Hub::lands_without_lease`]). A restart of the hub takes seconds and
 /// its slowest waits for its database 20 seconds, so this outlasts both.
-const UNANSWERED_LIMIT_S: f64 = 180.0;
+pub(super) const UNANSWERED_LIMIT_S: f64 = 180.0;
 
 /// The longest pause between two of those tries. The hub keeps a waiter's place in the queue for
 /// 60 seconds after its last try, and a try may itself take 30.
-const UNANSWERED_PAUSE_S: f64 = 15.0;
+pub(super) const UNANSWERED_PAUSE_S: f64 = 15.0;
 
 /// Asks the hub once for the integration branch's lease for `holder`, with `payload` saying
 /// who holds it. Returns the guard, or the hub's answer when another holder has it.
@@ -47,9 +47,25 @@ fn ask(
     lost: Option<u32>,
     queue: bool,
 ) -> Result<std::result::Result<HeldLease, LeaseBusy>> {
+    ask_for(ctx, &staging_lease(ctx), holder, payload, lost, queue)
+}
+
+/// The name of the integration branch's lease.
+fn staging_lease(ctx: &Context) -> String {
     // Named by the local branch, `staging` for both `staging` and `refs/ignite/staging`, so the
     // lease keeps its name, which the dashboard looks for, whichever ref the remote uses.
-    let name = ignite_core::refname::local_branch(&ctx.config.repository.staging);
+    ignite_core::refname::local_branch(&ctx.config.repository.staging)
+}
+
+/// [`ask`] for the lease `name`.
+pub(super) fn ask_for(
+    ctx: &Context,
+    name: &str,
+    holder: &str,
+    payload: serde_json::Value,
+    lost: Option<u32>,
+    queue: bool,
+) -> Result<std::result::Result<HeldLease, LeaseBusy>> {
     let op = LeaseOp::Acquire {
         holder: holder.to_owned(),
         ttl_s: LEASE_TTL_S,
@@ -57,8 +73,12 @@ fn ask(
         no_queue: !queue,
         lost,
     };
-    Ok(match ctx.hub.lease(&name, op)? {
-        LeaseReply::Held(_) => Ok(HeldLease::start(ctx.hub.clone(), name, holder.to_owned())),
+    Ok(match ctx.hub.lease(name, op)? {
+        LeaseReply::Held(_) => Ok(HeldLease::start(
+            ctx.hub.clone(),
+            name.to_owned(),
+            holder.to_owned(),
+        )),
         LeaseReply::Busy(busy) => Err(busy),
     })
 }
@@ -76,6 +96,7 @@ pub(crate) fn acquire_ahead(
     let began = ctx.clock.now();
     let mut queued = Queued {
         ctx,
+        name: staging_lease(ctx),
         holder,
         waiting: false,
     };
@@ -124,7 +145,7 @@ pub(crate) fn busy_wait(ctx: &Context, busy: &LeaseBusy) -> f64 {
 
 /// How long the landing at the head of the queue waits between two tries. Nobody else may take
 /// the lease once it is free, so a long wait would leave it unused.
-const HEAD_WAIT_S: f64 = 2.0;
+pub(super) const HEAD_WAIT_S: f64 = 2.0;
 
 /// The landing whose turn `busy` says it is (see `super::turn`): its ticket and the
 /// passes it has lost. `None` when the lease is held only for a push.
@@ -314,21 +335,21 @@ impl Drop for HeldLease {
 
 /// Takes a landing out of the hub's queue for the lease when it stops waiting without it, so
 /// that the lease is not kept for it.
-struct Queued<'a> {
-    ctx: &'a Context,
-    holder: &'a str,
-    waiting: bool,
+pub(super) struct Queued<'a> {
+    pub(super) ctx: &'a Context,
+    pub(super) name: String,
+    pub(super) holder: &'a str,
+    pub(super) waiting: bool,
 }
 
 impl Drop for Queued<'_> {
     fn drop(&mut self) {
         if self.waiting {
-            let name = ignite_core::refname::local_branch(&self.ctx.config.repository.staging);
             let op = LeaseOp::Release {
                 holder: self.holder.to_owned(),
                 if_revision: None,
             };
-            let _ = self.ctx.hub.lease(&name, op);
+            let _ = self.ctx.hub.lease(&self.name, op);
         }
     }
 }
@@ -383,7 +404,7 @@ impl Pass {
 }
 
 /// What a landing says of itself when it asks for the lease.
-fn said(ctx: &Context, ticket: &TicketId, turn: bool) -> serde_json::Value {
+pub(super) fn said(ctx: &Context, ticket: &TicketId, turn: bool) -> serde_json::Value {
     serde_json::json!({ "ticket": ticket, "machine": ctx.machine, "turn": turn })
 }
 
@@ -410,6 +431,7 @@ impl super::Landing {
                 // The hub may have granted the lease before its answer was lost.
                 drop(Queued {
                     ctx,
+                    name: staging_lease(ctx),
                     holder,
                     waiting: true,
                 });
@@ -460,6 +482,7 @@ impl super::Landing {
         let mut waited_for: Vec<String> = Vec::new();
         let mut queued = Queued {
             ctx,
+            name: staging_lease(ctx),
             holder,
             waiting: false,
         };

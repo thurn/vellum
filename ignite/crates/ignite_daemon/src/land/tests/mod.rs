@@ -13,6 +13,7 @@ mod more;
 mod moving;
 mod protection;
 mod publish;
+mod queue;
 mod races;
 mod recheck;
 mod release;
