@@ -5853,11 +5853,11 @@ leyline-of-abundance/a-creature-tapped-for-mana-adds-the-g-that-pays-for-leyline
 leyline-of-abundance/a-leyline-of-abundance-in-the-opening-hand-begins-on-the-battlefield-untapped
 leyline-of-abundance/a-leyline-of-abundance-in-the-opening-hand-begins-on-the-battlefield-untapped-ask-0
 leyline-of-abundance/a-leyline-of-abundance-in-the-opening-hand-begins-on-the-battlefield-untapped-ask-2
-leyline-of-abundance/a-leyline-of-abundance-in-the-opening-hand-begins-on-the-battlefield-untapped-pass
 leyline-of-abundance/an-opponents-creature-tapped-for-mana-adds-no-extra-g
 leyline-of-abundance/an-opponents-creature-tapped-for-mana-adds-nothing-beside-leyline-of-abundance
 leyline-of-abundance/an-opponents-creature-tapped-for-mana-adds-nothing-beside-leyline-of-abundance-pass
 leyline-of-abundance/seven-forests-do-not-pay-for-leyline-of-abundances-ability
+leyline-of-abundance/seven-forests-do-not-pay-for-leyline-of-abundances-ability-pass
 leyline-of-the-void/a-card-discarded-under-leyline-of-the-void-is-exiled-and-still-discarded
 leyline-of-the-void/a-leyline-of-the-void-can-stay-in-the-opening-hand-on-the-draw
 leyline-of-the-void/a-leyline-of-the-void-can-stay-in-the-opening-hand-on-the-play
