@@ -199,6 +199,7 @@ impl Effect {
             | Effect::SetPrepared { .. }
             | Effect::Exile(_)
             | Effect::Airbend(_)
+            | Effect::Assimilate(_)
             | Effect::ExileUntilThisLeaves(_)
             | Effect::ExileLinked(_)
             | Effect::Sacrifice(_)

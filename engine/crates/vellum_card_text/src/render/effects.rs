@@ -291,8 +291,7 @@ impl Ctx {
             Effect::PutAnyOnBottom { player } => self.put_from_hand(player, None),
             Effect::ExchangeZones(exchange) => vec![self.exchange_zones(exchange)],
             Effect::Shuffle { player } => vec![self.shuffle_clause(player)],
-            // "Shuffle Green Sun's Zenith into its owner's library": the card is the one the
-            // player is the owner of, so the clause names the owner after the card.
+            // "Shuffle Green Sun's Zenith into its owner's library": the owner is named last.
             Effect::ShuffleInto {
                 player: Players::OwnerOf(owned),
                 cards,
@@ -423,6 +422,7 @@ impl Ctx {
                 })]
             }
             Effect::Airbend(objects) => vec![self.acts(("airbend", "airbends"), objects, "")],
+            Effect::Assimilate(o) => vec![self.acts(("assimilate", "assimilates"), o, "")],
             // The keyword action alone: the land it targets is said only by its reminder text.
             // A later instruction about the target says "that land", not "target land" again.
             Effect::Earthbend { target, count } => {

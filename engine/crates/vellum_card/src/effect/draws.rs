@@ -68,6 +68,7 @@ impl Effect {
             | Effect::AddCounterOfChoice { .. }
             | Effect::AddRandomMissingCounter { .. }
             | Effect::Earthbend { .. }
+            | Effect::Assimilate(_)
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
             | Effect::Proliferate

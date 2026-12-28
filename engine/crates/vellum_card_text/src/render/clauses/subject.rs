@@ -180,6 +180,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::DistributeCounters { .. }
         | Effect::DistributeCountersBy { .. }
         | Effect::Earthbend { .. }
+        | Effect::Assimilate(_)
         | Effect::RemoveCounters { .. }
         | Effect::RemovePlayerCounters { .. }
         | Effect::RemoveAllCounters(_)

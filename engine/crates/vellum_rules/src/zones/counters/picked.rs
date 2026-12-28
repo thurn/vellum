@@ -5,7 +5,7 @@
 
 use vellum_card::{Amount, Objects};
 use vellum_kernel::Number as _;
-use vellum_kernel::reference::Permanent;
+use vellum_kernel::reference::{Permanent, Permanents};
 
 use super::{Putter, Together, add, listened};
 use crate::bitboard::Bitboard;
@@ -60,6 +60,32 @@ pub(crate) fn add_picked<L: Layout>(
         got,
         L::Count::try_from_u64(put).ok_or_else(Full::here)?,
     ))
+}
+
+/// Puts one counter of `kind` on each of `permanents` at the same time, a set the instruction
+/// settled before, as assimilating does ([`vellum_card::Effect::Assimilate`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn add_one_to_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    permanents: Permanents<L>,
+    kind: CounterKind,
+) -> Result<(), Full> {
+    let by = Putter::effect(run.you());
+    let mut together = listened(run.game().table).then(|| Together::new(by));
+    let mut left = permanents;
+    while let Some(object) = run.state().next_permanent(&mut left) {
+        let (game, one) = (run.game(), L::Count::ONE);
+        match &mut together {
+            Some(together) => together.add(game, object, kind, one, CounterAction::Plain)?,
+            None => add(game, object, kind, one, by)?,
+        }
+    }
+    if let Some(together) = together {
+        let game = run.game();
+        together.finish(game.state, game.table)?;
+    }
+    Ok(())
 }
 
 /// Puts `count` counters of `kind` on each permanent `first` names and on each `second` names at

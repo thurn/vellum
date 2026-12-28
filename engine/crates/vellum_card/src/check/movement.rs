@@ -60,6 +60,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Keyword(crate::KeywordEffect::DestroyThenDamageByPower { objects, .. })
         | Effect::Exile(objects)
         | Effect::Airbend(objects)
+        | Effect::Assimilate(objects)
         | Effect::DiscardCards(objects)
         | Effect::ExileUntilThisLeaves(objects)
         | Effect::ExileLinked(objects)
@@ -80,8 +81,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ShuffleInto { cards: objects, .. }
         | Effect::ShuffleTogether { cards: objects, .. } => Some(objects),
         Effect::Bring(bring) => bring.moves(),
-        // Meld exiles this object, and the permanent it melds into is another object.
-        // Cumulative upkeep, unpaid, sacrifices this permanent.
+        // Meld exiles this object, and an unpaid cumulative upkeep sacrifices it.
         Effect::Meld(_) | Effect::MeldAttacking(_) | Effect::CumulativeUpkeep => {
             Some(&Objects::This)
         }

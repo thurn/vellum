@@ -328,6 +328,7 @@ impl Effect {
             | Effect::AddRandomMissingCounter { .. }
             | Effect::AddCounters { .. }
             | Effect::Earthbend { .. }
+            | Effect::Assimilate(_)
             | Effect::AddPlayerCounters { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }
@@ -573,6 +574,7 @@ impl Effect {
             | Effect::AddCounterOfChoice { .. }
             | Effect::AddRandomMissingCounter { .. }
             | Effect::Earthbend { .. }
+            | Effect::Assimilate(_)
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
             | Effect::DistributeCountersBy { .. }

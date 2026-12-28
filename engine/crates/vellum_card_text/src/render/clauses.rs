@@ -65,6 +65,7 @@ impl Ctx {
         }
         if let Some(clauses) = self
             .pay_or_else(condition, then, otherwise)
+            .or_else(|| self.assimilate_or_else(condition, then, otherwise))
             .or_else(|| self.otherwise_may(condition, then, otherwise, previous))
         {
             return clauses;

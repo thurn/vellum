@@ -247,6 +247,7 @@ impl Effect {
             | Effect::SetPrepared { objects, .. }
             | Effect::Exile(objects)
             | Effect::Airbend(objects)
+            | Effect::Assimilate(objects)
             | Effect::DiscardCards(objects)
             | Effect::ExileUntilThisLeaves(objects)
             | Effect::ExileLinked(objects)
@@ -273,8 +274,7 @@ impl Effect {
             | Effect::AddCountersUpTo { objects, .. }
             | Effect::DoubleCounters { objects, .. }
             | Effect::DealDamageToThemselves(objects) => Operands::of_objects(objects),
-            // "For as long as that Aura is attached to it" names the attachment too, and "for as
-            // long as that creature is enchanted" a filter.
+            // A duration can name an attachment too, or a filter ("as long as it is enchanted").
             Effect::Modify {
                 objects, duration, ..
             } => Operands {

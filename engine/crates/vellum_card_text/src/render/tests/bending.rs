@@ -348,3 +348,38 @@ fn a_control_with_an_extra_turn_renders_both_sentences() {
          that player takes an extra turn."
     );
 }
+
+/// Death Is Irrelevant's "assimilate target creature card from a graveyard" and Borg Cube's
+/// "assimilate a creature card exiled with it. If you can't, exile up to one target creature."
+#[test]
+fn assimilate_renders_as_the_cards_say() {
+    use crate::effect::build::{
+        choose, creature, exile_linked, exiled_with_this, if_else, matching,
+    };
+    use crate::effect::{Amount, assimilate};
+
+    static TARGET: Effect = assimilate(target());
+    static CARD: TargetSpec = TargetSpec::graveyard_card(creature());
+    const EXILED: Objects = matching(&exiled_with_this(), creature());
+    static OR_ELSE: Effect = if_else(
+        Condition::Compare(
+            Amount::Count(&EXILED),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ),
+        &sequence(&[
+            choose(you(), EXILED, Prompt::new(Purpose::Look).most(1)),
+            assimilate(those()),
+        ]),
+        &exile_linked(target()),
+    );
+    static CREATURE: TargetSpec = TargetSpec::up_to_one(TargetKind::Permanent, creature());
+    assert_eq!(
+        render_ability(&Ability::spell().target(&CARD).effect(&TARGET)),
+        "Assimilate target creature card from a graveyard."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().target(&CREATURE).effect(&OR_ELSE)),
+        "Assimilate a creature card exiled with it. If you can't, exile up to one target creature."
+    );
+}

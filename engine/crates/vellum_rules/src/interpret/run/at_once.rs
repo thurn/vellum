@@ -37,6 +37,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::ReturnToBattlefield(_)
             | Effect::Choice(ChoiceEffect::ReturnEitherFace(_))
             | Effect::PutOntoBattlefield(_)
+            | Effect::Assimilate(_)
             | Effect::PutOntoAttached { .. }
             | Effect::PutIntoLibrary { .. }
             | Effect::Shuffle { .. }

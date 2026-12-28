@@ -616,6 +616,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }
         | Effect::Earthbend { .. }
+        | Effect::Assimilate(_)
         | Effect::AddPlayerCounters { .. }
         | Effect::MoveCounter { kind: None, .. }
         | Effect::MoveOneOfEachMissingCounter { .. }

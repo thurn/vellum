@@ -190,6 +190,7 @@ impl Effect {
             | Effect::ReturnToBattlefield(_)
             | Effect::Choice(super::ChoiceEffect::ReturnEitherFace(_))
             | Effect::PutOntoBattlefield(_)
+            | Effect::Assimilate(_)
             | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
             | Effect::ReturnTransformedAttached(_)

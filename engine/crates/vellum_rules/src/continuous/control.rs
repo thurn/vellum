@@ -93,7 +93,7 @@ fn give_control<L: Layout>(
 /// [permanents]" ([`Modification::ControlBy`]), for each part of a resolving effect that says
 /// so. False when one names no player, as a target that has become illegal does, so the effect
 /// does nothing.
-pub(super) fn change_control<L: Layout>(
+pub(crate) fn change_control<L: Layout>(
     run: &mut Run<'_, '_, L>,
     permanents: Permanents<L>,
     modifications: &[Modification],

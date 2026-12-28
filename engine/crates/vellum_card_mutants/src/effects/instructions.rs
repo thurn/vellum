@@ -331,6 +331,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             sacrifice::removal(o, Effect::Airbend, &mut add);
             add(Kind::FreeCast, "exiled, never cast".to_owned(), Effect::Exile(o));
         }
+        Effect::Assimilate(o) => battlefield::assimilate(o, &mut add),
         Effect::Earthbend { target, count } => {
             for (name, count) in amounts(count) {
                 add(Kind::Amount, name, Effect::Earthbend { target, count });
@@ -781,9 +782,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::FlipCoin(player) => {
-            // Only a trigger on winning a flip observes who flipped, so switching one player for
-            // another single player plays identically in most games; switching between one player
-            // and both players changes how many coins are flipped.
+            // Only a trigger on winning a flip observes which one player flipped, but both players
+            // flipping changes how many coins there are.
             let other = if player == Players::EachPlayer {
                 Players::You
             } else {
