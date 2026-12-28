@@ -128,6 +128,7 @@ fn a_look_names_the_open_regression_and_every_commit_its_ticket_landed() {
         Some(KnownRegression {
             ticket: "T9".parse().unwrap(),
             fails_at: commit('a'),
+            failures: Vec::new(),
             repairs: vec![commit('c')],
         })
     );
@@ -157,6 +158,62 @@ fn ran(conn: &Connection, id: i64, outcome: &str, machine: &str, class: &str, of
         params![id, outcome, machine, at],
     )
     .unwrap();
+}
+
+/// A fleet landing's comparison, a tip round, a tip's recorded failure and a verification each
+/// show that the check of an open regression still fails. A container's failure, an agent's own
+/// run, a failure of another operating system and an old one do not.
+#[test]
+fn a_look_lists_where_the_fleet_saw_a_regression_fail_in_the_last_day() {
+    let mut conn = crate::hub::open_in_memory().unwrap();
+    conn.execute_batch(&format!(
+        r#"INSERT INTO tickets (id, title, status, created_at, created_by, updated_at, version,
+                                metadata)
+           VALUES ('T9', 'Regression', 'open', 'x', 't', 'x', 0, '{{}}'),
+                  ('T8', 'Verify', 'open', 'x', 'ignite-upkeep', 'x', 0,
+                   '{{"{VERIFICATION_KEY}": {{}}}}');
+           INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+           VALUES ('unit:a', 'T9', '{a}', '{a}', 'reopened');"#,
+        a = commit('a')
+    ))
+    .unwrap();
+    let sha = |digit| commit(digit).to_string();
+    ran(&conn, 1, "fail", "m-1", "tip", &sha('1'), -90_000.0);
+    ran(&conn, 2, "fail", "m-1", "tip", &sha('2'), 10.0);
+    ran(&conn, 3, "fail", "m-1", "agent", &sha('3'), 20.0);
+    ran(&conn, 4, "fail", "cloud-1", "tip", &sha('4'), 30.0);
+    ran(&conn, 5, "fail", "m-1", "agent", &sha('5'), 40.0);
+    conn.execute(
+        "UPDATE records SET verb = 'test', family = 'unit', ticket = 'T8' WHERE id = 5",
+        [],
+    )
+    .unwrap();
+    // A verification counts only with a hash that can be read.
+    conn.execute(
+        "UPDATE results SET hash = ?1 WHERE record = 5",
+        ["5".repeat(64)],
+    )
+    .unwrap();
+    let at = T.parse::<Timestamp>().unwrap().plus_seconds(50.0);
+    for (digit, platform) in [('6', "linux"), ('7', "macos")] {
+        let key = format!(r#"[{{"check":"unit:a","hash":"x","platform":"{platform}"}}]"#);
+        conn.execute(
+            "INSERT INTO tips (commit_sha, seen, state, observed_failures)
+             VALUES (?1, ?2, 'failed', ?3)",
+            params![sha(digit), at.to_string(), key],
+        )
+        .unwrap();
+    }
+    for (place, digit, at) in [(Place::Cloud, '8', 60.0), (Place::Fleet, '9', 70.0)] {
+        ask_at(&mut conn, place, "T1", begin(digit), at);
+        let failed = end_with(digit, vec![verdict(Outcome::Fail)]);
+        ask_at(&mut conn, place, "T1", failed, at);
+    }
+
+    let known = ask(&mut conn, "T2", look(), 100.0);
+    let regression = known[0].regression.as_ref().unwrap();
+    assert_eq!(regression.fails_at, commit('a'));
+    assert_eq!(regression.failures, ['9', '6', '2', '5'].map(commit));
 }
 
 /// A tip round, the gate of a landed change and a comparison each show a pass on `staging`. An

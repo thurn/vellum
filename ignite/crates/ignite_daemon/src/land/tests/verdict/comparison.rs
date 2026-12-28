@@ -304,12 +304,12 @@ fn a_pass_from_before_a_change_inside_an_input_directory_is_not_a_verdict() {
 #[test]
 fn a_failure_seen_on_staging_answers_a_landing_at_a_later_commit() {
     let (world, bad) = broken_on_staging();
-    compared(&world, &bad, Outcome::Fail, &["b.txt", "lib"]);
     world.git.land_other(&[("lib/deep/b.txt", "later")]);
     let answer = BaselineResolution::Verification {
         ticket: "Tverify".parse().unwrap(),
     };
     *world.hub.cloud_baselines.lock().unwrap() = Some([answer].into());
+    compared(&world, &bad, Outcome::Fail, &["b.txt", "lib"]);
     world.hub.verifies_superseded.store(true, Ordering::SeqCst);
 
     let reply = land(&world, "mine");
@@ -435,12 +435,12 @@ fn a_failure_superseded_by_a_fleet_run_is_compared_once_at_the_tip() {
 #[test]
 fn a_report_superseded_since_the_question_promises_no_repair() {
     let (world, bad) = broken_on_staging();
-    compared(&world, &bad, Outcome::Fail, &["b.txt", "lib"]);
     world.git.land_other(&[("lib/deep/b.txt", "later")]);
     let answer = BaselineResolution::Moved {
         tip: world.git.tip_now(),
     };
     *world.hub.cloud_baselines.lock().unwrap() = Some([answer].into());
+    compared(&world, &bad, Outcome::Fail, &["b.txt", "lib"]);
     world.hub.verifies_superseded.store(true, Ordering::SeqCst);
 
     let reply = land(&world, "mine");

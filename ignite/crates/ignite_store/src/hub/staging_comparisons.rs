@@ -42,6 +42,9 @@ const DISPUTED_S: f64 = 2.0 * 3_600.0;
 /// How many passes of one check a reply holds. The landing uses those in its base's history.
 const PASSES: usize = 50;
 
+/// How many commits where the fleet saw one check fail a reply holds, beside its verifications.
+const FAILURES: i64 = 20;
+
 /// How many fleet verifications of one check a reply holds.
 const VERIFIED: i64 = 50;
 
@@ -285,6 +288,12 @@ fn look(
             ticket.as_str(),
             now.plus_seconds(-KEPT_S).to_string()
         ])?;
+    let verified = verified(conn, os, check, now)?;
+    let failures = if open {
+        failures(conn, os, check, &verified, now)?
+    } else {
+        Vec::new()
+    };
     Ok(KnownCheck {
         check: check.clone(),
         // A regression whose commit is not known says nothing about `staging`.
@@ -292,13 +301,14 @@ fn look(
             Some(KnownRegression {
                 ticket: last.ticket,
                 fails_at: last.fails_at?,
+                failures,
                 repairs: last.landed,
             })
         }),
         runs,
         passes: passes(conn, place, os, check, now)?,
         repairs,
-        verified: verified(conn, os, check, now)?,
+        verified,
         disputed: open || failed_lately(conn, check, now)?,
         refused,
     })
@@ -318,6 +328,60 @@ fn failed_lately(conn: &Connection, check: &CheckName, now: Timestamp) -> Result
              WHERE r.check_name = ?1 AND r.at >= ?2 AND r.outcome = 'fail' AND b.class = 'tip'",
         )?
         .exists([check.as_str(), &since])?)
+}
+
+/// Where fleet machines saw `check` fail on `staging` in the last [`KEPT_S`] seconds, each commit
+/// once: in a landing's comparison, a tip or train round, the recorded failure of a tip, or one
+/// of `verified`. A result with no platform holds on every operating system.
+fn failures(
+    conn: &Connection,
+    os: Os,
+    check: &CheckName,
+    verified: &[VerifiedRun],
+    now: Timestamp,
+) -> Result<Vec<Commit>> {
+    let rows = conn
+        .prepare_cached(
+            "SELECT commit_sha FROM (
+                 SELECT commit_sha, began_at AS at FROM staging_comparisons
+                 WHERE check_name = ?1 AND place = 'fleet' AND began_at >= ?3
+                   AND json_extract(verdict, '$.outcome') = 'fail'
+                   AND coalesce(json_extract(verdict, '$.platform'), ?2) = ?2
+                 UNION ALL
+                 SELECT b.commit_sha, r.at
+                 FROM results r JOIN records b ON b.id = r.record AND b.machine = r.machine
+                 WHERE r.check_name = ?1 AND r.platform IN ('', ?2) AND r.outcome = 'fail'
+                   AND r.at >= ?3 AND r.machine NOT GLOB 'cloud-*' AND b.class = 'tip'
+                 UNION ALL
+                 SELECT t.commit_sha, coalesce(t.verified, t.seen)
+                 FROM tips t, json_each(
+                     coalesce(json_extract(t.failure, '$.checks'), t.observed_failures)) f
+                 WHERE t.state != 'verified' AND coalesce(t.verified, t.seen) >= ?3
+                   AND json_extract(f.value, '$.check') = ?1
+                   AND coalesce(json_extract(f.value, '$.platform'), ?2) = ?2
+             ) WHERE commit_sha IS NOT NULL
+             GROUP BY commit_sha ORDER BY max(at) DESC LIMIT ?4",
+        )?
+        .query_map(
+            params![
+                check.as_str(),
+                os.as_str(),
+                now.plus_seconds(-KEPT_S).to_string(),
+                FAILURES,
+            ],
+            |row| row.get::<_, String>(0),
+        )?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut failures: Vec<Commit> = rows
+        .iter()
+        .map(|commit| parse("commit", commit))
+        .collect::<Result<_>>()?;
+    for run in verified {
+        if run.outcome == Outcome::Fail && !failures.contains(&run.commit) {
+            failures.push(run.commit.clone());
+        }
+    }
+    Ok(failures)
 }
 
 /// Where `check` passed on `staging` in the last [`KEPT_S`] seconds, each commit once, newest

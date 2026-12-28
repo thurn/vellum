@@ -4,11 +4,16 @@
 
 use std::collections::VecDeque;
 
+use ignite_core::config::Os;
+use ignite_core::ids::Commit;
+use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::Exit;
-use ignite_core::protocol::hub::BaselineResolution;
-
+use ignite_core::protocol::hub::{
+    BaselineResolution, ComparedCheck, ComparisonRequest, ComparisonStep, ResultKey,
+};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
+use ignite_store::hub::staging_comparisons::{self, Place};
 
 use super::World;
 use super::base::broken;
@@ -407,4 +412,117 @@ fn a_landing_stops_polling_the_answered_check_while_another_is_pending() {
     );
     assert_eq!(waited_s(&world), 10);
     assert!(world.git.pushes().is_empty());
+}
+
+/// A landing on a machine of kind `place` compared `unit:both` at `commit`.
+fn compared_by(world: &World, place: Place, commit: &Commit, outcome: Outcome) {
+    let check: ignite_core::ids::CheckName = "unit:both".parse().unwrap();
+    let failed_key = (outcome == Outcome::Fail).then(|| ResultKey {
+        check: check.clone(),
+        hash: "f".repeat(64).parse().unwrap(),
+        platform: None,
+    });
+    let verdict = ComparedCheck {
+        check: check.clone(),
+        outcome,
+        failed_key,
+        platform: None,
+        inputs: vec!["b.txt".to_owned()],
+        output: String::new(),
+    };
+    let checks = vec![check];
+    let begin = ComparisonStep::Begin {
+        commit: commit.clone(),
+        checks: checks.clone(),
+    };
+    let end = ComparisonStep::End {
+        commit: commit.clone(),
+        checks,
+        verdicts: vec![verdict],
+    };
+    let mut db = world.hub.comparison_db.lock().unwrap();
+    for step in [begin, end] {
+        let request = ComparisonRequest {
+            ticket: "t.8".parse().unwrap(),
+            os: Os::current().unwrap(),
+            step,
+        };
+        let now = world.clock.now();
+        staging_comparisons::answer(db.as_mut().unwrap(), place, &request, now).unwrap();
+    }
+}
+
+/// `unit:both` fails on `staging` under the open regression of `Trepair`, whose first landing did
+/// not fix it. A landing on a machine of kind `place` then saw it fail, and `later` landed after
+/// that. `Trepair` landed `later` too when `repairs_again`. Returns the last commit as well.
+fn repaired_in_vain(place: Place, repairs_again: bool) -> (World, Commit) {
+    let world = waits_for_fleet(vec![verification()]);
+    let first_bad = world.git.tip_now();
+    world.git.land_other(&[("repair.txt", "no help")]);
+    let repair = world.git.tip_now();
+    world.git.land_other(&[("c.txt", "between")]);
+    let seen = world.git.tip_now();
+    world.git.land_other(&[("c.txt", "later")]);
+    let later = world.git.tip_now();
+    let mut landed = vec![repair.as_str()];
+    if repairs_again {
+        landed.push(later.as_str());
+    }
+    let conn = ignite_store::hub::open_in_memory().unwrap();
+    conn.execute(
+        "INSERT INTO tickets (id, title, status, created_at, created_by, updated_at, version,
+                              landed)
+         VALUES ('Trepair', 'Regression', 'open', 'x', 't', 'x', 0, ?1)",
+        [serde_json::json!({ "commits": landed }).to_string()],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+         VALUES ('unit:both', 'Trepair', ?1, ?1, 'reopened')",
+        [first_bad.as_str()],
+    )
+    .unwrap();
+    *world.hub.comparison_db.lock().unwrap() = Some(conn);
+    compared_by(&world, place, &seen, Outcome::Fail);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    (world, later)
+}
+
+/// Every landing used to wait for the fleet to verify such a failure again, because the
+/// regression's first failure is older than the repair that did not work.
+#[test]
+fn a_failure_the_fleet_saw_after_a_repair_excuses_a_cloud_landing() {
+    let (world, _) = repaired_in_vain(Place::Fleet, false);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("(Trepair)"), "{}", reply.text);
+    assert!(world.gate.checks_runs.lock().unwrap().is_empty());
+    assert!(world.hub.baseline_reports.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_failure_after_a_repair_excuses_nothing_once_it_may_be_fixed_or_without_the_fleet() {
+    for ended in ["pass", "repair", "own file", "container"] {
+        let place = if ended == "container" {
+            Place::Cloud
+        } else {
+            Place::Fleet
+        };
+        let (world, later) = repaired_in_vain(place, ended == "repair");
+        match ended {
+            "pass" => compared_by(&world, Place::Fleet, &later, Outcome::Pass),
+            "own file" => world.gate.edited.lock().unwrap().push("unit:both"),
+            _ => {}
+        }
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::CheckFailed, "{ended}: {}", reply.text);
+        assert!(reply.text.contains("Tverify"), "{ended}: {}", reply.text);
+        assert!(world.git.pushes().is_empty(), "{ended}");
+        let reports = world.hub.baseline_reports.lock().unwrap();
+        assert_eq!(reports.len(), 1, "{ended}");
+    }
 }

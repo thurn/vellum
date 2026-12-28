@@ -456,7 +456,12 @@ impl Hub for LeaseHub {
         let conn = db
             .as_mut()
             .ok_or_else(|| Error::NotFound("no comparisons in this test".to_owned()))?;
-        Ok(staging_comparisons::answer(conn, Place::Fleet, request, self.clock.now()).unwrap())
+        // A test that scripts the hub's answers to baseline reports is of a cloud landing.
+        let place = match *self.cloud_baselines.lock().unwrap() {
+            Some(_) => Place::Cloud,
+            None => Place::Fleet,
+        };
+        Ok(staging_comparisons::answer(conn, place, request, self.clock.now()).unwrap())
     }
     fn landing_protection(&self, request: &ProtectionRequest) -> Result<ProtectionReply> {
         self.protection_asks.lock().unwrap().push(request.clone());

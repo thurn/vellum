@@ -11,8 +11,9 @@
 //! So a landing first asks the hub (`Hub::comparisons`):
 //!
 //! - An open regression says that the check fails on `staging`, when the check failed at a commit
-//!   in this one's history and the regression's ticket has landed nothing since. The landing
-//!   takes the check as already failing under that ticket ([`Landing::known_failing`]).
+//!   in this one's history and the regression's ticket has landed nothing since. When the
+//!   ticket landed a repair that did not work, a later failure that a fleet machine saw counts.
+//!   The landing takes the check as already failing under that ticket ([`Landing::held_by`]).
 //! - A failure that another landing saw at an older commit answers for this one too, until
 //!   something may have fixed it ([`Landing::still_fails`]).
 //! - A check that passed at this base, and that nobody has seen failing there since,
@@ -136,7 +137,8 @@ impl Drop for Begun<'_> {
 impl Landing {
     /// Those of `checks` that fail at the `staging` commit `onto` by an open regression of
     /// another ticket than `ticket`, the landing's, with the regression's ticket.
-    pub(super) fn known_failing(
+    fn known_failing(
+        &self,
         ctx: &Context,
         onto: &Commit,
         ticket: Option<&TicketId>,
@@ -149,10 +151,60 @@ impl Landing {
             .unwrap_or_default()
             .into_iter()
             .filter_map(|known| {
-                let regression = known.regression?;
-                holds(ctx, &regression, onto, ticket).then_some((known.check, regression.ticket))
+                let regression = self.held_by(ctx, &known, onto, ticket)?;
+                Some((known.check, regression))
             })
             .collect()
+    }
+
+    /// The ticket of the open regression by which the check of `row` fails at the `staging`
+    /// commit `onto`: the check failed at that commit or an ancestor, and the ticket has landed
+    /// nothing between the two that may have fixed it. Never the landing's own ticket, whose
+    /// change has to pass the check.
+    ///
+    /// The regression's first failure is older than any repair the ticket landed. A repair that
+    /// did not work therefore ended the excuse for good: on 2026-12-28 at least ten finished
+    /// landings were released for two checks whose reopened ticket had landed once. So a failure
+    /// that a fleet machine saw since the repair counts as well, until a commit changed the
+    /// check's own file or the check passed after it.
+    fn held_by(
+        &self,
+        ctx: &Context,
+        row: &KnownCheck,
+        onto: &Commit,
+        landing: &TicketId,
+    ) -> Option<TicketId> {
+        let KnownRegression {
+            ticket,
+            fails_at,
+            failures,
+            repairs,
+        } = row.regression.as_ref()?;
+        if ticket == landing {
+            return None;
+        }
+        let unrepaired = |seen: &Commit| {
+            within(ctx, seen, onto) && !repairs.iter().any(|fix| after(ctx, fix, seen, onto))
+        };
+        let still_fails = |seen: &Commit| {
+            let verified = row
+                .verified
+                .iter()
+                .filter(|run| run.outcome == Outcome::Pass)
+                .map(|run| &run.commit);
+            let mut passes = row.passes.iter().map(StagingPass::ran_on).chain(verified);
+            unrepaired(seen)
+                && !passes.any(|pass| after(ctx, pass, seen, onto))
+                && self.unedited(ctx, &row.check, seen, onto)
+        };
+        (unrepaired(fails_at) || failures.iter().any(still_fails)).then(|| ticket.clone())
+    }
+
+    /// Whether no commit between `seen` and `onto` changed the file of `check` itself.
+    fn unedited(&self, ctx: &Context, check: &CheckName, seen: &Commit, onto: &Commit) -> bool {
+        ctx.git
+            .changed(seen, onto)
+            .is_ok_and(|changed| !self.gate.edits(check, &ChangedPaths::new(&changed)))
     }
 
     /// Those of `checks` that need no run on the replay `candidate`, with the ticket each
@@ -171,7 +223,7 @@ impl Landing {
             .filter(|check| !must_pass.iter().any(|held| held.contains(check)))
             .cloned()
             .collect();
-        let mut known = Self::known_failing(ctx, &candidate.onto, ticket, &asked);
+        let mut known = self.known_failing(ctx, &candidate.onto, ticket, &asked);
         if known.is_empty() {
             return known;
         }
@@ -252,12 +304,13 @@ impl Landing {
             let mut unanswered = Vec::new();
             for row in known {
                 let check = row.check.clone();
-                let open = row
-                    .regression
-                    .clone()
-                    .filter(|r| !refuses_regression(&check) && holds(ctx, r, onto, ticket));
+                let open = if refuses_regression(&check) {
+                    None
+                } else {
+                    self.held_by(ctx, &row, onto, ticket)
+                };
                 if let Some(open) = open {
-                    compared.known.insert(check.clone(), open.ticket);
+                    compared.known.insert(check.clone(), open);
                 } else if let Some(verdict) = self.known_verdict(ctx, question, &row, ticket) {
                     compared.verdicts.push(verdict);
                 } else {
@@ -356,11 +409,6 @@ impl Landing {
         onto: &Commit,
         ticket: &TicketId,
     ) -> Option<CheckVerdict> {
-        let within = |a: &Commit, b: &Commit| ctx.git.is_ancestor(a, b).unwrap_or(false);
-        // A commit that git cannot place may be a fix.
-        let after = |fix: &Commit, seen: &Commit| {
-            ctx.git.is_ancestor(fix, onto).unwrap_or(true) && !within(fix, seen)
-        };
         row.runs.iter().find_map(|run| {
             // A retry already tried verdict_at. If its inputs moved, compare again
             // instead of reporting this ticket's old failure as new evidence.
@@ -369,11 +417,16 @@ impl Landing {
             }
             let verdict = run.verdict.as_ref()?;
             let seen = &run.commit;
-            if verdict.outcome != Outcome::Fail || !within(seen, onto) {
+            if verdict.outcome != Outcome::Fail || !within(ctx, seen, onto) {
                 return None;
             }
             let passes = row.passes.iter().map(StagingPass::ran_on);
-            if row.repairs.iter().chain(passes).any(|c| after(c, seen)) {
+            if row
+                .repairs
+                .iter()
+                .chain(passes)
+                .any(|c| after(ctx, c, seen, onto))
+            {
                 return None;
             }
             // The hub answers such a failure only by asking for a comparison at the tip.
@@ -383,14 +436,13 @@ impl Landing {
                     // A pass on the same inputs already says that only containers fail the check.
                     fleet.outcome == Outcome::Fail
                 } else {
-                    within(seen, &fleet.commit) && within(&fleet.commit, onto)
+                    within(ctx, seen, &fleet.commit) && within(ctx, &fleet.commit, onto)
                 }
             };
             if row.verified.iter().any(superseded) {
                 return None;
             }
-            let changed = ctx.git.changed(seen, onto).ok()?;
-            if self.gate.edits(&row.check, &ChangedPaths::new(&changed)) {
+            if !self.unedited(ctx, &row.check, seen, onto) {
                 return None;
             }
             Some(CheckVerdict {
@@ -400,6 +452,16 @@ impl Landing {
             })
         })
     }
+}
+
+/// Whether the history of `commit` holds `older`.
+fn within(ctx: &Context, older: &Commit, commit: &Commit) -> bool {
+    ctx.git.is_ancestor(older, commit).unwrap_or(false)
+}
+
+/// Whether `onto` holds `fix` and `seen` does not. A commit that git cannot place may be a fix.
+fn after(ctx: &Context, fix: &Commit, seen: &Commit, onto: &Commit) -> bool {
+    ctx.git.is_ancestor(fix, onto).unwrap_or(true) && !within(ctx, fix, seen)
 }
 
 /// `passed` once the hub has recorded that they refuse the landing of `ticket`. None of them when
@@ -448,25 +510,6 @@ pub(super) fn fails_by_regression(check: &CheckName) -> CheckVerdict {
         seen_at: None,
         took_ms: 0,
     }
-}
-
-/// Whether `regression` says that its check fails at the `staging` commit `onto`: it failed at
-/// that commit or an ancestor, and its ticket has landed nothing between the two that may have
-/// fixed it. Never for the landing's own ticket, whose change has to pass the check.
-fn holds(ctx: &Context, regression: &KnownRegression, onto: &Commit, landing: &TicketId) -> bool {
-    let KnownRegression {
-        ticket,
-        fails_at,
-        repairs,
-    } = regression;
-    let git = &ctx.git;
-    ticket != landing
-        && git.is_ancestor(fails_at, onto).unwrap_or(false)
-        && repairs.iter().all(|fix| {
-            // A commit that git cannot place may be a fix.
-            !git.is_ancestor(fix, onto).unwrap_or(true)
-                || git.is_ancestor(fix, fails_at).unwrap_or(false)
-        })
 }
 
 /// The verdict `run` gives at `onto`: it was made there, or nothing the check reads differs

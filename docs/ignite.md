@@ -4062,8 +4062,16 @@ One landing built it at 18 commits for one test. So a landing asks the hub first
 
 - **An open regression.** The check already fails on `staging` when it failed at
   the commit compared or an ancestor of it, and the regression's ticket is open
-  and has landed nothing between the two. A fleet verification of a cloud
-  landing's failure files such a regression when it confirms the failure. The
+  and has landed nothing between the two. The first known failure is older than
+  any repair the ticket has landed, so a repair that did not work would end the
+  excuse for good. On December 28, 2026, between 9:38 and 10:26 AM Pacific, at
+  least ten finished landings were released for that reason. So each failure on
+  `staging` that a fleet machine saw in the last day counts as well, in a tip
+  round, a train, a landing's comparison or a verification. Such a later failure
+  stops counting once a commit after it changed the check's own file or the
+  check passed after it. A cloud container's own comparison never counts here,
+  because the fleet has to confirm it. A fleet verification of a cloud landing's
+  failure files such a regression when it confirms the failure. The
   landing leaves the check out under that ticket, without a build. A cloud
   session could read only its own ticket's regressions before, so it never
   learned of one that the fleet had just confirmed for it.

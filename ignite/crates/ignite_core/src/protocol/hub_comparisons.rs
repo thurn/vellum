@@ -121,8 +121,14 @@ impl StagingPass {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KnownRegression {
     pub ticket: TicketId,
-    /// A commit where the check fails.
+    /// The first commit where the check is known to fail.
     pub fails_at: Commit,
+    /// The commits of the last day where fleet machines saw the check fail on `staging`. Unlike
+    /// `fails_at`, one of these may hold what the ticket has landed, which then did not fix the
+    /// check. A cloud container's own failures are left out, because the fleet has to confirm
+    /// them.
+    #[serde(default)]
+    pub failures: Vec<Commit>,
     /// Every commit the ticket has landed. One landed after `fails_at` may have fixed the check
     /// although the ticket is still open for others.
     pub repairs: Vec<Commit>,
