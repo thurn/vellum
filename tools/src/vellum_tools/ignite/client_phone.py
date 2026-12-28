@@ -376,7 +376,8 @@ def _load_diagnostics(
 
 def diagnostics(phone: Phone, env: Mapping[str, str]) -> tuple[str, int, str]:
     """Cargo's output, status and stderr for `phone`: saved ones when the inputs match, and
-    otherwise from a `cargo clippy` run, which is then saved. Says on stderr which it was."""
+    otherwise from a `cargo clippy` run, which is then saved. Says on stderr which it was.
+    """
     cached = _load_diagnostics(phone, env)
     if cached is not None:
         print(f"{phone.target}: inputs unchanged, reusing clippy", file=sys.stderr)

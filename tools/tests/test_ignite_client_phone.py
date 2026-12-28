@@ -227,7 +227,7 @@ def test_paired_checks_prepare_once_until_a_native_input_changes(
     monkeypatch.setattr(client_paths, "WORKSPACE", workspace)
     monkeypatch.setattr(android_sdk, "ndk_tools", lambda: tmp_path)
     monkeypatch.setattr(android_sdk, "native_env", lambda _target: {"CC": "ndk"})
-    results_file = tmp_path / "results.jsonl"
+    results_file: Path = tmp_path / "results.jsonl"
     monkeypatch.setenv(RESULTS_ENV, str(results_file))
     output = "\n".join([warning("client/lib.rs", 1, "unused import"), FINISHED])
     calls = _fake_cargo(monkeypatch, output)
@@ -308,6 +308,7 @@ def test_run_reuses_warnings_and_build_script_failures_identically(
     assert warn_line["at"] == "client/lib.rs:1"
     assert "unused import" in warn_line["message"]
 
+    (workspace / "lib.rs").write_text("pub fn broken() {}\n", encoding="utf-8")
     fail_results = tmp_path / "fail.jsonl"
     monkeypatch.setenv(RESULTS_ENV, str(fail_results))
     calls = _fake_cargo(
