@@ -17442,5 +17442,73 @@
       "chosen"
     ],
     "extra": []
+  },
+  "Ajani Unrelenting": {
+    "reason": "wording",
+    "note": "Subtypes print in the engine's order, and \"that isn't a token you control\" is the same set of creatures as \"except for tokens you control\".",
+    "missing": [
+      "except"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Jhoira, Weatherlight Corsair": {
+    "reason": "wording",
+    "note": "You make the move and the opponent's library keeps the rest, which the renderer says without naming the player or the revealed cards again.",
+    "missing": [
+      "player",
+      "revealed"
+    ],
+    "extra": []
+  },
+  "Karn, Argent Defender": {
+    "reason": "wording",
+    "note": "One filter for artifacts or creatures stops the triggers of each, and entering always means entering the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Kiora of Salt and Sand": {
+    "reason": "wording",
+    "note": "Loyalty abilities are those of planeswalkers, which the renderer says.",
+    "missing": [],
+    "extra": [
+      "planeswalker"
+    ]
+  },
+  "Omnath, Locus of the Void": {
+    "reason": "wording",
+    "note": "The renderer adds up the unspent mana of each color and colorless, which is all the unspent mana you have.",
+    "missing": [
+      "+1/+1"
+    ],
+    "extra": [
+      "+x/+x",
+      "amount",
+      "black",
+      "blue",
+      "colorless",
+      "green",
+      "plu",
+      "red",
+      "white"
+    ]
+  },
+  "Proft, Sinister Mastermind": {
+    "reason": "wording",
+    "note": "\"Only if\" is \"unless\" not, the ability word Threshold changes nothing, and counting other cards is the ruling that a Proft cast from the graveyard needs seven besides itself.",
+    "diff": [
+      "Proft, Sinister Mastermind: [-threshold — you can't-] cast ~ [-unless-] {+only if+} there are seven or more {+other+} cards in your graveyard ."
+    ]
+  },
+  "The Theorist, Jace Beleren": {
+    "reason": "wording",
+    "note": "The card drawn in an opponent's draw step is one beside their draw, and each target goes to its own owner's hand.",
+    "missing": [],
+    "extra": [
+      "additional"
+    ]
   }
 }

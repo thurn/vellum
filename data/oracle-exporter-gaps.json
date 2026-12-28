@@ -14521,5 +14521,29 @@
     "card": "Repulsor Blast",
     "scenario": "generated 14: cast with options 1 from hand with a stolen creature",
     "gap": "XMage asks a question while the spell is cast with teamwork after Thieving Skydiver takes a creature that the script queues no answer for, so XMage stops with a missing choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ajani Resolute",
+    "scenario": "generated 12: pay exactly for ability 1 on the battlefield",
+    "gap": "The harness picks a loyalty ability by the text \"0:\", which Forge's \"-10:\" ability also contains, so it stops at two matches."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani Unrelenting",
+    "scenario": "generated 116: observable 4 damage on Indomitable Ancients",
+    "gap": "XMage's rule text names the card in full where the script's activation says \"Ajani deals 4\", so XMage finds no such ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fblthp, Knows the Way",
+    "scenario": "generated 12: cast from hand",
+    "gap": "Forge never asks the separate question about different names that Vellum's search asks, so the harness has no question to answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tamiyo, Upriser Crowned",
+    "scenario": "Tamiyo taps and stuns every creature that hit the monarch",
+    "gap": "The scenario orders Tamiyo's trigger among the monarch's two, and the script names the monarch's trigger in words XMage's own text for it does not match."
   }
 ]
