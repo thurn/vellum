@@ -58,5 +58,15 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, GHOUL, 1),
                 ME.has(Zone::Graveyard, Card::GrizzlyBears, 1),
             ]),
+        // Its power is 0, so it is in the graveyard before the first player acts.
+        Scenario::new("Sutured Ghoul that starts in play took no card from the graveyard")
+            .battlefield(P0, &[GHOUL])
+            .hand(P0, &[Card::Swamp])
+            .graveyard(P0, &[Card::GrizzlyBears])
+            .actions(&[
+                ME.plays(Card::Swamp),
+                ME.has(Zone::Graveyard, GHOUL, 1),
+                ME.has(Zone::Graveyard, Card::GrizzlyBears, 1),
+            ]),
     ];
 }

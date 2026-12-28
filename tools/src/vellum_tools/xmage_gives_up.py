@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json
 from .xmage_java import java_string
-from .xmage_take import chooses_to_exile
+from .xmage_take import chooses_to_exile, exiles_as_target
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -173,14 +173,15 @@ def emit_choice(
     resolving: str,
 ) -> None:
     """Queues the pick `name`, a Java literal, in `command`'s queue. Where XMage takes several
-    permanents to exile as one target (`chooses_to_exile`), its test player reads them joined by
-    "^", so a later pick of the same choice joins the line of the earlier ones."""
+    permanents or cards to exile as one target (`chooses_to_exile`, `exiles_as_target`), its test
+    player reads them joined by "^", so a later pick of the same choice joins the line of the
+    earlier ones."""
     queued = f"addTarget({who}, "
     last = exporter.lines[-1] if exporter.lines else ""
     if (
         purpose == "choose"
         and last.startswith(f'{queued}"')
-        and chooses_to_exile(exporter.cards, resolving)
+        and (chooses_to_exile(exporter.cards, resolving) or exiles_as_target(resolving))
         and not begins_choice(exporter)
     ):
         exporter.lines.pop()

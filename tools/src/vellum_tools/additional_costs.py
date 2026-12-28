@@ -3,7 +3,7 @@
 from typing import cast
 
 from .card_facts import Cards, Json
-from .casting_facts import EXILES_FROM_GRAVEYARD
+from .casting_facts import EXILES_FROM_GRAVEYARD, SACRIFICES_ANY_NUMBER
 
 
 def taps_any_number(cards: Cards, card: str, face: int = 0) -> bool:
@@ -18,11 +18,19 @@ def taps_any_number(cards: Cards, card: str, face: int = 0) -> bool:
 
 def sacrifices_any_number(cards: Cards, card: str, face: int = 0) -> bool:
     """Whether an additional cost of the face sacrifices as many permanents as its caster likes
-    ("sacrifice any number of creatures")."""
+    ("sacrifice any number of creatures"), or an option of any face does for a lower cost.
+    """
     faces = cards.faces.get(card, [])
-    return 0 <= face < len(faces) and any(
-        part.get("action") == "Sacrifice" and part.get("at_least") is not None
-        for part in cast(list[Json], faces[face].get("additional_cost", []))
+    return (
+        0 <= face < len(faces)
+        and any(
+            part.get("action") == "Sacrifice" and part.get("at_least") is not None
+            for part in cast(list[Json], faces[face].get("additional_cost", []))
+        )
+    ) or any(
+        option.get("keyword") == SACRIFICES_ANY_NUMBER
+        for each in faces
+        for option in cast(list[Json], each.get("casting", []))
     )
 
 

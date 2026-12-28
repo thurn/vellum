@@ -16,7 +16,9 @@ from .xmage_take import (
     chooses_creature,
     chooses_put_back,
     chooses_to_counter,
+    exiles_as_target,
     returns_as_target,
+    searches_a_target_library,
     conditionally_takes,
     discards_together,
     hidden_pick_directly,
@@ -37,7 +39,8 @@ if TYPE_CHECKING:
 
 def searching(exporter: Exporter, top: str | None) -> bool:
     """Whether the object that resolved last, `top` or the latest one on the stack in an
-    earlier position, searches in a way XMage asks as a target (`Cards.choices_as_targets`).
+    earlier position, searches in a way XMage asks as a target (`Cards.choices_as_targets`,
+    `searches_a_target_library`).
     A forced answer belongs to the position after its object resolved."""
     if exporter.index and exporter.actions[exporter.index - 1]["action"] == "Resolve":
         # A spell under the one that searched can still be on the stack.
@@ -45,7 +48,10 @@ def searching(exporter: Exporter, top: str | None) -> bool:
         if stack:
             top = cast(str, stack[-1]["name"])
     top = top or resolved_last(exporter)
-    return top is not None and exporter.cards.choices_as_targets(top)
+    return top is not None and (
+        exporter.cards.choices_as_targets(top)
+        or searches_a_target_library(exporter, top)
+    )
 
 
 def resolved_last(exporter: Exporter) -> str | None:
@@ -204,7 +210,10 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
             answer.get("purpose") in FORCED_TARGETS
             or (
                 answer.get("purpose") == "choose"
-                and returns_as_target(top or resolved_last(exporter) or "")
+                and (
+                    returns_as_target(source := top or resolved_last(exporter) or "")
+                    or exiles_as_target(source)
+                )
             )
             or (
                 answer.get("purpose") == "choose"

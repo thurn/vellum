@@ -566,6 +566,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     return true;
                 }
             }
+            if (unanswered && chooseTokenToAttachTo(target, source, game)) {
+                return true;
+            }
             if (chooseFirstToken(target, source, game)) {
                 return true;
             }
@@ -616,6 +619,26 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return true;
         }
 
+        /**
+         * Attaches an Equipment to the first of the tokens its own trigger made. XMage asks which
+         * one where another effect doubled the token, and Vellum takes the first without asking.
+         */
+        private boolean chooseTokenToAttachTo(Target target, Ability source, Game game) {
+            if (!"to attach to".equals(target.getChooseHint())) {
+                return false;
+            }
+            Permanent first = target.possibleTargets(getId(), source, game).stream()
+                    .map(game::getPermanent)
+                    .filter(p -> p instanceof mage.game.permanent.PermanentToken)
+                    .min(java.util.Comparator.comparingInt(Permanent::getCreateOrder))
+                    .orElse(null);
+            if (first == null) {
+                return false;
+            }
+            target.add(first.getId(), game);
+            return true;
+        }
+
         private static boolean isCrewOrSaddle(Target target) {
             String cost = target.getClass().getName();
             return cost.startsWith("mage.abilities.keyword.CrewCost")
@@ -657,6 +680,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     target.addTarget(selected, source, game);
                 }
                 return true;
+            }
+            if (game.getTurnStepType() == null && target.getMinNumberOfTargets() == 0) {
+                // A setup permanent that takes any number of cards as it enters took none, as
+                // Vellum's setup records none. The queued targets are for the live game.
+                return false;
             }
             if (!getTargets().isEmpty() && (target.getOriginalTarget() instanceof TargetSpellOrPermanent
                     || target.getOriginalTarget() instanceof TargetPermanentOrPlayer
@@ -981,9 +1009,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         text -> text.endsWith(" enters tapped.") || text.endsWith(" enter tapped."))) {
                     return 0;
                 }
-                if (game.getTurnStepType() == null) {
-                    // Apply a battlefield-wide tap effect before the card's own
-                    // replacement so the setup color stays queued for that card.
+                if (game.getTurnStepType() == null
+                        || effectsMap.values().stream().noneMatch(text -> text.contains("untapped"))) {
+                    // Apply a battlefield-wide tap effect before the card's own replacement, so
+                    // that a queued color stays for that card. In the live game Vellum asks no
+                    // order either: only an effect that untaps makes it matter.
                     for (int i = 0; i < keys.size(); i++) {
                         String rule = effectsMap.get(keys.get(i));
                         if (rule.endsWith(" enter tapped") || rule.endsWith(" enter tapped.")) {
