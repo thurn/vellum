@@ -834,6 +834,8 @@ pub enum TriggerEvent {
     RevealFirstDraw,
     /// Compulsory reveal of the first card drawn on each of your turns (CR 121.1, 603.2, 701.20a).
     RevealFirstDrawOnYourTurn,
+    /// [`TriggerEvent::RevealFirstDrawOnYourTurn`] on every player's turn.
+    RevealFirstDrawEachTurn,
     /// "When the creature it haunts dies" (CR 702.55b, CR 702.55c).
     HauntedCreatureDies,
     /// "When this spell is put into a graveyard during its resolution" (CR 702.55a).

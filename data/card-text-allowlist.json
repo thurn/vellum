@@ -16142,5 +16142,15 @@
       "owner"
     ],
     "order": "sacrifice -> sacrifice, sacrifice"
+  },
+  "Trade Secrets": {
+    "reason": "wording",
+    "note": "Repeating any number of times is repeating as many times as they choose, and the two draws stay in order.",
+    "missing": [
+      "many"
+    ],
+    "extra": [
+      "any"
+    ]
   }
 }

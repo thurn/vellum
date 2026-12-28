@@ -201,6 +201,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Discard { .. }
         | Effect::DiscardCards(_)
         | Effect::DiscardUpTo { .. }
+        | Effect::DrawUpTo { .. }
         | Effect::DiscardAtRandom { .. }
         | Effect::DiscardAnyNumberAtRandom { .. }
         | Effect::Mill { .. }

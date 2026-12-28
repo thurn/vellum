@@ -4,7 +4,7 @@
 //!
 //! Implements: CR 121
 
-use vellum_card::{Amount, Behavior, Effect, Players};
+use vellum_card::{Amount, Behavior, Effect, Players, Prompt, Purpose, SpecIx};
 
 use crate::bitboard::Bitboard;
 #[cfg(doc)]
@@ -18,7 +18,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::ending;
 use crate::ids::Seat;
-use crate::interpret::{self, Outcome, Run};
+use crate::interpret::{self, Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::observation::Observation;
 #[cfg(doc)]
@@ -27,7 +27,10 @@ use crate::replacement::event::{Event, ReplacementKind};
 use crate::replacement::{self, DrawReplacement, DrawnInstead};
 use crate::resolution::Resolution;
 use crate::state::TriggeredAbility;
-use crate::state::{AbilityRef, Count, NextDrawAt, PendingTrigger, TriggerInfo, TurnStep};
+use crate::state::{
+    AbilityRef, Affects, Count, NextDrawAt, PendingTrigger, Target, TargetPlace, TriggerInfo,
+    TurnStep,
+};
 use crate::table::Capability;
 use vellum_kernel::format::SimultaneousDraws;
 use vellum_kernel::replacement::{self as card_replacement, Instead};
@@ -330,7 +333,7 @@ fn next_instead<L: Layout>(
         ability: TriggeredAbility::of(number),
         controller: of.you.into(),
     };
-    instructions(game, player, made, ability, effect, None)
+    instructions(game, player, made, ability, effect, None, of.target)
 }
 
 /// Carries out the instructions of the static ability `replacement` in place of `player`'s draw
@@ -363,6 +366,7 @@ fn static_instructions<L: Layout>(
         replacement.ability,
         effect,
         cycled.map(|c| c.current),
+        None,
     )
 }
 
@@ -375,6 +379,7 @@ pub(crate) fn instructions<L: Layout>(
     ability: &'static Ability,
     effect: &'static Effect,
     cycled: Option<crate::state::ObjectRef<L>>,
+    target: Option<Affects<L>>,
 ) -> Result<(), Full> {
     let source = of.source;
     let info = cycled.map_or_else(TriggerInfo::default, |card| {
@@ -394,6 +399,9 @@ pub(crate) fn instructions<L: Layout>(
         Some(Box::leak(Box::new(FirstAnswer)))
     };
     let mut resolution = Resolution::of_trigger(&of, ability).answered_by(answers);
+    if let Some(target) = target {
+        target_again(game, &mut resolution, target)?;
+    }
     if let Some(source) = source {
         game.sink.enter_source(|| source);
     }
@@ -414,6 +422,32 @@ pub(crate) fn instructions<L: Layout>(
             None => Ok(()),
         },
     }
+}
+
+/// Gives `resolution` the target of the spell or ability that made the replacement, which its
+/// instructions name. A permanent that has left the battlefield since is a new object if it
+/// returns (see CR 400.7), and a player may have left the game: neither is acted on.
+#[cold]
+#[inline(never)]
+fn target_again<L: Layout>(
+    game: &Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    target: Affects<L>,
+) -> Result<(), Full> {
+    let s = &*game.state;
+    let spec = SpecIx::new(0);
+    let (target, there) = match (target, target.as_object()) {
+        (Affects::Player(player), _) => {
+            (Target::player(spec, player), s.players().contains(player))
+        }
+        (_, Some(object)) => (Target::object(spec, object), s.is_current(object)),
+        (_, None) => return Ok(()),
+    };
+    resolution.entry.targets.push(target)?;
+    if there {
+        resolution.legal.insert(TargetPlace::FIRST);
+    }
+    Ok(())
 }
 
 /// The answer source of instructions run where nothing can pause ([`instructions`]): each
@@ -481,6 +515,34 @@ pub(crate) fn instruction<L: Layout>(
         draw_instruction(game, player, count, cycled, Some(&mut drawn))?;
         // See CR 104.1: "A game ends immediately when a player wins".
         if game.state.outcome().is_some() {
+            break;
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), drawn))
+}
+
+/// [`Effect::DrawUpTo`](vellum_card::Effect::DrawUpTo): "you draw up to four cards". Each of
+/// the players in turn order chooses a number from none to `max` as the instruction is followed
+/// (see CR 608.2d) and draws that many, as [`instruction`] does (see [CR 121.2]): "Cards may
+/// only be drawn one at a time." The most is offered first.
+///
+/// [CR 121.2]: https://yawgatog.com/resources/magic-rules/#R1212
+#[cold]
+#[inline(never)]
+pub(crate) fn up_to_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    max: u8,
+) -> Result<Outcome<L>, Stop> {
+    let mut drawn = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let (game, resolution) = run.resolving();
+        let numbers = (0..=max).rev().map(L::Count::from);
+        let prompt = Prompt::new(Purpose::ChooseNumber);
+        let count = choices::number(game, resolution, player, numbers, prompt)?;
+        draw_instruction(run.game(), player, count, None, Some(&mut drawn))?;
+        // See CR 104.1: "A game ends immediately when a player wins".
+        if run.state().outcome().is_some() {
             break;
         }
     }

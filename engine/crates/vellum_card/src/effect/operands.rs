@@ -149,6 +149,7 @@ impl Effect {
             | Effect::ReplaceNextDraw { player, .. }
             | Effect::MayPayAnyLife { player }
             | Effect::MayPayUpTo { player, .. }
+            | Effect::DrawUpTo { player, .. }
             | Effect::MayPayAnyTimes { player, .. }
             | Effect::MayPayAnyCounters { player, .. }
             | Effect::ForEachPlayer {

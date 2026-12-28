@@ -36,6 +36,10 @@ pub struct NextDraw<L: Layout> {
     pub part: u8,
     /// Whether it replaces each draw until its duration ends, and not only the next one.
     pub each_draw: bool,
+    /// The target of that spell or ability, if it had one, which the instructions may name: "this
+    /// enchantment deals 2 damage to any target instead." It is a player or one object, kept as
+    /// [`Affects`] keeps them, which leaves the entry its size.
+    pub target: Option<Affects<L>>,
 }
 
 impl<L: Layout> NextDraw<L> {
@@ -51,6 +55,18 @@ impl<L: Layout> NextDraw<L> {
             ability: self.ability,
             part: self.part,
             each_draw: self.each_draw,
+            target: self.target.and_then(|target| match target {
+                Affects::Player(player) => Some(Affects::Player(player)),
+                Affects::Object {
+                    slot: at,
+                    incarnation,
+                } => Some(Affects::Object {
+                    slot: slot(at),
+                    incarnation,
+                }),
+                // Never a target: one spell or ability names one of the above.
+                Affects::Set(_) | Affects::Game => None,
+            }),
         }
     }
 }
@@ -70,6 +86,13 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn has_next_draws(&self) -> bool {
         self.effects.kinds.0 & Kinds::NEXT_DRAW != 0
+    }
+
+    /// Whether a replacement of a draw that is still in force was made by `by`.
+    pub(crate) fn next_draw_by(&self, by: ObjectRef<L>) -> bool {
+        self.has_next_draws()
+            && (self.effects.of(Kinds::NEXT_DRAW).iter())
+                .any(|e| matches!(e.payload, Payload::NextDraw(next) if next.by == Some(by)))
     }
 
     /// The replacements of `player`'s next draw, those of each draw among them, in the order they began.

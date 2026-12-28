@@ -136,6 +136,7 @@ impl Ctx {
             TriggerEvent::Evolves => "evolves".to_owned(),
             TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
+            | TriggerEvent::RevealFirstDrawEachTurn
             | TriggerEvent::Miracle => "is revealed this way".to_owned(),
             TriggerEvent::PutIntoGraveyardByResolving => {
                 "is put into a graveyard after resolving".to_owned()

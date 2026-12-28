@@ -145,7 +145,7 @@ impl Ctx {
             }
             TriggerEvent::ClassLevel(level) => format!("when this Class becomes level {level}"),
             TriggerEvent::RevealFirstDraw => self.reveals_first_draw(trigger),
-            TriggerEvent::RevealFirstDrawOnYourTurn => {
+            TriggerEvent::RevealFirstDrawOnYourTurn | TriggerEvent::RevealFirstDrawEachTurn => {
                 self.reveals_first_draw_on_your_turn(trigger)
             }
             TriggerEvent::Miracle => "when you reveal this card this way".to_owned(),
@@ -659,6 +659,7 @@ impl Ctx {
             | TriggerEvent::GetsCounters(_)
             | TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
+            | TriggerEvent::RevealFirstDrawEachTurn
             | TriggerEvent::Miracle
             | TriggerEvent::HauntedCreatureDies
             | TriggerEvent::PutIntoGraveyardByResolving

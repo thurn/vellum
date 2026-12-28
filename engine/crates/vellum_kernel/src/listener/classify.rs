@@ -537,7 +537,9 @@ impl ClassifiedTrigger {
             TriggerEvent::Takes(designation) => Self::DesignationTaken(designation),
             TriggerEvent::CombatDamageBatch => Self::CombatDamageBatch { battles: false },
             TriggerEvent::CombatDamageBatchOrBattle => Self::CombatDamageBatch { battles: true },
-            TriggerEvent::RevealFirstDraw | TriggerEvent::RevealFirstDrawOnYourTurn => {
+            TriggerEvent::RevealFirstDraw
+            | TriggerEvent::RevealFirstDrawOnYourTurn
+            | TriggerEvent::RevealFirstDrawEachTurn => {
                 return Err(EventlessTrigger::RevealFirstDraw);
             }
             TriggerEvent::DrawsChosenName => return Err(EventlessTrigger::DrawsChosenName),

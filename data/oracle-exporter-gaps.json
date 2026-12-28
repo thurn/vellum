@@ -14198,5 +14198,11 @@
     "card": "Charmed Pendant",
     "scenario": "Charmed Pendant adds one mana for a hybrid symbol",
     "gap": "XMage asks for every hybrid symbol's color as one choice among the combinations, where Vellum asks one color for each symbol, so the script's first color is not among its choices."
+  },
+  {
+    "oracle": "forge",
+    "card": "Trade Secrets",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge's script has the opponent name once how many times the process repeats, so it never asks whether to repeat it again, which Vellum asks after each pass."
   }
 ]

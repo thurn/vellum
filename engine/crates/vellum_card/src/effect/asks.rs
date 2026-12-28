@@ -124,6 +124,7 @@ impl Effect {
             | Effect::DiscardUpTo { .. }
             // How many is chosen as it resolves.
             | Effect::DiscardAnyNumberAtRandom { .. }
+            | Effect::DrawUpTo { .. }
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
@@ -546,6 +547,7 @@ impl Effect {
             | Effect::Draw { .. }
             | Effect::Discard { .. }
             | Effect::DiscardUpTo { .. }
+            | Effect::DrawUpTo { .. }
             | Effect::DiscardAtRandom { .. }
             | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::Mill { .. }

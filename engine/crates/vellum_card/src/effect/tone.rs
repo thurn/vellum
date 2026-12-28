@@ -263,6 +263,7 @@ impl Effect {
             }
             Effect::GainLife { player, .. }
             | Effect::Draw { player, .. }
+            | Effect::DrawUpTo { player, .. }
             | Effect::Scry { player, .. }
             | Effect::Surveil { player, .. }
             | Effect::AddMana { player, .. }

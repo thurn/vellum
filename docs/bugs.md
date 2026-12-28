@@ -93,6 +93,12 @@ was not found and fixed in the same session. Newest first.
   operands, so checks that walk a card never saw its player. Guard: none, since
   the match forces each instruction into some arm but not the right one.
 
+- A lasting replacement of a player's next draw can deal damage from the
+  permanent that made it, but the game threw away the last known information of
+  that permanent once it left, so the damage had no lifelink and no controller
+  (CR 608.2h). The state now keeps it while the replacement is in force. Guard:
+  the scenario "it deals the damage after it has left" of `Words of War`.
+
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with
   such a question pending. They are now at the end of the list. Guard: the test

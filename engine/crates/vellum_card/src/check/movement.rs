@@ -174,6 +174,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Draw { .. }
         | Effect::Discard { .. }
         | Effect::DiscardUpTo { .. }
+        | Effect::DrawUpTo { .. }
         | Effect::DiscardAtRandom { .. }
         | Effect::DiscardAnyNumberAtRandom { .. }
         | Effect::Mill { .. }

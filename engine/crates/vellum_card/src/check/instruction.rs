@@ -509,8 +509,7 @@ impl Scope<'_> {
                                 | Objects::Matching(..)
                         )
                     )
-                    // "That token" and "the exiled card", "that card and the sacrificed card", or what
-                    // this was attached to and all that was exiled with it.
+                    // "That token" and "the exiled card", or what this was attached to and what left.
                     && !matches!(
                         object,
                         Some(Objects::And(first, second))
@@ -696,6 +695,7 @@ impl Scope<'_> {
             | Effect::Discard { .. }
             | Effect::DiscardCards(_)
             | Effect::DiscardUpTo { .. }
+            | Effect::DrawUpTo { .. }
             | Effect::DiscardAtRandom { .. }
             | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::Mill { .. }
