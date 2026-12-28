@@ -41,6 +41,7 @@ mod one_gain;
 mod one_loyalty;
 pub(crate) mod or_planeswalker;
 mod random_opponent;
+pub(crate) use random_opponent::one_at_random;
 mod records;
 mod shared_shield;
 pub(crate) mod shields;

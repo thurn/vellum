@@ -401,11 +401,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
-        // "Whenever this creature or enchanted creature attacks", or "this creature or another".
-        (About::This, Subject::ThisOr(_))
+        // "This creature or another attacks", "you attack with this creature and/or your commander".
+        (About::This | About::Filtered, Subject::ThisOr(_))
             if matches!(
                 classified,
-                ClassifiedTrigger::Attack(AttackTrigger::Attacks)
+                ClassifiedTrigger::Attack(AttackTrigger::Attacks | AttackTrigger::PlayerAttacks(_))
             ) && !trigger.delayed =>
         {
             Ok(())

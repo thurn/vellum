@@ -329,6 +329,16 @@
       "blocked"
     ]
   },
+  "Gornog, the Red Reaper": {
+    "reason": "wording",
+    "note": "\"Warriors can't be blocked by Cowards\" is the same restriction as \"Cowards can't block Warriors\", and the Warriors you attack a player with are Warriors you control.",
+    "missing": [
+      "block"
+    ],
+    "extra": [
+      "blocked"
+    ]
+  },
   "Uro, Titan of Nature's Wrath": {
     "reason": "wording",
     "note": "\"If it didn't escape\" is \"unless it escaped\", and a card returned or put onto the battlefield from your hand is yours, under your control.",

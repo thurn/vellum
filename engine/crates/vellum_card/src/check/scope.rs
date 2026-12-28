@@ -5,6 +5,8 @@ mod filters;
 mod objects;
 mod permitted;
 
+pub(in crate::check) use filters::FOUND_BY_A_RESOLUTION;
+
 use super::{
     Behavior, Branches, Checked, Condition, Cost, CostPart, Effect, Filter, LayerSpec, Malformed,
     Modification, Moved, Objects, Scope, SpecIx, TargetKind, Those, admits_everywhere, both,
@@ -686,6 +688,15 @@ impl Scope<'_> {
             // Kept of a moved target too: see `Known` in `vellum_rules`.
             Condition::Is(objects, Filter::DealtDamageThisTurn | Filter::Attacking) => {
                 self.objects(objects)
+            }
+            // Asked again once this has left, of the player its trigger recorded.
+            Condition::Is(
+                Objects::This,
+                filter @ Filter::AttackingPlayer(crate::Players::MostLife),
+            ) if matches!(self.ability.trigger(), Some(trigger)
+                if trigger.records_defending_player()) =>
+            {
+                self.set_filter(filter)
             }
             Condition::Is(objects, filter) | Condition::CardIs(objects, filter) => both(
                 self.unmoved(objects),

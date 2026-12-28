@@ -29,7 +29,7 @@ use crate::ids::Seat;
 use crate::interpret::catalog::card_type_passes;
 use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::Layout;
-use crate::state::Zone;
+use crate::state::{AttackTarget, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 use vellum_kernel::event::Event;
@@ -367,6 +367,12 @@ impl<L: Layout> Scene<'_, L> {
             Filter::AttachedTo(objects) => self.is_attached_to(*objects, slot),
             Filter::AttachedToPlayer(players) => (self.s.object(slot).enchanted_player())
                 .is_some_and(|host| self.players(*players).contains(host)),
+            // "Attacking that player": a creature attacking a planeswalker or a battle attacks no
+            // player (see CR 508.1b).
+            Filter::AttackingPlayer(&players @ (Players::ThatPlayer | Players::MostLife)) => {
+                matches!(self.s.object(slot).attack_target(), Some(AttackTarget::Player(attacked))
+                    if self.players(players).contains(attacked))
+            }
             Filter::InCombatWith(side, objects) => self.is_in_combat_with(side, *objects, slot),
             // "It" is the ability's source, even one that has left (see CR 113.7a).
             Filter::CrewedOrSaddledThisThisTurn | Filter::CrewedThisThisTurn => {

@@ -315,10 +315,13 @@ fn number_for(
                 && !of_a_resolved_effect(rule)
                 && !shields_a_group(rule))
                 || super::permanents::holds_out_every_permanent(rule)
+                // The player the resolution itself chose is one that only a requirement to attack
+                // them keeps.
+                || matches!(rule.players, vellum_card::Players::Chosen)
+                    && !matches!(rule.what, Governed::AttacksPlayerIfAble(_))
                 || matches!(
                     rule.players,
                     vellum_card::Players::Enchanted
-                        | vellum_card::Players::Chosen
                         | vellum_card::Players::OpponentsWhoAttackedYou
                         | vellum_card::Players::OpponentsWho(_)
                         | vellum_card::Players::OpponentsControllingMore(_)

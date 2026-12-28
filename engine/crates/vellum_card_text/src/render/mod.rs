@@ -121,6 +121,7 @@ mod prevention;
 mod pronouns;
 mod protection;
 mod put_counters;
+mod random_opponent;
 mod references;
 mod removals;
 mod replaced_draws;

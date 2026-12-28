@@ -67,7 +67,7 @@ fn cast_types_read(effect: &Effect) -> Capabilities {
 pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
     match body {
         Behavior::Data(effect) => {
-            let mut found = cast_types_read(effect);
+            let mut found = cast_types_read(effect) | super::turn_facts::of_combats(effect);
             if effect.any(&|instruction| is_multi_share_divided(instruction)) {
                 found |= Capability::DividesDamage.bit();
             }

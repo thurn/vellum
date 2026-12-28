@@ -405,6 +405,17 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        // An opponent whatever this attacked, or only one it didn't attack.
+        ChoiceEffect::OpponentAtRandom {
+            not_attacked_last_combat: spared,
+        } => {
+            let other = Effect::Choice(ChoiceEffect::OpponentAtRandom {
+                not_attacked_last_combat: !spared,
+            });
+            if accepted(other) {
+                add(Kind::EffectPlayers, "any opponent".to_owned(), other);
+            }
+        }
         // The choice for other permanents.
         ChoiceEffect::ControlAtRandom(permanents) => {
             let random = |objects| Effect::Choice(ChoiceEffect::ControlAtRandom(objects));

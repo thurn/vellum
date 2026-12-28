@@ -182,7 +182,7 @@ pub mod prelude {
         MAY_STAY_TAPPED, PLAY_TOP_OF_THEIR_LIBRARY, cant_gain_life, you_cant_sacrifice,
     };
     pub use crate::phrases::{
-        PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER,
+        PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER, YOUR_COMMANDER,
         a_player_cast_at_least_last_turn, amass, another_owned_creature_dies,
         assigns_combat_damage, attack_despite_defender, backup, backup_effects, battalion,
         blocked_by, bolster, clash_with_an_opponent, connives, connives_n, creature_you_control,

@@ -18,6 +18,9 @@ impl Ctx {
         if declared.is_at_your_opponents() {
             return "whenever one or more of your opponents are attacked".to_owned();
         }
+        if declared.is_at_enchanted_player() {
+            return "whenever enchanted player is attacked".to_owned();
+        }
         let (who, third) = self.trigger_player(trigger.whose);
         let attack = if third {
             format!("{who} attacks")
@@ -66,8 +69,17 @@ impl Ctx {
             Subject::This
             | Subject::AttachedTo
             | Subject::Carried(_)
-            | Subject::AttackingYouOrYourPlaneswalkers
-            | Subject::ThisOr(_) => return format!("whenever {attack}"),
+            | Subject::AttackingYouOrYourPlaneswalkers => return format!("whenever {attack}"),
+            // "Whenever you attack with this creature and/or your commander."
+            Subject::ThisOr(filter) => {
+                let others = if filter == crate::phrases::YOUR_COMMANDER {
+                    "your commander".to_owned()
+                } else {
+                    let noun = self.noun(filter, Kind::Permanent);
+                    format!("one or more other {}", noun.plural(Kind::Permanent))
+                };
+                return format!("whenever {attack} with {} and/or {others}", self.this);
+            }
         };
         // "One or more Goblins and/or Orcs": creature types alone, any mix of which counts.
         let several_types = matches!(filter, crate::Filter::AnyOf(kinds)

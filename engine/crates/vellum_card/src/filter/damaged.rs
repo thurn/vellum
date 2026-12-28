@@ -168,4 +168,29 @@ impl Filter {
             _ => false,
         }
     }
+
+    /// Whether it asks for a creature attacking a player that only the instructions or the
+    /// condition of an ability find: "that player" or the player with the most life
+    /// ([`Filter::AttackingPlayer`]).
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "no other filter asks whom a creature attacks"
+    )]
+    pub const fn attacks_a_player_an_ability_finds(&self) -> bool {
+        match self {
+            Filter::AttackingPlayer(Players::ThatPlayer | Players::MostLife) => true,
+            Filter::Not(filter) => filter.attacks_a_player_an_ability_finds(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].attacks_a_player_an_ability_finds() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            _ => false,
+        }
+    }
 }

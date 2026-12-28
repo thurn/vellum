@@ -124,7 +124,10 @@ pub(super) fn aimed_requirements<L: Layout>(
                 return false;
             }
             let players = t.rule(id).players;
-            if matches!(players, Players::ThatPlayer | Players::You) {
+            if matches!(
+                players,
+                Players::ThatPlayer | Players::You | Players::Chosen
+            ) {
                 matches!(effect.payload, Payload::RuleBy(_, seat) if seat as usize == player.index())
             } else if players == Players::EachOpponent {
                 owner.is_some_and(|you| s.opponents_of(you).contains(player))

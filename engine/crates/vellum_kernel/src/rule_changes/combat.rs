@@ -272,11 +272,15 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // others. Of the creatures an effect names as it resolves, never of a static ability's
         // ([`super::number`]), and of players read for the creature's owner. "You" is the player who
         // controls the effect ("Target creature an opponent controls attacks you this turn if
-        // able."), whom the effect keeps as it keeps "that player".
+        // able."), whom the effect keeps as it keeps "that player" and a chosen one.
         Governed::AttacksPlayerIfAble(_)
             if matches!(
                 rule.players,
-                Players::You | Players::EachOpponent | Players::EachPlayer | Players::ThatPlayer
+                Players::You
+                    | Players::EachOpponent
+                    | Players::EachPlayer
+                    | Players::ThatPlayer
+                    | Players::Chosen
             ) =>
         {
             Ok(RuleKind::MustAttack)

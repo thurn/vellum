@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- While `Scourge of the Throne` was being written, a scenario showed that an
+  attacker destroyed in response to its own ability was forgotten, so "if it's
+  attacking the player with the most life" failed and nothing untapped. The
+  rules test one list of capabilities before they keep anything about a
+  departing permanent and a second list before they keep how it attacked, and
+  the first list lacked `RemembersAttacks` and `AttackedThisCombat`. Cards that
+  ask whom or whether a departed source attacked had the same fault in a game
+  with no other card that opened the first test. Guard: both tests now read one
+  constant, `MARKED_SOURCES`, and the library scenario
+  `Scourge of the Throne that died still untaps the other attackers`.
+
 - `Burn Together` costs {R}, but a copy on the stack was black, the color of the
   creature it is printed on. The inset spells of 41 Adventure, Omen and
   preparation cards had their creature's colors, so protection, hexproof from a
@@ -37,6 +48,7 @@ was not found and fixed in the same session. Newest first.
   creature's abilities trigger an additional time would have made a second Wolf.
   It now uses `enqueue_reflexive`. Guard: the card's scenario with
   `Roaming Throne`. No type separates reflexive abilities from other triggers.
+
 - `Ares, God of War` was reported to ignore attackers that died: "Whenever an
   attacking creature you control dies, return that card to its owner's hand"
   left the card in the graveyard. The ability did trigger, because a dies

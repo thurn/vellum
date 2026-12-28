@@ -301,6 +301,10 @@ fn numbers() {
         (Memo::Sector(vellum_card::Sector::Alpha), 122),
         (Memo::DealtCombatDamage, 123),
         (Memo::Crewed(link), 124),
+        (
+            Memo::RecentAttacks(Seat::P0, crate::memos::RecentAttacks::on(Seat::P1)),
+            125,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

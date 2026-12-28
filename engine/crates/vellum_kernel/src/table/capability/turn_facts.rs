@@ -4,7 +4,8 @@
 
 use vellum_card::trigger::CastNumber;
 use vellum_card::{
-    Ability, Amount, CardDef, Condition, Filter, Node, Objects, Span, Subject, Tally,
+    Ability, Amount, CardDef, ChoiceEffect, Condition, Effect, Filter, Node, Objects, Span,
+    Subject, Tally,
 };
 
 use super::super::TableError;
@@ -51,6 +52,22 @@ pub(super) fn facts_of_the_turn(condition: &Condition) -> Capabilities {
     } else {
         Capabilities::NONE
     }
+}
+
+/// What an instruction that asks whom its source attacked in an earlier combat needs a game to keep
+/// ([`ChoiceEffect::OpponentAtRandom`]).
+pub(super) fn of_combats(effect: &Effect) -> Capabilities {
+    Capabilities::when(
+        effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::Choice(ChoiceEffect::OpponentAtRandom {
+                    not_attacked_last_combat: true
+                })
+            )
+        }),
+        Capability::RemembersCombats,
+    )
 }
 
 /// The filter whose spells `node` counts as they become cast: a tally of them

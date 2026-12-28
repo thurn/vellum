@@ -147,6 +147,9 @@ impl Ctx {
             Condition::Is(objects, Filter::AttackedThisCombat) => {
                 format!("{} attacked this combat", self.objects(objects))
             }
+            Condition::Is(Objects::This, Filter::AttackingPlayer(players)) => {
+                format!("it's attacking {}", super::filters::attacked(*players))
+            }
             Condition::Is(objects, filter) => self.is_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, true),
             Condition::FirstCountersThisTurn(_)

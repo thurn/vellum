@@ -13,8 +13,9 @@ use crate::filter::Filter;
 /// low five bits are the number (at most 31), the sixth counts only attackers of the
 /// ability's controller, the seventh counts each attacked player separately, the eighth says
 /// "exactly" rather than "at least", the ninth counts only attackers of planeswalkers the
-/// ability's controller controls, the tenth counts each attacked planeswalker separately, and the
-/// eleventh counts only attackers of opponents of the ability's controller.
+/// ability's controller controls, the tenth counts each attacked planeswalker separately, the
+/// eleventh counts only attackers of opponents of the ability's controller, and the twelfth counts
+/// only attackers of the player the ability's source enchants.
 ///
 /// The number is part of the trigger event, not an intervening "if" clause, so it is read
 /// once, as the attackers are declared: a creature removed from combat before the ability
@@ -157,6 +158,25 @@ impl Declared {
         self.0 & Self::OPPONENT != 0 && !self.per_player()
     }
 
+    /// Count only the creatures that attack the player the ability's source enchants.
+    const ENCHANTED: u16 = 0x800;
+
+    /// "Enchanted player is attacked" ([CR 508.3b]): such an ability "triggers if one or more
+    /// creatures are declared as attackers attacking that player or permanent." It triggers once
+    /// for the declaration, however many creatures attack that player and whoever controls them,
+    /// and never for a creature that attacks a planeswalker or a battle. Curse of Opulence.
+    ///
+    /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
+    #[must_use]
+    pub const fn at_enchanted_player(self) -> Self {
+        Self(self.0 | Self::PLAYER | Self::ENCHANTED)
+    }
+
+    /// Whether only the creatures that attack the player the ability's source enchants are counted.
+    pub const fn is_at_enchanted_player(self) -> bool {
+        self.0 & Self::ENCHANTED != 0
+    }
+
     /// The bits of the number.
     const NUMBER: u16 = 0x1f;
 
@@ -234,6 +254,16 @@ impl Trigger {
         Trigger::of(TriggerEvent::PlayerAttacks(declared), Subject::A(attackers)).whose(whose)
     }
 
+    /// "Whenever you attack with this creature and/or [others]", once for a declaration with any of
+    /// them among its attackers, however many there are. Ainok Strike Leader.
+    pub const fn attack_with_this_or(others: Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::PlayerAttacks(Declared::ANY),
+            Subject::ThisOr(others),
+        )
+        .whose(Players::You)
+    }
+
     /// "Whenever [whose] attacks one or more planeswalkers you control"
     /// ([`Declared::at_your_planeswalkers`]).
     pub const fn attacks_your_planeswalkers(whose: Players) -> Trigger {
@@ -276,6 +306,14 @@ impl Trigger {
     /// ([`Declared::at_your_opponents`]).
     pub const fn your_opponents_are_attacked() -> Trigger {
         let declared = Declared::ANY.at_your_opponents();
+        Trigger::attack_with(Players::EachPlayer, Filter::Any, declared)
+    }
+
+    /// "Whenever enchanted player is attacked", by any player's creatures
+    /// ([`Declared::at_enchanted_player`]). Its effect names the player who was attacked as
+    /// [`Players::ThatPlayer`], even once the Aura has left or enchants someone else.
+    pub const fn enchanted_player_is_attacked() -> Trigger {
+        let declared = Declared::ANY.at_enchanted_player();
         Trigger::attack_with(Players::EachPlayer, Filter::Any, declared)
     }
 

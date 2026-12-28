@@ -341,6 +341,19 @@ impl<L: Layout> Scene<'_, L> {
                     .is_some_and(vellum_kernel::state::LastKnown::attacked_this_combat);
                 attacked == (filter == Filter::AttackedThisCombat)
             }
+            // "If it's attacking the player with the most life", asked again of a source that has
+            // left: it was attacking the player its trigger recorded (see CR 508.5).
+            Condition::Is(Objects::This, Filter::AttackingPlayer(&players @ Players::MostLife))
+                if self.source().is_none() =>
+            {
+                (self
+                    .subject
+                    .of
+                    .source
+                    .and_then(|gone| self.s.last_known(gone)))
+                .is_some_and(vellum_kernel::state::LastKnown::was_attacking)
+                    && self.players(players).contains(self.event_player())
+            }
             // "If this creature is tapped", of a source that has left: whether it was tapped as
             // it last existed, as Rip, Spawn Hunter's ruling says (see CR 608.2h): "if it's no
             // longer in that zone ... the effect uses the object's last known information." A

@@ -113,7 +113,10 @@ fn started<L: Layout>(
                 continue;
             }
             if matches!(rule.what, Governed::AttacksPlayerIfAble(_))
-                && matches!(rule.players, Players::ThatPlayer | Players::You)
+                && matches!(
+                    rule.players,
+                    Players::ThatPlayer | Players::You | Players::Chosen
+                )
             {
                 combat_rules::must_attack_named_player(run, rule, permanent, duration)?;
                 continue;

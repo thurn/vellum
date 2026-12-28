@@ -852,4 +852,6 @@ with_first_capabilities! {
     /// ([`vellum_card::Amount::CommanderCasts`]), so each cast of one from the command zone marks
     /// the layer results stale ([`State::count_commander_cast`](crate::State::count_commander_cast)).
     CountsCommanderCasts = 345,
+    /// A card asks whom its source attacked in the last combat ([`crate::Memo::RecentAttacks`]).
+    RemembersCombats = 346,
 }

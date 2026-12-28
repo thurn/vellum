@@ -1,6 +1,6 @@
 //! The checks of a filter: the players and objects it names, and the values it compares with.
 
-use super::super::{Checked, Malformed, Scope};
+use super::super::{Checked, Malformed, Scope, both};
 use crate::effect::{Amount, Comparison, Players};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::trigger::CastNumber;
@@ -12,13 +12,26 @@ use crate::effect::Objects;
 const DAMAGED_PLAYERS: Malformed =
     Malformed::NotYet("the players dealt combat damage by this outside an instruction's set");
 
+/// Why a filter outside a resolving instruction or a trigger's condition can't ask who attacks "that
+/// player" or the player with the most life ([`Filter::attacks_a_player_an_ability_finds`]).
+pub(in crate::check) const FOUND_BY_A_RESOLUTION: Malformed = Malformed::NotYet(
+    "a creature attacking a player that only a resolution finds, outside its instructions",
+);
+
 /// Checks the players of [`Filter::AttackingPlayer`], whose readers compare the player attacked
-/// with the filter's "you", or with the player the Aura a static ability is on enchants, which the
-/// card table admits only there (`vellum_kernel::filter::reads_players_of`).
+/// with the filter's "you", with the player the Aura a static ability is on enchants, which the
+/// card table admits only there (`vellum_kernel::filter::reads_players_of`), or, in the set of
+/// objects an instruction or condition names, with "that player" or the player with the most life
+/// ([`Filter::attacks_a_player_an_ability_finds`]).
 const fn attacked(players: &Players) -> Checked {
     if matches!(
         players,
-        Players::You | Players::EachOpponent | Players::EachPlayer | Players::Enchanted
+        Players::You
+            | Players::EachOpponent
+            | Players::EachPlayer
+            | Players::Enchanted
+            | Players::ThatPlayer
+            | Players::MostLife
     ) {
         Ok(())
     } else {
@@ -134,6 +147,9 @@ impl Scope<'_> {
         if filter.reads_damaged_players() {
             return Err(DAMAGED_PLAYERS);
         }
+        if filter.attacks_a_player_an_ability_finds() {
+            return Err(FOUND_BY_A_RESOLUTION);
+        }
         // The reader passes the source as X, so nothing else in the filter may read X.
         if filter.reads_block_of_another()
             || (filter.reads_block() && (filter.stat_values() > 0 || filter.chosen_values() > 0))
@@ -205,7 +221,13 @@ impl Scope<'_> {
             | Filter::Owned(players)
             | Filter::ProtectedBy(players)
             | Filter::AttachedToPlayer(players) => self.players(players),
-            Filter::AttackingPlayer(players) => attacked(players),
+            // No resolution finds the player for a static ability.
+            Filter::AttackingPlayer(Players::ThatPlayer | Players::MostLife)
+                if matches!(self.ability.kind(), crate::AbilityKind::Static) =>
+            {
+                Err(FOUND_BY_A_RESOLUTION)
+            }
+            Filter::AttackingPlayer(players) => both(attacked(players), self.players(players)),
             Filter::Not(filter) => self.set_filter(filter),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 if filter.stat_values() > 1 {

@@ -263,9 +263,9 @@ pub enum Filter {
     /// [`crate::Players::EachOpponent`]. A creature whose planeswalker or battle left combat
     /// attacks no player ([CR 506.4c]): "It continues to be an attacking creature, although it is
     /// not attacking any player, planeswalker, or battle." The players are "you", "an opponent",
-    /// any player, or, of the permanents a static ability of an Aura affects,
-    /// [`crate::Players::Enchanted`]: Curse of Hospitality's "creatures attacking enchanted
-    /// player".
+    /// any player, [`crate::Players::Enchanted`] of the permanents a static ability of an Aura
+    /// affects (Curse of Hospitality), or, of what an instruction or a condition names, "that
+    /// player" (Within Range) and [`crate::Players::MostLife`] (Scourge of the Throne).
     ///
     /// [CR 506.4c]: https://yawgatog.com/resources/magic-rules/#R5064c
     /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b

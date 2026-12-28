@@ -232,6 +232,9 @@ impl Ctx {
                      each permanent for which they were chosen"
                 )
             }
+            &ChoiceEffect::OpponentAtRandom {
+                not_attacked_last_combat: spared,
+            } => self.opponent_at_random(spared),
             &ChoiceEffect::DistributeControlToOpponents(objects) => self.dealt_control(objects),
             &ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
                 let kind = Kind::Permanent;

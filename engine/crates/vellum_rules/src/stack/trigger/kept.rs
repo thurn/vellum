@@ -18,6 +18,22 @@ use crate::state::{LastKnown, ObjectRef, StackEntry, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::{Amount, Condition, Filter, Node, Objects, Players, SpecIx};
 
+/// What a card asks of an ability's source that has left which [`keep_marked_sources`] keeps. The
+/// caller of [`keep`] tests these too, so that neither list can miss one that the other has.
+pub(super) const MARKED_SOURCES: Capabilities = Capabilities::any_of([
+    Capability::ReadsSaddled,
+    Capability::ReadsSuspected,
+    Capability::RemembersCast,
+    Capability::RemembersCastZone,
+    Capability::ReadsCrewedBy,
+    Capability::ReadsCrewerKinds,
+    Capability::CombatDeclarations,
+    Capability::ReadsDamagedPlayers,
+    Capability::RemembersAttacks,
+    Capability::AttackedThisCombat,
+    Capability::ReadsTappedSource,
+]);
+
 /// Keeps the row of each of `leaving`, a permanent with the zone it goes to, that an ability of
 /// this game may read once it has left.
 pub(super) fn keep<L: Layout>(
@@ -57,23 +73,7 @@ pub(super) fn keep<L: Layout>(
     if t.can(Capability::RemembersModes) {
         super::unchosen::keep_sources(s, t, leaving.clone())?;
     }
-    if t.can_any(
-        const {
-            Capabilities::any_of([
-                Capability::ReadsSaddled,
-                Capability::ReadsSuspected,
-                Capability::RemembersCast,
-                Capability::RemembersCastZone,
-                Capability::ReadsCrewedBy,
-                Capability::ReadsCrewerKinds,
-                Capability::CombatDeclarations,
-                Capability::ReadsDamagedPlayers,
-                Capability::RemembersAttacks,
-                Capability::AttackedThisCombat,
-                Capability::ReadsTappedSource,
-            ])
-        },
-    ) {
+    if t.can_any(MARKED_SOURCES) {
         keep_marked_sources(s, t, leaving)?;
     }
     Ok(())
