@@ -50,6 +50,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
@@ -222,6 +223,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn

@@ -450,6 +450,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn

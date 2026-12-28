@@ -335,7 +335,7 @@ impl Malformed {
                 "`Duration::WhileControlled` (\"until you lose control of the spell or the permanent it becomes\") and `Duration::WhileAttached` (\"until it becomes unattached\") work only with `Effect::Modify` and `Effect::ChangeText`"
             }
             Malformed::WhileAffectedHas => {
-                "`Duration::WhileAffectedHas` (\"for as long as [it] has a [kind] counter on it\") works only with `Effect::Modify`"
+                "`Duration::WhileAffectedHas` (\"for as long as [it] has a [kind] counter on it\") works only with `Effect::Modify`, and with `Effect::ChangeRule` of `Governed::AttackYouOrYourPlaneswalkers`"
             }
             Malformed::WhileAffectedMatches => {
                 "`Duration::WhileAffectedMatches` (\"for as long as that creature is enchanted\") works only with `Effect::Modify`, and takes only `Filter::Enchanted { ours: false }` and `Filter::Equipped`"

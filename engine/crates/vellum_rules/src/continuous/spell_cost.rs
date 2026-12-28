@@ -459,6 +459,7 @@ fn last_drop_in_filter(
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn

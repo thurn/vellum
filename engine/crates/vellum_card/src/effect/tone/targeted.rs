@@ -79,5 +79,6 @@ pub(super) const fn is_target_recipient(to: Recipients, target: SpecIx) -> bool 
         Recipients::Permanents(o) | Recipients::AttackedBy(o) => is_target_obj(o, target),
         Recipients::Both(p, o) => is_target_player(p, target) || is_target_obj(o, target),
         Recipients::TargetAndCreatures(n) => n.get() == target.get(),
+        Recipients::RandomOpponent => false,
     }
 }

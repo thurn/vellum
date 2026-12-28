@@ -345,6 +345,7 @@ impl Evaluate for Filter {
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutCounterOnThisTurn
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
@@ -633,6 +634,7 @@ fn matches_printed(
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn

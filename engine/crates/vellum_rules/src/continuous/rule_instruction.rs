@@ -83,6 +83,9 @@ fn started<L: Layout>(
     });
     if let Some(objects) = about {
         let mut permanents = run.permanents(objects);
+        if duration == Duration::WhileCounter {
+            permanents = bound::beginning_for(run, duration, None, permanents);
+        }
         let mut about = Bitboard::EMPTY;
         while let Some(permanent) = run.state().next_permanent(&mut permanents) {
             // See CR 611.2b: "If the 'for as long as' duration never starts, the effect does

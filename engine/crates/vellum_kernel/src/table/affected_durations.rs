@@ -27,7 +27,9 @@ fn kept_by(def: &CardDef) -> Vec<Keeps> {
             (face.abilities.iter().chain(face.grants)).flat_map(vellum_card::Ability::data_effects)
         {
             effect.any(&|instruction| {
-                let Effect::Modify { duration, .. } = instruction else {
+                let (Effect::Modify { duration, .. } | Effect::ChangeRule { duration, .. }) =
+                    instruction
+                else {
                     return false;
                 };
                 let keeps = if let Duration::WhileAffectedHas(kind) = duration {

@@ -288,6 +288,9 @@ pub enum Filter {
     EnteredThisTurn,
     /// Entered the battlefield under your control this turn, whoever controls it now. Shaile.
     EnteredUnderYouThisTurn,
+    /// Is a permanent you put a counter on this turn, also as it entered (see CR 122.6a), whoever
+    /// controls it now and even if the counter is gone: "that you've put a counter on this turn".
+    PutCounterOnThisTurn,
     /// Is a card that was put into the graveyard it is in this turn, from the zone `from` or from
     /// anywhere: Faith's Reward's "permanent cards in your graveyard that were put there from the
     /// battlefield this turn" and Garna, the Bloodflame's "that were put there from anywhere this
@@ -777,15 +780,13 @@ pub enum Filter {
     /// double-faced card has a Magic card face on one side and a full Magic card face on the
     /// other." A modal double-faced card is one, whichever face is up, and so is a token made with
     /// two faces. A meld card is not (see CR 713.1), nor is a split card, an adventurer card or
-    /// any other card with two sets of characteristics on one side. Overgrown Pest's "a land or
-    /// double-faced card".
+    /// any other card with two sets of characteristics on one side. Overgrown Pest.
     ///
     /// [CR 712.1]: https://yawgatog.com/resources/magic-rules/#R7121
     DoubleFaced,
     /// Is a transformed permanent ([CR 701.27h]): "This phrase refers to a double-faced permanent
     /// on the battlefield with its back face up." A modal double-faced permanent, a melded one and
-    /// a merged one are never transformed. Mutagen Connoisseur's "each transformed permanent you
-    /// control". A card in any other zone never passes.
+    /// a merged one are never transformed, nor is a card in another zone. Mutagen Connoisseur.
     ///
     /// [CR 701.27h]: https://yawgatog.com/resources/magic-rules/#R70127h
     Transformed,
@@ -794,8 +795,7 @@ pub enum Filter {
     /// ([CR 602.2]): "To activate an ability is to put it onto the stack and pay its costs, so
     /// that it will eventually resolve and have its effect." Whether the ability resolved, and
     /// whether the permanent still has it, doesn't matter. A mana ability counts only if it was a
-    /// planeswalker's, since noting each land tapped for mana would fill the store. A permanent
-    /// that left and returned is a new object (see CR 400.7).
+    /// planeswalker's, since noting each land tapped for mana would fill the store.
     ///
     /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
     ActivatedThisTurn,

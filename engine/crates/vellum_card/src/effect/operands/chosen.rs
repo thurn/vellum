@@ -130,6 +130,7 @@ pub(super) const fn to_recipients(to: &Recipients) -> Operands<'_> {
             | Recipients::Both(_, objects) => Some(objects),
             Recipients::Players(_)
             | Recipients::PlayersWho(..)
+            | Recipients::RandomOpponent
             | Recipients::TargetAndCreatures(_) => None,
         },
         players: match to {
@@ -138,6 +139,7 @@ pub(super) const fn to_recipients(to: &Recipients) -> Operands<'_> {
             | Recipients::PlayersWho(players, _) => Some(players),
             Recipients::Permanents(_)
             | Recipients::AttackedBy(_)
+            | Recipients::RandomOpponent
             | Recipients::TargetAndCreatures(_) => None,
         },
         ..Operands::NONE

@@ -99,6 +99,7 @@ impl Recipients {
                 let (player, permanent) = &EITHER_TARGET[spec.index()];
                 Operands::of_players(player).objects(permanent)
             }
+            Recipients::RandomOpponent => Operands::NONE,
         }
     }
 }

@@ -1,7 +1,8 @@
 //! What kinds of object damaged a permanent this turn, or were in a declared block with it: "a
 //! creature dealt damage this turn by a Spider you controlled", "a creature that blocked or was
 //! blocked by a legendary creature this turn". And which player a permanent entered under the
-//! control of: "each creature that entered the battlefield under your control this turn".
+//! control of: "each creature that entered the battlefield under your control this turn". And which
+//! players put a counter on it: "each permanent you control that you've put a counter on this turn".
 //!
 //! Each kind a card of the game asks about is a [`Met`], numbered by its place in
 //! [`crate::trackers::Tallies::met`]. What the other object is counts as the damage is dealt or
@@ -40,6 +41,8 @@ pub enum Met {
     DealtCombatDamage(&'static Filter),
     /// It entered the battlefield under the player's control ([`Filter::EnteredUnderYouThisTurn`]).
     EnteredUnder,
+    /// The player put a counter on it, also as it entered ([`Filter::PutCounterOnThisTurn`]).
+    PutCounterOn,
 }
 
 impl Met {
@@ -57,6 +60,8 @@ impl Met {
             Met::DealtCombatDamage(sources)
         } else if filter == Filter::EnteredUnderYouThisTurn {
             Met::EnteredUnder
+        } else if filter == Filter::PutCounterOnThisTurn {
+            Met::PutCounterOn
         } else {
             return;
         };

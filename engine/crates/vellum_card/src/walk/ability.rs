@@ -223,7 +223,7 @@ impl Ability {
                         crate::Players::Target(spec).walk(visit);
                         Objects::Target(spec).walk(visit);
                     }
-                    None => {}
+                    Some(crate::Recipients::RandomOpponent) | None => {}
                 }
             }
             Some(

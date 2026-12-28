@@ -3,7 +3,7 @@
 //! Implements: none. Notes what its parent module puts (CR 122.6).
 
 use vellum_card::{Span, Types};
-use vellum_kernel::memos::ObjectMarks;
+use vellum_kernel::memos::{Met, ObjectMarks};
 
 use crate::continuous::layers;
 use crate::fixed::Full;
@@ -19,7 +19,8 @@ use crate::table::{Capability, GameTable};
 /// ([`Count::CountersPut`]). +1/+1 counters put on a creature are counted for the player who put
 /// them, too ([`Count::PlusOnePutOnCreatures`]): the permanent's controller, for a placement that
 /// names nobody (see CR 122.6a). Those among them that the player put on a creature they control are
-/// counted once more ([`Count::PlusOnePutOnOwnCreatures`]). Each is written only in a game with a
+/// counted once more ([`Count::PlusOnePutOnOwnCreatures`]). Each permanent remembers the player who
+/// put them ([`Met::PutCounterOn`]). Each is written only in a game with a
 /// card that asks. Nothing is noted of an object that has left the battlefield. Each token of a
 /// stack is given its amount.
 ///
@@ -39,6 +40,17 @@ pub(crate) fn note_put<L: Layout>(
                 if kind == CounterKind::PlusOne {
                     s.mark(object.slot, ObjectMarks::PLUS_ONE_PUT)?;
                 }
+            }
+        }
+    }
+    if t.tallies().met().contains(&Met::PutCounterOn) {
+        for &(object, _, amount, by) in placed.iter().flatten() {
+            let slot = object.slot;
+            if s.is_current(object) && s.object(slot).on_battlefield() && !amount.is_zero() {
+                let putter = by.unwrap_or_else(|| s.controller(slot));
+                s.note_met(t, slot, &|_, met, you| {
+                    met == Met::PutCounterOn && you == putter
+                })?;
             }
         }
     }

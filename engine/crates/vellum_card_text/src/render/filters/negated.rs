@@ -140,6 +140,9 @@ impl Ctx {
             Filter::EnteredUnderYouThisTurn => {
                 noun.suffix("that didn't enter under your control this turn".to_owned());
             }
+            Filter::PutCounterOnThisTurn => {
+                noun.suffix("that you haven't put a counter on this turn".to_owned());
+            }
             Filter::EnteredSinceYourLastTurnEnded => {
                 noun.suffix("that didn't enter since your last turn ended".to_owned());
             }

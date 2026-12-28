@@ -65,6 +65,26 @@ impl Ctx {
         })
     }
 
+    /// "Each player puts a vow counter on a creature they control and sacrifices the rest."
+    pub(in crate::render) fn counter_and_rest(
+        &mut self,
+        players: Players,
+        among: Filter,
+        kind: crate::CounterKind,
+    ) -> String {
+        self.clause(players, ("put", "puts"), |ctx| {
+            let one = ctx.noun(among, Kind::Permanent).indefinite(Kind::Permanent);
+            let control = if players == Players::You {
+                "you control"
+            } else {
+                "they control"
+            };
+            let counter = crate::render::words::with_article(kind.name());
+            let sacrifice = ctx.verb("sacrifice", "sacrifices");
+            format!("{counter} counter on {one} {control} and {sacrifice} the rest")
+        })
+    }
+
     /// "Each player chooses ..., then sacrifices the rest", or "..., destroy the rest".
     #[allow(
         clippy::wildcard_enum_match_arm,

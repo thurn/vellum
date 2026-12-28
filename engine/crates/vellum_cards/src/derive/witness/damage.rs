@@ -676,6 +676,7 @@ pub(super) fn prevention_followed(def: &CardDef) -> Vec<Followed> {
                 Recipients::Permanents(_) => !players,
                 Recipients::Both(..)
                 | Recipients::AttackedBy(_)
+                | Recipients::RandomOpponent
                 | Recipients::TargetAndCreatures(_) => true,
             },
             _ => false,

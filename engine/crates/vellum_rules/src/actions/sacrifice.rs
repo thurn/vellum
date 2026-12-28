@@ -759,7 +759,7 @@ fn keep_up_to<L: Layout>(
 /// than `count` permanents, each token of a stack one of them, and otherwise one pick for each.
 #[cold]
 #[inline(never)]
-fn keep_exactly<L: Layout>(
+pub(crate) fn keep_exactly<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut crate::resolution::Resolution<'_, L>,
     player: Seat,

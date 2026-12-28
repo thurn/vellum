@@ -264,6 +264,7 @@ pub(crate) fn duplicate_kind_instruction<L: Layout>(
         Recipients::Players(_)
         | Recipients::PlayersWho(..)
         | Recipients::AttackedBy(_)
+        | Recipients::RandomOpponent
         | Recipients::TargetAndCreatures(_) => None,
     };
     if let Some(slot) = permanent {
@@ -306,6 +307,7 @@ pub(crate) fn duplicate_kind_instruction<L: Layout>(
         Recipients::Permanents(_)
         | Recipients::PlayersWho(..)
         | Recipients::AttackedBy(_)
+        | Recipients::RandomOpponent
         | Recipients::TargetAndCreatures(_) => None,
     };
     let Some(seat) = player else {
@@ -369,6 +371,7 @@ pub(crate) fn add_or_remove_kind_instruction<L: Layout>(
         Recipients::Players(_)
         | Recipients::PlayersWho(..)
         | Recipients::AttackedBy(_)
+        | Recipients::RandomOpponent
         | Recipients::TargetAndCreatures(_) => None,
     };
     let Some(slot) = slot else {
@@ -571,6 +574,7 @@ pub(crate) fn remove_all_from<L: Layout>(
         Recipients::Both(players, objects) => (Some(players), Some(objects)),
         Recipients::AttackedBy(_)
         | Recipients::PlayersWho(..)
+        | Recipients::RandomOpponent
         | Recipients::TargetAndCreatures(_) => {
             unreachable!("the definition check refuses counters removed from these")
         }

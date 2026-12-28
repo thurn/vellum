@@ -231,6 +231,7 @@ impl Ctx {
                 | Recipients::Both(..)
                 | Recipients::AttackedBy(_)
                 | Recipients::PlayersWho(..)
+                | Recipients::RandomOpponent
                 | Recipients::TargetAndCreatures(_) => self.recipients(to),
             };
             let damage = if let Amount::Fixed(_) | Amount::X = amount {
@@ -266,6 +267,7 @@ impl Ctx {
             Recipients::Permanents(objects) => self.objects(objects),
             Recipients::AttackedBy(attacker) => self.attacked_by(attacker),
             Recipients::TargetAndCreatures(spec) => self.target_and_creatures(spec),
+            Recipients::RandomOpponent => "a random opponent".to_owned(),
             // "Any target": the one target, said once.
             Recipients::Both(Players::Target(a), Objects::Target(b)) if a == b => {
                 self.objects(Objects::Target(b))

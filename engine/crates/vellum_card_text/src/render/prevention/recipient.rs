@@ -55,6 +55,7 @@ impl Ctx {
             Recipients::Players(players) | Recipients::PlayersWho(players, _) => player(players),
             Recipients::Permanents(objects) | Recipients::AttackedBy(objects) => permanent(objects),
             Recipients::TargetAndCreatures(spec) => permanent(Objects::Target(spec)),
+            Recipients::RandomOpponent => "a random opponent".to_owned(),
             Recipients::Both(players, objects) => {
                 let permanents = permanent(objects);
                 // "A player or battle", of any battle.

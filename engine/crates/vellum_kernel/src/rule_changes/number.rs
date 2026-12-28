@@ -408,6 +408,15 @@ fn number_for(
                 Err(Unchecked::Rule)
             }
         }
+        // "Each of those creatures can't attack you or planeswalkers you control for as long as it
+        // has a vow counter on it": the declaration of attackers reads the player the entry keeps.
+        (false, false) if matches!(kind, RuleKind::CantAttackYou) => {
+            if matches!(rule.what, Governed::AttackYouOrYourPlaneswalkers(_)) {
+                Ok(Replaces::NONE)
+            } else {
+                Err(Unchecked::Rule)
+            }
+        }
         // "Target creature can't block this turn.", "this creature can't block this combat.": of the
         // creature the effect targeted or acted on, or of the ability's own source, never of what
         // that is attached to, which only a static ability says.

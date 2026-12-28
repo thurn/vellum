@@ -65,6 +65,7 @@ fn host<L: Layout>(run: &Run<'_, '_, L>, to: Recipients) -> Option<Attachment<L:
         // The card definition check refuses it (`TransformedAttached::names_one_host`).
         Recipients::AttackedBy(_)
         | Recipients::PlayersWho(..)
+        | Recipients::RandomOpponent
         | Recipients::TargetAndCreatures(_) => (None, None),
     };
     let player = players.and_then(|players| scene.players(players).sole());

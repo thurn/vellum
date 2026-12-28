@@ -13937,5 +13937,11 @@
     "card": "Crypt Champion",
     "scenario": "generated 11: cast from hand with filter partners",
     "gap": "XMage can't play the scenario, so no divergence can be confirmed. Forge's card script checks the mana on the trigger itself (ManaNotSpent$), an intervening if the text does not have (CR 603.4), so it offers no order for the two enters triggers that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Promise of Loyalty",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's PromiseOfLoyaltyEffect looks for the creatures to sacrifice with the spell's ID where Battlefield.getActivePermanents takes a player's. The test games have a range of influence of one, in which that names no player and finds nothing, so nobody sacrifices. A game with an unlimited range ignores the ID and plays the card right."
   }
 ]

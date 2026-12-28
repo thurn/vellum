@@ -36,6 +36,7 @@ mod chooser;
 mod defending;
 mod hosted;
 mod one_attacker;
+mod promised;
 mod reselected;
 mod toll;
 
@@ -198,6 +199,9 @@ static CARDS: CardTable = CardTable::new(&[
     &attack_chooser::PAYER,
     &attack_chooser::RELIC,
     &toll::CURFEW,
+    &promised::OATH,
+    &promised::DUELIST,
+    &promised::LEDGER,
 ]);
 
 const DECK: &Decklist = &[

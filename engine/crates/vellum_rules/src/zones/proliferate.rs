@@ -77,6 +77,7 @@ pub(crate) fn add_each_kind<L: Layout>(
         ),
         Recipients::PlayersWho(..)
         | Recipients::AttackedBy(_)
+        | Recipients::RandomOpponent
         | Recipients::TargetAndCreatures(_) => return Ok(Outcome::NOTHING),
     };
     if permanents.is_empty() && players.is_empty() {

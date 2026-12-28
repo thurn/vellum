@@ -218,6 +218,10 @@ fn recipients(
     let mut out = recipient_players(to, alternatives);
     match to {
         Recipients::Players(_) => {}
+        Recipients::RandomOpponent => out.push((
+            "each opponent".to_owned(),
+            Recipients::Players(Players::EachOpponent),
+        )),
         // The player whose planeswalker is attacked, rather than that planeswalker.
         Recipients::AttackedBy(_) => out.push((
             "the defending player".to_owned(),

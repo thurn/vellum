@@ -50,6 +50,12 @@ was not found and fixed in the same session. Newest first.
   that one instruction discards, and delayed abilities can wait for it. Guard:
   the scenarios of `Pure Intentions` count the abilities and counter the one.
   Forge confirms them, and XMage also triggers once for each card.
+- La Forge, Thoughtful as Ever made no Faeries unless another card in the game
+  triggered on counters. The engine raises the event of counters being put only
+  in a game where something listens for it, and `Filter::PutCounterOnThisTurn`
+  recorded who put them from that event without asking for it.
+  `Tallies::listens` now asks for it. Guard: `each_player_puts_their_own_counter`
+  in `vellum_rules_tests` plays with no card that triggers on counters.
 
 - The name of a spell cast this turn was forgotten once its caster left the
   game. Each name is now noted on the player who cast the spell, so that a card

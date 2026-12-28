@@ -59,6 +59,7 @@ impl Scope<'_> {
             | Recipients::Both(..)
             | Recipients::AttackedBy(_)
             | Recipients::PlayersWho(..)
+            | Recipients::RandomOpponent
             | Recipients::TargetAndCreatures(_) => false,
         };
         match total {

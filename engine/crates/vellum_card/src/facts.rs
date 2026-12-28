@@ -640,13 +640,7 @@ impl Effect {
             changed |= Quantities::MANA;
         }
         if let Effect::DealDamage { to, .. } | Effect::DealDamageUnpreventable { to, .. } = self
-            && match to {
-                Recipients::Players(players)
-                | Recipients::Both(players, _)
-                | Recipients::PlayersWho(players, _) => includes_opponent(players),
-                Recipients::AttackedBy(_) | Recipients::TargetAndCreatures(_) => true,
-                Recipients::Permanents(_) => false,
-            }
+            && may_be_opponent(to)
         {
             changed |= Quantities::OPPONENT_LIFE;
         }
@@ -783,6 +777,19 @@ fn zone_read(zone: Zone, players: &Players) -> Quantities {
 /// Whether the players include the effect's controller.
 const fn includes_you(players: &Players) -> bool {
     matches!(players, Players::You | Players::EachPlayer)
+}
+
+/// Whether some of `to` may be an opponent.
+const fn may_be_opponent(to: &Recipients) -> bool {
+    match to {
+        Recipients::Players(players)
+        | Recipients::Both(players, _)
+        | Recipients::PlayersWho(players, _) => includes_opponent(players),
+        Recipients::AttackedBy(_)
+        | Recipients::TargetAndCreatures(_)
+        | Recipients::RandomOpponent => true,
+        Recipients::Permanents(_) => false,
+    }
 }
 
 /// Whether the players include, or may be, an opponent of the effect's controller: a target

@@ -65,6 +65,7 @@ impl Filter {
             | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
+            | Filter::PutCounterOnThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn
             | Filter::BlockedThisTurn
@@ -183,6 +184,7 @@ impl Filter {
                     Players::Target(*spec).walk(visit);
                     Objects::Target(*spec).walk(visit);
                 }
+                crate::Recipients::RandomOpponent => {}
             },
             Filter::Not(filter)
             | Filter::SharesNameWithAnother(filter)

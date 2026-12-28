@@ -350,6 +350,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::PutCounterOnThisTurn
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)
         | Filter::Token

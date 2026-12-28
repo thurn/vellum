@@ -427,6 +427,7 @@ pub(super) fn damage_match_neighbours(matching: &'static DamageMatch) -> Neighbo
             Recipients::Players(_)
             | Recipients::AttackedBy(_)
             | Recipients::PlayersWho(..)
+            | Recipients::RandomOpponent
             | Recipients::TargetAndCreatures(_) => {}
         }
     }
