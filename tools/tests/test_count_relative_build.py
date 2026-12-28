@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import bench, count_gate, count_relative, source_mirror
+from vellum_tools import bench, calibration, count_gate, count_relative, source_mirror
 
 GATE = count_gate.Gate("lucca_counts::decide::*", 0, 1.0)
 
@@ -43,7 +43,14 @@ def small_workspace(repo: Path) -> None:
         for name in sorted(benches)
     )
     files = {
-        "Cargo.toml": '[workspace]\nmembers = ["engine/crates/*"]\nresolver = "3"\n',
+        "Cargo.toml": (
+            '[workspace]\nmembers = ["engine/crates/*", "modules/*/rules"]\n'
+            'resolver = "3"\n'
+        ),
+        "modules/example/rules/Cargo.toml": (
+            '[package]\nname = "example_rules"\nversion = "0.0.0"\nedition = "2024"\n'
+        ),
+        "modules/example/rules/src/lib.rs": "",
         "rust-toolchain.toml": (bench.paths.REPO / "rust-toolchain.toml").read_text(),
         str(count_gate.GATE_FILE): (
             f'benchmark = "{GATE.benchmark}"\ntolerance_percent = 1.0\n'
@@ -141,6 +148,47 @@ def test_relative_counts_rebuild_only_what_differs(
     assert "1,000,007 instructions before, 1,020,008 after" in verdict
     assert "over the 1.0% tolerance" in verdict
     assert built == ["altered", "altered"]
+
+
+def test_counts_are_reused_across_commits_with_the_same_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo: Path
+    repo, compiled = native_workspace(tmp_path, monkeypatch)
+    setup = count_gate.CalibratedGate(
+        calibration.Profile("native", "baseline", "fixture", {}, {}), GATE
+    )
+
+    def head() -> str:
+        result = count_gate.measured_commit(repo)
+        assert result is not None
+        return result
+
+    def commit(path: Path, value: str) -> None:
+        path.write_text(value)
+        git(repo, "add", str(path))
+        git(
+            repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "change"
+        )
+
+    code, out, recorded = count_gate.measure(setup, head())
+    assert (code, recorded) == (0, True)
+    assert count_gate.champion_total(out) == 1_000_007
+
+    commit(repo / "README.md", "The next worker starts from a new staging revision.")
+    compiled.unlink()
+    assert count_gate.measure(setup, head(), base=True) == (0, out, True)
+    assert not compiled.exists()
+
+    corpus = repo / "engine/crates/vellum_bench/corpus"
+    commit(corpus, "8")
+    code, out, recorded = count_gate.measure(setup, head(), base=True)
+    assert (code, recorded) == (0, True)
+    assert count_gate.champion_total(out) == 1_000_008
+
+    key = count_gate.count_key(head(), setup)
+    commit(repo / ".gitattributes", "engine/** text eol=lf\n")
+    assert count_gate.count_key(head(), setup) != key
 
 
 def test_queued_gate_builds_reuse_the_pack_and_recheck_generated_sources(

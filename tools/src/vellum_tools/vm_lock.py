@@ -146,10 +146,10 @@ def stored_count(key: str) -> str:
 def reusing(script: str, key: str) -> str:
     """`script`, which counts under the lock, unless the output of the count `key` is stored.
     It looks before waiting, and again once it has the lock, since a run ahead of it may have
-    counted the same commit. A count that succeeds is stored."""
+    counted the same inputs. A count that succeeds is stored."""
     stored = stored_count(key)
     use = f"""if [ -s {stored} ]; then
-  echo "bench: this commit is already counted; using the stored count" >&2
+  echo "bench: reusing the stored count for these benchmark inputs" >&2
   cat {stored}
 else"""
     # A pipeline on the left of && disables errexit throughout the build. Keep

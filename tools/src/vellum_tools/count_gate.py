@@ -162,20 +162,34 @@ def measured_commit(root: Path) -> str | None:
 
 
 def count_key(commit: str, setup: CalibratedGate) -> str:
-    """The name of a commit's stored count. Counts are deterministic, so the same commit
-    counted by the same tools (`setup.runtime` has the Rust, Valgrind and Gungraun versions)
-    under the same calibration gives the same count, and a change to any of them needs a new
-    one."""
+    """Name a stored count by the complete source trees sent to the verifier.
+
+    Staging can advance without changing any streamed input. A worker based on that revision
+    can reuse the previous count when the counting command, tools and calibration match.
+    """
+    # Git attributes outside the streamed directories can affect the worktree file bytes.
+    attributes = (".gitattributes", "client/.gitattributes", "docs/.gitattributes")
+    trees = subprocess.run(
+        ["git", "ls-tree", "-z", commit, "--", *bench.COUNT_SOURCES, *attributes],
+        cwd=paths.REPO,
+        capture_output=True,
+        check=False,
+    )
+    source = (
+        hashlib.sha256(trees.stdout).hexdigest()
+        if trees.returncode == 0 and trees.stdout
+        else commit
+    )
     parts = (
-        commit,
+        source,
         setup.runtime,
         setup.profile.digest,
-        setup.rollout.benchmark,
+        parallel_gate_body(setup.rollout, jobs=1),
         TRACKED,
         champion_counts.STEPS_BENCH,
     )
     digest = hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
-    return f"{commit[:12]}-{digest[:32]}"
+    return f"{source[:12]}-{digest[:32]}"
 
 
 def base_share(setup: CalibratedGate, commit: str | None, measured: int) -> str | None:
@@ -441,7 +455,7 @@ def measure(
         except FileNotFoundError:
             out = ""
         if out:
-            bench.log(f"collected count {key} on this verifier")
+            bench.log(f"collected count for the same benchmark inputs ({key})")
             return 0, out, True
 
         root = paths.REPO
@@ -562,8 +576,8 @@ def look_for_drift(
             return
         if base != commit:
             bench.log(
-                "this checkout passes. It is near the tolerance, so its base is counted too, to"
-                " find out whether staging has drifted"
+                "this checkout passes and is near the tolerance. Checking the staging"
+                " base for drift"
             )
             code, out, recorded = measure(setup, base, base=True)
             if code or not recorded:
