@@ -11632,5 +11632,6 @@ was not found and fixed in the same session. Newest first.
   `New Way Forward` skipped `wait_for_prevention` and entered `with_rider` with
   neither rider ability. `prevent_instruction` now checks
   `is_inline_player_rider` before creating `ShieldFilter::SourceDealsToPlayer`.
-  Guard: `rust:vellum_cards::cards::dump::scoped_dump_preserves_witnesses_and_generated_seeds_in_order`
+  Guard:
+  `rust:vellum_cards::cards::dump::scoped_dump_preserves_witnesses_and_generated_seeds_in_order`
   runs all hand-written card scenarios including `New Way Forward`.
