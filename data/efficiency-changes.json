@@ -5175,5 +5175,10 @@
     "label": "The replay passes of one landing reuse the discovery signals it has read for the same family inputs. A test of repeated passes asks the hub for them once and lists the family once, where each pass asked again and listed again when the record had changed.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing that reruns its last failed checks opens the check tree once for scoping and execution. It reads Cargo metadata only for the named check families.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

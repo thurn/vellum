@@ -98,13 +98,14 @@ pub fn repair_commands(
     Ok(commands.collect::<rusqlite::Result<_>>()?)
 }
 
-/// Marks the retry whose waits this cloud session has queued. Call in the same
-/// transaction as the outbox writes so a restarted attempt can finish recording.
-pub fn mark_cloud_retry(conn: &Connection, id: &str) -> Result<bool> {
+/// Marks a retry's waits as queued in the same transaction as its outbox writes.
+pub fn mark_retry_waits(conn: &Connection, id: &str) -> Result<bool> {
     Ok(conn.execute(
-        "INSERT INTO meta (key, value) VALUES ('last_cloud_retry_recorded', ?1)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value
-         WHERE meta.value != excluded.value",
+        "INSERT OR IGNORE INTO meta (key, value)
+         SELECT 'land_retry_waits:' || ?1, ?1
+         WHERE NOT EXISTS (
+             SELECT 1 FROM meta WHERE key = 'last_cloud_retry_recorded' AND value = ?1
+         )",
         [id],
     )? != 0)
 }
@@ -326,8 +327,11 @@ pub fn prune(conn: &Connection, now: Timestamp) -> Result<u64> {
         }
         {
             let mut delete = tx.prepare_cached("DELETE FROM handles WHERE id = ?1")?;
+            let mut forget =
+                tx.prepare_cached("DELETE FROM meta WHERE key = 'land_retry_waits:' || ?1")?;
             for id in &ids {
                 delete.execute([id])?;
+                forget.execute([id])?;
             }
         }
         tx.commit()?;
@@ -430,6 +434,21 @@ mod tests {
     }
 
     #[test]
+    fn retry_waits_are_marked_per_handle_and_respect_the_old_cloud_marker() {
+        let conn = open_in_memory().unwrap();
+        conn.execute(
+            "INSERT INTO meta (key, value) VALUES ('last_cloud_retry_recorded', 'L-1')",
+            [],
+        )
+        .unwrap();
+
+        assert!(mark_retry_waits(&conn, "L-2").unwrap());
+        assert!(mark_retry_waits(&conn, "L-3").unwrap());
+        assert!(!mark_retry_waits(&conn, "L-2").unwrap());
+        assert!(!mark_retry_waits(&conn, "L-1").unwrap());
+    }
+
+    #[test]
     fn prune_deletes_old_finished_handles_and_preserves_running_uncollected_and_high_water_mark() {
         let conn = open_in_memory().unwrap();
         let start: Timestamp = "2026-11-18T00:00:00.000Z".parse().unwrap();
@@ -467,8 +486,12 @@ mod tests {
         )
         .unwrap();
 
+        assert!(mark_retry_waits(&conn, "L-50").unwrap());
+        assert!(mark_retry_waits(&conn, "L-10").unwrap());
         let now = start.plus_seconds(3.0 * 86_400.0);
         assert_eq!(prune(&conn, now).unwrap(), 2);
+        assert!(mark_retry_waits(&conn, "L-50").unwrap(), "marker pruned");
+        assert!(!mark_retry_waits(&conn, "L-10").unwrap(), "marker kept");
         assert_eq!(get(&conn, "L-50").unwrap(), None);
         assert_eq!(get(&conn, "L-40").unwrap(), None);
         assert!(get(&conn, "L-10").unwrap().is_some(), "running kept");

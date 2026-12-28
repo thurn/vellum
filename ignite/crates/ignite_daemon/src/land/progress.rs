@@ -263,8 +263,8 @@ impl Records {
         }
     }
 
-    /// Keeps the reason only after fleet polling ends. Cloud retry accounting
-    /// uses the handle's completion time after the verb's wrappers return.
+    /// Keeps the reason only after fleet polling ends. Retry accounting uses the
+    /// handle's completion time after the verb's wrappers return.
     pub(super) fn note_refusal(&self, reply: &Reply, at: Timestamp) {
         let Some(fields) = reply.json.as_ref() else {
             return;

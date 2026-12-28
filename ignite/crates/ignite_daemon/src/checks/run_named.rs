@@ -1,5 +1,7 @@
 //! Run precisely the named checks in the requested build tree.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+
+use ignite_core::manifest::Kind;
 
 use super::{
     CheckName, CheckRun, Checks, Context, Error, IncompleteReason, OpenTree, Outcome, RunOptions,
@@ -150,6 +152,18 @@ impl Checks {
         options: &RunOptions,
         listing: super::RunStage,
     ) -> CheckRun {
+        self.run_named_at(ctx, tree, names, options, listing, false)
+    }
+
+    fn run_named_at(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        names: &[CheckName],
+        options: &RunOptions,
+        listing: super::RunStage,
+        restrict_to_gate: bool,
+    ) -> CheckRun {
         let mut run = CheckRun::default();
         let families = names.iter().map(CheckName::family).collect();
         let (checks, mut tree) = match self.open_scoped(ctx, tree, listing, Some(&families)) {
@@ -161,6 +175,13 @@ impl Checks {
                 return run;
             }
         };
+        let kept = restrict_to_gate
+            .then(|| checks.names_in_gate_scope(ctx, &mut tree, names, &families))
+            .flatten();
+        let names = kept.as_deref().unwrap_or(names);
+        if names.is_empty() {
+            return run;
+        }
         // A stage-scoped listing samples a family, and a name asked for here may fall outside
         // the sample once the stage history has changed since the name was chosen. Naming the
         // checks as required makes the family list them, as `run_batches` does.
@@ -342,40 +363,42 @@ impl Checks {
         names: &[CheckName],
         options: &RunOptions,
     ) -> CheckRun {
-        let scoped = self.scoped_families(ctx, tree);
-        let kept: Vec<CheckName> = names
-            .iter()
-            .filter(|name| {
-                scoped
-                    .as_ref()
-                    .is_none_or(|families| families.iter().any(|f| f == name.family()))
-            })
-            .cloned()
-            .collect();
-        if kept.is_empty() {
-            return CheckRun::default();
-        }
-        self.run(ctx, tree, &kept, options)
+        self.run_named_at(ctx, tree, names, options, super::RunStage::Gate, true)
     }
 
-    /// The families the gate's scope of the change in `tree` holds, found as the gate finds
-    /// them; `None` when they cannot be read.
-    fn scoped_families(&self, ctx: &Context, tree: &TreeId) -> Option<Vec<String>> {
-        use ignite_core::manifest::Kind;
-        let (checks, mut open) = self.open_for(ctx, tree, super::RunStage::Gate).ok()?;
-        let worktree = super::verbs::worktree_changes(&checks, ctx, &open).ok()?;
+    /// Filters the named checks using the same open tree and manifest used to run them.
+    fn names_in_gate_scope(
+        &self,
+        ctx: &Context,
+        open: &mut OpenTree,
+        names: &[CheckName],
+        requested: &HashSet<&str>,
+    ) -> Option<Vec<CheckName>> {
+        let worktree = super::verbs::worktree_changes(self, ctx, open).ok()?;
         let mut changes = super::scope::GateChanges::from(worktree.as_ref());
-        changes.remove_deleted_paths(&mut open);
-        let families: Vec<_> = checks
+        let tracked = (!changes.deleted.is_empty()).then(|| open.tracked.clone());
+        changes.remove_deleted_paths(open);
+        let families: Vec<_> = self
             .families()
-            .filter(|(_, f)| {
-                f.kind == Kind::Regression
+            .filter(|(name, f)| {
+                requested.contains(name)
+                    && f.kind == Kind::Regression
                     && !f.scheduled(&ctx.config)
                     && f.gate_admits(changes.paths)
             })
             .collect();
-        let (among, _) = checks.scope_with_deletions(ctx, &open, &families, &mut changes);
-        Some(among.iter().map(|(name, _)| (*name).to_owned()).collect())
+        let (among, _) = self.scope_with_deletions(ctx, open, &families, &mut changes);
+        if let Some(tracked) = tracked {
+            open.tracked = tracked;
+        }
+        let included: HashSet<_> = among.into_iter().map(|(name, _)| name).collect();
+        Some(
+            names
+                .iter()
+                .filter(|name| included.contains(name.family()))
+                .cloned()
+                .collect(),
+        )
     }
 }
 

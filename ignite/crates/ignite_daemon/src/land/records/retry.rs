@@ -1,6 +1,6 @@
-//! The wall time between a cloud landing's refusal and the next attempt. Each
-//! repair command already reports its own cost. Record only the gaps between
-//! commands as waits, so a test running alongside another command stays visible.
+//! The wall time between a landing's refusal and the next attempt. Repair
+//! commands report their own costs. Use the union of their lifetimes for the
+//! repair time and publish only the uncovered intervals as waits.
 
 use std::sync::Arc;
 
@@ -168,7 +168,7 @@ impl RetryRecords {
                 let tx = conn
                     .transaction_with_behavior(TransactionBehavior::Immediate)
                     .map_err(|error| Error::Io(error.to_string()))?;
-                if handles::mark_cloud_retry(&tx, next.as_str())
+                if handles::mark_retry_waits(&tx, next.as_str())
                     .map_err(|error| Error::Io(error.to_string()))?
                 {
                     let waiting_for =

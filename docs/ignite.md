@@ -2263,10 +2263,11 @@ Rules for cores:
   reports can use the durable `ending` in `verb-timing` rows to distinguish a
   finished refusal from a running or interrupted landing across machines. The
   completion state, exit code and timestamp are available when the handle
-  recorded an answer. A cloud retry measures from the refused handle's durable
-  completion to the next handle's start. Its reply lists repair commands and
-  counts overlapping time once. Records with the family `land:retry-wait` cover
-  the portions of that interval with no recorded repair command. They can
+  recorded an answer. On fleet and cloud workers, a retry in the same session
+  and tree measures from the refused handle's durable completion to the next
+  handle's start. Its reply lists repair commands and counts overlapping time
+  once. Records with the family `land:retry-wait` cover the portions of that
+  interval with no recorded repair command and carry zero CPU time. They can
   include edits and other shell work that Ignite cannot observe.
 
 - A quick command starts at once on one core, without waiting for a grant: one

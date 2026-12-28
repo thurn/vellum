@@ -162,19 +162,11 @@ impl TreeSource for CountedTrees {
     }
 }
 
-/// A replay that owes one family opens only that family's Cargo workspaces. An unchanged
-/// check already carried by the replay needs no preparation. When an input changes, the
-/// replay hashes it again and gets the new answer.
-#[test]
-fn replay_prepares_only_the_families_that_still_owe_a_verdict() {
-    use crate::land::{both_sides::Sides, stale::ReadPaths};
-    use std::collections::HashSet;
-
-    let world = world(MANIFEST, &["src/a.py"], FakeHistory::default());
-    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:a"}"#.to_owned();
+/// A check runner that records the Cargo workspace scope of each tree open.
+fn counted_checks(world: &World, changed: &[&str]) -> (Arc<Checks>, Arc<Mutex<Vec<CargoScope>>>) {
     let reads = Arc::new(Mutex::new(Vec::new()));
     let trees = CountedTrees {
-        trees: FakeTrees::new(&world.dir, &["src/a.py"]),
+        trees: FakeTrees::new(&world.dir, changed),
         reads: reads.clone(),
     };
     let checks = Arc::new(Checks::new(
@@ -188,6 +180,45 @@ fn replay_prepares_only_the_families_that_still_owe_a_verdict() {
         Box::new(trees),
         Box::<FakeHistory>::default(),
     ));
+    (checks, reads)
+}
+
+#[test]
+fn a_focused_retry_opens_the_check_tree_once() {
+    use std::collections::HashSet;
+
+    let world = world(MANIFEST, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:a"}"#.to_owned();
+    let (checks, reads) = counted_checks(&world, &["src/a.py"]);
+    let unit = checks.cargo_scope(&world.ctx, Some(&HashSet::from(["unit"])));
+    assert_ne!(unit, checks.cargo_scope(&world.ctx, None));
+    let gate = ChecksGate { checks };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let options = RunOptions {
+        stage: RunStage::Gate,
+        ..ticket_options("land")
+    };
+
+    let run = gate.recheck(&world.ctx, &tree, &[name("unit:a")], &options);
+
+    assert_eq!(run.outcomes, [(name("unit:a"), Outcome::Pass)]);
+    assert_eq!(*reads.lock().unwrap(), [unit]);
+}
+
+/// A replay that owes one family opens only that family's Cargo workspaces. An unchanged
+/// check already carried by the replay needs no preparation. When an input changes, the
+/// replay hashes it again and gets the new answer.
+#[test]
+fn replay_prepares_only_the_families_that_still_owe_a_verdict() {
+    use crate::land::{both_sides::Sides, stale::ReadPaths};
+    use std::collections::HashSet;
+
+    let world = world(MANIFEST, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:a"}"#.to_owned();
+    let (checks, reads) = counted_checks(&world, &["src/a.py"]);
     let unit = checks.cargo_scope(&world.ctx, Some(&HashSet::from(["unit"])));
     assert_ne!(unit, checks.cargo_scope(&world.ctx, None));
     let gate = ChecksGate { checks };

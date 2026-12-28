@@ -106,6 +106,93 @@ fn a_recheck_that_passes_runs_the_full_gate_which_answers_it_from_the_cache_and_
 }
 
 #[test]
+fn a_fleet_retry_keeps_the_first_gate_and_counts_overlapping_repairs_once() {
+    use ignite_core::ids::{SessionId, TreeId};
+    use ignite_core::protocol::client::Reply;
+    use ignite_core::traits::Clock as _;
+
+    for mode in [LandMode::Strict, LandMode::Verdict] {
+        let (mut world, _) = world_with_db(mode);
+        std::fs::create_dir_all(&world.records).unwrap();
+        let path = world.records.join("daemon.db");
+        let open = || ignite_store::local::open(&path).unwrap();
+        let handles =
+            crate::handles::Handles::open(world.clock.clone(), Arc::new(Mutex::new(open())))
+                .unwrap();
+        let cache = Arc::new(crate::cache::ResultCache::new(
+            open(),
+            world.hub.clone(),
+            world.ctx.machine.clone(),
+            world.clock.clone(),
+        ));
+        Arc::get_mut(&mut world.landing).unwrap().records =
+            Records::new(&world.records).with_retry_records(cache, "test-build".to_owned());
+        let session = SessionId::new("local_a").unwrap();
+        let tree = TreeId::new("tree-01").unwrap();
+        let start = |verb| handles.create(verb, Some(&session), Some(&tree));
+
+        let first = start("land");
+        let refused = super::resumed::run(&world, first.as_str());
+        assert_eq!(
+            refused.exit,
+            Exit::CheckFailed,
+            "{mode:?}: {}",
+            refused.text
+        );
+        let first_gate = refused.json.as_ref().unwrap()["landing"]["first_gate_at"].clone();
+        handles.finish(&first, refused);
+        let refusal = world.clock.now();
+
+        world.clock.advance(5.0);
+        let test = start("test");
+        world.clock.advance(5.0);
+        let build = start("run");
+        world.clock.advance(10.0);
+        handles.finish(&test, Reply::text(Exit::Success, "done"));
+        world.clock.advance(5.0);
+        handles.finish(&build, Reply::text(Exit::Success, "done"));
+        world.git.commit_on(
+            std::path::Path::new("/ignite-test-trees/tree-01"),
+            &[("a.txt", "fixed")],
+        );
+        world.clock.advance(8.0);
+
+        let retry = start("land");
+        let landed = super::resumed::run(&world, retry.as_str());
+        assert_eq!(landed.exit, Exit::Success, "{mode:?}: {}", landed.text);
+        let timeline = &landed.json.unwrap()["landing"];
+        assert!(first_gate.is_string());
+        assert_eq!(timeline["first_gate_at"], first_gate);
+        assert_eq!(timeline["retry"]["gap_s"], 33.0);
+        assert_eq!(timeline["retry"]["breakdown"]["repair_s"], 20.0);
+        assert_eq!(timeline["retry"]["breakdown"]["unattributed_s"], 13.0);
+        let commands = timeline["retry"]["breakdown"]["commands"]
+            .as_array()
+            .unwrap();
+        assert_eq!(commands.len(), 2);
+        assert_eq!(commands[0]["handle"], test.as_str());
+        assert_eq!(commands[1]["handle"], build.as_str());
+
+        crate::outbox::flush(&open(), world.hub.as_ref()).unwrap();
+        let waits: Vec<_> = world
+            .hub
+            .hub
+            .stored_records()
+            .into_iter()
+            .filter(|record| record.family.as_deref() == Some("land:retry-wait"))
+            .map(|record| {
+                (
+                    record.at.seconds_since(refusal),
+                    record.wall_s,
+                    record.cpu_s,
+                )
+            })
+            .collect();
+        assert_eq!(waits, [(5.0, 5.0, 0.0), (33.0, 8.0, 0.0)]);
+    }
+}
+
+#[test]
 fn with_the_key_off_the_next_landing_runs_the_full_gate() {
     let (mut world, _db) = world_with_db(LandMode::Strict);
     world.ctx.config.land.recheck_failures_first = false;
