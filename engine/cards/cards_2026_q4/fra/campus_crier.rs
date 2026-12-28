@@ -11,11 +11,10 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CampusCrier
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{1}"),
-        &[CostPart::This(CostAction::Exile)],
-    ))
-    .in_graveyard()
-    .effect(&empower_jace(Amount::Fixed(2)))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{1}"), &[CostPart::This(CostAction::Exile)]))
+            .in_graveyard()
+            .effect(&empower_jace(Amount::Fixed(2))),
+    ])
     .card()
     .creating(&[&JACE_TOKEN]);

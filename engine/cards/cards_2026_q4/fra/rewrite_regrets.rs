@@ -21,6 +21,9 @@ pub static CARD: CardDef = Printed::RewriteRegrets
                 mana_value_at_most(6),
             ]),
         ))
-        .effect(&sequence(&[return_to_battlefield(target()), empower_jace(Amount::Fixed(2))]))])
+        .effect(&sequence(&[
+            return_to_battlefield(target()),
+            empower_jace(Amount::Fixed(2)),
+        ]))])
     .card()
     .creating(&[&JACE_TOKEN]);

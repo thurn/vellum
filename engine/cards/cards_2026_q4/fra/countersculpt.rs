@@ -19,6 +19,9 @@ pub static CARD: CardDef = Printed::Countersculpt
     ])])
     .abilities(&[Ability::spell()
         .target(&TargetSpec::spell())
-        .effect(&sequence(&[counter(target()), empower_jace(Amount::Fixed(1))]))])
+        .effect(&sequence(&[
+            counter(target()),
+            empower_jace(Amount::Fixed(1)),
+        ]))])
     .card()
     .creating(&[&JACE_TOKEN]);

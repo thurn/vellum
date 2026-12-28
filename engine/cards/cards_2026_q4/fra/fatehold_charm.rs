@@ -13,7 +13,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FateholdCharm
     .abilities(&[Ability::modal(&Modal::choose_one(&[
-        Mode::new(&sequence(&[draw(you(), 1), empower_jace(Amount::Fixed(2))]), &[]),
+        Mode::new(
+            &sequence(&[draw(you(), 1), empower_jace(Amount::Fixed(2))]),
+            &[],
+        ),
         Mode::new(
             &return_to_hand(target()),
             &[TargetSpec::one(
