@@ -110,6 +110,7 @@ class Exporter:
         self.faces = faces
         self.export = export
         self.cards = Cards(cast(Json, entry.get("cards", {})), faces.oracle)
+        self.cards.snow = faces.snow
         actions = cast(list[Json], entry["actions"])
         self.cards.track_merges(actions)
         setup = cast(Json, entry["setup"])

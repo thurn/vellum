@@ -203,7 +203,8 @@ ZONE_COUNTS: dict[str, str] = {
 @dataclass(frozen=True)
 class Faces:
     """What the exporter needs of a dump's cards in the store: backs, land backs, loyalty,
-    defense, toughness, mana cost, Saga faces and each face's Oracle text."""
+    defense, toughness, mana cost, Saga faces, snow faces and each face's Oracle text.
+    """
 
     back: dict[str, str]
     land_back: dict[str, str]
@@ -213,6 +214,7 @@ class Faces:
     toughness: dict[str, int] = field(default_factory=dict)
     sagas: set[str] = field(default_factory=set)
     defense: dict[str, int] = field(default_factory=dict)
+    snow: set[str] = field(default_factory=set)
 
     @staticmethod
     def load(store: Path, names: Iterable[str]) -> Faces:
@@ -226,6 +228,7 @@ class Faces:
         toughness: dict[str, int] = {}
         sagas: set[str] = set()
         defense: dict[str, int] = {}
+        snow: set[str] = set()
         cards, tokens = named(store, names)
         for card in cards:
             faces = cast(list[Json], card["faces"])
@@ -237,7 +240,10 @@ class Faces:
                 # flashback ability in XMage ("Flashback {1}{R}").
                 if "mana_cost" in face:
                     mana_cost.setdefault(name, cast(str, face["mana_cost"]))
-                subtypes = cast(str, face["type_line"]).partition(" — ")[2].split()
+                types, _, after = cast(str, face["type_line"]).partition(" — ")
+                if "Snow" in types.split():
+                    snow.add(name)
+                subtypes = after.split()
                 if "Saga" in subtypes:
                     sagas.add(name)
                 # A loyalty of X is that of the spell, so a permanent placed without
@@ -260,7 +266,7 @@ class Faces:
                 if printed.isdigit():
                     toughness[name] = int(printed)
         return Faces(
-            back, land_back, loyalty, mana_cost, oracle, toughness, sagas, defense
+            back, land_back, loyalty, mana_cost, oracle, toughness, sagas, defense, snow
         )
 
 

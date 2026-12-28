@@ -132,6 +132,32 @@ def test_an_until_end_of_turn_effect_is_named_by_its_cost() -> None:
     assert rule_text(cards, "Land", "Own", 0) == "{1}:"
 
 
+@pytest.mark.parametrize(
+    ("effect", "named"),
+    [("Choose one \u2014", "Choose one"), ("Proliferate twice.", "Proliferate")],
+)
+def test_an_effect_is_named_up_to_the_words_xmage_writes_otherwise(
+    effect: str, named: str
+) -> None:
+    cost: Json = {"mana": "{4}", "parts": [TAP]}
+    ability: Json = {"index": "Own 0", "kind": "Activated", "cost": cost}
+    cards = facts("Engine", f"{{4}}, {{T}}: {effect}", [ability])
+    assert rule_text(cards, "Engine", "Own", 0) == f"{{4}}, {{T}}: {named}"
+
+
+def test_a_spell_xmage_needs_a_target_for_is_refused_without_one() -> None:
+    def answer(pick: Json) -> Json:
+        return {"action": "Answer", "kind": "Target", "pick": pick}
+
+    cast_it: Json = {"action": "Cast", "card": "Channeled Force"}
+    resolve: Json = {"action": "Resolve"}
+    at_player = [cast_it, answer({"pick": "Player", "player": 1})]
+    setup: Json = {"players": [{}, {}]}
+    refuse_card_bugs(setup, [*at_player, answer({"pick": "Card", "card": "Bear"})])
+    with pytest.raises(Unsupported, match="requires its"):
+        refuse_card_bugs(setup, [*at_player, resolve])
+
+
 def test_a_painland_taps_one_color_though_a_sentence_follows() -> None:
     paragraph = "{T}: Add {R} or {W}. This land deals 1 damage to you."
     assert split_color_tap([paragraph], ["Red", "White"])

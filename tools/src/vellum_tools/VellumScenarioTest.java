@@ -122,6 +122,7 @@ import mage.target.common.TargetDiscard;
 import mage.target.common.TargetPermanentOrPlayer;
 import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
 import mage.target.common.TargetSpellOrPermanent;
+import mage.target.targetadjustment.XTargetsCountAdjuster;
 import mage.util.CardUtil;
 import mage.util.MultiAmountMessage;
 import org.junit.Assert;
@@ -1764,7 +1765,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         }
                     }
                 }
-                if (tryUnlistedWaterbend(action, game)) {
+                if (tryUnlistedActivation(action, game)) {
                     return true;
                 }
                 break;
@@ -1772,10 +1773,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return super.priority(game);
         }
 
-        private boolean tryUnlistedWaterbend(PlayerAction action, Game game) {
+        /** Activates an ability with {X} that XMage's list of playable abilities leaves out. */
+        private boolean tryUnlistedActivation(PlayerAction action, Game game) {
             String command = action.getAction();
             if (!command.startsWith(ACTIVATE_ABILITY) || command.contains("$")
-                    || !command.contains("\twaterbend {X}")) {
+                    || !command.contains("{X}")) {
                 return false;
             }
             String selector = command.substring(ACTIVATE_ABILITY.length());
@@ -1785,20 +1787,35 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             }
             // The AI can omit a waterbend with no mana available. CR 701.67a also
             // allows untapped artifacts and creatures. The activation still checks and pays its cost.
+            // XMage also omits, and refuses to activate, "X target creatures" where no creature is a
+            // legal target: before X is chosen it asks for one target. With X as 0 the ability has
+            // no target (CR 107.3a, CR 601.2c). XMage sets the real number once X is announced.
             List<ActivatedAbility> matches = game.getBattlefield().getAllActivePermanents(getId()).stream()
                     .flatMap(permanent -> permanent.getAbilities(game).stream())
                     .filter(ActivatedAbility.class::isInstance).map(ActivatedAbility.class::cast)
-                    .filter(ability -> ability.getTargets().isEmpty()
+                    .filter(ability -> (ability.getTargets().isEmpty()
                             && ability.getManaCostsToPay().stream().anyMatch(WaterbendXCost.class::isInstance)
+                            || omittedForTargets(ability, game))
                             && hasAbilityTargetNameOrAlias(game, ability, selector))
                     .collect(Collectors.toList());
             if (matches.size() != 1) {
                 return false;
             }
-            Assert.assertTrue("could not activate " + selector + " with the recorded waterbend payment",
-                    activateAbility(matches.get(0).copy(), game));
+            ActivatedAbility chosen = matches.get(0).copy();
+            if (omittedForTargets(chosen, game)) {
+                chosen.getTargets().clear();
+            }
+            Assert.assertTrue("could not activate " + selector + " with the recorded X",
+                    activateAbility(chosen, game));
             finish(action);
             return true;
+        }
+
+        /** Whether `ability` has X targets, no legal one, and other costs that can be paid. */
+        private boolean omittedForTargets(ActivatedAbility ability, Game game) {
+            return ability.getTargetAdjuster() instanceof XTargetsCountAdjuster
+                    && !ability.getTargets().canChoose(getId(), ability, game)
+                    && ability.getCosts().canPay(ability, ability, getId(), game);
         }
 
         boolean canCastFrom(Zone zone, String name, Game game) {

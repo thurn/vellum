@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import cast
 
 from .mana_symbols import SYMBOLS, made_for_taps
 from .xmage_java import Json, java_string
 
 
-def feeding_prices(taps: list[str], mana: list[Json]) -> list[tuple[str, list[Json]]]:
+def feeding_prices(
+    taps: list[str], mana: list[Json], snow: Collection[str] = ()
+) -> list[tuple[str, list[Json]]]:
     """Each tap with the mana it made, in an order that leaves XMage no choice of what
     pays a tap's mana cost: the taps that made the mana Vellum spent on it, then that tap,
-    then the rest. In trace order XMage can spend a color the spell still needs.
+    then the rest. In trace order XMage can spend a color the spell still needs. The trace
+    doesn't say which of two sources of one color paid the price, so one in `snow` pays only
+    where no other can: the spell or ability may need its mana for {S} (CR 107.4h).
     """
     waiting = list(zip(taps, made_for_taps(taps, mana), strict=True))
     ordered: list[tuple[str, list[Json]]] = []
@@ -22,6 +27,7 @@ def feeding_prices(taps: list[str], mana: list[Json]) -> list[tuple[str, list[Js
         waiting.remove(pair)
         for color, count in zip(SYMBOLS, cast(list[int], spent), strict=True):
             feeders = [f for f in waiting if any(m["color"] == color for m in f[1])]
+            feeders.sort(key=lambda f: f[0] in snow)
             for feeder in feeders[:count]:
                 waiting.remove(feeder)
                 ordered.append(feeder)

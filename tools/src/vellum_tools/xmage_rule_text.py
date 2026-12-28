@@ -143,7 +143,15 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
         # named by its cost alone, which her other one matches first.
         effect = f" {{this}}{after}"
     words_needed = telling_words(rest, others)
-    return " ".join([text, *effect.split()[:words_needed]]).split(". ")[0]
+    return " ".join([text, *xmage_words(effect)[:words_needed]]).split(". ")[0]
+
+
+def xmage_words(effect: str) -> list[str]:
+    """The words of `effect`, up to those that XMage writes otherwise. It puts "&mdash;" before
+    a list of modes ("Choose one \u2014"), and "Proliferate twice" is "Proliferate, then
+    proliferate again" (CR 701.34a)."""
+    effect = effect.partition(" \u2014")[0]
+    return re.sub(r"^( ?Proliferate) twice\b.*", r"\1", effect).split()
 
 
 def telling_words(rest: str, others: list[str]) -> int:

@@ -1,4 +1,7 @@
 {
+  "Channeled Force": {
+    "needs_every_target": true
+  },
   "Molten Man, Inferno Incarnate": {
     "counts_every_players": "Mountain",
     "sacrifices_nothing_as_it_leaves": true

@@ -6,7 +6,7 @@
 //! {X}, {T}, Sacrifice this artifact: X target creatures with power 2 or less can't be blocked this
 //! turn.
 // End of the generated card header.
-// Provisional (unread 57340ea915af, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -28,3 +28,20 @@ pub static CARD: CardDef = Printed::RunedArch
             )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ARCH: &str = Card::RunedArch;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .titled("X is 0 with no creature to target")
+        .battlefield(P0, &[ARCH])
+        .actions(&[
+            ME.activates(ARCH, 1),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Graveyard, ARCH, 1),
+        ])];
+}

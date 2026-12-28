@@ -22,6 +22,7 @@ from vellum_tools.xmage_costs import phyrexian_life
 from vellum_tools.xmage_guards import has_tapped_for_mana_trigger
 from vellum_tools.xmage_mana_choice import tapped_as_cost
 from vellum_tools.xmage_payment import Payments
+from vellum_tools.xmage_tap_order import feeding_prices
 from vellum_tools.xmage_trace import (
     ObjectPayment,
     Position,
@@ -450,6 +451,60 @@ def test_an_ability_naming_a_legend_by_its_short_name_is_selected_past_it() -> N
     )
     facts = cards("Frodo, Sauron's Bane", oracle, activated("{W}"), activated("{B}"))
     assert ability_selector(facts, "Frodo, Sauron's Bane", "Own", 0) == "is a Citizen"
+
+
+def test_a_permanents_own_tap_trigger_needs_its_own_tap() -> None:
+    text = "Corrupted \u2014 Whenever this artifact becomes tapped, each opponent loses 1 life."
+    trigger: Json = {"kind": "Triggered"}
+    atlas = cards("Atlas", text, trigger)
+    assert has_tapped_for_mana_trigger(atlas, ["Atlas"])
+    assert not has_tapped_for_mana_trigger(atlas, ["Isle"])
+
+
+def mana_ability(colors: list[str], mana: str | None = None, amount: int = 1) -> Json:
+    ability = activated(mana, {"action": "Tap", "of": "This"}, kind="Mana")
+    return ability | {"produces": {"colors": colors, "amount": amount}}
+
+
+@pytest.mark.parametrize(
+    ("oracle", "abilities", "color", "text"),
+    [
+        (
+            "{T}: Add {C}.\n{T}: Add one mana of any type that a Gate you control could produce.",
+            [mana_ability(["Colorless"]), mana_ability([], amount=0)],
+            "Colorless",
+            "{T}: Add {C}",
+        ),
+        (
+            "{T}: Add {B}.\n{2}, {T}: Add {B} for each black creature card in your graveyard.",
+            [mana_ability(["Black"]), mana_ability(["Black"], "{2}", 0)],
+            "Black",
+            "{T}: Add {B}",
+        ),
+    ],
+)
+def test_a_tap_nothing_paid_for_uses_the_lands_plain_mana_ability(
+    oracle: str, abilities: list[Json], color: str, text: str
+) -> None:
+    facts = cards("Land", oracle, *abilities)
+    mana: Json = {"source": "Land", "color": color, "amount": 1, "restricted": False}
+    lines = Payments(facts).as_made_taps("playerA", "X", ["Land"], [mana])
+    assert lines == [f'tapSource(X, playerA, "Land", "{text}");']
+
+
+def test_a_price_is_paid_from_a_source_that_is_not_snow() -> None:
+    # Frostwalk Bastion's "{1}{S}" needs the snow mana that a filter land's {1} could spend.
+    def made(source: str, color: str, **more: object) -> Json:
+        return {"source": source, "color": color, "restricted": False} | more
+
+    taps = ["Bastion", "Lair", "Valley"]
+    mana = [
+        made("Bastion", "Colorless"),
+        made("Lair", "Colorless"),
+        made("Valley", "Red", spent=[0, 0, 0, 0, 0, 1]),
+    ]
+    ordered = [name for name, _ in feeding_prices(taps, mana, {"Bastion"})]
+    assert ordered == ["Lair", "Valley", "Bastion"]
 
 
 def test_chained_prices_name_the_colors_that_pay_them() -> None:
