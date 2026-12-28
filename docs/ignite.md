@@ -10218,9 +10218,9 @@ runtime, so a release published during provisioning is available before Cargo
 starts. The setup log reports elapsed times for the count preflight, binary
 lookup and any local compilation. The script ensures `zstd` is installed in
 `bin/` even when the oracle archive was already unpacked so that build-pack
-extraction always has `zstd` available, writes the container Cargo profile settings
-(`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml`, prefetches the
-dependencies locked in the root `Cargo.lock`, and links
+extraction always has `zstd` available, writes the container Cargo profile
+settings (`debug = "line-tables-only"`) into `$CARGO_HOME/config.toml`,
+prefetches the dependencies locked in the root `Cargo.lock`, and links
 `/workspace/scratch/ignite-cloud-cargo-home` to `$CARGO_HOME` so Cargo reuses
 the pack's registry fingerprints even when `/tmp` is read-only. The script is
 idempotent and reports failed steps by name.
