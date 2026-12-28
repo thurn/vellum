@@ -484,9 +484,7 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
             let until = Duration::until_your_next_turn(controller);
             (until, until)
         }
-        Prevention::AllWhileSourceRemains => {
-            (Duration::WhileSourceHere, Duration::WhileSourceHere)
-        }
+        Prevention::AllWhileSourceRemains => (Duration::WhileSourceHere, Duration::WhileSourceHere),
         Prevention::All
         | Prevention::AllFrom(_)
         | Prevention::AllFromSources

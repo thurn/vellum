@@ -359,10 +359,8 @@ fn only_a_rule_change_lasts_until_one_players_next_turn() {
 fn only_a_shield_on_a_target_or_its_source_lasts_while_the_source_remains() {
     use crate::effect::build::{permanents, prevent_all_damage_while_source_remains, target};
     use crate::{PreventSide, Recipients};
-    const ONE: Effect = prevent_all_damage_while_source_remains(
-        Recipients::Permanents(target()),
-        PreventSide::By,
-    );
+    const ONE: Effect =
+        prevent_all_damage_while_source_remains(Recipients::Permanents(target()), PreventSide::By);
     const GROUP: Effect = prevent_all_damage_while_source_remains(
         Recipients::Permanents(permanents(Filter::Any)),
         PreventSide::By,

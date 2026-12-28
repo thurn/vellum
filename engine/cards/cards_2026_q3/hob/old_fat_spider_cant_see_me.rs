@@ -26,7 +26,10 @@ pub static CARD: CardDef = Printed::OldFatSpiderCantSeeMe
                 Duration::WhileSource(SourceBound::REMAINS),
             )),
         Ability::chapter(2)
-            .target(&TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE)))
+            .target(&TargetSpec::up_to_one(
+                TargetKind::Permanent,
+                Filter::Types(Types::CREATURE),
+            ))
             .effect(&prevent_all_damage_while_source_remains(
                 Recipients::Permanents(target()),
                 PreventSide::By,

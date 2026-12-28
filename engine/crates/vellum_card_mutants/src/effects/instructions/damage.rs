@@ -145,9 +145,8 @@ pub(super) fn preventing(
             prevent(to, prevention, from, side, combat_only),
         );
     }
-    if let Prevention::All
-    | Prevention::AllUntilYourNextTurn
-    | Prevention::AllWhileSourceRemains = prevention
+    if let Prevention::All | Prevention::AllUntilYourNextTurn | Prevention::AllWhileSourceRemains =
+        prevention
     {
         if side == PreventSide::ToAndBy {
             for (name, side) in [

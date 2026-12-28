@@ -31,11 +31,13 @@ was not found and fixed in the same session. Newest first.
   validation refuses that shield except on a target or the source
   (`Malformed::WhileSource`), with the test
   `only_a_shield_on_a_target_or_its_source_lasts_while_the_source_remains`.
+
 - While `Head of the Hunt` was being written, review found that its "when you
   do" ability was queued as an ordinary trigger, so an effect that makes a
   creature's abilities trigger an additional time would have made a second Wolf.
   It now uses `enqueue_reflexive`. Guard: the card's scenario with
   `Roaming Throne`. No type separates reflexive abilities from other triggers.
+
 - While `Seifer, Balamb Rival` was being written, review found that attacking
   two players with `Bitter Work` would have asked for the order of two identical
   draws. A trigger that fires once for each attacked player had begun to record
