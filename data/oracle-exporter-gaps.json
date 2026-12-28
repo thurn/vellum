@@ -14581,5 +14581,11 @@
     "card": "Chaos Warp",
     "scenario": "generated 6: cast from hand with a stolen creature",
     "gap": "Each engine shuffles the library in its own order, and this one holds instants, so Forge reveals and moves a permanent card where Vellum reveals a card that stays in the library."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hall of Echoes",
+    "scenario": "the legend rule spares a copied legend and one cast later, until cleanup",
+    "gap": "The legend rule asks in the cleanup step, and Forge gives priority in the second main phase and the end step before it. The harness does not pass there while the next answer is a legend-rule choice, so it stops before Forge asks."
   }
 ]

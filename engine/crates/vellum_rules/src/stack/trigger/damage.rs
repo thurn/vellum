@@ -10,6 +10,7 @@ use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::{ClassifiedTrigger, DamageTrigger, Toward};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
+use super::batches::fire_once;
 use super::subject::MatchSubject;
 use super::{fire_through, visit_kind};
 use crate::bitboard::Bitboard;
@@ -19,7 +20,7 @@ use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
-use crate::replacement::event::{Event, EventKind, MatchedEvent, Recipient};
+use crate::replacement::event::{self, Event, EventKind, MatchedEvent, Recipient};
 use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo};
 use crate::table::GameTable;
 
@@ -369,6 +370,7 @@ pub(super) fn dealt_damage<L: Layout>(
     let MatchedEvent::DealtDamage { combat, .. } = matched else {
         return Ok(());
     };
+    let mut visited = Vec::new();
     visit_kind(
         s,
         t,
@@ -378,6 +380,9 @@ pub(super) fn dealt_damage<L: Layout>(
                 Some(taker) if taker.by_source() => {}
                 Some(_) if !combat && !s.deals_at_once() => {}
                 Some(_) | None => return Ok(()),
+            }
+            if trigger.batched {
+                return fire_once(s, t, trigger, of, &matched, words, &mut visited);
             }
             fire_through(s, t, trigger, of, &matched, words)
         },
@@ -701,7 +706,8 @@ pub(super) fn total_counts<L: Layout>(
 /// blocked by two creatures is dealt their damage at once and triggers once, for the total
 /// (see CR 510.2). A creature dealt lethal damage still triggers, since state-based actions are
 /// checked only after (see CR 704.3). A first-strike step and the regular step that follows
-/// are two steps, and each triggers.
+/// are two steps, and each triggers, an ability that says "one or more opponents" among them: each
+/// step's damage is an event of its own.
 #[cold]
 #[inline(never)]
 pub(crate) fn match_combat_dealt<L: Layout>(
@@ -709,7 +715,10 @@ pub(crate) fn match_combat_dealt<L: Layout>(
     t: &GameTable,
     totals: &CombatTotals<L>,
 ) -> Result<(), Full> {
-    match_totals(s, t, totals, true)
+    let outer = event::interrupt(s, t);
+    match_totals(s, t, totals, true)?;
+    event::resume(s, outer);
+    Ok(())
 }
 
 /// [`match_combat_dealt`] for the totals of combat damage or of noncombat damage dealt at once
@@ -734,11 +743,15 @@ fn match_totals<L: Layout>(
             amount,
             combat,
         };
+        let mut visited = Vec::new();
         visit_kind(
             s,
             t,
             EventKind::DealtDamage,
             &mut |s, trigger, of, words| match taker(trigger.event) {
+                Some(taker) if !taker.by_source() && trigger.batched => {
+                    fire_once(s, t, trigger, of, &matched, words, &mut visited)
+                }
                 Some(taker) if !taker.by_source() => {
                     fire_through(s, t, trigger, of, &matched, words)
                 }

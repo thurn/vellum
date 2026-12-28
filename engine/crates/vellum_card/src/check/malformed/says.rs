@@ -222,7 +222,7 @@ impl Malformed {
                 "\"you tap one or more\" needs \"triggers only once each turn\""
             }
             Malformed::BatchedTrigger => {
-                "a batched trigger needs a filtered subject and a supported zone-change event"
+                "a batched trigger needs a filtered subject and a supported event: a zone change, a tap, excess damage or damage dealt to players"
             }
             Malformed::Acts => {
                 "an act trigger's set holds acts of one kind (a player's, a permanent's, or day and night changing) and never `Act::Expend`, and day and night changing is for `Players::EachPlayer`"

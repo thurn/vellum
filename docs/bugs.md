@@ -6,6 +6,24 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Burn Together` costs {R}, but a copy on the stack was black, the color of the
+  creature it is printed on. The inset spells of 41 Adventure, Omen and
+  preparation cards had their creature's colors, so protection, hexproof from a
+  color and "red spells you cast" read them wrongly. Scryfall lists colors for
+  such a card but not for its inset spell, and `store_faces` in
+  `tools/src/vellum_tools/cards.py` then used the card's. It now reads the inset
+  spell's own mana cost. Guard: the test
+  `test_an_inset_spell_uses_the_colors_of_its_own_cost`, and a build script that
+  refuses two cards that print one spell with different characteristics.
+
+- When both players agreed to `Wheel of Potential`, the first exiled their hand
+  and drew before the second exiled theirs. "Each player may \[do several
+  things\]" asked every player first, but then carried out all the steps for one
+  player before the next (CR 101.4). Each step now happens for every player who
+  agreed before the next step begins. Guard: the type has none, because the
+  order shows only in the events between two steps; `each_step_together` in
+  `vellum_rules` is the one place that carries such steps out.
+
 - While `Seifer, Balamb Rival` was being written, review found that attacking
   two players with `Bitter Work` would have asked for the order of two identical
   draws. A trigger that fires once for each attacked player had begun to record

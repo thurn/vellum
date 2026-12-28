@@ -165,8 +165,8 @@ pub enum Malformed {
     /// permanent and one before it, or [`crate::Filter::SharesCardTypeWith`] in a target's
     /// filter, which nothing gives the card types to compare with.
     TargetsTogether,
-    /// A batched trigger must listen for a supported zone change with a plural subject, or for
-    /// counters put.
+    /// A batched trigger must listen for a supported zone change with a plural subject, for
+    /// counters put or for damage dealt to players.
     BatchedTrigger,
     /// "Whenever you tap one or more untapped ..." ([`crate::TriggerEvent::Taps`], batched) of an
     /// ability that may trigger more than once each turn.

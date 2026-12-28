@@ -15185,5 +15185,27 @@
       "declare blockers step. A creature is blocking alone if it's blocking ",
       "but no other creatures are.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fblthp, Impossibly Lost",
+    "scenario": [
+      "two opponents dealt combat damage together make Fblthp trigger once"
+    ],
+    "reason": [
+      "XMage's ability listens for the damage dealt to one player, so it ",
+      "triggers once for each opponent dealt combat damage and draws four ",
+      "cards. The ability says 'one or more of your opponents', which is one ",
+      "event."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/f/FblthpImpossiblyLost.java#checkEventType"
+    ],
+    "cr": [
+      "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ",
+      "ability triggers only once each time its trigger event occurs. ",
+      "However, it can trigger repeatedly if one event contains multiple ",
+      "occurrences.\""
+    ]
   }
 ]

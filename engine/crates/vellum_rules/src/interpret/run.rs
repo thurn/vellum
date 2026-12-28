@@ -34,6 +34,7 @@ pub(in crate::interpret) use choices::exile_times;
 mod dealing;
 mod discarded;
 mod each_object;
+mod each_player_may;
 mod exchanged;
 mod exiled;
 mod exiled_source;
@@ -556,36 +557,6 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.outcome = together;
         self.registers.controlled = controlled;
         Ok(())
-    }
-
-    /// "Each player may [effect]", where the effect is several instructions: every player says in
-    /// turn order whether they will, against the same game, and then it is done for those who said
-    /// so (see [CR 101.4]): "First, the active player ... makes any choices required, then the next
-    /// player in turn order ... makes any choices required, followed by the remaining nonactive
-    /// players in turn order. Then the actions happen simultaneously." So nobody who has yet to
-    /// answer sees the cards that an earlier player exiled.
-    ///
-    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
-    #[cold]
-    #[inline(never)]
-    fn for_each_player_may(
-        &mut self,
-        players: Players,
-        starting_with_you: bool,
-        effect: &'static Effect,
-    ) -> Flow {
-        let first = self.first_of(starting_with_you);
-        let who = self.scene().players(players);
-        let mut agreed = crate::PlayerSet::NOBODY;
-        for player in self.state().players_in_turn_order_from(first, who) {
-            if may::agrees(self, player)? {
-                agreed.insert(player);
-            }
-        }
-        let held = self.hold_event(effect);
-        let done = self.each_of(first, agreed, effect);
-        self.release_event(held);
-        done
     }
 
     /// The player who begins the turns of an [`Effect::ForEachPlayer`].

@@ -482,7 +482,10 @@ impl Ctx {
         if let Objects::InZoneOf {
             zone: Zone::Hand,
             players:
-                &players @ (Players::EachPlayer | Players::EachOpponent | Players::WithNumber(_)),
+                &players @ (Players::EachPlayer
+                | Players::EachOpponent
+                | Players::ThatPlayer
+                | Players::WithNumber(_)),
             filter: Filter::Any,
         } = cards
         {

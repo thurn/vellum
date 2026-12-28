@@ -1,8 +1,8 @@
 //! The "one or more" abilities that already triggered on the event in progress.
 //!
-//! Permanents that become tapped together, or creatures dealt damage together, are tapped or
-//! damaged one after another by the engine, and are one event to an ability that says "one or
-//! more" (see [CR 603.2c]): "An ability triggers only once each time its trigger event occurs."
+//! Permanents that become tapped together, or creatures or players dealt damage together, are
+//! tapped or damaged one after another by the engine, and are one event to an ability that says
+//! "one or more" (see [CR 603.2c]): "An ability triggers only once each time its trigger event occurs."
 //! Such an ability is matched as each permanent changes, and this store keeps it from triggering
 //! again until the event ends. An event may outlast a question, as the payment of a cost that
 //! asks which creature to tap next does, so the state keeps it. It is empty in a game with no
@@ -71,6 +71,7 @@ impl<L: Layout> FiredTogether<L> {
     /// The kinds of event whose abilities the store keeps.
     pub const KINDS: Listens = Listens::event(EventKind::TappedTogether)
         .union(Listens::event(EventKind::ExcessDamage))
+        .union(Listens::event(EventKind::DealtDamage))
         .union(Listens::event(EventKind::LifeLostExactly));
 
     pub(crate) fn fits<M: Layout>(&self) -> Result<(), Misfit> {

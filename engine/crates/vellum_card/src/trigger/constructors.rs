@@ -76,7 +76,9 @@ impl Trigger {
     }
 
     /// "Whenever one or more" objects match an enters, dies, leaves or sacrifice event, or
-    /// arrive in or leave a graveyard, or are put into exile: once for all that one event moves
+    /// arrive in or leave a graveyard, or are put into exile, or players are dealt damage
+    /// ([`Trigger::player_dealt`]) or discard ([`Trigger::discards`], once for each player who
+    /// does): once for all that one event moves
     /// ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs." Permanents that enter together are one such
     /// event ([CR 603.6a]): "Each time an event puts one or more permanents onto the
     /// battlefield, all permanents on the battlefield (including the newcomers) are checked".

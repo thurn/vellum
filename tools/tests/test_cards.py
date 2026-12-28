@@ -338,6 +338,8 @@ def test_tokens_take_the_engine_s_names() -> None:
     assert cards.engine_name("Samurai", "Token Creature — Samurai") == "Samurai Token"
     assert cards.engine_name("Map", "Token Artifact — Map") == "Map Token"
     # A named token keeps its name, as does an emblem.
+    gingerbrute = "Token Artifact Creature — Food Golem"
+    assert cards.engine_name("Gingerbrute Token", gingerbrute, "{1}") == "Gingerbrute"
     named = cards.engine_name("Thundertrap Trainer", "Token Creature — Otter Wizard")
     assert named == "Thundertrap Trainer"
     emblem = "Jace, Telepath Unbound Emblem"
@@ -431,6 +433,22 @@ def test_split_halves_use_their_own_colors() -> None:
         token=False,
     )
     assert [face["colors"] for face in faces] == [["R", "G"], ["U"]]
+
+
+@pytest.mark.parametrize("layout", ["adventure", "prepare"])
+def test_an_inset_spell_uses_the_colors_of_its_own_cost(layout: str) -> None:
+    faces = cards.store_faces(
+        {
+            "layout": layout,
+            "colors": ["W"],
+            "card_faces": [
+                {"name": "Front", "mana_cost": "{3}{W}", "type_line": "Creature"},
+                {"name": "Back", "mana_cost": "{G/W}", "type_line": "Sorcery"},
+            ],
+        },
+        token=False,
+    )
+    assert [face["colors"] for face in faces] == [["W"], ["G", "W"]]
 
 
 def test_the_forgetful_fish_printings_resolve_and_their_copies_sum_to_the_deck(

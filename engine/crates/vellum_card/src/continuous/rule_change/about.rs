@@ -36,7 +36,8 @@ impl Governed {
     /// can't be blocked, can block more creatures, attacks or blocks if able or doesn't untap in its controllers' untap steps, as
     /// "Islands don't untap during their controllers' untap steps" does, or that a player may
     /// activate the loyalty abilities of a set of them twice, or that a set of them assign their combat
-    /// damage as though they weren't blocked, chosen once for them all, or that some spells or abilities can't target them.
+    /// damage as though they weren't blocked, chosen once for them all, or that some spells or abilities can't target them, or that the
+    /// "legend rule" doesn't apply to them.
     /// Which permanents those are is read as the rule is applied, never as it begins.
     pub const fn group(&self) -> Option<Group> {
         let (Governed::Block(objects)
@@ -59,7 +60,8 @@ impl Governed {
         }
         | Governed::CantBeTargetedByOpponents(objects)
         | Governed::CantBeTargetedByOpponentsSpells { objects, .. }
-        | Governed::CantBeTargetedBySpells { objects, .. }) = *self
+        | Governed::CantBeTargetedBySpells { objects, .. }
+        | Governed::LegendRule(objects)) = *self
         else {
             return None;
         };
