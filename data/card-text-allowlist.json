@@ -1481,17 +1481,6 @@
       "Renet, Temporal Apprentice: when ~ enters , return [-each-] {+all+} other nonland [-permanent-] {+permanents+} that entered this turn to its owner's hand ."
     ]
   },
-  "Unstoppable Slasher": {
-    "reason": "wording",
-    "note": "\"That player loses\" is \"they lose\" of the damaged player, and \"didn't have counters\" is \"had no counters\".",
-    "missing": [
-      "had",
-      "no"
-    ],
-    "extra": [
-      "not"
-    ]
-  },
   "Geyser Drake": {
     "reason": "wording",
     "note": "\"During turns other than yours, X\" and \"X as long as it isn't your turn\" apply the same cost reduction on exactly the turns that are not yours.",
@@ -4479,14 +4468,14 @@
   },
   "Uvilda, Dean of Perfection // Nassari, Dean of Expression": {
     "reason": "wording",
-    "note": "The renderer says the choice of the card and its exile as two instructions, leaves out \"if this card is exiled\", which the abilities say by working only in exile, and names Nassari's exiled cards \"that card\", though the permission is for each of them.",
+    "note": "Choosing a card with Uvilda exiles it and grants abilities that work only in exile, and Nassari's casting permission applies to each card exiled by its upkeep ability until end of turn.",
     "missing": [
       "among",
-      "exiled",
       "spell"
     ],
     "extra": [
-      "if-done"
+      "if-done",
+      "while"
     ]
   },
   "Creepy Puppeteer": {
@@ -13013,16 +13002,6 @@
     ],
     "extra": [
       "owner"
-    ]
-  },
-  "Summoner's Pact": {
-    "reason": "wording",
-    "note": "\"Pay {2}{G}{G}. If you don't, you lose the game\" and \"you lose the game unless you pay {2}{G}{G}\" are the same optional payment with the same penalty.",
-    "missing": [
-      "not"
-    ],
-    "extra": [
-      "unless"
     ]
   },
   "Fa'adiyah Seer": {
