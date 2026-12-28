@@ -364,11 +364,12 @@ const ONLY_AS_AN_ADVENTURE: &[Scenario] = &[
         ]),
 ];
 
-/// Burn Together is red, the color of its own mana cost ([CR 715.3b]), so the creature with
+/// Burn Together is red, the color of its own mana cost ([CR 716.3b]: "While on the stack as
+/// an Adventure, the spell has only its alternative characteristics."), so the creature with
 /// protection from black is its target and the one with protection from red is not. The creature
 /// that deals the damage is still black.
 ///
-/// [CR 715.3b]: https://yawgatog.com/resources/magic-rules/#R7153b
+/// [CR 716.3b]: https://yawgatog.com/resources/magic-rules/#R7163b
 const OWN_COLOR: &[Scenario] = &[Scenario::new(
     "Burn Together can't target protection from red, though its creature is black",
 )
