@@ -50,6 +50,7 @@ was not found and fixed in the same session. Newest first.
   that one instruction discards, and delayed abilities can wait for it. Guard:
   the scenarios of `Pure Intentions` count the abilities and counter the one.
   Forge confirms them, and XMage also triggers once for each card.
+
 - La Forge, Thoughtful as Ever made no Faeries unless another card in the game
   triggered on counters. The engine raises the event of counters being put only
   in a game where something listens for it, and `Filter::PutCounterOnThisTurn`
