@@ -140,6 +140,17 @@
     ],
     "extra": []
   },
+  "Kusari-Gama": {
+    "reason": "wording",
+    "note": "The other creatures are those of the blocking creature's controller, who is the defending player, so the renderer's wording names the same set.",
+    "missing": [
+      "defending",
+      "player"
+    ],
+    "extra": [
+      "controller"
+    ]
+  },
   "Let's Play a Game": {
     "reason": "wording",
     "note": "Modes are chosen as the spell is cast, which Oracle text leaves out here.",
@@ -200,6 +211,25 @@
     ],
     "extra": []
   },
+  "Mirror Gallery": {
+    "reason": "wording",
+    "note": "The legend rule is stopped for every permanent, which is what the rule not applying means.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Moonring Mirror": {
+    "reason": "wording",
+    "note": "After the hand is exiled, the cards you own exiled with it, other than those just exiled, go to your hand; with the exile optional as a whole, this is what \"if you do, put all other\" says.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
   "Necrotic Ooze": {
     "reason": "wording",
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",
@@ -234,6 +264,15 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Shell of the Last Kappa": {
+    "reason": "wording",
+    "note": "The free cast takes at most one of the cards exiled with it, which is one spell from among them.",
+    "missing": [
+      "among",
+      "spell"
+    ],
+    "extra": []
   },
   "Swift Reconfiguration": {
     "reason": "wording",

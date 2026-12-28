@@ -1,6 +1,12 @@
 [
   {
     "oracle": "xmage",
+    "card": "Blood Clock",
+    "scenario": "generated 10: to Upkeep of turn 4 on the battlefield",
+    "gap": "XMage asks the player to choose the permanent to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
     "card": "Cautery Sliver",
     "scenario": "generated 66: activate granted ability 1 on the battlefield with exclusive partners",
     "gap": "Both granted abilities begin \"{1}, Sacrifice\", and the script's activation picks XMage's damage ability instead of the prevention ability, so XMage damages Jace."
