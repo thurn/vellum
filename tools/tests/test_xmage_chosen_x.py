@@ -126,11 +126,11 @@ def test_a_sacrifice_that_xmage_takes_without_an_x_is_ended_after_the_picks(
     face: Json = {"additional_cost": [{"action": "Sacrifice", "at_least": 0}]}
     for cards in (["Runeclaw Bear", "Hill Giant"], []):
         lines: list[str] = []
+        actions: list[Json] = []
         picks: list[Json] = [{"card": card} for card in cards]
         picks.append({})
-        actions: list[Json] = [
-            {"action": "Answer", "kind": "ChooseUpTo", "pick": pick} for pick in picks
-        ]
+        for pick in picks:
+            actions.append({"action": "Answer", "kind": "ChooseUpTo", "pick": pick})
         exporter = SimpleNamespace(
             lines=lines,
             emit=lines.append,
