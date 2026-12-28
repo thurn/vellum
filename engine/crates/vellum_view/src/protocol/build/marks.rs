@@ -3,7 +3,7 @@
 
 use vellum_engine::card::Types;
 use vellum_engine::sorting;
-use vellum_engine::state::{Duration, RuleKind};
+use vellum_engine::state::{Duration, Permission, RuleKind};
 use vellum_engine::{GameTable, Layout, Observation, SlotId, Zone};
 
 use super::super::{CastDuration, ExileCastKind, ExileStatus, ObjectView, ZoneName};
@@ -19,7 +19,8 @@ use super::players::side;
 /// `castable_from_graveyard` reads only permissions, the graveyard and the battlefield. A shared
 /// graveyard is marked for the viewer alone, since the table shows its cards in one hand.
 ///
-/// Arena shows a card on an opponent's adventure the same way (Virtue of Loyalty,
+/// Arena shows an opponent's public card they may play this turn in their hand row
+/// (Irascible Wolverine, `KjeB9GiU-3c` 52:21.5). It shows an adventure there too (Virtue of Loyalty,
 /// `iRr-GeSF0lI` 52:33.6), so it is marked with the opponent who may cast it. The spell and its
 /// exile were public ([CR 716.3d](https://yawgatog.com/resources/magic-rules/#R7163d): "Instead of
 /// putting a spell that was cast as an Adventure into its owner's graveyard as it resolves, its
@@ -42,53 +43,45 @@ pub(super) fn finish_objects<L: Layout>(
     }
     let state = obs.shown();
     let [graveyard, aftermath] = playable_graveyards(t, obs);
-    let mut exile = vellum_engine::Bitboard::EMPTY;
+    let mut exile = vellum_engine::castable_from_exile(state, t, obs.viewer());
     let mut exile_later = vellum_engine::Bitboard::EMPTY;
     let mut exile_eot = vellum_engine::Bitboard::EMPTY;
     let mut exile_adventure = vellum_engine::Bitboard::EMPTY;
-    let mut opponent_adventures = Vec::new();
+    let mut opponent_permissions = Vec::new();
     let mut exile_warp = vellum_engine::Bitboard::EMPTY;
     let mut exile_airbent = vellum_engine::Bitboard::EMPTY;
     let mut exile_plotted = vellum_engine::Bitboard::EMPTY;
     let mut exile_foretold = vellum_engine::Bitboard::EMPTY;
-    // The cards a permanent of the viewer's exiled and lets them cast now lie at the end of the
-    // hand fan too, as every castable exiled card does.
-    exile |= vellum_engine::castable_from_exile(state, t, obs.viewer());
     for permission in obs.cast_permissions() {
         let (slot, terms) = (permission.card.slot, permission.terms);
         // A plotted card wears its badge for every viewer, since it is face up (CR 702.170a). A
         // foretold card wears its label for its owner alone, since an opponent does not know its
         // face (CR 702.143a: it is exiled face down).
-        if obs.shown().object(slot).zone() == Zone::Exile && obs.knows(slot) {
-            match terms.status {
-                vellum_card::PermitStatus::Plotted => exile_plotted.insert(slot),
-                status if status.is_foretold() && terms.player == obs.viewer() => {
-                    exile_foretold.insert(slot);
-                }
-                _ => {}
-            }
+        if state.object(slot).zone() != Zone::Exile || !obs.knows(slot) {
+            continue;
         }
-        if obs.shown().object(slot).zone() == Zone::Exile
-            && obs.knows(slot)
-            && let Some(def) = obs.shown().card_def(t, slot)
-            && def.face_ixs().any(|ix| {
-                let face = def.face(ix);
-                terms.allows_face(ix, face)
-                    && face.playable()
-                    && !face.types.intersects(Types::LAND)
-            })
+        match terms.status {
+            vellum_card::PermitStatus::Plotted => exile_plotted.insert(slot),
+            status if status.is_foretold() && terms.player == obs.viewer() => {
+                exile_foretold.insert(slot);
+            }
+            _ => {}
+        }
+        if let Some(def) = state.card_def(t, slot)
+            && has_permitted_face(def, terms)
         {
-            if permission.duration == Duration::EndOfTurn {
+            let this_turn = permission.duration == Duration::EndOfTurn;
+            if this_turn {
                 exile_eot.insert(slot);
             }
             // Airbend exiles the card face up, so its opponents see the badge too.
             if terms.is_airbent() {
                 exile_airbent.insert(slot);
             }
+            let available = terms.available_on(obs.turn())
+                && vellum_engine::permission_met(state, t, &permission);
             if terms.player == obs.viewer() {
-                if terms.available_on(obs.turn())
-                    && vellum_engine::permission_met(state, t, &permission)
-                {
+                if available {
                     exile.insert(slot);
                 } else {
                     exile_later.insert(slot);
@@ -98,9 +91,13 @@ pub(super) fn finish_objects<L: Layout>(
                 } else if terms.status == vellum_card::PermitStatus::Warped {
                     exile_warp.insert(slot);
                 }
-            } else if terms.on_adventure() && !state.shares_zones() {
-                exile_adventure.insert(slot);
-                opponent_adventures.push((slot, side(obs, terms.player)));
+            } else if !state.shares_zones()
+                && (terms.on_adventure() || (terms.plays_land() && this_turn && available))
+            {
+                if terms.on_adventure() {
+                    exile_adventure.insert(slot);
+                }
+                opponent_permissions.push((slot, side(obs, terms.player)));
             }
         }
     }
@@ -117,9 +114,11 @@ pub(super) fn finish_objects<L: Layout>(
             if object.zone == ZoneName::Exile {
                 object.castable_from_exile = exile.contains(slot);
                 object.castable_from_exile_later = exile_later.contains(slot);
-                object.opponent_adventure = (opponent_adventures.iter())
-                    .find(|&&(on, _)| on == slot)
-                    .map(|&(_, player)| player);
+                if !object.castable_from_exile && !object.castable_from_exile_later {
+                    object.opponent_exile_player = (opponent_permissions.iter())
+                        .find(|&&(on, _)| on == slot)
+                        .map(|&(_, player)| player);
+                }
                 if exile_foretold.contains(slot) {
                     object.exile_status = Some(ExileStatus::Foretold);
                 }
@@ -138,6 +137,20 @@ pub(super) fn finish_objects<L: Layout>(
             }
         }
     }
+}
+
+/// The fan shows a play permission even after the last land play. The priority prompt
+/// decides whether to outline the card. A cast-only permission never covers a land face.
+fn has_permitted_face(def: &vellum_card::CardDef, terms: Permission) -> bool {
+    def.face_ixs().any(|ix| {
+        let face = def.face(ix);
+        face.playable()
+            && if face.types.intersects(Types::LAND) {
+                terms.plays_land()
+            } else {
+                terms.allows_face(ix, face)
+            }
+    })
 }
 
 /// Marks the cards of opponents' hands that the viewer may play from there.

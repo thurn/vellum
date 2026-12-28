@@ -642,7 +642,7 @@ pub struct ObjectRecord {
     /// whether they could pay. The table shows it at the end of the viewer's hand row.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub playable_from_their_hand: bool,
-    /// In exile: the viewer knows the card's face and has permission to cast a spell face
+    /// In exile: the viewer knows the card's face and has permission to play a face
     /// from there this turn, regardless of the current step or whether they could pay.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub castable_from_exile: bool,
@@ -651,10 +651,14 @@ pub struct ObjectRecord {
     /// by the current permission instead.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub castable_from_exile_later: bool,
-    /// In exile: the opponent of the viewer who may cast the card because it is on an adventure
-    /// of theirs. The table shows it at the end of that player's hand row.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub opponent_adventure: Option<Side>,
+    /// The opponent whose hand row shows this public exiled card. This was first used
+    /// for adventures, so keep the original wire name for recorded games.
+    #[serde(
+        rename = "opponentAdventure",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub opponent_exile_player: Option<Side>,
     /// In exile: the card entered exile during the current turn, for the inspector's
     /// "Entered Exile this turn." line.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

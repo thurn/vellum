@@ -6,8 +6,9 @@ use vellum_cards::CARDS;
 use vellum_cards::names::{
     BALA_GED_RECOVERY, BRIGHTCLIMB_PATHWAY, FOREST, GRIMCLIMB_PATHWAY, GRIZZLY_BEARS, PLAINS,
 };
+use vellum_cards::tokens::JUNK_TOKEN;
 use vellum_engine::TurnStep;
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_session::prompt::{ButtonId, ShapeBody};
 use vellum_session::protocol::{Candidate, Side, Step, ZoneName};
 use vellum_session::{Game, PlayerView};
@@ -124,5 +125,90 @@ fn a_save_says_which_land_face_was_played() {
         let loaded = serde_json::from_str(&saved).unwrap();
         let (_, again) = Game::replay_exactly(&CARDS, &loaded, SESSION).unwrap();
         assert_eq!(lands(&again), [name]);
+    }
+}
+
+const EXILED_PATHWAY: Scenario = Scenario::new("Junk exiles a Pathway")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[vellum_cards::names::BREAK_DOWN])
+    .permanents(P0, &[Permanent::token(JUNK_TOKEN)])
+    .library(P0, &[BRIGHTCLIMB_PATHWAY, FOREST])
+    .library(P1, &[FOREST; 3]);
+
+#[test]
+fn both_land_faces_can_be_played_from_exile_after_cancelling_the_choice() {
+    for (nth, face) in [BRIGHTCLIMB_PATHWAY, GRIMCLIMB_PATHWAY].iter().enumerate() {
+        let mut play = Play::scenario(&EXILED_PATHWAY);
+        let junk = play.named(JUNK_TOKEN, ZoneName::Battlefield, Side::YOU)[0];
+        play.on(junk);
+        let land = play.named(BRIGHTCLIMB_PATHWAY, ZoneName::Exile, Side::YOU)[0];
+        assert!(play.object(land).castable_from_exile);
+        let priority = play.prompt();
+        play.on(land).expect("both faces are available");
+        assert_eq!(play.press(ButtonId::Decline), Some(priority));
+        play.on(land);
+        let button = play
+            .decision()
+            .prompt
+            .buttons
+            .iter()
+            .filter(|b| matches!(b.id, ButtonId::Option { .. }) && b.enabled)
+            .nth(nth)
+            .unwrap()
+            .id;
+        play.press(button);
+        assert_eq!(play.named(face, ZoneName::Battlefield, Side::YOU).len(), 1);
+    }
+}
+
+#[test]
+fn a_second_land_stays_in_the_active_players_row_until_the_permission_expires() {
+    use vellum_scenario::prelude::{ME, Resolve, advance_to};
+    use vellum_session::protocol::CastDuration;
+
+    const BOARD: Scenario = Scenario::new("Steal Junk and use it after playing a land")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[vellum_cards::names::STEAL_ARTIFACT, PLAINS])
+        .battlefield(P0, &[vellum_cards::names::ISLAND; 4])
+        .hand(P1, &[vellum_cards::names::BREAK_DOWN])
+        .permanents(P1, &[Permanent::token(JUNK_TOKEN)])
+        .library(P0, &[BRIGHTCLIMB_PATHWAY, FOREST])
+        .library(P1, &[FOREST; 3])
+        .actions(&[
+            ME.casts(vellum_cards::names::STEAL_ARTIFACT),
+            Resolve,
+            ME.plays(PLAINS),
+            ME.activates(JUNK_TOKEN, 0),
+            Resolve,
+            advance_to(4, TurnStep::PrecombatMain),
+        ]);
+    let frames = common::views(&BOARD, |_, _, _| {});
+    for seat in [0, 1] {
+        let mut marks = Vec::new();
+        for frame in &frames {
+            let Some(card) = frame[seat].objects.iter().find(|o| {
+                o.name.as_deref() == Some(BRIGHTCLIMB_PATHWAY) && o.zone == ZoneName::Exile
+            }) else {
+                continue;
+            };
+            assert_eq!(card.exile_cast_kind, None);
+            marks.push((
+                card.castable_from_exile,
+                card.opponent_exile_player,
+                card.exile_permission,
+            ));
+        }
+        marks.dedup();
+        assert_eq!(
+            marks,
+            [
+                (
+                    seat == 0,
+                    (seat == 1).then_some(Side::OPPONENT),
+                    Some(CastDuration::EndOfTurn)
+                ),
+                (false, None, None),
+            ]
+        );
     }
 }

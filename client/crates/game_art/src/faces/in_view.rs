@@ -7,7 +7,7 @@ use vellum_protocol::protocol::{ObjectView, PlayerView, ZoneName};
 use super::FaceList;
 
 /// Whether `object` has a graveyard permission for its owner or an exile casting permission for
-/// the viewer, including one that starts on a later turn, or is on an opponent's adventure, or is
+/// the viewer, including one that starts on a later turn, or a public permission for an opponent, or is
 /// in the command zone. The table
 /// shows these known cards at the end of the hand row until they are cast or their permission
 /// expires. A card in the command zone lies at the end of its owner's hand row, where MTG
@@ -21,7 +21,7 @@ pub fn in_hand_fan(object: &ObjectView) -> bool {
         || (object.playable_from_their_hand && object.zone == ZoneName::Hand)
         || ((object.castable_from_exile
             || object.castable_from_exile_later
-            || object.opponent_adventure.is_some())
+            || object.opponent_exile_player.is_some())
             && object.zone == ZoneName::Exile
             && object.name.is_some())
 }

@@ -348,8 +348,12 @@ fn exiled_card_inspector_shows_turn_and_duration_and_hand_orders_castable_zones(
     let theirs = view.card(ZoneName::Exile, Side::YOU, "Lightning Bolt");
     theirs.entered_exile_this_turn = true;
     theirs.exile_permission = Some(CastDuration::EndOfTurn);
+    let land = view.card(ZoneName::Exile, Side::OPPONENT, "Mountain");
+    land.opponent_exile_player = Some(Side::OPPONENT);
+    land.exile_permission = Some(CastDuration::EndOfTurn);
+    land.entered_exile_this_turn = true;
     let adventure = view.card(ZoneName::Exile, Side::OPPONENT, "Brazen Borrower");
-    adventure.opponent_adventure = Some(Side::OPPONENT);
+    adventure.opponent_exile_player = Some(Side::OPPONENT);
     adventure.exile_cast_kind = Some(ExileCastKind::Adventure);
 
     let mut page = page(&view);
@@ -382,6 +386,12 @@ fn exiled_card_inspector_shows_turn_and_duration_and_hand_orders_castable_zones(
     page.find("text \"Entered Exile this turn.\"");
     assert!(inspector(&mut page).is_none());
 
+    // The opponent's public land stays in their row and opens a full inspector here.
+    hover(&mut page, "card \"Mountain\"");
+    assert!(inspector(&mut page).is_some());
+    page.find("text \"Entered Exile this turn.\"");
+    page.find("text \"May Play Until End of Turn\"");
+
     // An exiled card that the opponent may cast stays on the exile pile; opening the exile
     // browser and hovering it shows Arena's turn and duration lines in the inspector.
     page.press("pile \"Your exile\"");
@@ -389,6 +399,36 @@ fn exiled_card_inspector_shows_turn_and_duration_and_hand_orders_castable_zones(
     hover(&mut page, "card \"Lightning Bolt\"");
     page.find("text \"Entered Exile this turn.\"");
     page.find("text \"May Play Until End of Turn\"");
+}
+
+// Layout checks cannot tell whether tapping a public card shows its permission or submits a play.
+#[test]
+fn tapping_an_opponents_exiled_land_inspects_it_without_sending_a_play() {
+    use crate::common::MS;
+    use crate::touch::{clicks, client_in, inspected, on, tap};
+    use vellum_protocol::protocol::CastDuration;
+
+    let mut view = table();
+    let land = view.card(ZoneName::Exile, Side::OPPONENT, "Mountain");
+    land.opponent_exile_player = Some(Side::OPPONENT);
+    land.exile_permission = Some(CastDuration::EndOfTurn);
+    let size = Size {
+        width: 393.0,
+        height: 759.0,
+    };
+    let mut client = client_in(view.update(), size, kit_ui::input::Insets::default());
+    let at = on(client.frame(16 * MS), "Mountain");
+    tap(&mut client, 1, at);
+    client.frame(32 * MS);
+    let shown = client.frame(48 * MS);
+    assert_eq!(inspected(shown).as_deref(), Some("Mountain"));
+    assert!(
+        shown
+            .resolved
+            .iter()
+            .any(|e| shown.name(e.name) == "May Play Until End of Turn")
+    );
+    assert!(clicks(&mut client).is_empty());
 }
 
 /// The generic checks see that the tip fits, not what it says.

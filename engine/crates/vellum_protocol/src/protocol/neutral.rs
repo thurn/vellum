@@ -172,7 +172,7 @@ impl ObjectView {
             playable_from_their_hand: false,
             castable_from_exile: false,
             castable_from_exile_later: false,
-            opponent_adventure: None,
+            opponent_exile_player: None,
             entered_exile_this_turn: false,
             exile_permission: None,
             exile_cast_kind: None,

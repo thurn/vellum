@@ -539,7 +539,7 @@ fn fan_changes(now: &ObjectView, next: &ObjectView) -> Option<ZoneName> {
     if now.castable_from_graveyard != next.castable_from_graveyard {
         Some(ZoneName::Graveyard)
     } else if now.castable_from_exile != next.castable_from_exile
-        || now.opponent_adventure != next.opponent_adventure
+        || now.opponent_exile_player != next.opponent_exile_player
     {
         Some(ZoneName::Exile)
     } else {

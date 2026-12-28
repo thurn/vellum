@@ -1,5 +1,5 @@
 //! The cards of a player's graveyard that player may cast or play from there, and the cards of
-//! exile the viewer may cast or that are on an opponent's adventure, and the cards of an opponent's
+//! exile with visible play permissions, and the cards of an opponent's
 //! hand the viewer may play, which the table shows at the
 //! end of their hand row rather than on their pile, as MTG Arena does for both seats. Of the cards left on a graveyard's pile, those a
 //! spell or ability on the stack targets lie on top while it is on the stack.
@@ -31,9 +31,9 @@ pub(super) fn graveyard_pile<'a>(
 }
 
 /// The side whose hand row shows `object`, a card of exile or of an opponent's hand in a hand's
-/// fan: the opponent whose adventure it is on, and otherwise the viewer, who may play it.
+/// fan: the player with permission to play it, regardless of its owner.
 pub(super) fn borrowed_side(object: &ObjectView) -> Side {
-    object.opponent_adventure.unwrap_or(Side::YOU)
+    object.opponent_exile_player.unwrap_or(Side::YOU)
 }
 
 /// Whether a hand row shows `object` although it lies in exile or in another player's hand.

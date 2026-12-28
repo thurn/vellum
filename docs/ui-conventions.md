@@ -3147,6 +3147,16 @@ recordings do not show them.
   keys 1 through 5 jump directly to the player's hand, the player's battlefield,
   the stack, the opponent's battlefield, and the players. Arena has a few
   keyboard shortcuts and no controller support.
+- **Junk tokens.** A Junk token joins the other artifacts. Activating it taps
+  and sacrifices it. The token disappears after reaching the graveyard, and its
+  ability stays on the stack. As the ability resolves, both players see the top
+  card move to the right of the activating player's hand in exile wisps. The
+  card stays there without a playable outline if the player cannot pay or has
+  used the last land play. When the turn ends, an unplayed card returns to the
+  exile pile without changing zones. Irascible Wolverine shows the same
+  permission to play the top card this turn. The ability appears on the stack
+  and the exiled card joins the opponent's hand row (KjeB9GiU-3c 51:22,
+  KjeB9GiU-3c 52:19.5).
 - **Keep one permanent by type.** Choose on the battlefield, one category at a
   time. The prompt names the types, as in "Choose an artifact to keep." and
   "Choose a creature or a planeswalker to keep." Confirm each pick with "Submit

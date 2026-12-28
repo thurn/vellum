@@ -476,7 +476,7 @@ impl Inspector {
     /// with no sheet open, when it is one the web interface's `Controls`
     /// inspects. A card in the viewer's hand rises in the fan to be read instead, unless it is
     /// face down or its click was just refused; a finger, which raises no card, sees it whole. A
-    /// card in an opponent's command zone, at the end of their hand row, is read whole. An
+    /// commander or exiled card in an opponent's hand row is read whole. An
     /// exiled card in the fan can show a permission tip beside its raised face. A
     /// face-down card shows its face only to a viewer who knows it, whose view names it. Any
     /// other viewer reads what everyone knows of it (`FaceList::face_down`).
@@ -504,7 +504,11 @@ impl Inspector {
         let object = view.objects.iter().find(|object| object.slot == slot);
         let permission_tip = object
             .filter(|_| {
-                zone == ZoneName::Hand && pinned.is_none() && refusal.is_none() && !face_down
+                zone == ZoneName::Hand
+                    && side == Some(Side::YOU)
+                    && pinned.is_none()
+                    && refusal.is_none()
+                    && !face_down
             })
             .and_then(|object| {
                 permission::PermissionTip::of(object).or_else(|| {
@@ -515,10 +519,13 @@ impl Inspector {
             });
         let read = match zone {
             ZoneName::Battlefield | ZoneName::Stack => true,
-            // An opponent's commander lies face up at the end of their hand row, and is read
-            // as a card on the battlefield is.
+            // Opponents' cards do not rise on hover. Show the public face and any
+            // permission text together in the inspector.
             ZoneName::Hand if side != Some(Side::YOU) => {
-                !face_down && object.is_some_and(|object| object.zone == ZoneName::Command)
+                !face_down
+                    && object.is_some_and(|object| {
+                        object.zone == ZoneName::Command || object.opponent_exile_player.is_some()
+                    })
             }
             ZoneName::Hand => {
                 face_down || pinned.is_some() || refusal.is_some() || permission_tip.is_some()

@@ -400,7 +400,7 @@ fn a_card_on_an_adventure_names_its_player_to_the_opponent() {
             card.exile_cast_kind,
             Some(vellum_session::protocol::ExileCastKind::Adventure)
         );
-        (card.castable_from_exile, card.opponent_adventure)
+        (card.castable_from_exile, card.opponent_exile_player)
     };
     assert_eq!(marks(Seat::P0), (true, None));
     assert_eq!(marks(Seat::P1), (false, Some(Side::OPPONENT)));

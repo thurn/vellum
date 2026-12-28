@@ -168,7 +168,7 @@ pub(super) fn write_any(
     } else {
         fights.forget(slot);
         let borrowed = match record.zone {
-            ZoneName::Exile => record.castable_from_exile || record.opponent_adventure.is_some(),
+            ZoneName::Exile => record.castable_from_exile || record.opponent_exile_player.is_some(),
             ZoneName::Hand => record.playable_from_their_hand,
             _ => false,
         };

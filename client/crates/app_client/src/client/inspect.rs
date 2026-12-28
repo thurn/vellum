@@ -41,9 +41,11 @@ impl Client {
             && (self.features.sheet.is_none() || self.bug_open())
             && !self.features.game_log_open();
         let decision = self.open_decision().map(|decision| decision.id);
+        // A queued turn can already have expired a permission the player is inspecting.
+        // Read the last completed script while the next one plays.
         let view = self
             .show
-            .latest()
+            .shown()
             .map(|update| &update.view)
             .filter(|_| visible);
         let protected_player = if self.hud_shown() && self.features.viewer().open().is_none() {
