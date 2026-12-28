@@ -12343,5 +12343,23 @@
     "card": "Dash Hopes",
     "scenario": "Dash Hopes: three players are each offered, and two pay",
     "gap": "The script leaves the third player a target choice of Oust that XMage never asks that player for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Simic Guildmage",
+    "scenario": "Simic Guildmage leaves an Aura with no other host where it is",
+    "gap": "XMage asks for a new host among every other permanent of the host's controller, including those the Aura can't enchant, and then refuses to attach it. Vellum offers only permanents that the Aura can enchant (ruling of 2006-05-01) and asks nothing when there is none, so the script has no answer for a question that changes nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eye of the Storm",
+    "scenario": "Eye of the Storm lets the player who cast a card cast every copy",
+    "gap": "XMage asks whether to cast each copy, and asks which card to copy as a separate choice when there are several. The exporter sends one answer for Vellum's one cast offer, so XMage stops with actions left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Eye of the Storm",
+    "scenario": "Eye of the Storm lets the player who cast a card cast every copy",
+    "gap": "Forge asks \"Do you want to play [card]?\" for each copy. The harness's confirmAction answers that from the script's cast offer only for a land, a card cast transformed and discover, so Forge's AI answers it and declines, and the copy is not cast."
   }
 ]

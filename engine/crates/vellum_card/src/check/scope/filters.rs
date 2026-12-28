@@ -301,6 +301,7 @@ impl Scope<'_> {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::RepresentedByCard
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
@@ -328,6 +329,8 @@ impl Scope<'_> {
             | Filter::Keywords(_)
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasTapAbility
+            | Filter::SharesColorWithLibraryTop
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic

@@ -171,6 +171,7 @@ fn matches_spell<L: Layout>(
         Filter::Any
         | Filter::Keywords(_)
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -260,6 +261,7 @@ fn matches_spell<L: Layout>(
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesColorWithLibraryTop
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -292,6 +294,7 @@ fn matches_spell<L: Layout>(
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic

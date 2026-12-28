@@ -54,6 +54,36 @@ static READER: CardDef = card(
         ])],
 );
 
+/// "Play with the top card of your library revealed. Creatures you control that share a color with
+/// the top card of your library get +1/+1."
+static MATCHER: CardDef = card(
+    "Test Top Matcher",
+    &[Face::EMPTY.types(Types::ENCHANTMENT).abilities(&[
+        REVEALS,
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::All {
+                zone: vellum_card::Zone::Battlefield,
+                filter: Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                    Filter::SharesColorWithLibraryTop,
+                ]),
+            },
+            condition: None,
+            modifications: &[Modification::ModifyPt(1, 1)],
+        }),
+    ])],
+);
+
+/// A creature that is white and black.
+static HYBRID: CardDef = card(
+    "Test Hybrid",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .colors(Colors::BLACK.union(Colors::WHITE))
+        .power_toughness(3, 3)],
+);
+
 const fn free(abilities: &'static [Ability]) -> Face {
     Face::EMPTY
         .cost(ManaCost::NONE)
@@ -294,4 +324,51 @@ fn nothing_is_stale_with_no_reader() {
     let top = *g.s.library(Seat::P0).last().unwrap();
     g.s.reveal(&mut Sink::off(), Seat::P0, top);
     assert!(!g.s.is_derived_stale());
+}
+
+static MATCHED: CardTable = CardTable::new(&[&LAND, &BEAR, &BLACK, &MATCHER, &HYBRID]);
+
+const MATCHED_DECK: &Decklist = &[
+    (20, "Test Land"),
+    (4, "Test Bear"),
+    (6, "Test Black Card"),
+    (2, "Test Top Matcher"),
+    (4, "Test Hybrid"),
+];
+
+/// A static ability with no condition compares colors with the top card, and follows it: any shared
+/// color is one bonus, and a colorless card gives none. The library is that of the player who
+/// controls the ability.
+#[test]
+fn a_set_that_shares_a_color_with_the_top_card_follows_it() {
+    let mut g = Game::with(&MATCHED, MATCHED_DECK, Profile::EXACT);
+    let matcher = g.give(g.me, MATCHER.name, Zone::Battlefield);
+    let [mine, theirs] = [g.me, g.them].map(|seat| g.give(seat, HYBRID.name, Zone::Battlefield));
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    stack(&mut g, &[HYBRID.name, LAND.name, BLACK.name]);
+    g.on_top(g.them, LAND.name);
+    for raised in [true, false, true] {
+        g.decide();
+        assert_eq!(g.s.derived(mine).power, if raised { 4 } else { 3 });
+        assert_eq!(g.s.derived(theirs).power, 3);
+        assert_eq!(g.s.derived(bear).power, 2, "it is neither black nor white");
+        let top = *g.s.library(g.me).last().unwrap();
+        let card = g.s.card_in(g.s.object_ref(top), Library).unwrap();
+        g.s.reorder_library(card, Place::Bottom).unwrap();
+        assert!(g.s.is_derived_stale());
+    }
+    stack(&mut g, &[LAND.name]);
+    g.on_top(g.them, BLACK.name);
+    let permanent = g.s.permanent_at(matcher).unwrap();
+    let card = g.s.card_really_is(matcher);
+    let change = LayerChange::Control(g.them);
+    g.s.start_effect(
+        card,
+        Continuous::Layer(permanent, change),
+        Duration::Indefinite,
+    )
+    .unwrap();
+    g.decide();
+    assert_eq!(g.s.derived(mine).power, 3);
+    assert_eq!(g.s.derived(theirs).power, 4);
 }

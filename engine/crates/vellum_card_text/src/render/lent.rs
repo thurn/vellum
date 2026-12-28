@@ -258,13 +258,21 @@ impl Ctx {
     /// creature".
     fn permanents_but_its_namesakes(&mut self, filter: Filter) -> String {
         const NAMESAKE: Filter = Filter::Not(&Filter::SameNameAs(&Objects::This));
+        const OTHER: Filter = Filter::Not(&Filter::OneOf(&Objects::This));
         let kind = Kind::of_zone(Zone::Battlefield);
         let Filter::All(parts) = filter else {
             return self.noun(filter, kind).plural(kind);
         };
         let mut noun = Noun::default();
-        for &part in parts.iter().filter(|&&part| part != NAMESAKE) {
+        for &part in parts
+            .iter()
+            .filter(|&&part| part != NAMESAKE && part != OTHER)
+        {
             self.add(&mut noun, part, kind);
+        }
+        // "Each other creature with a +1/+1 counter on it."
+        if parts.contains(&OTHER) {
+            return format!("each other {}", noun.singular(kind));
         }
         let permanents = noun.plural(kind);
         if parts.contains(&NAMESAKE) {

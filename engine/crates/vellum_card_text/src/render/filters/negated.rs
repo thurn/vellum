@@ -101,6 +101,7 @@ impl Ctx {
                 noun.suffix("that wasn't dealt noncombat damage this turn".to_owned());
             }
             Filter::WasCast => noun.suffix("that wasn't cast".to_owned()),
+            Filter::RepresentedByCard => noun.suffix("that isn't a card".to_owned()),
             Filter::SpellCastOrdinalThisTurn(number) => {
                 let nth = super::names::nth_spell(number);
                 noun.suffix(format!("that isn't {nth}"));
@@ -216,6 +217,10 @@ impl Ctx {
             | Filter::SharesLandTypeWith(_) => {
                 self.shares_with(noun, filter, ("doesn't share", "don't share"));
             }
+            Filter::SharesColorWithLibraryTop => noun.numbered_suffix(
+                "that doesn't share a color with that card".to_owned(),
+                "that don't share a color with that card".to_owned(),
+            ),
             Filter::CastFromOwnersHand => noun.numbered_suffix(
                 "that wasn't cast from its owner's hand".to_owned(),
                 "that weren't cast from their owners' hands".to_owned(),
@@ -329,6 +334,7 @@ impl Ctx {
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasTapAbility
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic

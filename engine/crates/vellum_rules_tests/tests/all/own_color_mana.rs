@@ -403,6 +403,29 @@ fn a_mana_ability_is_no_other_activated_ability() {
     }
 }
 
+/// "That has an activated ability with {T} in its cost" (CR 107.5): a mana ability and one that an
+/// effect gave count.
+#[test]
+fn a_tap_ability_may_be_a_mana_ability_or_a_granted_one() {
+    let filter = Filter::HasTapAbility;
+    for guided in [false, true] {
+        for (card, has) in [(&PLAIN, false), (&ELF, true), (&DRYAD, true)] {
+            let mut g = game(Payment::KeepMostPayable);
+            if guided {
+                g.give(g.me, GUIDE.name, Zone::Battlefield);
+            }
+            let slot = g.give(g.me, card.name, Zone::Battlefield);
+            g.current();
+            assert_eq!(
+                filter.matches(&g.s, &g.t, slot, g.me, &Words::NONE),
+                has || guided,
+                "{} with a guide: {guided}",
+                card.name
+            );
+        }
+    }
+}
+
 /// "With a mana ability", of a permanent, which a static ability may have given it one, and of a
 /// card in a library: activated (CR 605.1a), triggered (CR 605.1b) or a basic land type's, and no
 /// replacement effect.

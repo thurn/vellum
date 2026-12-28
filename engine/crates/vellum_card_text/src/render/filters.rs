@@ -126,6 +126,8 @@ pub(super) const ATTACKING_YOU: &str = "attacking you and/or planeswalkers you c
 pub(super) struct Noun {
     adjectives: Vec<String>,
     token: bool,
+    /// Its head is "card" though it is a spell: "casts an instant or sorcery card".
+    card: bool,
     /// The card types or subtypes it may be, any one of them: "creature", "enchantment",
     /// "planeswalker". Each subtype among them takes its own article ("a Plains or an
     /// Island").
@@ -316,6 +318,11 @@ impl Ctx {
                 "that shares a color with it".to_owned(),
                 "that each share a color with it".to_owned(),
             ),
+            // The ability's "as long as" has just named the card.
+            Filter::SharesColorWithLibraryTop => noun.numbered_suffix(
+                "that shares a color with that card".to_owned(),
+                "that share a color with that card".to_owned(),
+            ),
             Filter::Whose(players) => self.add_whose(noun, *players, kind),
             // "Spells your opponents cast from graveyards": whose zone it is belongs to the words
             // about casting (`cast_from`), not to the spell.
@@ -445,6 +452,7 @@ impl Ctx {
             | Filter::PutIntoGraveyardThisCombat => combat::add_history(noun, filter),
             Filter::WithCounter(_) | Filter::CountersAtLeast(..) => counters::add(noun, filter),
             Filter::Token => noun.token = true,
+            Filter::RepresentedByCard => noun.card = true,
             Filter::Commander => noun.adjectives.push("commander".to_owned()),
             Filter::Named(name) => noun.suffix(format!("named {name}")),
             Filter::SameNameAs(objects) => {
@@ -593,6 +601,10 @@ impl Ctx {
             Filter::HasNonManaActivatedAbility => noun.numbered_suffix(
                 "with an activated ability that isn't a mana ability".to_owned(),
                 "with activated abilities that aren't mana abilities".to_owned(),
+            ),
+            Filter::HasTapAbility => noun.numbered_suffix(
+                "that has an activated ability with {T} in its cost".to_owned(),
+                "that have activated abilities with {T} in their costs".to_owned(),
             ),
             Filter::HasManaAbility => noun.numbered_suffix(
                 "with a mana ability".to_owned(),

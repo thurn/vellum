@@ -44,7 +44,9 @@ fn becomes_a_creature_in_play(parts: &[Filter]) -> bool {
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn printed_outcomes(filter: Filter) -> (bool, bool) {
     match filter {
-        Filter::Any | Filter::Unpaired | Filter::OwnedByController => (true, false),
+        Filter::Any | Filter::Unpaired | Filter::OwnedByController | Filter::RepresentedByCard => {
+            (true, false)
+        }
         Filter::Types(_)
         | Filter::Supertypes(_)
         | Filter::Historic
@@ -79,6 +81,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasPhyrexianMana
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic
@@ -186,6 +189,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesColorWithLibraryTop
         | Filter::SharesLandTypeWith(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)

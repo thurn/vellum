@@ -13385,5 +13385,36 @@
       "1"
     ],
     "extra": []
+  },
+  "Crown of Convergence": {
+    "reason": "wording",
+    "note": "The renderer says \"its owner's library\" of where the card goes. A card in your library is one you own, so that is your library.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Eye of the Storm": {
+    "reason": "wording",
+    "note": "\"Copies each card. For each copy, the player may cast the copy\" and \"may cast any number of the copies\" let the same player cast the same copies, one after another in the order they choose. The renderer names that player as the one who exiles the card, which is no choice.",
+    "missing": [],
+    "extra": [
+      "among",
+      "any"
+    ]
+  },
+  "Simic Guildmage": {
+    "reason": "wording",
+    "note": "\"Another permanent with the same controller\" is said as a choice of its own as the ability resolves: a permanent other than the Aura's host that the host's controller controls. The card's ruling adds that the Aura must be able to enchant the permanent chosen.",
+    "missing": [
+      "another",
+      "same"
+    ],
+    "extra": [
+      "control",
+      "could",
+      "enchant",
+      "other"
+    ]
   }
 }

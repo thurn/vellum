@@ -160,7 +160,8 @@ pub mod prelude {
         toughness_at_most,
     };
     pub use crate::filter::{
-        could_enchant, enchantable_by_all, nth_cast_by_its_caster, nth_cast_this_turn, two_colors,
+        could_enchant, enchantable_by_all, has_tap_ability, nth_cast_by_its_caster,
+        nth_cast_this_turn, represented_by_card, shares_color_with_library_top, two_colors,
         with_any_counter, with_counter, with_counters_at_least, with_least, with_level_up,
         with_modular,
     };

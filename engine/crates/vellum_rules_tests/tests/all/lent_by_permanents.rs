@@ -39,6 +39,26 @@ const MIMICS: LayerSpec = LayerSpec {
     modifications: &[Modification::Lend(&OTHERS)],
 };
 
+/// "This creature has all activated abilities of each other creature with a +1/+1 counter on it."
+static COLLECTOR: CardDef = card(
+    "Test Collector",
+    &CREATURE.abilities(&[
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[Modification::Lend(&Lent {
+                from: LentFrom::Battlefield(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Not(&Filter::OneOf(&Objects::This)),
+                    Filter::WithCounter(Some(CounterKind::PlusOne)),
+                ])),
+                which: Lends::Activated,
+            })],
+        }),
+        Ability::activated(Cost::NONE).effect(&gain_life(you(), 8)),
+    ]),
+);
+
 const CREATURE: Face = Face::EMPTY
     .cost(vellum_card::ManaCost::NONE)
     .types(Types::CREATURE)
@@ -208,7 +228,7 @@ static ONE: CardDef = card("Test One", &CREATURE.cost(vellum_card::mana("{1}")))
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &MIMIC, &TWIN, &ONCE_A, &ONCE_B, &GROWER, &ARBOR, &TEACHER, &VANILLA, &PLAIN, &COACH_A,
-    &COACH_B, &CHOOSER, &DONOR, &ROCK, &ONE,
+    &COACH_B, &CHOOSER, &DONOR, &ROCK, &ONE, &COLLECTOR,
 ]);
 
 const DECK: &Decklist = &[
@@ -228,6 +248,7 @@ const DECK: &Decklist = &[
     (4, "Test Donor"),
     (4, ROCK.name),
     (4, ONE.name),
+    (4, COLLECTOR.name),
 ];
 
 fn game() -> Game {
@@ -295,6 +316,60 @@ fn only_its_controllers_creatures_with_other_names_lend() {
     let grow = lent_by(&g, mimic, "Test Grower");
     use_it(&mut g, mimic, grow);
     assert_eq!(g.s.object(mimic).counters().plus_one, 1);
+}
+
+/// Puts a +1/+1 counter on the permanent in `slot`, or removes one, as an effect does in a game where
+/// that permanent reads none itself.
+fn count(g: &mut Game, slot: Slot, more: bool) {
+    let object = g.s.current(g.s.object_ref(slot)).unwrap();
+    if more {
+        let _ =
+            g.s.add_counters(object, CounterKind::PlusOne, 1, false)
+                .unwrap();
+    } else {
+        let _ = g.s.remove_counters(object, CounterKind::PlusOne, 1, false);
+    }
+    refresh(g);
+}
+
+/// "Each other creature" leaves out the lender alone, whoever controls the rest: a creature of the
+/// same name lends. A creature lends from the moment it has the counter, and no longer than that.
+#[test]
+fn each_other_creature_with_a_counter_lends() {
+    let mut g = game();
+    let first = put(&mut g, COLLECTOR.name);
+    let second = put(&mut g, COLLECTOR.name);
+    let theirs = g.give(g.them, "Test Once A", Zone::Battlefield);
+    put(&mut g, "Test Grower");
+    refresh(&mut g);
+    assert!(lenders(&g, first).is_empty());
+
+    count(&mut g, first, true);
+    assert!(
+        lenders(&g, first).is_empty(),
+        "its own counter lends nothing"
+    );
+    assert_eq!(lenders(&g, second), [COLLECTOR.name]);
+    count(&mut g, theirs, true);
+    assert_eq!(lenders(&g, first), ["Test Once A"]);
+    count(&mut g, theirs, false);
+    assert!(lenders(&g, first).is_empty());
+}
+
+/// The mana ability of a basic land type is no written ability, so the layers give it to the
+/// borrower as a keyword, which must follow the counters.
+#[test]
+fn a_forest_lends_its_mana_ability_while_it_has_a_counter() {
+    let mut g = game();
+    let collector = put(&mut g, COLLECTOR.name);
+    let arbor = put(&mut g, "Test Arbor");
+    refresh(&mut g);
+    let green = |g: &Game| g.s.derived(collector).keywords.intrinsic_mana() != 0;
+    assert!(!green(&g));
+    for has in [true, false] {
+        count(&mut g, arbor, has);
+        assert_eq!(green(&g), has);
+    }
 }
 
 /// Two with different names lend to each other, so each one's effect depends on the other's and

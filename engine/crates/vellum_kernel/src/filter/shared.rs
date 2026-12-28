@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads the subtypes of objects for the filters of its parent module.
 
-use vellum_card::{SharedQuality, Stat, Words};
+use vellum_card::{Colors, SharedQuality, Stat, Words};
 
 use super::{Evaluate, Filter};
 use crate::bitboard::Bitboard;
@@ -27,6 +27,25 @@ pub(super) fn compared<L: Layout>(
     s.battlefield()
         .iter()
         .any(|&p| other.matches_wide(s, t, p, you, words, wide) && shares(p))
+}
+
+impl<L: Layout> State<L> {
+    /// Whether one of `colors` is a color of the top card of `player`'s library
+    /// ([`Filter::SharesColorWithLibraryTop`]). It is the card on top now, seen or not, as an "as
+    /// long as" about it reads it, also while a spell cast from there is on the stack: only the
+    /// reveal of the next card waits (see CR 401.5). Out of line: only a game with such a card
+    /// comes here.
+    #[cold]
+    #[inline(never)]
+    pub fn shares_color_with_library_top(
+        &self,
+        t: &GameTable,
+        colors: Colors,
+        player: Seat,
+    ) -> bool {
+        (self.library_cards_from_top(player).next())
+            .is_some_and(|top| colors.intersects(self.colors(t, top)))
+    }
 }
 
 /// Whether the object in `slot` has one of `qualities` in common with one of `others`

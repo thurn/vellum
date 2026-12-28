@@ -54,6 +54,8 @@ pub(super) fn passes<L: Layout>(
         | Filter::Modal
         // Nor is it the nth spell that anyone cast.
         | Filter::SpellCastOrdinalThisTurn(_) => false,
+        // Every change of the top card makes the layers' results stale.
+        Filter::SharesColorWithLibraryTop => s.shares_color_with_library_top(t, d.colors, by.you),
         Filter::Colored => !d.colors.is_empty(),
         Filter::Multicolored => d.colors.is_multicolored(),
         Filter::ColorCount(n) => d.colors.0.count_ones() == u32::from(n),
@@ -242,6 +244,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::Targets { .. }
@@ -261,6 +264,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -404,6 +408,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -504,6 +509,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::NoAbilities
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless => Characteristics::ADDS_ABILITIES
             .union(Characteristics::REMOVES_ABILITIES)
@@ -541,6 +547,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         }
         Filter::Modified | Filter::Enchanted { ours: true } | Filter::EnchantedByYou => {
             Characteristics::SUBTYPES.union(Characteristics::CONTROLLER)
+        }
+        // Its colors, and whose library "your library" is.
+        Filter::SharesColorWithLibraryTop => {
+            Characteristics::COLORS.union(Characteristics::CONTROLLER)
         }
         Filter::Whose(_) | Filter::OwnedByController | Filter::RingBearer(_) => {
             Characteristics::CONTROLLER

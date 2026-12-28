@@ -93,9 +93,10 @@ fn read_everywhere(filter: Filter, settled: Settled) -> bool {
 /// and a group, and "Skeletons you control and other Zombies you control" is two groups, the
 /// second without it. Each is one set, which has a permanent of both groups once
 /// (see [CR 611.3a](https://yawgatog.com/resources/magic-rules/#R6113a)): the effect "applies
-/// at any given moment to whatever its text indicates."
+/// at any given moment to whatever its text indicates." It may also compare the permanents' colors
+/// with the top card of a library, whose changes mark the results stale ([`super::Inputs::LIBRARY`]).
 fn read_beside_this(filter: Filter, settled: Settled) -> bool {
-    if let Filter::OneOf(Objects::This) = filter {
+    if let Filter::OneOf(Objects::This) | Filter::SharesColorWithLibraryTop = filter {
         true
     } else if let Filter::Not(filter) = filter {
         read_beside_this(*filter, settled)

@@ -2,8 +2,9 @@
 //! ([`Filter::HasManaAbility`](vellum_card::Filter::HasManaAbility)), an activated ability
 //! ([`Filter::HasActivatedAbility`](vellum_card::Filter::HasActivatedAbility)), one that is no
 //! mana ability
-//! ([`Filter::HasNonManaActivatedAbility`](vellum_card::Filter::HasNonManaActivatedAbility)), or
-//! more than one
+//! ([`Filter::HasNonManaActivatedAbility`](vellum_card::Filter::HasNonManaActivatedAbility)), one
+//! with {T} in its cost ([`Filter::HasTapAbility`](vellum_card::Filter::HasTapAbility)), or more
+//! than one
 //! ([`Condition::HasAnotherActivatedAbility`](vellum_card::Condition::HasAnotherActivatedAbility)).
 //! Also whether its mana abilities could add {C}
 //! ([`Filter::CouldProduceColorless`](vellum_card::Filter::CouldProduceColorless)).
@@ -11,7 +12,7 @@
 //! Implements: none. Tells the abilities of an object apart by their kind (see CR 602.1).
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, Face, Kinds, ManaChange, ManaColor, Term, Words, Zone,
+    Ability, AbilityKind, Amount, CostAction, Face, Kinds, ManaChange, ManaColor, Term, Words, Zone,
 };
 
 use crate::filter::Evaluate as _;
@@ -31,6 +32,12 @@ fn is_activated(a: &Ability) -> bool {
 /// Whether `a` is an activated ability and no mana ability (see CR 605.1a), nor a special action.
 fn is_activated_beyond_mana(a: &Ability) -> bool {
     a.kind() == AbilityKind::Activated && !a.is_special_action()
+}
+
+/// Whether `a` is an activated ability, a mana ability or not, with {T} in its cost (see CR 107.5).
+/// Tapping another permanent as a cost is no {T}.
+fn is_activated_with_tap(a: &Ability) -> bool {
+    is_activated(a) && a.cost().does(CostAction::Tap)
 }
 
 /// Whether `a` is a mana ability: an activated one (see CR 605.1a) or a triggered one (see
@@ -56,6 +63,13 @@ pub fn prints_mana(face: &Face) -> bool {
 /// Whether `face` prints an activated ability that isn't a mana ability.
 pub fn prints_one_beyond_mana(face: &Face) -> bool {
     face.abilities.iter().any(is_activated_beyond_mana)
+}
+
+/// Whether `face` prints an activated ability with {T} in its cost, or has the mana ability of a
+/// basic land type (see CR 305.6), whose cost is {T}.
+pub fn prints_one_with_tap(face: &Face) -> bool {
+    face.abilities.iter().any(is_activated_with_tap)
+        || crate::table::land_mana(face, &Words::NONE) != 0
 }
 
 /// Whether `face` prints an activated ability, or has the mana ability of a basic land type (see
@@ -167,6 +181,25 @@ impl<L: Layout> State<L> {
         self.abilities(t, slot)
             .any(|(_, a)| is_activated_beyond_mana(a))
             || self.given_activations(t, slot).next().is_some()
+    }
+
+    /// Whether the object in `slot` has an activated ability with {T} in its cost now: a permanent
+    /// after the layers, and a card elsewhere with what effects give it there. That of a basic land
+    /// type has one (see CR 305.6).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn has_tap_ability(&self, t: &GameTable, slot: L::Slot) -> bool {
+        self.has_tap_ability_so_far(t, slot) || self.intrinsic_mana(t, slot) != 0
+    }
+
+    /// [`State::has_tap_ability`] of a card or spell whose characteristics are being worked out
+    /// zone by zone: without the mana abilities that its land types would give it.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn has_tap_ability_so_far(&self, t: &GameTable, slot: L::Slot) -> bool {
+        self.abilities(t, slot)
+            .any(|(_, a)| is_activated_with_tap(a))
+            || self.given_activations(t, slot).any(is_activated_with_tap)
     }
 
     /// Whether the object in `slot` has a mana ability now: a permanent after the layers. What

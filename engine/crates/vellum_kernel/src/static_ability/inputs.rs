@@ -11,7 +11,8 @@ use crate::{layout::Layout, state::State, table::GameTable};
 
 use super::condition::inputs_read;
 use super::mentions::{
-    mentions_attacking, mentions_block, mentions_counter, mentions_entered, mentions_tapped,
+    affected_mentions, mentions_attacking, mentions_block, mentions_counter, mentions_entered,
+    mentions_library_top, mentions_tapped,
 };
 use super::{
     GraveyardScope, HandScope, exiled_you_own, graveyard_cards, reads_counters, state_condition,
@@ -257,11 +258,14 @@ impl Inputs {
         }) {
             inputs = inputs.union(Inputs::LINKED);
         }
-        if affected_mentions(spec.affected, mentions_tapped) {
+        if affected_mentions(spec, mentions_tapped) {
             inputs = inputs.union(Inputs::TAPPED);
         }
-        if affected_mentions(spec.affected, mentions_counter) {
+        if affected_mentions(spec, mentions_counter) {
             inputs = inputs.union(Inputs::ANY_COUNTERS);
+        }
+        if affected_mentions(spec, mentions_library_top) {
+            inputs = inputs.union(Inputs::LIBRARY);
         }
         if reads_attackers(spec) {
             inputs = inputs.union(Inputs::ATTACKERS);
@@ -279,7 +283,7 @@ impl Inputs {
 /// Whether the layers read which creatures are attacking as they apply `spec`: to find what it
 /// affects, for its "as long as" or for an amount.
 fn reads_attackers(spec: &vellum_card::LayerSpec) -> bool {
-    affected_mentions(spec.affected, mentions_attacking)
+    affected_mentions(spec, mentions_attacking)
         || (spec.condition.as_ref())
             .is_some_and(|condition| inputs_read(condition).contains(Inputs::ATTACKERS))
         || (spec.modifications.iter())
@@ -292,7 +296,7 @@ fn reads_attackers(spec: &vellum_card::LayerSpec) -> bool {
 /// Whether the layers read [`Inputs::BLOCKS`] as they apply `spec`: to find what it affects, for its
 /// "as long as" or for an amount.
 fn reads_blocks(spec: &vellum_card::LayerSpec) -> bool {
-    affected_mentions(spec.affected, mentions_block)
+    affected_mentions(spec, mentions_block)
         || (spec.condition.as_ref())
             .is_some_and(|condition| inputs_read(condition).contains(Inputs::BLOCKS))
         || (spec.modifications.iter())
@@ -305,7 +309,7 @@ fn reads_blocks(spec: &vellum_card::LayerSpec) -> bool {
 /// Whether the layers read which permanents entered this turn as they apply `spec`: to find what
 /// it affects, for its "as long as" or for an amount. The beginning of a turn changes the answer.
 fn reads_entries(spec: &vellum_card::LayerSpec) -> bool {
-    affected_mentions(spec.affected, mentions_entered)
+    affected_mentions(spec, mentions_entered)
         || (spec.condition.as_ref())
             .is_some_and(|condition| super::condition::reads_filter(condition, mentions_entered))
         || (spec.modifications.iter())
@@ -313,17 +317,6 @@ fn reads_entries(spec: &vellum_card::LayerSpec) -> bool {
             .flat_map(|(power, toughness)| [power, toughness])
             .flatten()
             .any(|amount| amount_mentions(amount, mentions_entered))
-}
-
-/// Whether `affected`'s filter satisfies `mentions`.
-fn affected_mentions(affected: Objects, mentions: fn(vellum_card::Filter) -> bool) -> bool {
-    matches!(
-        affected,
-        Objects::All { filter, .. } | Objects::Everywhere(filter) if mentions(filter)
-    ) || matches!(
-        affected,
-        Objects::Other(&Objects::All { filter, .. }) if mentions(filter)
-    )
 }
 
 /// Whether a filter inside `amount` satisfies `mentions`.

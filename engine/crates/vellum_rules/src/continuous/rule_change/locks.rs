@@ -470,6 +470,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::DiscardedByYouThisTurn
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
+        | Filter::SharesColorWithLibraryTop
         | Filter::Targets { .. } => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => reads_its_maker(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -490,6 +491,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -570,6 +572,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic

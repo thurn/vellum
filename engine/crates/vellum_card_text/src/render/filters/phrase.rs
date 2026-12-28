@@ -216,6 +216,8 @@ impl Noun {
         let kinds: Vec<String> = self.kinds.iter().map(form).collect();
         let head = if self.token && kind == Kind::Permanent {
             Some("token")
+        } else if self.card {
+            Some("card")
         } else {
             Noun::head(kind)
         };
