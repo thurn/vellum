@@ -4844,44 +4844,8 @@
   {
     "oracle": "forge",
     "card": "Thran Portal",
-    "scenario": "Karn's Sylex lets Thran Portal's mana cost its life",
-    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
-  },
-  {
-    "oracle": "forge",
-    "card": "Thran Portal",
-    "scenario": "Thran Portal's mana for a blue spell costs 1 life",
-    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
-  },
-  {
-    "oracle": "forge",
-    "card": "Thran Portal",
     "scenario": "a player with 1 life can't pay for two Thran Portals' mana",
-    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
-  },
-  {
-    "oracle": "forge",
-    "card": "Thran Portal",
-    "scenario": "a player with 3 life pays 2 for two Thran Portals' mana",
-    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
-  },
-  {
-    "oracle": "forge",
-    "card": "Thran Portal",
-    "scenario": "an ability that Chromatic Lantern gives Thran Portal costs 1 life",
-    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
-  },
-  {
-    "oracle": "forge",
-    "card": "Thran Portal",
-    "scenario": "another Thran Portal adds no life to the first's mana",
-    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
-  },
-  {
-    "oracle": "forge",
-    "card": "Thran Portal",
-    "scenario": "generated 1: play from hand",
-    "gap": "In our harness Forge gives Thran Portal another basic land type than the one the script picks, and takes no life for its mana. Whether the harness or Forge's card is at fault is not settled. XMage plays the other Thran Portal scenarios as Vellum does."
+    "gap": "Forge's own test of whether a player can pay for a spell counts each Thran Portal's mana by itself, so it says that 1 life is enough for the mana of two, and the harness reports the spell as castable. Forge takes the life when the mana is made."
   },
   {
     "oracle": "xmage",
@@ -7947,22 +7911,10 @@
     "gap": "With more distinct names in the library than the three the search can find, XMage rejects the exporter's choice command for the search (\"Found wrong choice command\"), so the exporter does not end that pick the way XMage expects."
   },
   {
-    "oracle": "forge",
-    "card": "Nyx Lotus",
-    "scenario": "Nyx Lotus pays for a spell of the color it is devoted to",
-    "gap": "The script pays for a spell through Forge's free mana abilities, and Forge does not count an ability that chooses its color as it resolves among them."
-  },
-  {
     "oracle": "xmage",
     "card": "Nyx Lotus",
     "scenario": "Paying with Nyx Lotus adds only the chosen color's devotion",
     "gap": "XMage's player picks which of the sources to pay with by itself, and the script cannot say, so another source's mana is left floating."
-  },
-  {
-    "oracle": "forge",
-    "card": "Nyx Lotus",
-    "scenario": "Paying with Nyx Lotus adds only the chosen color's devotion",
-    "gap": "The script pays for a spell through Forge's free mana abilities, and Forge does not count an ability that chooses its color as it resolves among them."
   },
   {
     "oracle": "forge",
@@ -11124,12 +11076,6 @@
     "card": "Giantbaiting",
     "scenario": "generated 18: cast with options 1 from hand with two red creatures to tap",
     "gap": "The spell and its conspire copy each delay a trigger that exiles one Giant Warrior token. The harness picks a trigger by the name of its token, which both tokens share, so it matches neither trigger."
-  },
-  {
-    "oracle": "forge",
-    "card": "Bloom Tender",
-    "scenario": "generated 2: cast Wetland Sambar paying beside Island",
-    "gap": "Forge's mana ability adds one mana of each color among your permanents through a special product, which the script cannot match to the color the trace recorded."
   },
   {
     "oracle": "xmage",

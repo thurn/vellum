@@ -158,7 +158,7 @@ own_inputs_run_in_gate = true
 # exporter change affected about a thousand scenarios. Gate the generated cast-with-options
 # replays in Forge when its exporter or payment encoder changes.
 digest_changes_run_in_gate = true
-digest_gate_inputs = { "oracle:*/generated+*:+cast+with+options+*/forge" = ["tools/src/vellum_tools/forge.py", "tools/src/vellum_tools/forge_payment.py"] }
+digest_gate_inputs = { "oracle:*/generated+*:+cast+with+options+*/forge" = ["tools/src/vellum_tools/forge.py", "tools/src/vellum_tools/forge_payment.py", "tools/src/vellum_tools/forge_taps.py"] }
 digest_inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/oracle_listing.py",

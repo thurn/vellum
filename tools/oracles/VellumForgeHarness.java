@@ -91,6 +91,7 @@ import forge.game.spellability.SpellAbilityStackInstance;
 import forge.game.spellability.TargetRestrictions;
 import forge.game.staticability.StaticAbilityMode;
 import forge.game.staticability.StaticAbilityMustBlock;
+import forge.game.trigger.Trigger;
 import forge.game.trigger.TriggerType;
 import forge.game.trigger.WrappedAbility;
 import forge.game.zone.ZoneType;
@@ -459,6 +460,9 @@ public final class VellumForgeHarness {
         boolean splicedCast;
         // The mana sources Vellum tapped to pay for the spell or ability being played, by name.
         JsonArray taps;
+        // The color the trace records for the source being tapped, whose ability asks for one as
+        // it resolves.
+        String tappedColor;
         ExilePayment exilePayment;
         ArrayDeque<JsonObject> returnPayment;
         ArrayDeque<JsonObject> sacrificePayment;
@@ -4366,13 +4370,14 @@ public final class VellumForgeHarness {
                         }
                         // "Add {G} for each creature you control" with none adds nothing, while
                         // the type another effect gives the land still adds {G}.
-                        if (forge.game.ability.AbilityUtils.calculateAmount(
-                                card, ability.getParamOrDefault("Amount", "1"), ability) == 0) {
+                        int makes = forge.game.ability.AbilityUtils.calculateAmount(
+                                card, ability.getParamOrDefault("Amount", "1"), ability);
+                        if (makes == 0) {
                             continue;
                         }
                         if (sacrifice && (ability.getPayCosts().getCostParts().size() != 2
                                 || !ability.getPayCosts().hasSpecificCostType(CostTap.class)
-                                || !ability.getParamOrDefault("Amount", "1").equals(made.has("amount") ? made.get("amount").getAsString() : "1"))) {
+                                || makes != (made.has("amount") ? made.get("amount").getAsInt() : 1))) {
                             continue;
                         }
                         boolean kind = Run.remembers(part) == restricted;
@@ -4386,7 +4391,7 @@ public final class VellumForgeHarness {
                         if (kind && (ofColor || part.isAnyMana() && !color.equals("C"))) {
                             // Prefer the ability that makes as much mana as was recorded.
                             if (!made.has("units")
-                                    || part.getOrigProduced().split(" ").length == made.get("units").getAsInt()) {
+                                    || part.getOrigProduced().split(" ").length * makes == made.get("units").getAsInt()) {
                                 return Map.entry(option.getKey(), color);
                             }
                             if (other == null) {
@@ -4395,7 +4400,11 @@ public final class VellumForgeHarness {
                         }
                     }
                     if (other != null) {
-                        return other;
+                        // No free ability makes as much as was recorded. The exporter says how much
+                        // where the source could have been sacrificed for it instead.
+                        Map.Entry<SpellAbility, String> sacrificed = sacrificing || !made.has("units")
+                                ? null : sacrificedFor(card, options, made);
+                        return sacrificed != null ? sacrificed : other;
                     }
                 }
             }
@@ -4408,6 +4417,25 @@ public final class VellumForgeHarness {
                 return recorded(card, options, sacrificed);
             }
             throw new StepFailed("Forge's " + card + " has no mana ability that makes " + made);
+        }
+
+        /** The ability that sacrifices `card` for all the mana recorded in `made`, if it has one. */
+        private static Map.Entry<SpellAbility, String> sacrificedFor(
+                Card card, List<Map.Entry<SpellAbility, String>> options, JsonObject made) {
+            String color = made.get("color").getAsString();
+            for (Map.Entry<SpellAbility, String> option : options) {
+                SpellAbility ability = option.getKey();
+                boolean sacrifice = ability.getPayCosts().getCostParts().stream()
+                        .anyMatch(cost -> cost instanceof CostSacrifice && cost.payCostFromSource());
+                int makes = forge.game.ability.AbilityUtils.calculateAmount(
+                        card, ability.getParamOrDefault("Amount", "1"), ability);
+                List<String> product = List.of(option.getValue().split(" "));
+                if (sacrifice && product.stream().allMatch(color::equals)
+                        && product.size() * makes == made.get("units").getAsInt()) {
+                    return Map.entry(ability, color);
+                }
+            }
+            return null;
         }
 
         /** Activates a filter using mana floated by the preceding taps in the trace. */
@@ -4426,12 +4454,19 @@ public final class VellumForgeHarness {
             if (mana != null) {
                 mana.setActivatingPlayer(player);
                 forge.game.spellability.AbilityManaPart part = mana.getManaPart();
-                if (part.isComboMana() || part.isAnyMana()) {
+                if (part == null) {
+                    // The ability asks for the color as it resolves, as Nykthos's does.
+                    run.tappedColor = recorded.get("colors").getAsString();
+                } else if (part.isComboMana() || part.isAnyMana()) {
                     part.setExpressChoice(recorded.get("colors").getAsString());
                 }
-                paid = recorded.has("spent")
-                        ? playWithRecordedMana(mana, recorded.getAsJsonArray("spent"))
-                        : activateMana(mana);
+                try {
+                    paid = recorded.has("spent")
+                            ? playWithRecordedMana(mana, recorded.getAsJsonArray("spent"))
+                            : activateMana(mana);
+                } finally {
+                    run.tappedColor = null;
+                }
             }
             if (!paid) {
                 // The printed ability can't be paid, as Gemstone Mine with no mining counter left.
@@ -4468,14 +4503,24 @@ public final class VellumForgeHarness {
                     needed[i] = spent.get(i).getAsInt();
                     remaining += needed[i];
                 }
-                for (var mana = pool.iterator(); mana.hasNext();) {
-                    Mana unit = mana.next();
+                // The trace says how much of each color was spent, but not which source made it.
+                // Snow mana is spent last, since the payment these taps are for may need it:
+                // Frostwalk Bastion's {1}{S} is paid with its own snow {C}.
+                List<Mana> units = new ArrayList<>();
+                pool.forEach(units::add);
+                units.sort(java.util.Comparator.comparing(Mana::isSnow));
+                for (Mana unit : units) {
                     int color = ManaAtom.getIndexOfFirstManaType(unit.getColor());
                     if (needed[color] > 0 && !unit.isRestricted()) {
                         needed[color]--;
                         remaining--;
                     } else {
                         reserved.add(unit);
+                    }
+                }
+                for (var mana = pool.iterator(); mana.hasNext();) {
+                    Mana unit = mana.next();
+                    if (reserved.stream().anyMatch(kept -> kept == unit)) {
                         mana.remove();
                     }
                 }
@@ -4698,9 +4743,11 @@ public final class VellumForgeHarness {
             }
             // "Tap or untap target permanent": Vellum untaps a tapped target and taps another.
             if (kind == BinaryChoiceType.TapOrUntap && sa.getTargetCard() != null) {
-                // Forge has no way to decline one of a spell's several "you may tap or untap", so a
+                // Forge has no way to decline a "you may tap or untap" as it resolves, so a
                 // no taps what is tapped already, or untaps what is untapped, which does nothing.
-                if (sa.getHostCard().hasKeyword(Keyword.CIPHER)) {
+                // An optional trigger has already asked, and the next answer is another ability's.
+                Trigger optional = sa.getRootAbility().getTrigger();
+                if (optional == null || !optional.hasParam("OptionalDecider")) {
                     JsonObject may = run.takeFollowingFor(player, "may");
                     if (may != null && may.get("pick").getAsString().equals("No")) {
                         return sa.getTargetCard().isTapped();
@@ -4867,6 +4914,10 @@ public final class VellumForgeHarness {
          */
         @Override
         public forge.card.ColorSet chooseColors(String message, SpellAbility sa, int min, int max, forge.card.ColorSet options) {
+            if (run.tappedColor != null) {
+                // Written "W", as a payment's trace gives a color, which `fromNames` reads too.
+                return forge.card.ColorSet.fromNames(List.of(run.tappedColor));
+            }
             JsonObject pick = run.takeFollowingFor(player, "color");
             if (pick == null) {
                 return super.chooseColors(message, sa, min, max, options);
@@ -5514,11 +5565,13 @@ public final class VellumForgeHarness {
             // one card, with no way to decline. A Siege enters with two effects whose order changes
             // nothing, so Vellum's next answer is its protector instead. A land that enters tapped
             // and chooses a color as it enters, as Uncharted Haven, has two such effects as well,
-            // and Vellum's next answer is the color. Effects that each add a die and ignore the
+            // and Vellum's next answer is the color, as is the type of one that chooses a basic land
+            // type, as Thran Portal. Effects that each add a die and ignore the
             // lowest roll, as two Pixie Guides, do the same in any order, so Vellum never asks.
             if (replacing == null && possibleReplacers.size() > 1
                     && !run.isAnswerFor(run.peekPastAsserts(), player, "choose-player")
                     && !run.isAnswerFor(run.peekPastAsserts(), player, "color")
+                    && !run.isAnswerFor(run.peekPastAsserts(), player, "basic-land-type")
                     && possibleReplacers.stream().anyMatch(re -> re.getMode() != ReplacementType.RollDice)
                     && possibleReplacers.stream().noneMatch(re -> re.hasParam("Optional"))) {
                 JsonObject pick = run.take(player, Set.of("ChooseObject"), "replacement among " + possibleReplacers);
