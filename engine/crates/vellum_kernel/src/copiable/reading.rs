@@ -25,6 +25,7 @@ use super::additions::{Addition, AdditionList as _};
 use crate::fixed::Full;
 use crate::ids::CardId;
 use crate::layout::Layout;
+use crate::stack::AS_PRINTED;
 use crate::subtypes::GameSubtypes;
 use crate::table::GameTable;
 
@@ -144,6 +145,15 @@ impl<L: Layout> Copiable<L> {
             }
         }
         Ok(values)
+    }
+
+    /// The number of the set of words that the abilities of these values, a token's, are read through
+    /// ([`Addition::read_words`]), or [`AS_PRINTED`] where they are read as printed.
+    #[inline]
+    pub(crate) fn words_kept(&self) -> u8 {
+        (self.additions.iter())
+            .find_map(Addition::words_read)
+            .unwrap_or(AS_PRINTED)
     }
 
     /// The colors that a token has in place of its definition's ([`Addition::read_colors`]).

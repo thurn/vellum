@@ -338,6 +338,12 @@ impl<'a, L: Layout> Observation<'a, L> {
         self.state.words_of(slot)
     }
 
+    /// The text changes that the type line of the object in `slot` is read through
+    /// ([`State::type_line_words`]).
+    pub fn type_line_words(&self, slot: L::Slot) -> Words {
+        self.state.type_line_words(slot)
+    }
+
     /// The public word map used by one of the object's abilities.
     pub fn ability_words(&self, t: &GameTable, slot: L::Slot, ability: ObjectAbility) -> Words {
         self.state.ability_words(t, slot, ability)

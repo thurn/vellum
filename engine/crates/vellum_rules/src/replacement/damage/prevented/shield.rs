@@ -35,7 +35,11 @@ impl<L: Layout> Prevented<L> {
                 return self.counters_on_damaged(game, (you, None), kind, p);
             }
             Follows::GainLife => Then::GainLife,
-            Follows::Tokens(token) => Then::Create(token),
+            // No shield creates tokens: only an ability of a permanent does.
+            Follows::Tokens(token) => {
+                let words = vellum_card::Words::NONE;
+                Then::Create(crate::zones::tokens::ReadToken { token, words })
+            }
         };
         self.shield_gain(you, then, p.amount)
     }

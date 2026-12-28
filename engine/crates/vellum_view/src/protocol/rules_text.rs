@@ -335,7 +335,7 @@ pub(super) fn object_rules<L: Layout>(
         && let Some(card) = obs.card(slot)
     {
         let copy = obs.shown().copiable(slot);
-        let printed = copy.own_subtypes(t, &words);
+        let printed = copy.own_subtypes(t, &obs.type_line_words(slot));
         if copy.reads_own_subtypes() {
             // A text change on the token's creator changed words of its type line.
             let name = type_line_face(t.def(card), object.face());

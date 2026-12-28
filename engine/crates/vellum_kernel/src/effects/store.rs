@@ -14,6 +14,7 @@ use crate::memos::LinkKind;
 use crate::object::ObjectRef;
 use crate::relayout::{Relayout, card, per_player, queue, slot};
 use crate::rule_changes::Rules;
+use crate::stack::AS_PRINTED;
 use crate::state::{State, Zone};
 use crate::store::{Duration, Ended, SeatBoundKind, Store};
 use crate::table::GameTable;
@@ -282,8 +283,14 @@ impl<L: Layout> Store<L> for Effects<L> {
         let on_objects = self.entries.iter().find_map(|e| {
             let on = match (e.affected, e.payload) {
                 // A save says a copy by its permanent's exceptions, and a permission by its
-                // player and card.
-                (Affects::Object { .. }, Payload::Cast(_) | Payload::Copy(_))
+                // player and card. It has no way to say the words that a token's text was changed
+                // to ([`crate::additions::Addition::read_words`]).
+                (Affects::Object { .. }, Payload::Copy(values))
+                    if values.words_kept() == AS_PRINTED =>
+                {
+                    return None;
+                }
+                (Affects::Object { .. }, Payload::Cast(_))
                 | (Affects::Player(_) | Affects::Game, _) => {
                     return None;
                 }

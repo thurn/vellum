@@ -48,7 +48,11 @@ pub(crate) fn instruction<L: Layout>(
         let (game, resolution) = run.resolving();
         let mut armies = controlled_armies(game, player);
         if armies.is_empty() {
+            // "Goblins" is a word of the text and "black" and "Army" are the rule's own, so only
+            // the subtype changes (see CR 612.2).
+            let words = army.subtype.alone(&resolution.words(game));
             let token = tokens::predefined(game.table, army.token);
+            let token = token.read_through(game.table, &words)?;
             tokens::create(
                 game,
                 player,

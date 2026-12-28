@@ -186,10 +186,11 @@ fn apply_choice<L: Layout>(
             };
             crate::coverage::hit(ability);
             let (card, face_up) = s.copiable(slot).record(t);
-            let values = s
-                .copiable(slot)
-                .recorded(t)
-                .with_addition(Addition::new(card, face_up, form))?;
+            let values = s.copiable(slot).recorded(t).with_addition_read(
+                Addition::new(card, face_up, form),
+                t,
+                &s.words_of(slot),
+            )?;
             // A form chosen by the abilities of what it copies ends with that copy.
             let duration = if s.copies_until_turned_face_down(slot) {
                 Duration::UntilTurnedFaceDown
@@ -208,7 +209,8 @@ fn apply_choice<L: Layout>(
             let mut values = s.copiable(copied).recorded(t);
             let kept = crate::zones::tokens::inherited(t, values, s.inherited(copied));
             if let Some(except) = except {
-                values = values.with_addition(Addition::listed(t, card, face_up, except))?;
+                let except = Addition::listed(t, card, face_up, except);
+                values = values.with_addition_read(except, t, &s.words_of(slot))?;
             }
             s.become_copy(t, card, permanent, values, Duration::UntilTurnedFaceDown)?;
             s.inherit(slot, kept)?;

@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
+  still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army
+  after "Zombie" was changed, and `Mirrorhall Mimic` still entered as a Spirit
+  after "Spirit" was. The Spirit token of `Realm of Koh` became an Elf and still
+  could be blocked only by Spirits. Each of these built what it created from the
+  printed definition. A token that a replacement or prevention effect creates is
+  now a `ReadToken`, which holds the words of the effect's source. Amass reads
+  only its subtype, since "black" and "Army" are the rule's words. An exception
+  of an entering copy goes through `Copiable::with_addition_read`. A token whose
+  own abilities name a changed word keeps the set of words among its copiable
+  values (`Addition::read_words`), so a copy of it has them too. Guard: the
+  scenarios in `vellum_cards/src/tests/text/created.rs`, and `AddedTokens` and
+  `TokenKind::instead` take a `ReadToken`, so a new caller has to say whose words
+  they are.
+
 - `Ouphe Vandals` left the artifact on the battlefield when its ability couldn't
   be countered (`Spider-Punk`). The card destroyed `Objects::CounteredSources`,
   which names only the sources of abilities that were countered, so the separate

@@ -463,10 +463,10 @@ pub(super) fn gain_life<L: Layout>(game: &mut Game<'_, L>, row: &Cards<L>) -> Re
 pub(super) fn create_tokens<L: Layout>(
     game: &mut Game<'_, L>,
     row: &Cards<L>,
-    token: vellum_card::AddedToken,
+    token: crate::zones::tokens::ReadToken,
 ) -> Result<(), Full> {
     use crate::zones::tokens;
-    let what = tokens::predefined(game.table, token.0);
+    let what = token.made(game.state, game.table)?;
     by_the_permanent(game, row, |game| {
         tokens::create(
             game,

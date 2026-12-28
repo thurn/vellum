@@ -21,7 +21,7 @@ use crate::query::Copiable;
 use crate::replacement::event::{ReplacementKind, Sink};
 use crate::state::{Count, State, Zone};
 use crate::table::GameTable;
-use crate::zones::tokens::predefined;
+use crate::zones::tokens::ReadToken;
 
 mod change;
 mod creator;
@@ -46,7 +46,7 @@ pub(crate) struct Tokens<'a, L: Layout> {
 /// The tokens of other kinds that replacement effects create beside those an effect creates
 /// ([`Rewrite::PlusToken`], [`Rewrite::PlusTokenTo`]), and how many of each. A list that is empty without allocating, as
 /// it is in every game without such an effect.
-pub(crate) type AddedTokens<L> = Vec<(AddedToken, <L as Layout>::Count)>;
+pub(crate) type AddedTokens<L> = Vec<(ReadToken, <L as Layout>::Count)>;
 
 /// What the tokens of one kind are, as a replacement effect may ask ([`Asked`]): their card types
 /// and subtypes.
@@ -62,7 +62,7 @@ struct TokenKind {
     /// them (see CR 616.1f), and then it doesn't apply to the copies.
     before_copying: Types,
     /// The token all of this kind are instead, if an effect says so.
-    instead: Option<&'static CardDef>,
+    instead: Option<ReadToken>,
 }
 
 impl TokenKind {
@@ -153,7 +153,7 @@ pub(crate) fn tokens<L: Layout>(
     game: &mut Game<'_, L>,
     proposal: Tokens<'_, L>,
     added: &mut AddedTokens<L>,
-) -> Result<(L::Count, Option<&'static CardDef>), Full> {
+) -> Result<(L::Count, Option<ReadToken>), Full> {
     if !may_replace_tokens(game.state()) {
         return Ok((proposal.count, None));
     }
@@ -205,7 +205,7 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
     controller: Seat,
     kinds: &[(Copiable<L>, L::Count, Inherited<L>)],
     copied: Option<L::Slot>,
-    counts: &mut [(L::Count, Option<&'static CardDef>)],
+    counts: &mut [(L::Count, Option<ReadToken>)],
     added: &mut AddedTokens<L>,
 ) -> Result<(), Full> {
     if !may_replace_tokens(game.state()) {
@@ -323,14 +323,16 @@ fn replaced<L: Layout>(
     mut shown: usize,
     added: &mut AddedTokens<L>,
 ) -> Result<(), Full> {
-    let kind_added =
-        |t: &GameTable, token: AddedToken| TokenKind::of(t, &predefined::<L>(t, token.0));
     let mut applied = Applied::<L>::default();
     while !added.is_empty() || kinds.iter().any(|(n, _)| !n.is_zero()) {
         let t = game.table();
+        let mut beside = Vec::new();
+        for &(token, _) in added.iter() {
+            beside.push(kind_added::<L>(t, token)?);
+        }
         let creates = |of: Asked| {
             (kinds.iter()).any(|(n, kind)| !n.is_zero() && kind.is(t, of))
-                || (added.iter()).any(|&(token, _)| kind_added(t, token).is(t, of))
+                || beside.iter().any(|kind| kind.is(t, of))
         };
         let found = candidates(game.state(), t, controller, &creates, applied.as_slice())?;
         let (s, t, k) = (&mut *game.state, game.table, &mut *game.sink);
@@ -338,6 +340,9 @@ fn replaced<L: Layout>(
             break;
         };
         applied.push(Some(c.from))?;
+        // A token that the effect names is one that its text defines.
+        let words = words_of_effect(s, c.from);
+        let read = |token: AddedToken| ReadToken { token, words };
         match c.change {
             // "Twice that many of those tokens" doubles the tokens another effect added before.
             Change::Multiply(_) => {
@@ -352,17 +357,17 @@ fn replaced<L: Layout>(
                         *count = c.change.apply(*count)?;
                     }
                 }
-                for (token, count) in added.iter_mut() {
-                    if kind_added(game.table, *token).types.intersects(of) {
+                for ((_, count), kind) in added.iter_mut().zip(&beside) {
+                    if kind.types.intersects(of) {
                         *count = c.change.apply(*count)?;
                     }
                 }
             }
-            Change::PlusToken(token) => added.push((token, L::Count::ONE)),
+            Change::PlusToken(token) => added.push((read(token), L::Count::ONE)),
             Change::PlusEach(token) => {
                 let counts = kinds.iter().map(|&(n, _)| n);
                 let total = sum::<L>(counts.chain(added.iter().map(|&(_, n)| n)))?;
-                add::<L>(added, token, total)?;
+                add::<L>(added, read(token), total)?;
             }
             // "Instead create one of each": each token with one of the subtypes, those another
             // effect added among them, becomes one of each of the tokens.
@@ -379,23 +384,23 @@ fn replaced<L: Layout>(
                         *count = L::Count::ZERO;
                     }
                 }
-                let beside = std::mem::take(added);
-                for (token, count) in beside {
-                    if replaced(kind_added(t, token)) {
+                for ((token, count), kind) in std::mem::take(added).into_iter().zip(beside) {
+                    if replaced(kind) {
                         total = total.checked_add(count).ok_or(Full::here())?;
                     } else {
                         add::<L>(added, token, count)?;
                     }
                 }
                 for &token in tokens {
-                    add::<L>(added, token, total)?;
+                    add::<L>(added, read(token), total)?;
                 }
             }
             Change::Instead(offered) => {
                 let Some(token) = chosen_instead(game, controller, offered, shown)? else {
                     continue;
                 };
-                let what = predefined::<L>(game.table, token);
+                let token = read(AddedToken(token));
+                let what = token.values::<L>(game.table)?;
                 shown = what.record(game.table).0.index();
                 for (_, kind) in kinds.iter_mut() {
                     *kind = TokenKind::of(game.table, &what);
@@ -410,7 +415,7 @@ fn replaced<L: Layout>(
             // "That many [tokens] are created instead": of each kind that has one of the types,
             // those another effect added among them.
             Change::CreateInstead(token, of) => {
-                create_instead::<L>(game.table, (token, of), kinds, &mut shown, added)?;
+                create_instead::<L>(game.table, (read(token), of), kinds, &mut shown, added)?;
             }
             // "Those tokens plus an additional one": one of the first kind.
             Change::Plus(_) => {
@@ -431,29 +436,43 @@ fn replaced<L: Layout>(
     Ok(())
 }
 
+/// What `token`, one that an effect adds, is.
+fn kind_added<L: Layout>(t: &GameTable, token: ReadToken) -> Result<TokenKind, Full> {
+    Ok(TokenKind::of(t, &token.values::<L>(t)?))
+}
+
+/// The text changes of the effect that comes from `from` (see CR 612.1): those of the permanent
+/// with the ability, or those kept as a resolved spell or ability started it.
+fn words_of_effect<L: Layout>(s: &State<L>, from: OriginIn<L>) -> Words {
+    match from {
+        Origin::Ability(slot, _) => s.words_of(slot),
+        Origin::Lasting(..) => (s.lasting_replacements())
+            .find(|at| from == Origin::Lasting(at.timestamp, at.source))
+            .map_or(Words::NONE, |at| s.words_by(None, at.effect.words)),
+    }
+}
+
 /// Makes `token` instead of the tokens of `kinds`, and of those `added`, that are made with one
 /// of the types `of` ([`Rewrite::CreateInstead`]). `shown` follows the first kind.
 fn create_instead<L: Layout>(
     t: &GameTable,
-    (token, of): (AddedToken, Types),
+    (token, of): (ReadToken, Types),
     kinds: &mut [(L::Count, TokenKind)],
     shown: &mut usize,
     added: &mut AddedTokens<L>,
 ) -> Result<(), Full> {
-    let what = predefined::<L>(t, token.0);
+    let what = token.values::<L>(t)?;
     for (at, (count, kind)) in kinds.iter_mut().enumerate() {
         if !count.is_zero() && kind.is_made(of) {
             *kind = TokenKind::of(t, &what);
-            kind.instead = Some(token.0);
+            kind.instead = Some(token);
             if at == 0 {
                 *shown = what.record(t).0.index();
             }
         }
     }
     for (other, count) in std::mem::take(added) {
-        let replaced = TokenKind::of(t, &predefined::<L>(t, other.0))
-            .types
-            .intersects(of);
+        let replaced = kind_added::<L>(t, other)?.types.intersects(of);
         add::<L>(added, if replaced { token } else { other }, count)?;
     }
     Ok(())
@@ -470,7 +489,7 @@ fn sum<L: Layout>(counts: impl Iterator<Item = L::Count>) -> Result<L::Count, Fu
 /// Adds `count` of `token` to the tokens that effects add, with those of it already there.
 fn add<L: Layout>(
     added: &mut AddedTokens<L>,
-    token: AddedToken,
+    token: ReadToken,
     count: L::Count,
 ) -> Result<(), Full> {
     match added.iter_mut().find(|(t, _)| *t == token) {

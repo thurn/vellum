@@ -4,10 +4,14 @@
 //!
 //! Implements: CR 111, CR 701.7a, CR 707.8a
 
+mod reading;
 mod sized_both;
 pub(crate) mod stack;
 mod together;
 
+pub(crate) use reading::ReadToken;
+use reading::defined;
+pub use reading::predefined;
 pub(crate) use sized_both::create_with_size;
 
 pub(crate) use together::enter_as_its_kind;
@@ -44,33 +48,6 @@ pub struct TokenEntry {
     pub tapped: bool,
     /// Created attacking this player (see CR 508.4): never declared, so no attack triggers.
     pub attacking: Option<Seat>,
-}
-
-/// The copiable values of a predefined token ([CR 111.10]), which the game's table holds as it
-/// holds a card.
-///
-/// # Panics
-///
-/// If the table lacks it: a card's tokens must be listed in its `tokens`.
-///
-/// [CR 111.10]: https://yawgatog.com/resources/magic-rules/#R11110
-pub fn predefined<L: Layout>(t: &GameTable, def: &'static CardDef) -> Copiable<L> {
-    let card = t.index_of(def);
-    Copiable::of_card(card.expect("a token missing from its card's tokens"))
-}
-
-/// The copiable values of `token` as the resolving spell or ability that creates it defines them:
-/// the colors and subtypes it prints are words of that text, which a text change may have changed
-/// (see [CR 612.1]): "Some continuous effects change an object’s text."
-///
-/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
-#[inline]
-fn defined<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    token: &'static CardDef,
-) -> Result<Copiable<L>, Full> {
-    let (game, resolution) = run.resolving();
-    predefined(game.table, token).read_through(game.table, &resolution.words(game))
 }
 
 /// Creates `count` tokens with the copiable values `what` under `controller`'s control: a
@@ -193,7 +170,7 @@ fn create_batch<L: Layout>(
     }
     if let Some(token) = instead {
         // Its characteristics replace all of theirs, the X of an X/X token's too.
-        what = predefined(t, token);
+        what = token.made(s, t)?;
         entry.x = L::Count::ZERO;
         entry.link = EntryLink::None;
         entry.attach = None;
@@ -280,12 +257,12 @@ fn make_added<L: Layout>(
     t: &GameTable,
     sink: &mut event::Sink<L>,
     controller: Seat,
-    added: &[(vellum_card::AddedToken, L::Count)],
+    added: &[(ReadToken, L::Count)],
     beside: Bitboard<L::Slot>,
 ) -> Result<Bitboard<L::Slot>, Full> {
     let mut made = Bitboard::EMPTY;
     for &(token, count) in added {
-        let what = predefined(t, token.0);
+        let what = token.made(s, t)?;
         let count = vellum_kernel::UnsignedNumber::to_u64(count);
         let taken = beside | made;
         made |= make_kind(s, t, sink, controller, what, count, true, taken)?.0;
