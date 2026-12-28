@@ -1,8 +1,8 @@
 //! A card moved on by the ability of the permanent it was, and a creature put onto the
 //! battlefield only until the next end step.
 
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{P0, P1, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::names::{
@@ -25,8 +25,7 @@ pub const PUT_INTO_ITS_OWNERS_LIBRARY: &[Scenario] = &[
             ME.casts(MURDER),
             Resolve,
             Resolve,
-            ME.yes(),
-            ME.chooses_form(0),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
             THEM.has(Zone::Graveyard, ARASHIN_SOVEREIGN, 0),
             // Neither player can act, so the game runs on to their draw, which takes it.
             THEM.has(Zone::Hand, ARASHIN_SOVEREIGN, 1),
@@ -39,7 +38,7 @@ pub const PUT_INTO_ITS_OWNERS_LIBRARY: &[Scenario] = &[
             ME.casts(MURDER),
             Resolve,
             Resolve,
-            ME.no(),
+            ME.answers(DecisionKind::Mode, Pick::Done),
             ME.has(Zone::Graveyard, ARASHIN_SOVEREIGN, 1),
         ]),
     Scenario::new("a card that left the graveyard before the ability resolves stays where it is")
@@ -53,8 +52,7 @@ pub const PUT_INTO_ITS_OWNERS_LIBRARY: &[Scenario] = &[
             ME.targets(ARASHIN_SOVEREIGN),
             Resolve,
             Resolve,
-            ME.yes(),
-            ME.chooses_form(0),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
             ME.has(Zone::Exile, ARASHIN_SOVEREIGN, 1),
         ]),
 ];
