@@ -21,7 +21,7 @@ from .mana_symbols import (
     NUMBER_WORDS,
     STATION_SYMBOL,
     before_short_name,
-    life_tap_text,
+    granted_life_text,
     SELF_REFERENCE,
     SYMBOLS,
     limit_prefix,
@@ -383,7 +383,7 @@ class Cards:
             replaced
             or sacrifice_tap_text(abilities, made)
             or restricted_life_text(abilities, made)
-            or life_tap_text(abilities, made, self.paragraphs(source))
+            or granted_life_text(abilities, made)
         )
 
     def change_land_types(self) -> bool:
@@ -458,7 +458,7 @@ class Cards:
                         return text
             if amount == 1 and split_color_tap(self.paragraphs(source), colors):
                 return "{T}: Add " + SYMBOLS[color]
-        return life_tap_text(granted, made)
+        return granted_life_text(granted, made)
 
     def printed_name(self, card: str) -> str:
         """The name used to load a card, including both halves of a split card."""

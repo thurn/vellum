@@ -27,7 +27,6 @@ from .mana_symbols import (
     split_mana_ability,
     SYMBOLS,
     has_priced_mana,
-    life_tap_text,
     made_for_taps,
     priced_mana_text,
     sacrifice_tap_text,
@@ -347,11 +346,8 @@ class Payments:
                 and len(produced) == 1
                 and name not in self.cards.modal_back
             ):
-                # XMage can split a dual land's mana ability by color, including a tap
-                # that also pays life. Leaving out that tap can leave the player extra life.
-                text = self.cards.made_text(name, produced[0]) or life_tap_text(
-                    self.cards.abilities(name), produced[0], self.cards.paragraphs(name)
-                )
+                # XMage can split a dual land's mana ability by color.
+                text = self.cards.made_text(name, produced[0])
             if text is not None:
                 if who in self.left_to_xmage:
                     # XMage paid an earlier spell with sources of its own choosing, and may

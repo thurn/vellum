@@ -359,6 +359,12 @@ def record_payment_pick(
         cast(list[JsonObject], paying.get("discard-cost", []))
     ) >= cast(int, paying.get("discards", 0)):
         return False
+    if (
+        purpose == "delve"
+        and paying.get("cost") != "Escape"
+        and not paying.get("forbids_spending_mana")
+    ):
+        return False
     exile = purpose in ("exile-cost", "exile-other-cost")
     # An activation's cost exiles what its player chooses, "Exile a creature you control"
     # or "Exile a card from your graveyard".
@@ -621,8 +627,9 @@ def taps(
             )
         ):
             tapped.append(tap)
-        elif tap := life_tap(cards, name, produced):
-            # Leaving this tap to Forge may let it pay with another land and keep its life.
+        elif ordered and (tap := life_tap(cards, name, produced)):
+            # Its mana can be what a later priced tap spends, as Ramunap Ruins' {R} pays
+            # Graven Cairns' {B/R}.
             tapped.append(tap)
         elif name in lands and cards.replaced_mana_source_text(name) is not None:
             tapped.append({"card": name, "printed_tap": True})

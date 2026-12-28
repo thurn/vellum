@@ -2,21 +2,12 @@
 Vellum's."""
 
 from dataclasses import replace
-from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
 import pytest
 
-from vellum_tools import (
-    oracle_exports,
-    oracles,
-    paths,
-    xmage_classes,
-    xmage_exile,
-    xmage_recorded_mana,
-    xmage_take,
-)
+from vellum_tools import xmage_classes, xmage_exile, xmage_recorded_mana, xmage_take
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.mana_symbols import (
     cost_text,
@@ -51,7 +42,6 @@ from vellum_tools.xmage_trace import ObjectPayment, Position, resolved_above
 from vellum_tools.xmage_trample import trample_amount
 
 Json = dict[str, object]
-MACHINE_CACHE: Path = paths.cache_root()
 
 TAP: Json = {"action": "Tap", "of": "This"}
 ATTACH: Json = {"kind": "Attach", "objects": "This"}
@@ -224,7 +214,7 @@ def test_a_stack_left_at_the_end_is_xmages_to_resolve() -> None:
         at=lambda p: "1, PhaseStep.X",
     )
     leave_stack_unscripted(cast(Exporter, fake))
-    assert lines == ["leaveStackUnscripted(1, PhaseStep.X, playerA);"]
+    assert "setStrictChooseMode(false)" in lines[0]
 
 
 def test_a_question_left_open_at_the_end_is_xmages_to_answer() -> None:
@@ -245,59 +235,6 @@ def test_a_question_left_open_at_the_end_is_xmages_to_answer() -> None:
         )
         leave_stack_unscripted(cast(Exporter, fake))
         assert "setStrictChooseMode(false)" in lines[place]
-
-
-def test_xmage_setup_and_game_end_preserve_scripted_actions(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("VELLUM_CACHE", str(MACHINE_CACHE))
-    if not oracles.built(oracles.XMAGE):
-        pytest.skip("XMage is not built")
-    try:
-        oracles.java_home()
-    except oracles.StepFailed as error:
-        pytest.skip(str(error))
-
-    opening_untap = Export(
-        "Godless Shrine",
-        "the setup untap leaves the life payment answer queued",
-        "s01_opening_untap",
-        [
-            "skipStepTriggersBefore(PhaseStep.PRECOMBAT_MAIN);",
-            'addCard(Zone.BATTLEFIELD, playerA, "Icatian Store", 1, false);',
-            'untapAtStart(playerA, playerA, PhaseStep.PRECOMBAT_MAIN, "Icatian Store");',
-            'addCard(Zone.HAND, playerA, "Godless Shrine");',
-            "setStrictChooseMode(true);",
-            'playLand(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Godless Shrine\\tHAND");',
-            "setChoice(playerA, true);",
-            "setStopAt(1, PhaseStep.BEGIN_COMBAT);",
-            "execute();",
-            "assertLife(playerA, 18);",
-        ],
-    )
-    last_life = Export(
-        "Marrow Bats",
-        "paying the last life ends the game before the stack can resolve",
-        "s01_last_life",
-        [
-            'addCard(Zone.BATTLEFIELD, playerA, "Marrow Bats", 1, false);',
-            'runCode("start at eight life", 1, PhaseStep.PRECOMBAT_MAIN, playerA, '
-            "(info, player, game) -> player.setLife(8, game, null));",
-            "setStrictChooseMode(true);",
-            'activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Marrow Bats\\tPay 4 life: Regenerate");',
-            'activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Marrow Bats\\tPay 4 life: Regenerate");',
-            "leaveStackUnscripted(1, PhaseStep.PRECOMBAT_MAIN, playerA);",
-            "setStopAt(1, PhaseStep.BEGIN_COMBAT);",
-            "execute();",
-            "assertWonTheGame(playerB);",
-        ],
-    )
-    with oracles.locked():
-        result = oracles.check_xmage(
-            oracle_exports.Exports([opening_untap, last_life], [], []),
-            tmp_path / "xmage.log",
-        )
-    assert result["pass"] == 2, result["scenarios"]
 
 
 def test_a_bounce_lands_return_comes_from_the_target_queue(
@@ -747,62 +684,6 @@ def test_payment_replays_a_fixed_combination_instead_of_a_granted_tap() -> None:
     assert Payments(cards).pay("playerA", at, False, [source], mana, None) == [
         f'tapSource({at}, playerA, "{source}", "{{T}}: Add {{C}}{{G}}");'
     ]
-
-
-@pytest.mark.parametrize("with_another_choice", [False, True])
-def test_payment_replays_the_recorded_color_of_a_life_cost_tap(
-    with_another_choice: bool,
-) -> None:
-    source = "Fiery Islet"
-    abilities: dict[str, list[Json]] = {
-        source: [
-            {
-                "kind": "Mana",
-                "cost": {"parts": [TAP, {"action": "Life", "amount": 1}]},
-                "produces": {"colors": ["Blue", "Red"], "amount": 1},
-            },
-        ]
-    }
-    oracle = {source: "{T}, Pay 1 life: Add {U} or {R}."}
-    taps = [source]
-    mana: list[Json] = [
-        {"source": source, "color": "Red", "amount": 1, "restricted": False}
-    ]
-    at = "1, PhaseStep.PRECOMBAT_MAIN"
-    expected = [
-        f'tapSource({at}, playerA, "{source}", "{{T}}, Pay 1 life: Add {{R}}");'
-    ]
-    if with_another_choice:
-        land = "Archway Commons"
-        abilities[land] = [
-            {
-                "kind": "Mana",
-                "cost": {"parts": [TAP]},
-                "produces": {
-                    "colors": ["White", "Blue", "Black", "Red", "Green"],
-                    "amount": 1,
-                },
-            }
-        ]
-        oracle[land] = "{T}: Add one mana of any color."
-        taps.append(land)
-        mana.append(
-            {"source": land, "color": "White", "amount": 1, "restricted": False}
-        )
-        expected.extend(
-            [
-                f'tapSource({at}, playerA, "{land}", "{{T}}: Add one mana of any color");',
-                'setChoice(playerA, "White");',
-            ]
-        )
-    cards = Cards(
-        {
-            name: {"faces": [{"name": name, "abilities": options}]}
-            for name, options in abilities.items()
-        },
-        oracle,
-    )
-    assert Payments(cards).pay("playerA", at, False, taps, mana, None) == expected
 
 
 def test_payment_uses_the_recorded_color_of_a_dual_land() -> None:

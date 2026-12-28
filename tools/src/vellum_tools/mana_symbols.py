@@ -75,18 +75,16 @@ def tap_text(
     return "{T}: Add " + SYMBOLS[colors[0]] * cast(int, produces["amount"])
 
 
-def split_color_tap(
-    paragraphs: list[str], colors: list[str], *, prefix: str = "{T}: Add "
-) -> bool:
-    """XMage implements a tap with a choice of printed colors, such as
-    `{T}: Add {B} or {G}`, as a separate ability for each color. The same cost and
-    effects in the next sentence, such as damage from a painland, apply to each."""
+def split_color_tap(paragraphs: list[str], colors: list[str]) -> bool:
+    """XMage implements a tap printed as `{T}: Add {B} or {G}`, or as
+    `{T}: Add {U}, {R}, or {W}`, as one fixed-color ability for each color. What follows
+    that sentence, as a painland's damage, each of those abilities does too."""
     if len(colors) not in (2, 3):
         return False
     offers: set[str] = set()
     for *first, last in permutations(SYMBOLS[color] for color in colors):
         joined = f"{first[0]} or" if len(first) == 1 else f"{', '.join(first)}, or"
-        offers.add(f"{prefix}{joined} {last}")
+        offers.add(f"{{T}}: Add {joined} {last}")
     return any(p.split(". ")[0].rstrip(".") in offers for p in paragraphs)
 
 
@@ -461,15 +459,12 @@ def priced_made_text(
     return matches[0] if len(matches) == 1 else None
 
 
-def life_tap_text(
-    abilities: list[Json], made: Json, paragraphs: list[str] | None = None
-) -> str | None:
-    """XMage's text for a tap that pays life to make one unrestricted mana. When the
-    printed text offers one of several named colors, XMage splits it into separate
-    abilities with the same cost."""
+def granted_life_text(granted: list[Json], made: Json) -> str | None:
+    """The text of the ability among `granted` that costs {T} and life and made `made`, one
+    unrestricted mana: "{T}, Pay 1 life: Add one mana of any color"."""
     if made["restricted"] or made.get("amount", 1) != 1:
         return None
-    for ability in abilities:
+    for ability in granted:
         cost = cast(Json, ability.get("cost", {}))
         parts = cast(list[Json], cost.get("parts", []))
         if (
@@ -484,10 +479,7 @@ def life_tap_text(
         if produces["amount"] != 1 or made["color"] not in colors:
             continue
         prefix = f"{{T}}, Pay {parts[1]['amount']} life: Add "
-        if colors == [made["color"]] or (
-            paragraphs is not None
-            and split_color_tap(paragraphs, colors, prefix=prefix)
-        ):
+        if colors == [made["color"]]:
             return prefix + SYMBOLS[cast(str, made["color"])]
         if len(colors) == len(SYMBOLS) - 1:
             return prefix + "one mana of any color"
