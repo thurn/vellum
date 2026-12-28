@@ -24,9 +24,11 @@ pub static CARD: CardDef = Printed::Transcendence
             Amount::Fixed(20),
         )))
         .effect(&lose_game(you())),
-        Ability::triggered(&const { Trigger::loses_life(Players::You) }).effect(&Effect::GainLife {
-            player: you(),
-            amount: Amount::Times(2, &Amount::Carried),
-        }),
+        Ability::triggered(&const { Trigger::loses_life(Players::You) }).effect(
+            &Effect::GainLife {
+                player: you(),
+                amount: Amount::Times(2, &Amount::Carried),
+            },
+        ),
     ])
     .card();

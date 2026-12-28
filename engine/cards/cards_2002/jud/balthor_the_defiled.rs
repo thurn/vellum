@@ -26,10 +26,7 @@ pub static CARD: CardDef = Printed::BalthorTheDefiled
                 &each_player(),
                 Filter::All(&[
                     Filter::Types(Types::CREATURE),
-                    Filter::AnyOf(&[
-                        Filter::Colors(Colors::BLACK),
-                        Filter::Colors(Colors::RED),
-                    ]),
+                    Filter::AnyOf(&[Filter::Colors(Colors::BLACK), Filter::Colors(Colors::RED)]),
                 ]),
             )),
         ),
