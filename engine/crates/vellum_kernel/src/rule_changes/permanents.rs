@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
-use vellum_card::{Filter, Governed, Objects, PermanentRule, Players, Zone};
+use vellum_card::{Filter, Governed, Objects, PermanentRule, Players, RuleChange, Zone};
 
 use super::{RuleKind, Unchecked, of_a_permanent};
 
@@ -16,6 +16,32 @@ pub(super) fn of_transform_or_sacrifice(what: Governed) -> Result<RuleKind, Unch
     } else {
         Err(Unchecked::Rule)
     }
+}
+
+/// The kind of "can't phase in": of the permanents a resolving effect names, or of every permanent,
+/// which only a static ability says ("Permanents can't phase in.").
+pub(super) fn of_phasing_in(permanents: Objects) -> Result<RuleKind, Unchecked> {
+    if matches!(permanents, Objects::Target(_) | Objects::Those) || is_every_permanent(permanents) {
+        Ok(RuleKind::CantPhaseIn)
+    } else {
+        Err(Unchecked::Rule)
+    }
+}
+
+/// Whether `rule` keeps every permanent from phasing in ([`of_phasing_in`]). A resolving effect
+/// would have to apply to permanents that phase out after it, which its entries can't name.
+pub(super) fn holds_out_every_permanent(rule: &RuleChange) -> bool {
+    matches!(rule.what, Governed::CantPhaseIn(permanents) if is_every_permanent(permanents))
+}
+
+fn is_every_permanent(permanents: Objects) -> bool {
+    matches!(
+        permanents,
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Any,
+        }
+    )
 }
 
 /// The kind of "can't transform": of the permanent that says it, of the one that is attached to, or

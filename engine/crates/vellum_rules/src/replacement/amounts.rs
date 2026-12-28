@@ -22,10 +22,10 @@ use crate::table::GameTable;
 use super::tokens::{self, Candidate, Candidates, Change, Origin, OriginIn};
 
 /// The number of cards `player` mills where an instruction, a cost or dredge would have them
-/// mill `n` ([`Replacement::mills_plus`]). Each effect applies once to each player an
-/// instruction has mill (see [CR 614.5]): "A replacement effect doesn't invoke itself
-/// repeatedly; it gets only one opportunity to affect an event". All of them add, so their
-/// order changes nothing. Milling no cards is no event for one to replace (see [CR 614.7]): "If a
+/// mill `n` ([`Replacement::mills_plus`], [`Replacement::multiplies_milling`]). Each effect
+/// applies once to each player an instruction has mill (see [CR 614.5]): "A replacement effect
+/// doesn't invoke itself repeatedly; it gets only one opportunity to affect an event". Where all
+/// of them add, their order changes nothing. Milling no cards is no event for one to replace (see [CR 614.7]): "If a
 /// replacement effect would replace an event, but that event never happens, the replacement
 /// effect simply doesn’t do anything." One AND in a game with no such card.
 ///
@@ -40,6 +40,9 @@ pub(crate) fn cards_milled<L: Layout>(
     if !(game.table.replaces_any()).replaces(ReplacementKind::Mill) || n.is_zero() {
         return Ok(n);
     }
+    if (game.table.replaces_any()).replaces(ReplacementKind::MillTimes) {
+        return milled_in_order(game, player, n);
+    }
     let pick = |r: &Replacement| match *r {
         Replacement {
             replaces: Replaced::Mill(players),
@@ -50,6 +53,96 @@ pub(crate) fn cards_milled<L: Layout>(
     changed(game, player, ReplacementKind::Mill, pick, n, |n, more| {
         n.checked_add(more.into())
     })
+}
+
+/// [`cards_milled`] in a game with a card that multiplies how many cards are milled. Where one
+/// effect multiplies and another adds, the player milling chooses which applies first
+/// ([CR 616.1], [`tokens::choose`]): "the affected player chooses one to apply".
+///
+/// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+#[cold]
+#[inline(never)]
+fn milled_in_order<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    n: L::Count,
+) -> Result<L::Count, Full> {
+    layers::refresh(game.state, game.table, game.sink)?;
+    let mut cards = n.to_i64();
+    let mut applied = tokens::Applied::<L>::default();
+    loop {
+        let found = mill_changes(game.state(), game.table, player, applied.as_slice())?;
+        let Some(next) =
+            tokens::choose(game.state, game.table, game.sink, player, found.as_slice())?
+        else {
+            return L::Count::try_from_i64(cards).ok_or_else(Full::here);
+        };
+        applied.push(Some(next.from))?;
+        cards = match next.change {
+            Change::Multiply(times) => cards.checked_mul(times.into()),
+            Change::Plus(more) => cards.checked_add(more.into()),
+            Change::Minus(_)
+            | Change::Halve
+            | Change::One
+            | Change::MultiplyOf(..)
+            | Change::PlusToken(_)
+            | Change::PlusEach(_)
+            | Change::Replace(..)
+            | Change::Instead(_)
+            | Change::CreateInstead(..)
+            | Change::TransformAndSetLife(_)
+            | Change::DrawInstead
+            | Change::LoseThatMuchLife
+            | Change::GainNoLife => {
+                unreachable!("the card table admits no other change of milling")
+            }
+        }
+        .ok_or_else(Full::here)?;
+    }
+}
+
+/// The effects on the battlefield that change how many cards `player` mills and are not among
+/// `applied`, in the order of the battlefield.
+fn mill_changes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    applied: &[Option<OriginIn<L>>],
+) -> Result<Candidates<L>, Full> {
+    let pick = |slot, _: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::Mill(players),
+            rewrite,
+        } if is_for(&players, player, s.controller(slot)) => Change::of(rewrite),
+        _ => None,
+    };
+    let mut found = Candidates::<L>::default();
+    for (slot, ability, a, change) in super::replacements(s, t, ReplacementKind::Mill, pick) {
+        let from = Origin::Ability(slot, ability);
+        if !applied.contains(&Some(from)) {
+            crate::coverage::hit(a);
+            found.push(Some(Candidate { from, change }))?;
+        }
+    }
+    Ok(found)
+}
+
+/// Whether some effect multiplies how many cards `player` mills while another adds to it, so that
+/// they would choose the order ([`cards_milled`]).
+#[cold]
+#[inline(never)]
+pub(super) fn mill_order_matters<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let has = |wanted: fn(Rewrite) -> bool| {
+        super::replacements(s, t, ReplacementKind::Mill, |slot, _, r| {
+            matches!(r.replaces, Replaced::Mill(players)
+                if wanted(r.rewrite) && is_for(&players, player, s.controller(slot)))
+            .then_some(())
+        })
+        .next()
+        .is_some()
+    };
+    has(|rewrite| matches!(rewrite, Rewrite::Multiply(_)))
+        && has(|rewrite| matches!(rewrite, Rewrite::Plus(_)))
 }
 
 /// An ability of a permanent that applied to an event before, as the sink keeps it

@@ -747,8 +747,9 @@ impl<L: Layout> State<L> {
         self.memos.find(Kinds::PHASED_OUT_UNDER, slot, under)
     }
 
-    /// Ends the [`Memo::PhasedOutUntil`] of the permanents in `slots` as they phase in.
-    pub(crate) fn forget_phased_out_until(&mut self, slots: Bitboard<L::Slot>) {
+    /// Ends the [`Memo::PhasedOutUntil`] of the permanents in `slots` as they phase in, or as what
+    /// they waited for leaves while they can't.
+    pub fn forget_phased_out_until(&mut self, slots: Bitboard<L::Slot>) {
         if self.memos.kinds.0 & Kinds::EXILED_UNTIL != 0 {
             let done = self
                 .memos

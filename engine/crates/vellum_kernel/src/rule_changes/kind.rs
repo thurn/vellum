@@ -546,8 +546,9 @@ pub enum RuleKind {
     /// resolving effect starts it. Asked where [`RuleKind::PermanentCantGetCounters`] is, except as
     /// a permanent enters, since a new object has no such effect on it (see CR 400.7).
     PermanentCantGetAnyCounters,
-    /// The permanent this is on doesn't phase in (see CR 502.1). Only a resolving effect starts
-    /// it, and the untap step asks it of each phased-out permanent.
+    /// The permanent this is on doesn't phase in (see CR 502.1), where a resolving effect started
+    /// it, or no permanent does, where a static ability says it. The untap step asks it of the
+    /// phased-out permanents.
     CantPhaseIn,
     /// The controller of the permanent that says it may pay 2 life as they cast some spells, which
     /// then cost one symbol of a color less (see CR 118.8). Asked as those spells are cast, once for

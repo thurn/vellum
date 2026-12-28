@@ -414,9 +414,12 @@ fn kinds(
             ) => {
                 mask = mask | ReplacementKind::Counters | ReplacementKind::EntersUntapped;
             }
-            (Replaced::Mill(players), Rewrite::Plus(n)) if n > 0 => {
+            (Replaced::Mill(players), rewrite @ (Rewrite::Plus(1..) | Rewrite::Multiply(2..))) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Mill;
+                if matches!(rewrite, Rewrite::Multiply(_)) {
+                    mask = mask | ReplacementKind::MillTimes;
+                }
             }
             (
                 Replaced::GainLife(players),

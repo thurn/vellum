@@ -310,6 +310,7 @@ fn number_for(
                 && kind != RuleKind::CantSearchLibraries
                 && !of_a_resolved_effect(rule)
                 && !shields_a_group(rule))
+                || super::permanents::holds_out_every_permanent(rule)
                 || matches!(
                     rule.players,
                     vellum_card::Players::Enchanted
@@ -373,12 +374,14 @@ fn number_for(
         // reads the permanents and emblems that say it (the rules' `blocked_by_rules`). So may
         // "Each creature assigns combat damage equal to its toughness rather than its power.",
         // which combat damage reads from the permanents that say it. And so may each rule of a
-        // group ([`Governed::group`]), as "Islands don't untap ..." is.
+        // group ([`Governed::group`]), as "Islands don't untap ..." is, and "Permanents can't phase
+        // in.", which the untap step reads.
         (true, false)
             if kind.started_on_a_permanent()
                 && kind != RuleKind::CantBeTargeted
                 && !matches!(rule.what.about(), Some(Objects::This | Objects::AttachedTo))
                 && rule.what.group().is_none()
+                && !super::permanents::holds_out_every_permanent(rule)
                 && !matches!(
                     rule.what,
                     Governed::BlockedBy {

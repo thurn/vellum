@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature that `Out of Time` had phased out phased in as `Out of Time` left the
+  battlefield, even while the last ability of `Teferi, Timeless Voyager` said that
+  it couldn't. The untap step asked which permanents can't phase in, and the end
+  of "until this leaves the battlefield" did not. Both now ask `held_out` in
+  `vellum_rules/src/objects/phasing.rs`, and a permanent held so phases in at a
+  later untap step (CR 502.1). Guard: the test
+  `a_permanent_released_while_none_can_phase_in_waits_for_an_untap_step` and a
+  scenario of `The City on the Edge of Forever`. No type tells one way of phasing
+  in from another.
 - `Graceful Reprieve`, `Saffi Eriksdotter` and `Adarkar Valkyrie` returned
   nothing when the creature they watched died. A trigger on a creature's death
   names the creature as it was on the battlefield, so that "its controller" can

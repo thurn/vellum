@@ -471,6 +471,10 @@ vellum_card::bit_kinds! {
         CoinChoice,
         /// A permanent conniving (`vellum_card`'s `Replaced::Connive`).
         Connive,
+        /// Milling some number of times as many cards (`vellum_card`'s `Rewrite::Multiply` of
+        /// `Replaced::Mill`), so that the player milling may have to choose whether that or an
+        /// addition applies first. Each such card also has [`ReplacementKind::Mill`].
+        MillTimes,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

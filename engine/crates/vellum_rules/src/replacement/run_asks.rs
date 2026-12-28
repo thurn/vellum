@@ -142,7 +142,8 @@ pub(super) fn dredge_may_ask(ability: Option<&Ability>) -> bool {
 /// ([`Rewrite::PreventAndExileFromGraveyard`], [`Rewrite::ExileGraveyardOrLose`]), or, once
 /// redirected to a permanent, which permanents to sacrifice instead of it
 /// ([`Rewrite::InsteadSacrificePermanents`]), or life they gain
-/// may have them draw cards instead ([`Rewrite::DrawInstead`]), which may ask what any draw does. An
+/// may have them draw cards instead ([`Rewrite::DrawInstead`]), which may ask what any draw does, or
+/// cards they mill may meet both an effect that multiplies and one that adds. An
 /// action that pays with a mana ability that damages its controller or has them gain life then runs
 /// where it can stop for the answer (`engine::mana_action`), as every step and resolution of such a
 /// game does. A graveyard of one card leaves nothing to choose.
@@ -152,12 +153,17 @@ pub(crate) fn replaced_payment_may_ask<L: Layout>(
     t: &GameTable,
     player: Seat,
 ) -> bool {
-    s.replacing()
-        .is_some_and(|r| r.replaces_any([ReplacementKind::Damage, ReplacementKind::LifeGainPlus]))
-        && replaces_payment(s, t, player)
+    s.replacing().is_some_and(|r| {
+        r.replaces_any([
+            ReplacementKind::Damage,
+            ReplacementKind::LifeGainPlus,
+            ReplacementKind::MillTimes,
+        ])
+    }) && replaces_payment(s, t, player)
 }
 
-/// [`replaced_payment_may_ask`] while some permanent replaces damage or life gains, out of line.
+/// [`replaced_payment_may_ask`] while some permanent replaces damage, life gains or milling, out of
+/// line.
 #[cold]
 #[inline(never)]
 fn replaces_payment<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
@@ -176,6 +182,7 @@ fn replaces_payment<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> boo
     .is_some();
     let cards = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
     sacrifices
+        || super::amounts::mill_order_matters(s, t, player)
         || cards.count() > 1
             && says(ReplacementKind::Damage, |rewrite| {
                 matches!(

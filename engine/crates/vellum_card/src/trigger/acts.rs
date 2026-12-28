@@ -317,8 +317,8 @@ crate::bit_kinds! {
         /// A player activates a mana ability of a permanent ([CR 605.3b]): "An activated mana
         /// ability doesn't go on the stack, so it can't be targeted, countered, or otherwise
         /// responded to." There is no ability on the stack for the trigger to record, so the
-        /// permanent is the subject and [`crate::Objects::TriggeredOn`], as it was before the
-        /// ability's costs were paid. An exhaust mana ability is raised as this and as
+        /// permanent, or for a chosen name the card, is the subject and
+        /// [`crate::Objects::TriggeredOn`], as it was before its costs were paid. An exhaust mana ability is raised as this and as
         /// [`Act::ActivatesExhaustMana`]. Sarkhan's Whelp's, beside [`Act::ActivatesAbility`].
         ///
         /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b

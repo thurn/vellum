@@ -170,7 +170,8 @@ pub enum CostAction {
 }
 
 impl CostPart {
-    /// "Put this permanent on the bottom of its owner's library".
+    /// "Put this permanent on the bottom of its owner's library", or of an ability that works in a
+    /// graveyard, "Put this card from your graveyard on the bottom of your library".
     pub const BOTTOM: CostPart = CostPart::This(CostAction::Bottom);
 
     /// "Put a [filter] card from your hand on top of your library".

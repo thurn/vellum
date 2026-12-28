@@ -41,6 +41,10 @@ impl Ctx {
                 // "Whenever an opponent activates an ability of an artifact, creature, or land
                 // that isn't a mana ability", which a trigger that hears mana abilities leaves out.
                 let of = match trigger.subject {
+                    // A card in any zone is a source, so its name says nothing of a permanent.
+                    subject if subject.is_the_named() => {
+                        " of a source with the chosen name".to_owned()
+                    }
                     Subject::A(filter) if filter != Filter::Any => {
                         let of = self.noun(filter, Kind::Permanent);
                         format!(" of {}", of.indefinite(Kind::Permanent))

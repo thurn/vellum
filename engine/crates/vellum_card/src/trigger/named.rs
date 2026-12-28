@@ -1,10 +1,26 @@
 //! Triggers that many cards share, by name, and what every trigger is made from.
 
-use super::{Subject, Trigger, TriggerEvent};
+use super::{Act, Subject, Trigger, TriggerEvent};
+use crate::ChosenKind;
 use crate::effect::Players;
 use crate::filter::Filter;
 
 impl Trigger {
+    /// "Whenever [whose] activate an ability of a source with the chosen name", a mana ability or
+    /// not ([`Act::ActivatesAbility`], [`Act::ActivatesMana`]): Kai Winn, Faithless Leader's. A
+    /// source is a permanent or a card in any zone, so a card cycled from a hand counts, unlike in
+    /// [`Trigger::activates_any_ability_of`].
+    pub const fn activates_ability_of_the_named(whose: Players) -> Trigger {
+        Trigger::activates_any_ability_of(whose, Filter::Chosen(ChosenKind::CardName))
+    }
+
+    /// Whether this is on activating an ability of a source with the chosen name
+    /// ([`Trigger::activates_ability_of_the_named`]).
+    pub const fn is_of_a_named_source(&self) -> bool {
+        matches!(self.event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesAbility))
+            && self.subject.is_the_named()
+    }
+
     /// Whether this is about a spell that targets only one thing, which
     /// [`crate::Objects::TriggeringSpellTarget`] can then name.
     pub const fn names_one_target(&self) -> bool {

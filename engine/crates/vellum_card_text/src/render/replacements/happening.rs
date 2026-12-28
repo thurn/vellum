@@ -31,6 +31,14 @@ impl Ctx {
                     number(n)
                 )
             }
+            (Replaced::Mill(players), Rewrite::Multiply(n)) => {
+                let (who, they) = self.who_would(players);
+                let times = times(n);
+                format!(
+                    "if {who} would mill one or more cards, {they} mill {times} that many cards \
+                     instead"
+                )
+            }
             (Replaced::GainLife(players), Rewrite::Multiply(n)) => {
                 let (who, they) = self.who_would(players);
                 let times = times(n);

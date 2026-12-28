@@ -197,6 +197,12 @@ impl Ctx {
                     self.objects(objects)
                 );
             }
+            Governed::CantPhaseIn(Objects::All {
+                filter: Filter::Any,
+                ..
+            }) => {
+                return "permanents can't phase in".to_owned();
+            }
             Governed::CantPhaseIn(objects) => {
                 return format!("{} can't phase in", self.objects(objects));
             }

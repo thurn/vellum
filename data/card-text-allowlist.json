@@ -16868,5 +16868,20 @@
     "diff": [
       "U.S.S. Enterprise-C, Time-Tossed: whenever ~ enters or [-dies-] {+is put into a graveyard from the battlefield+} , you may discard your hand . if you do , draw [-a card for each card discarded this way-] {+that many cards+} ."
     ]
+  },
+  "Kai Winn, Faithless Leader": {
+    "reason": "wording",
+    "note": "The renderer joins the two events of the one trigger as \"and whenever an opponent activates\" where the card says \"or activates\"; either event triggers it.",
+    "diff": [
+      "Kai Winn, Faithless Leader: whenever an opponent casts a spell with the chosen name [-or-] {+and whenever an opponent+} activates an ability of a source with the chosen name , that player loses 3 life ."
+    ]
+  },
+  "Nog, Ambitious Cadet": {
+    "reason": "wording",
+    "note": "The renderer writes the base power and toughness before the creature types, and ends the first quoted ability with its own full stop.",
+    "diff": [
+      "Nog, Ambitious Cadet: {1} : if ~ is a Rogue , it becomes a {+3/4+} Ferengi Scout [-with base power and toughness 3/4-] and gains \" whenever ~ becomes tapped , surveil 2 . \"",
+      "Nog, Ambitious Cadet: {3} : if ~ is a Scout , it becomes a Ferengi Officer and gains \" you may play lands from your graveyard {+.+} \" and \" you may play an additional land on each of your turns . \""
+    ]
   }
 }

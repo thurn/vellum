@@ -645,8 +645,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Ability::names_defender_of_damage`]), so it carries the player its creature
     /// attacks in place of the player dealt the damage.
     NamesDefenderOfDamage = 280,
-    /// An ability triggers on a player activating a mana ability of a permanent
-    /// ([`vellum_card::Act::ActivatesMana`]), so each such activation is matched against the
+    /// An ability triggers on a player activating a mana ability of a permanent, or of any source
+    /// with a chosen name ([`vellum_card::Act::ActivatesMana`]), so each such activation is matched against the
     /// game's act triggers.
     WatchesManaActivations = 281,
     /// An ability restricts which mana can pay for its {X} symbols.

@@ -108,7 +108,12 @@ pub(super) fn replacement_capabilities(
     if matches!(replacement.rewrite, Rewrite::MayToLibraryTop) {
         found |= ON_TOP;
     }
-    if asks_while_paying(replacement.rewrite) {
+    // Beside an addition, the player whose cost mills chooses which applies first (see CR 616.1).
+    let multiplies_milling = matches!(
+        (replacement.replaces, replacement.rewrite),
+        (Replaced::Mill(_), Rewrite::Multiply(_))
+    );
+    if multiplies_milling || asks_while_paying(replacement.rewrite) {
         found |= Capability::ManaReplacementOrder.bit();
     }
     if matches!(replacement.replaces, Replaced::ThisTransforms) {

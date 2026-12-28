@@ -625,6 +625,7 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
         ReplacementKind::MoveChoice,
         ReplacementKind::Countering,
         ReplacementKind::CoinChoice,
+        ReplacementKind::MillTimes,
     ])
 }
 

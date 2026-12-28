@@ -14341,5 +14341,23 @@
     "card": "Klaw, Sonic Subjugator",
     "scenario": "generated 12: cast from hand with filter partners",
     "gap": "XMage asks the targeted player to choose the cards to reveal through a target prompt that the harness does not script, so it stops with a missing TARGET definition for PlayerB."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The City on the Edge of Forever",
+    "scenario": "a creature phases in only after the last chapter sacrifices the Human",
+    "gap": "XMage creates the 0/1 Human but names it \"Human 0/1 Token\", and the script looks for \"Human Token\". The table of token names (data/oracle-token-names.json) holds for every card, so it can't rename the token of this one alone."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The City on the Edge of Forever",
+    "scenario": "a creature that Out of Time releases stays phased out beside the Human",
+    "gap": "XMage creates the 0/1 Human but names it \"Human 0/1 Token\", and the script looks for \"Human Token\". The table of token names (data/oracle-token-names.json) holds for every card, so it can't rename the token of this one alone."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The City on the Edge of Forever",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage creates the 0/1 Human but names it \"Human 0/1 Token\", and the script looks for \"Human Token\". The table of token names (data/oracle-token-names.json) holds for every card, so it can't rename the token of this one alone."
   }
 ]

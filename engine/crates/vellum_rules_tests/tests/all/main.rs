@@ -274,6 +274,7 @@ mod given_ninjutsu;
 mod given_rebound;
 mod granted_flashback;
 mod granted_keyed_costs;
+mod granted_land_plays;
 mod granted_library_top;
 mod granted_life_mana;
 mod granted_look;
