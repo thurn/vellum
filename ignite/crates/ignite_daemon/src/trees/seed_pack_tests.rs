@@ -2,7 +2,7 @@
 //! a mirror from a temporary directory through a `file://` address, and unpacks it into a clone.
 
 use std::fmt::Write as _;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use ignite_git::refs;
 

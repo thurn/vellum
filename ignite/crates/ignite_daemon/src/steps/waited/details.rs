@@ -226,6 +226,7 @@ fn detailed(cause: &str) -> Option<&'static str> {
         "disk-reclaim",
         "cores",
         "outputs-in-use",
+        "build-pack",
         "build-outputs",
         "lease-build",
         "shared-build",
@@ -296,7 +297,7 @@ mod tests {
             ("a short thing", 2.0),
             ("something new", 80.0),
             (
-                "commands using the build directories in checkout before unpacking a cloud build pack",
+                "commands using the build directories in checkout before unpacking a cloud build pack: supervised command L-1 (`cargo`)",
                 30.0,
             ),
         ] {
@@ -330,7 +331,15 @@ mod tests {
         assert_eq!(
             waits,
             [
-                ("test:build-pack".to_owned(), 30.0, None),
+                (
+                    "test:build-pack".to_owned(),
+                    30.0,
+                    Some(
+                        "30 s: commands using the build directories in checkout before unpacking \
+                         a cloud build pack: supervised command L-1 (`cargo`)"
+                            .to_owned()
+                    )
+                ),
                 (
                     "test:cores".to_owned(),
                     10.0,
@@ -718,7 +727,7 @@ mod tests {
                 "verification",
             ),
             (
-                "commands using the build directories in checkout before unpacking a cloud build pack",
+                "commands using the build directories in checkout before unpacking a cloud build pack: supervised command L-1 (`cargo`)",
                 "build-pack",
             ),
             ("published products in use in tree-07", "outputs-in-use"),

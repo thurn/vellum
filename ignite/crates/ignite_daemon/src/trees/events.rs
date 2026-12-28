@@ -138,6 +138,29 @@ impl Trees {
         }
     }
 
+    /// Records a refresh of `tree`'s build pack that found `blocker` using the build directories:
+    /// verb `pack-refresh`, family `waited` or `skipped`, with the blocker and whether a pack was
+    /// applied in `waiting_for`. A wait's own record has the seconds, but not what came of it.
+    pub(super) fn record_pack_refresh(
+        &self,
+        tree: &TreeId,
+        blocker: &str,
+        waited: bool,
+        outcome: &super::PackOutcome,
+    ) {
+        let Some(source) = &self.inner.events else {
+            return;
+        };
+        let family = if waited { "waited" } else { "skipped" };
+        let mut record = self.event(source, tree, "pack-refresh", Some(family.to_owned()));
+        if let Ok(row) = self.row(tree) {
+            record.ticket = row.ticket.and_then(|t| TicketId::new(t).ok());
+            record.session = row.session.and_then(|s| SessionId::new(s).ok());
+        }
+        record.waiting_for = Some(format!("{blocker}; {}", outcome.applied()));
+        Self::send(&self.lock(), source, &record);
+    }
+
     pub(super) fn record_seed(&self, tree: &TreeId, kind: &str, commit: &Commit) {
         self.record_tree_event(
             &self.lock(),

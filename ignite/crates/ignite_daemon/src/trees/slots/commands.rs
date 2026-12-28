@@ -10,7 +10,7 @@ use ignite_core::ids::Handle;
 use crate::adopt::HANDLE_VARIABLE;
 use crate::build::BuildProgress;
 use crate::supervise::{PROGRESS_ENV, Run, SpecFile};
-use crate::trees::Trees;
+use crate::trees::{Blocker, Trees};
 
 #[derive(Clone)]
 pub(crate) struct CommandOwner {
@@ -145,6 +145,19 @@ impl Trees {
         owners.iter().find_map(|held| match held {
             Held::Supervised(_, owner) if owner.handle != own => Some(owner.description.clone()),
             Held::Supervised(..) | Held::Build(_) => None,
+        })
+    }
+
+    /// The earliest live command known to hold the tree at `path`.
+    pub(in crate::trees) fn directory_holder(&self, path: &Path) -> Option<Blocker> {
+        let description = self.command_owner(path)?.description;
+        let mut locked = self.lock();
+        let owners = locked.build_space.commands.0.get_mut(path)?;
+        Some(Blocker {
+            description,
+            building: owners
+                .iter()
+                .any(|held| matches!(held, Held::Build(_)) && held.live()),
         })
     }
 

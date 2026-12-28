@@ -103,7 +103,10 @@ fn retry_reuses_the_restore_until_its_inputs_change() {
         assert!(progress.iter().any(|step| step == expected), "{progress:?}");
     }
 
-    // An identical retry needs neither the mirror nor another disk-fit calculation.
+    // An identical retry needs neither the mirror nor another disk-fit calculation, nor the
+    // directories that a command of this verb still uses.
+    let reader = command_lock(&worked.fixture.repo).unwrap();
+    reader.lock_shared().unwrap();
     let part = worked.part();
     let bytes = fs::read(&part).unwrap();
     fs::write(&part, "").unwrap();
@@ -111,6 +114,7 @@ fn retry_reuses_the_restore_until_its_inputs_change() {
         .unpack(&|_| panic!("retry measured disk fit"))
         .unwrap();
     assert!(matches!(retry, Outcome::Skipped(reason) if reason.contains("already restored")));
+    drop(reader);
 
     // The same commit can need a different set of outputs under a changed cloud policy.
     fs::write(&part, bytes).unwrap();
@@ -159,6 +163,31 @@ fn a_pack_that_never_fits_leaves_the_checkouts_build() {
     assert!(short.reason.contains("3.0 GB free"), "{short}");
     assert!(!worked.cache.exists());
     worked.assert_keeps_its_build();
+}
+
+/// A refresh that cannot fit says so while a check of its own verb still reads the outputs.
+#[test]
+fn a_refresh_that_does_not_fit_leaves_the_directories_without_waiting() {
+    let (fixture, url) = super::super::repack::tests::behind_its_mirror();
+    let tree = TreeId::new(CHECKOUT_TREE).unwrap();
+    let reader = command_lock(&fixture.repo).unwrap();
+    reader.lock_shared().unwrap();
+    let before = recorded(&fixture.repo);
+    let paths = [REQUIRED.to_owned()];
+    let next = super::super::NextBuild {
+        paths: &paths,
+        built: &|| None,
+        passed: None,
+        target: Some("out"),
+    };
+    let short = |_: &Path| Some(3_000_000_000);
+    let outcome = fixture
+        .trees
+        .refresh_cloud_pack_with(&tree, &url, &next, &super::super::fetch, &short)
+        .unwrap();
+    assert!(matches!(outcome, Outcome::NoRoom(_)), "{outcome:?}");
+    assert_eq!(recorded(&fixture.repo), before);
+    drop(reader);
 }
 
 #[test]

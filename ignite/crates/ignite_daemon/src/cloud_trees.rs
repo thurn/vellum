@@ -121,108 +121,18 @@ impl TreeDesk for CloudTreeDesk {
     }
 }
 
-pub(crate) fn pack_summary(
-    refresh: bool,
-    age: Option<u64>,
-    products: Option<&[trees::PackProduct]>,
-) -> String {
-    let when = if refresh {
-        "gate refresh"
-    } else {
-        "lease start"
-    };
-    let age = age.map_or_else(
-        || "unknown".to_owned(),
-        |s| format!("{}h {}m {}s", s / 3600, s / 60 % 60, s % 60),
-    );
-    let contents = match products {
-        None => "not recorded".to_owned(),
-        Some([]) => "none".to_owned(),
-        Some(items) => items
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join(", "),
-    };
-    format!("{when}, pack commit age {age}, products: {contents}")
-}
-
-/// Says on the session's output what an unpack of a cloud build pack into `tree` did. `took`
-/// says what the tree did with a pack it unpacked.
-pub(crate) fn report(
-    tree: &TreeId,
-    result: &std::result::Result<trees::PackOutcome, String>,
-    started: std::time::Instant,
-    took: &str,
-    refresh: bool,
-) {
-    match result {
-        Ok(trees::PackOutcome::Unpacked {
-            commit,
-            behind,
-            bytes,
-            products,
-            age_seconds,
-            dirs,
-            touched,
-            outside,
-            shortfall,
-        }) => {
-            crate::steps::waited::observe_pack(ignite_core::protocol::hub::PackTaken {
-                commit: commit.to_string(),
-                behind: u64::try_from(*behind).unwrap_or(u64::MAX),
-                bytes: *bytes,
-                refresh,
-                omitted: shortfall
-                    .iter()
-                    .flat_map(|short| short.left_out.iter().map(|(dir, _)| dir.clone()))
-                    .collect(),
-            });
-            if !dirs.is_empty() {
-                let summary = pack_summary(refresh, *age_seconds, products.as_deref());
-                eprintln!("ignite: {tree} {summary}");
-            }
-            eprintln!(
-                "ignite: {tree} {took} the cloud build pack of {commit} ({behind} commits \
-                 behind, {:.0} MB): replaced {}, and {touched} files differ from the pack's, in \
-                 {:.1} s",
-                *bytes as f64 / 1e6,
-                dirs.iter()
-                    .cloned()
-                    .chain(outside.iter().map(|p| p.display().to_string()))
-                    .collect::<Vec<_>>()
-                    .join(", "),
-                started.elapsed().as_secs_f64(),
-            );
-            if let Some(shortfall) = shortfall {
-                eprintln!(
-                    "ignite: pack {}: {shortfall}",
-                    commit.as_str().get(..7).unwrap_or(commit.as_str())
-                );
-            }
-        }
-        Ok(trees::PackOutcome::Skipped(reason) | trees::PackOutcome::NotUseful(reason)) => {
-            eprintln!("ignite: {tree} did not unpack a cloud build pack: {reason}");
-        }
-        Ok(trees::PackOutcome::NoRoom(short)) => {
-            eprintln!("ignite: {tree} did not unpack a cloud build pack: {short}");
-        }
-        Ok(trees::PackOutcome::InUse(command)) => eprintln!(
-            "ignite: {tree} did not unpack a cloud build pack, so it builds from what it holds: \
-             {command} is using its build directories"
-        ),
-        Err(error) => eprintln!(
-            "ignite: {tree} did not unpack a cloud build pack, so it builds from what it holds: \
-             {error}"
-        ),
-    }
-}
+#[path = "cloud_pack_report.rs"]
+mod pack_report;
+#[cfg(test)]
+pub(crate) use pack_report::pack_summary;
+pub(crate) use pack_report::report;
 
 /// Takes a nearer build pack into a cloud tree before a build that compiles
 /// ([`Trees::refresh_cloud_pack`]), once for each commit the tree has checked out: the first
 /// build of a command, and the first after `ignite land` or `ignite sync` rebases the tree.
 /// The pack replacement waits for the verb's own commands that use the tree's build directories.
-/// While another verb's command uses them, the build goes on from what the tree holds.
+/// While another verb's command uses them, the build goes on from what the tree holds. So it does
+/// when waiting would bring no pack that helps it.
 pub struct Repack {
     trees: crate::trees::TreeBuildControl,
     /// The mirror's address (`[hub.mirror] url`).
@@ -233,6 +143,8 @@ pub struct Repack {
     looked: Mutex<HashMap<TreeId, Commit>>,
     /// The commit each tree had checked out at its last successful build since a pack.
     built: Mutex<HashMap<TreeId, Commit>>,
+    /// The commit at which a build last went on although the mirror had a newer pack.
+    passed: Mutex<HashMap<TreeId, Commit>>,
 }
 
 impl Repack {
@@ -249,6 +161,7 @@ impl Repack {
             paths,
             looked: Mutex::new(HashMap::new()),
             built: Mutex::new(HashMap::new()),
+            passed: Mutex::new(HashMap::new()),
         };
         builds.before_compiling(Box::new(repack));
     }
@@ -302,15 +215,15 @@ impl Repack {
             return;
         }
         let started = std::time::Instant::now();
-        let built = self
-            .built
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .get(tree)
-            .cloned();
+        let at = |commits: &Mutex<HashMap<TreeId, Commit>>| {
+            let commits = commits.lock().unwrap_or_else(PoisonError::into_inner);
+            commits.get(tree).cloned()
+        };
+        let passed = at(&self.passed);
         let next = trees::NextBuild {
             paths: &self.paths,
-            built: built.as_ref(),
+            built: &|| at(&self.built),
+            passed: passed.as_ref(),
             target: Some(target),
         };
         let result = trees.refresh_cloud_pack(tree, &self.url, &next, &trees::fetch_from_mirror);
@@ -329,11 +242,15 @@ impl Repack {
         }
         // While another command uses the tree, its next build looks again. So does a build into
         // another directory after a pack that brought nothing for this one.
-        if !matches!(
+        if matches!(
             result,
             Ok(trees::PackOutcome::InUse(_) | trees::PackOutcome::NotUseful(_))
-        ) && crate::steps::current().is_none_or(|activity| !activity.cancelled())
-        {
+        ) {
+            self.passed
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .insert(tree.clone(), head);
+        } else if crate::steps::current().is_none_or(|activity| !activity.cancelled()) {
             looked.insert(tree.clone(), head);
         }
     }

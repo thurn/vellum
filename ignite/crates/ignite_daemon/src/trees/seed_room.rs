@@ -19,8 +19,8 @@ use super::super::seed::Seeding;
 use super::super::store_error;
 use super::fit::is_required;
 use super::{
-    Outcome, Pack, PackLock, cargo_home, free_bytes, home, lock_for_pack, outermost, recorded,
-    rustc_version,
+    Blocker, Outcome, Pack, PackLock, cargo_home, free_bytes, home, lock_for_pack, outermost,
+    recorded, rustc_version,
 };
 use ignite_store::local::trees as store;
 
@@ -47,6 +47,31 @@ struct RestoreReceipt {
     inputs: RestoreInputs,
     pack: Commit,
     restored: Vec<String>,
+}
+
+/// The outcome of a restore that would repeat the one recorded at `receipt_path`: the same
+/// `inputs`, the pack still recorded beside `checkout`, and every restored directory still filled.
+fn already_restored(
+    checkout: &Path,
+    receipt_path: &Path,
+    inputs: &RestoreInputs,
+) -> Option<Outcome> {
+    let bytes = std::fs::read(receipt_path).ok()?;
+    let receipt = serde_json::from_slice::<RestoreReceipt>(&bytes).ok()?;
+    let filled = |dir: &String| {
+        std::fs::read_dir(checkout.join(dir))
+            .is_ok_and(|mut entries| matches!(entries.next(), Some(Ok(_))))
+    };
+    (receipt.inputs == *inputs
+        && recorded(checkout).as_ref() == Some(&receipt.pack)
+        && !receipt.restored.is_empty()
+        && receipt.restored.iter().all(filled))
+    .then(|| {
+        Outcome::Skipped(format!(
+            "the checkout's build, at {}, already restored the cloud build pack",
+            receipt.pack
+        ))
+    })
 }
 
 impl Trees {
@@ -78,17 +103,6 @@ impl Trees {
         let checkout = self
             .path(tree)
             .ok_or_else(|| format!("tree {tree} has no path"))?;
-        let _command = match lock_for_pack(self, &checkout, tree)? {
-            PackLock::Held(lock) => lock,
-            PackLock::InUse(command) => return Ok(Outcome::InUse(command)),
-        };
-        let _seeding = Seeding::start(checkout.clone(), tree.clone());
-        let _step = crate::steps::during("unpacking the cloud build pack");
-        let built = self
-            .row(tree)
-            .ok()
-            .and_then(|row| row.built_commit)
-            .and_then(|commit| Commit::new(&commit).ok());
         let git_dir = ignite_git::tracked::git_dir(&checkout).map_err(|error| error.to_string())?;
         let receipt_path = git_dir.join("ignite-cloud-pack-restore.json");
         let inputs = RestoreInputs {
@@ -101,21 +115,23 @@ impl Trees {
             cargo_home: cargo_home()?,
             home: home()?,
         };
+        // The restore this lease already made needs no wait for the commands that use it.
+        let restored = |_: &Blocker| Ok(already_restored(&checkout, &receipt_path, &inputs));
+        let _command = match lock_for_pack(self, &checkout, tree, restored)? {
+            PackLock::Held(lock, _) => lock,
+            PackLock::InUse(command) => return Ok(Outcome::InUse(command)),
+            PackLock::Unneeded { outcome, .. } => return Ok(outcome),
+        };
+        let _seeding = Seeding::start(checkout.clone(), tree.clone());
+        let _step = crate::steps::during("unpacking the cloud build pack");
+        let built = self
+            .row(tree)
+            .ok()
+            .and_then(|row| row.built_commit)
+            .and_then(|commit| Commit::new(&commit).ok());
         let recorded_pack = recorded(&checkout);
-        if let Ok(bytes) = std::fs::read(&receipt_path)
-            && let Ok(receipt) = serde_json::from_slice::<RestoreReceipt>(&bytes)
-            && receipt.inputs == inputs
-            && recorded_pack.as_ref() == Some(&receipt.pack)
-            && !receipt.restored.is_empty()
-            && receipt.restored.iter().all(|dir| {
-                std::fs::read_dir(checkout.join(dir))
-                    .is_ok_and(|mut entries| matches!(entries.next(), Some(Ok(_))))
-            })
-        {
-            return Ok(Outcome::Skipped(format!(
-                "the checkout's build, at {}, already restored the cloud build pack",
-                receipt.pack
-            )));
+        if let Some(outcome) = already_restored(&checkout, &receipt_path, &inputs) {
+            return Ok(outcome);
         }
         // Invalidate before trying a replacement. A missing or incomplete receipt always
         // falls back to normal pack selection and disk admission.

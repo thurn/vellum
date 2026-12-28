@@ -319,9 +319,10 @@ impl Trees {
         let checkout = self
             .path(tree)
             .ok_or_else(|| format!("tree {tree} has no path"))?;
-        let _command = match super::lock_for_pack(self, &checkout, tree)? {
-            super::PackLock::Held(lock) => lock,
+        let _command = match super::lock_for_pack(self, &checkout, tree, |_| Ok(None))? {
+            super::PackLock::Held(lock, _) => lock,
             super::PackLock::InUse(command) => return Ok(Outcome::InUse(command)),
+            super::PackLock::Unneeded { outcome, .. } => return Ok(outcome),
         };
         let Some(data) = load_deferred(&checkout) else {
             return Ok(Outcome::Skipped(

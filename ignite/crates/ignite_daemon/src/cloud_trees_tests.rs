@@ -240,6 +240,7 @@ fn a_build_that_found_the_tree_in_use_leaves_the_look_to_the_next_build() {
         paths: vec!["a.txt".to_owned()],
         looked: Mutex::new(HashMap::new()),
         built: Mutex::new(HashMap::new()),
+        passed: Mutex::new(HashMap::new()),
     };
     let run = trees::running(&f.trees, &f.repo, "R-1");
     repack.before_build(&tree, "out");

@@ -232,7 +232,7 @@ impl GrowingFile {
 }
 
 impl BuildProgress {
-    fn new(owner: Option<&Arc<Activity>>) -> Self {
+    pub(crate) fn new(owner: Option<&Arc<Activity>>) -> Self {
         Self {
             owner: owner.map(Arc::downgrade),
             run: None,

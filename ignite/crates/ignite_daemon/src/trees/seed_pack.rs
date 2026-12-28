@@ -54,7 +54,6 @@
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
-use std::time::Duration;
 
 use ignite_core::ids::{Commit, TreeId};
 use serde::Deserialize;
@@ -66,7 +65,6 @@ pub(crate) use products::rebuild_reason;
 
 use super::Trees;
 use super::seed::{path_pair, rewrite_target};
-use super::slots::try_exclusive;
 pub use fit::{NoRoom, Shortfall};
 pub use lookup::fetch;
 use lookup::{Fetch, Found};
@@ -154,6 +152,20 @@ pub enum Outcome {
     InUse(String),
 }
 
+impl Outcome {
+    /// Whether a pack was applied, and why not, for the hub's record of a contended refresh.
+    pub(super) fn applied(&self) -> String {
+        match self {
+            Self::Unpacked { commit, .. } => format!("applied the pack of {commit}"),
+            Self::Skipped(reason) | Self::NotUseful(reason) => {
+                format!("no pack applied: {reason}")
+            }
+            Self::NoRoom(short) => format!("no pack applied: {short}"),
+            Self::InUse(command) => format!("no pack applied: {command} is using the directories"),
+        }
+    }
+}
+
 /// One unpack, as [`unpack`] needs it.
 pub struct Pack<'a> {
     /// The mirror's address, without a trailing `/`.
@@ -210,51 +222,6 @@ impl Trees {
                 .map_err(|e| format!("{}: {e}", file.display()))?;
         }
         Ok(())
-    }
-}
-
-/// What [`lock_for_pack`] found.
-enum PackLock {
-    Held(fs::File),
-    /// The command of another verb that is using the tree.
-    InUse(String),
-}
-
-/// Serializes changes to a cloud pack's outputs and staging directory with commands using
-/// the tree. Mark the tree as seeding only after this lock is held. A managed build already
-/// holding a shared lock can still need to start its supervisor, which waits for that mark.
-///
-/// It waits for the calling verb's own checks and builds, which end by themselves. It never
-/// waits for a command that another verb started, because a pack only saves compiling, and that
-/// command can last for hours or be waiting for the caller. `ignite run -- <script>` holds the
-/// lock until the script ends, so when the script ran `ignite test`, the test's build waited here
-/// for the run, and the run for the test. On December 24 three such pairs stood still for 28 to
-/// 117 minutes.
-fn lock_for_pack(trees: &Trees, checkout: &Path, tree: &TreeId) -> Result<PackLock, String> {
-    let activity = crate::steps::current();
-    let mut waiting = None;
-    loop {
-        if activity
-            .as_ref()
-            .is_some_and(|activity| activity.cancelled())
-        {
-            return Err(format!(
-                "stopped waiting to unpack a cloud build pack in {tree}"
-            ));
-        }
-        if let Some(lock) = try_exclusive(checkout).map_err(|error| error.to_string())? {
-            return Ok(PackLock::Held(lock));
-        }
-        let own = activity.as_ref().and_then(|activity| activity.handle());
-        if let Some(command) = trees.command_of_another(checkout, own.as_ref()) {
-            return Ok(PackLock::InUse(command));
-        }
-        waiting.get_or_insert_with(|| {
-            crate::steps::waiting(format!(
-                "commands using the build directories in {tree} before unpacking a cloud build pack"
-            ))
-        });
-        std::thread::sleep(Duration::from_millis(250));
     }
 }
 
@@ -389,16 +356,15 @@ pub fn unpack(pack: &Pack) -> Result<Outcome, String> {
 /// A pack's manifest, what was left out for lack of space, and the pack's compressed bytes.
 type Downloaded = (Manifest, Option<Shortfall>, u64);
 
-/// Downloads the pack `found` through `staging` and extracts what fits the disk into `new`.
-/// The inner error is the outcome of an unpack that cannot use this pack.
-fn download(
+/// Starts the download of the pack `found` through `staging`, and plans what of it to extract
+/// from its manifest. The inner error is the outcome of an unpack that cannot use this pack.
+fn open(
     pack: &Pack,
     found: &Found,
     staging: &Path,
     targets: &[String],
     wanted: Option<&str>,
-    new: &Path,
-) -> Result<Result<Downloaded, Outcome>, String> {
+) -> Result<Result<(Stream, Manifest, outside::FitPlan), Outcome>, String> {
     let space = match fit::download_space(&found.parts, (pack.free)(staging)) {
         Ok(space) => space,
         Err(short) => return Ok(Err(Outcome::NoRoom(short))),
@@ -422,6 +388,37 @@ fn download(
             found.commit
         ))));
     }
+    Ok(Ok((stream, manifest, plan)))
+}
+
+/// Why an unpack of `found` would change nothing, from the pack's manifest and the free disk
+/// alone. It runs without the checkout's command lock, so it uses a staging directory of its own.
+fn unusable(pack: &Pack, found: &Found, wanted: Option<&str>) -> Result<Option<Outcome>, String> {
+    let staging = staging(pack.checkout).with_extension("cloud-pack-look");
+    clear(&staging)?;
+    let targets = outermost(pack.dirs);
+    let opened = twice(&staging, || {
+        // Dropping the stream ends the rest of the download.
+        Ok(open(pack, found, &staging, &targets, wanted)?.err())
+    });
+    let _ = fs::remove_dir_all(&staging);
+    opened
+}
+
+/// Downloads the pack `found` through `staging` and extracts what fits the disk into `new`.
+/// The inner error is the outcome of an unpack that cannot use this pack.
+fn download(
+    pack: &Pack,
+    found: &Found,
+    staging: &Path,
+    targets: &[String],
+    wanted: Option<&str>,
+    new: &Path,
+) -> Result<Result<Downloaded, Outcome>, String> {
+    let (stream, manifest, plan) = match open(pack, found, staging, targets, wanted)? {
+        Ok(opened) => opened,
+        Err(outcome) => return Ok(Err(outcome)),
+    };
     fs::create_dir_all(new).map_err(|e| format!("{}: {e}", new.display()))?;
     let _step = crate::steps::during("downloading and extracting the cloud build pack");
     let bytes = stream.extract_rest(new, &plan.left_out)?;
@@ -714,6 +711,11 @@ pub(super) fn home() -> Result<PathBuf, String> {
         .map(PathBuf::from)
         .ok_or_else(|| "neither HOME nor USERPROFILE is set".to_owned())
 }
+
+#[path = "seed_lock.rs"]
+mod directories;
+pub(super) use directories::Blocker;
+use directories::{PackLock, lock_for_pack};
 
 #[path = "seed_lookup.rs"]
 mod lookup;

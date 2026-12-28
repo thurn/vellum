@@ -2185,7 +2185,13 @@ Rules for cores:
   spent deleting outputs there. A wait for the commands that keep those outputs
   from being deleted is `tree-cleanup`. `build-pack` is a cloud build's wait for
   its own verb's commands to leave the tree, so that it can unpack a nearer
-  build pack. `listing` is a gate's time listing its families, recorded from one
+  build pack, and its text names each of those commands and the seconds. The
+  daemon reads the pack's manifest before it waits. It does not wait when the
+  pack holds nothing for the build, when it does not fit the disk, or for a
+  build that went on without a pack at the same commit. Each look that found the
+  directories in use also sends a `pack-refresh` record, family `waited` or
+  `skipped`, whose `waiting_for` names the command and says whether a pack was
+  applied. `listing` is a gate's time listing its families, recorded from one
   minute up. It leaves out the time in which a build that a listing needs is
   running, which that build's own record holds. Until December 26, 2026 it was
   counted twice. `outputs-in-use` is a command's wait for others that hold the

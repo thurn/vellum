@@ -77,6 +77,7 @@ pub(crate) use disk::{RoomReclaim, largest_directories, room_candidate_bytes};
 pub(crate) use elastic::ticket_tree_number;
 pub(crate) use seed::damaged_deletions;
 pub use seed::{Seeded, Seeding, wait_for_seed_on_disk, wait_until_seeded, wait_until_seeded_or};
+use seed_pack::Blocker;
 pub use seed_pack::{
     NextBuild, NoRoom, Outcome as PackOutcome, PackProbe, Product as PackProduct, Shortfall,
     fetch as fetch_from_mirror,

@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::process::Command;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 
 use super::*;
@@ -239,14 +239,24 @@ fn local_pack_of(source: &Path, commit: &Commit, checkout: &Path, holds: &str) -
     format!("file://{}", source.display())
 }
 
-fn start_refresh(
+type Refresh = (
+    Arc<crate::steps::Activity>,
+    thread::JoinHandle<Result<Outcome, String>>,
+);
+
+fn start_refresh(trees: &Trees, tree: &TreeId, url: &str) -> Refresh {
+    start_refresh_after(trees, tree, url, Arc::default(), None)
+}
+
+/// [`start_refresh`] in a tree that last built at `built`, and where a build went on without a
+/// pack at `passed`.
+fn start_refresh_after(
     trees: &Trees,
     tree: &TreeId,
     url: &str,
-) -> (
-    Arc<crate::steps::Activity>,
-    thread::JoinHandle<Result<Outcome, String>>,
-) {
+    built: Arc<Mutex<Option<Commit>>>,
+    passed: Option<Commit>,
+) -> Refresh {
     let steps = crate::steps::Steps::new(Arc::new(ignite_core::time::SystemClock));
     let work = steps.begin(
         crate::steps::Kind::Verb("test".to_owned()),
@@ -265,8 +275,9 @@ fn start_refresh(
                 &url,
                 &NextBuild {
                     paths: &["a.txt".to_owned()],
-                    built: None,
-                    target: None,
+                    built: &|| built.lock().unwrap().clone(),
+                    passed: passed.as_ref(),
+                    target: Some("out"),
                 },
                 &super::super::fetch,
                 &plenty,
@@ -355,18 +366,139 @@ fn a_test_inside_a_run_builds_without_waiting_for_the_run() {
     drop(run);
 }
 
+const OWN_CHECK: &str = "supervised command T-1 (`just`)";
+
+/// [`behind_its_mirror`] with an output in the checkout, and trees that send their records.
+fn recorded_behind_its_mirror() -> (crate::trees::tests::Fixture, String, TreeId, PathBuf) {
+    let (mut fixture, url) = behind_its_mirror();
+    fixture.trees = fixture.trees.with_tree_records(
+        ignite_core::ids::MachineId::new("cloud-machine").unwrap(),
+        "version".to_owned(),
+        None,
+    );
+    let old = fixture.repo.join("out/debug/incremental/old");
+    fs::create_dir_all(old.parent().unwrap()).unwrap();
+    fs::write(&old, "old pack").unwrap();
+    let tree = TreeId::new(crate::trees::CHECKOUT_TREE).unwrap();
+    (fixture, url, tree, old)
+}
+
+/// The family and text of each contended refresh that `trees` recorded.
+fn refreshes(trees: &Trees) -> Vec<(String, String)> {
+    let hub = ignite_core::fakes::FakeHub::default();
+    crate::outbox::flush(&trees.lock().db, &hub).unwrap();
+    hub.stored_records()
+        .into_iter()
+        .filter(|record| record.verb == "pack-refresh")
+        .map(|record| (record.family.unwrap(), record.waiting_for.unwrap()))
+        .collect()
+}
+
 /// A landing's own checks end by themselves, so its build still waits for them and then starts
-/// from the nearer pack.
+/// from the nearer pack. Their outputs stay in place until they end.
 #[test]
 fn a_build_waits_for_its_own_verbs_commands() {
-    let (fixture, url) = behind_its_mirror();
-    let tree = TreeId::new(crate::trees::CHECKOUT_TREE).unwrap();
+    let (fixture, url, tree, old) = recorded_behind_its_mirror();
     let own = running(&fixture.trees, &fixture.repo, "T-1");
     let (work, refresh) = start_refresh(&fixture.trees, &tree, &url);
     until_waiting(&work, &refresh);
+    let waits = work.waits();
+    assert!(waits[0].ends_with(OWN_CHECK), "{waits:?}");
+    assert_eq!(fs::read_to_string(&old).unwrap(), "old pack");
     drop(own);
     let outcome = refresh.join().unwrap().unwrap();
     assert!(matches!(outcome, Outcome::Unpacked { .. }), "{outcome:?}");
+    let head = refs::head(&fixture.repo).unwrap();
+    assert_eq!(
+        refreshes(&fixture.trees),
+        [(
+            "waited".to_owned(),
+            format!("{OWN_CHECK}; applied the pack of {head}")
+        )]
+    );
+}
+
+/// Landings waited up to 7 minutes for their own checks and then read in the pack's manifest that
+/// it held nothing for the next build. The check here ends only after the refresh has, so a wait
+/// for it would never end.
+#[test]
+fn a_pack_with_nothing_for_the_build_is_left_without_waiting() {
+    let (fixture, _, tree, old) = recorded_behind_its_mirror();
+    let head = refs::head(&fixture.repo).unwrap();
+    let mirror = fixture.repo.with_file_name("mirror-without");
+    let url = local_pack_of(&mirror, &head, &fixture.repo, "elsewhere");
+    let before = recorded(&fixture.repo);
+    let own = running(&fixture.trees, &fixture.repo, "T-1");
+    let (work, refresh) = start_refresh(&fixture.trees, &tree, &url);
+    let outcome = refresh.join().unwrap().unwrap();
+    assert!(matches!(outcome, Outcome::NotUseful(_)), "{outcome:?}");
+    assert!(work.waits().is_empty());
+    assert_eq!(recorded(&fixture.repo), before);
+    assert_eq!(fs::read_to_string(&old).unwrap(), "old pack");
+    let [(family, text)] = &refreshes(&fixture.trees)[..] else {
+        panic!("one record of the refresh");
+    };
+    assert_eq!(family, "skipped");
+    let expected = format!("{OWN_CHECK}; no pack applied: the pack of {head} holds nothing");
+    assert!(text.starts_with(&expected), "{text}");
+    drop(own);
+}
+
+/// The build that went on without a pack leaves outputs newer than the pack, so the next build
+/// of the same commit has nothing to wait for.
+#[test]
+fn a_refresh_does_not_wait_for_a_build_that_passed_it_by() {
+    let (fixture, url, tree, old) = recorded_behind_its_mirror();
+    let head = refs::head(&fixture.repo).unwrap();
+    let lock = crate::trees::command_lock(&fixture.repo).unwrap();
+    lock.lock_shared().unwrap();
+    let owner = crate::trees::CommandOwner::new(
+        "the build of client in checkout".to_owned(),
+        Arc::new(crate::build::BuildProgress::new(None)),
+    );
+    let build = fixture
+        .trees
+        .hold_command_lock(&fixture.repo, lock, Some(owner));
+    let (work, refresh) =
+        start_refresh_after(&fixture.trees, &tree, &url, Arc::default(), Some(head));
+    let outcome = refresh.join().unwrap().unwrap();
+    assert_eq!(
+        outcome,
+        Outcome::InUse("the build of client in checkout".to_owned())
+    );
+    assert!(work.waits().is_empty());
+    assert_eq!(fs::read_to_string(&old).unwrap(), "old pack");
+    drop(build);
+
+    // A build of an older commit says nothing about this one, so once it ends the pack is taken.
+    let (_, refresh) = start_refresh(&fixture.trees, &tree, &url);
+    let outcome = refresh.join().unwrap().unwrap();
+    assert!(matches!(outcome, Outcome::Unpacked { .. }), "{outcome:?}");
+}
+
+/// A build that succeeds during the wait makes the pack older than the tree's outputs, which the
+/// refresh would otherwise throw away.
+#[test]
+fn a_build_that_succeeds_during_the_wait_is_kept() {
+    let (fixture, url, tree, old) = recorded_behind_its_mirror();
+    let built = Arc::new(Mutex::new(None));
+    let own = running(&fixture.trees, &fixture.repo, "T-1");
+    let (work, refresh) =
+        start_refresh_after(&fixture.trees, &tree, &url, Arc::clone(&built), None);
+    until_waiting(&work, &refresh);
+    *built.lock().unwrap() = Some(refs::head(&fixture.repo).unwrap());
+    drop(own);
+    let outcome = refresh.join().unwrap().unwrap();
+    assert!(matches!(outcome, Outcome::Skipped(_)), "{outcome:?}");
+    assert_eq!(fs::read_to_string(&old).unwrap(), "old pack");
+    let [(family, text)] = &refreshes(&fixture.trees)[..] else {
+        panic!("one record of the refresh");
+    };
+    assert_eq!(family, "waited");
+    assert!(
+        text.contains("; no pack applied: the checkout is at"),
+        "{text}"
+    );
 }
 
 #[test]
@@ -476,7 +608,8 @@ fn a_pack_without_the_directory_about_to_be_built_leaves_the_build() {
         let paths = ["a.txt".to_owned()];
         let next = NextBuild {
             paths: &paths,
-            built: None,
+            built: &|| None,
+            passed: None,
             target: Some("out"),
         };
         fixture

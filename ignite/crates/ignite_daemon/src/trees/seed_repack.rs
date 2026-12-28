@@ -34,8 +34,8 @@ use super::super::slots::invalidate_artifacts;
 use super::super::{Seeding, Trees};
 use super::lookup::newer;
 use super::{
-    Fetch, Found, Outcome, Pack, PackLock, cargo_home, clear, home, lock_for_pack, recorded,
-    rustc_version, staging, unpack_in,
+    Blocker, Fetch, Found, Outcome, Pack, PackLock, cargo_home, clear, home, lock_for_pack,
+    recorded, rustc_version, staging, unpack_in, unusable,
 };
 
 /// What a look for a better pack decided.
@@ -116,8 +116,11 @@ pub(super) fn choose(
 pub struct NextBuild<'a> {
     /// `[pool.cloud] repack_paths`.
     pub paths: &'a [String],
-    /// The commit checked out at the last build that succeeded since the last refresh.
-    pub built: Option<&'a Commit>,
+    /// The commit checked out at the last build that succeeded since the last refresh. It is
+    /// read again after a wait, during which such a build can end.
+    pub built: &'a dyn Fn() -> Option<Commit>,
+    /// The commit at which an earlier build went on without a pack, if one did.
+    pub passed: Option<&'a Commit>,
     /// The directory the build compiles into ([`Product::reused_output`]).
     ///
     /// [`Product::reused_output`]: ignite_core::manifest::Product::reused_output
@@ -127,7 +130,10 @@ pub struct NextBuild<'a> {
 impl Trees {
     /// Replaces `tree`'s Cargo target directories with a better pack from the mirror at `url`
     /// ([`choose`]). Waits for the calling verb's own commands that use the existing directories,
-    /// and changes nothing while another verb's command uses them ([`Outcome::InUse`]). It
+    /// and changes nothing while another verb's command uses them ([`Outcome::InUse`]). It does
+    /// not wait when the pack's manifest says that it brings nothing or does not fit, nor for a
+    /// build that went on without a pack at this commit: once that build succeeds, the tree's
+    /// outputs are newer than any pack. It
     /// excludes new readers until the replacement is recorded, and records the pack as
     /// [`Trees::unpack_cloud_pack`] does.
     pub fn refresh_cloud_pack(
@@ -142,7 +148,7 @@ impl Trees {
 
     /// [`Trees::refresh_cloud_pack`], measuring free space with `free` ([`Pack::free`]), so a
     /// test does not depend on the free space of the real volume that holds its checkout.
-    fn refresh_cloud_pack_with(
+    pub(super) fn refresh_cloud_pack_with(
         &self,
         tree: &TreeId,
         url: &str,
@@ -158,56 +164,111 @@ impl Trees {
         let NextBuild {
             paths,
             built,
+            passed,
             target,
         } = *next;
-        let mut choice = choose(url, &checkout, prior.as_ref(), built, paths, fetch)?;
-        let mut command = match choice {
-            Choice::Keep(reason) => return Ok(Outcome::Skipped(reason)),
-            Choice::Take(_) => match lock_for_pack(self, &checkout, tree)? {
-                PackLock::Held(lock) => lock,
-                PackLock::InUse(command) => return Ok(Outcome::InUse(command)),
-            },
-        };
-        // Another daemon can take a pack while we wait for the checkout's command lock.
-        let current = recorded(&checkout);
-        if current != prior {
-            // Another daemon's pack replaced what this daemon built.
-            choice = choose(url, &checkout, current.as_ref(), None, paths, fetch)?;
-        }
-        let found = match choice {
+        let built_before = built();
+        let choice = choose(
+            url,
+            &checkout,
+            prior.as_ref(),
+            built_before.as_ref(),
+            paths,
+            fetch,
+        )?;
+        let first = match choice {
             Choice::Keep(reason) => return Ok(Outcome::Skipped(reason)),
             Choice::Take(found) => found,
         };
-        let _seeding = Seeding::start(checkout.clone(), tree.clone());
-        let _step = crate::steps::during("unpacking a nearer cloud build pack");
         let rustc = rustc_version(&checkout)?;
-        let staging = staging(&checkout);
-        clear(&staging)?;
-        let result = unpack_in(
-            &Pack {
+        let (dirs, cargo_home, home) = (self.inner.config.keep.get(), cargo_home()?, home()?);
+        let pack = Pack {
+            url,
+            checkout: &checkout,
+            dirs: &dirs,
+            rustc: &rustc,
+            cargo_home: &cargo_home,
+            home: &home,
+            built: None,
+            required: paths,
+            free,
+            fallback: None,
+        };
+        let head = refs::head(&checkout).map_err(|error| error.to_string())?;
+        let mut usable = false;
+        let unneeded = |blocker: &Blocker| {
+            if blocker.building && passed == Some(&head) {
+                return Ok(Some(Outcome::InUse(blocker.description.clone())));
+            }
+            if usable {
+                return Ok(None);
+            }
+            let unusable = unusable(&pack, &first, target)?;
+            usable = unusable.is_none();
+            Ok(unusable)
+        };
+        let (command, blocker) = match lock_for_pack(self, &checkout, tree, unneeded)? {
+            PackLock::Held(lock, blocker) => (lock, blocker),
+            PackLock::InUse(command) => return Ok(Outcome::InUse(command)),
+            PackLock::Unneeded {
+                blocker,
+                waited,
+                outcome,
+            } => {
+                self.record_pack_refresh(tree, &blocker, waited, &outcome);
+                return Ok(outcome);
+            }
+        };
+        // Another daemon can take a pack, or a build can succeed, while we wait for the lock.
+        let current = recorded(&checkout);
+        let built_now = built();
+        let choice = if current != prior {
+            // Another daemon's pack replaced what this daemon built.
+            choose(url, &checkout, current.as_ref(), None, paths, fetch)?
+        } else if built_now != built_before {
+            choose(
                 url,
-                checkout: &checkout,
-                dirs: &self.inner.config.keep.get(),
-                rustc: &rustc,
-                cargo_home: &cargo_home()?,
-                home: &home()?,
-                built: None,
-                required: paths,
-                free,
-                fallback: None,
-            },
-            &found,
-            target,
-            &staging,
-            || {
-                invalidate_artifacts(&mut command).map_err(|error| error.to_string())?;
-                self.inner.builds.forget(tree);
-                Ok(())
-            },
-        );
+                &checkout,
+                prior.as_ref(),
+                built_now.as_ref(),
+                paths,
+                fetch,
+            )?
+        } else {
+            Choice::Take(first)
+        };
+        let outcome = match choice {
+            Choice::Keep(reason) => Outcome::Skipped(reason),
+            Choice::Take(found) => self.replace_with_pack(tree, &pack, &found, target, command)?,
+        };
+        if let Some(blocker) = &blocker {
+            self.record_pack_refresh(tree, blocker, true, &outcome);
+        }
+        Ok(outcome)
+    }
+
+    /// Unpacks `found` over the tree's outputs while `command` excludes every other command.
+    fn replace_with_pack(
+        &self,
+        tree: &TreeId,
+        pack: &Pack<'_>,
+        found: &Found,
+        target: Option<&str>,
+        mut command: fs::File,
+    ) -> Result<Outcome, String> {
+        let checkout = pack.checkout;
+        let _seeding = Seeding::start(checkout.to_path_buf(), tree.clone());
+        let _step = crate::steps::during("unpacking a nearer cloud build pack");
+        let staging = staging(checkout);
+        clear(&staging)?;
+        let result = unpack_in(pack, found, target, &staging, || {
+            invalidate_artifacts(&mut command).map_err(|error| error.to_string())?;
+            self.inner.builds.forget(tree);
+            Ok(())
+        });
         let _ = fs::remove_dir_all(&staging);
         let outcome = result?;
-        self.took(tree, &checkout, &outcome)?;
+        self.took(tree, checkout, &outcome)?;
         Ok(outcome)
     }
 }
