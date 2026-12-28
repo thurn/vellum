@@ -555,10 +555,10 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlockAdditionalAmount(objects, _)
         | Governed::BlockThoughTapped(objects)
         | Governed::AttackDespiteDefender(objects)
-            if matches_obj(objects) =>
-        {
-            helpful
-        }
+        | Governed::TriggersAgain {
+            sources: crate::TriggerSources::Object(objects),
+            ..
+        } if matches_obj(objects) => helpful,
         Governed::OfPermanents {
             permanents,
             rule: PermanentRule::CantGetAnyCounters,

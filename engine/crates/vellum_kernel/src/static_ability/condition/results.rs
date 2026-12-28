@@ -106,6 +106,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
         | Condition::TurnsBegun(..)
+        | Condition::BegunExtraTurnThisGame(_)
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
@@ -119,6 +120,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
+        | Condition::AllShareCardType(_)
         | Condition::ShareColor(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)

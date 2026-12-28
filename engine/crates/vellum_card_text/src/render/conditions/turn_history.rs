@@ -317,6 +317,34 @@ impl Ctx {
         )
     }
 
+    /// Which turns a player has begun this game ([`crate::Condition::TurnsBegun`]): "you haven't
+    /// begun an extra turn this game" ([`crate::Condition::BegunExtraTurnThisGame`]).
+    pub(super) fn turns_taken(&mut self, condition: Condition, positive: bool) -> String {
+        if let Condition::TurnsBegun(players, comparison, n) = condition {
+            return self.turns_begun(players, comparison, n, positive);
+        }
+        let Condition::BegunExtraTurnThisGame(players) = condition else {
+            unreachable!("a condition that asks which turns a player has begun")
+        };
+        let (who, have) = self.has_cast(players, positive);
+        format!("{who} {have} begun an extra turn this game")
+    }
+
+    /// Whether objects have a card type or a color in common ([`crate::Condition::ShareCardType`],
+    /// [`crate::Condition::AllShareCardType`], [`crate::Condition::ShareColor`]).
+    pub(super) fn sharing(&mut self, condition: Condition, positive: bool) -> String {
+        if let Condition::ShareCardType(objects) = condition {
+            self.share_card_type(objects, positive)
+        } else if let Condition::ShareColor(objects) = condition {
+            self.share_color(objects, positive)
+        } else if let Condition::AllShareCardType(objects) = condition {
+            let all = if positive { "all" } else { "not all" };
+            format!("{all} {} share a card type", self.objects(objects))
+        } else {
+            unreachable!("a condition that asks what objects share")
+        }
+    }
+
     /// "Two cards that share a card type were milled this way"
     /// ([`crate::Condition::ShareCardType`]).
     pub(super) fn share_card_type(&mut self, objects: Objects, positive: bool) -> String {

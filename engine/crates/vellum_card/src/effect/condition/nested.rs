@@ -82,6 +82,7 @@ impl Condition {
                 | Condition::Holds(..)
                 | Condition::RingTempted { .. }
                 | Condition::TurnsBegun(..)
+                | Condition::BegunExtraTurnThisGame(_)
                 | Condition::CompletedDungeon(_)
                 | Condition::CompletedDungeonNamed(..)
                 | Condition::CastSpellOfColor(..)
@@ -104,6 +105,7 @@ impl Condition {
                 | Condition::CrewedThisTurnBy(_)
                 | Condition::ShareNameAtLeast { .. }
                 | Condition::ShareCardType(_)
+                | Condition::AllShareCardType(_)
                 | Condition::ShareColor(_)
                 | Condition::FirstCastThisTurn { .. }
                 | Condition::RolledAtLeast(_) => false,

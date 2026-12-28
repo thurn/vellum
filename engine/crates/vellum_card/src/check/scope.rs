@@ -640,6 +640,7 @@ impl Scope<'_> {
             | Condition::Holds(players, _)
             | Condition::RingTempted { players, .. }
             | Condition::TurnsBegun(players, ..)
+            | Condition::BegunExtraTurnThisGame(players)
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _)
@@ -733,6 +734,7 @@ impl Scope<'_> {
             | Condition::WasControlledBy(o, _)
             | Condition::AnyWasControlledBy(o, _)
             | Condition::ShareCardType(o)
+            | Condition::AllShareCardType(o)
             | Condition::ShareColor(o) => self.objects(o),
             Condition::ShareNameAtLeast { among, .. } => self.objects(among),
             Condition::MeldPair(partner) => self.filter(partner),

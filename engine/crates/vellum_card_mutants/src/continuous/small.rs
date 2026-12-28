@@ -651,7 +651,7 @@ pub(super) fn triggers_again(
                 cause,
             );
         }
-        TriggerSources::DungeonRoomsYouOwn => {}
+        TriggerSources::DungeonRoomsYouOwn | TriggerSources::Object(_) => {}
         TriggerSources::ThisOrYourEmblem => {
             add(
                 "attached".to_owned(),
@@ -677,7 +677,9 @@ pub(super) fn triggers_again(
             }
             TriggerCause::PermanentEntering(filter)
         }
-        TriggerCause::CreatureDying | TriggerCause::CreatureAttacking => TriggerCause::Any,
+        TriggerCause::CreatureDying
+        | TriggerCause::CreatureAttacking
+        | TriggerCause::YouGainLife => TriggerCause::Any,
     };
     add(format!("cause {other:?}"), sources, other);
     if spells || another {

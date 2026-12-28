@@ -10,6 +10,7 @@ use crate::mana::ManaCost;
 mod comparison;
 mod nested;
 mod paid;
+mod resolution;
 mod settled;
 mod shorthand;
 mod turn_point;
@@ -539,6 +540,12 @@ pub enum Condition {
     ///
     /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
     TurnsBegun(Players, Comparison, u8),
+    /// "If you ... haven't begun an extra turn this game" is `Not` of this: each of the players
+    /// has begun a turn that an effect gave them ([CR 500.7]), at any time this game. One that was
+    /// skipped, or still waits, never began. H.M.S. Bounty, Unlikely Timeship.
+    ///
+    /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
+    BegunExtraTurnThisGame(Players),
     /// "If you've cycled a card named [this card's name] [N] or more times this game"
     /// ([CR 702.29c]): the controller has, counting every card with that name and the time that
     /// triggered the ability. At most [`Condition::CYCLES_COUNTED`]. Yidaro, Wandering Monster.
@@ -669,6 +676,11 @@ pub enum Condition {
     ///
     /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
     ShareCardType(Objects),
+    /// "If all cards exiled with this Saga share a card type": one card type is common to every
+    /// one of these objects, where [`Condition::ShareCardType`] asks it of any two. A single object
+    /// shares its types with itself, and it is true of no objects at all, as the rulings of
+    /// All Good Things... say.
+    AllShareCardType(Objects),
     /// These cards have a color in common.
     ShareColor(Objects),
     /// At least `count` objects among these have one name in common. Each counts once
@@ -717,140 +729,6 @@ pub enum Condition {
     /// players cast a spell this turn, whatever became of it, that has a name in common with one of
     /// the objects. A copy that was not cast does not count (see CR 707.10). Grim Reminder.
     PlayerCastSameNameThisTurn(Players, &'static Objects),
-}
-
-impl Condition {
-    /// Whether this means something only a resolving spell or ability has
-    /// ([`Objects::needs_a_resolution`]): whether an instruction before did anything, or an
-    /// expression of it that does. A cost paid is none: a permanent remembers what its spell
-    /// paid.
-    #[allow(clippy::too_many_lines, reason = "one arm per condition")]
-    pub const fn needs_a_resolution(&self) -> bool {
-        match self {
-            Condition::Did
-            | Condition::DidEach
-            | Condition::PowerBecameThisWay(_)
-            | Condition::DealtDamageToPlayer
-            | Condition::WonFlip
-            | Condition::WonClash
-            | Condition::HasChosenName(_)
-            | Condition::FirstCastThisTurn { .. }
-            | Condition::AsCast(_)
-            | Condition::RolledAtLeast(_)
-            | Condition::ExiledMatching(_) => true,
-            Condition::Paid(_)
-            | Condition::SpentMana(_)
-            | Condition::ActivationSpentFrom(_)
-            | Condition::SpentSnowMana
-            | Condition::SpentSnowManaOfSpellsColor
-            | Condition::ActivationCostHasX
-            | Condition::ExploitedByThis
-            | Condition::AbilityNotUsedThisTurn
-            | Condition::ActivatedAtLeastThisTurn(_)
-            | Condition::CycledThisNameAtLeast(_)
-            | Condition::CastAnotherOfThisName
-            | Condition::CastAnother(_)
-            | Condition::EchoDue
-            | Condition::PlayedLandThisTurn
-            | Condition::CameUnderControlThisTurn
-            | Condition::HasAnotherActivatedAbility
-            | Condition::TributeNotPaid
-            | Condition::ChoseOtherRingBearer
-            | Condition::IsExtraTurn
-            | Condition::FirstOfTurn(_)
-            | Condition::EnteredOrCastFromYour(_)
-            | Condition::DealtCombatDamageWithTypeOfThis
-            | Condition::ItIs(_) => false,
-            Condition::During { turn, .. } => match turn {
-                Some(players) => players.needs_a_resolution(),
-                None => false,
-            },
-            Condition::MeldPair(partner) => partner.needs_a_resolution(),
-            Condition::IsPlayer(who, among) => {
-                who.needs_a_resolution() || among.needs_a_resolution()
-            }
-            Condition::AttackedPlayerThisTurn { attacker, defender } => {
-                attacker.needs_a_resolution() || defender.needs_a_resolution()
-            }
-            Condition::PlayerCastSameNameThisTurn(players, objects) => {
-                players.needs_a_resolution() || objects.needs_a_resolution()
-            }
-            Condition::DrewInDrawStep(players)
-            | Condition::HadNoCardsInHandAtTurnStart(players)
-            | Condition::BentAll(players)
-            | Condition::FaceDownPlay(players)
-            | Condition::DealtExcessDamage(players)
-            | Condition::BeenAttackedThisStep(players)
-            | Condition::TurnOf(players)
-            | Condition::StartingPlayer(players)
-            | Condition::Holds(players, _)
-            | Condition::RingTempted { players, .. }
-            | Condition::TurnsBegun(players, ..)
-            | Condition::CompletedDungeon(players)
-            | Condition::CompletedDungeonNamed(players, _)
-            | Condition::CastSpellOfColor(players, _)
-            | Condition::CastSpellThisTurn(players, _)
-            | Condition::AttackedWith(players, _)
-            | Condition::AttackedWithThisCombat(players, _)
-            | Condition::AttackedWithTotalPower(players, _)
-            | Condition::AttackedWithThis(players)
-            | Condition::DealtCombatDamageBy { players, .. }
-            | Condition::DealtCombatDamageWith { players, .. }
-            | Condition::EnteredThisTurnUnder { players, .. }
-            | Condition::EnteredLastTurnUnder { players, .. }
-            | Condition::SacrificedThisTurn(players, _) => players.needs_a_resolution(),
-            Condition::CrewedThisTurnBy(filter) | Condition::UnattachedFrom(filter) => {
-                filter.needs_a_resolution()
-            }
-            Condition::Compare(left, _, right) => {
-                left.needs_a_resolution() || right.needs_a_resolution()
-            }
-            Condition::PutCounterThisTurn(players, objects, _) => {
-                players.needs_a_resolution() || objects.needs_a_resolution()
-            }
-            Condition::ShareNameAtLeast { among, .. } => among.needs_a_resolution(),
-            Condition::Is(objects, filter) | Condition::CardIs(objects, filter) => {
-                objects.needs_a_resolution() || filter.needs_a_resolution()
-            }
-            Condition::EnteredThisTurn(objects)
-            | Condition::FirstTimeTappedThisTurn(objects)
-            | Condition::FirstCountersThisTurn(objects)
-            | Condition::FirstCountersOfKindThisTurn(objects, _)
-            | Condition::WasCastWith(objects, _)
-            | Condition::Token(objects)
-            | Condition::OnBattlefield(objects)
-            | Condition::Cast(objects)
-            | Condition::CastFrom(objects, _)
-            | Condition::YouDiscarded(objects)
-            | Condition::Monstrous(objects)
-            | Condition::AttackingBattle(objects)
-            | Condition::AttackingAlone(objects)
-            | Condition::AttackedOrBlockedThisCombat(objects)
-            | Condition::AttackedAlongside(objects, _)
-            | Condition::AttackedBattleThisTurn(objects)
-            | Condition::DealtCombatDamageToCreatureThisTurn(objects)
-            | Condition::ColoredManaSymbolsAtLeast(objects, _)
-            | Condition::HasSingleTarget(objects)
-            | Condition::Renowned(objects)
-            | Condition::Paired(objects)
-            | Condition::PairedWithSoulbond(objects)
-            | Condition::ShareCardType(objects)
-            | Condition::ShareColor(objects)
-            | Condition::WasControlledBy(objects, _)
-            | Condition::AnyWasControlledBy(objects, _) => objects.needs_a_resolution(),
-            Condition::Not(condition) => condition.needs_a_resolution(),
-            Condition::All(conditions) | Condition::Any(conditions) => {
-                let mut i = 0;
-                while i < conditions.len() {
-                    if conditions[i].needs_a_resolution() {
-                        return true;
-                    }
-                    i += 1;
-                }
-                false
-            }
-        }
-    }
 }
 
 impl Condition {

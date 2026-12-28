@@ -1,8 +1,9 @@
-//! Whether two objects share a color (`Condition::ShareColor`).
+//! Whether objects have a card type or a color in common (`Condition::ShareCardType`,
+//! `Condition::AllShareCardType`, `Condition::ShareColor`).
 //!
 //! Implements: none. Reads object colors through `State`.
 
-use vellum_card::Objects;
+use vellum_card::{Objects, Types};
 
 use crate::layout::Layout;
 
@@ -17,6 +18,18 @@ impl<L: Layout> Scene<'_, L> {
         objects.any(|slot| self.s.multiplicity(slot) > 1)
             || objects
                 .any(|one| objects.any(|other| other != one && types(one).intersects(types(other))))
+    }
+
+    /// Whether there is a card type that every object `names` names has. It is
+    /// true of no objects, since none of them lacks it.
+    pub(super) fn all_share_card_type(&self, names: Objects) -> bool {
+        let shared = self
+            .objects(names)
+            .fold(None, |shared: Option<Types>, slot| {
+                let types = self.s.types(self.t, slot);
+                Some(shared.map_or(types, |shared| shared.intersection(types)))
+            });
+        shared.is_none_or(|types| !types.is_empty())
     }
 
     /// Whether two of the objects `names` names have a color in common. Each token of a

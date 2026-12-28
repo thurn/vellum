@@ -2,7 +2,7 @@
 
 use vellum_card::{
     Ability, AbilityKind, CANT_BE_COUNTERED, CardDef, Filter, Governed, Objects, RuleChange,
-    SpellCost, ZoneSet,
+    SpellCost, TriggerSources, ZoneSet,
 };
 
 use crate::event::Replaces;
@@ -236,6 +236,22 @@ fn number_for(
         // A name chosen as an effect resolves, and "the next spell you cast this turn", are for a
         // resolved effect alone, which keeps the name or the amount it began with.
         (true, _) if of_a_resolved_effect(rule) => Err(Unchecked::Rule),
+        // "If a triggered ability of that creature triggers": of the permanents an effect names,
+        // each with an entry of its own that the rules' `stack::trigger::times` counts.
+        _ if matches!(
+            rule.what,
+            Governed::TriggersAgain {
+                sources: TriggerSources::Object(_),
+                ..
+            }
+        ) =>
+        {
+            if is_static {
+                Err(Unchecked::Rule)
+            } else {
+                Ok(Replaces::NONE)
+            }
+        }
         // A static ability has no target, and no event names a player for it.
         (true, _)
             if matches!(

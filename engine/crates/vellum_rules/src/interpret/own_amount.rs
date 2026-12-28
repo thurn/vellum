@@ -278,6 +278,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
         | Condition::TurnsBegun(..)
+        | Condition::BegunExtraTurnThisGame(_)
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
@@ -300,6 +301,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
+        | Condition::AllShareCardType(_)
         | Condition::ShareColor(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)

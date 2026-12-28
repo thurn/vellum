@@ -1,5 +1,6 @@
 //! What makes a triggered ability trigger, and whose it is, for the rule changes that ask.
 
+use crate::effect::Objects;
 use crate::filter::Filter;
 
 /// What must have caused a triggered ability to trigger for [`super::Governed::TriggersAgain`] to have
@@ -49,6 +50,15 @@ pub enum TriggerCause {
     ///
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     CreatureAttacking,
+    /// "If you gaining life causes a triggered ability ... to trigger": the controller of the
+    /// permanent that says this gained life, so only an ability that triggers on that event is
+    /// caused by it ([CR 119.9]): "Some triggered abilities are written, 'Whenever [a player]
+    /// gains life, . . . .' Such abilities are treated as though they are written, 'Whenever a
+    /// source causes [a player] to gain life, . . . .'" An ability that triggers at another time
+    /// and asks whether its controller gained life this turn is not. Dr. Beverly Crusher.
+    ///
+    /// [CR 119.9]: https://yawgatog.com/resources/magic-rules/#R1199
+    YouGainLife,
 }
 
 /// Whose triggered abilities trigger an additional time ([`super::Governed::TriggersAgain`]),
@@ -96,6 +106,12 @@ pub enum TriggerSources {
     ///
     /// [CR 309.4c]: https://yawgatog.com/resources/magic-rules/#R3094c
     DungeonRoomsYouOwn,
+    /// Those of the permanents a resolving spell or ability names, whoever controls them then or
+    /// later: "Choose another target creature you control. For as long as [this] remains tapped, if
+    /// a triggered ability of that creature triggers, that ability triggers an additional time."
+    /// Only [`crate::Effect::ChangeRule`] says it, always with [`TriggerCause::Any`], and each
+    /// such effect adds one. Lwaxana Troi, Charming Guest.
+    Object(Objects),
 }
 
 impl TriggerSources {
@@ -106,7 +122,9 @@ impl TriggerSources {
         match self {
             TriggerSources::Permanents(_) => true,
             TriggerSources::ThisOrAttached(_) | TriggerSources::ThisOrYourEmblem => !wider,
-            TriggerSources::DungeonRoomsYouOwn => !wider && matches!(cause, TriggerCause::Any),
+            TriggerSources::DungeonRoomsYouOwn | TriggerSources::Object(_) => {
+                !wider && matches!(cause, TriggerCause::Any)
+            }
         }
     }
 
@@ -116,7 +134,9 @@ impl TriggerSources {
         match self {
             TriggerSources::Permanents(filter) => Some(filter),
             TriggerSources::ThisOrAttached(filter) => Some(filter),
-            TriggerSources::ThisOrYourEmblem | TriggerSources::DungeonRoomsYouOwn => None,
+            TriggerSources::ThisOrYourEmblem
+            | TriggerSources::DungeonRoomsYouOwn
+            | TriggerSources::Object(_) => None,
         }
     }
 }
@@ -128,9 +148,10 @@ impl TriggerCause {
         match self {
             TriggerCause::PermanentEntering(filter)
             | TriggerCause::PermanentEnteringOrLeaving(filter) => Some(filter),
-            TriggerCause::Any | TriggerCause::CreatureDying | TriggerCause::CreatureAttacking => {
-                None
-            }
+            TriggerCause::Any
+            | TriggerCause::CreatureDying
+            | TriggerCause::CreatureAttacking
+            | TriggerCause::YouGainLife => None,
         }
     }
 }

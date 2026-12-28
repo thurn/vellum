@@ -16744,5 +16744,35 @@
       "among",
       "owner"
     ]
+  },
+  "All Good Things...": {
+    "reason": "wording",
+    "note": "\"All the cards exiled with\" and \"all cards exiled with\" name the same cards.",
+    "diff": [
+      "All Good Things...: IV — if all {+the+} cards exiled with ~ share a card type , you gain 10 life ."
+    ]
+  },
+  "H.M.S. Bounty, Unlikely Timeship": {
+    "reason": "wording",
+    "note": "The renderer repeats \"you\" before the second half of one condition about the same player.",
+    "diff": [
+      "H.M.S. Bounty, Unlikely Timeship: whenever ~ deals combat damage to a player , draw a card . if you control a Whale and {+you+} haven't begun an extra turn this game , take an extra turn after this one ."
+    ]
+  },
+  "Lwaxana Troi, Charming Guest": {
+    "reason": "wording",
+    "note": "The renderer names the target where it is first used instead of choosing it in a sentence of its own.",
+    "diff": [
+      "Lwaxana Troi, Charming Guest: {2} , {T} : [-choose another target creature you control .-] for as long as ~ remains tapped , if a triggered ability of [-that-] {+another target+} creature {+you control+} triggers , that ability triggers an additional time ."
+    ]
+  },
+  "Dr. Beverly Crusher": {
+    "reason": "wording",
+    "note": "The card calls itself Dr. Crusher in its last ability, and the renderer uses its whole name.",
+    "missing": [
+      "crusher",
+      "dr"
+    ],
+    "extra": []
   }
 }

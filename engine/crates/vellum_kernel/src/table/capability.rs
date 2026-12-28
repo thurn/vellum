@@ -824,4 +824,8 @@ with_first_capabilities! {
     /// adds the power that the ones on each Equipment give the creature it is attached to (see
     /// CR 122.1j).
     HoneCounters = 338,
+    /// A card asks whether a player has begun an extra turn this game
+    /// ([`Condition::BegunExtraTurnThisGame`]), so each extra turn that begins is noted for the player
+    /// who takes it ([`crate::turn::begun`]).
+    BegunExtraTurn = 339,
 }

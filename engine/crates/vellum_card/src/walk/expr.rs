@@ -529,6 +529,7 @@ impl Condition {
             | Condition::Holds(players, _)
             | Condition::RingTempted { players, .. }
             | Condition::TurnsBegun(players, ..)
+            | Condition::BegunExtraTurnThisGame(players)
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::AttackedWithTotalPower(players, _)
@@ -609,6 +610,7 @@ impl Condition {
             | Condition::Paired(objects)
             | Condition::PairedWithSoulbond(objects)
             | Condition::ShareCardType(objects)
+            | Condition::AllShareCardType(objects)
             | Condition::ShareColor(objects)
             | Condition::HasChosenName(objects) => {
                 objects.walk(visit);
