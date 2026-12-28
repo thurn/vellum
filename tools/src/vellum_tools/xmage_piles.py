@@ -3,6 +3,7 @@ turns, a choice between two piles, and one target for each opponent."""
 
 from __future__ import annotations
 
+from itertools import takewhile
 from typing import TYPE_CHECKING, cast
 
 from . import xmage_classes
@@ -30,6 +31,29 @@ SEARCHES_BOTH = "SearchLibraryGraveyardPutInHandEffect(filter, true)"
 SEARCHES_GRAVEYARD_FIRST = 'chooseUse(Outcome.Neutral, "Search your graveyard for '
 
 
+def _search_each_library(
+    exporter: Exporter, who: str, p: Position, card: str | None
+) -> bool:
+    """Queue the preview answer and the per-player searches that use TargetCardInLibrary."""
+    source = cast(str, p.stack[-1]["name"]) if p.stack else ""
+    if not (
+        xmage_classes.uses(source, "Look at all players' libraries before card select?")
+        and xmage_classes.uses(source, "searchLibrary(target, source, game, playerId)")
+    ):
+        return False
+    if exporter.index == 0 or exporter.trace[exporter.index - 1].purpose != "search":
+        searches = takewhile(
+            lambda position: position.purpose == "search",
+            exporter.trace[exporter.index :],
+        )
+        if sum(1 for _ in searches) != len(exporter.names):
+            raise Unsupported("matching skipped searches to individual libraries")
+        exporter.emit(f"setChoice({who}, false);")
+    name = "TestPlayer.TARGET_SKIP" if card is None else java_string(card)
+    exporter.emit(f"addTarget({who}, {name});")
+    return True
+
+
 def answered(
     exporter: Exporter,
     who: str,
@@ -42,6 +66,12 @@ def answered(
     left to queue."""
     pick = cast(Json, action["pick"])
     card = cast("str | None", pick.get("card"))
+    if (
+        purpose == "search"
+        and pick["pick"] in ("Card", "Done")
+        and _search_each_library(exporter, who, p, card)
+    ):
+        return True
     if (
         purpose == "may-search"
         and p.stack

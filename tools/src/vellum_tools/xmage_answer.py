@@ -568,10 +568,7 @@ def queue_answer(
     elif kind == "TargetCount" and what == "Number":
         n = cast(int, pick["n"])
         counted = cast("int | None", action.get("target_most", p.target_most))
-        x = exporter.announced_x
-        most = xmage_guards.most_targets(
-            exporter.cards, source or "", exporter.mode_picked, x, counted
-        )
+        most = xmage_guards.target_limit(exporter, source or "", counted)
         if (
             n == 0
             and "purpose" in action

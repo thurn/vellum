@@ -382,19 +382,46 @@ def drop_inert_grants(cards: Cards, setup: Json, actions: Sequence[Json]) -> Non
     ]
 
 
+def _announced_activation(exporter: Exporter, card: str) -> Json | None:
+    """Find the ability the current series of answers is announcing."""
+    for action in reversed(exporter.actions[: exporter.index]):
+        if action["action"] == "Answer":
+            continue
+        if action["action"] == "Activate" and action["card"] == card:
+            return exporter.cards.ability(
+                *exporter.cards.ability_card(card, action["ability"])
+            )
+        break
+    return None
+
+
+def target_limit(exporter: Exporter, card: str, carried: int | None) -> int:
+    """The target limit for the ability being announced in this replay."""
+    return most_targets(
+        exporter.cards,
+        card,
+        exporter.mode_picked,
+        exporter.announced_x,
+        carried,
+        activated=_announced_activation(exporter, card),
+    )
+
+
 def most_targets(
     cards: Cards,
     card: str,
     mode: int | None,
     x: int | None,
     carried: int | None = None,
+    *,
+    activated: Json | None = None,
 ) -> int:
-    """The most targets the first targeted ability of `card` may choose, with the `mode` at
-    that printed index where it is modal, and `x` the last X announced. `carried` is the number
-    of "up to that many", where the ability says it."""
+    """The maximum for the announced ability, or the first targeted ability if unspecified.
+    `mode` selects a modal ability's printed mode and `x` is the announced value of X.
+    `carried` gives the maximum directly for "up to that many"."""
     if carried is not None:
         return carried
-    for ability in cards.abilities(card):
+    for ability in [activated] if activated is not None else cards.abilities(card):
         targets = cast(list[Json], ability.get("targets", []))
         if modes := cast(list[list[Json]], ability.get("mode_targets", [])):
             targets = modes[mode] if mode is not None else []
