@@ -23,8 +23,8 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, no_primitive};
-use crate::keywords::flashback;
 use crate::keywords::madness::{self, Madness};
+use crate::keywords::{flashback, miracle};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Cause, StackIx};
 use crate::resolution::Resolution;
@@ -202,7 +202,7 @@ fn offer_spell<L: Layout>(
     layers::refresh(game.state, game.table, game.sink)?;
     let only = match instead {
         Some(CastSubstitute::DiscardACard) => Some(Only::Discard),
-        None => only_cost(game.table, resolution.ability),
+        None => only_cost(game.table, resolution),
     };
     // A substitute for the mana cost, such as counters for its mana value, is an alternative cost
     // (see CR 118.9a), so the cast pays no mana cost and X is 0 (see CR 107.3b).
@@ -333,9 +333,13 @@ fn offer_purpose(t: &GameTable, ability: &vellum_card::Ability) -> Purpose {
 /// paying [cost] rather than its mana cost." Madness's (see CR 702.35a): "its owner may cast
 /// it by paying [cost] rather than paying its mana cost."
 #[inline]
-fn only_cost(t: &GameTable, ability: &'static vellum_card::Ability) -> Option<Only> {
+fn only_cost<L: Layout>(t: &GameTable, resolution: &Resolution<'_, L>) -> Option<Only> {
+    let ability = resolution.ability;
     if t.can(Capability::Miracle) && ability.is_miracle() {
-        Some(Only::Option(OptionKind::Miracle))
+        Some(
+            miracle::given_cost(resolution)
+                .map_or(Only::Option(OptionKind::Miracle), Only::GivenMiracle),
+        )
     } else if t.can(Capability::CastResolutionTriggers) {
         madness::cast_by(ability).map(|madness| match madness {
             Madness::Printed => Only::Option(OptionKind::Madness),

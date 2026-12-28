@@ -67,6 +67,7 @@ impl Modification {
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
+            | Modification::GrantMiracle(_)
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)

@@ -674,7 +674,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                 }
                 match ways.only {
                     None => {}
-                    Some(only @ (Only::Option(_) | Only::GivenMadness)) => {
+                    Some(only @ (Only::Option(_) | Only::GivenMadness | Only::GivenMiracle(_))) => {
                         only_options(s, t, now, slot, f, from, only, out)?;
                     }
                     Some(Only::Discard) => discard_options(s, t, now, slot, f, from, out)?,
@@ -790,12 +790,17 @@ pub fn miracle_payable<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> bool {
-    let now = Situation::<L, false>::of(player);
-    let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let only = Some(Only::Option(crate::card::OptionKind::Miracle));
-    let from = From::resolution(crate::card::CastTerms::PLAIN, only);
-    let found = cast_options::<L, false, false>(s, t, &now, Bitboard::single(slot), from, &mut out);
-    found.is_err() || now.complete().is_err() || !out.is_empty()
+    let payable = |only| {
+        let now = Situation::<L, false>::of(player);
+        let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+        let from = From::resolution(crate::card::CastTerms::PLAIN, Some(only));
+        let card = Bitboard::single(slot);
+        let found = cast_options::<L, false, false>(s, t, &now, card, from, &mut out);
+        found.is_err() || now.complete().is_err() || !out.is_empty()
+    };
+    payable(Only::Option(crate::card::OptionKind::Miracle))
+        || crate::keywords::miracle::given(s, t, slot)
+            .any(|(_, number)| payable(Only::GivenMiracle(number)))
 }
 
 /// Appends the spells and abilities a player may cast or activate, none while a spell with

@@ -349,6 +349,10 @@ macro_rules! with_first_capabilities {
                 /// A card replaces only the first coin flips of each turn, so the Trackers store counts
                 /// each player's for the turn ([`crate::trackers::Count::CoinsFlipped`]).
                 FirstFlipsEachTurn = 171,
+                /// A card replaces only the first draw of each turn that is not the first of a draw
+                /// step ([`vellum_card::Draws::FirstExceptDrawStepFirst`]), so the Trackers store counts the
+                /// draws each player would have made this turn ([`crate::trackers::Count::WouldDraw`]).
+                FirstDrawsEachTurn = 323,
                 /// A card asks whether a player has cast a spell this game, as Once Upon a Time's "If this
                 /// spell is the first spell you've cast this game", so the Trackers store keeps a flag of
                 /// each player's that the turn does not clear ([`crate::trackers::GameFlag`]).

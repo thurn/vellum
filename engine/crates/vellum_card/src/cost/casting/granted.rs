@@ -40,6 +40,8 @@ pub enum GrantedKeyword {
         /// Whether what gives it can't be the creature returned.
         not_granter: bool,
     },
+    /// Miracle, which [`crate::Modification::GrantMiracle`] gives some cards in a hand.
+    Miracle,
     /// Generic mana equal to the mana value of the face cast, which
     /// [`crate::Governed::PayManaValueInstead`] gives some spells.
     ManaValue,
@@ -90,6 +92,15 @@ impl KeyedGrant {
         }
     }
 
+    /// Granted miracle ([`GrantedKeyword::Miracle`]) for `cost`.
+    pub const fn miracle(cost: ManaCost) -> KeyedGrant {
+        KeyedGrant {
+            keyword: GrantedKeyword::Miracle,
+            cost,
+            parts: &[],
+        }
+    }
+
     /// Generic mana equal to the mana value ([`GrantedKeyword::ManaValue`]), read of the face
     /// cast.
     pub const MANA_VALUE: KeyedGrant = KeyedGrant {
@@ -104,6 +115,7 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Foretell => CastingOption::Foretell(foretell_cost_for_less(printed)),
             GrantedKeyword::Madness => CastingOption::Madness(printed),
+            GrantedKeyword::Miracle => CastingOption::Miracle(self.cost),
             GrantedKeyword::BeamMeUp { not_granter } => {
                 CastingOption::keyed(CostKeyword::BeamMeUp { not_granter }, printed)
             }
@@ -131,6 +143,7 @@ impl KeyedGrant {
             GrantedKeyword::Warp => Some(CastingKind::Warp),
             GrantedKeyword::Foretell => Some(CastingKind::Foretell),
             GrantedKeyword::Madness => Some(CastingKind::Madness),
+            GrantedKeyword::Miracle => Some(CastingKind::Miracle),
             GrantedKeyword::BeamMeUp { .. }
             | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
@@ -147,6 +160,7 @@ impl KeyedGrant {
             GrantedKeyword::Warp
             | GrantedKeyword::Foretell
             | GrantedKeyword::Madness
+            | GrantedKeyword::Miracle
             | GrantedKeyword::BeamMeUp { .. }
             | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
@@ -186,6 +200,7 @@ impl KeyedGrant {
             | GrantedKeyword::Foretell
             | GrantedKeyword::BeamMeUp { .. }
             | GrantedKeyword::Madness
+            | GrantedKeyword::Miracle
             | GrantedKeyword::ManaValue => [3, 1, 2, 0],
         }
     }
@@ -380,6 +395,13 @@ impl KeyedGrants {
             } else {
                 None
             }
+        })
+    }
+
+    /// The number and the cost of each [`KeyedGrant::miracle`] that this game's cards give.
+    pub fn miracles(&self) -> impl Iterator<Item = (u8, ManaCost)> + '_ {
+        self.iter().filter_map(|(number, grant)| {
+            (grant.keyword == GrantedKeyword::Miracle).then_some((number, grant.cost))
         })
     }
 

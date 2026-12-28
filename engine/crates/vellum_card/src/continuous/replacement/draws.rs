@@ -32,6 +32,13 @@ pub enum Draws {
     /// turn" (Lady Octopus, Inspired Inventor). They are counted as [`Draws::Nth`] counts them,
     /// and a draw of two cards holds both.
     FirstTo(u8),
+    /// The first card they would draw each turn other than the first one they draw in each of their
+    /// draw steps ([`Draws::ExceptFirstInDrawStep`]): "The first time you would draw a card each
+    /// turn except the first card you draw during each of your draw steps" (Reed Richards,
+    /// Smartest Man). It counts the times a draw would have happened, replaced or not, so a
+    /// replacement that comes later in the turn than such a draw replaces none that turn. Only a
+    /// replacement may ask for it.
+    FirstExceptDrawStepFirst,
     /// A draw caused by a cycling ability of another nonland card
     /// ([CR 702.29a](https://yawgatog.com/resources/magic-rules/#R70229a)): "Cycling is an
     /// activated ability that functions only while the card with cycling is in a player's hand.
@@ -41,6 +48,15 @@ pub enum Draws {
 }
 
 impl Replacement {
+    /// "The first time [players] would draw a card each turn except the first card they draw during
+    /// each of their draw steps, [the ability's body] instead." ([`Draws::FirstExceptDrawStepFirst`])
+    pub const fn first_draw_except_draw_step_first(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::Draw(players, Draws::FirstExceptDrawStepFirst),
+            rewrite: Rewrite::Instead,
+        }
+    }
+
     /// "If [players] would draw a card, they may instead [the ability's body]"
     /// ([`Rewrite::MayInstead`]).
     pub const fn may_replace_draws(players: Players) -> Replacement {

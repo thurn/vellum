@@ -14563,5 +14563,11 @@
     "card": "Wingnut, Bat on the Belfry",
     "scenario": "generated 33: cast a matching spell on the battlefield and on to the next upkeep",
     "gap": "After the answer to which keyword Wingnut gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Molecule Man",
+    "scenario": "the player who takes control of the giver has the miracle",
+    "gap": "Forge never asks the scripted yes or no to reveal a card drawn on the drawing player's own turn, as for the printed miracle of Reforge the Soul drawn after a setup in the upkeep, so its game runs to the end before that step. The cause in the harness was not determined. Forge plays the scenarios in which the card is drawn on the opponent's turn and agrees with Vellum."
   }
 ]

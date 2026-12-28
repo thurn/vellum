@@ -9,7 +9,7 @@
 //! quality of that object, it's not granting an ability." So a creature that an effect turned red
 //! or says can't be blocked still has no abilities.
 
-use vellum_card::{Face, Keywords, Words};
+use vellum_card::{Face, Keywords, Words, Zone};
 
 use crate::layout::Layout;
 use crate::object::{AbilityMask, Derived};
@@ -17,7 +17,7 @@ use crate::protection::Protections;
 use crate::query::zone_characteristics::SoFar;
 use crate::reference::Graveyard;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Whether `face` prints an ability that is neither a keyword of [`Keywords`] nor in
 /// [`Face::abilities`]: a way to cast it, an additional cost, or when it may be cast.
@@ -101,6 +101,9 @@ impl<L: Layout> State<L> {
             && !self.is_given_warp(t, slot)
             && !self.is_given_madness(t, slot)
             && !self.gains_casting(t, slot)
+            && !(t.can(Capability::Miracle)
+                && self.object(slot).zone() == Zone::Hand
+                && self.miracles_given(t, slot).next().is_some())
     }
 
     /// Whether an effect gives the card in `slot` a way to cast it from its graveyard: escape,

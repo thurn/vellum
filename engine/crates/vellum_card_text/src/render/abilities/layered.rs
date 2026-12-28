@@ -79,10 +79,11 @@ impl Ctx {
                 layer.modifications,
                 [Modification::GrantRetrace
                     | Modification::GrantDredge(_)
+                    | Modification::GrantMiracle(_)
                     | Modification::LoseAllAbilities]
             )
         {
-            // A retrace or dredge grant says its cards in the plural, as Six's "nonland
+            // A retrace, dredge or miracle grant says its cards in the plural, as Six's "nonland
             // permanent cards in your graveyard have retrace", Wrenn and Six's emblem's
             // "Instant and sorcery cards in your graveyard have retrace" and The Necrobloom's "Land
             // cards in your graveyard have dredge 2" do.

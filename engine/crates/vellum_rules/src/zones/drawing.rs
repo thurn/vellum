@@ -139,19 +139,15 @@ fn draw_cards<L: Layout>(
     // instruction, while the cards it counts change with each draw.
     rule_change::settle_for_draws(game.state, game.table, game.sink)?;
     let limited = rule_change::limits_draws(game.state, game.table, player);
-    // Without draw replacements or dredge, drawing past an empty library sets
-    // `drew_from_empty` on the first empty draw and subsequent draws have no effect.
-    let mut left = if !table_replacements.replaces(ReplacementKind::Draw) && !dredge {
-        let limit = u64::try_from(game.state.library(player).len())
-            .unwrap_or(u64::MAX)
-            .saturating_add(1);
-        cards.min(limit)
-    } else {
-        cards
-    };
+    let replaceable = table_replacements.replaces(ReplacementKind::Draw);
+    let mut left = most_draws(game.state, player, cards, replaceable || dredge);
+    // Whether the times a player would draw are counted, for a replacement of the first of them.
+    let firsts = replaceable && game.table.can(Capability::FirstDrawsEachTurn);
     loop {
         let mut drawn: u64 = 0;
         let mut replaced = None;
+        // Whether the draw being made is one of those counted.
+        let mut counted = false;
         // The optional replacements this draw declined, recorded as applied until it is done.
         let mut declined = 0;
         let mut dredged = false;
@@ -165,6 +161,7 @@ fn draw_cards<L: Layout>(
                     continue;
                 }
             }
+            counted = firsts && replacement::counts_would_draw(game.state, game.table, player);
             // A dredge mills and moves cards, events of their own after the cards drawn
             // before it, so the draws so far are settled first.
             if dredge && !replacement::dredges(game.state, game.table, player).is_empty() {
@@ -215,9 +212,11 @@ fn draw_cards<L: Layout>(
             } else {
                 left = 0;
             }
+            count_would_draw(game, player, std::mem::take(&mut counted))?;
         }
         settle_draws(game, player, drawn)?;
         if dredged {
+            count_would_draw(game, player, counted)?;
             continue;
         }
         let Some(replacement) = replaced else {
@@ -228,10 +227,42 @@ fn draw_cards<L: Layout>(
             game.sink.applied.pop();
         }
         done?;
+        count_would_draw(game, player, counted)?;
         if game.state.outcome().is_some() {
             return Ok(());
         }
     }
+}
+
+/// How many of `cards` draws to make: all of them in a game where something may be `replaced`.
+/// Elsewhere drawing past an empty library sets `drew_from_empty` on the first empty draw, and those
+/// after it do nothing.
+#[inline]
+fn most_draws<L: Layout>(
+    s: &crate::state::State<L>,
+    player: Seat,
+    cards: u64,
+    replaced: bool,
+) -> u64 {
+    if replaced {
+        return cards;
+    }
+    let library = u64::try_from(s.library(player).len()).unwrap_or(u64::MAX);
+    cards.min(library.saturating_add(1))
+}
+
+/// Counts a draw `player` would have made, if it is one of those `counted`
+/// ([`replacement::counts_would_draw`]).
+#[inline]
+fn count_would_draw<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    counted: bool,
+) -> Result<(), Full> {
+    if counted {
+        game.state.count(game.table, Count::WouldDraw, player)?;
+    }
+    Ok(())
 }
 
 /// Report the uninterrupted draws before a replacement or the end of the instruction.

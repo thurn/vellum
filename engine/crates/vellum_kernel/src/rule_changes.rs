@@ -148,8 +148,9 @@ impl RuleChanges {
 
     /// Registers in the game's keyed grants the jump-start and the beam me up that `ability` gives
     /// cards in a graveyard ([`vellum_card::Modification::GrantJumpStart`],
-    /// [`vellum_card::Modification::GrantBeamMeUp`]).
-    pub(crate) fn add_graveyard_keyword_grants(
+    /// [`vellum_card::Modification::GrantBeamMeUp`]), and the miracle it gives cards in a hand
+    /// ([`vellum_card::Modification::GrantMiracle`]).
+    pub(crate) fn add_card_keyword_grants(
         &mut self,
         ability: &vellum_card::Ability,
     ) -> Result<(), Unchecked> {
@@ -159,6 +160,8 @@ impl RuleChanges {
                 KeyedGrant::JUMP_START
             } else if let Modification::GrantBeamMeUp { exclude_source } = modification {
                 KeyedGrant::beam_me_up(*exclude_source)
+            } else if let Modification::GrantMiracle(cost) = modification {
+                KeyedGrant::miracle(*cost)
             } else {
                 continue;
             };
