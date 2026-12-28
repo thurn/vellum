@@ -15,6 +15,7 @@ was not found and fixed in the same session. Newest first.
   `an_identical_twin_can_be_chosen_for_the_second_land_type` in
   `vellum_rules_tests`. Nothing stops the next instruction that picks twice from
   the same permanents, because `pick` cannot tell that the picks are related.
+
 - When an opponent's `Mind Rot` made the caster of `Pure Intentions` discard two
   cards, two abilities went onto the stack, one for each card, so countering one
   with `Stifle` still returned the other card. The Oracle text gives one ability
@@ -70,6 +71,7 @@ was not found and fixed in the same session. Newest first.
   `every_reference_to_what_a_cost_took_is_counted` in
   `vellum_cards/tests/paid_targets.rs` compares its answer with a walk of every
   written ability, and the scenario of `Sanguine Praetor` plays the case.
+
 - A mana ability whose cost is {T} alone and that is activated only as an
   instant was still tapped by the payment solver, which would have tapped
   Spectral Searchlight by itself and skipped its choice of a player. The
