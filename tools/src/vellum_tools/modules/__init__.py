@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
+from pathlib import Path
 
-from . import manifest, sync
+from . import commands, manifest, sync
 
 
 def new(args: argparse.Namespace) -> int:
@@ -39,6 +41,25 @@ def synchronize(args: argparse.Namespace) -> int:
     return int(args.check and bool(stale))
 
 
+def check(args: argparse.Namespace) -> int:
+    try:
+        commands.check(sync.ROOT.parent, args.id)
+    except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"module check: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def freeze(args: argparse.Namespace) -> int:
+    try:
+        destination = commands.freeze(sync.ROOT.parent, args.id, args.sample)
+    except (OSError, ValueError) as error:
+        print(f"module freeze: {error}", file=sys.stderr)
+        return 1
+    print(destination.relative_to(sync.ROOT.parent))
+    return 0
+
+
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     parser = commands.add_parser("module", help="author independent Vellum modules")
     subcommands = parser.add_subparsers(dest="verb", required=True)
@@ -53,3 +74,12 @@ def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> N
         "--check", action="store_true", help="verify without writing any files"
     )
     update.set_defaults(func=synchronize)
+    validate = subcommands.add_parser(
+        "check", help="check one module's boundary, lint and tests"
+    )
+    validate.add_argument("id", help="stable lowercase module id")
+    validate.set_defaults(func=check)
+    save = subcommands.add_parser("freeze", help="preserve a supplied save sample")
+    save.add_argument("id", help="stable lowercase module id")
+    save.add_argument("sample", type=Path, help="path to the save sample")
+    save.set_defaults(func=freeze)

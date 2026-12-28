@@ -269,7 +269,14 @@ def check_metadata(root: Path, metadata: Row, lock: Lock, policy: Policy) -> Non
     check_rules_reviews(root, metadata, lock, policy)
 
 
-def check_rules_reviews(root: Path, metadata: Row, lock: Lock, policy: Policy) -> None:
+def check_rules_reviews(
+    root: Path,
+    metadata: Row,
+    lock: Lock,
+    policy: Policy,
+    *,
+    module_id: str | None = None,
+) -> None:
     """Match external rules dependencies and their closure to reviewed Cargo facts."""
     packages = {p["id"]: p for p in metadata["packages"]}
     nodes = {n["id"]: n for n in metadata["resolve"]["nodes"]}
@@ -285,6 +292,8 @@ def check_rules_reviews(root: Path, metadata: Row, lock: Lock, policy: Policy) -
             continue
         directory = Path(package["manifest_path"]).parent.relative_to(root)
         if len(directory.parts) != 3 or directory.parts[0::2] != ("modules", "rules"):
+            continue
+        if module_id is not None and directory.parts[1] != module_id:
             continue
         planned = {identity(packages[edge["pkg"]]) for edge in nodes[pkg_id]["deps"]}
         if planned != set(lock[identity(package)]["dependencies"]):

@@ -189,7 +189,7 @@ count-gate *args:
 card command *args:
     {{ vl }} card "$@"
 
-# Scaffold a module or synchronize its generated registries (--check verifies the bytes)
+# Scaffold, sync, check or freeze a save sample for a module
 [group('data')]
 module command *args:
     {{ vl }} module "$@"

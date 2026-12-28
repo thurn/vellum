@@ -34,7 +34,8 @@ Never copy core code into a module to get around the boundary.
   `just module sync --check` to verify them without writing files. Cargo updates
   `Cargo.lock` when you add a crate or change its dependencies. The project's
   own sessions use `ignite start` and `ignite land`. `just module check <id>`,
-  the planned contributor check, will work without Ignite.
+  runs without Ignite using Rust, uv and just. It validates the named module's
+  boundary, lints its crates and runs their tests.
 - Use the API crates for your crate's role. Only tests may depend on
   `vellum_module_testing` and `vellum_module_client_testing`. Use their
   in-memory fixtures for positions, player views and message formatting. Leave
@@ -73,8 +74,8 @@ Never copy core code into a module to get around the boundary.
   beside it and may be incomplete.
 - Save the player's progress only through the module's context, never in a file
   of your own. A change to what you save brings a new version, a migration and a
-  frozen sample (`just module freeze <id>`) in the same commit. Never edit or
-  remove a frozen sample in `saves/`.
+  frozen sample (`just module freeze <id> <sample>`) in the same commit. Never
+  edit or remove a frozen sample in `saves/`.
 - Save cards by name, and everything else by an id, never by its position in a
   list.
 - Keep files in the repository under 256 KiB in total. List larger ones in

@@ -748,7 +748,9 @@ which is not a loss. The module lets the player play the duel again.
 ### Checking save compatibility
 
 Keep small examples of earlier save formats in `saves/`. The author supplies a
-sample to `just module freeze <id>`. The boundary check rejects edits and
+sample to `just module freeze <id> <sample>`, which copies the file into the
+module’s `saves/` directory under its existing name. Supply a nonempty sample of
+at most 256 KiB with a new filename. The boundary check rejects edits and
 deletions of old samples. It checks that each supported version has a sample and
 that the declared migrations reach the current version without a gap. A change
 to the saved types needs a migration or a sample demonstrating compatibility
