@@ -50,7 +50,11 @@ pub(super) struct Prices {
 
 impl Prices {
     /// The prices with the creatures of `already` attacking. `None` where a cost can't be said.
-    pub(super) fn of<L: Layout>(s: &State<L>, t: &GameTable, already: &[L::Slot]) -> Option<Prices> {
+    pub(super) fn of<L: Layout>(
+        s: &State<L>,
+        t: &GameTable,
+        already: &[L::Slot],
+    ) -> Option<Prices> {
         let players: Vec<(Seat, Price)> = s
             .players_in_turn_order(s.defending_players())
             .map(|player| {

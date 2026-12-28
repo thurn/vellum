@@ -12777,6 +12777,7 @@ was not found and fixed in the same session. Newest first.
   attackers and the definition check refuses it in a static ability
   (`BlockedBy::remembers_a_choice`), since neither keeps a choice, and the
   card's scenario has the chosen player's creature unable to block.
+
 - A game panicked when a forecast ability was activated from a hand, because the
   record that an ability had been used this turn was only allowed on a
   permanent. It may now sit on an object in any zone. Guard: the scenario
