@@ -360,8 +360,17 @@ impl Ctx {
         let to = matching
             .to
             .map_or_else(|| "a permanent".to_owned(), |to| self.one_recipient(to));
+        // With no source named, the event is the damage itself, and a permanent that replaces
+        // damage to itself is "it" after that.
+        let (event, that) = if matching.source == Filter::Any {
+            let itself = matching.to == Some(Recipients::Permanents(Objects::This));
+            let that = if itself { "it".to_owned() } else { that };
+            (format!("{damage} would be dealt to {to}"), that)
+        } else {
+            (format!("{source} would deal {damage} to {to}"), that)
+        };
         format!(
-            "if {source} would deal {damage} to {to}, put that many {} counters on {that} instead",
+            "if {event}, put that many {} counters on {that} instead",
             kind.name()
         )
     }

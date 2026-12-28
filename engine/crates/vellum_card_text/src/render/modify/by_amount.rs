@@ -120,10 +120,15 @@ impl Ctx {
             let among = self.counted_objects(*objects);
             return format!("+1/+{toughness} for each color among {among}");
         }
-        // "+1/+0 for each of its colors" and "+1/+1 for each of its colors".
-        if let Amount::ColorsOf(objects) = power
+        // "+1/+0 for each of its colors", "+1/+1 for each of its colors" and "+2/+2 for each
+        // of its colors".
+        let (scale, counted) = match power {
+            Amount::Times(n, of) => (n, *of),
+            other => (1, other),
+        };
+        if let Amount::ColorsOf(objects) = counted
             && let Some(raised) = if toughness == power {
-                Some(1)
+                Some(scale)
             } else if let Amount::Fixed(0) = toughness {
                 Some(0)
             } else {
@@ -135,7 +140,7 @@ impl Ctx {
             } else {
                 self.objects_possessive(objects)
             };
-            return format!("+1/+{raised} for each of {whose} colors");
+            return format!("+{scale}/+{raised} for each of {whose} colors");
         }
         // "+1/+0 for each creature in your party".
         if let (Amount::Party(players), Amount::Fixed(0)) = (power, toughness) {

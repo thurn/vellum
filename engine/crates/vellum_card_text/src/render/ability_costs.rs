@@ -97,7 +97,17 @@ impl Ctx {
                 | CostedAbilities::Boast
                 | CostedAbilities::Loyalty
         );
-        if !cost.mana_abilities && !never_mana {
+        // Every player's abilities of every source are just "activated abilities", with the
+        // exception for mana abilities after the cost.
+        let everyones = cost.sources == AbilitySources::Any
+            && who == "each player"
+            && kind.is_none()
+            && cost.targeting.is_none()
+            && by.is_none()
+            && cost.min_mana == 0;
+        if everyones {
+            "activated abilities".clone_into(&mut abilities);
+        } else if !cost.mana_abilities && !never_mana {
             abilities.push_str(" that aren't mana abilities");
         }
         let mut text = if let Some(amount) = by {
@@ -111,6 +121,9 @@ impl Ctx {
             let change = mana_text(crate::ManaCost::generic(change));
             format!("{abilities} cost {change} {way} to activate")
         };
+        if everyones && !cost.mana_abilities {
+            text.push_str(" unless they're mana abilities");
+        }
         if cost.min_mana > 0 {
             let mana = number(cost.min_mana);
             let _ = write!(

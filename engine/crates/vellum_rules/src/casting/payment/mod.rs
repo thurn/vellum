@@ -551,8 +551,9 @@ fn unless_life_about<L: Layout>(
     run: &Run<'_, '_, L>,
     effect: &'static Effect,
 ) -> (Prompt, Bitboard<L::Slot>) {
-    // "Put that card into your hand unless any opponent pays 3 life": which card.
-    if let Effect::ReturnToHand(objects) = *effect {
+    // "Put that card into your hand unless any opponent pays 3 life", and "put that card into
+    // your graveyard unless you pay 2 life": which card.
+    if let Effect::ReturnToHand(objects) | Effect::PutIntoGraveyard(objects) = *effect {
         return (UNLESS_LIFE, run.scene().objects(objects));
     }
     let Effect::PutIntoLibrary { objects, position } = *effect else {

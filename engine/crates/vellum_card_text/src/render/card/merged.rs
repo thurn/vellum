@@ -1,7 +1,7 @@
 //! Two abilities printed as one paragraph.
 
 use super::super::Ctx;
-use super::super::abilities::sentences;
+use super::super::abilities::{BURIED, sentences};
 use super::super::replacements::chooses_as_enters;
 use super::super::words;
 use crate::ability::{Ability, Behavior};
@@ -9,7 +9,7 @@ use crate::continuous::{AbilitySources, Governed, Replaced, Replacement, Rewrite
 use crate::cost::CastingKind;
 use crate::effect::Effect;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
-use crate::{ChosenKind, Condition, Keywords, Modification, Objects, Players};
+use crate::{ChosenKind, Condition, Keywords, Modification, Objects, Players, ZoneSet};
 
 /// Two abilities printed as one paragraph: two triggered abilities of the object with one
 /// effect, "Whenever this permanent enters or attacks, create two ...", or "enters tapped" and
@@ -28,6 +28,9 @@ pub(super) fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Opti
 }
 
 fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    if let Some(text) = either_zone(ctx, before, ability) {
+        return Some(text);
+    }
     // Ahead of the joins of a rule and a layer, which would name the permanents alone.
     if let Some(text) = ctx.you_and_permanents_protected(before, ability) {
         return Some(text);
@@ -119,6 +122,27 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         return Some(text);
     }
     merged_triggers(ctx, before, ability)
+}
+
+/// One triggered ability written once for the battlefield and once for the graveyard, because
+/// it does nothing if its card changes zones before it resolves (see CR 400.7). It is printed as
+/// one sentence whose intervening if names both zones.
+fn either_zone(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    if before.trigger().is_none()
+        || ability.trigger().is_none()
+        || before.condition() != Some(&Condition::OnBattlefield(Objects::This))
+        || ability.condition() != Some(&BURIED)
+        || ability.zones() != ZoneSet::GRAVEYARD
+    {
+        return None;
+    }
+    let here = " if it's on the battlefield,";
+    let buried = " if this card is in your graveyard,";
+    let either = " if this card is in your graveyard or on the battlefield,";
+    let text = ctx.paragraph(before);
+    // Definitions can't be compared, so the two are one when they say the same besides where.
+    let same = text.contains(here) && text.replacen(here, buried, 1) == ctx.paragraph(ability);
+    same.then(|| text.replacen(here, either, 1))
 }
 
 /// Whether two abilities that no definition marks as one paragraph are printed as one.

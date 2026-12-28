@@ -11,6 +11,7 @@ mod attackers_count;
 mod becomes;
 mod bending;
 mod block_keywords;
+mod block_passages;
 mod blocked_by;
 mod casting_options;
 mod casts;

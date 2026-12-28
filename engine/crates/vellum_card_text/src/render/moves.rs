@@ -669,14 +669,16 @@ impl Ctx {
                     return format!("{library} library for {cards} with different {quality}s and reveal them. An opponent chooses {n} of those cards. {} the chosen cards into {library} library and put the rest into {library} hand", verb("shuffle", "shuffles"));
                 }
                 Found::OnTopAfterShuffle => {
+                    let order = search::in_any_order(several);
                     return format!(
-                        "{library} library for {cards}, then {shuffle} and {put} {that} on top"
+                        "{library} library for {cards}, then {shuffle} and {put} {that} on top{order}"
                     );
                 }
                 Found::RevealOnTopAfterShuffle => {
                     let reveal = verb("reveal", "reveals");
+                    let order = search::in_any_order(several);
                     return format!(
-                        "{library} library for {cards}, {reveal} {it}, then {shuffle} and {put} {that} on top"
+                        "{library} library for {cards}, {reveal} {it}, then {shuffle} and {put} {that} on top{order}"
                     );
                 }
                 Found::IntoGraveyard => format!("{put} {that} into {library} graveyard"),
