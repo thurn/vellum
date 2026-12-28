@@ -368,22 +368,35 @@ pub(super) fn counter_rewrites(
     }
 }
 
+/// What a rewrite that has a permanent enter as a copy with counters whatever it copies lets it
+/// copy, and the copy's exception.
+fn copies_with_counters(
+    rewrite: Rewrite,
+) -> Option<(&'static vellum_card::Filter, Option<vellum_card::ExceptIx>)> {
+    match rewrite {
+        Rewrite::EnterAsCopyWithCounters { of, .. } => Some((of, None)),
+        Rewrite::EnterAsCopyWithCopiedCounters { of, except } => Some((of, except)),
+        _ => None,
+    }
+}
+
 /// Neighbours of "you may have this enter as a copy of [a filter] in [a zone], except [...].
 /// When you do, [...]" ([`Rewrite::EnterAsCopy`]): an exact copy, no linked ability, one that
 /// enters untapped for "enter tapped as a copy", and for a copy of a card, one of a permanent
 /// instead. A copy that enters with a counter under a condition ([`Rewrite::EnterAsCopyWithCounter`])
 /// is one with no counter, one that always has it, and one that has it when the condition fails.
-/// One with a counted number of counters ([`Rewrite::EnterAsCopyWithCounters`]) is one with none.
+/// One with a counted number of counters ([`Rewrite::EnterAsCopyWithCounters`]) or with those of
+/// the permanent copied ([`Rewrite::EnterAsCopyWithCopiedCounters`]) is one with none.
 pub(super) fn copy_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
 ) {
-    if let Rewrite::EnterAsCopyWithCounters { of, .. } = replacement.rewrite {
+    if let Some((of, except)) = copies_with_counters(replacement.rewrite) {
         out.push((
             "replacement rewrite",
             Kind::ReplacementRewrite,
-            "an exact copy".to_owned(),
-            Replacement::enter_as_copy(of, None),
+            "a copy with no counters".to_owned(),
+            Replacement::enter_as_copy(of, except),
         ));
     }
     if let Rewrite::EnterAsCopyWithCounter {
@@ -576,6 +589,7 @@ pub(super) fn other_rewrites(
         // Beside tokens of every kind.
         Rewrite::PlusTokenTo(_, token) => ("beside any token", Rewrite::PlusToken(token)),
         Rewrite::EntersUntapped => ("tapped", Rewrite::EntersTapped),
+        Rewrite::EntersTappedAndAttacking => ("tapped but not attacking", Rewrite::EntersTapped),
         // With no choice, to the other end of the library.
         Rewrite::MayToLibraryTop => ("on the bottom", Rewrite::ToLibraryBottom),
         // The damage is gone, and nobody mills for it.

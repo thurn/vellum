@@ -69,7 +69,9 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::Dies(filter) if filter.reads_damaged_by() => {
             vec![Recipe::Attack(P0), Recipe::Attack(P1)]
         }
-        Replaced::Dies(_) | Replaced::OtherDies(_) | Replaced::Destroyed(_) => {
+        Replaced::Dies(_) | Replaced::OtherDies(_)
+        | Replaced::Destroyed(_)
+        | Replaced::DestroyedMatching(_) => {
             vec![Recipe::Destroy(P0), Recipe::Destroy(P1)]
         }
         // The source itself put into a graveyard: removed from the battlefield, or discarded.

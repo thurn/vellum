@@ -104,6 +104,7 @@ impl Change {
             | Rewrite::ToZoneWithCounters(..)
             | Rewrite::ExileLinked
             | Rewrite::EntersTapped
+            | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersUntapped
             | Rewrite::WinFlips
             | Rewrite::FlipTwoIgnoreOne
@@ -211,6 +212,7 @@ impl Change {
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::EnterAsCopyWithCounters { .. }
+            | Rewrite::EnterAsCopyWithCopiedCounters { .. }
             | Rewrite::MayCreateCopiesOf(_) => None,
         }
     }

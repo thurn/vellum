@@ -177,7 +177,10 @@ fn kinds(
             // either. The game's table says whether any card has one
             // ([`crate::table::Capability::ReplacesDestruction`]), so it adds no kind.
             (Replaced::ThisTransforms, Rewrite::Also | Rewrite::BecomeCopyOf { .. })
-            | (Replaced::Destroyed(Objects::AttachedTo), Rewrite::Instead)
+            | (
+                Replaced::Destroyed(Objects::AttachedTo) | Replaced::DestroyedMatching(_),
+                Rewrite::Instead,
+            )
                 if matches!(ability.body(), Behavior::Data(effect) if !effect.asks()) => {}
             // `(None, Also)` is what a shield of the same face does once it has prevented damage: it
             // replaces no event by itself, and the card's check holds its body.
@@ -234,6 +237,7 @@ fn kinds(
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
+                | Rewrite::EnterAsCopyWithCopiedCounters { .. }
                 | Rewrite::EntersAsFlippedForm(_)
                 | Rewrite::EntersAsForm(_),
             )
@@ -376,7 +380,8 @@ fn kinds(
                         ..
                     }),
                 )
-                | Rewrite::EntersTapped,
+                | Rewrite::EntersTapped
+                | Rewrite::EntersTappedAndAttacking,
             ) => {
                 mask = mask | ReplacementKind::Counters;
                 // What one permanent enters with depends on those that entered before it.
@@ -651,6 +656,7 @@ fn kinds(
                 | Replaced::ThisDies
                 | Replaced::Learn
                 | Replaced::Destroyed(_)
+                | Replaced::DestroyedMatching(_)
                 | Replaced::NextEnter(_)
                 | Replaced::BeginTurn
                 | Replaced::BeginExtraTurn(_)
@@ -684,6 +690,7 @@ fn kinds(
                 | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
                 | Rewrite::EntersTapped
+                | Rewrite::EntersTappedAndAttacking
                 | Rewrite::EntersUntapped
                 | Rewrite::NoteLifeTotal
                 | Rewrite::ExileSourceAndSetLife(_)
@@ -800,6 +807,7 @@ fn kinds(
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
+                | Rewrite::EnterAsCopyWithCopiedCounters { .. }
                 | Rewrite::RevealAndPutOnBottom
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_)

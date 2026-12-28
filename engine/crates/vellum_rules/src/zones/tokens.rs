@@ -208,6 +208,8 @@ fn create_batch<L: Layout>(
         && stack::can_stack(t, &what)
         // Each asks what the card it enters as a copy of asks.
         && !crate::replacement::tokens_enter_as_named_copy(s, t)
+        // Each may enter attacking something else.
+        && !crate::replacement::tokens_choose_whom(s, t, controller)?
     {
         let slot = if let Some(slot) =
             L::Slot::pool().find(|&slot| s.object(slot).zone() == Zone::Nowhere)

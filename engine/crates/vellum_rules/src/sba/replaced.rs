@@ -14,7 +14,7 @@ use crate::bitboard::Bitboard;
 use crate::card::Keywords;
 use crate::decision::{Decision, Opt};
 use crate::fixed::Full;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::replacement::{self, event::Sink};
 use crate::state::{Pending, State};
 use crate::table::GameTable;
@@ -30,18 +30,22 @@ pub(super) fn lethal<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot
 }
 
 /// Opens the first choice `chosen` does not answer, if there is one, and returns whether it did.
-/// Only a game with an Aura that replaces a destruction comes here.
+/// Only a game with an effect that replaces a destruction comes here.
 #[cold]
 #[inline(never)]
 pub(super) fn ask<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    chosen: Bitboard<L::Slot>,
+    chosen: &[(L::Slot, L::Slot)],
 ) -> Result<bool, Full> {
     let lethal = lethal(s, t);
     let asks = replacement::unresolved_destruction(s, t, lethal, chosen)?.is_some();
     if asks {
-        s.ask(Pending::ReplaceDestruction { chosen });
+        let mut answers = <L::Queue<_, 8>>::default();
+        for &each in chosen {
+            answers.push(each)?;
+        }
+        s.ask(Pending::ReplaceDestruction { chosen: answers });
     }
     Ok(asks)
 }
@@ -52,7 +56,7 @@ pub(super) fn ask<L: Layout>(
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    chosen: Bitboard<L::Slot>,
+    chosen: &[(L::Slot, L::Slot)],
 ) -> Result<Decision<L>, Full> {
     let open = replacement::unresolved_destruction(s, t, lethal(s, t), chosen)?;
     Ok(open
@@ -60,18 +64,19 @@ pub(crate) fn decision<L: Layout>(
         .decision)
 }
 
-/// Answers the open choice with `option`: an Aura, or [`Opt::Done`] for a regeneration shield.
+/// Answers the open choice with `option`: the permanent whose effect applies, or [`Opt::Done`] for a regeneration shield.
 /// The next choice opens, or the state-based actions are performed.
 pub(crate) fn answer<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    mut chosen: Bitboard<L::Slot>,
+    chosen: &[(L::Slot, L::Slot)],
     option: Option<Opt<L>>,
 ) -> Result<(), Full> {
     let open = replacement::unresolved_destruction(s, t, lethal(s, t), chosen)?;
     let slot = open.expect("a destruction with several replacements").slot;
-    chosen.insert(replacement::named(option.unwrap_or(Opt::Done), slot));
+    let by = replacement::named(option.unwrap_or(Opt::Done), slot);
+    let chosen = [chosen, &[(slot, by)]].concat();
     s.settle_question();
-    check_with(s, t, sink, chosen).map(|_| ())
+    check_with(s, t, sink, &chosen).map(|_| ())
 }

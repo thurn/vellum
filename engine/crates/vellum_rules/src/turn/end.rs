@@ -8,7 +8,7 @@ use crate::continuous::layers;
 use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{self, Cause, Entry, Reason, Sink};
 use crate::resolution::Resolution;
 use crate::state::TurnStep;
@@ -189,7 +189,9 @@ fn state_based_actions<L: Layout>(
         if game.state.outcome().is_some() {
             return Ok(());
         }
-        while let Pending::ReplaceDestruction { chosen } = *game.state.pending() {
+        while let Pending::ReplaceDestruction { chosen } = game.state.pending() {
+            let chosen = chosen.clone();
+            let chosen = chosen.as_slice();
             let decision = sba::replaced::decision(game.state, game.table, chosen)?;
             let option = (decision.candidates).option(resolution.answer(game, &decision)?);
             sba::replaced::answer(game.state, game.table, game.sink, chosen, option)?;

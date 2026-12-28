@@ -148,7 +148,9 @@ fn decision_of<L: Layout>(
         Pending::KeepTapped { kept, types } => turn::untap_choice::decision(s, t, kept, types),
         Pending::UntapOfType { asked, .. } => turn::untap_type::decision(s, t, asked),
         Pending::LimitUntap { kept, picked } => turn::untap_limit::decision(s, t, kept, picked),
-        Pending::ReplaceDestruction { chosen } => sba::replaced::decision(s, t, chosen),
+        Pending::ReplaceDestruction { ref chosen } => {
+            sba::replaced::decision(s, t, chosen.as_slice())
+        }
         // The active player plays the land (see CR 305.3). A shared graveyard card
         // has no owner until the move, and a card played from exile may belong to someone else.
         Pending::EnterPayingLife { slot, life, .. } => Ok(options(
@@ -643,8 +645,10 @@ pub(super) fn perform_machine<L: Layout>(
             };
             turn::untap_limit::answer(s, t, x, a, kept, picked, slot)
         }
-        Pending::ReplaceDestruction { chosen } => {
-            sba::replaced::answer(s, t, &mut x.events, chosen, d.candidates.option(c))
+        Pending::ReplaceDestruction { ref chosen } => {
+            let chosen = chosen.clone();
+            let option = d.candidates.option(c);
+            sba::replaced::answer(s, t, &mut x.events, chosen.as_slice(), option)
         }
         Pending::CommandZone { chosen } => {
             let slot = d.about.sole().expect("the commander asked about");

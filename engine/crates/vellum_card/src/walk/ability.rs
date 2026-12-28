@@ -174,6 +174,7 @@ impl Ability {
                 | Replaced::Explore(filter)
                 | Replaced::AllLoyaltyFromDamage(filter)
                 | Replaced::NextEnter(filter)
+                | Replaced::DestroyedMatching(filter)
                 | Replaced::Enters {
                     objects: filter, ..
                 },
@@ -271,6 +272,7 @@ impl Ability {
                     among.walk(visit);
                 }
                 Rewrite::EnterAsCopy { of: filter, .. }
+                | Rewrite::EnterAsCopyWithCopiedCounters { of: filter, .. }
                 | Rewrite::ChoosePermanent { among: filter, .. }
                 | Rewrite::EntersAttachedToChosen(filter)
                 | Rewrite::EntersTappedUnlessRevealOrControl(filter)
@@ -330,6 +332,7 @@ impl Ability {
                 | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
                 | Rewrite::EntersTapped
+                | Rewrite::EntersTappedAndAttacking
                 | Rewrite::EntersUntapped
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)

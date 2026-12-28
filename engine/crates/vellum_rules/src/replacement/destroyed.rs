@@ -1,6 +1,7 @@
 //! A destruction replaced by the effect of a permanent attached to what would be destroyed
 //! ([`Replaced::Destroyed`]): "If enchanted land would be destroyed, instead sacrifice this Aura and
-//! that land gains indestructible until end of turn." It is one of the effects that compete to
+//! that land gains indestructible until end of turn." Or by that of a permanent whose ability says
+//! which others it saves ([`Replaced::DestroyedMatching`]). It is one of the effects that compete to
 //! replace the destruction, with umbra armor, shield counters and regeneration
 //! ([`super::umbra_armor`]).
 //!
@@ -8,9 +9,10 @@
 
 use vellum_card::{Objects, Replaced, Replacement, Rewrite};
 use vellum_kernel::Number as _;
+use vellum_kernel::filter::names_as_x;
 
 use crate::bitboard::Bitboard;
-use crate::card::Ability;
+use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::layout::Layout;
@@ -24,23 +26,32 @@ pub(super) struct Instead<L: Layout> {
     of: AbilityRef<L, TriggeredAbility>,
 }
 
-/// The permanents attached to the one in `host` whose ability replaces its destruction now.
-pub(super) fn attached<L: Layout>(s: &State<L>, t: &GameTable, host: L::Slot) -> Bitboard<L::Slot> {
+/// The permanents whose ability replaces the destruction of the one in `host` now: those attached
+/// to it, and others that say they save such a permanent.
+pub(super) fn replacers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    host: L::Slot,
+) -> Bitboard<L::Slot> {
     (s.battlefield().iter().copied())
-        .filter(|&p| s.object(p).attached_to() == Some(host))
-        .filter(|&p| super::statics(s, t, p, replaces).next().is_some())
+        .filter(|&p| {
+            super::statics(s, t, p, |_, r| replaces(s, t, r, p, host))
+                .next()
+                .is_some()
+        })
         .collect()
 }
 
-/// The effect of the permanent in `slot`, attached to the one in `host`, that replaces the
-/// destruction of its host, if it has one.
-pub(super) fn of_attached<L: Layout>(
+/// The effect of the permanent in `slot` that replaces the destruction of the one in `host`, if it
+/// has one.
+pub(super) fn of_replacer<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     host: L::Slot,
     slot: L::Slot,
 ) -> Option<Instead<L>> {
-    let (place, ability, ()) = super::statics(s, t, slot, replaces).next()?;
+    let (place, ability, ()) =
+        super::statics(s, t, slot, |_, r| replaces(s, t, r, slot, host)).next()?;
     crate::coverage::hit(ability);
     let (card, face, ability) = super::ability_card(s, t, slot, place);
     let of = AbilityRef {
@@ -54,9 +65,26 @@ pub(super) fn of_attached<L: Layout>(
     Some(Instead { host, of })
 }
 
-/// Whether a replacement is of the destruction of what its permanent is attached to.
-fn replaces(_: &'static Ability, r: &'static Replacement) -> Option<()> {
-    matches!(r.replaces, Replaced::Destroyed(Objects::AttachedTo)).then_some(())
+/// Whether the replacement `r` of the permanent in `slot` is of the destruction of the one in
+/// `host`: what it is attached to, or another permanent that its filter accepts, read for its
+/// controller.
+fn replaces<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    r: &'static Replacement,
+    slot: L::Slot,
+    host: L::Slot,
+) -> Option<()> {
+    let applies = if let Replaced::DestroyedMatching(objects) = r.replaces {
+        slot != host && {
+            let x = names_as_x(s, t, slot, objects);
+            objects.matches_x(s, t, host, s.controller(slot), &s.words_of(slot), x)
+        }
+    } else {
+        matches!(r.replaces, Replaced::Destroyed(Objects::AttachedTo))
+            && s.object(slot).attached_to() == Some(host)
+    };
+    applies.then_some(())
 }
 
 /// Whether the permanent in `slot` has an ability that regenerates it each time it would be

@@ -162,6 +162,11 @@ pub struct Sink<L: Layout = Small> {
     /// permanent arrives and the ability triggers. Beside `copies`, and empty without
     /// allocating, so that a game with no such card pays nothing for it.
     pub linked: Vec<LinkedCopy<L>>,
+    /// The counters of the permanents they copy that those of the batch of moves under way enter
+    /// with too ([`vellum_card::Rewrite::EnterAsCopyWithCopiedCounters`]) and that have no place in
+    /// what they enter with, each after the permanent that enters. Empty without allocating, as
+    /// `linked` is.
+    pub copied_counters: Vec<(L::Slot, vellum_card::CounterKind, L::Count)>,
     /// The permanents of the batch of moves under way that a replacement effect exiles instead
     /// of having them die, and then does something more. Empty without allocating, as `linked` is.
     pub exiled_by: Vec<ExiledBy<L>>,
@@ -351,6 +356,7 @@ impl<L: Layout> Sink<L> {
             chosen: Default::default(),
             copies: Default::default(),
             linked: Vec::new(),
+            copied_counters: Vec::new(),
             exiled_by: Vec::new(),
             entered_once: Vec::new(),
             exiled: Vec::new(),

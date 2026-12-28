@@ -39,3 +39,19 @@ pub(crate) fn instruction<L: Layout>(
     }
     Ok(Outcome::acted_on(run.state(), permanents.slots()))
 }
+
+/// [`Effect::RemoveAllDamage`](vellum_card::Effect::RemoveAllDamage): "all damage already dealt to
+/// [permanents] is healed". It removes the damage marked on them as regeneration does (see
+/// CR 701.19a), and does nothing else: they stay untapped and in combat. A creature dealt damage by
+/// a source with deathtouch is no longer destroyed for it. The outcome is those permanents.
+pub(crate) fn remove_all_damage<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Outcome<L> {
+    let permanents = run.permanents(objects);
+    let mut left = permanents;
+    while let Some(permanent) = run.state().next_permanent(&mut left) {
+        run.game().state.remove_damage(permanent);
+    }
+    Outcome::acted_on(run.state(), permanents.slots())
+}

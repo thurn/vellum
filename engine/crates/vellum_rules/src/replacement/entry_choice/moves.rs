@@ -82,6 +82,7 @@ pub(super) fn apart<L: Layout>(
 ) -> Result<(), Full> {
     let values = std::mem::take(&mut sink.chosen);
     let copies = std::mem::take(&mut sink.copies);
+    let copied_counters = std::mem::take(&mut sink.copied_counters);
     let exiled = std::mem::take(&mut sink.exiled);
     let permanents = std::mem::take(&mut sink.chosen_permanents);
     let emblems = std::mem::take(&mut sink.emblems);
@@ -92,6 +93,7 @@ pub(super) fn apart<L: Layout>(
     sink.leave();
     sink.chosen = values;
     sink.copies = copies;
+    sink.copied_counters = copied_counters;
     sink.exiled = exiled;
     sink.chosen_permanents = permanents;
     sink.emblems = emblems;

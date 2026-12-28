@@ -7,9 +7,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::stack::trigger;
-use vellum_kernel::Number as _;
 
-use crate::state::{CounterKind, ObjectRef, State, Zone};
+use crate::state::{ObjectRef, State, Zone};
 use crate::table::GameTable;
 use crate::zone::Place;
 use crate::zones::counters::{Putter, Together};
@@ -74,22 +73,15 @@ pub(super) fn entered_with_counters<L: Layout>(
 ) -> Result<(), Full> {
     // Each event below says who put its counters.
     let mut together = Together::new(Putter::other(Seat::P0));
-    for &(slot, _, dest, entry, _) in moves {
+    for &(slot, _, dest, ..) in moves {
         if dest != Zone::Battlefield || s.permanent_at(slot).is_none() {
             continue;
         }
         let object = s.object_ref(slot);
-        let lore = (!entry.saga_lore.is_zero()).then_some((CounterKind::Lore, entry.saga_lore));
-        let counters = entry
-            .counters
-            .into_iter()
-            .chain(entry.additional.into_iter().flatten());
-        for (kind, amount) in counters.chain(lore) {
-            // A creature that enters with X counters where X is 0 is given none, so nothing
-            // is put on it for an ability to trigger on.
-            if amount.is_zero() {
-                continue;
-            }
+        // Every counter on it was given as it entered. A kind of which it was given none is not
+        // here, so nothing triggers on it.
+        let counters: Vec<_> = s.counters(slot).iter().collect();
+        for (kind, amount) in counters {
             let e = Event::CountersAdded {
                 object,
                 kind,

@@ -157,6 +157,7 @@ fn run<L: Layout>(
         x.events.restore_scopes(scopes);
         x.events.chosen.clear();
         x.events.copies.clear();
+        x.events.copied_counters.clear();
         x.events.exiled_by.clear();
         x.events.entered_once.clear();
     }

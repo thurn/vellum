@@ -9,14 +9,13 @@ pub(in crate::render) use others_enter::additional;
 mod prevented;
 mod put_into;
 mod turned_up;
+mod worded_after;
 
 use super::Ctx;
-use super::conditions::adamant_color;
 use super::filters::Kind;
 use super::words::{number, with_article};
 use crate::ability::Ability;
-use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
-use crate::cost::CastingKind;
+use crate::continuous::{ChosenKind, Duration, Replaced, Replacement, Rewrite};
 use crate::effect::Players;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -47,6 +46,9 @@ impl Ctx {
                 Replaced::Enters { objects, .. },
                 Rewrite::EntersTapped | Rewrite::EnterAsCopyOf(_),
             ) => vec![self.all_enter(*objects, rewrite)],
+            (Replaced::Enters { objects, .. }, Rewrite::EntersTappedAndAttacking) => {
+                vec![self.enters_attacking(*objects)]
+            }
             (_, Rewrite::EntersTapped) => vec![format!("{this} enters tapped")],
             (
                 Replaced::Mill(_)
@@ -359,6 +361,12 @@ impl Ctx {
             ) => {
                 vec![self.copy_entering_with_counters(rewrite)]
             }
+            (_, Rewrite::EnterAsCopyWithCopiedCounters { of, except }) => vec![
+                self.enter_as_copy(*of, Zone::Battlefield, false, except, Duration::Indefinite),
+                "if you do, it enters with additional counters on it equal to the same number and \
+                 kinds of counters the copied permanent has on it"
+                    .to_owned(),
+            ],
             (Replaced::ThisTurnedFaceUp, Rewrite::EntersAsForm(forms)) => {
                 vec![self.turned_up_as_form(&this, forms)]
             }
@@ -398,6 +406,9 @@ impl Ctx {
             (Replaced::LosingGame(_), Rewrite::Instead) => self.instead_of_losing(ability),
             (Replaced::Destroyed(objects), Rewrite::Instead | Rewrite::Regenerate) => {
                 vec![self.instead_of_destroying(objects, ability)]
+            }
+            (Replaced::DestroyedMatching(&objects), Rewrite::Instead) => {
+                vec![self.instead_of_destroying_another(objects, ability)]
             }
             (Replaced::ThisDies, Rewrite::ToZone(instead)) => vec![would_die(&this, instead)],
             (Replaced::ThisDies, Rewrite::ToLibraryBottom) => vec![format!(
@@ -624,6 +635,7 @@ impl Ctx {
                 | Replaced::ThisDies
                 | Replaced::Learn
                 | Replaced::Destroyed(_)
+                | Replaced::DestroyedMatching(_)
                 | Replaced::NextEnter(_)
                 | Replaced::BeginTurn
                 | Replaced::BeginExtraTurn(_)
@@ -653,6 +665,7 @@ impl Ctx {
                 | Replaced::Counters { .. },
                 Rewrite::None
                 | Rewrite::ToZone(_)
+                | Rewrite::EntersTappedAndAttacking
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
@@ -791,70 +804,5 @@ impl Ctx {
             }
         }
         clauses
-    }
-
-    /// The wordings of a condition on how this permanent enters that do not lead with "if":
-    /// "enters tapped unless a player has 13 or less life", "escapes with a +1/+1 counter
-    /// on it", "enters with a +1/+1 counter on it if you attacked this turn", and "If this
-    /// creature was kicked, it enters with ...". `None` for every other shape.
-    fn worded_after(
-        &mut self,
-        replaces: Replaced,
-        rewrite: Rewrite,
-        condition: crate::Condition,
-        first: &str,
-    ) -> Option<String> {
-        // "If a source you control would deal noncombat damage to a permanent or player while
-        // there are four or more card types among cards in your graveyard, it deals double
-        // that damage instead."
-        // A prevention says "it deals" nowhere, so it keeps the leading "if".
-        if matches!(replaces, Replaced::Damage(_))
-            && matches!(condition, crate::Condition::Compare(..))
-            && first.contains(", it deals ")
-        {
-            let condition = self.condition(condition);
-            return Some(first.replacen(
-                ", it deals ",
-                &format!(" while {condition}, it deals "),
-                1,
-            ));
-        }
-        if replaces != Replaced::ThisEnters {
-            return None;
-        }
-        match (rewrite, condition) {
-            (Rewrite::EntersTapped, crate::Condition::Not(&inner))
-                if matches!(inner, crate::Condition::Compare(..)) =>
-            {
-                Some(format!("{first} unless {}", self.condition(inner)))
-            }
-            (
-                Rewrite::EntersWithCounters(..)
-                | Rewrite::EntersWithChoiceOfCounters(_)
-                | Rewrite::EntersWithCounterChoice { .. },
-                crate::Condition::Paid(CastingKind::Escape),
-            ) => Some(first.replacen(" enters with ", " escapes with ", 1)),
-            (
-                Rewrite::EntersWithCounters(..) | Rewrite::EntersWithCountersAnd(..),
-                crate::Condition::Paid(_),
-            ) => {
-                let test = self.condition(condition);
-                let first = first.replacen(&self.this, "it", 1);
-                Some(format!("if {test}, {first}"))
-            }
-            (Rewrite::EntersWithCounters(..), crate::Condition::SpentMana(cost))
-                if adamant_color(cost).is_some() =>
-            {
-                Some(format!("if {}, {first}", self.condition(condition)))
-            }
-            (
-                Rewrite::EntersWithCounters(kind, _),
-                crate::Condition::Compare(crate::Amount::X, ..),
-            ) => Some(self.counters_by_x(kind, condition, first)),
-            (Rewrite::EntersWithCounters(..), _) => {
-                Some(format!("{first} if {}", self.condition(condition)))
-            }
-            _ => None,
-        }
     }
 }

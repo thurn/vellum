@@ -151,10 +151,10 @@ pub enum Effect {
         /// Whether a regeneration shield may replace the destruction.
         regeneration: Regeneration,
     },
-    /// "Regenerate [permanents]" ([CR 701.19a](https://yawgatog.com/resources/magic-rules/#R70119a)):
-    /// "If the effect of a resolving spell or ability regenerates a permanent, it creates a
-    /// replacement effect that protects the permanent the next time it would be destroyed this turn."
+    /// "Regenerate [permanents]" (see CR 701.19a, quoted on `build::regenerate`).
     Regenerate(Objects),
+    /// "All damage already dealt to [permanents] is healed" (`build::remove_all_damage`).
+    RemoveAllDamage(Objects),
     /// "Tap [permanents]" ([CR 701.26a](https://yawgatog.com/resources/magic-rules/#R70126a)).
     Tap(Objects),
     /// "[Permanents] phase out". Its rules are on the docs of `build::phase_out`.

@@ -186,8 +186,8 @@ impl<L: Layout> Relayout for Pending<L> {
                 kept: bits(kept),
                 picked: bits(picked),
             },
-            &Pending::ReplaceDestruction { chosen } => Pending::ReplaceDestruction {
-                chosen: bits(chosen),
+            Pending::ReplaceDestruction { chosen } => Pending::ReplaceDestruction {
+                chosen: queue(chosen.as_slice(), |&(saved, by)| (slot(saved), slot(by))),
             },
             &Pending::DeclareAttackers { attacker, most } => Pending::DeclareAttackers {
                 attacker: attacker.map(slot),

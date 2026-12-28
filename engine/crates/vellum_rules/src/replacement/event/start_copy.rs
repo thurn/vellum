@@ -38,6 +38,9 @@ pub(super) fn start_copy<L: Layout>(
         s.remember(slot, crate::state::Memo::FaceUnderCopy(copy.original_face))?;
     }
     s.enter_as_copy(permanent, copy.values, copy.duration)?;
+    if !sink.copied_counters.is_empty() {
+        crate::replacement::entering::copied_counters::put_waiting(s, sink, permanent)?;
+    }
     match sink.linked.iter().position(|linked| linked.copier == slot) {
         Some(i) => when_you_do(s, t, sink.linked.swap_remove(i)),
         None => Ok(()),

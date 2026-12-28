@@ -322,17 +322,7 @@ fn replace<L: Layout>(
             let doomed = (&mut dying, &mut extra.sacrifices);
             left_behind |= instead_of_losing::dying_too(s, t, sink, player, doomed)?;
         }
-        super::perform(
-            s,
-            t,
-            sink,
-            dying,
-            tokens,
-            extra,
-            false,
-            Bitboard::EMPTY,
-            Some(exile),
-        )?;
+        super::perform(s, t, sink, dying, tokens, extra, false, &[], Some(exile))?;
     } else {
         zones::move_all(game, exile, Zone::Exile, Reason::Exile)?;
     }

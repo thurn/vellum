@@ -190,6 +190,9 @@ pub enum Replaced {
     ThisDies,
     /// A permanent these name being destroyed ([`Replacement::if_destroyed`]).
     Destroyed(Objects),
+    /// Another permanent the filter accepts being destroyed
+    /// ([`Replacement::if_another_destroyed`]).
+    DestroyedMatching(&'static Filter),
     /// Objects entering, the next time some do ([`Replacement::next_enter_with_counters`]).
     NextEnter(&'static Filter),
     /// "As this creature transforms into [name]" ([CR 701.27i]): this permanent transforms and the

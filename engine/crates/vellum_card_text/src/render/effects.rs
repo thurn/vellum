@@ -8,7 +8,6 @@
 
 use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
-use crate::counter::CounterKind;
 use crate::effect::{Amount, Effect, Objects, Players, Taken};
 use crate::filter::Filter;
 use crate::trigger::{Dealing, DealtTo, TriggerEvent};
@@ -19,6 +18,7 @@ mod control;
 mod damage_from;
 mod may;
 mod payments;
+mod player_counters;
 mod repeat;
 mod unless;
 mod values;
@@ -114,6 +114,10 @@ impl Ctx {
             }
             Effect::Regenerate(objects) => {
                 vec![self.acts(("regenerate", "regenerates"), objects, "")]
+            }
+            Effect::RemoveAllDamage(objects) => {
+                let what = self.objects(objects);
+                vec![format!("all damage already dealt to {what} is healed")]
             }
             Effect::Tap(objects) => vec![self.tap(objects)],
             Effect::Untap(objects) => vec![self.acts(("untap", "untaps"), objects, "")],
@@ -586,30 +590,7 @@ impl Ctx {
                 player,
                 kind,
                 count,
-            } => vec![
-                self.stated(player, ("get", "gets"), |c| match (kind, count) {
-                    (_, crate::Amount::Fixed(n)) => super::counter_payment(kind, n),
-                    // "You get that many {E}", of the number that set off the ability.
-                    (CounterKind::Energy, crate::Amount::Carried) if c.carried_as.is_none() => {
-                        "that many {E}".to_owned()
-                    }
-                    // "You get X {E}", and "an amount of {E} equal to" any other number.
-                    (CounterKind::Energy, crate::Amount::X) => "X {E}".to_owned(),
-                    (CounterKind::Energy, count) => c.energy_counted(count),
-                    // "You get half X rad counters, rounded up."
-                    (
-                        _,
-                        crate::Amount::Half {
-                            of: crate::Amount::X,
-                            round_up,
-                        },
-                    ) => {
-                        let way = if round_up { "up" } else { "down" };
-                        format!("half X {} counters, rounded {way}", kind.name())
-                    }
-                    _ => c.quantity(count, &format!("{} counters", kind.name())),
-                }),
-            ],
+            } => vec![self.player_gets_counters(player, kind, count)],
             Effect::MayPayAnyCounters { player, kind } => self.pay_any_counters(player, kind),
             Effect::MayPayAnyLife { player } => self.pay_any_life(player),
             Effect::MayPayUpTo { player, cost, most } => self.pay_up_to(player, cost, most),

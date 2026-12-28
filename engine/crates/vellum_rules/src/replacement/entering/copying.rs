@@ -94,6 +94,9 @@ pub(super) fn entering_copy<L: Layout>(
                 (proposal.entry).enters_with(kind, L::Count::from(1))?;
             }
         }
+        if chosen.copies_counters {
+            super::copied_counters::give(s, sink, proposal, chosen.copied)?;
+        }
         taken = Some(chosen.values);
         if !named {
             break;
@@ -296,7 +299,7 @@ pub(crate) fn shown_with_face<L: Layout>(
 /// The copiable values the object in `slot` enters as a copy of, if it has a replacement that
 /// may have it enter as one and its prospective controller chooses a permanent
 /// ([`Rewrite::EnterAsCopy`], [`Rewrite::EnterAsCopyWithCounter`],
-/// [`Rewrite::EnterAsCopyWithCounters`]): those of the chosen permanent, with their own exceptions, and
+/// [`Rewrite::EnterAsCopyWithCounters`], [`Rewrite::EnterAsCopyWithCopiedCounters`]): those of the chosen permanent, with their own exceptions, and
 /// the exception of the ability after them (see [CR 707.9b]): "The final set of values for that
 /// characteristic becomes part of the copiable values of the copy." So a copy of a copy takes
 /// what the copied permanent copied (see [CR 707.3]): "Objects that copy the object will use the
@@ -336,6 +339,9 @@ fn copy_to_enter<L: Layout>(
     if applied.is_some_and(|applied| applied.has(offer.ability)) {
         return Ok(None);
     }
+    if applied.is_none() && !sink.copied_counters.is_empty() {
+        sink.copied_counters.retain(|&(copier, ..)| copier != slot);
+    }
     let d = offer.decision(s, t, slot, entry)?;
     let choice = answer(s, sink, &d).inspect_err(|_| {
         if s.profile().stops == Stops::Forced {
@@ -374,6 +380,7 @@ fn copy_to_enter<L: Layout>(
             .or(if_creature.map(|(kind, n)| (kind, L::Count::from(n))))
             .or(offer.counted_with(entry)),
         type_counters: (offer.type_counters, types),
+        copies_counters: offer.copies_counters,
     }))
 }
 
@@ -439,6 +446,9 @@ struct Offer<L: Layout> {
     /// The counters it enters with as the chosen copy, and how many
     /// ([`Rewrite::EnterAsCopyWithCounters`]).
     counted: Option<(CounterKind, &'static Amount)>,
+    /// Whether it enters with the counters of the chosen permanent
+    /// ([`Rewrite::EnterAsCopyWithCopiedCounters`]).
+    copies_counters: bool,
 }
 
 impl<L: Layout> Offer<L> {
@@ -487,6 +497,7 @@ impl<L: Layout> Offer<L> {
                     counter: None,
                     type_counters,
                     counted: None,
+                    copies_counters: false,
                 }
             } else if let Rewrite::EnterAsCopyWithCounter {
                 of,
@@ -506,6 +517,7 @@ impl<L: Layout> Offer<L> {
                     counter: Some((counter, if_copied)),
                     type_counters: &[],
                     counted: None,
+                    copies_counters: false,
                 }
             } else if let Rewrite::EnterAsCopyWithCounters { of, kind, count } = rewrite {
                 Offer {
@@ -520,6 +532,22 @@ impl<L: Layout> Offer<L> {
                     counter: None,
                     type_counters: &[],
                     counted: Some((kind, count)),
+                    copies_counters: false,
+                }
+            } else if let Rewrite::EnterAsCopyWithCopiedCounters { of, except } = rewrite {
+                Offer {
+                    own,
+                    ability,
+                    of,
+                    zone: Zone::Battlefield,
+                    tapped: false,
+                    except,
+                    when_you_do: None,
+                    duration: vellum_card::Duration::Indefinite,
+                    counter: None,
+                    type_counters: &[],
+                    counted: None,
+                    copies_counters: true,
                 }
             } else {
                 return None;
@@ -698,6 +726,8 @@ struct ChosenCopy<L: Layout> {
     replaces_x: bool,
     /// [`Offer::type_counters`], with the types the copy would have.
     type_counters: (&'static [(CounterKind, Types)], Types),
+    /// [`Offer::copies_counters`].
+    copies_counters: bool,
 }
 
 /// Evaluates the amount in an entering-as-a-copy filter ([`vellum_card::StatValue::Amount`])
