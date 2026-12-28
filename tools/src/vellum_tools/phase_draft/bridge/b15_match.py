@@ -62,7 +62,8 @@ PLAYS: tuple[tuple[Json | None, Json | None, Json | None, str], ...] = (
         typed("Land", LEGENDARY),
         typed("Card", LEGENDARY),
         None,
-        "Trigger::of(TriggerEvent::PlaysFrom { from: ZoneSet::ALL, lands: true }, "
+        "Trigger::of(TriggerEvent::PlaysFrom { from: ZoneSet::ALL, "
+        "kind: vellum_card::PlayKind::LandOrSpell }, "
         "vellum_card::Subject::A(Filter::Supertypes(Supertypes::LEGENDARY)))"
         ".whose(Players::You)",
     ),

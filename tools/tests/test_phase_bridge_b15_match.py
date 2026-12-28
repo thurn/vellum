@@ -68,7 +68,8 @@ def triggers(entry: Json) -> list[Json]:
         (
             "shanid, sleepers' scourge",
             "Ability::triggered(&const { Trigger::of(TriggerEvent::PlaysFrom "
-            "{ from: ZoneSet::ALL, lands: true }, vellum_card::Subject::A("
+            "{ from: ZoneSet::ALL, kind: vellum_card::PlayKind::LandOrSpell }, "
+            "vellum_card::Subject::A("
             "Filter::Supertypes(Supertypes::LEGENDARY))).whose(Players::You) })"
             ".effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)]))",
         ),
