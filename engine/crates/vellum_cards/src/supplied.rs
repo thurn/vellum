@@ -126,12 +126,18 @@ pub mod card_check {
 
     use crate::crew::Crew;
 
-    pub use card_check::{Findings, LIBRARY, NAMES};
+    pub use card_check::{DEFINITIONS, Findings, LIBRARY, NAMES};
 
     /// [`card_check::library`].
     pub fn library() -> Vec<String> {
         super::supplied();
         card_check::library()
+    }
+
+    /// [`card_check::definitions`].
+    pub fn definitions() -> Vec<String> {
+        super::supplied();
+        card_check::definitions()
     }
 
     /// [`card_check::check`].

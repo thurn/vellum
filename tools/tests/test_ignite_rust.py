@@ -955,15 +955,16 @@ def test_the_names_are_the_checks_of_the_whole_listing_without_digests(
         *(entry.check for entry in whole),
         card_scenarios.LIBRARY_CHECK,
         card_scenarios.NAMES_CHECK,
+        card_scenarios.DEFINITIONS_CHECK,
     ]
     assert not any(entry.digest for entry in names)
-    # The listing with digests holds the same checks, and gives the last two none either, so that
+    # The listing with digests holds the same checks, and gives the last three none either, so that
     # Ignite hashes every card file into them.
     monkeypatch.setattr(card_scenarios, "card_names", lambda: named)
     monkeypatch.setattr(card_scenarios, "sources", lambda: sources("bend"))
     listed = card_scenarios.card_scenarios_list()
     assert [entry.check for entry in listed] == [entry.check for entry in names]
-    assert not any(entry.digest for entry in listed[-2:])
+    assert not any(entry.digest for entry in listed[-3:])
 
 
 def test_the_gate_checks_scenario_names_with_the_scenario_program_alone() -> None:
@@ -982,6 +983,24 @@ def test_the_gate_checks_scenario_names_with_the_scenario_program_alone() -> Non
         assert any(PurePosixPath(path).full_match(pattern) for pattern in patterns)
     forced = families["rust"]["gate_inputs"]
     assert not any(check.startswith("rust:vellum_cards_tests::") for check in forced)
+
+
+def test_the_gate_runs_every_cards_definition_check_when_the_vocabulary_changes() -> (
+    None
+):
+    """An edit to the card vocabulary can make a card malformed that the change does not touch,
+    and the gate's Clippy checks only the packages a change edits."""
+    text = (paths.REPO / "ignite/checks/rust.toml").read_text()
+    family = tomllib.loads(text)["family"]["card-scenarios"]
+    patterns = family["gate_inputs"][card_scenarios.DEFINITIONS_CHECK]
+    for path in (
+        BOLT,
+        "engine/crates/vellum_card/src/check.rs",
+        "engine/crates/vellum_card/src/check/scope/filters.rs",
+        "data/card-store.tsv",
+    ):
+        assert (paths.REPO / path).is_file()
+        assert any(PurePosixPath(path).full_match(pattern) for pattern in patterns)
 
 
 def test_a_double_faced_card_is_found_by_its_front_face() -> None:
@@ -1026,10 +1045,12 @@ def test_card_scenarios_reports_each_cards_line() -> None:
         # The binary printed no line for the rules library's check.
         card_scenarios.LIBRARY_CHECK: "fail",
         card_scenarios.NAMES_CHECK: "fail",
+        # Nor for the definitions.
+        card_scenarios.DEFINITIONS_CHECK: "fail",
     }
     assert "survives every scenario" in results[1].message
     said = "Oust: names Island Sanctuary\nDread: names Oust"
-    assert results[-1].message == said
+    assert {r.check: r.message for r in results}[card_scenarios.NAMES_CHECK] == said
 
 
 def test_a_provisional_card_may_show_too_little_but_not_be_wrong() -> None:

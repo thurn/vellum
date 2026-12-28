@@ -62,6 +62,19 @@ pub const LIBRARY: &str = "(rules library)";
 /// another card's change can break them.
 pub const NAMES: &str = "(scenario names)";
 
+/// The name `vellum_scenario check` runs [`definitions`] under, which no card has.
+pub const DEFINITIONS: &str = "(definitions)";
+
+/// What the definition check refuses in any card, with a file or complete from the card store,
+/// and in the tokens they create. A card's own check asks this of that card, but an edit to the
+/// vocabulary or to the definition check can make any card malformed, and a build does not say so
+/// (`Face::card` in `vellum_card`).
+pub fn definitions() -> Vec<String> {
+    (CARDS.cards().iter().chain(CARDS.from_store()))
+        .flat_map(|def| derive::malformed(def))
+        .collect()
+}
+
 /// What the check of the rules library's scenarios that no card's check plays found: those
 /// listed under a card with no file that no card file creates, such as a prop complete from
 /// the card store. Each names only the cards it may, and passes under each numbering of the

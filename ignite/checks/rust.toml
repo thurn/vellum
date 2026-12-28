@@ -465,7 +465,13 @@ digest_inputs = ["engine/cards/*/*/*.rs"]
 # runs). Building that test links the whole card registry again, 6 CPU-seconds after an edit to one
 # card, and a gate that built only the edited card's package never ran it. The other checks of a
 # card file already need the program that runs it here.
-gate_inputs = { "card-scenarios:names" = ["engine/cards/**/*.rs", "engine/crates/vellum_cards/src/library/**/*.rs", "engine/crates/vellum_card_shared/src/props.rs"] }
+#
+# The definition check of every card (`CardDef::check`) runs the same way for every change to what
+# it reads: the card vocabulary, which holds the check itself, the card files, the shared tokens,
+# and the card store and the generator that write each card's printed characteristics. A build does
+# not run it, and the gate runs Clippy, which does, only for the packages a change edits. So a
+# change to the vocabulary that made a card in another package malformed used to land.
+gate_inputs = { "card-scenarios:definitions" = ["engine/crates/vellum_card/src/**/*.rs", "engine/cards/**/*.rs", "engine/crates/vellum_card_shared/src/**/*.rs", "engine/crates/vellum_card_build/src/**/*.rs", "data/card-store.tsv"], "card-scenarios:names" = ["engine/cards/**/*.rs", "engine/crates/vellum_cards/src/library/**/*.rs", "engine/crates/vellum_card_shared/src/props.rs"] }
 inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",

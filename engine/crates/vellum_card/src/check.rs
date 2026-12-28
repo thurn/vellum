@@ -8,8 +8,8 @@
 //! [`card`](crate::card) and [`card_with_shape`](crate::card_with_shape) run it, so in a `static`
 //! one is a compile error. [`Face::card`] does not, because interpreting the check for every card
 //! made each build slower: Clippy runs it for each card of a set crate
-//! ([`CardDef::assert_well_formed`]), and a test of `vellum_cards` runs it for every card and
-//! token.
+//! ([`CardDef::assert_well_formed`]), and a landing that changes this crate or a card runs it,
+//! compiled, for every card and token (`vellum_cards::card_check::definitions`).
 //!
 //! The check walks a definition on its own instead of through [`CardDef::walk`], whose
 //! visitor is a closure that a `const fn` cannot call. Both read an instruction's

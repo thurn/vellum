@@ -31,14 +31,15 @@
 //! ([`crate::card_check`]), or that of each card named on a line of standard input when
 //! no `--card` names one, the cards and each card's scenarios and mutants shared among as many
 //! threads as `IGNITE_CORES` grants, and prints and flushes one JSON object per
-//! card and line as each card finishes, `{"card": NAME, "outcome": "pass" | "fail", "failures": [..], "unproven":
-//! [..]}` ([`crate::card_check::Findings`]), for the
-//! `card-scenarios` check family (`tools/src/vellum_tools/ignite/rust.py`). A card passes when
-//! both lists are empty. The name [`crate::card_check::LIBRARY`] runs the check of the
-//! rules library's scenarios that no card's check plays, and
-//! [`crate::card_check::NAMES`] checks which cards every hand-written scenario names
-//! ([`crate::scenario_names::hand_written_problems`]) and plays none. A name no built card has, or a check
-//! that panics, is a failure of that card. It exits 1 when any card fails.
+//! card and line as each card finishes, `{"card": NAME, "outcome": "pass" | "fail", "failures":
+//! [..], "unproven": [..]}` ([`crate::card_check::Findings`]), for the `card-scenarios` check
+//! family (`tools/src/vellum_tools/ignite/rust.py`). A card passes when both lists are empty.
+//! The name [`crate::card_check::LIBRARY`] runs the check of the rules library's scenarios that
+//! no card's check plays, and [`crate::card_check::NAMES`] checks which cards every
+//! hand-written scenario names ([`crate::scenario_names::hand_written_problems`]) and plays
+//! none. [`crate::card_check::DEFINITIONS`] runs the definition check of every card, and plays
+//! none either. A name no built card has, or a check that panics, is a failure of that card. It
+//! exits 1 when any card fails.
 //!
 //! `vellum_scenario sources`: prints one JSON object per card file and line, `{"card": NAME,
 //! "interaction": [..], "digest": HASH}`, in the order of the card files: the cards the
@@ -579,6 +580,8 @@ fn check_card(name: &str, crew: &Crew) -> crate::card_check::Findings {
         Box::new(move || failed(card_check::library()))
     } else if name == card_check::NAMES {
         Box::new(move || failed(crate::scenario_names::hand_written_problems()))
+    } else if name == card_check::DEFINITIONS {
+        Box::new(move || failed(card_check::definitions()))
     } else if let Some(def) = find(name) {
         Box::new(move || card_check::check(def, crew))
     } else {

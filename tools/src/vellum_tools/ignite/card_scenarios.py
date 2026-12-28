@@ -26,6 +26,10 @@ this for its own scenarios, but an edit to another card can break them. It has n
 Ignite hashes every card file into it, and `gate_inputs` in `ignite/checks/rust.toml` runs it in
 the gate of every change to a card file, the rules library or the props.
 
+The last, `card-scenarios:definitions`, runs the definition check (`CardDef::check` in
+`engine/crates/vellum_card/src/check.rs`) of every card and plays nothing. An edit to the card
+vocabulary can make any card malformed, and `gate_inputs` runs this check for one.
+
 A card file with the debt `proof` on its `// Provisional` line (`provisional.py`) passes when
 its scenarios show too little (`unproven`) and nothing is wrong (`failures`).
 
@@ -63,8 +67,16 @@ LIBRARY = "(rules library)"
 # check` runs it under (`card_check::NAMES`).
 NAMES_CHECK = f"{FAMILY}:names"
 NAMES = "(scenario names)"
+# The definition check of every card, and the name `vellum_scenario check` runs it under
+# (`card_check::DEFINITIONS`).
+DEFINITIONS_CHECK = f"{FAMILY}:definitions"
+DEFINITIONS = "(definitions)"
 # The checks that belong to no card file, which both listings hold.
-CARDLESS: dict[str, str] = {LIBRARY_CHECK: LIBRARY, NAMES_CHECK: NAMES}
+CARDLESS: dict[str, str] = {
+    LIBRARY_CHECK: LIBRARY,
+    NAMES_CHECK: NAMES,
+    DEFINITIONS_CHECK: DEFINITIONS,
+}
 
 
 def binary() -> Path:
