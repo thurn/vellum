@@ -194,7 +194,7 @@ fn starts_with_nothing<L: Layout>(run: &Run<'_, '_, L>, effect: &'static Effect)
                 .scene()
                 .players(*player)
                 .in_seat_order()
-                .all(|player| run.state().cards_in(player, Hand).slots().next().is_none());
+                .all(|player| run.state().cards_in(player, Hand).slots().count() == 0);
     }
     if let Effect::Sequence([first, ..]) = effect {
         return starts_with_nothing(run, first);
