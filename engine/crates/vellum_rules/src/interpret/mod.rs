@@ -256,8 +256,8 @@ fn resolve_mana<L: Layout>(
 /// ([`vellum_card::Ability::opening_hand`]), as a mana ability is carried out: with no stack
 /// entry, the card in its owner's hand as its source and that player as its controller. A
 /// question its body asks stops the enclosing run of the step's actions, which shares the
-/// sink's record of answers (`turn::paused_step`). Out of line: only a game with such a card
-/// comes here, once.
+/// sink's record of answers (`turn::paused_step`). One used any time its player could mulligan
+/// asks nothing. Out of line: only a game with such a card comes here.
 #[cold]
 #[inline(never)]
 pub(crate) fn opening_hand_action<L: Layout>(

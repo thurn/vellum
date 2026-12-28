@@ -16,6 +16,9 @@ pub(super) fn neighbours(effect: PlayersEffect, add: &mut impl FnMut(Kind, Strin
             PlayersEffect::KeepInHandShuffleRest { players, most }
         }
         PlayersEffect::LoseUnspentMana(_) => PlayersEffect::LoseUnspentMana(players),
+        PlayersEffect::ExileOpponentTopFaceDown(_) => {
+            PlayersEffect::ExileOpponentTopFaceDown(players)
+        }
     };
     for (name, players) in players(*effect.players()) {
         add(Kind::EffectPlayers, name, changed(of(players)));

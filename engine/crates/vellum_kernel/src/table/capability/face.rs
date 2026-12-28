@@ -11,8 +11,12 @@ use vellum_card::{
 };
 
 mod copies;
+mod emblems;
 mod replacements;
 use copies::copy_capabilities;
+use emblems::{
+    gives_activated_emblem, gives_emblem_looking_back, gives_linked_emblem, gives_static_emblem,
+};
 use replacements::replacement_capabilities;
 
 use super::body::{body_capabilities, restriction_capabilities};
@@ -364,6 +368,9 @@ impl Capability {
             if a.opening_hand_action().is_some() {
                 found |= Capability::OpeningHand.bit();
             }
+            if a.mulligan_action().is_some() {
+                found |= Capability::ActsInsteadOfMulligan.bit();
+            }
             if a.forbids_spending_mana() {
                 found |= Capability::CantSpendMana.bit();
             }
@@ -461,50 +468,11 @@ impl Capability {
     }
 }
 
-/// Whether `def` gives a player an emblem with a static ability ([`Capability::EmblemStatics`]).
-fn gives_static_emblem(def: &CardDef) -> bool {
-    let mut found = false;
-    def.emblems(&mut |emblem| found |= crate::static_ability::emblem_has_static(emblem));
-    found
-}
-
 /// Whether `def` is a modal double-faced card whose faces are both lands
 /// ([`Capability::TwoLandFaces`]).
 fn has_two_land_faces(def: &CardDef) -> bool {
     def.shape == Shape::Modal
         && (def.face_ixs()).all(|ix| def.face(ix).types.intersects(vellum_card::Types::LAND))
-}
-
-/// Whether `def` gives a player an emblem about the cards exiled with the permanent that gave it
-/// ([`Capability::LinksEmblems`]).
-fn gives_linked_emblem(def: &CardDef) -> bool {
-    let mut found = false;
-    def.emblems(&mut |emblem| found |= crate::static_ability::speaks_of_giver(emblem));
-    found
-}
-
-/// Whether `def` gives a player an emblem with an ability that triggers as a permanent leaves the
-/// battlefield ([`Capability::EmblemsLookBack`]).
-fn gives_emblem_looking_back(def: &CardDef) -> bool {
-    let mut found = false;
-    def.emblems(&mut |emblem| {
-        found |= crate::listener::of(emblem).is_ok_and(|(listeners, _)| {
-            (listeners.iter()).any(|l| crate::event::Listens::LEAVING.hears(l.kind))
-        });
-    });
-    found
-}
-
-/// Whether `def` gives a player an emblem with an activated ability, which priority decisions
-/// look for where they look for those of cards off the battlefield
-/// ([`Capability::ActivatesFromGraveyardOrExile`]).
-fn gives_activated_emblem(def: &CardDef) -> bool {
-    let mut found = false;
-    def.emblems(&mut |emblem| {
-        found |= (emblem.faces.iter().flat_map(|face| face.abilities))
-            .any(|ability| ability.kind() == AbilityKind::Activated);
-    });
-    found
 }
 
 /// The capabilities a mana ability gives a game: none for any other ability.

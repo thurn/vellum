@@ -6,6 +6,7 @@
 use vellum_card::{Ability, Behavior, CardDef, Effect, Players};
 
 use super::Unreplaced;
+use crate::event::{ReplacementKind, Replaces};
 
 /// What a replacement of a draw has happen instead, as the engine does it.
 #[derive(Clone, Copy, Debug)]
@@ -57,6 +58,18 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::OpponentsWho(_)
         | Players::OpponentsControllingMore(_)
         | Players::EachOther(_) => Err(Unreplaced::Players),
+    }
+}
+
+/// The kinds of event that `ability`, a replacement of draws, replaces. The player who draws is
+/// asked about an `optional` one, so a run of a game with one must be able to wait for the answer,
+/// whatever its instructions are.
+pub(super) fn draw_kinds(ability: &Ability, optional: bool) -> Result<Replaces, Unreplaced> {
+    let draw = Replaces::NONE | ReplacementKind::Draw;
+    match instead_of_drawing(ability)? {
+        Instead::Instructions => Ok(draw | ReplacementKind::DrawInstructions),
+        Instead::Win(_) | Instead::Lose(_) if optional => Err(Unreplaced::Instead),
+        Instead::Win(_) | Instead::Lose(_) => Ok(draw),
     }
 }
 

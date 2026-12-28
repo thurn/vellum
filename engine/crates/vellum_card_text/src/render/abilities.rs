@@ -116,8 +116,8 @@ impl Ctx {
         if let Some(companion) = self.companion(ability) {
             return companion;
         }
-        if let Some(opening) = ability.opening_hand_action() {
-            return self.opening_hand(opening);
+        if let Some(text) = self.hand_action(ability) {
+            return text;
         }
         if let Some(room) = ability.room_of() {
             return self.room(room, ability);

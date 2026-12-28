@@ -166,6 +166,12 @@ impl<'a, L: Layout> Observation<'a, L> {
         self.state.players()
     }
 
+    /// The cards `player` would put on the bottom of their library if they kept the hand they have
+    /// ([`State::owed_to_bottom`]): public, as every mulligan is.
+    pub fn owed_to_bottom(&self, player: Seat) -> u8 {
+        self.state.owed_to_bottom(player)
+    }
+
     /// The mulligans `player` has taken that count toward the cards they put on the bottom
     /// ([`State::counted_mulligans`]): public, as every mulligan is.
     pub fn counted_mulligans(&self, player: Seat) -> u8 {

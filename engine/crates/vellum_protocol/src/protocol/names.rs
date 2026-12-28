@@ -56,7 +56,9 @@ mirror! {
 
 mirror! {
     /// A player's mulligan declaration this round ([`MulliganStatus`]).
-    Declaration from MulliganStatus { Undeclared, WillMulligan, Kept, WillFreeMulligan }
+    Declaration from MulliganStatus {
+        Undeclared, WillMulligan, Kept, WillFreeMulligan, WillAct, UndeclaredBottomed,
+    }
 }
 
 /// A zone on the wire.

@@ -472,6 +472,24 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would flip a coin, instead flip two coins and ignore one." It replaces each
+    /// coin by itself ([CR 614.6]): "If an event is replaced, it never happens. A modified event
+    /// occurs instead". So an instruction to flip two coins has two pairs flipped, and one of each
+    /// pair ignored. A second such ability replaces each of the two coins again, which leaves one
+    /// of four. The player who flips chooses which to ignore once every coin has landed. Krark's
+    /// Thumb.
+    ///
+    /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+    pub const fn flips_two_ignoring_one(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::CoinFlips {
+                players,
+                first_each_turn: false,
+            },
+            rewrite: Rewrite::FlipTwoIgnoreOne,
+        }
+    }
+
     /// This replacement of token creation or coin flips, applied only "the first time you would
     /// create one or more tokens each turn" (Moonlit Meditation) or "the first time you flip one
     /// or more coins each turn" (Edgar, King of Figaro). Any other replacement is unchanged.

@@ -396,6 +396,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PlusTokenEach(_)
             | Rewrite::ReplaceWithTokens(_)
             | Rewrite::WinFlips
+            | Rewrite::FlipTwoIgnoreOne
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

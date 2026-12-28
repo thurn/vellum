@@ -5000,8 +5000,18 @@
     },
     {
       "kind": "not-seen",
+      "name": "A card used instead of a mulligan",
+      "rule": "While a player may mulligan with Serum Powder in hand, the mulligan prompt has a button with the card's name beside \"Mulligan\" and \"Keep 7\". Pressing it exiles the hand and deals as many new cards, and the prompt asks again. After a mulligan, the cards owed to the bottom are put there first, in the prompt that follows a keep."
+    },
+    {
+      "kind": "not-seen",
       "name": "A card whose art is still loading",
       "rule": "Arena downloads its art before a match, so its recordings never show a card waiting for it. Until a card's scan arrives, the card shows the stand-in picture with the opponent's thinking spinner turning in the middle of its art box, on a soft dark disc, over a slow pale light that sweeps across the art box (the Baseline tier shows a soft glow there that breathes instead of the light). A light alone was taken for the card's art, so the spinner is what says the art is loading. The spinner and the light fade out over 0.35 s as the scan appears. A card whose scan is already there shows none, in the hand, on the stack and on the battlefield alike. With Reduce Motion the spinner and the light stand still. A substitute card is never drawn in its place."
+    },
+    {
+      "kind": "not-seen",
+      "name": "A coin to ignore",
+      "rule": "When Krark's Thumb has a player flip two coins for one and the coins differ, the bar asks \"Keep one flip\" with the buttons \"Won\" and \"Lost\", or \"Heads\" and \"Tails\" for a flip that nobody wins or loses. Two coins that agree ask nothing. The table then shows the kept flip as any coin flip, and nothing of the ignored one."
     },
     {
       "kind": "not-seen",

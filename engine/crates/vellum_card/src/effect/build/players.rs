@@ -29,3 +29,9 @@ pub const fn keep_in_hand_shuffle_rest(players: Players, most: u8) -> KeywordEff
 pub const fn lose_unspent_mana(players: Players) -> KeywordEffect {
     KeywordEffect::Players(PlayersEffect::LoseUnspentMana(players))
 }
+
+/// [`PlayersEffect::ExileOpponentTopFaceDown`]: "That player exiles the top card of one of their
+/// opponents' libraries face down."
+pub const fn exile_opponent_top_face_down(players: Players) -> KeywordEffect {
+    KeywordEffect::Players(PlayersEffect::ExileOpponentTopFaceDown(players))
+}

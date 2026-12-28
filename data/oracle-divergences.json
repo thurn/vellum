@@ -13889,5 +13889,27 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shared Fate",
+    "scenario": [
+      "Shared Fate replaces a draw though the opponent's library is empty"
+    ],
+    "reason": [
+      "XMage doesn't replace the draw when the chosen opponent's library is ",
+      "empty, so the player draws a card from their own library."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SharedFate.java#SharedFateReplacementEffect",
+      ".replaceEvent"
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
   }
 ]

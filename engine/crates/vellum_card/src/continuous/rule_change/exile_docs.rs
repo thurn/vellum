@@ -41,6 +41,17 @@
 //! who gains control of it has not cast a spell this way yet. Made with [`When::AsUsual`] for
 //! "you". Hedonist's Trove.
 //!
+//! # `PlayOwnExiledWithThis`
+//!
+//! "Each player may look at cards they exiled with this enchantment, and they may play lands and
+//! cast spells from among those cards.": as [`Governed::CastExiledWithThis`] with its lands, for
+//! the cards' own costs and with their normal timing, but each player it applies to plays only the
+//! cards that they exiled themselves, whoever controls the permanent. The instruction that exiles a
+//! card lets the player who exiled it look at it
+//! ([`PlayersEffect::ExileOpponentTopFaceDown`](crate::PlayersEffect::ExileOpponentTopFaceDown)),
+//! which they may do while it stays exiled ([CR 406.3]), so that look tells whose card it is. Made
+//! with [`When::AsUsual`]. Shared Fate.
+//!
 //! # `PlayFromExile`
 //!
 //! "You may play cards you don't own with stash counters on them from exile": a permission to

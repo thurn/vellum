@@ -327,6 +327,9 @@ pub enum Rewrite {
     /// The coins ([`Replaced::CoinFlips`]) come up heads and their player wins the flips
     /// ([`Replacement::wins_flips`]).
     WinFlips,
+    /// "Instead flip two coins and ignore one", of each coin
+    /// ([`Replacement::flips_two_ignoring_one`]).
+    FlipTwoIgnoreOne,
     /// The controller of the permanent with the ability scries N, then the event happens
     /// ([`Replaced::Explore`], [`Replacement::scries_before_exploring`]).
     ScryFirst(u8),

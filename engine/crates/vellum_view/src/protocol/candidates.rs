@@ -360,7 +360,7 @@ fn attack_player<L: Layout>(
 fn keep<L: Layout>(obs: Observation<'_, L>) -> Msg {
     let you = obs.viewer();
     let hand = obs.zone(ZoneKey::Of(you, Zone::Hand)).count();
-    let kept = hand.saturating_sub(obs.counted_mulligans(you).into());
+    let kept = hand.saturating_sub(obs.owed_to_bottom(you).into());
     Msg::prompt_candidate_keep(Arg::Number(kept.into()))
 }
 

@@ -3,6 +3,7 @@
 //! Implements: none. Classifies rule changes described by card definitions.
 
 mod counter;
+mod exiled;
 mod untap;
 
 use vellum_card::{
@@ -354,32 +355,20 @@ impl RuleKind {
             (Governed::MoreSpellsThisTurn(_), When::Never) => for_controller(RuleKind::SpellCap),
             (Governed::VentureCap(_), When::Never) => for_players(RuleKind::VentureCap),
             (
-                Governed::CastExiledWithThis { .. }
+                what @ (Governed::CastExiledWithThis { .. }
                 | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayLinkedOneSpellPerTurn
-                | Governed::PlayExiledWithThis,
+                | Governed::PlayExiledWithThis
+                | Governed::LookAtExiledWithThis
+                | Governed::CastOwnedExiledWithThis { .. }
+                | Governed::PlayFromExile { .. }
+                | Governed::CastFromExile { .. }
+                | Governed::PlayFromExileOnceEachTurn { .. }),
                 When::AsUsual,
-            ) => for_controller(RuleKind::CastExiledWithThis),
-            (Governed::LookAtExiledWithThis, When::AsUsual) => {
-                for_controller(RuleKind::LookAtExiledWithThis)
-            }
-            // Of the face being cast, so of what a spell is alone.
-            (Governed::CastOwnedExiledWithThis { spells, .. }, When::AsUsual) => {
-                if !of_a_spells_characteristics(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::CastExiledWithThis)
-            }
-            (
-                Governed::PlayFromExile { cards, .. }
-                | Governed::CastFromExile { cards, .. }
-                | Governed::PlayFromExileOnceEachTurn { cards, .. },
-                When::AsUsual,
-            ) => {
-                if !of_a_permanent(cards) {
-                    return Err(Unchecked::Filter);
-                }
-                for_controller(RuleKind::PlayFromExile)
+            ) => exiled::kind(what).and_then(for_controller),
+            // Asked of each player it applies to, of the cards that player exiled.
+            (Governed::PlayOwnExiledWithThis, When::AsUsual) => {
+                for_players(RuleKind::CastExiledWithThis)
             }
             (Governed::BlockAnyNumber(Objects::This | Objects::Target(_)), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
@@ -793,6 +782,7 @@ impl RuleKind {
                 | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
+                | Governed::PlayOwnExiledWithThis
                 | Governed::LookAtExiledWithThis
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }

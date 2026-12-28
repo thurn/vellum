@@ -750,4 +750,8 @@ with_first_capabilities! {
     /// A card has an activated ability that works while it is a spell on the stack, so priority looks
     /// for one among the spells there.
     ActivatesOnStack = 313,
+    /// A card has an ability its owner may use any time they could mulligan
+    /// ([`vellum_card::Ability::any_time_you_could_mulligan`]), so each mulligan declaration looks
+    /// for one in the player's hand.
+    ActsInsteadOfMulligan = 314,
 }

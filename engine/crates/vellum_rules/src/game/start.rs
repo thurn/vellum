@@ -7,6 +7,7 @@ use vellum_kernel::format::{Mulligan, SimultaneousDraws};
 
 use crate::decision::{Answers, Opt};
 use crate::fixed::Full;
+use crate::game::mulligan_action;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
@@ -108,7 +109,8 @@ pub(crate) fn turn_order<L: Layout>(s: &State<L>) -> impl Iterator<Item = Seat> 
     s.players_in_turn_order_from(s.turn().starting_player(), s.players())
 }
 
-/// Records a keep, mulligan, or free mulligan declaration. A player who keeps after taking
+/// Records a keep, mulligan, or free mulligan declaration, or that the player acts with a card before
+/// they declare ([`mulligan_action`]). A player who keeps after taking
 /// regular mulligans then puts that many cards on the bottom ([`keep`]). Taking a free mulligan
 /// reveals the hand to every player so the opponent can see it qualifies before declaring.
 pub(crate) fn declare<L: Layout>(
@@ -127,6 +129,11 @@ pub(crate) fn declare<L: Layout>(
                 s.reveal(&mut x.events, player, slot);
             }
             s.declare_free_mulligan(player);
+        }
+        Opt::Object(_) => {
+            // The cards of the mulligans taken go to the bottom before the player acts.
+            let hand = u8::try_from(s.hand_size(player)).unwrap_or(u8::MAX);
+            s.act_before_declaring(player, s.owed_to_bottom(player).min(hand));
         }
         Opt::Pass
         | Opt::PlayLand(_)
@@ -152,14 +159,13 @@ pub(crate) fn declare<L: Layout>(
         | Opt::Plan(_)
         | Opt::Player(_)
         | Opt::Ability(_)
-        | Opt::Object(_)
         | Opt::TurnFaceUp(_)
         | Opt::Unlock { .. }
         | Opt::PlotTop(_)
         | Opt::Lock { .. }
         | Opt::CancelDelayed(_)
         | Opt::Companion => {
-            unreachable!("KeepOrMulligan offers only Keep, Mulligan or FreeMulligan")
+            unreachable!("KeepOrMulligan offers only Keep, Mulligan, FreeMulligan or a card")
         }
     }
     finish_if_kept(s, t, x, a)
@@ -183,7 +189,7 @@ pub(crate) fn declare<L: Layout>(
 fn keep<L: Layout>(s: &mut State<L>, player: Seat) {
     // More cards than a byte counts are more than any number of mulligans.
     let hand = u8::try_from(s.hand_size(player)).unwrap_or(u8::MAX);
-    s.keep_hand(player, s.counted_mulligans(player).min(hand));
+    s.keep_hand(player, s.owed_to_bottom(player).min(hand));
 }
 
 /// Puts one card from a player's hand on the bottom of their library after a mulligan.
@@ -258,13 +264,15 @@ fn advance_mulligans<L: Layout>(
     let order = turn_order(s);
     loop {
         for p in order.clone() {
-            if s.player(p).mulligan() == MulliganStatus::Undeclared
-                && s.counted_mulligans(p) >= opening_hand
-            {
+            if is_undeclared(s, p) && s.counted_mulligans(p) >= opening_hand {
                 keep(s, p);
             }
         }
-        if next_to_answer(s).is_some() {
+        if let Some((player, on_bottom)) = next_to_answer(s) {
+            if !on_bottom && s.player(player).mulligan() == MulliganStatus::WillAct {
+                mulligan_action::act(s, t, sink, player)?;
+                continue;
+            }
             return Ok(false);
         }
         if !order.clone().any(|p| is_mulliganing(s, p)) {
@@ -300,7 +308,10 @@ fn advance_mulligans<L: Layout>(
                 match s.player(p).mulligan() {
                     MulliganStatus::WillMulligan => s.count_mulligan(p),
                     MulliganStatus::WillFreeMulligan => s.finish_free_mulligan(p),
-                    MulliganStatus::Undeclared | MulliganStatus::Kept => {}
+                    MulliganStatus::Undeclared
+                    | MulliganStatus::Kept
+                    | MulliganStatus::WillAct
+                    | MulliganStatus::UndeclaredBottomed => {}
                 }
             }
         } else {
@@ -316,7 +327,10 @@ fn advance_mulligans<L: Layout>(
                         s.draw_n(sink, p, opening_hand)?;
                         s.finish_free_mulligan(p);
                     }
-                    MulliganStatus::Undeclared | MulliganStatus::Kept => {}
+                    MulliganStatus::Undeclared
+                    | MulliganStatus::Kept
+                    | MulliganStatus::WillAct
+                    | MulliganStatus::UndeclaredBottomed => {}
                 }
             }
         }
@@ -328,14 +342,23 @@ pub(crate) fn mulligan_question<L: Layout>(s: &State<L>) -> (Seat, bool) {
     next_to_answer(s).unwrap_or((s.turn().starting_player(), false))
 }
 
-/// The player in turn order who still has a mulligan question to answer, and whether it is a
-/// bottom pick. Bottom picks come first: they finish the hand just kept.
+/// Whether `player` is yet to declare this round.
+fn is_undeclared<L: Layout>(s: &State<L>, player: Seat) -> bool {
+    matches!(
+        s.player(player).mulligan(),
+        MulliganStatus::Undeclared | MulliganStatus::UndeclaredBottomed
+    )
+}
+
+/// The player in turn order who still has a mulligan question to answer, or an action to take
+/// before they declare ([`MulliganStatus::WillAct`]), and whether it is a bottom pick. Bottom picks
+/// come first: they finish the hand just kept, or come before the action.
 fn next_to_answer<L: Layout>(s: &State<L>) -> Option<(Seat, bool)> {
     let mut order = turn_order(s);
     if let Some(p) = order.clone().find(|&p| s.player(p).to_bottom() > 0) {
         return Some((p, true));
     }
     order
-        .find(|&p| s.player(p).mulligan() == MulliganStatus::Undeclared)
+        .find(|&p| is_undeclared(s, p) || s.player(p).mulligan() == MulliganStatus::WillAct)
         .map(|p| (p, false))
 }

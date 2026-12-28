@@ -13,7 +13,7 @@ use crate::casting::land::{
 use crate::continuous::{land_plays, rule_change};
 use crate::decision::{Answers, Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
-use crate::game::{cancel_delayed, companion, plot_top, start};
+use crate::game::{cancel_delayed, companion, mulligan_action, plot_top, start};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
@@ -104,23 +104,26 @@ fn decision_of<L: Layout>(
             (p, true) => Ok(Decision::objects(
                 p,
                 DecisionKind::ChooseObject,
-                collapse(s, turn::hand(s, p)),
+                collapse(s, mulligan_action::bottomable(s, t, p)),
                 Prompt::new(Purpose::PutOnBottom).most(u16::from(s.player(p).to_bottom())),
             )),
             // The question is about the hand to keep.
             (p, false) => {
-                let choices: &[Opt<L>] = if start::may_free_mulligan(s, t, p) {
-                    &[Opt::Keep, Opt::Mulligan, Opt::FreeMulligan]
-                } else {
-                    &[Opt::Keep, Opt::Mulligan]
-                };
-                Ok(options(
-                    p,
-                    DecisionKind::KeepOrMulligan,
-                    choices,
-                    Prompt::new(Purpose::Mulligan),
-                )?
-                .about(turn::hand(s, p)))
+                let mut choices: L::Queue<Opt<L>, OPTIONS> = Default::default();
+                choices.push(Opt::Keep)?;
+                choices.push(Opt::Mulligan)?;
+                if start::may_free_mulligan(s, t, p) {
+                    choices.push(Opt::FreeMulligan)?;
+                }
+                let cards = collapse(s, mulligan_action::cards(s, t, p));
+                Candidates::<L>::extend_options(&mut choices, cards, |out, card| {
+                    out.push(Opt::Object(card))
+                })?;
+                let (kind, about) = (DecisionKind::KeepOrMulligan, turn::hand(s, p));
+                Ok(
+                    Decision::options(p, kind, choices, Prompt::new(Purpose::Mulligan))
+                        .about(about),
+                )
             }
         },
         Pending::Discard(_) => {

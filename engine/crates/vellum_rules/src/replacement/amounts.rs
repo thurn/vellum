@@ -556,23 +556,39 @@ fn scries<L: Layout>(
     Ok(found)
 }
 
-/// Whether the coins `player` is about to flip for one instruction come up heads and win
-/// ([`Replacement::wins_flips`]), noting that they flip. Whether this is "the first time you
-/// flip one or more coins each turn" counts the instructions that had them flip this turn,
-/// whoever controlled each and whether or not such a permanent was there. Two tests in a game
-/// with no such card.
-#[inline]
-pub(crate) fn wins_flips<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<bool, Full> {
-    if !(game.table.replaces_any()).replaces(ReplacementKind::CoinFlips) {
-        return Ok(false);
-    }
-    flips_won(game, player)
+/// What replacement effects say of the coins a player flips for one instruction.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Flips {
+    /// Each coin comes up as it lands.
+    Fair,
+    /// The coins come up heads and win ([`Replacement::wins_flips`]).
+    Won,
+    /// This many coins are flipped in place of each, and all but one of them ignored
+    /// ([`Replacement::flips_two_ignoring_one`]).
+    OneOf(u32),
 }
 
-/// [`wins_flips`] in a game with a card that says so.
+/// The most effects that double the coins whose coins are all flipped. A player who keeps one of
+/// 1,024 coins has both results to choose from as surely as one with more.
+const MOST_DOUBLINGS: u32 = 10;
+
+/// What happens to the coins `player` is about to flip for one instruction ([`Flips`]), noting
+/// that they flip. Whether this is "the first time you flip one or more coins each turn" counts
+/// the instructions that had them flip this turn, whoever controlled each and whether or not such
+/// a permanent was there. Where the flips are won, no coin's result matters, so none is flipped
+/// twice (see CR 705.3). Two tests in a game with no such card.
+#[inline]
+pub(crate) fn flips<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Flips, Full> {
+    if !(game.table.replaces_any()).replaces(ReplacementKind::CoinFlips) {
+        return Ok(Flips::Fair);
+    }
+    replaced_flips(game, player)
+}
+
+/// [`flips`] in a game with a card that says something of them.
 #[cold]
 #[inline(never)]
-fn flips_won<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<bool, Full> {
+fn replaced_flips<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Flips, Full> {
     let flipped = (game.state).counted(game.table, Count::CoinsFlipped, Span::ThisTurn, player);
     let first = flipped.is_zero();
     game.state.count(game.table, Count::CoinsFlipped, player)?;
@@ -585,19 +601,28 @@ fn flips_won<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<bool, Fu
                     players,
                     first_each_turn,
                 },
-            rewrite: Rewrite::WinFlips,
+            rewrite: rewrite @ (Rewrite::WinFlips | Rewrite::FlipTwoIgnoreOne),
         } if (first || !first_each_turn) && is_for(&players, player, s.controller(slot)) => {
-            Some(())
+            Some(matches!(rewrite, Rewrite::WinFlips))
         }
         _ => None,
     };
-    let mut won = false;
-    for (_, _, ability, ()) in super::replacements(s, game.table, ReplacementKind::CoinFlips, pick)
+    let (mut won, mut doublings) = (false, 0);
+    for (_, _, ability, wins) in
+        super::replacements(s, game.table, ReplacementKind::CoinFlips, pick)
     {
-        won = true;
+        if wins {
+            won = true;
+        } else {
+            doublings += 1;
+        }
         crate::coverage::hit(ability);
     }
-    Ok(won)
+    Ok(match (won, doublings) {
+        (true, _) => Flips::Won,
+        (false, 0) => Flips::Fair,
+        (false, n) => Flips::OneOf(1 << n.min(MOST_DOUBLINGS)),
+    })
 }
 
 /// How many extra dice `player` rolls and ignores the lowest of when rolling a die

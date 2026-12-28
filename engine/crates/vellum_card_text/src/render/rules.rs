@@ -310,6 +310,7 @@ impl Ctx {
             } => return self.cast_owned_exiled(&who, spells, enters_with),
             Governed::PlayExiledFreeOnceOnYourTurn => return self.exiled_free(&who, rule.players),
             Governed::PlayLinkedOneSpellPerTurn => return self.exiled_one_spell(&who),
+            Governed::PlayOwnExiledWithThis => return self.own_exiled(&who, rule.players),
             Governed::BlockAnyNumber(who) => return self.blocks_more(who, None),
             Governed::BlockAdditional(who, more) => return self.blocks_more(who, Some(more)),
             Governed::BlockAdditionalAmount(who, more) => return self.blocks_counted(who, *more),

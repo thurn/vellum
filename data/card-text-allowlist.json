@@ -14478,5 +14478,17 @@
     "extra": [
       "was"
     ]
+  },
+  "Possessed Portal": {
+    "reason": "wording",
+    "note": "Each player may discard a card and each who didn't sacrifices a permanent, which is the same as sacrificing a permanent unless they discard a card.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ],
+    "order": "sacrifice, discard -> discard, discard, sacrifice"
   }
 }

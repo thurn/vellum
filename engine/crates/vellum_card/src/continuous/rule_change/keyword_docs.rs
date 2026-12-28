@@ -39,6 +39,17 @@
 //! ([`Act::PaysEcho`]). Thick-Skinned Goblin.
 //!
 //! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+//!
+//! # `UmbraArmor`
+//!
+//! Umbra armor ([CR 702.89a]): "“Umbra armor” means “If enchanted permanent would be destroyed,
+//! instead remove all damage marked on it and destroy this Aura.”" It is asked of each Aura
+//! attached to a permanent about to be destroyed, with the ability's condition, so Dog Umbra has it
+//! only while its controller controls the enchanted creature. For "you", of the Aura with the
+//! ability ([`Objects::This`](crate::Objects::This)). Build it with
+//! [`Ability::umbra_armor`](crate::Ability::umbra_armor).
+//!
+//! [CR 702.89a]: https://yawgatog.com/resources/magic-rules/#R70289a
 //! [CR 702.119a]: https://yawgatog.com/resources/magic-rules/#R702119a
 //! [`Act::PaysEcho`]: crate::Act::PaysEcho
 //! [`When::AsUsual`]: super::When::AsUsual

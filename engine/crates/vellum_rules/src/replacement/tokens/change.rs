@@ -105,6 +105,7 @@ impl Change {
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped
             | Rewrite::WinFlips
+            | Rewrite::FlipTwoIgnoreOne
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

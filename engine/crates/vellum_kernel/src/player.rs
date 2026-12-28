@@ -30,6 +30,11 @@ pub enum MulliganStatus {
     Kept,
     /// Declared a free mulligan this round, not yet taken.
     WillFreeMulligan,
+    /// Takes an action they may take any time they could mulligan (see CR 103.5b), once they have
+    /// put on the bottom the cards they owe for the mulligans they took.
+    WillAct,
+    /// Yet to declare this round, with the cards for the mulligans they took already on the bottom.
+    UndeclaredBottomed,
 }
 
 /// Unspent mana, an amount of each [`ManaColor`]
@@ -575,6 +580,35 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn finish_free_mulligan(&mut self, player: Seat) {
         self.player_mut(player).mulligan = MulliganStatus::Undeclared;
+    }
+
+    /// A player chooses an action they may take any time they could mulligan. They first put
+    /// `to_bottom` cards on the bottom of their library: those of the mulligans they took, which
+    /// the rules have them do before they declare again (see [CR 103.5]).
+    ///
+    /// [CR 103.5]: https://yawgatog.com/resources/magic-rules/#R1035
+    pub fn act_before_declaring(&mut self, player: Seat, to_bottom: u8) {
+        let p = self.player_mut(player);
+        p.mulligan = MulliganStatus::WillAct;
+        p.to_bottom = to_bottom;
+    }
+
+    /// A player who took an action instead of declaring is to declare again, with no more cards to
+    /// put on the bottom for the mulligans taken so far
+    /// (see [CR 103.5b](https://yawgatog.com/resources/magic-rules/#R1035b)): "If the player
+    /// performs the action, they then declare whether they will take a mulligan."
+    pub fn declare_again(&mut self, player: Seat) {
+        self.player_mut(player).mulligan = MulliganStatus::UndeclaredBottomed;
+    }
+
+    /// The cards `player` would put on the bottom of their library if they kept the hand they
+    /// have: one for each counted mulligan ([`State::counted_mulligans`]), unless they already have.
+    pub fn owed_to_bottom(&self, player: Seat) -> u8 {
+        if self.player(player).mulligan == MulliganStatus::UndeclaredBottomed {
+            0
+        } else {
+            self.counted_mulligans(player)
+        }
     }
 
     /// How many times the Ring has tempted `player`, up to four: the level of their Ring

@@ -28,8 +28,8 @@ mod unreplaced;
 
 use chosen::{chooses_among, permanents_chosen};
 use damage::damage_match;
-use draw::starts_next_draw;
 pub use draw::{Instead, instead_of_drawing, replaces_draws};
+use draw::{draw_kinds, starts_next_draw};
 pub use unreplaced::Unreplaced;
 
 /// [`reads`] as a result.
@@ -277,21 +277,9 @@ fn kinds(
             // The engine pays a discard from the hand or a sacrifice, of a number of objects.
             (Replaced::ThisEnters, Rewrite::EntersUnless { cost, .. })
                 if cost.paid_to_enter().is_some() => {}
-            (Replaced::Draw(players, _), Rewrite::Instead) => {
+            (Replaced::Draw(players, _), rewrite @ (Rewrite::Instead | Rewrite::MayInstead)) => {
                 reads_players(players)?;
-                mask = mask | ReplacementKind::Draw;
-                if let Instead::Instructions = instead_of_drawing(ability)? {
-                    mask = mask | ReplacementKind::DrawInstructions;
-                }
-            }
-            // Its player is asked as they draw, so a run of a game with one must be able to wait
-            // for the answer, whatever the instructions are.
-            (Replaced::Draw(players, _), Rewrite::MayInstead) => {
-                reads_players(players)?;
-                if !matches!(instead_of_drawing(ability)?, Instead::Instructions) {
-                    return Err(Unreplaced::Instead);
-                }
-                mask = mask | ReplacementKind::Draw | ReplacementKind::DrawInstructions;
+                mask |= draw_kinds(ability, matches!(rewrite, Rewrite::MayInstead))?;
             }
             (Replaced::DrawOfAny(players), Rewrite::Plus(n)) if n > 0 => {
                 reads_players(players)?;
@@ -453,6 +441,18 @@ fn kinds(
             (Replaced::CoinFlips { players, .. }, Rewrite::WinFlips) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::CoinFlips;
+            }
+            // Its player is asked which of two coins to ignore as they flip them, so the runs of a
+            // game with one must be able to wait for the answer.
+            (
+                Replaced::CoinFlips {
+                    players,
+                    first_each_turn: false,
+                },
+                Rewrite::FlipTwoIgnoreOne,
+            ) => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::CoinFlips | ReplacementKind::CoinChoice;
             }
             (Replaced::RollDie(players), Rewrite::ExtraDieIgnoreLowest) => {
                 reads_players(players)?;
@@ -736,6 +736,7 @@ fn kinds(
                 | Rewrite::EntersWithChoiceOfCounters(_)
                 | Rewrite::EntersWithCounterChoice { .. }
                 | Rewrite::WinFlips
+                | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ScryFirst(_)
                 | Rewrite::Madness

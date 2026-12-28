@@ -12,9 +12,10 @@ use crate::trigger::Trigger;
 
 mod each_turn;
 mod kinds;
+mod mulligan;
 mod spend_only;
 pub use each_turn::EachTurnCast;
-pub(super) use kinds::OfKind;
+pub(super) use kinds::{HandAction, OfKind};
 
 /// An action a player may take with a card from their opening hand before the first turn
 /// ([`Ability::opening_hand`]): "If this card is in your opening hand, you may begin the game
@@ -74,7 +75,7 @@ impl OfKind {
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
             | OfKind::Reconfigure
-            | OfKind::OpeningHand
+            | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(_)
             | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
@@ -156,7 +157,7 @@ impl Ability {
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
             | OfKind::Reconfigure
-            | OfKind::OpeningHand
+            | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(_)
             | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
@@ -269,7 +270,7 @@ impl Ability {
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
             | OfKind::Reconfigure
-            | OfKind::OpeningHand
+            | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(_)
             | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
@@ -319,7 +320,7 @@ impl Ability {
             None => false,
         };
         Ability {
-            of_kind: OfKind::OpeningHand,
+            of_kind: OfKind::OpeningHand(HandAction::AfterMulligans),
             zones: ZoneSet::NONE,
             body: crate::Behavior::Data(opening.action),
             condition: opening.only_if,
@@ -336,23 +337,25 @@ impl Ability {
             || self.acts_from_opening_hand()
     }
 
-    /// Whether it acts from an opening hand ([`Ability::opening_hand`]).
+    /// Whether it acts from an opening hand, kept or not ([`Ability::opening_hand`],
+    /// [`Ability::any_time_you_could_mulligan`]).
     pub const fn acts_from_opening_hand(&self) -> bool {
-        matches!(self.of_kind, OfKind::OpeningHand)
+        matches!(self.of_kind, OfKind::OpeningHand(_))
     }
 
     /// The action of an ability that acts from an opening hand ([`Ability::opening_hand`]),
     /// and the condition it is offered under.
     pub const fn opening_hand_action(&self) -> Option<OpeningHand> {
         match self.of_kind {
-            OfKind::OpeningHand => match self.body {
+            OfKind::OpeningHand(HandAction::AfterMulligans) => match self.body {
                 crate::Behavior::Data(action) => Some(OpeningHand {
                     only_if: self.condition,
                     action,
                 }),
                 crate::Behavior::Custom(_) => None,
             },
-            OfKind::None
+            OfKind::OpeningHand(HandAction::InsteadOfMulligan)
+            | OfKind::None
             | OfKind::CostLessBy(_)
             | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
@@ -474,7 +477,7 @@ impl Ability {
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
             | OfKind::Reconfigure
-            | OfKind::OpeningHand
+            | OfKind::OpeningHand(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)
             | OfKind::Rebound
@@ -546,7 +549,7 @@ impl Ability {
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
             | OfKind::Reconfigure
-            | OfKind::OpeningHand
+            | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(_)
             | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
@@ -669,7 +672,7 @@ impl Ability {
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
             | OfKind::Reconfigure
-            | OfKind::OpeningHand
+            | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(_)
             | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
@@ -718,7 +721,7 @@ impl Ability {
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
             | OfKind::Reconfigure
-            | OfKind::OpeningHand
+            | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(_)
             | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
@@ -771,7 +774,7 @@ impl Ability {
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
             | OfKind::Reconfigure
-            | OfKind::OpeningHand
+            | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(_)
             | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
@@ -824,7 +827,7 @@ impl Ability {
             | OfKind::UpToInDeck(_)
             | OfKind::OnlyForAnte
             | OfKind::Reconfigure
-            | OfKind::OpeningHand
+            | OfKind::OpeningHand(_)
             | OfKind::CastFromGraveyard(_)
             | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType

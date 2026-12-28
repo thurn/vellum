@@ -119,6 +119,10 @@ impl RolloutPolicy {
                     }),
                     Purpose::Fight => p.fight_worth(d),
                     Purpose::MayExchangeLife => d.prompt.most > d.prompt.count,
+                    // Heads spares the permanent a coin is flipped for.
+                    Purpose::KeepFlip => {
+                        (d.about.sole()).is_none_or(|slot| obs.controller(slot) == p.me)
+                    }
                     // Damage is prevented to this player, and dealt to an opponent.
                     Purpose::MayPrevent => d.prompt.prevents_damage_to() == Some(p.me),
                     Purpose::Discard

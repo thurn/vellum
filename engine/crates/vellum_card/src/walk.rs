@@ -6,9 +6,10 @@ mod ability;
 mod cost_part;
 mod effect;
 mod expr;
+mod filter_ix;
 mod mana;
 
-pub use ability::FilterIx;
+pub use filter_ix::FilterIx;
 
 use crate::characteristics::Subtypes;
 use crate::continuous::Modification;

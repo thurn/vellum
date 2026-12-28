@@ -413,6 +413,11 @@
       "until": "first priority decision for seat 0"
     },
     {
+      "name": "opening-serum-powder",
+      "board": "opening-serum-powder",
+      "until": "first priority decision for seat 0"
+    },
+    {
       "name": "opening-opponent-free-mulligan",
       "board": "opening-opponent-free-mulligan",
       "until": "first priority decision for seat 0"

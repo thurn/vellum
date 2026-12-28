@@ -736,6 +736,9 @@ fn exiles_face_down(instruction: &Effect) -> bool {
                 | vellum_card::KeywordEffect::CloakShuffled(_)
                 | vellum_card::KeywordEffect::CloakShuffledTapped(_)
                 | vellum_card::KeywordEffect::ManifestShuffled(_)
+                | vellum_card::KeywordEffect::Players(
+                    vellum_card::PlayersEffect::ExileOpponentTopFaceDown(_)
+                )
         ) | Effect::Dig {
             take: vellum_card::Taken::FaceDown(_),
             ..
@@ -776,6 +779,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                 | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
+                | Governed::PlayOwnExiledWithThis
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }

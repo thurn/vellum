@@ -158,7 +158,7 @@ impl Ability {
         match self.of_kind {
             OfKind::Companion(condition) => Some(condition),
             OfKind::CompanionRule(_)
-            | OfKind::OpeningHand
+            | OfKind::OpeningHand(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)
