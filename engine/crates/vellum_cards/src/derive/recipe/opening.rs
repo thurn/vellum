@@ -789,3 +789,9 @@ pub(in crate::derive) fn open_recipe(
     };
     Some(out)
 }
+
+/// Whether `def` is a land that `filter` accepts under the control of player 0.
+pub(in crate::derive) fn matches_land(def: &CardDef, filter: Filter) -> bool {
+    def.front().types.contains(vellum_card::Types::LAND)
+        && matches(filter, def, P0, Zone::Battlefield)
+}

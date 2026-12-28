@@ -480,6 +480,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             | ChosenKind::ColorOrColorless
             | ChosenKind::ArtifactOrColor
             | ChosenKind::TwoColors
+            | ChosenKind::ColorAndCreatureType
             | ChosenKind::Anchor
             | ChosenKind::Number { .. },
         )

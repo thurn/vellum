@@ -140,6 +140,9 @@ impl Ctx {
             } else if spec.chosen_by_opponent.is_some() && spec.kind == TargetKind::GraveyardCard {
                 noun.before_graveyard("of an opponent's choice".to_owned());
             }
+            if spec.chosen_by_carried == Some(crate::CarriedChoice::ItsController) {
+                noun.suffix("of their choice".to_owned());
+            }
             if spec.with_this && spec.kind == TargetKind::ExiledCard {
                 noun.suffix(format!("exiled with {}", self.this));
             }

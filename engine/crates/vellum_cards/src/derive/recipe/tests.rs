@@ -23,6 +23,7 @@ fn every_event_has_a_recipe() {
         TriggerEvent::BecomesTarget,
         TriggerEvent::YouBecomeTargetOfSpellOrAbility,
         TriggerEvent::YouBecomeTargetOfSpell,
+        TriggerEvent::PutOntoStack,
         TriggerEvent::Mutates,
         TriggerEvent::State(&Condition::Did),
         TriggerEvent::Chapter { first: 1, last: 1 },

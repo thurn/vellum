@@ -750,7 +750,8 @@ impl Ctx {
                     "reselect the targets of {of} at random. The new targets can't be {excluded}"
                 )
             }
-            // The ability has asked whether the spell has a single target.
+            // The ability has asked whether the spell or ability has a single target.
+            crate::TargetChange::ReselectAtRandom => "reselect its target at random".to_owned(),
             crate::TargetChange::ChangeOneTo(to)
                 if (self.ability.and_then(|ability| ability.condition()))
                     == Some(&crate::Condition::HasSingleTarget(of)) =>

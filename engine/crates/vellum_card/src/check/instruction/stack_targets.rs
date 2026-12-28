@@ -29,6 +29,15 @@ pub(super) const fn change_targets_ok(
                 Objects::Those,
                 crate::TargetChange::ReselectAtRandomExcluding(_)
             )
+        ) || matches!(
+            (of, how),
+            (Objects::TriggeredOn, crate::TargetChange::ReselectAtRandom)
+        ) && matches!(
+            ability.trigger(),
+            Some(crate::Trigger {
+                event: crate::TriggerEvent::PutOntoStack,
+                ..
+            })
         ) || crate::check::history::changes_cast_spell(ability, of, how);
     };
     let targets = ability.targets();
@@ -45,6 +54,7 @@ pub(super) const fn change_targets_ok(
             crate::TargetChange::ChooseNew
             | crate::TargetChange::ChangeOneTo(_)
             | crate::TargetChange::ChangeAllTo(_)
+            | crate::TargetChange::ReselectAtRandom
             | crate::TargetChange::ReselectAtRandomExcluding(_) => true,
         }
 }

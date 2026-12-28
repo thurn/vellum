@@ -550,10 +550,10 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn start_token_copy(&mut self, slot: L::Slot, values: Copiable<L>) -> Result<(), Full> {
-        // A defined number names no card.
+        // What a token's creator defined names no card.
         let source = values
             .additions()
-            .filter(|addition| addition.defined_value().is_none())
+            .filter(|addition| !addition.names_no_card())
             .last()
             .map_or(values.card(), Addition::card);
         let copy = Continuous::Copy(self.object_ref(slot), values);

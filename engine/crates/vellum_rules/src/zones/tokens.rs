@@ -431,6 +431,43 @@ pub(crate) fn create_sized_instruction<L: Layout>(
     sized: &vellum_card::SizedTokens,
     arrival: Arrival,
 ) -> Result<Outcome<L>, Stop> {
+    let what = predefined(run.game().table, sized.token);
+    create_sized_as(run, sized, arrival, what)
+}
+
+/// [`Bring::SizedTokensOfChosen`](vellum_card::Bring::SizedTokensOfChosen): [`create_sized_instruction`]
+/// of a token with the color and the creature type that the ability's source chose as it entered,
+/// read once, as the source last was if it has left (see [CR 608.2h]). They are copiable values of
+/// the token (see [CR 111.3]). A source that chose nothing gives it neither.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+/// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
+#[cold]
+#[inline(never)]
+pub(crate) fn create_sized_of_chosen<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    sized: &vellum_card::SizedTokens,
+) -> Result<Outcome<L>, Stop> {
+    let source = run.resolution().source();
+    let chosen = source
+        .and_then(|source| {
+            (run.state()).chosen_by(source, vellum_card::ChosenKind::ColorAndCreatureType)
+        })
+        .and_then(vellum_kernel::chosen::ChosenValue::color_and_creature_type);
+    let mut what = predefined(run.game().table, sized.token);
+    if let Some((color, creature_type)) = chosen {
+        what = what.with_addition(Addition::chosen(color, creature_type))?;
+    }
+    create_sized_as(run, sized, Arrival::NONE, what)
+}
+
+/// [`create_sized_instruction`] of tokens with the copiable values `what`.
+fn create_sized_as<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    sized: &vellum_card::SizedTokens,
+    arrival: Arrival,
+    what: Copiable<L>,
+) -> Result<Outcome<L>, Stop> {
     let count = run.scene().amount(sized.count)?;
     if count.is_zero() {
         return Ok(Outcome::NOTHING);
@@ -444,7 +481,6 @@ pub(crate) fn create_sized_instruction<L: Layout>(
     let defending = attacked_players(run, arrival);
     let who = run.scene().players(sized.player);
     if who.sole().is_none() && arrival.attacking.is_none() {
-        let what = predefined(run.game().table, sized.token);
         let tokens = create_for(run, who, &[(what, count, Inherited::x(size))], arrival)?;
         return Ok(Outcome::acted_on(run.state(), tokens));
     }
@@ -452,7 +488,6 @@ pub(crate) fn create_sized_instruction<L: Layout>(
     let mut tokens = Bitboard::EMPTY;
     for player in run.state().players_in_turn_order(who) {
         let (game, resolution) = run.resolving();
-        let what = predefined(game.table, sized.token);
         tokens |= arrival::arrive(
             game,
             resolution,

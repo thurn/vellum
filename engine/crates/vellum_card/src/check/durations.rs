@@ -138,6 +138,8 @@ impl Scope<'_> {
         match lasting(effect) {
             // Only the copy replacements take it: the rules end only a copy effect.
             Some(Duration::UntilTurnedFaceDown) => Err(Malformed::Copy),
+            // It lasts while what a delayed ability carries is exiled.
+            Some(Duration::WhileAnyCarriedExiled) => Err(Malformed::Delayed),
             Some(Duration::WhileAffectedHas(_)) if !matches!(effect, Effect::Modify { .. }) => {
                 Err(Malformed::WhileAffectedHas)
             }

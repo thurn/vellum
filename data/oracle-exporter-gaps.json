@@ -13522,5 +13522,59 @@
     "card": "Dimir Machinations",
     "scenario": "generated 20: cast from hand with no creature among the top six cards",
     "gap": "XMage asks for a choice as Dimir Machinations resolves that the script does not answer, so it stops with a missing CHOICE definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Death Match",
+    "scenario": "The controller of the creature that enters chooses the target and whether to shrink it",
+    "gap": "Forge asks whether to use the ability as it triggers, before its target is chosen. The harness has only the later answer to give, declines, and is never asked for the target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Death Match",
+    "scenario": "generated 10: cast a matching spell on the battlefield",
+    "gap": "Forge asks whether to use the ability as it triggers, before its target is chosen. The harness has only the later answer to give, declines, and is never asked for the target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grip of Chaos",
+    "scenario": "Grip of Chaos triggers on an activated ability with one target",
+    "gap": "Grip of Chaos reselects the target at random. Vellum and XMage use independent random number generators, so the script leaves the draw that Vellum recorded unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grip of Chaos",
+    "scenario": "generated 2: commit two crimes on the battlefield",
+    "gap": "Grip of Chaos reselects the target at random. Vellum and XMage use independent random number generators, so the script leaves the draws that Vellum recorded unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Grip of Chaos",
+    "scenario": "generated 2: commit two crimes on the battlefield",
+    "gap": "Grip of Chaos reselects the target at random. Vellum and Forge use independent random number generators, so the two spells took other targets in Forge."
+  },
+  {
+    "oracle": "forge",
+    "card": "Riptide Replicator",
+    "scenario": "The token has the chosen color and type, and a size of the charge counters",
+    "gap": "Forge names the token \"Elk\", and the harness looks for \"Elk Token\", the name CR 111.4 gives it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Riptide Replicator",
+    "scenario": "A Riptide Replicator sacrificed in response still says the token's color, type and size",
+    "gap": "Forge names the token \"Elk\", and the harness looks for \"Elk Token\", the name CR 111.4 gives it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Riptide Replicator",
+    "scenario": "generated 14: activate ability 2 on the battlefield",
+    "gap": "The creature type chosen is one that no card of the game has, for which the script has no name. Vellum's token then has no creature type and is named \"Creature Token\", which Forge's is not."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Riptide Replicator",
+    "scenario": "generated 14: activate ability 2 on the battlefield",
+    "gap": "The creature type chosen is one that no card of the game has, for which the script has no name to give XMage."
   }
 ]

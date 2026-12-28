@@ -51,6 +51,7 @@ pub mod cast_memory;
 pub mod casting;
 mod casting_permits;
 pub mod causes_and_batches;
+mod chaos_and_replicas;
 pub mod checks_and_targeting;
 pub mod choices;
 pub mod chosen;
@@ -725,6 +726,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     standing_reads::BY_CARD,
     shields::BY_CARD,
     silent_entries::BY_CARD,
+    chaos_and_replicas::BY_CARD,
     single_targets::BY_CARD,
     small_triggers::BY_CARD,
     spell_grants::BY_CARD,

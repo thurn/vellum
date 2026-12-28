@@ -526,8 +526,9 @@ impl RolloutPolicy {
 
 /// The rollout's choice for [`Purpose::ChooseNumber`]: when the resolving ability deals the
 /// chosen amount of damage to its controller and a targeted creature (as Volcano Hellion does),
-/// picks the least amount that kills the target if the controller survives it, else 0. Any other
-/// number choice uses the default choice.
+/// picks the least amount that kills the target if the controller survives it, else 0. A number
+/// that costs its chooser that much life if it is the highest is one of the small ones
+/// ([`secret_number_cap`]). Any other number choice uses the default choice.
 fn choose_number_for_damage<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -535,7 +536,16 @@ fn choose_number_for_damage<L: Layout>(
     pick: &mut Pick<'_, '_>,
 ) -> Choice {
     let Some(desired) = self_and_creature_damage_target(t, obs, d.player) else {
-        return pick.choose(d, |_| Some(0));
+        let most = (t.can(vellum_engine::table::Capability::SecretNumbers))
+            .then(|| secret_number_cap(t, obs, d.player))
+            .flatten();
+        return pick.choose(d, |c| match (most, c.option()) {
+            (Some(most), Some(Opt::Number(n))) => {
+                let over = (n.quantity_i64() - most).clamp(0, i64::from(i32::MAX));
+                Some(-(over as i32))
+            }
+            _ => Some(0),
+        });
     };
     if let vellum_engine::Candidates::NumberRange(max) = d.candidates {
         let clamped = u64::try_from(desired.clamp(0, max.quantity_i64())).unwrap_or(0);
@@ -548,6 +558,27 @@ fn choose_number_for_damage<L: Layout>(
         }
         _ => None,
     })
+}
+
+/// The most that `player` chooses in secret where the highest number costs that much life
+/// ([`vellum_engine::card::ChoiceEffect::EachPlayerSecretlyChoosesNumber`]):
+/// a quarter of their life. None when the resolving ability asks no such number.
+fn secret_number_cap<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    player: Seat,
+) -> Option<i64> {
+    use vellum_engine::card::{Behavior, ChoiceEffect, Effect};
+    let Behavior::Data(body) = obs.resolving_ability(t)?.body() else {
+        return None;
+    };
+    let secret = |e: &Effect| {
+        matches!(
+            e,
+            Effect::Choice(ChoiceEffect::EachPlayerSecretlyChoosesNumber)
+        )
+    };
+    (body.any(&secret)).then_some(obs.player(player).life().quantity_i64() / 4)
 }
 
 /// The least damage that kills the targeted opponent's creature when the resolving ability deals

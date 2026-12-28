@@ -21,7 +21,8 @@
 //!
 //! A token whose creator defined its power and toughness as two numbers keeps each in an
 //! addition of its own ([`Addition::defined`]), so that a copy of the token has them (see
-//! [CR 707.2]).
+//! [CR 707.2]). One whose color and creature type its creator chose keeps both in one addition
+//! ([`Addition::chosen`]), for the same reason.
 //!
 //! [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 //! [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
@@ -30,7 +31,7 @@
 use std::fmt::Debug;
 use std::hash::Hash;
 
-use vellum_card::{CopyChange, ExceptIx, FaceIx};
+use vellum_card::{Colors, CopyChange, ExceptIx, FaceIx};
 
 use crate::fixed::Full;
 use crate::ids::CardId;
@@ -59,6 +60,13 @@ impl<C: CardId> Addition<C> {
     const TOUGHNESS: u8 = Addition::<C>::POWER - 1;
     /// The index of an addition that takes epic away ([`Addition::without_epic`]).
     const EPIC: u8 = Addition::<C>::TOUGHNESS - 1;
+    /// The first index of an addition that is a token's chosen color and creature type
+    /// ([`Addition::chosen`]), one index for each color of [`Colors::EACH`], whose
+    /// [`Addition::card`] holds the game's number for the type and names no card.
+    const CHOSEN: u8 = Addition::<C>::EPIC - 5;
+    /// The number [`Addition::chosen`] keeps for no creature type: the game numbers its subtypes
+    /// below it.
+    const NO_TYPE: usize = 254;
     /// What a defined number is stored above, so that the least of them is the card index 0:
     /// a [`Small`](crate::Small) game's card indices end at 254.
     const BIAS: i16 = 127;
@@ -67,13 +75,13 @@ impl<C: CardId> Addition<C> {
     ///
     /// # Panics
     ///
-    /// If `face` is neither the front nor the back face, or `except` is past the 124 the byte
+    /// If `face` is neither the front nor the back face, or `except` is past the 118 the byte
     /// numbers: a face lists a handful.
     #[must_use]
     pub fn new(card: C, face: FaceIx, except: ExceptIx) -> Addition<C> {
         assert!(
-            except.get() < Addition::<C>::EPIC,
-            "an exception index past 123"
+            except.get() < Addition::<C>::CHOSEN,
+            "an exception index past 117"
         );
         Addition {
             card,
@@ -176,6 +184,35 @@ impl<C: CardId> Addition<C> {
         Some((stat, value))
     }
 
+    /// The color and the creature type, by the game's number for it, that a token's creator chose
+    /// for it (see CR 111.3). With no type the token has none. A color that is no single one is
+    /// kept as the first.
+    #[must_use]
+    pub fn chosen(color: Colors, creature_type: Option<u8>) -> Addition<C> {
+        let place = (0..).zip(Colors::EACH).find(|&(_, c)| c == color);
+        Addition {
+            card: C::from_index(creature_type.map_or(Self::NO_TYPE, usize::from)),
+            entry: Addition::<C>::CHOSEN + place.map_or(0, |(place, _)| place),
+        }
+    }
+
+    /// The color and the creature type it holds, if it is one ([`Addition::chosen`]).
+    #[inline]
+    pub fn chosen_qualities(self) -> Option<(Colors, Option<u8>)> {
+        let place = self.entry.checked_sub(Addition::<C>::CHOSEN)?;
+        let color = *Colors::EACH.get(usize::from(place))?;
+        let number = u8::try_from(self.card.index()).ok();
+        let creature_type = number.filter(|&n| usize::from(n) != Self::NO_TYPE);
+        Some((color, creature_type))
+    }
+
+    /// Whether it holds what a token's creator defined ([`Addition::defined`],
+    /// [`Addition::chosen`]), and so names no card.
+    #[inline]
+    pub fn names_no_card(self) -> bool {
+        self.defined_value().is_some() || self.chosen_qualities().is_some()
+    }
+
     /// The bit of [`Addition::entry`] for `face`.
     fn back(face: FaceIx) -> u8 {
         match face {
@@ -210,11 +247,12 @@ impl<C: CardId> Addition<C> {
     }
 
     /// Its index in that face's [`vellum_card::Face::excepts`]: none for every ability of the
-    /// face ([`Addition::every_ability`]), for epic taken away and for a defined number.
+    /// face ([`Addition::every_ability`]), for epic taken away and for what a token's creator
+    /// defined.
     #[inline]
     pub fn except(self) -> Option<ExceptIx> {
         let index = self.entry & !Addition::<C>::BACK;
-        (index < Addition::<C>::EPIC).then(|| ExceptIx::new(index))
+        (index < Addition::<C>::CHOSEN).then(|| ExceptIx::new(index))
     }
 
     /// The changes it makes as an exception, in the order they apply: none for every ability

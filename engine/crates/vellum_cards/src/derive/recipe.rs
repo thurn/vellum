@@ -53,7 +53,7 @@ pub(super) use opening::{
     source_name, spent_kind_openings, spent_mana_openings, tapped_sacrifice_openings,
     token_activation_openings, unaimed_partner, unblocked_return_openings,
 };
-pub(in crate::derive) use opening::{matches, open_recipe};
+pub(in crate::derive) use opening::{matches, matches_land, open_recipe};
 pub(super) use permanents::{
     add as add_permanent_openings, counted_permanents, named_copies, split_casts,
 };
@@ -348,7 +348,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         // A Lightning Bolt cast by an opponent targets the player, as each crime does.
         TriggerEvent::CommitsCrime
         | TriggerEvent::YouBecomeTargetOfSpellOrAbility
-        | TriggerEvent::YouBecomeTargetOfSpell => on(event, Recipe::Crimes),
+        | TriggerEvent::YouBecomeTargetOfSpell
+        | TriggerEvent::PutOntoStack => on(event, Recipe::Crimes),
         TriggerEvent::RolledDice | TriggerEvent::RolledNatural(_) => on(event, Recipe::RollDie),
         TriggerEvent::WinsCoinFlip | TriggerEvent::LosesCoinFlip => on(event, Recipe::FlipCoins),
         TriggerEvent::RingTempts | TriggerEvent::ChoosesRingBearer => on(event, Recipe::RingTempts),
@@ -844,11 +845,6 @@ pub(super) fn event_openings(def: &'static CardDef, place: Place, event: Trigger
 /// also discards a card as its cost.
 pub(super) fn discard(def: &'static CardDef, place: Place, player: Seat) -> Option<Opening> {
     open_recipe(def, place, Recipe::Discard(player, Filter::Any))
-}
-
-pub(super) fn matches_land(def: &CardDef, filter: Filter) -> bool {
-    def.front().types.contains(vellum_card::Types::LAND)
-        && opening::matches(filter, def, P0, Zone::Battlefield)
 }
 
 #[cfg(test)]

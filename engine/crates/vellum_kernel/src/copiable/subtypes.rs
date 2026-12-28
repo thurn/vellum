@@ -33,6 +33,15 @@ impl<L: Layout> Copiable<L> {
             })
     }
 
+    /// The color and the creature type that the creator of the token chose for it, if it did
+    /// ([`super::additions::Addition::chosen`]).
+    #[inline]
+    pub(crate) fn chosen_qualities(self) -> Option<(vellum_card::Colors, Option<u8>)> {
+        self.additions
+            .iter()
+            .find_map(super::additions::Addition::chosen_qualities)
+    }
+
     /// The printed subtypes of the face that is up, by the game's numbers. Those a copy's
     /// exceptions add are [`Copiable::excepted_subtypes`].
     #[inline]
@@ -64,6 +73,11 @@ impl<L: Layout> Copiable<L> {
     #[inline(never)]
     pub fn with_excepted_subtypes(self, t: &GameTable, printed: GameSubtypes) -> GameSubtypes {
         let types = self.types(t);
+        // A token whose creature type its creator chose has that one.
+        let printed = match self.chosen_qualities() {
+            Some((_, Some(n))) => printed.with_numbered(n),
+            _ => printed,
+        };
         self.additions
             .iter()
             .flat_map(|addition| addition.changes(t))

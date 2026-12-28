@@ -173,6 +173,7 @@ impl Ctx {
             | TriggerEvent::PlaysExiledWithThis
             | TriggerEvent::YouBecomeTargetOfSpellOrAbility
             | TriggerEvent::YouBecomeTargetOfSpell
+            | TriggerEvent::PutOntoStack
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
             | TriggerEvent::ChoosesRingBearer

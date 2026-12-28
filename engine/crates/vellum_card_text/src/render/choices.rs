@@ -315,6 +315,22 @@ impl Ctx {
                 let there = "to the battlefield";
                 returned.replacen(there, &format!("{there} face up or face down"), 1)
             }
+            &ChoiceEffect::ReturnOneOf { player, among } => {
+                // "The exiled cards": what the ability carries while it lasts.
+                let cards = if among == Objects::Carried {
+                    "the exiled cards".to_owned()
+                } else {
+                    self.objects(among)
+                };
+                self.clause(player, ("return", "returns"), |_| {
+                    let own = if player == Players::You {
+                        "you"
+                    } else {
+                        "they"
+                    };
+                    format!("one of {cards} {own} own to the battlefield")
+                })
+            }
             ChoiceEffect::ChooseUnchosenCardCopy(names) => {
                 let names: Vec<String> = names.iter().map(|&name| name.to_owned()).collect();
                 format!(
@@ -330,7 +346,7 @@ impl Ctx {
                         Filter::Types(one) => all.union(*one),
                         _ => all,
                     });
-                sacrifices_in_order(&self.player(players), types)
+                super::ordered_sacrifice::sacrifices_in_order(&self.player(players), types)
             }
             &ChoiceEffect::PutEachKindAmong { among, onto } => {
                 let among = self.counted_objects(among);
@@ -471,6 +487,11 @@ impl Ctx {
             }
             ChoiceEffect::EachPlayerChoosesCreatureType { .. } => {
                 "each player chooses a creature type".to_owned()
+            }
+            ChoiceEffect::EachPlayerSecretlyChoosesNumber => {
+                "each player secretly chooses a number. Then those numbers are revealed. Each \
+                 player with the highest number loses that much life"
+                    .to_owned()
             }
             ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => {
                 "choose land or nonland. An opponent guesses whether the top card of your \
@@ -815,39 +836,4 @@ fn is_land(filter: Filter) -> bool {
         Filter::All(parts) => parts.iter().any(|&part| is_land(part)),
         _ => false,
     }
-}
-
-/// "Choose an order for artifacts, creatures, and lands. Each player sacrifices one permanent
-/// of their choice of the first type, ...".
-fn sacrifices_in_order(players: &str, types: Types) -> String {
-    let named: Vec<String> = [
-        (Types::ARTIFACT, "artifacts"),
-        (Types::CREATURE, "creatures"),
-        (Types::ENCHANTMENT, "enchantments"),
-        (Types::LAND, "lands"),
-        (Types::PLANESWALKER, "planeswalkers"),
-        (Types::BATTLE, "battles"),
-    ]
-    .into_iter()
-    .filter(|&(each, _)| types.intersects(each))
-    .map(|(_, name)| name.to_owned())
-    .collect();
-    let steps: Vec<String> = [
-        ("one permanent", "first"),
-        ("two", "second"),
-        ("three", "third"),
-        ("four", "fourth"),
-        ("five", "fifth"),
-        ("six", "sixth"),
-    ]
-    .into_iter()
-    .take(named.len())
-    .map(|(count, nth)| format!("sacrifices {count} of their choice of the {nth} type"))
-    .collect();
-    let (last, before) = steps.split_last().expect("at least two types");
-    format!(
-        "choose an order for {}. {players} {}, then {last}",
-        list(&named, "and"),
-        before.join(", ")
-    )
 }

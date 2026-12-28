@@ -2,7 +2,7 @@
 
 mod any;
 mod by_another;
-pub use by_another::OpponentsChoice;
+pub use by_another::{CarriedChoice, OpponentsChoice};
 mod elsewhere;
 mod linked;
 mod scaled;
@@ -298,7 +298,7 @@ pub struct TargetSpec {
     /// carries controls ([`TargetSpec::that_player_controls`]).
     pub whose_carried: bool,
     /// Chosen by that player ([`TargetSpec::creature_chosen_by_that_player`]).
-    pub chosen_by_carried: bool,
+    pub chosen_by_carried: Option<CarriedChoice>,
     /// "Of an opponent's choice", and among which targets ([`OpponentsChoice`]).
     pub chosen_by_opponent: Option<OpponentsChoice>,
     /// "That share a creature type": only targets that all have one value of this quality in
@@ -365,7 +365,7 @@ impl TargetSpec {
             up_to_carried: false,
             single_target: false,
             whose_carried: false,
-            chosen_by_carried: false,
+            chosen_by_carried: None,
             chosen_by_opponent: None,
             sharing: None,
             no_shared_type: false,

@@ -1,9 +1,10 @@
 //! "Exile a permanent you control or a card from your hand or graveyard"
-//! ([`vellum_card::ChoiceEffect::ExileOneOfOwn`]).
+//! ([`vellum_card::ChoiceEffect::ExileOneOfOwn`]), and "that player returns one of the exiled cards
+//! they own to the battlefield" ([`vellum_card::ChoiceEffect::ReturnOneOf`]).
 //!
 //! Implements: none. The rules on these choices and on exile belong to other modules.
 
-use vellum_card::{Players, Prompt, ZoneSet};
+use vellum_card::{Objects, Place, Players, Prompt, Purpose, Types, ZoneSet};
 
 use crate::actions::exile::exile;
 use crate::bitboard::Bitboard;
@@ -11,6 +12,8 @@ use crate::card::Stop;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use crate::replacement::event::Entry;
+use crate::replacement::has_nothing_to_enchant;
 use crate::state::{Zone, ZoneKey};
 
 /// What `player` may choose now: the permanents they control, whoever owns them, and the cards of
@@ -39,6 +42,45 @@ pub(super) fn exile_one<L: Layout>(
     zones: ZoneSet,
 ) -> Result<Outcome<L>, Stop> {
     exile_times(run, player, zones, 1)
+}
+
+/// `player` chooses one of the cards `among` names that they own (see CR 608.2d), and it returns to
+/// the battlefield under their control. Only a card that could be put there is offered (see
+/// [CR 608.2d]): "The player can’t choose an option that’s illegal or impossible". The outcome is the
+/// permanent it is.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub(super) fn return_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    among: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let Some(player) = run.one(player) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let owned = (run.scene().objects(among))
+        .filter(|slot| run.state().object(slot).owner() == Some(player));
+    let mut able = Bitboard::EMPTY;
+    let game = run.game();
+    for slot in owned.sorted(|slot| slot) {
+        let types = game.state.copiable(slot).types(game.table);
+        // It enters under its owner's control, which is what an Aura's enchant ability asks of.
+        let entry = Entry::default();
+        if !types.intersects(Types::INSTANT.union(Types::SORCERY))
+            && !has_nothing_to_enchant(game.state, game.table, game.sink, slot, entry)?
+        {
+            able.insert(slot);
+        }
+    }
+    if able.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::Choose)
+        .most(1)
+        .places(Place::Battlefield, Place::None);
+    let picked = choices::pick(game, resolution, player, able, prompt)?;
+    Ok(crate::zones::return_cards(run, Bitboard::single(picked))?)
 }
 
 /// The most objects a player is still asked about one at a time when all of them must be exiled.

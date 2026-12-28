@@ -540,9 +540,10 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // (`casting::start::permit_instruction`).
         // A rule change for each player's own next turn names that player as it starts
         // (`rule_instruction::during_next_turns`).
-        vellum_card::Duration::EndOfTheirNextTurn | vellum_card::Duration::DuringTheirNextTurn => {
-            crate::interpret::no_primitive(&duration)
-        }
+        // Only a delayed ability lasts while what it carries is exiled.
+        vellum_card::Duration::EndOfTheirNextTurn
+        | vellum_card::Duration::DuringTheirNextTurn
+        | vellum_card::Duration::WhileAnyCarriedExiled => crate::interpret::no_primitive(&duration),
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         // "Until you lose control of the spell or the permanent it becomes" (see CR 702.62a):
         // the state-based checks end it once someone else controls the object.

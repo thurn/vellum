@@ -27,6 +27,7 @@ pub(super) fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         }
         ChosenKind::Color
         | ChosenKind::TwoColors
+        | ChosenKind::ColorAndCreatureType
         | ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::Word

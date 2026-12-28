@@ -469,7 +469,7 @@ impl<L: Layout> Scene<'_, L> {
                     })
             }
             Condition::HasSingleTarget(names) => {
-                casting::have_a_single_target(self.s, self.objects(names))
+                casting::have_a_single_target(self.s, self.objects(names), self.abilities(names))
             }
             // A permanent is tracked from the turn it enters to that turn's end, in a game
             // with a card that asks (`vellum_kernel`'s `Capability::EnteredThisTurn`).

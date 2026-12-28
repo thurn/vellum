@@ -503,6 +503,15 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                     | Capability::RemembersCastZone.bit(),
             );
         }
+        if let Effect::Choice(vellum_card::ChoiceEffect::EachPlayerSecretlyChoosesNumber) =
+            instruction
+        {
+            walked.set(walked.get() | Capability::SecretNumbers.bit());
+        }
+        if let Effect::Bring(vellum_card::Bring::SizedTokensOfChosen(_)) = instruction {
+            // The token's color and type are read from what the source chose (see CR 608.2h).
+            walked.set(walked.get() | Capability::ReadsChosen.bit());
+        }
         // The rules read where such a spell goes as it resolves where they read buyback.
         if let Effect::OnStack(
             vellum_card::StackEffect::PlotAsResolves(_)

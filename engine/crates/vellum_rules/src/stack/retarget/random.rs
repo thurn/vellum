@@ -14,14 +14,15 @@ use crate::interpret::Run;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{State, Target, TargetPlace};
 
-/// [`vellum_card::TargetChange::ReselectAtRandomExcluding`] of the entry at `place`. "You" in
-/// `excluding` is the resolving ability's controller. Each stacked token counts on its own.
+/// [`vellum_card::TargetChange::ReselectAtRandomExcluding`] of the entry at `place`, or with no
+/// filter [`vellum_card::TargetChange::ReselectAtRandom`]. "You" in `excluding` is the resolving
+/// ability's controller. Each stacked token counts on its own.
 #[cold]
 #[inline(never)]
 pub(super) fn reselect<L: Layout>(
     run: &mut Run<'_, '_, L>,
     mut place: usize,
-    excluding: &'static Filter,
+    excluding: Option<&'static Filter>,
 ) -> Result<Changed<L>, Stop> {
     let you = run.you();
     let count = run.state().stack()[place].targets.len();
@@ -34,10 +35,11 @@ pub(super) fn reselect<L: Layout>(
         else {
             continue;
         };
-        let excluded_player = |player| matches!(excluding, Filter::Whose(players) if filter::is_for(players, player, you));
+        let excluded_player = |player| matches!(excluding, Some(Filter::Whose(players)) if filter::is_for(players, player, you));
         let excluded_object = |s: &State<_>, slot| {
             s.permanent_at(slot).is_some()
-                && excluding.matches_x(s, game.table, slot, you, &words, 0)
+                && excluding
+                    .is_some_and(|filter| filter.matches_x(s, game.table, slot, you, &words, 0))
         };
         let Some(picked) = draw(
             game.state,

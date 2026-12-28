@@ -269,6 +269,14 @@ pub(super) const fn carries_until(trigger: &crate::Trigger) -> bool {
         || matches!(trigger.until, Some(Duration::UntilYourNextTurn)) && counts_damage(trigger)
 }
 
+/// Whether `trigger` is on a step and lasts "for as long as any of those cards remain exiled"
+/// ([`Duration::WhileAnyCarriedExiled`]).
+pub(super) const fn while_exiled(trigger: &crate::Trigger) -> bool {
+    matches!(trigger.until, Some(Duration::WhileAnyCarriedExiled))
+        && matches!(trigger.event, TriggerEvent::Step(_))
+        && trigger.alternative.is_none()
+}
+
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
 /// of `ability` leaves it: what a delayed ability was made to carry, the attackers of "whenever
 /// you attack", the creatures of "whenever one or more ... deal combat damage" or of "whenever ...
@@ -761,6 +769,7 @@ pub(super) const fn granted(
                             | Duration::WhileAffectedMatches(_)
                             | Duration::WhileAttachedToIt(_)
                             | Duration::UntilTurnedFaceDown
+                            | Duration::WhileAnyCarriedExiled
                     )
                 )
         )

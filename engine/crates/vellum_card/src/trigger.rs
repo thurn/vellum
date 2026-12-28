@@ -30,20 +30,9 @@ pub use attackers::Declared;
 pub use cast_number::CastNumber;
 pub use damage::{DamageTaker, Dealing, DealtTo};
 pub use definition::Trigger;
-pub use event::Cause;
+pub use event::{Cause, PlayKind};
 pub use room::Room;
 pub use subject::Subject;
-
-/// What a player must play to match a [play trigger](TriggerEvent::PlaysFrom).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum PlayKind {
-    /// A card played as a land or cast as a spell. A cast copy is no card.
-    Card,
-    /// A land played or a spell cast, including a cast copy.
-    LandOrSpell,
-    /// A spell cast, including a cast copy.
-    Spell,
-}
 
 /// The event of a trigger: one of the kinds of event the engine raises. An entry names what
 /// happens and never which object or player it happens to ([`Subject`], [`Players`]).
@@ -266,6 +255,9 @@ pub enum TriggerEvent {
     /// "Whenever you become the target of a spell": a spell, never an ability, and otherwise as
     /// [`TriggerEvent::YouBecomeTargetOfSpellOrAbility`]. The object is the spell.
     YouBecomeTargetOfSpell,
+    /// "Whenever a spell or ability is put onto the stack", copies included, once its targets are
+    /// chosen ([`Trigger::PUT_ONTO_STACK`]). No subject. It records the spell or ability.
+    PutOntoStack,
     /// "Whenever [subject] phases in", once for each permanent (see CR 702.26c), which its
     /// controller's untap step does. The object is the permanent. King of the Oathbreakers.
     PhasesIn,

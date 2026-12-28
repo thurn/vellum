@@ -241,6 +241,7 @@ pub(super) fn modify_neighbours(
         | Duration::DuringTheirNextTurn
         | Duration::Indefinite
         | Duration::WhileControlled
+        | Duration::WhileAnyCarriedExiled
         | Duration::WhileAttached => &[],
     };
     for &other in others {

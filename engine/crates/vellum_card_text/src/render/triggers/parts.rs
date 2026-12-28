@@ -4,7 +4,6 @@
 use super::super::filters::{Kind, zone_name};
 use super::super::words::{self, ordinal, step_name};
 use super::Ctx;
-use crate::continuous::Draws;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
 use crate::ids::{TurnStep, Zone, ZoneSet};
@@ -386,6 +385,14 @@ impl Ctx {
         if trigger.until == Some(Duration::EndOfTurn) && trigger.whose == Players::EachPlayer {
             return format!("at the beginning of each {} this turn", step_name(step));
         }
+        // Every such step while it lasts, not the next one alone.
+        if trigger.until == Some(Duration::WhileAnyCarriedExiled) {
+            return format!(
+                "for as long as any of those cards remain exiled, at the beginning of each \
+                 player's {}",
+                step_name(step)
+            );
+        }
         let yours = trigger.whose == Players::You
             && !trigger.delayed
             && !trigger.next_turn
@@ -732,40 +739,6 @@ impl Ctx {
                 format!("the {step} of {}", self.player(other))
             }
             (other, false) => format!("{} {step}", self.possessive(other)),
-        }
-    }
-}
-
-/// The card a draw trigger is about: "a card", "a card except the first one you draw in each
-/// of your draw steps", "your third card each turn".
-pub(in crate::render) fn drawn_card(draws: Draws, whose: Players) -> String {
-    match (draws, whose) {
-        (Draws::Each, _) => "a card".to_owned(),
-        (Draws::ExceptFirstInDrawStep, Players::You) => {
-            "a card except the first one you draw in each of your draw steps".to_owned()
-        }
-        (Draws::ExceptFirstInDrawStep, _) => {
-            "a card except the first one they draw in each of their draw steps".to_owned()
-        }
-        (Draws::FirstInDrawStep, Players::You) => {
-            "your first card during each of your draw steps".to_owned()
-        }
-        (Draws::FirstInDrawStep, _) => {
-            "their first card during each of their draw steps".to_owned()
-        }
-        (Draws::Nth(n), Players::You) => format!("your {} card each turn", ordinal(n)),
-        (Draws::Nth(n), _) => format!("their {} card each turn", ordinal(n)),
-        (Draws::FirstTo(n), whose) => {
-            let their = if whose == Players::You {
-                "your"
-            } else {
-                "their"
-            };
-            let places: Vec<String> = (1..=n).map(ordinal).collect();
-            format!("{their} {} card each turn", places.join(" or "))
-        }
-        (Draws::FromCyclingOtherNonland, _) => {
-            "a card from a cycling ability of another nonland card".to_owned()
         }
     }
 }

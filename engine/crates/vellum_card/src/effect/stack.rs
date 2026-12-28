@@ -178,4 +178,8 @@ pub enum TargetChange {
     ///
     /// [CR 115.7]: https://yawgatog.com/resources/magic-rules/#R1157
     ReselectAtRandomExcluding(&'static Filter),
+    /// "Reselect its target at random" (see CR 115.7): each target in turn gets one drawn
+    /// uniformly from all the legal targets for it, which may be the one it has. A target with no
+    /// legal candidate stays as it is. Grip of Chaos.
+    ReselectAtRandom,
 }

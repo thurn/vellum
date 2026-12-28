@@ -7,6 +7,7 @@ use crate::card::TargetSpec;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{StackEntry, State, Zone};
+use vellum_card::CarriedChoice;
 
 /// The members of `within` that `carried`, the player a triggered ability carries, controls,
 /// or that are cards in their graveyard.
@@ -47,7 +48,8 @@ pub(super) fn controlled_by_opponents<L: Layout>(
 }
 
 /// Who chooses the targets of the triggered ability `entry`: its controller, unless its text has
-/// the player it carries choose ([`vellum_card::TargetSpec::chosen_by_carried`]). For one who has
+/// the player it carries choose, or the controller of what it triggered on, as that object last was
+/// if it has left ([`vellum_card::TargetSpec::chosen_by_carried`], see CR 608.2h). For one who has
 /// left the game another player chooses (see CR 800.4g).
 #[inline]
 pub(super) fn target_chooser<L: Layout>(
@@ -56,10 +58,24 @@ pub(super) fn target_chooser<L: Layout>(
     specs: &[TargetSpec],
 ) -> Seat {
     let controller = entry.controller();
-    if !specs.iter().any(|spec| spec.chosen_by_carried) {
+    let Some(choice) = specs.iter().find_map(|spec| spec.chosen_by_carried) else {
         return controller;
-    }
-    match entry.info().map(|info| info.player()) {
+    };
+    let chooser = match choice {
+        CarriedChoice::OpponentsControl | CarriedChoice::TheyControl => {
+            entry.info().map(|info| info.player())
+        }
+        CarriedChoice::ItsController => {
+            (entry.info().and_then(|info| info.object)).and_then(|object| {
+                if s.permanent(object).is_some() {
+                    Some(s.controller(object.slot))
+                } else {
+                    s.last_known(object).map(|row| row.derived.controller)
+                }
+            })
+        }
+    };
+    match chooser {
         Some(player) if s.players().contains(player) => player,
         Some(player) => crate::game::leave::chooser(s, controller, player),
         None => controller,

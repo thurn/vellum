@@ -1,8 +1,19 @@
 //! What a trigger event says about the spell or player it happens to, and which event caused another.
 
-use super::{DamageTaker, DealtTo, PlayKind, TriggerEvent};
+use super::{DamageTaker, DealtTo, TriggerEvent};
 use crate::effect::Players;
 use crate::ids::{Zone, ZoneSet};
+
+/// What a player must play to match a [play trigger](TriggerEvent::PlaysFrom).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PlayKind {
+    /// A card played as a land or cast as a spell. A cast copy is no card.
+    Card,
+    /// A land played or a spell cast, including a cast copy.
+    LandOrSpell,
+    /// A spell cast, including a cast copy.
+    Spell,
+}
 
 /// Which event caused a second ability to trigger.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -53,8 +64,8 @@ impl TriggerEvent {
         )
     }
 
-    /// Whether the object it records is the spell or ability that targeted, and its player that
-    /// spell's or ability's controller.
+    /// Whether the object it records is the spell or ability that targeted, or that was put onto the
+    /// stack, and its player that spell's or ability's controller.
     pub const fn records_what_targeted(self) -> bool {
         matches!(
             self,
@@ -63,6 +74,7 @@ impl TriggerEvent {
                 | Self::BecomesTargetOfSpellOrAbility
                 | Self::YouBecomeTargetOfSpellOrAbility
                 | Self::YouBecomeTargetOfSpell
+                | Self::PutOntoStack
         )
     }
 
@@ -98,6 +110,7 @@ impl TriggerEvent {
                     | Self::BecomesTargetOfSpellOrAbility
                     | Self::YouBecomeTargetOfSpellOrAbility
                     | Self::YouBecomeTargetOfSpell
+                    | Self::PutOntoStack
                     | Self::BecomesTargetOfBackupAbility
                     | Self::BecomesTargetOfAbilityOf(_)
                     | Self::GainsLife

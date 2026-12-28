@@ -132,6 +132,7 @@ pub(super) fn kind(kind: ChosenKind) -> String {
         ChosenKind::ColorOrColorless => "colorless or a color".to_owned(),
         ChosenKind::ArtifactOrColor => "artifacts or a color".to_owned(),
         ChosenKind::TwoColors => "two colors".to_owned(),
+        ChosenKind::ColorAndCreatureType => "a color and a creature type".to_owned(),
         ChosenKind::CreatureType => "a creature type".to_owned(),
         ChosenKind::PlaneswalkerType => "a planeswalker type".to_owned(),
         ChosenKind::CardName => "a card name".to_owned(),
@@ -158,6 +159,7 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
             "of the chosen color"
         }
         ChosenKind::TwoColors => "of a chosen color",
+        ChosenKind::ColorAndCreatureType => "of the chosen color and type",
         ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::BasicLandType
@@ -181,6 +183,7 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         | ChosenKind::ColorOrColorless
         | ChosenKind::ArtifactOrColor
         | ChosenKind::TwoColors => ("color", "colors"),
+        ChosenKind::ColorAndCreatureType => ("color and type", "colors and types"),
         ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::BasicLandType

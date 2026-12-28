@@ -103,6 +103,14 @@ pub enum MatchedEvent<L: Layout> {
         spell: Option<ObjectRef<L>>,
         place: L::Index,
     },
+    /// `controller`'s spell or ability was put onto the stack and its targets are chosen: `spell`
+    /// and `place` say which, as in [`MatchedEvent::Targeted`]. Only from the rules, in a game with
+    /// an ability that listens for it ([`crate::Capability::WatchesStack`]).
+    PutOntoStack {
+        controller: Seat,
+        spell: Option<ObjectRef<L>>,
+        place: L::Index,
+    },
     Mutated {
         object: ObjectRef<L>,
         controller: Seat,
@@ -399,7 +407,9 @@ impl<L: Layout> MatchedEvent<L> {
             Self::PutIntoGraveyard { .. } => EventKind::PutIntoGraveyard,
             Self::LeavesGraveyard { .. } => EventKind::LeavesGraveyard,
             Self::Draw { .. } => EventKind::Draw,
-            Self::Targeted { .. } | Self::PlayerTargeted { .. } => EventKind::Targeted,
+            Self::Targeted { .. } | Self::PlayerTargeted { .. } | Self::PutOntoStack { .. } => {
+                EventKind::Targeted
+            }
             Self::Mutated { .. } => EventKind::Mutated,
             Self::TurnedFaceUp { .. } => EventKind::TurnedFaceUp,
             Self::Transformed { .. } => EventKind::Transformed,

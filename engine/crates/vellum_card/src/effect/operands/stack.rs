@@ -14,6 +14,7 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
                 TargetChange::ChangeOneTo(to) | TargetChange::ChangeAllTo(to) => Some(to),
                 TargetChange::ChangeTheTarget
                 | TargetChange::ChooseNew
+                | TargetChange::ReselectAtRandom
                 | TargetChange::ReselectAtRandomExcluding(_) => None,
             },
             filter: if let TargetChange::ReselectAtRandomExcluding(f) = how {
