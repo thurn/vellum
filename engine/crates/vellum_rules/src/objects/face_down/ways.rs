@@ -58,12 +58,8 @@ pub(super) fn paid_by<L: Layout>(
                 return false;
             };
             let mut effective = *printed;
-            effective.mana = crate::continuous::morph_cost::increase(
-                s,
-                t,
-                s.controller(slot),
-                effective.mana,
-            );
+            effective.mana =
+                crate::continuous::morph_cost::increase(s, t, s.controller(slot), effective.mana);
             pays(cost, &effective)
         });
         // A creature that would have lost morph face up is turned up for an equal mana cost alone.
