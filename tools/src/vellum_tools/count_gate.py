@@ -516,28 +516,29 @@ def measure(
             bench.log(f"collected count for the same benchmark inputs ({key})")
             return 0, out, True
 
-        root = paths.REPO
-        if base:
-            from . import count_relative
+        stored = bench.read_stored(key) if base else None
+        if stored and champion_total(stored):
+            out = stored
+        else:
+            root = paths.REPO
+            if base:
+                from . import count_relative
 
-            stored = bench.read_stored(key)
-            if stored and champion_total(stored):
-                return 0, stored, True
-            bench.log(f"counting base commit {commit[:12]}")
-            try:
-                root = count_relative.base_worktree(commit)
-            except (OSError, subprocess.CalledProcessError) as error:
-                bench.log(f"could not check out {commit}: {error}")
-                return CANNOT_RUN, "", False
-            stack.callback(count_relative.remove_worktree, root)
-        code, out = bench.run_count(
-            cargo, bench.GATE_NAME, body=body, key=key, root=root
-        )
-        if code != 0:
-            return code, out, False
-        if measured_commit(root) != commit or not champion_total(out):
-            bench.forget_stored(key)
-            return 0, out, False
+                bench.log(f"counting base commit {commit[:12]}")
+                try:
+                    root = count_relative.base_worktree(commit)
+                except (OSError, subprocess.CalledProcessError) as error:
+                    bench.log(f"could not check out {commit}: {error}")
+                    return CANNOT_RUN, "", False
+                stack.callback(count_relative.remove_worktree, root)
+            code, out = bench.run_count(
+                cargo, bench.GATE_NAME, body=body, key=key, root=root
+            )
+            if code != 0:
+                return code, out, False
+            if measured_commit(root) != commit or not champion_total(out):
+                bench.forget_stored(key)
+                return 0, out, False
         # Publish only complete output. The OS releases the lock if the owner dies.
         partial = folder / f"{key}.new"
         partial.write_text(out, encoding="utf-8")

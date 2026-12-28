@@ -779,6 +779,52 @@ sys.exit(count_gate.main(["count-gate", *sys.argv[2:]]))
     assert len(set(calls.read_text().splitlines())) == 2
 
 
+def test_candidates_collect_a_stored_base_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = tmp_path / "repo"
+    engine = repo / "engine"
+    engine.mkdir(parents=True)
+    git(repo, "init", "-q")
+
+    def revise(path: str) -> str:
+        (engine / path).write_text("changed")
+        git(repo, "add", "engine")
+        git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", path)
+        return git(repo, "rev-parse", "HEAD")
+
+    base = revise("benchmark.rs")
+    monkeypatch.setattr(bench.paths, "REPO", repo)
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr(count_relative, "started_from", lambda: base)
+    monkeypatch.setattr(count_gate, "report_drift", lambda *_: None)
+
+    queries: list[str] = []
+
+    def read_stored(key: str) -> str:
+        queries.append(key)
+        return run_output(1000)
+
+    monkeypatch.setattr(bench, "read_stored", read_stored)
+    gate = count_gate.Gate(GATE.benchmark, 980, 1.0)
+    setup = count_gate.CalibratedGate(
+        calibration.Profile("verifier", "rev", "fixture", {}, {}), gate
+    )
+    assert count_gate.compare_base(setup, "candidate-a", run_output(1005)) == 0
+    assert count_gate.compare_base(setup, "candidate-b", run_output(1020)) == 1
+    assert len(queries) == 1
+
+    base = revise("corpus.json")
+    assert count_gate.compare_base(setup, "candidate-c", run_output(1005)) == 0
+    base = revise("benchmark-extra.rs")
+    assert count_gate.compare_base(setup, "candidate-d", run_output(1005)) == 0
+    recalibrated = count_gate.CalibratedGate(
+        calibration.Profile("verifier", "new-rev", "fixture", {}, {}), gate
+    )
+    assert count_gate.compare_base(recalibrated, "candidate-e", run_output(1005)) == 0
+    assert len(queries) == len(set(queries)) == 4
+
+
 def test_a_failed_guest_cannot_publish_partial_output(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
