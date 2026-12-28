@@ -7,6 +7,7 @@ use super::super::filters::Kind;
 use super::super::words::number;
 use super::Ctx;
 use crate::effect::Players;
+use crate::filter::Filter;
 use crate::trigger::{Declared, Subject, Trigger};
 
 impl Ctx {
@@ -138,6 +139,20 @@ impl Ctx {
         } else {
             "attacks and isn't blocked".to_owned()
         }
+    }
+
+    /// "Whenever a creature you control attacks a player alone": an attack alone whose subject's
+    /// last filter asks for a creature attacking a player, rather than a planeswalker or battle.
+    pub(super) fn attacks_a_player_alone(&mut self, trigger: &Trigger) -> Option<String> {
+        let Subject::A(Filter::All([rest @ .., Filter::AttackingPlayer(Players::EachPlayer)])) =
+            trigger.subject
+        else {
+            return None;
+        };
+        let noun = self
+            .noun(Filter::All(rest), Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        Some(format!("whenever {noun} attacks a player alone"))
     }
 
     /// The verb of [`crate::TriggerEvent::AttacksWith`] after its subject: "attacks alone", or

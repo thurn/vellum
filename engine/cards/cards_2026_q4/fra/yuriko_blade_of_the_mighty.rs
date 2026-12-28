@@ -67,6 +67,7 @@ pub mod scenarios {
     .hand(P1, &[Card::StreetWraith, Card::DarkRitual])
     .library(P1, &[Card::Island])
     .actions(&[
+        ME.done_attacking(),
         ME.passes(),
         THEM.can_activate(Card::StreetWraith, false),
         THEM.activates(Card::Swamp, 0),

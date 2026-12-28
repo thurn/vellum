@@ -129,10 +129,10 @@ impl Ctx {
         let second = self.rule_change(ability.rule()?);
         let (who, first) = first.split_once(" can't ")?;
         let (_, second) = second.split_once(" can't ")?;
-        let who = if who == "each opponent" {
-            "your opponents"
-        } else {
-            who
+        let who = match who {
+            "each opponent" => "your opponents",
+            "each player" => "players",
+            other => other,
         };
         let when = match before.condition() {
             Some(Condition::During { .. }) => "during combat",

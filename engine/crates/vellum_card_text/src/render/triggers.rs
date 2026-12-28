@@ -28,7 +28,7 @@ use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::TurnStep;
 use crate::render::whole_sentences::as_you_cast_it;
-use crate::trigger::{DamageTaker, Dealing, DealtTo, PlayKind, Subject, Trigger, TriggerEvent};
+use crate::trigger::{Declared, DamageTaker, Dealing, DealtTo, PlayKind, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// An intervening condition becomes part of the trigger's introductory clause.
@@ -124,6 +124,11 @@ impl Ctx {
         match trigger.event {
             TriggerEvent::ReturnedToHand
                 if let Some(text) = self.returned_to_your_hand(trigger) =>
+            {
+                text
+            }
+            TriggerEvent::AttacksWith(Declared::ALONE)
+                if let Some(text) = self.attacks_a_player_alone(trigger) =>
             {
                 text
             }
