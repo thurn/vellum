@@ -584,6 +584,9 @@ inputs = [
   "tools/src/vellum_tools/workspace.py",
 ]
 outputs = ["engine/target/clippy"]
+# The most that this build added over a build pack, in the 27 cloud containers that measured it alone
+# in the week to December 28, 2026, was 4.4 GB. This is that plus a quarter, rounded up.
+warm_gb = 6
 
 # Assign the external compile inputs above to their readers. Daemons without
 # package-scoped compile inputs still hash those paths for every build.
@@ -654,6 +657,11 @@ programs = ["engine/target/debug/vellum_scenario"]
 # The program holds no path of the checkout it was built in, so a landing or a tip round in one
 # tree can run the copy that another tree built from the same inputs.
 program_scope = "machine"
+# `target` also holds the crates of every other product, so its size made an unmeasured build in a
+# cloud container reserve 10 GB. In the week to December 28, 2026 the most that this build added
+# over a build pack, in the 7 containers that measured it alone, was 3.5 GB. This is that plus a
+# quarter, rounded up.
+warm_gb = 5
 
 [product.engine-cli]
 build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --bin vellum_cli"
@@ -682,3 +690,4 @@ outputs = ["target", "engine/target/debug"]
 used_outputs = ["engine/target/debug"]
 programs = ["engine/target/debug/vellum_cli"]
 program_scope = "machine" # As in `engine-scenario`.
+warm_gb = 5 # It compiles the crates of `engine-scenario` and links another program.

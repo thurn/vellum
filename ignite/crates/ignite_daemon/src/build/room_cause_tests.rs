@@ -130,3 +130,32 @@ fn a_shared_build_waits_for_its_reader_before_asking_for_disk_space() {
     assert_eq!(room.pauses() - early_pauses, pauses_per_reading());
     assert_eq!((early_reads, early_pauses), (0, 0));
 }
+
+/// Products share the directory of compiled crates, so its size says little about what one of them
+/// adds. In cloud landings on December 28, 2026 two builds beside a full build pack reserved 10 GB
+/// and 7 GB with 11 GB free, and took turns, though builds like them added at most 3.5 GB and
+/// 4.4 GB. What the manifest says a warm build adds lets both run. It says nothing about a cold
+/// build, which still waits.
+#[test]
+fn a_warm_build_reserves_no_more_than_its_manifest_says_it_adds() {
+    let waits = pauses_per_reading();
+    for (present, warm_gb, pauses) in [
+        (true, None, waits),
+        (true, Some(5), 0),
+        (true, Some(6), waits),
+        (false, Some(5), waits),
+    ] {
+        let room = FakeRoom::new(&[Some(11 * GB), Some(2 * START_BYTES)]);
+        let f = with_room("room-warm-declared", false, &room);
+        edit_product(&f, "tests", |p| p.warm_gb = warm_gb);
+        f.manager.hold_other_build();
+        reserve_held(&f, 6 * GB, 11 * GB);
+        if present {
+            fs::create_dir_all(f.dir.join("target")).unwrap();
+            fs::write(f.dir.join("target").join("unpacked"), "output").unwrap();
+        }
+        let result = f.manager.ensure(&tree(), "tests", &[]);
+        assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
+        assert_eq!(room.pauses(), pauses, "{present} {warm_gb:?}");
+    }
+}

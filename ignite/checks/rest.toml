@@ -545,6 +545,9 @@ inputs = [
   "Cargo.toml",
 ]
 outputs = ["target", "engine/target/debug"]
+# The most that 8 incremental builds measured on a fleet machine added, to December 28, 2026, was
+# 2.1 GB. This is that plus a quarter, rounded up.
+warm_gb = 3
 
 # The integration test binaries the fuzz runner selects, optimized with debug assertions and
 # overflow checks on. The `rust` and `allocations` families build their own test binaries.

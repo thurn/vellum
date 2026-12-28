@@ -256,6 +256,7 @@ fn product(build: &str, inputs: &[&str]) -> Product {
         outputs: vec!["target".to_owned()],
         used_outputs: Vec::new(),
         cold_gb: None,
+        warm_gb: None,
         skips_test_modules: false,
         programs: Vec::new(),
         program_scope: ProgramScope::Tree,

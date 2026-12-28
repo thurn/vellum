@@ -88,6 +88,9 @@ programs = [
 ]
 # These programs find the active checkout from their working directory.
 program_scope = "machine"
+# The most that this build added over a build pack, in the 6 cloud containers that measured it alone
+# in the week to December 28, 2026, was 3.6 GB. This is that plus a quarter, rounded up.
+warm_gb = 5
 
 # Autoplay also needs the native app. Neither product generates recordings. The
 # recorder locks the source hash when a replay or a corpus check requests a pack.

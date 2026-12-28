@@ -240,7 +240,8 @@ impl BuildManager {
 
     /// Whether the directory whose compiled crates `own`'s build reuses is in its tree and not
     /// empty, so that the build is incremental (`None` for an express build), and the most bytes
-    /// the manifest says a cold build adds, `u64::MAX` when it does not say.
+    /// the manifest says such a build adds, `u64::MAX` when it does not say: `cold_gb` for a cold
+    /// build, and the smaller of `warm_gb` and `cold_gb` for an incremental one.
     pub(super) fn build_basis(&self, own: Option<&FlightKey>) -> (Option<bool>, u64) {
         let Some((request, _)) = own else {
             return (None, u64::MAX);
@@ -257,7 +258,10 @@ impl BuildManager {
             .and_then(|dir| fs::read_dir(dir).ok())
             .is_some_and(|mut entries| entries.next().is_some());
         let most = declared
-            .and_then(|declared| declared.cold_gb)
+            .and_then(|declared| {
+                let incremental = declared.warm_gb.filter(|_| warm);
+                incremental.into_iter().chain(declared.cold_gb).min()
+            })
             .map_or(u64::MAX, |gb| u64::from(gb) * BYTES_PER_GB);
         (Some(warm), most)
     }

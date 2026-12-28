@@ -1727,7 +1727,12 @@ Rules for trees:
   pack, it uses twice what its output directories hold, at least an eighth and
   at most a quarter of the ceiling. A product can state in `cold_gb` the most
   that a cold build of it adds, and it then never reserves more than that
-  without measurements. On 2026-12-25 cloud landings waited 7.4 hours for disk
+  without measurements. In the same way, `warm_gb` states the most that a build
+  adds when the crates are there. The products share a directory of compiled
+  crates, so its size says little about one of them: on 2026-12-28 cloud
+  landings waited for a scenario runner build that reserved 10 GB and a Clippy
+  build that reserved 7 GB to take turns, with 11 GB free, though such builds had
+  added at most 3.5 GB and 4.4 GB. On 2026-12-25 cloud landings waited 7.4 hours for disk
   space. A build pack without `client/target` still held the crates that the
   client's builds reuse, but those builds counted as cold because their own
   programs were missing. Ignite's own test builds, which no pack holds, are cold

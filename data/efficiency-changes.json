@@ -5385,5 +5385,10 @@
     "label": "`ignite test` lists a family whose listing plays every check (`script`) only for the groups of the checks that its names match, also for names without a `<family>:` prefix, and prints the cost before a whole listing. Five such runs in the 24 hours to 1 PM Pacific on December 28, 2026 used 67,300 CPU-seconds.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A build over present outputs in a cloud container reserves no more disk than recent builds of its product added, from `warm_gb` in the check manifests, where it reserved up to 10 GB from the size of a directory that every product shares. Clippy and the scenario runner then build together on a disk with 11 GB free, where they took turns.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

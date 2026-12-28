@@ -67,6 +67,11 @@ pub struct Product {
     /// exist. It caps what a machine that has not measured the product reserves for a build.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cold_gb: Option<u32>,
+    /// The most disk space, in decimal gigabytes, that a build adds over the compiled crates it
+    /// reuses. Those crates often share a directory with other products' files, whose size says
+    /// nothing about this build. It caps the reservation as `cold_gb` does for a cold build.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub warm_gb: Option<u32>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

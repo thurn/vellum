@@ -7,7 +7,8 @@
 //! under [`FLOOR`]. A product with fewer than [`MIN_SAMPLES`] measurements, as after an upgrade
 //! from a release that measured nothing, uses the caller's fallback: half the tree ceiling, or
 //! up to a quarter for a build whose outputs are already present ([`warm_fallback`]), and never
-//! more than the product's `cold_gb`, if its manifest gives one.
+//! more than the product's `cold_gb`, or `warm_gb` for a build whose outputs are already
+//! present, if its manifest gives one.
 //!
 //! Growth is the free space when the build was admitted less the lowest free space read while
 //! it ran (every [`RECHECK`] and once at its end), so transient scratch space counts. A build
@@ -206,7 +207,8 @@ impl State {
 
 impl BuildManager {
     /// The estimate for `key`'s build, with `fallback`, or `most` if that is less, for a product
-    /// with too few measurements. `most` is what the product's manifest says a cold build adds.
+    /// with too few measurements. `most` is what the product's manifest says such a build adds
+    /// ([`BuildManager::build_basis`]).
     /// `present` says whether the compiled crates it reuses are already in the tree (`None`
     /// for an express build): a build without them is cold, and one with them, whose outputs
     /// hold `held` bytes if that is known, reserves the [`warm_fallback`].
