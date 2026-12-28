@@ -14452,5 +14452,11 @@
     "card": "Hall of Echoes",
     "scenario": "the legend rule spares a copied legend and one cast later, until cleanup",
     "gap": "The legend rule asks in the cleanup step, and Forge gives priority in the second main phase and the end step before it. The harness does not pass there while the next answer is a legend-rule choice, so it stops before Forge asks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Neerdiv, Devious Diver",
+    "scenario": "Neerdiv draws and grows as a card in a graveyard is exiled for mana",
+    "gap": "The script pays for the spell with Jack-o'-Lantern's graveyard mana ability, but the harness looks for a source of mana only among untapped permanents, so it stops before the game reaches the trigger. Forge plays the scenario."
   }
 ]

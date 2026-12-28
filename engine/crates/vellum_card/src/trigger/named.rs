@@ -4,6 +4,7 @@ use super::{Act, Subject, Trigger, TriggerEvent};
 use crate::ChosenKind;
 use crate::effect::Players;
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Trigger {
     /// "Whenever [whose] activate an ability of a source with the chosen name", a mana ability or
@@ -12,6 +13,18 @@ impl Trigger {
     /// [`Trigger::activates_any_ability_of`].
     pub const fn activates_ability_of_the_named(whose: Players) -> Trigger {
         Trigger::activates_any_ability_of(whose, Filter::Chosen(ChosenKind::CardName))
+    }
+
+    /// "Whenever [whose] activate an ability of a card in [their] graveyard", a mana ability or not
+    /// ([`Act::ActivatesAbility`], [`Act::ActivatesMana`]): Neerdiv, Devious Diver's. A player
+    /// activates only abilities of cards in their own graveyard ([CR 602.2]): "Only an object's
+    /// controller (or its owner, if it doesn't have a controller) can activate its activated
+    /// ability unless the object specifically says otherwise." The card counts by where it was as
+    /// its ability was activated, so one that the cost exiled does.
+    ///
+    /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
+    pub const fn activates_ability_of_a_graveyard_card(whose: Players) -> Trigger {
+        Trigger::activates_any_ability_of(whose, Filter::InZone(Zone::Graveyard))
     }
 
     /// Whether this is on activating an ability of a source with the chosen name

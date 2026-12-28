@@ -15207,5 +15207,50 @@
       "However, it can trigger repeatedly if one event contains multiple ",
       "occurrences.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Neerdiv, Devious Diver",
+    "scenario": "Neerdiv ignores a spell cast from an opponent's graveyard",
+    "reason": [
+      "It asks only whether the spell was cast from a graveyard and not ",
+      "whose, so a spell cast from an opponent's graveyard counts as one cast ",
+      "from yours."
+    ],
+    "code": "Mage.Sets/src/mage/cards/n/NeerdivDeviousDiver.java#checkTrigger",
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Neerdiv, Devious Diver",
+    "scenario": "Neerdiv ignores an ability of a permanent",
+    "reason": [
+      "It asks which zone the source is in once the costs are paid. Mind ",
+      "Stone's cost has sacrificed it by then, so the ability of a permanent ",
+      "counts as one of a card in the graveyard."
+    ],
+    "code": "Mage.Sets/src/mage/cards/n/NeerdivDeviousDiver.java#checkTrigger",
+    "cr": [
+      "CR 602.2a (https://yawgatog.com/resources/magic-rules/#R6022a): \"The ",
+      "player announces that they are activating the ability. If an activated ",
+      "ability is being activated from a hidden zone, the card that has that ",
+      "ability is revealed (see rule 701.20a). That ability is created on the ",
+      "stack as an object that's not a card. It becomes the topmost object on ",
+      "the stack. It has the text of the ability that created it, and no ",
+      "other characteristics. Its controller is the player who activated the ",
+      "ability. The ability remains on the stack until it's countered, it ",
+      "resolves, or an effect moves it elsewhere.\""
+    ]
   }
 ]

@@ -602,6 +602,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                     Some(Tally::AttackersDeclared)
                 }
                 Tally::DamageSources => Some(Tally::CreaturesAttacked),
+                // A creature that is no token, and no token that is no creature.
+                Tally::TokensCreated => Some(Tally::CreaturesEntered),
                 // A card that was exiled from any zone, and a creature that was.
                 Tally::CardsPutIntoExile => Some(Tally::CreaturesExiled),
                 // Counters of another kind.

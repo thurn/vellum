@@ -2,7 +2,7 @@
 //! anywhere this turn", "for each nontoken creature that died under your control this turn" and
 //! "all permanent cards in your graveyard that were put there from the battlefield this turn".
 
-use crate::effect::{Comparison, Objects, Players, PutOnto, ZoneMoves};
+use crate::effect::{Amount, Comparison, Objects, Players, PutOnto, Span, Tally, ZoneMoves};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -131,6 +131,39 @@ impl Ctx {
         }
         let place = self.moved_where(players, moves, false);
         format!("the number of {what} that were put into {place} {when}")
+    }
+
+    /// "The number of cards that were put into your graveyard from your hand or library this turn":
+    /// the sum of two counts of the same cards of one player, each from a zone of theirs (Welcome
+    /// the Dead). `None` for any other two amounts.
+    pub(super) fn moves_from_either(&mut self, a: Amount, b: Amount) -> Option<String> {
+        let (
+            Amount::Tally(players, Tally::ZoneMoves(first), Span::ThisTurn),
+            Amount::Tally(others, Tally::ZoneMoves(second), Span::ThisTurn),
+        ) = (a, b)
+        else {
+            return None;
+        };
+        let own = |moves: ZoneMoves| match moves.from {
+            Some(Zone::Library) => Some("library"),
+            Some(Zone::Hand) => Some("hand"),
+            _ => None,
+        };
+        let (one, other) = (own(first)?, own(second)?);
+        let alike = ZoneMoves {
+            from: first.from,
+            ..second
+        } == first;
+        if players != others || players == Players::EachPlayer || !alike {
+            return None;
+        }
+        let (noun, kind) = self.what_moved(first);
+        let what = noun.some_of_each(kind);
+        let place = self.moved_where(players, first, false);
+        let place = place.strip_suffix(one)?;
+        Some(format!(
+            "the number of {what} that were put into {place}{one} or {other} this turn"
+        ))
     }
 
     /// One of what `moves` counts, after "for each": "Zubera that died this turn", "nontoken

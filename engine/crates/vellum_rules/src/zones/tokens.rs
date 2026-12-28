@@ -244,6 +244,7 @@ fn create_batch<L: Layout>(
     } else {
         tokens.filter(|slot| s.object(slot).zone() != Zone::Nowhere)
     };
+    stack::note_created(game, controller, tokens)?;
     game.settle(Event::TokensCreated { controller, tokens })?;
     Ok(tokens)
 }

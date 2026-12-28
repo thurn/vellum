@@ -352,6 +352,15 @@ pub enum Tally {
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     SpellCardTypes,
+    /// The tokens the player created: Thalisse, Reverent Medium's "the number of tokens you
+    /// created this turn" and Idol of Oblivion's "if you created a token this turn". It counts the
+    /// tokens there were once replacement effects had applied ([CR 111.2]): "The player who creates
+    /// a token is its owner." So it counts one that has left the battlefield or changed controller
+    /// since, and none that another player created and the player only controls. Kept for
+    /// [`Span::ThisTurn`] only.
+    ///
+    /// [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
+    TokensCreated,
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -526,6 +535,7 @@ impl Tally {
                             | Tally::OpponentsAttacked
                             | Tally::SpellsCastManaValue
                             | Tally::SpellCardTypes
+                            | Tally::TokensCreated
                     )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),

@@ -99,6 +99,7 @@ pub mod counters;
 pub mod counters_and_shields;
 pub mod counters_of;
 pub mod craft;
+pub mod created_tokens;
 pub mod crew_and_day;
 pub mod crimes;
 pub mod cycling_and_planeswalkers;
@@ -787,6 +788,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     punisher::BY_CARD,
     turn_history::BY_CARD,
     turn_records::BY_CARD,
+    created_tokens::BY_CARD,
     zone_moves::BY_CARD,
     turned_and_cloaked::BY_CARD,
     manifested_piles::BY_CARD,

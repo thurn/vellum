@@ -17663,5 +17663,33 @@
       "remain"
     ],
     "order": "draw, look, exile -> draw, look, exile, look"
+  },
+  "Taeko, the Patient Avalanche": {
+    "reason": "wording",
+    "note": "\"Leaves the battlefield, if it didn't die\" and \"leaves the battlefield without dying\" are the same trigger: whether the creature died is settled as it leaves and can't change before the ability resolves.",
+    "missing": [
+      "die",
+      "not"
+    ],
+    "extra": [
+      "dying",
+      "without"
+    ]
+  },
+  "Wizened Mentor": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"you\" before \"create\". The ability's controller creates the token either way.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Welcome the Dead": {
+    "reason": "wording",
+    "note": "\"Discard a card and you lose 2 life\" and \"discard a card and lose 2 life\" have the same player lose the life, the spell's controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

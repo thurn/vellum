@@ -10,7 +10,7 @@ use crate::filter::{Evaluate, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, ObjectRef, RuleKind, State};
+use crate::state::{AttackTarget, ObjectRef, RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::{ChosenKind, Objects};
 use vellum_kernel::Number as _;
@@ -149,7 +149,8 @@ impl<L: Layout> MatchSubject<'_, L> {
     }
 
     /// [`MatchSubject::matches`] for the source of a mana ability being activated. Only "a source
-    /// with the chosen name" may be a card in another zone than the battlefield.
+    /// with the chosen name" and "a card in your graveyard" may be a card in another zone than the
+    /// battlefield. No cost has moved it yet.
     #[cold]
     #[inline(never)]
     pub(super) fn matches_activated(
@@ -159,6 +160,10 @@ impl<L: Layout> MatchSubject<'_, L> {
     ) -> bool {
         if self.subject.is_the_named() {
             return self.matches_named(source);
+        }
+        if self.subject.is_a_graveyard_card() {
+            return self.state.is_current(source)
+                && self.state.object(source.slot).zone() == Zone::Graveyard;
         }
         self.state.permanent(source).is_some() && self.matches(source, words)
     }

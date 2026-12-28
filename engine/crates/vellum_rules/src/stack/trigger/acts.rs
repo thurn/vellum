@@ -16,7 +16,9 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::state::{AbilityRef, TriggeredAbility};
-use crate::state::{Count, LinkKind, Memo, ObjectRef, StackEntry, StackItem, State, TriggerInfo};
+use crate::state::{
+    Count, LinkKind, Memo, ObjectRef, StackEntry, StackItem, State, TriggerInfo, Zone,
+};
 use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::{Acts, CastingKind, GraveyardCopy, Span, Subject, ZoneSet};
 use vellum_kernel::Number as _;
@@ -360,6 +362,9 @@ fn activation_subject<L: Layout>(
     if subject.subject.is_the_named() {
         return source.is_some_and(|source| subject.matches_named(source));
     }
+    if subject.subject.is_a_graveyard_card() {
+        return source.is_some_and(|source| activated_in_graveyard(subject, source));
+    }
     // Only an ability that works on the battlefield is a permanent's: a card cycled from a hand
     // may leave a row of last-known information too.
     let of_a_permanent = (subject.state.stack().last())
@@ -373,6 +378,32 @@ fn activation_subject<L: Layout>(
         (!state.is_current(source) || state.permanent(source).is_some())
             && subject.matches_source(source, words)
     })
+}
+
+/// Whether the ability on top of the stack, just activated, is of `source` as a card in a
+/// graveyard ([`Subject::is_a_graveyard_card`]). A card still there is seen there. One that its own
+/// cost moved, as embalm's and scavenge's exile it, is known by where the ability works
+/// (see [CR 113.6]): "Abilities of an instant or sorcery spell usually function only while that
+/// object is on the stack. Abilities of all other objects usually function only while that object
+/// is on the battlefield." An ability that works on the battlefield too is then taken for a
+/// permanent's.
+///
+/// [CR 113.6]: https://yawgatog.com/resources/magic-rules/#R1136
+#[cold]
+#[inline(never)]
+fn activated_in_graveyard<L: Layout>(subject: &MatchSubject<'_, L>, source: ObjectRef<L>) -> bool {
+    let state = subject.state;
+    let Some(ability) = (state.stack().last()).and_then(|entry| entry.ability_in(subject.table))
+    else {
+        return false;
+    };
+    let zones = ability.zones();
+    zones.includes(ZoneSet::GRAVEYARD)
+        && if state.is_current(source) {
+            state.object(source.slot).zone() == Zone::Graveyard
+        } else {
+            !zones.includes(ZoneSet::BATTLEFIELD)
+        }
 }
 
 /// Whether the ability on top of the stack, just activated, has a target that the trigger's

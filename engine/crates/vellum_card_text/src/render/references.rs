@@ -638,7 +638,10 @@ impl Ctx {
             }
             Amount::Difference(..) => "the difference".to_owned(),
             Amount::Sum(a, b) if a == b => format!("twice {}", self.amount(*a)),
-            Amount::Sum(a, b) => format!("{} plus {}", self.amount(*a), self.amount(*b)),
+            Amount::Sum(a, b) => match self.moves_from_either(*a, *b) {
+                Some(moved) => moved,
+                None => format!("{} plus {}", self.amount(*a), self.amount(*b)),
+            },
             Amount::DividedBy { of, by } => self.divided_amount(*of, by),
             Amount::Half { of, round_up } => self.half(*of, round_up),
             Amount::Fraction {

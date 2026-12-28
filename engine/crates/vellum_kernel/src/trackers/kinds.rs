@@ -507,6 +507,10 @@ kinds! {
         ///
         /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
         SpellTypesCast = "card types of the spells they cast this turn, one bit each" => None,
+        /// The tokens the player created this turn, each token of a stack once, as many as there
+        /// were after replacement effects (`vellum_card`'s `Tally::TokensCreated`).
+        /// [`Count::TokensCreated`] counts the times instead, before anything is replaced.
+        TokensMade = "tokens they created this turn" => None,
     }
 }
 

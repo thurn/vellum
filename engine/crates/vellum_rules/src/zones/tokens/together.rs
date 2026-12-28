@@ -423,6 +423,7 @@ fn enter_together<L: Layout>(
     }
     for (controller, theirs) in theirs {
         let tokens = theirs & tokens;
+        stack::note_created(game, controller, tokens)?;
         game.settle(Event::TokensCreated { controller, tokens })?;
     }
     Ok(tokens)

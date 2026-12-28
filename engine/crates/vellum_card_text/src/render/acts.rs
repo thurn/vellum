@@ -45,6 +45,11 @@ impl Ctx {
                     subject if subject.is_the_named() => {
                         " of a source with the chosen name".to_owned()
                     }
+                    // "Whenever you activate an ability of a card in your graveyard".
+                    subject if subject.is_a_graveyard_card() => {
+                        let whose = if third { "their" } else { "your" };
+                        format!(" of a card in {whose} graveyard")
+                    }
                     Subject::A(filter) if filter != Filter::Any => {
                         let of = self.noun(filter, Kind::Permanent);
                         format!(" of {}", of.indefinite(Kind::Permanent))
@@ -116,13 +121,17 @@ impl Ctx {
     }
 }
 
-/// Whether `trigger` is "whenever [who] cast [a spell] or activate [an ability]".
+/// Whether `trigger` is "whenever [who] cast [a spell] or activate [an ability]", the spell
+/// perhaps from a zone it names and the ability perhaps a mana ability too.
 pub(super) fn casts_or_activates(trigger: &Trigger) -> bool {
-    matches!(trigger.event, TriggerEvent::Casts)
-        && trigger.alternative.is_some_and(|other| {
-            other.whose == trigger.whose
-                && matches!(other.event, TriggerEvent::Acts(acts) if acts.within(Acts::ACTIVATIONS))
-        })
+    matches!(
+        trigger.event,
+        TriggerEvent::Casts | TriggerEvent::CastsFrom(_)
+    ) && trigger.alternative.is_some_and(|other| {
+        other.whose == trigger.whose
+            && matches!(other.event, TriggerEvent::Acts(acts)
+                    if acts.within(Acts::ACTIVATIONS.or(Acts::of(Act::ActivatesMana))))
+    })
 }
 
 /// Adds `said`, the second event of a delayed [`casts_or_activates`] trigger, to `lead`: "when

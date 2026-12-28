@@ -415,6 +415,7 @@ impl Ctx {
             }
             Tally::Crimes => format!("{who} committed {many} crimes {when}"),
             Tally::DilemmasFaced => format!("{who} faced {many} dilemmas {when}"),
+            Tally::TokensCreated => format!("{who} created {many} tokens {when}"),
             Tally::SpellsCastManaValue => format!(
                 "the total mana value of spells {who}{} {when} is {life}",
                 has_done(you, span, "cast", "cast")
@@ -602,6 +603,7 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         }
         Tally::Crimes => format!("{who} committed a crime {when}"),
         Tally::DilemmasFaced => format!("{who} faced a dilemma {when}"),
+        Tally::TokensCreated => format!("{who} created a token {when}"),
         Tally::SpellsCastManaValue => format!(
             "{who}{} a spell with mana value 1 or greater {when}",
             has_done(you, span, "cast", "cast")
@@ -752,6 +754,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::Descended => "descend",
         Tally::Crimes => "commit a crime",
         Tally::DilemmasFaced => "face a dilemma",
+        Tally::TokensCreated => "create a token",
         Tally::SpellsCastManaValue => "cast a spell with mana value 1 or greater",
         Tally::ManaSpentOnSpells => "spend mana to cast spells",
         Tally::PermanentsSacrificed => "sacrifice a permanent",

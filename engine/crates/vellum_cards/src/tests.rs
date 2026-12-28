@@ -14,6 +14,7 @@ use vellum_engine::{
 
 use crate::{CARDS, decks, names};
 
+mod activated_in_graveyard;
 mod breach_loop;
 mod chosen_permanents;
 mod companion;

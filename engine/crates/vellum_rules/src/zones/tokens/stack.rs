@@ -3,17 +3,21 @@
 //! Implements: none. Layout optimization for identical battlefield tokens in `State<Large>`.
 
 use vellum_card::{
-    AbilityKind, Effect, Governed, Objects, RuleChange, Subtype, Supertypes, Types, When,
+    AbilityKind, Effect, Governed, Objects, RuleChange, Span, Subtype, Supertypes, Types, When,
 };
+use vellum_kernel::Number as _;
 use vellum_kernel::event::Sink;
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::stacks::{TokenMerge, TokenMultiplicity as _};
 
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
 use crate::interpret::Run;
 use crate::layout::Layout;
 use crate::query::Copiable;
-use crate::state::State;
+use crate::state::{Count, State, Zone};
 use crate::table::{Capability, GameTable};
 
 /// Whether `rule`, a rule change of a token's own, says the same of a stack of such tokens as of
@@ -216,4 +220,39 @@ fn has_per_object_mutation(effect: &Effect) -> bool {
         return has_per_object_mutation(effect);
     }
     false
+}
+
+/// Counts `tokens`, which `controller` has just created, for the rest of the turn
+/// ([`vellum_card::Tally::TokensCreated`]), each token of a stack once. It comes before what
+/// triggers on creating them, so such an ability counts them too. One load of the table in a game
+/// no card of which asks.
+#[inline]
+pub(super) fn note_created<L: Layout>(
+    game: &mut Game<'_, L>,
+    controller: Seat,
+    tokens: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    if (game.table)
+        .tally_place(Count::TokensMade, Span::ThisTurn)
+        .is_none()
+    {
+        return Ok(());
+    }
+    count_created(game, controller, tokens)
+}
+
+#[cold]
+#[inline(never)]
+fn count_created<L: Layout>(
+    game: &mut Game<'_, L>,
+    controller: Seat,
+    tokens: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let state = game.state();
+    // A copy of an Aura with nothing to enchant was never created (see CR 303.4i).
+    let made = tokens.filter(|slot| state.object(slot).zone() != Zone::Nowhere);
+    let created = made.sum(|slot| state.multiplicity(slot));
+    let created = usize::try_from(created).map_err(|_| Full::here())?;
+    let created = L::Count::try_from_usize(created).ok_or(Full::here())?;
+    (game.state).count_by(game.table, Count::TokensMade, controller, created)
 }

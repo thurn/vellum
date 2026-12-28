@@ -68,6 +68,7 @@ impl Count {
             Tally::SpellsCastManaValue => Some(Count::SpellsCastManaValue),
             // One bit for each card type, which `State::tallied` counts.
             Tally::SpellCardTypes => Some(Count::SpellTypesCast),
+            Tally::TokensCreated => Some(Count::TokensMade),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -159,6 +160,7 @@ impl TurnFlag {
             | Tally::DilemmasFaced
             | Tally::SpellsCastManaValue
             | Tally::SpellCardTypes
+            | Tally::TokensCreated
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)

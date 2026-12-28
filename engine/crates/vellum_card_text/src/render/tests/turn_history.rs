@@ -646,3 +646,57 @@ fn life_lost_by_the_player_already_named() {
         "Each opponent loses life equal to the life that player lost this turn."
     );
 }
+
+/// Idol of Oblivion's condition and Thalisse's number.
+#[test]
+fn tokens_created_render_as_oracle_clauses() {
+    const CREATED: Amount = Amount::Tally(Players::You, Tally::TokensCreated, Span::ThisTurn);
+    static ONE: Effect = if_then(
+        Condition::Compare(CREATED, Comparison::AtLeast, Amount::Fixed(1)),
+        &draw(you(), 1),
+    );
+    static EACH: Effect = Effect::Draw {
+        player: you(),
+        count: CREATED,
+    };
+    assert_eq!(
+        render(&ONE),
+        "If you created a token this turn, draw a card."
+    );
+    assert_eq!(
+        render(&EACH),
+        "Draw a number of cards equal to the number of tokens you created this turn."
+    );
+}
+
+/// Welcome the Dead's number, two counts of the same cards from two zones. Counts of different
+/// cards stay two amounts.
+#[test]
+fn cards_put_into_a_graveyard_from_either_zone_render_as_one_number() {
+    const fn from(filter: &'static Filter, zone: Zone) -> Amount {
+        Amount::Tally(
+            Players::You,
+            Tally::ZoneMoves(ZoneMoves::put_into_graveyard(filter, Some(zone))),
+            Span::ThisTurn,
+        )
+    }
+    static CARDS: Filter = Filter::Not(&Filter::Token);
+    static CREATURES: Filter = Filter::All(&[Filter::Types(Types::CREATURE), CARDS]);
+    static HAND: Amount = from(&CARDS, Zone::Hand);
+    static LIBRARY: Amount = from(&CARDS, Zone::Library);
+    static CREATURE_CARDS: Amount = from(&CREATURES, Zone::Library);
+    static EITHER: Effect = Effect::Draw {
+        player: you(),
+        count: Amount::Sum(&HAND, &LIBRARY),
+    };
+    static DIFFERENT: Effect = Effect::Draw {
+        player: you(),
+        count: Amount::Sum(&HAND, &CREATURE_CARDS),
+    };
+    assert_eq!(
+        render(&EITHER),
+        "Draw a number of cards equal to the number of cards that were put into your graveyard \
+         from your hand or library this turn."
+    );
+    assert!(render(&DIFFERENT).contains(" plus "));
+}

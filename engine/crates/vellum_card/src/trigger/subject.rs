@@ -48,6 +48,12 @@ impl Subject {
         matches!(self, Subject::A(Filter::Chosen(ChosenKind::CardName)))
     }
 
+    /// Whether the filter is only "a card in a graveyard". Of an activated ability it describes a
+    /// card and not a permanent ([`super::Trigger::activates_ability_of_a_graveyard_card`]).
+    pub const fn is_a_graveyard_card(&self) -> bool {
+        matches!(self, Subject::A(Filter::InZone(Zone::Graveyard)))
+    }
+
     /// Whether this is "this creature or enchanted creature": the object the ability is on, or the
     /// permanent it is attached to. A creature with bestow says it, which is an Aura instead while
     /// it is bestowed ([CR 702.103b]): "As a spell cast bestowed is put onto the stack, it becomes
