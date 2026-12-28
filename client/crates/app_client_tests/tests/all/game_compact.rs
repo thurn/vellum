@@ -546,7 +546,7 @@ fn the_compact_fps_monitor_leaves_room_for_the_table_and_settings() {
     use app_client::FrameRates;
     use app_client::settings::Settings;
 
-    for (width, height) in PHONES {
+    for (width, height) in [(393.0, 852.0)].into_iter().chain(PHONES) {
         let mut client = compact(width, height);
         client.handle(waiting());
         let normal = {
@@ -557,33 +557,53 @@ fn the_compact_fps_monitor_leaves_room_for_the_table_and_settings() {
             fps_monitor: true,
             ..Settings::default()
         }));
-        // The widest readings, so that the row's room is checked with them.
+        // Exercise three-digit readings and the optional display cadence and input lag.
         client.set_frame_rates(FrameRates {
             current: Some(118),
-            low: Some(120),
+            low: Some(119),
             target: Some(120),
             cadence: Some(120),
             lag: Some(125),
             presented: true,
         });
-        // The widest tier word, so that the row's room is checked with it.
         client.handle(Input::Device(DeviceInput::Tier(
             kit_ui::input::Tier::Enhanced,
         )));
-        let frame = client.frame(MS);
-        let (left, top, right, bottom) = edges(frame, find(frame, Role::Region, "FPS monitor"));
-        assert!(has(frame, Role::Text, "Enhanced"));
-        let (_, orb_top, _, _) = edges(frame, find(frame, Role::Region, "opponent's orb"));
+        let check_monitor = |frame: &Frame| {
+            let (left, top, right, bottom) = edges(frame, find(frame, Role::Region, "FPS monitor"));
+            assert!(left >= SAFE.left && right <= width - SAFE.right);
+            assert!(top >= SAFE.top && bottom <= height - SAFE.bottom);
+            assert!(right - left <= 240.0 && bottom - top <= 39.0);
+            for label in [
+                "118",
+                "FPS",
+                "1 min low",
+                "119",
+                "Lag",
+                "125 ms",
+                "120 target",
+                "120 Hz link",
+                "Enhanced",
+            ] {
+                let (x0, y0, x1, y1) = edges(frame, find(frame, Role::Text, label));
+                assert!(
+                    x0 >= left && y0 >= top && x1 <= right && y1 <= bottom,
+                    "{label} must fit inside the monitor"
+                );
+            }
+            bottom
+        };
 
-        assert!(left >= SAFE.left && right <= width - SAFE.right);
-        assert!(top >= SAFE.top && bottom <= orb_top);
+        let frame = client.frame(MS);
+        let (_, orb_top, _, _) = edges(frame, find(frame, Role::Region, "opponent's orb"));
+        assert!(check_monitor(frame) <= orb_top);
         assert!(layer_faults(frame, window(width, height)).is_empty());
         press(&mut client, 2 * MS, Role::Button, "Menu");
         client.frame(300 * MS);
         press(&mut client, 300 * MS, Role::Button, "Settings");
         let frame = client.frame(600 * MS);
         let (_, title_top, _, _) = edges(frame, find(frame, Role::Text, "Settings"));
-        assert!(bottom <= title_top);
+        assert!(check_monitor(frame) <= title_top);
 
         client.handle(Input::Settings(Settings::default()));
         // Settings close back to the game menu, and its own close returns to the game.
