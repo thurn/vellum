@@ -14956,5 +14956,31 @@
       "causes an object to move to a public zone, that spell or ability's ",
       "effects can find that object.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Budding Insurgent",
+    "scenario": [
+      "generated 6: activate ability 0 on the battlefield with regeneration ",
+      "shields"
+    ],
+    "reason": [
+      "It calls destroy with noRegen set, so a regeneration shield on the ",
+      "target is ignored, though the card says nothing about regeneration."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/b/BuddingInsurgent.java#BuddingInsurgentEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 701.19a (https://yawgatog.com/resources/magic-rules/#R70119a): \"If ",
+      "the effect of a resolving spell or ability regenerates a permanent, it ",
+      "creates a replacement effect that protects the permanent the next time ",
+      "it would be destroyed this turn. In this case, 'Regenerate ",
+      "[permanent]' means 'The next time [permanent] would be destroyed this ",
+      "turn, instead remove all damage marked on it and its controller taps ",
+      "it. If it's an attacking or blocking creature, remove it from ",
+      "combat.'\""
+    ]
   }
 ]

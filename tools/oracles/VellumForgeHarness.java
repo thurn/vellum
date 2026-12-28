@@ -3217,6 +3217,8 @@ public final class VellumForgeHarness {
         /** Whether `card` goes by `name` in a scenario: its own name, or for a face-down card, which has none (CR 708.2a), or one whose name an effect set (CR 612.8), its card's. A Room goes by both names of its card, whichever doors are unlocked (CR 709.5). */
         static boolean named(Card card, String name) {
             return card.getName().equals(name)
+                    // Forge names some predefined tokens without the word: "Heartwood".
+                    || (card.isToken() && (card.getName() + " Token").equals(name))
                     || (card.hasNameOverwrite() && card.getCurrentState().getName().equals(name))
                     || (card.isFaceDown() && card.getState(CardStateName.Original).getName().equals(name))
                     || (card.isRoom() && name.equals(card.getState(CardStateName.LeftSplit).getName()
@@ -4208,7 +4210,7 @@ public final class VellumForgeHarness {
                 // A card that makes mana from its owner's hand, as Simian Spirit Guide.
                 boolean inHand = known != null && known.has("hand");
                 for (Card card : player.getCardsIn(inHand ? ZoneType.Hand : ZoneType.Battlefield)) {
-                    if (!card.isTapped() && !sources.contains(card) && card.getName().equals(name)
+                    if (!card.isTapped() && !sources.contains(card) && Run.named(card, name)
                             && !card.getManaAbilities().isEmpty()) {
                         found = card;
                         break;

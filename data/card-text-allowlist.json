@@ -16971,5 +16971,23 @@
     "extra": [
       "card"
     ]
+  },
+  "Archfiend of Despair": {
+    "reason": "wording",
+    "note": "Each opponent in turn loses the life that same player lost this turn, which the render words as the amount of life each opponent lost.",
+    "missing": [
+      "player"
+    ],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Hapatra, the Desert Fang": {
+    "reason": "wording",
+    "note": "The target is chosen once for each opponent, which the render says only by 'that player controls'.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": []
   }
 }
