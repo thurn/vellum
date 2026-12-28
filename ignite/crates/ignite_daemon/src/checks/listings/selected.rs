@@ -1,10 +1,15 @@
 //! Gate and named tests can list a subset without publishing it as a family inventory.
-//! Only the current daemon may reuse a partial listing. Its key includes both
-//! the ordinary listing inputs and the selected paths and contents or test groups.
+//! Its key includes both the ordinary listing inputs and the selected paths and contents
+//! or test groups.
+//!
+//! A gate's or a named test's partial listing stays in the memory of the process that made it.
+//! A tip round's is also stored on this machine, because each round is a process of its own.
+//! Until it was, every generation of a release train built the family's program and listed the
+//! same edited files again, even after a repair that changed nothing the listing reads.
 use super::super::{OpenTree, RunOptions, named::group_scopes, scope::GateChanges};
 use super::{
-    Arc, BTreeMap, BTreeSet, Checks, Class, Family, HashMap, InputHash, Kept, Listing, ListingKey,
-    Origin, PoisonError, fs, hash, inputs, remember,
+    Adapter, Arc, BTreeMap, BTreeSet, Checks, Class, Family, HashMap, InputHash, Kept, Listing,
+    ListingKey, Origin, PoisonError, fs, hash, inputs, remember,
 };
 use crate::server::Context;
 use crate::tip::Narrowed;
@@ -268,10 +273,73 @@ impl GatePaths {
 }
 
 impl Checks {
-    pub(in crate::checks) fn keep_partial(&self, key: ListingKey, kept: Kept) {
+    /// Finds the listings that an earlier round on this machine made of the same edited files and
+    /// groups, for exactly the same inputs, and adds them to `kept`. The caller checks the files
+    /// that the listed checks name before it uses one, as for any kept listing.
+    pub(in crate::checks) fn kept_narrowed(
+        &self,
+        tree: &OpenTree,
+        among: &[(&str, &Family)],
+        hashes: &HashMap<String, InputHash>,
+        scopes: &BTreeMap<String, Vec<String>>,
+        options: &RunOptions,
+        kept: &mut HashMap<String, (ListingKey, Arc<Kept>)>,
+    ) {
+        for &(name, family) in among {
+            if !stores_narrowed(tree, name, family, options) {
+                continue;
+            }
+            let Some(hash) = hashes.get(name) else {
+                continue;
+            };
+            let base = ListingKey {
+                family: name.to_owned(),
+                hash: hash.clone(),
+            };
+            let scope = scopes.get(name).map(Vec::as_slice);
+            let key = Selection::new(family, scope, Some(&base)).map_or(base, |s| s.key);
+            let remembered = {
+                let memory = self.listings.lock().unwrap_or_else(PoisonError::into_inner);
+                memory.get(&key).cloned()
+            };
+            let found = remembered.or_else(|| {
+                let text = self.cache.narrowed_listing(&key)?;
+                let mut stored: Kept = serde_json::from_str(&text).ok()?;
+                stored.checks = self.share_entries(name, stored.checks);
+                Some(Arc::new(stored))
+            });
+            if let Some(found) = found {
+                kept.insert(name.to_owned(), (key, found));
+            }
+        }
+    }
+
+    pub(in crate::checks) fn keep_partial(
+        &self,
+        tree: &OpenTree,
+        family: &Family,
+        options: &RunOptions,
+        key: ListingKey,
+        kept: Kept,
+    ) {
+        if stores_narrowed(tree, &key.family, family, options)
+            && let Ok(text) = serde_json::to_string(&kept)
+        {
+            self.cache.store_narrowed_listing(&key, &text);
+        }
         let mut memory = self.listings.lock().unwrap_or_else(PoisonError::into_inner);
         remember(&mut memory, key, Arc::new(kept));
     }
+}
+
+/// Whether a tip round stores its narrowed listing of the family for later rounds. A `nextest`
+/// listing depends on the build it was read from, and a machine-relative one on a calibration.
+fn stores_narrowed(tree: &OpenTree, name: &str, family: &Family, options: &RunOptions) -> bool {
+    let narrowed = tree.gate_paths.get(name).is_some() || tree.gate_paths.groups.contains_key(name);
+    options.class == Class::Tip
+        && narrowed
+        && family.adapter == Adapter::Jsonl
+        && !family.machine_relative
 }
 
 /// The cheap index must include every first path component, including groups

@@ -8,6 +8,7 @@ use super::*;
 use crate::checks::TestVerb;
 use crate::tip::{FamilyFilter, ListingPhase, TipSet};
 use ignite_core::protocol::hub::OpenRegression;
+use ignite_core::tipround::shared::train::{Evidence, Pin, TrainId, sealed};
 
 const HEAVY: u32 = 5400;
 
@@ -503,4 +504,139 @@ fn a_whole_listing_a_train_kept_answers_the_sweep_after_it() {
     );
     assert!(round.unwrap().authoritative_listings.contains_key("unit"));
     assert_eq!(listed_paths(&w), [None]);
+}
+
+/// What a round of a release train did, as its own process.
+struct Round {
+    evidence: Evidence,
+    /// The commands that listed the family before the round knew what to run.
+    listed: Vec<Vec<String>>,
+    ran: Vec<CheckName>,
+}
+
+/// Lists the edited card and the group of an open regression with nothing in memory from earlier
+/// rounds, looks up the passes the hub holds, and runs the other checks. `edited` are the files
+/// the train edits.
+fn generation(w: &mut World, number: u64, edited: &[&str]) -> Round {
+    let local = listings::open_local(&listings::local_file(w));
+    let mut trees = FakeTrees::new(&w.dir, &[]);
+    trees.tracked = ["src/a.py", "src/cards/red.py", "lib/blue.py"]
+        .map(str::to_owned)
+        .to_vec();
+    w.checks = daemon(w, local, trees);
+    let before = w.launcher.commands("lister").len();
+    let set = narrowed(w, Some(edited), true);
+    let listed = w.launcher.commands("lister").split_off(before);
+    let mut required: Vec<_> = set.checks.iter().map(|check| check.key.clone()).collect();
+    required.sort_by(|a, b| a.check.cmp(&b.check));
+    let passes = |hits: Vec<Option<CachedResult>>| -> Vec<ResultKey> {
+        let passed = |hit: &CachedResult| hit.outcome == Outcome::Pass;
+        let hits = hits.into_iter().flatten().filter(passed);
+        hits.map(|hit| hit.key).collect()
+    };
+    let stored = passes(w.ctx.hub.lookup(&required).unwrap());
+    let missing = required.iter().filter(|key| !stored.contains(key));
+    let ran: Vec<_> = missing.map(|key| key.check.clone()).collect();
+    if !ran.is_empty() {
+        let run = w.checks.run(&w.ctx, &tree(), &ran, &tipping());
+        assert!(run.passed(), "{run:?}");
+    }
+    let evidence = Evidence {
+        pin: Pin {
+            train: TrainId(1),
+            generation: number,
+            head: "a".repeat(40).parse().unwrap(),
+        },
+        platform: ignite_core::config::Os::Macos,
+        policy_hash: "c".repeat(64).parse().unwrap(),
+        listing_complete: set.unlisted.is_empty(),
+        passed: passes(w.ctx.hub.lookup(&required).unwrap()),
+        required,
+        failed: vec![],
+        dropped_witnesses: set.dropped_witnesses,
+        deferred: vec![],
+        incomplete: vec![],
+        failed_listings: vec![],
+        listing_failures: BTreeMap::new(),
+    };
+    Round {
+        evidence,
+        listed,
+        ran,
+    }
+}
+
+/// Whether the hub's rule for promotion accepts `evidence` from the train's only verifier.
+fn seals(evidence: &Evidence) -> bool {
+    let hosts = [evidence.platform].into_iter();
+    let reports = std::slice::from_ref(evidence);
+    sealed(&evidence.pin, &evidence.policy_hash, hosts, reports)
+}
+
+/// Each generation listed the edited cards again, though a repair often changes nothing that
+/// the listing reads. Three generations made three listings here, and now make two: the second
+/// repairs a file outside the family, and the third repairs the edited card.
+#[test]
+fn a_generation_lists_the_edited_cards_again_only_when_its_repair_changed_what_they_read() {
+    let mut w = fleet(&[]);
+    let card = ["src/cards/red.py"];
+    let both = [name("unit:blue/play/b"), name("unit:red/play/a")];
+    let groups = [["lister", "red", "blue"]];
+    list(&w, &[RED, BLUE]);
+    let first = generation(&mut w, 1, &card);
+    assert_eq!(first.listed, groups);
+    assert_eq!(first.ran, both);
+    assert!(seals(&first.evidence));
+
+    w.git.set_object("docs", Oid::new("d".repeat(40)).unwrap());
+    let second = generation(&mut w, 2, &["docs/notes.md", card[0]]);
+    assert!(second.listed.is_empty(), "{:?}", second.listed);
+    assert!(second.ran.is_empty(), "{:?}", second.ran);
+    let (first, second) = (first.evidence, second.evidence);
+    assert_eq!(second.required, first.required);
+    assert_eq!(second.dropped_witnesses, first.dropped_witnesses);
+    assert!(seals(&second));
+    // Neither round's listing is taken for the family's inventory, here or on another machine.
+    assert!(w.checks.latest_listing("unit").is_none());
+    assert_eq!(w.checks.listed_whole_at("unit"), None);
+    assert!(w.hub.listing_keys().is_empty());
+
+    fs::write(w.dir.join(card[0]), "repaired").unwrap();
+    w.git.set_object("src", Oid::new("b".repeat(40)).unwrap());
+    list(&w, &[&RED.replace('1', "3"), BLUE]);
+    let third = generation(&mut w, 3, &card);
+    assert_eq!(third.listed, groups);
+    assert_eq!(third.ran, both);
+    let mut third = third.evidence;
+    assert!(seals(&third));
+    // A pass at the inputs from before the repair is no evidence for the repaired card.
+    third.passed.pop();
+    assert!(!seals(&third));
+    third.passed.push(first.passed[1].clone());
+    assert!(!seals(&third));
+}
+
+/// The files that a listed check names can change under the same listing key. The round then
+/// lists the edited cards again, with the groups of the checks it must name: without them it
+/// would take every witness for deleted, and the train could ship without its pass.
+#[test]
+fn a_stale_narrowed_listing_is_made_again_with_the_groups_it_must_name() {
+    let mut w = fleet(&[]);
+    let card = ["src/cards/red.py"];
+    let blue = r#"{"check":"unit:blue/play/b","digest":"2","inputs":["lib/blue.py"]}"#;
+    list(&w, &[RED, blue]);
+    let edit = |w: &World, digit: &str| {
+        let oid = Oid::new(digit.repeat(40)).unwrap();
+        w.git.set_object("lib/blue.py", oid.clone());
+        w.git.set_object("lib", oid);
+    };
+    edit(&w, "a");
+    let first = generation(&mut w, 1, &card);
+    edit(&w, "b");
+    let second = generation(&mut w, 2, &card);
+    assert_eq!(second.listed, [["lister", "red", "blue"]]);
+    assert_eq!(second.listed, first.listed);
+    assert_eq!(second.ran, [name("unit:blue/play/b")]);
+    assert_eq!(second.evidence.required.len(), 2);
+    assert!(seals(&second.evidence));
 }

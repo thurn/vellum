@@ -41,6 +41,12 @@ mod waits;
 /// hex, so it never equals this word.
 const UNKEPT: &str = "unkept";
 
+/// The name a tip round's narrowed listings of `family` are stored under. It cannot be a
+/// family's, so none of them is ever taken for the family's newest whole listing.
+fn narrowed(family: &str) -> String {
+    format!(":narrowed:{family}")
+}
+
 /// The message of a failure found in the result cache instead of run.
 pub const FAILED_BEFORE: &str = "failed before on these inputs";
 
@@ -311,6 +317,21 @@ impl ResultCache {
     pub fn store_unkept_listing(&self, family: &str, listing: &str) {
         let at = self.clock.now().to_string();
         let _ = listings::put(&self.conn(), family, UNKEPT, listing, &at);
+    }
+
+    /// The listing of some of a family's files or groups that a tip round on this machine stored
+    /// under `key`.
+    pub(crate) fn narrowed_listing(&self, key: &ListingKey) -> Option<String> {
+        listings::get(&self.conn(), &narrowed(&key.family), key.hash.as_str())
+            .ok()
+            .flatten()
+    }
+
+    /// Stores such a listing on this machine only.
+    pub(crate) fn store_narrowed_listing(&self, key: &ListingKey, listing: &str) {
+        let at = self.clock.now().to_string();
+        let family = narrowed(&key.family);
+        let _ = listings::put(&self.conn(), &family, key.hash.as_str(), listing, &at);
     }
 
     /// The previous version under this key, subject to validation against the tree.

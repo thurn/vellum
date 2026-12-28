@@ -5155,5 +5155,10 @@
     "label": "A landing by verdict keeps the pass of a switched-off check that its ticket holds between passes, while no commit on staging may have changed the check's key. After three lost pushes the check's family is listed once on a replay instead of four times.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A release train's later rounds reuse the listing of its edited cards when a repair changed nothing that listing reads. Each round is its own process and used to build the program and list them again. A train of three generations whose second repairs an unrelated file makes two listings instead of three.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

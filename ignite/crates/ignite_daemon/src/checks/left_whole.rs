@@ -112,7 +112,7 @@ impl Checks {
 
     /// When this machine last stored a whole listing of `family`, whichever command made it. A
     /// listing is stored as soon as its family is listed, so this outlives a round that was
-    /// stopped later and a restart of the daemon. A partial listing is never stored.
+    /// stopped later and a restart of the daemon. A partial listing never counts.
     pub(crate) fn listed_whole_at(&self, family: &str) -> Option<Timestamp> {
         self.cache.newest_listing_at(family)
     }

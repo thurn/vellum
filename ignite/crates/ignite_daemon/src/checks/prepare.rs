@@ -194,6 +194,7 @@ impl Checks {
         }
         let mut kept = self.kept_for(reusable);
         kept.extend(measured);
+        self.kept_narrowed(tree, among, &hashes, scopes, options, &mut kept);
         run.slow(ctx, "reading kept listings", reading);
         // A `nextest` family that misses its kept listing may reuse its newest listing for the
         // packages whose test names cannot have changed (see `package_listings`).
@@ -431,7 +432,9 @@ impl Checks {
         only: Option<&HashSet<CheckName>>,
     ) -> Option<Prepared> {
         let (name, family, key) = (work.name, work.family, work.key.clone());
-        let scope = work.scope.clone().filter(|_| only.is_some());
+        // A train's narrowed listing must still name its witnesses when it is made again.
+        let narrowed = tree.gate_paths.groups().contains_key(name);
+        let scope = work.scope.clone().filter(|_| only.is_some() || narrowed);
         let mut listing = if family.schedule_commit && options.verb == "native" {
             self.commit_listing(ctx, tree, name)?
         } else {
@@ -503,7 +506,7 @@ impl Checks {
                     self.keep_measured(key, &kept);
                 }
                 if partial {
-                    self.keep_partial(key.clone(), kept);
+                    self.keep_partial(tree, family, options, key.clone(), kept);
                 } else {
                     self.keep(key.clone(), kept);
                 }

@@ -120,7 +120,7 @@ pub(crate) enum Origin {
 /// A family's checks and where they came from.
 #[derive(Clone, Debug)]
 pub(crate) struct Listing {
-    /// An edited-path or named-group listing belongs only in the daemon's memory.
+    /// An edited-path or named-group listing is never kept as the family's inventory.
     pub partial: bool,
     pub checks: Vec<Arc<Listed>>,
     pub origin: Origin,
@@ -485,10 +485,13 @@ impl Checks {
         let selection = selected::Selection::new(family, scope, key.as_ref());
         let gate_subset = tree.gate_paths.get(name).is_some();
         // The kept listing of the edited files alone lacks the groups asked for beside them.
-        let kept = kept.filter(|_| !gate_subset || selection.is_none());
+        let selects =
+            |(key, _): &(ListingKey, _)| selection.as_ref().is_some_and(|s| s.key == *key);
+        let kept = kept.filter(|kept| !gate_subset || selection.is_none() || selects(kept));
         // A listing without digests says too little to be the family's inventory.
         let names_alone = family.lists_names_alone();
-        let partial = gate_subset || names_alone || (kept.is_none() && selection.is_some());
+        let selected = kept.as_ref().map_or(selection.is_some(), selects);
+        let partial = gate_subset || names_alone || selected;
         if let Some((key, kept)) = kept.or_else(|| selection.as_ref()?.cached(self)) {
             run.listings_kept += 1;
             if !partial {

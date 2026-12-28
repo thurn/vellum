@@ -9,11 +9,11 @@ mod declared;
 mod selected;
 
 /// A local database in a file, which a restarted daemon opens again.
-fn local_file(world: &World) -> PathBuf {
+pub(super) fn local_file(world: &World) -> PathBuf {
     world.dir.join("local.sqlite")
 }
 
-fn open_local(path: &Path) -> rusqlite::Connection {
+pub(super) fn open_local(path: &Path) -> rusqlite::Connection {
     ignite_store::local::open(path).unwrap()
 }
 
