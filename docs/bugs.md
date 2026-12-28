@@ -27,6 +27,7 @@ was not found and fixed in the same session. Newest first.
   `Purpose::PayMoreForCounters` in the middle shifted the numbers used to hash
   later purposes. The new purpose is now last. The existing
   `purposes_keep_their_numbers` test checks the order.
+
 - `Perplex`'s question named its destination in the second place of the prompt,
   not the first, so a player holding three cards was asked to exile them, not to
   discard them. Guard: the `counter_unless_hand` rules tests assert the prompt's
@@ -76,6 +77,7 @@ was not found and fixed in the same session. Newest first.
   now reads one token when it refers to the ability's own source.
   `a_token_of_a_stack_that_deals_damage_itself_deals_it_once` checks the total
   from both the individual triggers and the spell.
+
 - Splicing a card whose cost has an opponent gain life, together with one whose
   splice cost sacrifices or returns a permanent, crashed the engine: the check
   of parts that move objects listed the new part as unsupported. A spliced tap
