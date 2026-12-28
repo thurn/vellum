@@ -256,8 +256,8 @@ impl Ctx {
             (Some(Duration::WhileAffectedMatches(filter)), _) => {
                 super::while_it_has::while_it_is(filter, "it")
             }
-            (Some(Duration::WhileAffectedTapped), _) => {
-                "for as long as it remains tapped".to_owned()
+            (Some(lasts @ (Duration::WhileAffectedTapped | Duration::WhileMonarch(_))), _) => {
+                super::words::duration_suffix(lasts, &self.this)[1..].to_owned()
             }
             (Some(Duration::WhileAnyCarriedExiled), _) => {
                 "for as long as any of those cards remain exiled".to_owned()

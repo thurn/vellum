@@ -636,16 +636,15 @@ fn duration_capabilities(duration: vellum_card::Duration) -> Capabilities {
                 | Duration::ControllersNextCombat
         ),
         Capability::BoundDurations,
-    ) | Capabilities::when(
-        duration == Duration::UntilThisCardCastFromExile,
-        Capability::UntilCastFromExile,
-    ) | Capabilities::when(
-        duration == Duration::UntilNextEndStep,
-        Capability::UntilNextEndStep,
-    ) | Capabilities::when(
-        duration == Duration::UntilYourNextUpkeep,
-        Capability::UntilYourNextUpkeep,
-    )
+    ) | super::super::affected_durations::noted(duration)
+        | Capabilities::when(
+            duration == Duration::UntilNextEndStep,
+            Capability::UntilNextEndStep,
+        )
+        | Capabilities::when(
+            duration == Duration::UntilYourNextUpkeep,
+            Capability::UntilYourNextUpkeep,
+        )
 }
 
 /// The capabilities needed by the rule changes `effect` makes: a combat requirement or

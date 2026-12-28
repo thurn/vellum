@@ -10,6 +10,7 @@ use vellum_kernel::store::SeatBoundKind;
 
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::interpret::Run;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
@@ -53,7 +54,9 @@ pub(super) fn bound_source<L: Layout>(
                 | SeatBoundKind::NextEndStep
                 | SeatBoundKind::EndOfNextTurn
                 | SeatBoundKind::DuringNextTurn
-                | SeatBoundKind::NextUpkeep => false,
+                | SeatBoundKind::NextUpkeep
+                // The crown keeps it going, not the source ([`beginning_for`]).
+                | SeatBoundKind::Monarch => false,
             }
         }
         Duration::EndOfTurn
@@ -114,8 +117,8 @@ pub(super) fn start_held<L: Layout>(
 /// Those of `permanents` for which `duration` begins now (see CR 611.2b at [`bound_source`]),
 /// asked before the instruction does anything, out of line: all or none for a duration bound to
 /// the source, for one that a counter keeps going ([`Duration::WhileCounter`]) each that has such
-/// a counter, for one that a quality keeps going ([`Duration::WhileMatches`]) each that has it, and
-/// for one that an attachment, `holder`, keeps going
+/// a counter, for one that a quality keeps going ([`Duration::WhileMatches`]) each that has it, for
+/// one that a player's crown keeps going all if they are the monarch, and for one that an attachment, `holder`, keeps going
 /// ([`Duration::WhileHolderAttached`]) the permanent it is attached to.
 #[cold]
 #[inline(never)]
@@ -127,6 +130,13 @@ pub(super) fn beginning_for<L: Layout>(
 ) -> Permanents<L> {
     if duration == Duration::WhileHolderAttached {
         return hosts_of(run, holder, permanents);
+    }
+    if let Some((SeatBoundKind::Monarch, player)) = duration.seated() {
+        return if run.state().holder(vellum_card::PlayerDesignation::Monarch) == Some(player) {
+            permanents
+        } else {
+            Permanents::default()
+        };
     }
     if duration == Duration::WhileMatches {
         let (game, resolution) = run.resolving();
@@ -170,6 +180,22 @@ pub(crate) fn settle_unmatched<L: Layout>(
 pub(super) fn bound_source_begins<L: Layout>(run: &mut Run<'_, '_, L>, duration: Duration) -> bool {
     let (game, resolution) = run.resolving();
     bound_source(game, resolution, duration).is_some()
+}
+
+/// `duration` as a [`vellum_card::Effect::Modify`] of an ability `you` control says it, with the
+/// player whose crown keeps it going found as the effect begins (see CR 611.2b at
+/// [`bound_source`]). `None` if there is no such player, so that the effect does nothing.
+#[inline]
+pub(super) fn of_modification<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    duration: vellum_card::Duration,
+    you: Seat,
+) -> Option<Duration> {
+    if let vellum_card::Duration::WhileMonarch(players) = duration {
+        run.one(*players).map(Duration::while_monarch)
+    } else {
+        Some(super::lasting(duration, you))
+    }
 }
 
 /// The Aura or Equipment that keeps an effect of `duration` going, "for as long as that Aura is

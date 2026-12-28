@@ -5,6 +5,7 @@
 //!
 //! Implements: none. Reads card definitions.
 
+use super::capability::{Capabilities, Capability};
 use crate::ids::CardId;
 use vellum_card::{CardDef, CounterKind, Duration, Effect, Filter};
 
@@ -13,6 +14,19 @@ use vellum_card::{CardDef, CounterKind, Duration, Effect, Filter};
 pub(super) enum Keeps {
     Counter(CounterKind),
     Filter(&'static Filter),
+}
+
+/// What a game needs for an effect that ends as something is noted: one that lasts until a card is
+/// cast from exile, or for as long as a player is the monarch. Only the layer results show that a
+/// permanent went back to another player as that one ended.
+pub(super) fn noted(duration: Duration) -> Capabilities {
+    Capabilities::when(
+        matches!(duration, Duration::WhileMonarch(_)),
+        Capability::StaticControl,
+    ) | Capabilities::when(
+        duration == Duration::UntilThisCardCastFromExile,
+        Capability::UntilCastFromExile,
+    )
 }
 
 /// What keeps an effect of `def` going, if one lasts so.

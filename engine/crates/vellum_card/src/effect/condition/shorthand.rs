@@ -3,6 +3,7 @@
 
 use super::{Comparison, Condition};
 use crate::effect::{Amount, Objects, Players, Span, Tally};
+use crate::{Filter, Zone};
 
 impl Condition {
     /// "If there is no monarch" ([CR 726.1](https://yawgatog.com/resources/magic-rules/#R7261)):
@@ -12,6 +13,17 @@ impl Condition {
         Players::Monarch,
         crate::PlayerDesignation::Monarch,
     ));
+
+    /// "If [this] is in the command zone or on the battlefield", as a triggered eminence ability asks
+    /// ([`crate::Ability::eminence`]). A source that has changed zones since is another object
+    /// ([CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)), for which it is false.
+    pub const EMINENT: Condition = Condition::Is(
+        Objects::This,
+        Filter::AnyOf(&[
+            Filter::InZone(Zone::Command),
+            Filter::InZone(Zone::Battlefield),
+        ]),
+    );
 
     /// "You discarded this card this turn", as mayhem asks ([`crate::CostKeyword::Mayhem`]).
     pub const DISCARDED_THIS_TURN: Condition = Condition::YouDiscarded(Objects::This);

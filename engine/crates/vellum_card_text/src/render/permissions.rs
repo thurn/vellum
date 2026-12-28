@@ -121,6 +121,7 @@ impl Ctx {
             Duration::EndOfTheirNextTurn => "until the end of their next turn, ".to_owned(),
             Duration::UntilTheirNextTurn(_) => "until that player's next turn, ".to_owned(),
             Duration::DuringTheirNextTurn => "during that player's next turn, ".to_owned(),
+            Duration::WhileMonarch(_) => format!("{}, ", super::words::WHILE_MONARCH),
             Duration::WhileControlled => {
                 "until you lose control of the spell or the permanent it becomes, ".to_owned()
             }
@@ -638,6 +639,7 @@ impl Ctx {
             | Duration::UntilThisCardCastFromExile
             | Duration::ControllersNextCombat
             | Duration::WhileSource(_)
+            | Duration::WhileMonarch(_)
             | Duration::WhileAffectedHas(_)
             | Duration::WhileAffectedTapped
             | Duration::WhileAnyCarriedExiled

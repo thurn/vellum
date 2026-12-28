@@ -149,7 +149,9 @@ fn open_for_top<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Types {
     };
     let face = t.def(card).face(face);
     let x = super::least_x(s, t, player, face, entry.costs());
-    if s.cast_from_graveyard_by(object).is_some() || permitter(s, t, player, face, x).is_some() {
+    if s.cast_from_graveyard_by(object).is_some()
+        || permitter(s, t, player, object.slot, face, x).is_some()
+    {
         return Types::NONE;
     }
     open_types(s, t, player, face)

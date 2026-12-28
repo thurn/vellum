@@ -36,6 +36,9 @@
 //! an effect of [`Duration::WhileMatches`] ends once that permanent no longer passes the filter its
 //! card names ([`State::end_unmatched`]), and as it phases out.
 //!
+//! "For as long as they're the monarch" binds an effect to a player (see CR 611.2b): it ends as
+//! the monarch changes ([`State::end_uncrowned`]), in the middle of a resolution too.
+//!
 //! "For as long as it remains tapped" binds an effect to what it affects the same way: an effect
 //! of [`Duration::WhileTapped`] ends at a state-based check once that permanent is untapped
 //! ([`State::end_untapped`]), and as it phases out.
@@ -277,6 +280,21 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// Ends each effect that lasts for as long as a player is the monarch whose player no longer is
+    /// (see CR 611.2b in the module's comment). Called as the monarch changes, so one that ended
+    /// never starts again, even if that player becomes the monarch again in the same resolution.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn end_uncrowned(&mut self) {
+        let monarch = self.holder(vellum_card::PlayerDesignation::Monarch);
+        let ends = |e: &ContinuousEffect<L>| matches!(e.duration.seated(), Some((SeatBoundKind::Monarch, p)) if Some(p) != monarch);
+        if !self.effects.entries.iter().any(ends) {
+            return;
+        }
+        let done = self.effects.end(|e| !ends(e));
+        self.settle_ended(done);
+    }
+
     /// Makes the permanents of `slots` no longer suspected (see CR 701.60a), and ends each effect of
     /// [`Duration::WhileSuspected`] on one of them. Says which of them were suspected.
     #[cold]
@@ -419,7 +437,8 @@ impl<L: Layout> State<L> {
                     | SeatBoundKind::NextEndStep
                     | SeatBoundKind::EndOfNextTurn
                     | SeatBoundKind::DuringNextTurn
-                    | SeatBoundKind::NextUpkeep => false,
+                    | SeatBoundKind::NextUpkeep
+                    | SeatBoundKind::Monarch => false,
                 },
                 Some(_) => false,
             };

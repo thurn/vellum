@@ -22,6 +22,15 @@ was not found and fixed in the same session. Newest first.
   instruction revealed from what the last one produced. The other cards that
   read `those()` after a cast offer mean the spell cast, or follow an exile that
   sets `those()` again.
+- `Garland, Royal Kidnapper` took a second creature from a player who already
+  was the monarch when another effect told them to become it. The engine treated
+  the monarch as it treats the initiative, which a player who has it can take
+  again (CR 727.5). An ability that triggers as a player "becomes the monarch"
+  does not trigger for one who already is (CR 603.2e and the rulings of
+  `Custodi Lich`). Guard: the test
+  `the_monarch_does_not_become_the_monarch_again` in `vellum_rules_tests`, which
+  had asserted the opposite. No type can say which designation may be taken
+  again.
 
 - `Burn Together` costs {R}, but a copy on the stack was black, the color of the
   creature it is printed on. The inset spells of 41 Adventure, Omen and

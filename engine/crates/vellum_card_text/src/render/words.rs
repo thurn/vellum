@@ -638,6 +638,9 @@ pub(super) fn how_many(comparison: Comparison, n: u8) -> String {
     }
 }
 
+/// How long an effect lasts that the crown of the player it names keeps going.
+pub(super) const WHILE_MONARCH: &str = "for as long as they're the monarch";
+
 /// How long a continuous effect from a resolving spell lasts, after what it does
 /// ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)): "until end of turn".
 /// `this` is how the object refers to itself, for a duration bound to it.
@@ -660,6 +663,7 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::UntilTheirNextTurn(_) => {
             " until that player's next turn".to_owned()
         }
+        crate::continuous::Duration::WhileMonarch(_) => format!(" {WHILE_MONARCH}"),
         crate::continuous::Duration::DuringTheirNextTurn => {
             " during that player's next turn".to_owned()
         }

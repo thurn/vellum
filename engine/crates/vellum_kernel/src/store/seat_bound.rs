@@ -30,11 +30,14 @@ pub enum SeatBoundKind {
     DuringNextTurn,
     /// "Until your next upkeep": it ends as that player's next upkeep step begins.
     NextUpkeep,
+    /// "For as long as they're the monarch": it ends as that player is no longer the monarch
+    /// (`State::take_designation`).
+    Monarch,
 }
 
 impl SeatBoundKind {
     /// Every kind, in order.
-    const ALL: [SeatBoundKind; 7] = [
+    const ALL: [SeatBoundKind; 8] = [
         SeatBoundKind::NextTurn,
         SeatBoundKind::NextEndStep,
         SeatBoundKind::YouControlSource,
@@ -42,6 +45,7 @@ impl SeatBoundKind {
         SeatBoundKind::EndOfNextTurn,
         SeatBoundKind::DuringNextTurn,
         SeatBoundKind::NextUpkeep,
+        SeatBoundKind::Monarch,
     ];
 }
 
@@ -97,6 +101,12 @@ pub enum SeatBound {
     NextUpkeepP3,
     NextUpkeepP4,
     NextUpkeepP5,
+    MonarchP0,
+    MonarchP1,
+    MonarchP2,
+    MonarchP3,
+    MonarchP4,
+    MonarchP5,
 }
 
 impl SeatBound {
@@ -144,6 +154,12 @@ impl SeatBound {
         SeatBound::NextUpkeepP3,
         SeatBound::NextUpkeepP4,
         SeatBound::NextUpkeepP5,
+        SeatBound::MonarchP0,
+        SeatBound::MonarchP1,
+        SeatBound::MonarchP2,
+        SeatBound::MonarchP3,
+        SeatBound::MonarchP4,
+        SeatBound::MonarchP5,
     ];
 
     /// The duration of `kind` that names `seat`.

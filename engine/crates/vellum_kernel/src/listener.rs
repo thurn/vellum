@@ -61,6 +61,7 @@ pub struct Listener {
 /// be dealt anew among its owner's hidden cards, so no ability is matched there.
 pub const AWAY: ZoneSet = ZoneSet::GRAVEYARD
     .union(ZoneSet::of(Zone::Exile))
+    .union(ZoneSet::of(Zone::Command))
     .union(ZoneSet::STACK);
 
 /// Why the engine cannot match a trigger: the part of it no code reads.

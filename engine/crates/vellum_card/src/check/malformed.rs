@@ -329,6 +329,9 @@ pub enum Malformed {
     /// [`crate::Duration::UntilTheirNextTurn`] on an instruction other than an
     /// [`crate::Effect::ChangeRule`], or of players other than a target or "that player".
     UntilTheirNextTurn,
+    /// [`crate::Duration::WhileMonarch`] on an instruction other than an
+    /// [`crate::Effect::Modify`], or of players other than a target or "that player".
+    WhileMonarch,
     /// [`crate::Duration::DuringTheirNextTurn`] on an instruction other than an
     /// [`crate::Effect::ChangeRule`] that says players can't cast spells or that a creature the
     /// effect names attacks if able.

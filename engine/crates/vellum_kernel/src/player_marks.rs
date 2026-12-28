@@ -444,7 +444,11 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// A player takes an exclusive designation even if they already held it. They receive
+    /// A player takes the initiative even if they already had it (see CR 727.5). The monarch does
+    /// not become the monarch again (see [CR 603.2e](https://yawgatog.com/resources/magic-rules/#R6032e)):
+    /// "Some trigger events use the word “becomes” (for example, “becomes attached” or “becomes
+    /// blocked”). These trigger only at the time the named event happens—they don’t trigger if that
+    /// state already exists or retrigger if it persists." They receive
     /// the city’s blessing only once ([CR 702.131c](https://yawgatog.com/resources/magic-rules/#R702131c)):
     /// "Any number of players may have the city’s blessing at the same time." An enduring story
     /// is the same ([CR 702.195b](https://yawgatog.com/resources/magic-rules/#R702195b)): "Any
@@ -464,8 +468,13 @@ impl<L: Layout> State<L> {
         player: Seat,
         designation: PlayerDesignation,
     ) -> Option<Event<L>> {
+        if designation == PlayerDesignation::Monarch && self.holds_designation(player, designation)
+        {
+            return None;
+        }
         if designation.is_exclusive() {
             self.player_marks.set_holder(designation, Some(player));
+            self.end_uncrowned();
         } else {
             if self.holds_designation(player, designation) {
                 return None;
@@ -519,6 +528,7 @@ impl<L: Layout> State<L> {
                 return None;
             }
             self.player_marks.set_holder(designation, heir);
+            self.end_uncrowned();
             heir.map(|player| Event::DesignationTaken {
                 player,
                 designation,

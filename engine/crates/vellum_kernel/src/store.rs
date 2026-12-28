@@ -147,6 +147,13 @@ impl Duration {
         Duration::Seated(SeatBound::new(SeatBoundKind::NextUpkeep, seat))
     }
 
+    /// "For as long as they're the monarch", of the player in `seat`.
+    #[inline]
+    #[must_use]
+    pub const fn while_monarch(seat: Seat) -> Duration {
+        Duration::Seated(SeatBound::new(SeatBoundKind::Monarch, seat))
+    }
+
     /// "Until the end of your next turn", of the player in `seat`, before that turn begins.
     #[inline]
     #[must_use]
@@ -236,6 +243,7 @@ impl Duration {
                 self,
                 Duration::WhileCounter | Duration::WhileTapped | Duration::WhileMatches
             )
+            || matches!(self, Duration::Seated(bound) if matches!(bound.kind(), SeatBoundKind::Monarch))
     }
 
     /// The variant's number, which the hash writes first, as the derived hash did.
@@ -278,6 +286,7 @@ impl Duration {
                         format!("until the end of player {p}'s next turn")
                     }
                     SeatBoundKind::DuringNextTurn => format!("during player {p}'s next turn"),
+                    SeatBoundKind::Monarch => format!("while player {p} is the monarch"),
                     SeatBoundKind::YouControlSource => {
                         format!("while player {p} controls its source")
                     }

@@ -193,10 +193,15 @@ impl RuleChanges {
         &mut self,
         ability: &vellum_card::Ability,
     ) -> Result<(), Unchecked> {
+        // Which permission a spell is cast under is settled as the cast begins, before X is chosen.
+        if ability.marks_graveyard_cast()
+            && !(ability.graveyard_cast()).is_some_and(|spells| of_a_spell_whatever_x(*spells))
+        {
+            return Err(Unchecked::Filter);
+        }
         let Some(terms) = ability.graveyard_cast_terms() else {
             return Ok(());
         };
-        // Which permission a spell is cast under is settled as the cast begins, before X is chosen.
         if !of_a_spell_whatever_x(terms.spells) {
             return Err(Unchecked::Filter);
         }

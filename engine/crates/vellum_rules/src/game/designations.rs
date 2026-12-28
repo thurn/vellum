@@ -24,8 +24,9 @@ use crate::state::{Derived, State};
 use crate::table::{Capability, GameTable};
 
 /// `player` takes `designation`: they become the monarch or take the initiative, from
-/// whoever held it, and what waits for a player to take it triggers, even if they already
-/// held it.
+/// whoever held it, and what waits for a player to take it triggers. That is so of a player who
+/// already had the initiative, but nothing happens to one who was the monarch already (see
+/// CR 603.2e).
 ///
 /// [CR 726.1](https://yawgatog.com/resources/magic-rules/#R7261): "There is no monarch in a
 /// game until an effect instructs a player to become the monarch."
@@ -43,6 +44,8 @@ pub fn take<L: Layout>(
 ) -> Result<(), Full> {
     debug_assert!(game.table.can(Capability::PlayerMarks));
     if let Some(e) = game.state.take_designation(player, designation) {
+        // What lasted for as long as another player was the monarch has ended.
+        layers::refresh(game.state, game.table, game.sink)?;
         game.settle(e)?;
     }
     Ok(())
@@ -263,11 +266,10 @@ pub(crate) fn pass_on<L: Layout>(
     sink: &mut Sink<L>,
     player: Seat,
 ) -> Result<(), Full> {
-    for e in s
-        .designations_leave(PlayerSet::only(player))
-        .into_iter()
-        .flatten()
-    {
+    let taken = s.designations_leave(PlayerSet::only(player));
+    // What lasted for as long as that player was the monarch has ended.
+    layers::refresh(s, t, sink)?;
+    for e in taken.into_iter().flatten() {
         trigger::match_event(s, t, &e)?;
         sink.push(e);
     }

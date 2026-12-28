@@ -15,7 +15,7 @@ mod kinds;
 mod mulligan;
 mod reductions;
 mod spend_only;
-pub use each_turn::EachTurnCast;
+pub use each_turn::{EachTurnAmong, EachTurnCast, EachTurnSays};
 pub(super) use kinds::{HandAction, OfKind};
 
 /// An action a player may take with a card from their opening hand before the first turn
@@ -339,9 +339,8 @@ impl Ability {
         match self.of_kind {
             OfKind::CastFromGraveyard(spells, _) => Some(spells),
             OfKind::PlayFromGraveyard(play, _) => Some(&play.spells),
-            OfKind::CastFromGraveyardPaying(terms) if terms.parts.is_empty() => Some(&terms.spells),
+            OfKind::CastFromGraveyardPaying(terms) => terms.at_no_cost(),
             OfKind::PlayFromGraveyardEachType
-            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::BandsWithOther(_)
             | OfKind::None
             | OfKind::CostLessBy(_)

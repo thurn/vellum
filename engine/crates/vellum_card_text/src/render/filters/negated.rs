@@ -156,7 +156,11 @@ impl Ctx {
             Filter::EnteredThisTurn => noun.suffix("that didn't enter this turn".to_owned()),
             // "That wasn't put there this combat" is said after the graveyard
             // ([`super::super::zone_moves::put_there`]).
-            Filter::PutIntoGraveyardThisCombat if kind == Kind::Card(Some(Zone::Graveyard)) => {}
+            // So is "from anywhere other than the battlefield", of a card put there this turn.
+            Filter::PutIntoGraveyardThisCombat
+            | Filter::PutIntoGraveyardThisTurn {
+                from: Some(Zone::Battlefield),
+            } if kind == Kind::Card(Some(Zone::Graveyard)) => {}
             Filter::PutIntoGraveyardThisCombat => {
                 noun.suffix("that wasn't put into a graveyard this combat".to_owned());
             }

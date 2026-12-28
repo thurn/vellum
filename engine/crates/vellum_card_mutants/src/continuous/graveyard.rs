@@ -2,7 +2,8 @@
 //! ([`Governed::CastFromGraveyard`], [`Governed::CastOnceFromGraveyard`]).
 
 use vellum_card::{
-    Ability, CostPart, CounterKind, EachTurnCast, Filter, Governed, GraveyardPlay, Modification,
+    Ability, CostPart, CounterKind, EachTurnAmong, EachTurnCast, EachTurnSays, Filter, Governed,
+    GraveyardPlay, Modification,
 };
 
 use super::{Kind, Neighbours, filters, leak, leak_slice};
@@ -217,23 +218,55 @@ pub(super) fn each_turn_paying(terms: &EachTurnCast) -> Vec<(&'static str, Kind,
     out
 }
 
-/// A permanent's permission for one spell each turn that enters with a counter
-/// ([`Ability::cast_from_graveyard_each_turn_entering`]): for other spells, and with no counter.
-pub(super) fn each_turn_entering(
+/// A permanent's permission for one spell each turn that says something of the spell or of its card
+/// ([`Ability::graveyard_cast_says`]): for other spells, for other cards, and saying nothing.
+pub(super) fn each_turn_saying(
     spells: Filter,
-    counter: CounterKind,
+    ability: &Ability,
 ) -> Vec<(&'static str, Kind, String, Ability)> {
+    let on = |spells: &'static Filter| match ability.graveyard_cast_says() {
+        EachTurnSays::Nothing => None,
+        EachTurnSays::EntersWith(kind) => Some(Ability::cast_from_graveyard_each_turn_entering(
+            spells, kind,
+        )),
+        EachTurnSays::EntersTapped => Some(Ability::cast_from_graveyard_each_turn_tapped(spells)),
+        EachTurnSays::Among(cards) => {
+            let among = EachTurnAmong {
+                spells: *spells,
+                cards: *cards,
+            };
+            Some(Ability::cast_from_graveyard_each_turn_among(leak(among)))
+        }
+    };
+    let without = match ability.graveyard_cast_says() {
+        EachTurnSays::Nothing => return Vec::new(),
+        EachTurnSays::EntersWith(_) => "entering with no counter",
+        EachTurnSays::EntersTapped => "entering untapped",
+        EachTurnSays::Among(_) => "for any card in the graveyard",
+    };
     let mut out: Vec<_> = filters(spells)
         .into_iter()
-        .map(|(name, spells)| {
-            let ability = Ability::cast_from_graveyard_each_turn_entering(leak(spells), counter);
-            ("graveyard cast", Kind::RuleGoverned, name, ability)
+        .filter_map(|(name, spells)| {
+            let ability = on(leak(spells))?;
+            Some(("graveyard cast", Kind::RuleGoverned, name, ability))
         })
         .collect();
+    if let EachTurnSays::Among(&Filter::All(cards)) = ability.graveyard_cast_says() {
+        for left_out in 0..cards.len() {
+            let mut rest = cards.to_vec();
+            rest.remove(left_out);
+            let ability = Ability::cast_from_graveyard_each_turn_among(leak(EachTurnAmong {
+                spells,
+                cards: Filter::All(leak_slice(rest)),
+            }));
+            let name = format!("for cards without {:?}", cards[left_out]);
+            out.push(("graveyard cast", Kind::RuleGoverned, name, ability));
+        }
+    }
     out.push((
         "graveyard cast",
         Kind::RuleGoverned,
-        "entering with no counter".to_owned(),
+        without.to_owned(),
         Ability::cast_from_graveyard_each_turn(leak(spells)),
     ));
     out

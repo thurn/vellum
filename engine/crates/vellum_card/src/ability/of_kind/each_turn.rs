@@ -24,6 +24,59 @@ pub struct EachTurnCast {
     pub exiled_instead: bool,
 }
 
+/// What a permission to cast one spell from your graveyard each turn for the spell's own costs says
+/// besides which spells it is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum EachTurnSays {
+    /// Nothing more ([`Ability::cast_from_graveyard_each_turn`]).
+    Nothing,
+    /// "If you cast a spell this way, that artifact creature enters with a finality counter on it."
+    /// ([`Ability::cast_from_graveyard_each_turn_entering`]).
+    EntersWith(CounterKind),
+    /// "If you cast a spell this way, that artifact enters tapped."
+    /// ([`Ability::cast_from_graveyard_each_turn_tapped`]).
+    EntersTapped,
+    /// Only cards in the graveyard that this filter accepts may be cast
+    /// ([`Ability::cast_from_graveyard_each_turn_among`]).
+    Among(&'static Filter),
+}
+
+/// How the permanent that a spell cast under such a permission becomes enters.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::ability) enum Entering {
+    WithCounter(CounterKind),
+    Tapped,
+}
+
+/// The cards a permission to cast one spell from your graveyard each turn is for
+/// ([`Ability::cast_from_graveyard_each_turn_among`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct EachTurnAmong {
+    /// The spells that may be cast so, read of what the spell itself is. Nothing in it may turn on
+    /// the value of X.
+    pub spells: Filter,
+    /// The cards in the graveyard that may be cast so, read of the card there.
+    pub cards: Filter,
+}
+
+/// A permission whose terms are written apart.
+#[derive(Clone, Copy, Debug)]
+pub(in crate::ability) enum OnTerms {
+    Cast(&'static EachTurnCast),
+    Among(&'static EachTurnAmong),
+}
+
+impl OnTerms {
+    /// The spells that may be cast for their own costs alone, if that is what it says.
+    pub(super) const fn at_no_cost(self) -> Option<&'static Filter> {
+        match self {
+            OnTerms::Cast(terms) if terms.parts.is_empty() => Some(&terms.spells),
+            OnTerms::Cast(_) => None,
+            OnTerms::Among(among) => Some(&among.spells),
+        }
+    }
+}
+
 impl EachTurnCast {
     /// The game's grant of a way to cast that this permission offers.
     pub const fn grant(&self) -> AddedGrant {
@@ -48,28 +101,65 @@ impl Ability {
         enters_with: CounterKind,
     ) -> Ability {
         Ability {
-            of_kind: OfKind::CastFromGraveyard(spells, Some(enters_with)),
+            of_kind: OfKind::CastFromGraveyard(spells, Some(Entering::WithCounter(enters_with))),
             ..Ability::of(AbilityKind::Static)
         }
     }
 
-    /// The counter that the permanent a spell cast under this permission becomes enters with
-    /// ([`Ability::cast_from_graveyard_each_turn_entering`]).
+    /// "Once during each of your turns, you may cast an artifact spell from your graveyard. If you
+    /// cast a spell this way, that artifact enters tapped.": [`Ability::cast_from_graveyard_each_turn`]
+    /// whose spell becomes a permanent that enters tapped ([CR 614.1c]): "Effects that read
+    /// “[This permanent] enters with . . . ,” “As [this permanent] enters . . . ,” or “[This
+    /// permanent] enters as . . . ” are replacement effects." It is about the spell, so it holds even
+    /// if the permanent that gave the permission has left. The use counts from when the spell begins
+    /// to be cast, so nothing in `spells` may turn on the value of X. Edgar, Master Machinist.
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    pub const fn cast_from_graveyard_each_turn_tapped(spells: &'static Filter) -> Ability {
+        Ability {
+            of_kind: OfKind::CastFromGraveyard(spells, Some(Entering::Tapped)),
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// "Once during each of your turns, you may cast a creature spell from among cards in your
+    /// graveyard that were put there from anywhere other than the battlefield this turn.":
+    /// [`Ability::cast_from_graveyard_each_turn`] for only the cards that [`EachTurnAmong::cards`]
+    /// accepts, read of the card in the graveyard as its spell begins to be cast ([CR 601.3]): "A
+    /// player can begin to cast a spell only if a rule or effect allows that player to cast it".
+    /// Banon, the Returners' Leader.
+    ///
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    pub const fn cast_from_graveyard_each_turn_among(among: &'static EachTurnAmong) -> Ability {
+        Ability {
+            of_kind: OfKind::CastFromGraveyardPaying(OnTerms::Among(among)),
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// What a permission to cast a spell from a graveyard once each turn for its own costs says
+    /// besides which spells it is for.
     #[inline]
-    pub const fn graveyard_cast_counter(&self) -> Option<CounterKind> {
-        if let OfKind::CastFromGraveyard(_, counter) = self.of_kind {
-            counter
+    pub const fn graveyard_cast_says(&self) -> EachTurnSays {
+        if let OfKind::CastFromGraveyard(_, Some(entering)) = self.of_kind {
+            match entering {
+                Entering::WithCounter(kind) => EachTurnSays::EntersWith(kind),
+                Entering::Tapped => EachTurnSays::EntersTapped,
+            }
+        } else if let OfKind::CastFromGraveyardPaying(OnTerms::Among(among)) = self.of_kind {
+            EachTurnSays::Among(&among.cards)
         } else {
-            None
+            EachTurnSays::Nothing
         }
     }
 
     /// Whether this is a permission for a spell's own costs that says something of the spell cast
-    /// under it: that it is exiled afterwards ([`Ability::exiles_graveyard_cast`]), or that its
-    /// permanent enters with a counter ([`Ability::graveyard_cast_counter`]).
+    /// under it or of the card it was ([`Ability::graveyard_cast_says`]), or that the spell is
+    /// exiled afterwards ([`Ability::exiles_graveyard_cast`]). A cast uses such a permission as it
+    /// begins.
     #[inline]
     pub const fn marks_graveyard_cast(&self) -> bool {
-        self.exiles_graveyard_cast() || self.graveyard_cast_counter().is_some()
+        self.exiles_graveyard_cast() || !matches!(self.graveyard_cast_says(), EachTurnSays::Nothing)
     }
 
     /// "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard
@@ -90,7 +180,7 @@ impl Ability {
             "one that asks and says nothing more is cast_from_graveyard_each_turn"
         );
         Ability {
-            of_kind: OfKind::CastFromGraveyardPaying(terms),
+            of_kind: OfKind::CastFromGraveyardPaying(OnTerms::Cast(terms)),
             ..Ability::of(AbilityKind::Static)
         }
     }
@@ -99,7 +189,7 @@ impl Ability {
     /// ([`Ability::cast_from_graveyard_each_turn_paying`]), whether or not it asks for a cost.
     #[inline]
     pub const fn graveyard_cast_terms(&self) -> Option<&'static EachTurnCast> {
-        if let OfKind::CastFromGraveyardPaying(terms) = self.of_kind {
+        if let OfKind::CastFromGraveyardPaying(OnTerms::Cast(terms)) = self.of_kind {
             Some(terms)
         } else {
             None
