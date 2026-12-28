@@ -9891,12 +9891,12 @@ pushes the bundle, because the container's GitHub proxy accepts only branches. A
 leaked work token is limited by its lifetime, by redaction and by the listener's
 limits: a landing, release or close of the ticket revokes it (see the next
 paragraph for what a landed session can still do), it ends 24 hours after it was
-minted at the latest, the hub redacts anything shaped like a token
-from digests, transcripts and what a session writes on a ticket, and the
-listener has body limits and a request rate per token. The report token posts
-only to the three reporting routes below, and expires 2 hours after the work
-token ends. A route refuses a token of the other scope, and the listener answers
-404 to every other path.
+minted at the latest, the hub redacts anything shaped like a token from digests,
+transcripts and what a session writes on a ticket, and the listener has body
+limits and a request rate per token. The report token posts only to the three
+reporting routes below, and expires 2 hours after the work token ends. A route
+refuses a token of the other scope, and the listener answers 404 to every other
+path.
 
 For 15 minutes after a session's own landing closes its ticket, its work token
 still files new tickets and comments on that ticket. Sessions often write up
