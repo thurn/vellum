@@ -12820,5 +12820,83 @@
     "card": "Sins of the Past",
     "scenario": "Blaze cast through Sins of the Past has X of 0 and is exiled",
     "gap": "The Forge exporter's script finds no command that casts Blaze from the graveyard under the permission Sins of the Past gives."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surging Aether",
+    "scenario": "Surging Aether ripples and returns two permanents",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surging Dementia",
+    "scenario": "Surging Dementia ripples and its target discards twice",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surging Flame",
+    "scenario": "A revealed Surging Flame that is not cast goes to the bottom",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surging Flame",
+    "scenario": "Ripple 4 reveals all of a library of three cards",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surging Flame",
+    "scenario": "Ripple still finds the spell's name after the spell is countered",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surging Flame",
+    "scenario": "Surging Flame casts two cards of one reveal",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surging Flame",
+    "scenario": "Surging Flame ripples into another, whose own ripple finds a third",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surging Might",
+    "scenario": "Surging Might is not offered when nothing can be enchanted",
+    "gap": "XMage's ripple asks for a revealed card with the spell's name even when it cannot be cast, where Vellum offers nothing, and the exporter has no answer to give, so XMage stops with a missing CHOICE definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surging Might",
+    "scenario": "Surging Might ripples into another on the same creature",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surging Sentinels",
+    "scenario": "Surging Sentinels ripples into another creature",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thrumming Stone",
+    "scenario": "Bonecrusher Giant cast under Thrumming Stone finds another",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thrumming Stone",
+    "scenario": "Surging Flame under Thrumming Stone ripples twice",
+    "gap": "Two ripple abilities trigger on one cast. The exporter names the spell to order them, and XMage tells two triggers of one card apart only by their text, so XMage stops at a wrong choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thrumming Stone",
+    "scenario": "Thrumming Stone gives ripple to a spell without it",
+    "gap": "XMage's ripple asks for the revealed card to cast by name, even when only one has the name, and the exporter answers with a yes, so XMage stops at a wrong choice."
   }
 ]

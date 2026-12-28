@@ -31,8 +31,8 @@ use crate::state::Zone;
 use crate::table::GameTable;
 use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 use vellum_kernel::event::Event;
-use vellum_kernel::filter::same_name;
 use vellum_kernel::filter::shares_one_of;
+use vellum_kernel::filter::{Names, same_name};
 use vellum_kernel::memos::LinkKind;
 
 /// [`Effect::ChooseValue`](vellum_card::Effect::ChooseValue): "[player] chooses a [kind]", as
@@ -563,7 +563,8 @@ impl<L: Layout> Scene<'_, L> {
     /// permanent whose name an effect set has only that one (see CR 612.8). A target the effect
     /// has already moved is read as it was last known (see [CR 608.2h]): "if it's no longer in
     /// that zone, ... the effect uses the object's last known information." So is the card a cost
-    /// took ([`Objects::Paid`]) that has moved again since.
+    /// took ([`Objects::Paid`]) that has moved again since, and an ability's own source that has
+    /// left, such as a countered spell whose ripple is still on the stack.
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
@@ -580,6 +581,23 @@ impl<L: Layout> Scene<'_, L> {
             || self
                 .moved(others)
                 .any(|known| same_name(names, known.names(self.t)))
+            || others == Objects::This
+                && self
+                    .departed_source_names()
+                    .is_some_and(|known| same_name(names, known))
+    }
+
+    /// The names the ability's source had as it left its zone, once it has left (see CR 608.2h):
+    /// a spell's as it was on the stack, and any other object's from its last-known row.
+    #[cold]
+    #[inline(never)]
+    fn departed_source_names(&self) -> Option<Names> {
+        let source = self.departed_permanent(Objects::This)?;
+        let copiable = match self.s.departed_spell(source) {
+            Some(spell) => spell.copiable,
+            None => self.s.last_known(source)?.copiable,
+        };
+        Some(copiable.names(self.t))
     }
 
     /// Whether the object in `slot` has the same name as a card spliced onto one of `spells`: one

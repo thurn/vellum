@@ -4,6 +4,7 @@
 //! permanent as it enters, and count them down, are in `counters`, those that trigger as
 //! their permanent dies are in `dies`, devour and exploit are in `entry`, epic is in `epic`, firebending is in
 //! `firebending`, evolve, mentor and renown are in `growth`, hideaway is in `hideaway`,
+//! ripple is in `ripple`,
 //! champion is in `champion`, gravestorm is in `gravestorm`, and soulbond is in `soulbond`.
 //! Aura swap, fortify, transmute and transfigure are in `aura_swap`, `fortify` and `transmute`.
 
@@ -32,6 +33,8 @@ mod permanent_costs;
 mod reconfigure;
 mod recover;
 mod reinforce;
+mod ripple;
+pub use ripple::RIPPLE_MOST;
 mod scavenge;
 pub(crate) use permanent_costs::ECHO_TRIGGER;
 pub(crate) use recover::RECOVER_TRIGGER;

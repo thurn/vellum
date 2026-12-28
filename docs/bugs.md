@@ -13,6 +13,15 @@ was not found and fixed in the same session. Newest first.
   in `vellum_rules_tests` prevents the damage of both of two targets and not
   that of a third creature.
 
+- Cylian Sunsinger that left the battlefield before its ability resolved gave
+  nothing to the other creatures with its name. `Filter::SameNameAs` of the
+  ability's own source read only a source that was still where it had been. It
+  now reads the name from the source's last known information, and a game with
+  such an ability keeps that information. A countered spell with ripple reads
+  its name the same way. No type stops this class: guards are the scenarios "A
+  Cylian Sunsinger that has left still pumps its namesakes" and "Ripple still
+  finds the spell's name after the spell is countered".
+
 - The kernel layout test saw `Memo::ExileViewers` hash as 97 instead of 96.
   Inserting `AttackedOrBlockedSinceUpkeep` before it shifted the hash number of
   every later variant because the derived hash uses declaration order.

@@ -59,6 +59,8 @@ pub enum Does {
     CopyThatSpell,
     /// The optional effect antes the top card of the asked player's library.
     AnteTopCard,
+    /// The optional effect reveals this many cards from the top of the asked player's library.
+    RevealTop(u8),
     /// Return the targeted permanent to its owner's hand.
     ReturnPermanent,
     /// A permanent becomes a copy of the object that the ability has a player choose.

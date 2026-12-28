@@ -44,6 +44,7 @@ pub mod provoke;
 pub mod rampage;
 pub mod read_ahead;
 pub mod reconfigure;
+pub mod ripple;
 pub mod shroud;
 pub mod soulbond;
 pub mod split_second;
@@ -100,6 +101,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     rampage::BY_CARD,
     read_ahead::BY_CARD,
     reconfigure::BY_CARD,
+    ripple::BY_CARD,
     shroud::BY_CARD,
     soulbond::BY_CARD,
     split_second::BY_CARD,

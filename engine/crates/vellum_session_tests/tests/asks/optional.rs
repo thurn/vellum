@@ -49,3 +49,13 @@ fn an_optional_copy_of_the_cast_spell_says_so() {
         ]);
     assert_eq!(questions(&VERSE), ["Copy that spell?"]);
 }
+
+#[test]
+fn ripple_says_how_many_cards_a_yes_reveals() {
+    const SURGE: Scenario = Scenario::new("Surging Sentinels asks to reveal four cards")
+        .battlefield(P0, &[names::PLAINS; 3])
+        .hand(P0, &[names::SURGING_SENTINELS])
+        .library(P0, &[names::PLAINS; 5])
+        .actions(&[ME.casts(names::SURGING_SENTINELS), Resolve, ME.yes()]);
+    assert_eq!(questions(&SURGE), ["Reveal the top four cards?"]);
+}

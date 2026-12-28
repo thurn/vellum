@@ -64,6 +64,7 @@ mod repeats;
 mod replaced_sentence;
 mod resolution_if;
 mod retarget;
+mod ripple;
 mod sacrifice;
 mod self_reference;
 mod shared_words;

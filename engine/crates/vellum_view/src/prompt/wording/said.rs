@@ -731,6 +731,9 @@ impl Holes<'_> {
             Purpose::May if self.does == Does::AnteTopCard => {
                 Said::may(Msg::prompt_may_ante_title())
             }
+            Purpose::May if let Does::RevealTop(n) = self.does => {
+                Said::may(Msg::prompt_may_reveal_top_title(i64::from(n)))
+            }
             // Arena answers Vincent Valentine's "you may transform it" with "Transform" and
             // "Decline" (`9NBkUDWlVXc` 34:48.0).
             Purpose::May if self.does == Does::Transform => Said {

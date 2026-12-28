@@ -1,6 +1,9 @@
 //! The keyword lines of abilities: an ability that a keyword stands for is said as its keyword,
 //! with Oracle's reminder text where `reminder` asks for it.
 
+mod game;
+mod ripple;
+
 use super::encore::encore_line;
 use super::{Ability, AbilityKind, Amount, Behavior, Ctx, Effect, Filter, Objects};
 use super::{Measure, Replacement, Rewrite, TriggerEvent, mana_text};
@@ -41,8 +44,9 @@ impl Ctx {
             .or_else(|| super::growth::growth_keyword(ability, reminder))
             .or_else(|| self.two_ability_line(ability, reminder))
             .or_else(|| self.hideaway_line(ability, reminder))
+            .or_else(|| ripple::ripple_line(ability, reminder))
             .or_else(|| self.ward(ability))
-            .or_else(|| game_keyword(ability, reminder))
+            .or_else(|| game::game_keyword(ability, reminder))
             .or_else(|| self.firebending_line(ability, reminder))
         {
             return Some(line);
@@ -761,6 +765,16 @@ fn rebound(reminder: bool) -> String {
     }
 }
 
+/// Toxic's whole ability (CR 702.164a), "Toxic 1", with Oracle's reminder text.
+fn toxic(n: u8, reminder: bool) -> String {
+    if reminder {
+        let counters = crate::render::words::counted(n, "poison counter", "poison counters");
+        format!("Toxic {n} (Players dealt combat damage by this creature also get {counters}.)")
+    } else {
+        format!("Toxic {n}")
+    }
+}
+
 /// Cascade's, prowess's or extort's whole ability (CR 702.85a, CR 702.108a, CR 702.101a),
 /// each triggered by a cast.
 fn cast_keyword(ability: &Ability) -> Option<String> {
@@ -785,55 +799,6 @@ fn cast_keyword(ability: &Ability) -> Option<String> {
         return Some("Demonstrate".to_owned());
     }
     None
-}
-
-/// A keyword that gives the game or a player a state of its own: daybound and nightbound (day
-/// and night), and start your engines! (a player's speed).
-fn game_keyword(ability: &Ability, reminder: bool) -> Option<String> {
-    day_night(ability, reminder).or_else(|| start_your_engines(ability, reminder))
-}
-
-/// Daybound's or nightbound's whole ability (CR 702.145b, CR 702.145e), with Oracle's
-/// reminder text.
-fn day_night(ability: &Ability, reminder: bool) -> Option<String> {
-    let daybound = ability.is_daybound();
-    if !daybound && !ability.is_nightbound() {
-        return None;
-    }
-    Some(match (daybound, reminder) {
-        (true, true) => "Daybound (If a player casts no spells during their own turn, it \
-                         becomes night next turn.)"
-            .to_owned(),
-        (false, true) => "Nightbound (If a player casts at least two spells during their own \
-                          turn, it becomes day next turn.)"
-            .to_owned(),
-        (true, false) => "Daybound".to_owned(),
-        (false, false) => "Nightbound".to_owned(),
-    })
-}
-
-/// Toxic's whole ability (CR 702.164a), "Toxic 1", with Oracle's reminder text.
-fn toxic(n: u8, reminder: bool) -> String {
-    if reminder {
-        let counters = crate::render::words::counted(n, "poison counter", "poison counters");
-        format!("Toxic {n} (Players dealt combat damage by this creature also get {counters}.)")
-    } else {
-        format!("Toxic {n}")
-    }
-}
-
-/// Start your engines! (CR 702.179a), with Oracle's reminder text.
-fn start_your_engines(ability: &Ability, reminder: bool) -> Option<String> {
-    if !ability.is_start_your_engines() {
-        return None;
-    }
-    Some(if reminder {
-        "Start your engines! (If you have no speed, it starts at 1. It increases once on each of \
-         your turns when an opponent loses life. Max speed is 4.)"
-            .to_owned()
-    } else {
-        "Start your engines!".to_owned()
-    })
 }
 
 /// Storm's whole ability (CR 702.40a), or gravestorm's (CR 702.69a).

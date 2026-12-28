@@ -8,12 +8,14 @@ use vellum_card::{
     Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
+mod departed;
 mod own_types;
 mod tallies;
 mod targets;
 mod triggers;
 mod x;
 
+use departed::departed_characteristics;
 use tallies::{devoured_facts, read_this_turn, tally_reader};
 use targets::kept_target_facts;
 use triggers::{abilities_watched, cast_facts, draw_facts, of_damage, source_and_phase_facts};
@@ -132,28 +134,12 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         });
     }
     found |= (ability.layer()).map_or(Capabilities::NONE, facts_read_by_the_layers);
-    let works_on_stack =
+    let on_stack =
         ability.kind() == AbilityKind::Triggered && ability.zones().contains(Zone::Stack);
     ability.walk(&mut |node| {
-        found |= facts_read_by_node(node, works_on_stack) | departed_characteristics(node);
+        found |= facts_read_by_node(node, on_stack) | departed_characteristics(node, on_stack);
     });
     found
-}
-
-/// Keep the object a condition tests, even when another effect removes it before
-/// resolution (see CR 608.2h): "including the source of the ability itself".
-fn departed_characteristics(node: Node<'_>) -> Capabilities {
-    if let Node::Condition(Condition::Is(objects, filter)) = node
-        && crate::last_known::reads_characteristics(filter)
-    {
-        if *objects == Objects::This {
-            return Capability::ReadsSourceStats.bit();
-        }
-        if *objects == Objects::TriggeredOn {
-            return Capability::ReadsTriggeringController.bit();
-        }
-    }
-    Capabilities::NONE
 }
 
 /// What the layers read as they apply `spec` that few games have a card for.

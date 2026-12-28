@@ -2805,5 +2805,30 @@
       "onto the battlefield. Specifically, it means an artifact, battle, ",
       "creature, enchantment, land, or planeswalker card.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thrumming Stone",
+    "scenario": [
+      "Stomp cast under Thrumming Stone does not find Bonecrusher Giant"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage puts no ripple trigger on the stack when Stomp, the Adventure ",
+      "half of Bonecrusher Giant, is cast under Thrumming Stone. The Stone ",
+      "gives ripple to every spell its controller casts, so the ability ",
+      "triggers, as it does in Vellum and Forge."
+    ],
+    "cr": [
+      "CR 702.60a (https://yawgatog.com/resources/magic-rules/#R70260a): ",
+      "\"Ripple is a triggered ability that functions only while the card ",
+      "with ripple is on the stack. 'Ripple N' means 'When you cast this ",
+      "spell, you may reveal the top N cards of your library, or, if there ",
+      "are fewer than N cards in your library, you may reveal all the cards ",
+      "in your library. If you reveal cards from your library this way, you ",
+      "may cast any of those cards with the same name as this spell without ",
+      "paying their mana costs, then put all revealed cards not cast this way ",
+      "on the bottom of your library in any order.'\""
+    ]
   }
 ]

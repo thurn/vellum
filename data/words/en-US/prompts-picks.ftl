@@ -789,6 +789,11 @@ prompt-may-copy-spell =
 prompt-may-ante =
     .title = Ante the top card of your library?
 
+# Composed: no recording shows ripple. As `prompt-may-shuffle`, for a "may reveal the top four
+# cards of your library". `$most` is how many, always two or more.
+prompt-may-reveal-top =
+    .title = Reveal the top { prompt-number-word } cards?
+
 # Arena: AhTcvQ-lQQQ 2:04.0 ("Shuffle?").
 prompt-may-shuffle =
     .title = Shuffle?
