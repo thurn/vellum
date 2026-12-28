@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 109.5
 
-use vellum_card::{Objects, Players, Span, SpecIx, TriggerEvent};
+use vellum_card::{NumberRank, Objects, Players, Span, SpecIx, TriggerEvent};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::trackers::Count;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -320,6 +320,8 @@ impl<L: Layout> Scene<'_, L> {
             // Of those after "each player", the controller is no opponent.
             Players::OpponentsUnable => self.registers.unable.without(self.you()),
             Players::Unpaid => self.registers.unpaid,
+            Players::WithNumber(NumberRank::Highest) => self.registers.highest_number,
+            Players::WithNumber(NumberRank::NotLowest) => self.registers.not_lowest_number,
             Players::DidntDiscard(filter) => self.didnt_discard(*filter, 1),
             Players::DidntDiscardCount { filter, count } => self.didnt_discard(*filter, count),
             Players::SacrificedThisWay => self.controllers_of_those(),

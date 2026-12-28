@@ -426,6 +426,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::TargetOrController(_)
         | Players::DamagedThisWay
         | Players::Unpaid
+        | Players::WithNumber(_)
         | Players::DidntDiscard(_)
         | Players::DidntDiscardCount { .. }
         | Players::DealtCombatDamageByThisThisTurn

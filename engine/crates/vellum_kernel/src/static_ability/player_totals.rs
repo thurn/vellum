@@ -55,6 +55,7 @@ pub(super) fn each_total<L: Layout>(
         | Players::TargetOrController(_)
         | Players::DamagedThisWay
         | Players::Unpaid
+        | Players::WithNumber(_)
         | Players::DidntDiscard(_)
         | Players::DidntDiscardCount { .. }
         | Players::DealtCombatDamageByThisThisTurn

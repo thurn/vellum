@@ -481,7 +481,8 @@ impl Ctx {
     pub(super) fn whole_hands(cards: Objects) -> Option<Players> {
         if let Objects::InZoneOf {
             zone: Zone::Hand,
-            players: &players @ (Players::EachPlayer | Players::EachOpponent),
+            players:
+                &players @ (Players::EachPlayer | Players::EachOpponent | Players::WithNumber(_)),
             filter: Filter::Any,
         } = cards
         {

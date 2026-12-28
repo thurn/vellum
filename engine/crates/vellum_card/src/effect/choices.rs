@@ -278,6 +278,17 @@ pub enum ChoiceEffect {
     ///
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     EachPlayerSecretlyChoosesNumber,
+    /// "Each player secretly chooses a number 0 or greater, then all players reveal those numbers
+    /// simultaneously and determine the highest and lowest numbers revealed this way." Each player
+    /// chooses in turn order from the active player ([CR 101.4]), as for
+    /// [`ChoiceEffect::EachPlayerSecretlyChoosesNumber`]. The instructions after it read the highest
+    /// number as "that much" ([`Amount::ThatMany`]) and name players by the number they chose
+    /// ([`Players::WithNumber`]). The numbers offered end at one more than the highest life total of
+    /// a player, and at 20 or more: that is higher than a number that already costs anyone all of
+    /// their life. It is the first instruction of its ability. Wheel of Misfortune.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    EachPlayerRevealsSecretNumber,
     /// "Choose a card name that hasn't been chosen from among [names]. Create a copy of the card
     /// with the chosen name. You may cast the copy." The ability's controller chooses one of
     /// these card names as the instruction is reached ([CR 608.2d]), of those not chosen for this
@@ -664,6 +675,29 @@ pub enum ChoiceEffect {
     ///
     /// [`build::create_copies_for_controllers`]: crate::build::create_copies_for_controllers
     CreateCopiesForControllers { of: Objects },
+}
+
+impl ChoiceEffect {
+    /// Whether each player chooses a number that no other player learns until all have chosen.
+    #[must_use]
+    pub const fn asks_secret_numbers(&self) -> bool {
+        matches!(
+            self,
+            ChoiceEffect::EachPlayerSecretlyChoosesNumber
+                | ChoiceEffect::EachPlayerRevealsSecretNumber
+        )
+    }
+}
+
+/// Where a player's number stands among those that the players revealed
+/// ([`Players::WithNumber`]). When all of them are equal, that number is both the highest and the
+/// lowest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NumberRank {
+    /// "Each player who chose that number", after "the highest number".
+    Highest,
+    /// "Each player who didn't choose the lowest number".
+    NotLowest,
 }
 
 /// The parts of a [`ChoiceEffect::RevealUntilCapped`].

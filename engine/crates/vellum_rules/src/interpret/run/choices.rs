@@ -153,6 +153,7 @@ pub(super) fn instruction<L: Layout>(
             kinds::each_chooses_creature_type_sparing(run, among)
         }
         ChoiceEffect::EachPlayerSecretlyChoosesNumber => secret_numbers::instruction(run),
+        ChoiceEffect::EachPlayerRevealsSecretNumber => secret_numbers::reveal(run),
         ChoiceEffect::ChooseUnchosenCardCopy(names) => copy_unchosen_card(run, names),
         ChoiceEffect::FlipCoinsRange(flips) => crate::actions::coins::flip_chosen(run, flips),
         ChoiceEffect::ChooseColors => colors::instruction(run),

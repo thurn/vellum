@@ -32,6 +32,13 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.unpaid = unpaid;
     }
 
+    /// Keeps the players who revealed the highest number and those who did not reveal the lowest, for
+    /// the rest of the effect ([`vellum_card::Players::WithNumber`]).
+    pub(crate) fn keep_number_ranks(&mut self, highest: PlayerSet, not_lowest: PlayerSet) {
+        self.registers.highest_number = highest;
+        self.registers.not_lowest_number = not_lowest;
+    }
+
     /// Keeps the players an instruction to sacrifice or to discard found nothing for, for the
     /// rest of the effect ([`vellum_card::Players::Unable`]).
     pub(crate) fn keep_unable(&mut self, unable: PlayerSet) {

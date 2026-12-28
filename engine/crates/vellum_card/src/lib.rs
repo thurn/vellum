@@ -112,7 +112,7 @@ pub use effect::{
     UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{
-    ByType, CastBudget, Choose, ChooseTotal, PutTo, RevealCapped, Revealed, fraction,
+    ByType, CastBudget, Choose, ChooseTotal, NumberRank, PutTo, RevealCapped, Revealed, fraction,
 };
 pub use effect::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use facts::Quantities;
@@ -207,10 +207,10 @@ pub mod prelude {
         FlavorWord, Found, Governed, GrantIx, GraveyardPlay, HandSize, Join, KeywordEffect,
         Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder, LibraryPosition,
         LibraryRest, ManaChange, ManaColor, ManaCost, ManaRestriction, ManaSet, Measure, Modal,
-        Mode, ModeCount, Modification, Named, NextSpellFlash, NextTime, Objects, OpeningHand,
-        OptionKind, PerPlayer, PickLimit, Place, PlayerDesignation, PlayerRules, Players,
-        PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Quality,
-        Recipients, RedirectedAmount, Reference, ReferenceNoun, Replacement, RevealCapped,
+        Mode, ModeCount, Modification, Named, NextSpellFlash, NextTime, NumberRank, Objects,
+        OpeningHand, OptionKind, PerPlayer, PickLimit, Place, PlayerDesignation, PlayerRules,
+        Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo,
+        Quality, Recipients, RedirectedAmount, Reference, ReferenceNoun, Replacement, RevealCapped,
         Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative,
         ShortcutAnswer, ShortcutDef, ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep,
         SizedTokens, Span, SparedAuras, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype,
