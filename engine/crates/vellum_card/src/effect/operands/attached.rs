@@ -37,35 +37,48 @@ pub(super) const fn replaced_damage<'a>(
     matching: &'a DamageMatch,
     rewrite: &'a Rewrite,
 ) -> Operands<'a> {
-    let dealt =
-        if let Rewrite::RedirectNext { to, .. } | Rewrite::RedirectNextEvent { to, .. } = rewrite {
-            to.operands()
-        } else if let Rewrite::RedirectAllFrom { to } = rewrite {
-            let base = if let Some(Recipients::Permanents(from)) = &matching.to {
-                Operands::of_objects(from)
-            } else {
-                Operands::NONE
-            };
-            Operands {
-                to: Some(to),
-                ..base
-            }
-        } else if let Rewrite::MultiplyNext { by, .. } = rewrite {
-            Operands::of_objects(by)
-        } else if let (Rewrite::DestroyInsteadOnce, Some(Recipients::Permanents(destroyed))) =
-            (rewrite, &matching.to)
-        {
-            Operands::of_objects(destroyed)
-        } else if let Some(
-            Recipients::Players(players)
-            | Recipients::Both(players, _)
-            | Recipients::PlayersWho(players, _),
-        ) = &matching.to
-        {
-            Operands::of_players(players)
+    // The damage to one target that is dealt to another instead names both.
+    let dealt = if let (
+        Rewrite::RedirectNext {
+            to: Recipients::Permanents(to),
+            ..
+        },
+        Some(Recipients::Permanents(from @ Objects::Target(_))),
+    ) = (rewrite, &matching.to)
+    {
+        Operands {
+            to: Some(to),
+            ..Operands::of_objects(from)
+        }
+    } else if let Rewrite::RedirectNext { to, .. } | Rewrite::RedirectNextEvent { to, .. } = rewrite
+    {
+        to.operands()
+    } else if let Rewrite::RedirectAllFrom { to } = rewrite {
+        let base = if let Some(Recipients::Permanents(from)) = &matching.to {
+            Operands::of_objects(from)
         } else {
             Operands::NONE
         };
+        Operands {
+            to: Some(to),
+            ..base
+        }
+    } else if let Rewrite::MultiplyNext { by, .. } = rewrite {
+        Operands::of_objects(by)
+    } else if let (Rewrite::DestroyInsteadOnce, Some(Recipients::Permanents(destroyed))) =
+        (rewrite, &matching.to)
+    {
+        Operands::of_objects(destroyed)
+    } else if let Some(
+        Recipients::Players(players)
+        | Recipients::Both(players, _)
+        | Recipients::PlayersWho(players, _),
+    ) = &matching.to
+    {
+        Operands::of_players(players)
+    } else {
+        Operands::NONE
+    };
     dealt.filter(Some(&matching.source))
 }
 

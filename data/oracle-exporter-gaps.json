@@ -13492,5 +13492,29 @@
     "card": "Congregation at Dawn",
     "scenario": "Congregation at Dawn: two creature cards stacked in the chosen order",
     "gap": "Forge reorders the found cards inside its own search effect, and the harness finds no question for Vellum's answer that arranges them, so the game ends before that step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mausoleum Turnkey",
+    "scenario": "Mausoleum Turnkey's controller chooses which opponent chooses",
+    "gap": "XMage asks the controller for the opponent as a target, and the script answers with a choice, which XMage never takes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mausoleum Turnkey",
+    "scenario": "The opponent chooses which creature card returns",
+    "gap": "The script gives the opponent's chosen graveyard card as a target of theirs, which XMage never takes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mausoleum Turnkey",
+    "scenario": "Mausoleum Turnkey's controller chooses which opponent chooses",
+    "gap": "Forge never asks the controller which opponent chooses, so the script's answer goes unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mausoleum Turnkey",
+    "scenario": "The opponent chooses which creature card returns",
+    "gap": "Forge's game ends in the script's run before it asks the opponent for the graveyard card."
   }
 ]

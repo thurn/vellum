@@ -27,7 +27,10 @@ pub(super) fn tone(to: Recipients, prevention: Prevention, deals: bool, target: 
 pub(super) fn replacing(matching: &DamageMatch, rewrite: Rewrite, target: SpecIx) -> ToneAcc {
     let would_be_dealt = (matching.to).is_some_and(|to| is_target_recipient(to, target));
     if let Rewrite::RedirectNext { to, .. } | Rewrite::RedirectNextEvent { to, .. } = rewrite {
-        tone_if(is_target_recipient(to, target), TargetTone::Harmful)
+        tone_if(would_be_dealt, TargetTone::Beneficial).merge(tone_if(
+            is_target_recipient(to, target),
+            TargetTone::Harmful,
+        ))
     } else if let Rewrite::DealtTo(to) = rewrite {
         tone_if(is_target_obj(to, target), TargetTone::Harmful)
     } else if let Rewrite::RedirectAllFrom { to } = rewrite {

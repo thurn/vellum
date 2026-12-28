@@ -558,9 +558,11 @@ pub enum Rewrite {
     /// same source deals it, and deals any damage beyond the amount as it would have. With
     /// `choose_source` the controller chooses that source as the effect begins, among those
     /// [`DamageMatch::source`] accepts. While damage can't be dealt to `to`, all of it is dealt as
-    /// it would have been. [`DamageMatch::to`] is you and permanents of yours, or the permanent with
+    /// it would have been. [`DamageMatch::to`] is you and permanents of yours, the permanent with
     /// the ability ([`Objects::This`]): "The next 1 damage that would be dealt to this creature this
-    /// turn is dealt to target creature instead." Harm's Way, Zealous Inquisitor.
+    /// turn is dealt to target creature instead", or a target ([`Objects::Target`]): "The next 1
+    /// damage that would be dealt to target creature this turn is dealt to another target creature
+    /// instead." Harm's Way, Zealous Inquisitor, Carom.
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     RedirectNext {
