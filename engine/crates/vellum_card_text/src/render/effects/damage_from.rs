@@ -2,6 +2,7 @@
 
 use super::Ctx;
 use crate::Recipients;
+use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects};
 
 impl Ctx {
@@ -30,6 +31,9 @@ impl Ctx {
         let damage = if amount == Amount::Power(from) {
             let whose = self.naming(from, if plural { "their" } else { "its" }.to_owned());
             format!("damage equal to {whose} power")
+        } else if amount == Amount::Counters(from, CounterKind::Loyalty) && !plural {
+            let whose = self.naming(from, "its".to_owned());
+            format!("damage equal to {whose} loyalty")
         } else {
             self.quantity(amount, "damage")
         };

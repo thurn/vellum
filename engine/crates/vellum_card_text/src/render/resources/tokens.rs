@@ -279,9 +279,16 @@ impl Ctx {
                     with_article(&format!("{named} token{is_all}{with}"))
                 );
             }
+            // A token with a name of its own keeps it however many are made: "create two
+            // ... creature tokens named Cadet".
+            let name = if token.name.ends_with(" Token") {
+                String::new()
+            } else {
+                format!(" named {}", token.name)
+            };
             (
-                format!("{named} token{is_all}{with}"),
-                format!("{named} tokens{are_all}{with}"),
+                format!("{named} token{is_all}{with}{name}"),
+                format!("{named} tokens{are_all}{with}{name}"),
             )
         } else if subtypes.is_empty()
             // A token named by the effect, not by its subtypes (CR 111.4). A Role is made by
