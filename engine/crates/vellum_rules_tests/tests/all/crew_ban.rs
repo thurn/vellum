@@ -54,13 +54,25 @@ static HELMSMAN: CardDef = card(
         ))])],
 );
 
+/// "This creature crews Vehicles as though its power were doubled."
+static PILOT: CardDef = card(
+    "Test Pilot",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::rule_change(&crews_with(
+            Objects::This,
+            CrewPower::Times(2),
+        ))])],
+);
+
 static WRETCH: CardDef = card(
     "Test Wretch",
     &[Face::EMPTY.types(Types::CREATURE).power_toughness(-1, 3)],
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &VEHICLE, &MOUNT, &ENGINE, &CUFFS, &HELMSMAN, &WRETCH,
+    &LAND, &BEAR, &VEHICLE, &MOUNT, &ENGINE, &CUFFS, &HELMSMAN, &PILOT, &WRETCH,
 ]);
 
 const DECK: &Decklist = &[
@@ -71,6 +83,7 @@ const DECK: &Decklist = &[
     (2, "Test Engine"),
     (2, "Test Cuffs"),
     (2, "Test Helmsman"),
+    (2, "Test Pilot"),
     (2, "Test Wretch"),
 ];
 
@@ -122,6 +135,19 @@ fn a_creature_that_cant_crew_saddles_and_pays_other_costs() {
         let (mut g, payee, _) = game(payee);
         assert!(offers(&mut g, payee));
     }
+}
+
+/// A power doubled for crewing pays crew 2 with 1 power, and neither a saddle cost nor another.
+#[test]
+fn a_doubled_power_crews_and_does_not_saddle() {
+    let pays = ["Test Vehicle", "Test Mount", "Test Engine"].map(|payee| {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let me = g.me;
+        let payee = g.give(me, payee, Zone::Battlefield);
+        g.give(me, "Test Pilot", Zone::Battlefield);
+        offers(&mut g, payee)
+    });
+    assert_eq!(pays, [true, false, false]);
 }
 
 /// What a creature crews with is for crew costs, so it adds only its power to another cost.

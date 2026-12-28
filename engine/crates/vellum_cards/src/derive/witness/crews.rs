@@ -60,7 +60,7 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
         if let Place::Battlefield(ix) = place
             && let Some(counts_as) = crews_as(def.face(ix))
         {
-            by_itself(def, place, counts_as, &mut out);
+            by_itself(def, place, counts_as, power_times(def.face(ix)), &mut out);
             if crews_better_than_it_saddles(def.face(ix)) {
                 let mut opening = Opening::new(def, place, fails_to_saddle());
                 opening.start.setup.players[P0.index()].permanents =
@@ -108,17 +108,37 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
 /// What a creature with this face alone counts as when it crews, if a rule of its own says so.
 fn crews_as(face: &Face) -> Option<u8> {
     let (mut base, mut plus, mut says) = (face.power?, 0, false);
+    let times = power_times(face);
     for ability in face.abilities {
         if let Some(Governed::CrewsWith { by, .. }) = ability.rule().map(|rule| rule.what) {
             says = true;
             match by {
                 CrewPower::Plus(n) | CrewPower::PlusToCrew(n) => plus += n,
+                CrewPower::Times(_) => {}
                 CrewPower::Toughness | CrewPower::ToughnessToCrew => base = face.toughness?,
             }
         }
     }
-    let total = u8::try_from(i64::from(base)).ok()?.checked_add(plus)?;
+    let total = u8::try_from(i64::from(base)).ok()?;
+    let total = total.checked_mul(times)?.checked_add(plus)?;
     (says && face.types.contains(Types::CREATURE)).then_some(total)
+}
+
+/// How many times its power a creature with this face counts as having when it crews.
+fn power_times(face: &Face) -> u8 {
+    (face.abilities.iter())
+        .filter_map(Ability::rule)
+        .fold(1, |times: u8, rule| {
+            if let Governed::CrewsWith {
+                by: CrewPower::Times(n),
+                ..
+            } = rule.what
+            {
+                times.saturating_mul(n)
+            } else {
+                times
+            }
+        })
 }
 
 /// Whether a creature with this face alone could saddle [`MOUNT`] with what it counts as when it
@@ -128,7 +148,7 @@ fn crews_better_than_it_saddles(face: &Face) -> bool {
         matches!(
             ability.rule().map(|rule| rule.what),
             Some(Governed::CrewsWith {
-                by: CrewPower::PlusToCrew(_) | CrewPower::ToughnessToCrew,
+                by: CrewPower::PlusToCrew(_) | CrewPower::ToughnessToCrew | CrewPower::Times(_),
                 ..
             })
         )
@@ -152,12 +172,14 @@ fn around(power: u8) -> impl Iterator<Item = (&'static str, bool)> {
 }
 
 /// The creature alone beside a Vehicle with crew 6: with enough +1/+1 counters to pay exactly,
-/// and with one fewer. Each counter adds one to its power and one to its toughness.
-fn by_itself(def: &'static CardDef, place: Place, counts_as: u8, out: &mut Vec<Opening>) {
+/// and with one fewer. Each counter adds one to its power and one to its toughness, and `each` to
+/// what it crews with.
+fn by_itself(def: &'static CardDef, place: Place, counts_as: u8, each: u8, out: &mut Vec<Opening>) {
     let (crew_cost, vehicle) = VEHICLES[2];
     let Some(short) = crew_cost.checked_sub(counts_as) else {
         return;
     };
+    let short = short.div_ceil(each);
     for (counters, pays) in [(Some(short), true), (short.checked_sub(1), false)] {
         let Some(counters) = counters else {
             continue;

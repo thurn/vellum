@@ -6,7 +6,7 @@ use vellum_card::{CounterKind, Filter};
 use vellum_engine::card::{Ability, Behavior, CostAction, CostPart, Effect, Measure, Purpose};
 use vellum_engine::state::{Pending, StackEntry};
 use vellum_engine::{
-    Decision, DecisionKind, GameTable, Layout, Observation, Opt, Zone, stations_with_toughness,
+    Decision, DecisionKind, GameTable, Layout, Observation, Opt, StationsBy, Zone, stations_by_now,
 };
 
 use super::optional;
@@ -36,12 +36,10 @@ pub(super) fn decision_does<L: Layout>(
             Does::ColorAsEnters
         }
         Purpose::Station
-            if d.object_candidates().any(|slot| {
-                let s = obs.shown();
-                stations_with_toughness(s, t, s.object_ref(slot))
-            }) =>
+            if d.object_candidates()
+                .any(|slot| stations_by_now(obs.shown(), t, slot) != StationsBy::Power) =>
         {
-            Does::StationWithToughness
+            Does::StationNotByPower
         }
         _ if vellum_engine::choosing_emerge_sacrifice(obs.shown(), t) => Does::Emerge,
         Purpose::TapCost if taps_any_number(obs.shown(), t) => Does::AnyNumber,

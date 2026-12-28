@@ -45,16 +45,12 @@ impl<L: Layout> Policy<'_, L> {
     }
 
     /// The score of tapping the creature in `slot` to pay a station cost: the most counters it
-    /// gives, its power or the toughness a rule has it station with, and before that a creature
+    /// gives, its power or what a rule has it station with instead, and before that a creature
     /// that could not attack this turn.
     pub(crate) fn station_pick(&self, slot: L::Slot) -> i32 {
-        let s = self.obs.shown();
         let known = self.obs.derived(slot);
-        let power = if vellum_engine::stations_with_toughness(s, self.t, s.object_ref(slot)) {
-            known.toughness.quantity_i64()
-        } else {
-            known.power.quantity_i64()
-        };
+        let power = vellum_engine::stations_by_now(self.obs.shown(), self.t, slot)
+            .number(known.power.quantity_i64(), known.toughness.quantity_i64());
         let power = i32::try_from(power.clamp(0, 1000)).unwrap_or(0);
         let sick = self.obs.object(slot).is_summoning_sick();
         power + if sick { 1000 } else { 0 }

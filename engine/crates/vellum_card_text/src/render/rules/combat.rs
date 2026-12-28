@@ -285,6 +285,7 @@ impl Ctx {
             | Governed::GrantConspire(_)
             | Governed::PayMoreForCounters { .. }
             | Governed::GrantReplicate(_)
+            | Governed::GrantReplicateCost { .. }
             | Governed::Player(_)
             | Governed::PlayerProtection(_)
             | Governed::LoyaltyCosts(_)
@@ -356,6 +357,7 @@ impl Ctx {
             | Governed::PlayerBeAttacked
             | Governed::BeAttacked(_)
             | Governed::StationsWith { .. }
+            | Governed::StationsWithPowerTimes { .. }
             | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
         }
     }

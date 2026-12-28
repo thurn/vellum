@@ -545,7 +545,7 @@ pub(super) fn entering<L: Layout>(
     Ok(entry)
 }
 
-/// `entry` without the counters an effect gives the permanent only if it is one of some types
+/// `entry` without the counters an effect gives the permanent only if it is of some type
 /// ([`Entry::counters_if`]), unless it would be one. See [CR 614.12]: "check the
 /// characteristics of the permanent as it would exist on the battlefield, taking into account
 /// replacement effects that have already modified how it enters the battlefield (see rule
@@ -578,7 +578,7 @@ fn counters_if<L: Layout>(
         ..without
     };
     let would_be = layers::entering::as_it_would_exist(s, t, slot, as_it_enters, copied)?;
-    without.with_counters_of(&entry, asked, would_be.types)
+    without.with_counters_of(t, &entry, asked, &would_be)
 }
 
 /// The value of `amount`, a count of the cards exiled with the object in `slot`, as it enters

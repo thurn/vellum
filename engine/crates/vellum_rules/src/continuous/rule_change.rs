@@ -105,10 +105,8 @@ pub use player::{
 };
 pub(crate) use player::{
     draws_allowed, exhaust_begun, exhausts_again, life_can_change, life_can_rise, limits_draws,
-    on_any_turn, player_rule_any, settle_for_draws, unspent_mana,
-};
-pub(crate) use player::{
-    player_protection_maker, protected_from, protection_giver, started_protections,
+    on_any_turn, player_protection_maker, player_rule_any, protected_from, protection_giver,
+    settle_for_draws, started_protections, unspent_mana,
 };
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
 pub(crate) use sacrifice::{
@@ -120,7 +118,7 @@ pub(crate) use spelled::Spelled;
 pub(crate) use spend::spends_on_ability;
 pub use spend::{SpendsToActivate, spends_to_activate};
 pub(crate) use spend::{as_paid, spends_for_anything, unpaid};
-pub use stations::stations_with_toughness;
+pub use stations::{StationsBy, stations_by, stations_by_now};
 pub use stays_tapped::stays_tapped_in_untap;
 pub(crate) use stays_tapped::{static_untap_lock, untap_lock_apart};
 pub(crate) use suspicion::cant_become_suspected;
@@ -267,6 +265,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
+        | Governed::StationsWithPowerTimes { .. }
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)
         | Governed::BlockAdditional(..)
@@ -307,6 +306,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::GrantConspire(_)
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)
+        | Governed::GrantReplicateCost { .. }
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards

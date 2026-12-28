@@ -87,8 +87,8 @@ pub enum Does {
     AnyNumber,
     /// The question offers a transform in place, for a cost or for nothing.
     Transform,
-    /// A station cost that can tap a creature which stations with its toughness.
-    StationWithToughness,
+    /// A station cost that can tap a creature which stations with another number than its power.
+    StationNotByPower,
 }
 
 /// The card type a sacrifice's prompt counts, as its message selects on it: 1 for creatures,

@@ -7,6 +7,15 @@ use crate::continuous::{Assigns, CrewPower, Governed};
 use crate::effect::Objects;
 use crate::ids::Zone;
 
+/// "Tripled": a power that is `factor` times as great.
+fn times_as_great(factor: u8) -> String {
+    match factor {
+        2 => "doubled".to_owned(),
+        3 => "tripled".to_owned(),
+        _ => format!("multiplied by {factor}"),
+    }
+}
+
 impl Ctx {
     /// "Each creature assigns combat damage equal to its toughness rather than its power.",
     /// "You may have this creature assign its combat damage as though it weren't blocked." and
@@ -71,6 +80,44 @@ impl Ctx {
         }
     }
 
+    /// "This creature stations Spacecraft as though its power were tripled."
+    /// ([`crate::Governed::StationsWithPowerTimes`]).
+    pub(super) fn stationing_times(&mut self, creatures: Objects, factor: u8) -> String {
+        let (creatures, times) = (self.one_at_a_time(creatures), times_as_great(factor));
+        format!("{creatures} stations Spacecraft as though its power were {times}")
+    }
+
+    /// "Sulu stations Spacecraft and crews Vehicles as though his power were tripled.": both of the
+    /// same creatures by the same factor, in the same paragraph.
+    pub(super) fn stationing_and_crewing(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let Governed::StationsWithPowerTimes { creatures, factor } = before.rule()?.what else {
+            return None;
+        };
+        let Governed::CrewsWith {
+            creatures: crewing,
+            by: CrewPower::Times(times),
+        } = ability.rule()?.what
+        else {
+            return None;
+        };
+        if creatures != crewing
+            || factor != times
+            || before.condition().is_some()
+            || ability.condition().is_some()
+        {
+            return None;
+        }
+        let creatures = super::words::capitalized(&self.one_at_a_time(creatures));
+        let times = times_as_great(factor);
+        Some(format!(
+            "{creatures} stations Spacecraft and crews Vehicles as though its power were {times}."
+        ))
+    }
+
     /// "This creature saddles Mounts and crews Vehicles as though its power were 2 greater." and
     /// "... using its toughness rather than its power." ([`crate::Governed::CrewsWith`]), or "This
     /// creature crews Vehicles as though its power were 2 greater." and "This creature crews
@@ -83,6 +130,10 @@ impl Ctx {
                 return format!("{creatures} crews Vehicles as though its power were {n} greater");
             }
             CrewPower::Toughness => "using its toughness rather than its power".to_owned(),
+            CrewPower::Times(factor) => {
+                let times = times_as_great(factor);
+                return format!("{creatures} crews Vehicles as though its power were {times}");
+            }
             CrewPower::ToughnessToCrew => {
                 return format!(
                     "{creatures} crews Vehicles using its toughness rather than its power"

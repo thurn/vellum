@@ -3,11 +3,11 @@
 //! this turn costs {1} less to cast."
 
 use vellum_card::definition::card;
-use vellum_card::effect::build::{gain_life, you};
+use vellum_card::effect::build::{change_rule, gain_life, sequence, you};
 use vellum_card::{
     Ability, AbilityCost, Amount, CardDef, Comparison, Condition, Cost, CostPart, CostedAbilities,
-    Effect, Face, Filter, KeywordEffect, ManaColor, ManaSet, ObjectAbility, Objects, Players,
-    RuleChange, Term, Types, mana,
+    Duration, Effect, Face, Filter, KeywordEffect, ManaColor, ManaSet, ObjectAbility, Objects,
+    Players, RuleChange, SpellCost, Subtype, SubtypeWords, Subtypes, Term, Types, mana,
 };
 
 use super::cast::{Game, ISLAND, index_of};
@@ -95,6 +95,60 @@ static BALM: CardDef = card(
         cost: mana("{2}"),
         types: Types::INSTANT,
         abilities: &[Ability::spell().effect(&gain_life(you(), 1))],
+        ..PERMANENT
+    }],
+);
+
+/// "The next artifact creature spell and the next Spacecraft spell you cast this turn have
+/// undaunted." for {0}.
+static UNDAUNTS: CardDef = card(
+    "Costs Undaunts",
+    &[Face {
+        cost: mana("{0}"),
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            change_rule(
+                &RuleChange::spell_costs(
+                    Players::You,
+                    Filter::All(&[
+                        Filter::Types(Types::ARTIFACT),
+                        Filter::Types(Types::CREATURE),
+                    ]),
+                    SpellCost::NextUndaunted,
+                ),
+                Duration::EndOfTurn,
+            ),
+            change_rule(
+                &RuleChange::spell_costs(
+                    Players::You,
+                    Filter::Subtype(Subtype::Spacecraft),
+                    SpellCost::NextUndaunted,
+                ),
+                Duration::EndOfTurn,
+            ),
+        ]))],
+        ..PERMANENT
+    }],
+);
+/// A Spacecraft for {3}.
+static CRAFT: CardDef = card(
+    "Costs Craft",
+    &[Face {
+        cost: mana("{3}"),
+        types: Types::ARTIFACT,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Spacecraft])),
+        ..PERMANENT
+    }],
+);
+/// An artifact creature that is a Spacecraft, for {3}.
+static LIVING_CRAFT: CardDef = card(
+    "Costs Living Craft",
+    &[Face {
+        cost: mana("{3}"),
+        types: Types::ARTIFACT.union(Types::CREATURE),
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Spacecraft])),
+        power: Some(1),
+        toughness: Some(1),
         ..PERMANENT
     }],
 );
@@ -207,6 +261,9 @@ static CARDS: CardTable = CardTable::new(&[
     &PRISM,
     &OPAL,
     &SINK,
+    &UNDAUNTS,
+    &CRAFT,
+    &LIVING_CRAFT,
 ]);
 const DECK: &Decklist = &[
     (20, ISLAND.name),
@@ -224,6 +281,9 @@ const DECK: &Decklist = &[
     (4, PRISM.name),
     (4, OPAL.name),
     (4, SINK.name),
+    (4, UNDAUNTS.name),
+    (4, CRAFT.name),
+    (4, LIVING_CRAFT.name),
 ];
 
 fn game(islands: usize, permanents: &[&CardDef]) -> (Game, Vec<Slot>) {
@@ -526,4 +586,26 @@ fn discounts_add_up_and_a_free_spell_uses_one_up() {
         take(&mut g, spell);
     }
     assert!(!g.offers_cast(balm), "one {{1}} is left to pay");
+}
+
+/// A spell that both effects are about has two instances of undaunted, and each applies (see CR
+/// 702.125c). Both end with it, and a spell that only one is about leaves the other.
+#[test]
+fn each_instance_of_undaunted_applies_to_the_next_spell_of_its_kind() {
+    // What each spell in turn costs with one opponent.
+    let costs = |spells: &[&CardDef]| -> Vec<usize> {
+        let (mut g, _) = game(9, &[]);
+        let undaunts = g.give(g.me, UNDAUNTS.name, Zone::Hand);
+        take(&mut g, super::cast::cast(undaunts));
+        (spells.iter())
+            .map(|def| {
+                let spell = g.give(g.me, def.name, Zone::Hand);
+                let before = tapped(&g);
+                take(&mut g, super::cast::cast(spell));
+                tapped(&g) - before
+            })
+            .collect()
+    };
+    assert_eq!(costs(&[&LIVING_CRAFT, &CRAFT]), [1, 3]);
+    assert_eq!(costs(&[&CRAFT, &LIVING_CRAFT, &CRAFT]), [2, 2, 3]);
 }

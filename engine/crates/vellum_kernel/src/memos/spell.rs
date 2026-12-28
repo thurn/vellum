@@ -7,6 +7,7 @@ use vellum_card::{CastNumber, ManaColor, ModePicks, Seat};
 use super::{Kinds, Layout, Memo, State, Zone};
 use crate::fixed::Full;
 use crate::layout::{Number, Queue, UnsignedNumber};
+use crate::rule_changes::RuleId;
 
 impl<L: Layout> State<L> {
     /// The modes a spell in `slot` was cast or copied with (see CR 601.2b and see CR 707.10).
@@ -357,6 +358,49 @@ impl<L: Layout> State<L> {
                 && e.slot == slot
             {
                 Some((count, giver))
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Has the spell in `slot` remember that `times` more of its granted replicate payments are of
+    /// the written cost of `rule` ([`Memo::GrantedReplicateCost`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store or the count has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn add_written_replicate(
+        &mut self,
+        slot: L::Slot,
+        rule: RuleId,
+        times: L::Count,
+    ) -> Result<(), Full> {
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot
+                && let Memo::GrantedReplicateCost(of, had) = &mut e.memo
+                && *of == rule
+            {
+                *had = had.checked_add(times).ok_or_else(Full::here)?;
+                return Ok(());
+            }
+        }
+        self.remember(slot, Memo::GrantedReplicateCost(rule, times))
+    }
+
+    /// Each rule change whose written replicate cost was paid for the spell in `slot`, with how many
+    /// times ([`Memo::GrantedReplicateCost`]).
+    pub fn written_replicates(
+        &self,
+        slot: L::Slot,
+    ) -> impl Iterator<Item = (RuleId, L::Count)> + '_ {
+        (self.memos.of(Kinds::MANA_SPENT).iter()).filter_map(move |e| {
+            if let Memo::GrantedReplicateCost(rule, count) = e.memo
+                && e.slot == slot
+            {
+                Some((rule, count))
             } else {
                 None
             }

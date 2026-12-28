@@ -57,6 +57,11 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
     {
         return Err(Malformed::ArrivalCounters);
     }
+    if let Effect::Bring(crate::Bring::ReturnCountedByFilter { put, only }) = effect
+        && !counted_by_filter(put, only)
+    {
+        return Err(Malformed::ArrivalCounters);
+    }
     if arriving.len() > MOST_ARRIVAL_COUNTERS {
         return Err(Malformed::ArrivalCounters);
     }
@@ -85,24 +90,60 @@ const fn counted_by_type(put: &crate::PutOnto, only: &[(CounterKind, crate::Type
     }
     let mut i = 0;
     while i < only.len() {
-        let mut given = 0;
-        let mut j = 0;
-        while j < put.counters.len() {
-            given += (put.counters[j].0 as u8 == only[i].0 as u8) as u8;
-            j += 1;
-        }
         let mut named = 0;
         let mut j = 0;
         while j < only.len() {
             named += (only[j].0 as u8 == only[i].0 as u8) as u8;
             j += 1;
         }
-        if given != 1 || named != 1 || only[i].1.is_empty() {
+        if times_given(put, only[i].0) != 1 || named != 1 || only[i].1.is_empty() {
             return false;
         }
         i += 1;
     }
     true
+}
+
+/// [`counted_by_type`] for the filters of [`crate::Bring::ReturnCountedByFilter`], each of which
+/// is some card types or one subtype.
+const fn counted_by_filter(
+    put: &crate::PutOnto,
+    only: &[(CounterKind, &'static crate::Filter)],
+) -> bool {
+    if only.is_empty() || put.counters_if.is_some() {
+        return false;
+    }
+    let mut i = 0;
+    while i < only.len() {
+        let mut named = 0;
+        let mut j = 0;
+        while j < only.len() {
+            named += (only[j].0 as u8 == only[i].0 as u8) as u8;
+            j += 1;
+        }
+        let (kind, filter) = only[i];
+        let read = if let crate::Filter::Types(types) = filter {
+            !types.is_empty()
+        } else {
+            matches!(filter, crate::Filter::SubtypeWord(_))
+        };
+        if times_given(put, kind) != 1 || named != 1 || !read {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// How many times `put` lists `kind` among its counters.
+const fn times_given(put: &crate::PutOnto, kind: CounterKind) -> u8 {
+    let mut given = 0;
+    let mut i = 0;
+    while i < put.counters.len() {
+        given += (put.counters[i].0 as u8 == kind as u8) as u8;
+        i += 1;
+    }
+    given
 }
 
 impl Scope<'_> {

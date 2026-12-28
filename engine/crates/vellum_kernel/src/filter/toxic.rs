@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Finds the toxic abilities among those an object has (see CR 702.164b).
 
-use vellum_card::{AbilityIx, Face};
+use vellum_card::{Ability, AbilityIx, Face};
 
 use crate::layout::Layout;
 use crate::object::{AbilityMask, Derived};
@@ -16,27 +16,57 @@ pub fn prints_toxic(face: &Face) -> bool {
     face.abilities.iter().any(|a| a.toxic_value().is_some())
 }
 
-/// Whether a permanent with the copiable values `copiable` still has a toxic ability of its own,
-/// one of its face, of a card merged under it or one that a copy exception gave it, once it has
-/// lost the abilities in `lost`. One that a copy exception gave is among the copiable values (see
-/// [CR 707.9a]): "This ability becomes part of the copiable values for the copy, along with any
-/// other abilities that were copied."
+/// Calls `visit` with each ability of its own that a permanent with the copiable values `copiable`
+/// still has once it has lost the abilities in `lost`: those of its face, of a card merged under it
+/// and those that a copy exception gave it. One that a copy exception gave is among the copiable
+/// values (see [CR 707.9a]): "This ability becomes part of the copiable values for the copy, along
+/// with any other abilities that were copied."
 ///
 /// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
-fn keeps_its_own<L: Layout>(copiable: Copiable<L>, t: &GameTable, lost: L::AbilityMask) -> bool {
+fn each_of_its_own<L: Layout>(
+    copiable: Copiable<L>,
+    t: &GameTable,
+    lost: L::AbilityMask,
+    visit: &mut dyn FnMut(&'static Ability),
+) {
     if lost.beyond_mana() {
-        return false;
+        return;
     }
-    (0u8..)
-        .zip(copiable.face(t).abilities)
-        .any(|(n, a)| a.toxic_value().is_some() && !lost.contains(AbilityIx::new(n)))
-        || copiable
-            .merged_faces(t)
-            .any(|(card, face)| prints_toxic(t.def(card).face(face)))
-        || copiable.given_abilities(t).any(|(card, face, grant)| {
-            let given = &t.def(card).face(face).grants[grant.index()];
-            given.toxic_value().is_some()
-        })
+    for (n, ability) in (0u8..).zip(copiable.face(t).abilities) {
+        if !lost.contains(AbilityIx::new(n)) {
+            visit(ability);
+        }
+    }
+    for (card, face) in copiable.merged_faces(t) {
+        t.def(card)
+            .face(face)
+            .abilities
+            .iter()
+            .for_each(&mut *visit);
+    }
+    for (card, face, grant) in copiable.given_abilities(t) {
+        visit(&t.def(card).face(face).grants[grant.index()]);
+    }
+}
+
+/// Whether one of those abilities ([`each_of_its_own`]) is toxic.
+fn keeps_its_own<L: Layout>(copiable: Copiable<L>, t: &GameTable, lost: L::AbilityMask) -> bool {
+    let mut toxic = false;
+    each_of_its_own(copiable, t, lost, &mut |ability| {
+        toxic |= ability.toxic_value().is_some();
+    });
+    toxic
+}
+
+impl<L: Layout> LastKnown<L> {
+    /// Calls `visit` with each ability of its own that a permanent had as it last existed (see CR
+    /// 608.2h). One that another object's effect gave it is not among them: the row keeps which
+    /// effects gave it an ability, but not what ability each gave.
+    #[cold]
+    #[inline(never)]
+    pub fn each_own_ability(&self, t: &GameTable, visit: &mut dyn FnMut(&'static Ability)) {
+        each_of_its_own(self.copiable, t, self.derived.lost, visit);
+    }
 }
 
 impl<L: Layout> State<L> {

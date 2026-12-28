@@ -128,8 +128,9 @@ pub enum RuleKind {
     /// As an additional cost to cast matching spells, players may pay any amount of mana for
     /// additional counters on the entering permanent ([`vellum_card::Governed::PayMoreForCounters`]).
     PayMoreForCounters,
-    /// The spells some players cast have replicate equal to their mana cost
-    /// ([`vellum_card::Governed::GrantReplicate`], see CR 702.56a).
+    /// The spells some players cast have replicate, for their mana cost
+    /// ([`vellum_card::Governed::GrantReplicate`], see CR 702.56a) or for a written cost
+    /// ([`vellum_card::Governed::GrantReplicateCost`]).
     GrantReplicate,
     /// A change to some players themselves ([`vellum_card::PlayerRules`]): their life totals
     /// can't change (see [CR 119.8]), or they have protection from everything (see [CR 702.16j]). Each
@@ -390,7 +391,8 @@ pub enum RuleKind {
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     AttacksOthers,
     /// The creatures a filter accepts station permanents using their toughness rather than their
-    /// power (see [CR 702.184c]). Asked of the permanents that say it as a station ability
+    /// power (see [CR 702.184c]), or a creature does as though its power were greater
+    /// ([`vellum_card::Governed::StationsWithPowerTimes`]). Asked of the permanents that say it as a station ability
     /// resolves.
     ///
     /// [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c

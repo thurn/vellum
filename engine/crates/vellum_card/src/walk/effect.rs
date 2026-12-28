@@ -288,6 +288,7 @@ impl Effect {
             | Effect::PutOntoAttached { put, .. }
             | Effect::Bring(
                 crate::Bring::ReturnCountedByType { put, .. }
+                | crate::Bring::ReturnCountedByFilter { put, .. }
                 | crate::Bring::PutBlocking { put, .. },
             ) => put.counters,
             Effect::CreateTokens { arrival, .. } => arrival.counters,
@@ -573,6 +574,11 @@ impl Effect {
         }
         for filter in [operands.filter, operands.also].into_iter().flatten() {
             filter.walk(visit);
+        }
+        if let &Effect::Bring(crate::Bring::ReturnCountedByFilter { only, .. }) = self {
+            for (_, filter) in only {
+                filter.walk(visit);
+            }
         }
         if let &Effect::Choice(
             crate::ChoiceEffect::SacrificeInChosenOrder { filters, .. }

@@ -370,6 +370,8 @@ pub enum Governed {
     /// "Each instant and sorcery spell you cast has replicate. The replicate cost is equal to its
     /// mana cost."
     GrantReplicate(Filter),
+    /// "Artifact spells you cast have replicate {2}{U}." [Rules](keyword_docs#grantreplicatecost).
+    GrantReplicateCost { spells: Filter, cost: ManaCost },
     /// The players themselves: what [`PlayerRules`] names, as "your life total can't change and
     /// you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
     /// the players, not to when they do something.
@@ -651,6 +653,9 @@ pub enum Governed {
     /// These creatures station permanents using their toughness rather than their power, as
     /// [`Assigns::Toughness`] says. [Rules](combat_docs#stationswith).
     StationsWith { creatures: Objects, by: Assigns },
+    /// This creature stations Spacecraft as though its power were `factor` times as great.
+    /// [Rules](combat_docs#stationswithpowertimes).
+    StationsWithPowerTimes { creatures: Objects, factor: u8 },
     /// These creatures saddle Mounts and crew Vehicles with an amount other than their power, as
     /// [`CrewPower`] says: "This creature saddles Mounts and crews Vehicles as though its power
     /// were 2 greater." With [`CrewPower::PlusToCrew`] they only crew so. The other rules keep reading the creature's real power ([CR 609.4]):

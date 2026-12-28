@@ -80,6 +80,17 @@ pub enum Bring {
         put: &'static PutOnto,
         only: &'static [(CounterKind, Types)],
     },
+    /// [`Bring::ReturnCountedByType`] whose conditions are filters: "It enters with X additional
+    /// +1/+1 counters on it if it's a creature and X additional charge counters on it if it's a
+    /// Spacecraft". A filter is one card type or several ([`Filter::Types`]) or one subtype
+    /// ([`Filter::Subtype`]), read of the permanent as it would exist on the battlefield
+    /// ([CR 614.12]). A permanent that is both gets both. Chief Montgomery Scott.
+    ///
+    /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+    ReturnCountedByFilter {
+        put: &'static PutOnto,
+        only: &'static [(CounterKind, &'static Filter)],
+    },
     /// "Create one token with base power and toughness independently read from the specified
     /// card": "create a black Zombie creature token with power equal to that card's power and
     /// toughness equal to that card's toughness". The two numbers are read once, from the card as
@@ -125,6 +136,7 @@ impl Bring {
                 | Bring::SizedTokensOfChosen(_)
                 | Bring::ExileUntilLeaves { .. }
                 | Bring::ReturnCountedByType { .. }
+                | Bring::ReturnCountedByFilter { .. }
                 | Bring::PutBlocking { .. }
         )
     }
@@ -143,9 +155,9 @@ impl Bring {
     pub(crate) const fn moves(&self) -> Option<&Objects> {
         match self {
             Bring::ExileUntilLeaves { objects, .. } => Some(objects),
-            Bring::ReturnCountedByType { put, .. } | Bring::PutBlocking { put, .. } => {
-                Some(&put.objects)
-            }
+            Bring::ReturnCountedByType { put, .. }
+            | Bring::ReturnCountedByFilter { put, .. }
+            | Bring::PutBlocking { put, .. } => Some(&put.objects),
             Bring::SearchZonesOrOutside { .. }
             | Bring::WishOrExile { .. }
             | Bring::ExileUntilCastOne { .. }
@@ -180,10 +192,12 @@ impl Bring {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)
             },
-            Bring::ReturnCountedByType { put, .. } => Operands {
-                others: put.under.as_ref(),
-                ..Operands::of_objects(&put.objects)
-            },
+            Bring::ReturnCountedByType { put, .. } | Bring::ReturnCountedByFilter { put, .. } => {
+                Operands {
+                    others: put.under.as_ref(),
+                    ..Operands::of_objects(&put.objects)
+                }
+            }
             Bring::PutBlocking { put, attacker } => Operands {
                 others: put.under.as_ref(),
                 to: Some(attacker),

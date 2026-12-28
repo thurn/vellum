@@ -45,6 +45,13 @@ pub(super) fn add<L: Layout>(
             && cast_from_its_zone(s, t, player, spell, spells)
             && would_be_the_nth(s, t, id, player)
         {
+            // Undaunted counts the caster's opponents now, those still in the game (see CR
+            // 702.125a and see CR 702.125b).
+            let by = if change == SpellCost::NextUndaunted {
+                s.opponents_of(player).count()
+            } else {
+                by
+            };
             changes.add(change, by);
         }
     }

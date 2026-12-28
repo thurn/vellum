@@ -31,7 +31,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::objects::linked;
-use crate::replacement::event::{self, CountersIf, Entry, EntryChange, Reason};
+use crate::replacement::event::{self, CountersIf, Entry, EntryChange, Reason, Wanted};
 use crate::replacement::may_enter_attached_to;
 use crate::resolution::Resolution;
 use crate::stack;
@@ -219,13 +219,14 @@ pub(crate) fn put_onto_instruction<L: Layout>(
     put_onto(run, onto, host, None)
 }
 
-/// [`put_onto_instruction`] whose counters of each kind in `only` are given only to a permanent of
-/// the types beside it ([`vellum_card::Bring::ReturnCountedByType`]).
+/// [`put_onto_instruction`] whose counters of each kind are given only to a permanent that is what
+/// `only` says of the kind ([`vellum_card::Bring::ReturnCountedByType`],
+/// [`vellum_card::Bring::ReturnCountedByFilter`]).
 pub(crate) fn put_onto<L: Layout>(
     run: &mut Run<'_, '_, L>,
     onto: &PutOnto,
     host: Option<&'static vellum_card::Filter>,
-    only: Option<&[(CounterKind, Types)]>,
+    only: Option<&dyn Fn(CounterKind) -> Wanted>,
 ) -> Result<Outcome<L>, Stop> {
     // "If that card is an enchantment card, it enters tapped and attacking": read of the card
     // where it is, before it moves.

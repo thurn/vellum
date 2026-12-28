@@ -506,7 +506,7 @@ impl Holes<'_> {
                 ..Said::picks(Msg::prompt_saddle_title(count))
             },
             // One title stands over every candidate, and some may station with their power.
-            Purpose::Station if self.does == Does::StationWithToughness => {
+            Purpose::Station if self.does == Does::StationNotByPower => {
                 Said::picks(Msg::prompt_station_unnumbered())
             }
             Purpose::Station => Said::picks(Msg::prompt_station_title()),

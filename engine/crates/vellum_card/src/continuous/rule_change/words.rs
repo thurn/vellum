@@ -180,6 +180,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::GrantConspire(_)
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)
+        | Governed::GrantReplicateCost { .. }
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
@@ -252,6 +253,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
+        | Governed::StationsWithPowerTimes { .. }
         | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
     }
 }
@@ -358,6 +360,11 @@ impl RuleChange {
             }
             (Governed::StationsWith { .. }, _) => {
                 "with creatures that station permanents using their toughness".to_owned()
+            }
+            (Governed::StationsWithPowerTimes { factor, .. }, _) => {
+                format!(
+                    "with creatures that station Spacecraft as though their power were {factor} times as great"
+                )
             }
             (Governed::CrewsWith { by, .. }, _) => by.words(),
             (
@@ -553,7 +560,10 @@ impl RuleChange {
             (Governed::PayMoreForCounters { spells: what, .. }, _) => {
                 format!("paying extra mana for counters on {}", spells(what))
             }
-            (Governed::GrantReplicate(what), _) => {
+            (
+                Governed::GrantReplicate(what) | Governed::GrantReplicateCost { spells: what, .. },
+                _,
+            ) => {
                 format!("casting {} with replicate", spells(what))
             }
             (Governed::CounterAny, _) => {

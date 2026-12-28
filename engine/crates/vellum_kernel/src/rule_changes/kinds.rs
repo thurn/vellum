@@ -17,7 +17,10 @@ impl RuleKind {
             RuleKind::GrantConspire
         } else if matches!(what, Governed::GrantMadness(_)) {
             RuleKind::GrantMadness
-        } else if matches!(what, Governed::GrantReplicate(_)) {
+        } else if matches!(
+            what,
+            Governed::GrantReplicate(_) | Governed::GrantReplicateCost { .. }
+        ) {
             RuleKind::GrantReplicate
         } else if matches!(what, Governed::PayMoreForCounters { .. }) {
             RuleKind::PayMoreForCounters

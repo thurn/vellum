@@ -156,3 +156,29 @@ pub(super) fn granted_emerge_neighbours(spells: Filter) -> Neighbours<Governed> 
         .map(|(name, spells)| (name, G::GrantEmerge { spells }))
         .collect()
 }
+
+/// Other spells given replicate, a replicate cost of one generic mana more or less, and one equal to
+/// the spell's mana cost.
+pub(super) fn written_replicate_neighbours(
+    spells: Filter,
+    cost: vellum_card::ManaCost,
+) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, G::GrantReplicateCost { spells, cost }))
+        .collect();
+    out.extend(crate::costs::unsigned(cost.generic).filter_map(|generic| {
+        let cost = vellum_card::ManaCost { generic, ..cost };
+        (!cost.is_empty()).then(|| {
+            (
+                format!("replicate with {generic} generic mana"),
+                G::GrantReplicateCost { spells, cost },
+            )
+        })
+    }));
+    out.push((
+        "replicate for the mana cost".to_owned(),
+        G::GrantReplicate(spells),
+    ));
+    out
+}

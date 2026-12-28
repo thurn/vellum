@@ -9,6 +9,8 @@
 /// for another 'as though' effect, then both effects will apply." So every
 /// [`CrewPower::Plus`] is added, to the toughness where [`CrewPower::Toughness`] says so, and a
 /// crew cost adds every [`CrewPower::PlusToCrew`] and reads [`CrewPower::ToughnessToCrew`] as well.
+/// Every [`CrewPower::Times`] multiplies the creature's power, never the toughness it crews with
+/// instead or what a [`CrewPower::Plus`] adds.
 ///
 /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
 /// [CR 609.4a]: https://yawgatog.com/resources/magic-rules/#R6094a
@@ -29,6 +31,12 @@ pub enum CrewPower {
     ///
     /// [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
     ToughnessToCrew,
+    /// "Crews Vehicles as though its power were tripled", with 3, without a word about Mounts:
+    /// Sulu, Heroic Helmsman. A saddle cost doesn't count it ([CR 609.4]): "This applies only to the
+    /// stated effect."
+    ///
+    /// [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
+    Times(u8),
 }
 
 impl CrewPower {
@@ -48,6 +56,9 @@ impl CrewPower {
             }
             CrewPower::ToughnessToCrew => {
                 "with creatures that crew using their toughness".to_owned()
+            }
+            CrewPower::Times(n) => {
+                format!("with creatures that crew as though their power were {n} times as great")
             }
         }
     }

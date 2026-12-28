@@ -612,6 +612,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
+        | Governed::StationsWithPowerTimes { .. }
         | Governed::CrewsWith { .. }
         | Governed::CastSpells(_)
         | Governed::SpellCap { .. }
@@ -659,6 +660,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::GrantConspire(_)
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)
+        | Governed::GrantReplicateCost { .. }
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)

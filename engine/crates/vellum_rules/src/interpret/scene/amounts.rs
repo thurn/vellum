@@ -21,6 +21,7 @@ use super::{Known, Scene};
 mod aggregate;
 mod departed;
 mod divided;
+mod stationed;
 mod symbols;
 mod tally;
 
@@ -512,10 +513,8 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::Counters(Objects::Sacrificed, _)
             | Amount::AllCounters(Objects::Sacrificed) => self.sacrificed_number(amount),
             // See CR 702.184c: a creature may station with its toughness instead.
-            Amount::Power(tapped @ Objects::Paid(CostAction::Tap))
-                if self.stations_with_toughness() =>
-            {
-                self.value(Amount::Toughness(tapped))?
+            Amount::Power(Objects::Paid(CostAction::Tap)) if self.stations_otherwise() => {
+                self.stationed()
             }
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the object’s
             // last known information." What a cost took and has since left, as a sacrificed
@@ -643,26 +642,6 @@ impl<L: Layout> Scene<'_, L> {
                 n => n,
             },
         })
-    }
-
-    /// Whether this is a station ability whose cost tapped a creature that stations with its
-    /// toughness ([`crate::continuous::rule_change::stations_with_toughness`]). Enlist reads the
-    /// creature its cost tapped too, and no rule changes that.
-    fn stations_with_toughness(&self) -> bool {
-        self.paid_object().is_some_and(|creature| {
-            crate::continuous::rule_change::stations_with_toughness(self.s, self.t, creature)
-        }) && self.is_station()
-    }
-
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "reads the resolving ability from the face that prints it"
-    )]
-    fn is_station(&self) -> bool {
-        let of = &self.subject.of;
-        of.ability
-            .of_face(self.t.def(of.card).face(of.face))
-            .is_station()
     }
 
     /// Whether the ability's cost took an object that has since left its zone (see CR 400.7).

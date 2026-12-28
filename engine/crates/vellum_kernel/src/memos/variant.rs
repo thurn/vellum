@@ -28,7 +28,8 @@ impl<L: Layout> Memo<L> {
             | Memo::DevouredMatching(x)
             | Memo::Mutated(x)
             | Memo::PaidCounters(_, x)
-            | Memo::GrantedReplicate(x, _) => !x.is_zero(),
+            | Memo::GrantedReplicate(x, _)
+            | Memo::GrantedReplicateCost(_, x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
             Memo::PhyrexianLife(symbols) | Memo::GrantedReplicateLife(symbols) => symbols != 0,
@@ -239,6 +240,8 @@ impl<L: Layout> Memo<L> {
             | (Memo::LoyaltyExtra(_), Memo::LoyaltyExtra(_))
             // Each granted replicate instance triggers separately (see CR 702.56b).
             | (Memo::GrantedReplicate(..), Memo::GrantedReplicate(..)) => false,
+            // The payments of one written replicate cost are counted together.
+            (Memo::GrantedReplicateCost(a, _), Memo::GrantedReplicateCost(b, _)) => a == b,
             // A source may hold several effects, one memo for each timestamp.
             (Memo::Holds(a), Memo::Holds(b)) => a == b,
             // An object may have had several modes chosen, one memo for each.
@@ -381,6 +384,9 @@ impl<L: Layout> Memo<L> {
                 Memo::GrantedReplicate(number(count), giver.map(slot))
             }
             Memo::GrantedReplicateLife(symbols) => Memo::GrantedReplicateLife(symbols),
+            Memo::GrantedReplicateCost(rule, count) => {
+                Memo::GrantedReplicateCost(rule, number(count))
+            }
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
             Memo::FaceUnderCopy(face) => Memo::FaceUnderCopy(face),
@@ -514,6 +520,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ReturnSource(_)
             | Memo::PhyrexianLife(_)
             | Memo::GrantedReplicate(..)
+            | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_) => Zone::Stack,
             Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
                 Zone::Hand
