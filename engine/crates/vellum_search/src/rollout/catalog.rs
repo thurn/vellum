@@ -24,7 +24,7 @@ use super::{Candidate, LIBRARY_LOW};
 /// What a catalog decision's options are scored by, worked out once for the decision.
 pub(super) enum Catalog {
     /// The word to replace: a basic land type the object's text names
-    /// ([`named_land_types`]).
+    /// ([`named_subtypes`]).
     ReplaceWord(Subtypes),
     /// The new word: on the player's own objects, the word whose permanents both players
     /// control most, so that a condition such as "unless defending player controls an Island"
@@ -34,6 +34,9 @@ pub(super) enum Catalog {
         ours: bool,
         present: [[i32; 2]; TextWord::COUNT as usize],
     },
+    /// The creature type a text change replaces or the one it puts there
+    /// ([`replaced_creature_type`], [`new_creature_type`]), by its number.
+    CreatureType(u8),
     /// The card name ([`card_name`]), by its number.
     CardName(u8),
     /// The planeswalker type ([`planeswalker_type`]), by its number.
@@ -50,13 +53,17 @@ impl Catalog {
     /// module answers.
     pub(super) fn of<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> Option<Catalog> {
         Some(match d.prompt.purpose {
-            Purpose::ReplaceWord => Catalog::ReplaceWord(named_land_types(p, d)),
+            Purpose::ReplaceWord => Catalog::ReplaceWord(named_subtypes(p, d)),
             Purpose::NewWord => Catalog::NewWord {
                 ours: (L::Slot::all())
                     .filter(|&slot| d.about.contains(slot))
                     .all(|slot| p.obs.controller(slot) == p.me),
                 present: presence(p),
             },
+            Purpose::ReplaceCreatureType => {
+                Catalog::CreatureType(on_page(d, replaced_creature_type(p, d)))
+            }
+            Purpose::NewCreatureType => Catalog::CreatureType(new_creature_type(p, d)),
             Purpose::CardName => Catalog::CardName(on_page(d, card_name(p))),
             Purpose::CardNameOfKind => Catalog::CardName(hand_name(p, d)),
             Purpose::PlaneswalkerType => Catalog::PlaneswalkerType(planeswalker_type(p)),
@@ -99,7 +106,9 @@ impl Catalog {
                     -mine.saturating_add(theirs)
                 }
             }
-            Catalog::CardName(best) | Catalog::PlaneswalkerType(best) => i32::from(n == best),
+            Catalog::CardName(best)
+            | Catalog::PlaneswalkerType(best)
+            | Catalog::CreatureType(best) => i32::from(n == best),
             Catalog::DestroyType(swing) => *swing.get(usize::from(n))?,
             Catalog::Opponent(_) => return None,
         })
@@ -145,10 +154,50 @@ fn planeswalker_type<L: Layout>(p: &Policy<'_, L>) -> u8 {
     best.1
 }
 
-/// The basic land types the text of an object `d` is about names: those it has and those a
+/// The number of the creature type to replace: the first that the text of an object `d` is about
+/// names. With none, no change is worth making ([`ANOTHER`]).
+#[cold]
+#[inline(never)]
+fn replaced_creature_type<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
+    let named = named_subtypes(p, d);
+    (p.t.subtypes().creature_types())
+        .find_map(|(n, subtype)| named.contains(subtype).then_some(n))
+        .unwrap_or(ANOTHER)
+}
+
+/// The number of the creature type to put in a text: for the player's own objects, the one that
+/// most permanents they control have, so that they count together. For another's, one that no card
+/// of the game names, so that they don't ([`ANOTHER`]).
+#[cold]
+#[inline(never)]
+fn new_creature_type<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
+    let mut about = L::Slot::all().filter(|&slot| d.about.contains(slot));
+    if about.any(|slot| p.obs.controller(slot) != p.me) {
+        return ANOTHER;
+    }
+    let offered = |n: u8| {
+        (d.candidates.options()).any(|option| {
+            matches!(option, Opt::Number(m) if vellum_engine::UnsignedNumber::to_u8_saturating(m) == n)
+        })
+    };
+    let mut best = (0, ANOTHER);
+    for (n, _) in p.t.subtypes().creature_types().filter(|&(n, _)| offered(n)) {
+        let controlled = (p.obs.battlefield().iter())
+            .filter(|&&slot| {
+                p.obs.controller(slot) == p.me && p.obs.derived(slot).subtypes.has_numbered(n)
+            })
+            .count();
+        if controlled > best.0 {
+            best = (controlled, n);
+        }
+    }
+    best.1
+}
+
+/// The subtypes the text of an object `d` is about names: those it has and those a
 /// rule of it asks about ([`vellum_engine::card::CardDef::subtypes`]), as "unless defending
 /// player controls an Island" names Island.
-fn named_land_types<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> Subtypes {
+fn named_subtypes<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> Subtypes {
     let mut named = Subtypes::default();
     for slot in L::Slot::all().filter(|&slot| d.about.contains(slot)) {
         if let Some(card) = p.obs.card(slot) {

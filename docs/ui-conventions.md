@@ -3812,6 +3812,13 @@ recordings do not show them.
   "Choose what {source} enchants.", or "Choose what to enchant." where the
   player may not see its name. Arena's Ring asks "Choose a creature to be your
   Ring-bearer." and the player picks it on the table (vh8OpGnYC1U 35:12.0).
+- **Words: dividing combat damage and changing a creature type.** Before combat
+  damage, the controller of an attacking creature that may divide its damage
+  among the defending player and their creatures sees "Divide combat damage?"
+  with "Take Action" and "Decline", and then chooses each creature's share as in
+  a combat with banding. A spell that replaces one creature type with another in
+  a text asks "Choose Type to Replace" and then "Choose New Type", each with the
+  list that "Choose Creature Type" shows.
 - **Words: keeping permanents tapped.** The active player picks which
   highlighted permanents to keep tapped on the battlefield under "Keep
   permanents tapped." The button says "Submit" and the number picked. "Submit 0"

@@ -1,18 +1,19 @@
-//! Exact combat damage assignments for combats with banding.
+//! Exact combat damage assignments for combats with banding, or with a creature whose damage is
+//! divided freely ([`freely`]).
 
 mod trample;
 
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::{Assignment, assigned, assigner, assigns_now, over_planeswalkers, recipients};
+use super::{Assignment, assigned, assigner, assigns_now, attacked, freely, over_planeswalkers};
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, Sink};
-use crate::state::{CombatRole, DamageDivision, DamageShare, Pending, State};
+use crate::state::{AttackTarget, CombatRole, DamageDivision, DamageShare, Pending, State};
 use crate::table::{Capability, GameTable};
 
 /// Begins with an empty assignment. No damage is dealt while any chooser is still assigning.
@@ -26,15 +27,20 @@ use crate::table::{Capability, GameTable};
 #[inline(never)]
 ///
 /// An attacker in `unblocked` assigns all its damage to what it attacks, as though it weren't
-/// blocked ([`super::amount::ask`]).
+/// blocked ([`super::amount::ask`]), and the damage of one in `divided` is divided among the
+/// defending player and creatures they control ([`freely::ask`]).
 pub(super) fn begin<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     unblocked: Bitboard<L::Slot>,
+    divided: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     let mut shares: L::Queue<DamageShare<L>, 32> = Default::default();
     for &source in s.battlefield() {
+        if divided.contains(source) {
+            shares.push(freely::mark(source))?;
+        }
         if !unblocked.contains(source) {
             continue;
         }
@@ -48,7 +54,14 @@ pub(super) fn begin<L: Layout>(
     advance(s, t, sink, unblocked, shares)
 }
 
-fn next_source<L: Layout>(s: &State<L>, t: &GameTable, done: Bitboard<L::Slot>) -> Option<L::Slot> {
+/// The next creature to assign its damage. One whose damage is divided freely goes first, since a
+/// trampler can count what its blockers have been assigned but not what they might be.
+fn next_source<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    done: Bitboard<L::Slot>,
+    shares: &[DamageShare<L>],
+) -> Option<L::Slot> {
     s.battlefield()
         .iter()
         .copied()
@@ -56,6 +69,7 @@ fn next_source<L: Layout>(s: &State<L>, t: &GameTable, done: Bitboard<L::Slot>) 
             !done.contains(slot) && assigns_now(s, slot) && !assigned(s, t, slot).is_zero()
         })
         .min_by_key(|&slot| match s.object(slot).combat() {
+            CombatRole::Attacking { .. } if freely::divides(shares, slot) => 0,
             CombatRole::Attacking { .. } if !over_planeswalkers::tramples(s, t, slot) => 0,
             CombatRole::Attacking { .. } => 1,
             CombatRole::Blocking { .. } | CombatRole::None => 2,
@@ -72,8 +86,9 @@ pub(super) fn advance<L: Layout>(
     mut done: Bitboard<L::Slot>,
     mut shares: L::Queue<DamageShare<L>, 32>,
 ) -> Result<(), Full> {
-    while let Some(source) = next_source(s, t, done) {
-        let recipients = recipients(s, source);
+    while let Some(source) = next_source(s, t, done, shares.as_slice()) {
+        let recipients = freely::among(s, shares.as_slice(), source);
+        let freely = freely::divides(shares.as_slice(), source);
         let amount = assigned(s, t, source);
         let mut dividing = DamageDivision {
             source,
@@ -88,7 +103,7 @@ pub(super) fn advance<L: Layout>(
             // to the defending player and/or planeswalker as though all blocking creatures
             // have been assigned lethal damage."
             if let CombatRole::Attacking { blocked, .. } = s.object(source).combat()
-                && (!blocked || over_planeswalkers::tramples(s, t, source))
+                && (freely || !blocked || over_planeswalkers::tramples(s, t, source))
             {
                 give(&mut dividing, None, amount)?;
             }
@@ -196,8 +211,13 @@ fn deal<L: Layout>(
 ) -> Result<(), Full> {
     let mut assigned: L::Queue<Assignment<L>, 32> = Default::default();
     for share in shares {
+        if freely::is_mark(share) {
+            continue;
+        }
         let to = match share.target {
             Some(slot) if slot != share.source => Some(Recipient::Permanent(s.object_ref(slot))),
+            None if freely::divides(shares, share.source) => (s.defending_player(share.source))
+                .and_then(|player| attacked(s, AttackTarget::Player(player))),
             Some(_) | None => over_planeswalkers::past_blockers(s, t, share.source),
         };
         // One assignment for each share, and the shares' queue holds 32.

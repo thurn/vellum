@@ -552,6 +552,10 @@ impl Ctx {
                 "{text} if you had {what} enter the battlefield under your control {rest}"
             );
         }
+        // "You can't play lands if this creature was cast this turn."
+        if condition.ends_with(" was cast this turn") {
+            return format!("{text} if {condition}");
+        }
         if condition.starts_with("any player controls ") {
             return format!("{text} as long as {condition}");
         }

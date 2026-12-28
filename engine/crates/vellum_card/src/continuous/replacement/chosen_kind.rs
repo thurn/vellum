@@ -125,7 +125,9 @@ impl ChosenKind {
             Purpose::Color | Purpose::ManaColor => Some(ChosenKind::Color),
             Purpose::ColorOrColorless => Some(ChosenKind::ColorOrColorless),
             Purpose::ArtifactOrColor => Some(ChosenKind::ArtifactOrColor),
-            Purpose::CreatureType => Some(ChosenKind::CreatureType),
+            Purpose::CreatureType | Purpose::ReplaceCreatureType | Purpose::NewCreatureType => {
+                Some(ChosenKind::CreatureType)
+            }
             Purpose::PlaneswalkerType => Some(ChosenKind::PlaneswalkerType),
             Purpose::CardName | Purpose::CardNameOfKind => Some(ChosenKind::CardName),
             Purpose::ReplaceWord | Purpose::NewWord => Some(ChosenKind::Word),
@@ -192,6 +194,7 @@ impl ChosenKind {
             | Purpose::ReturnToHandCost
             | Purpose::CombatDamage
             | Purpose::AssignAsUnblocked
+            | Purpose::AssignDivided
             | Purpose::TriggerOrder
             | Purpose::Scry
             | Purpose::Surveil

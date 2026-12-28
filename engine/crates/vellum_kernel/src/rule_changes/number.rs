@@ -195,7 +195,7 @@ fn number_for(
         attackers,
     } = rule.what
         && !(is_static && matches!(blockers, Objects::This | Objects::AttachedTo))
-        && reads_block_rule_source(*attackers)
+        && (reads_block_rule_source(*attackers) || attackers.reads_source_power())
     {
         return Err(Unchecked::Filter);
     }

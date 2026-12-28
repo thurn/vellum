@@ -4900,7 +4900,8 @@ public final class VellumForgeHarness {
         /**
          * Vellum's basic land type for a text change (purposes "replace-word", "new-word"), or
          * its answer to a choice of a creature type or a planeswalker type (its purposes
-         * "creature-type" and "planeswalker-type"), the type by name. Vellum's "Another creature
+         * "creature-type" and "planeswalker-type", and "replace-creature-type" and
+         * "new-creature-type" for a text change), the type by name. Vellum's "Another creature
          * type", one no card of the game has, is a Kithkin here, and its "Another planeswalker
          * type" an Estrid: no card a scenario uses is one.
          */
@@ -4942,9 +4943,12 @@ public final class VellumForgeHarness {
                 }
                 return named;
             }
-            JsonObject pick = run.takeFollowingFor(player, "creature-type");
-            if (pick == null) {
-                pick = run.takeFollowingFor(player, "planeswalker-type");
+            JsonObject pick = null;
+            for (String purpose : new String[] {"creature-type", "planeswalker-type",
+                    "replace-creature-type", "new-creature-type"}) {
+                if (pick == null) {
+                    pick = run.takeFollowingFor(player, purpose);
+                }
             }
             if (pick == null || !pick.has("name")) {
                 return super.chooseSomeType(kindOfType, sa, validTypes, isOptional);
@@ -4964,13 +4968,19 @@ public final class VellumForgeHarness {
         /**
          * Vellum's answer to "assign-as-unblocked": whether a blocked creature that may assign
          * its combat damage as though it weren't blocked (Rhox) does, which Forge asks as an
-         * alternative damage assignment before it divides the damage.
+         * alternative damage assignment before it divides the damage. And its answer to
+         * "assign-divided", whether a creature that may divide its damage among the defending
+         * player and their creatures (Butcher Orgg) does, which Forge asks in the same way.
          */
         @Override
         public boolean confirmStaticApplication(Card hostCard, PlayerActionConfirmMode mode, String message, String logic) {
             if (mode == PlayerActionConfirmMode.AlternativeDamageAssignment
                     && run.isAnswerFor(run.peekPastAsserts(), player, "assign-as-unblocked")) {
                 return yes(YES_NO, "assign " + hostCard + "'s damage as though it weren't blocked", false);
+            }
+            if (mode == PlayerActionConfirmMode.AlternativeDamageAssignment
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "assign-divided")) {
+                return yes(YES_NO, "divide " + hostCard + "'s damage", false);
             }
             return super.confirmStaticApplication(hostCard, mode, message, logic);
         }

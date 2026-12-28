@@ -104,7 +104,9 @@
 //! # `BlocksOnly`
 //!
 //! These blockers can block only attackers accepted by the filter ([CR 509.1b]).
-//! Made with [`When::AsUsual`].
+//! Made with [`When::AsUsual`]. A creature's own static ability can compare the attacker's power
+//! with its own ([`crate::Filter::NO_STRONGER_THAN_THIS`]), both read as blockers are declared:
+//! Spitfire Handler.
 //!
 //! # `ReachAgainst`
 //!

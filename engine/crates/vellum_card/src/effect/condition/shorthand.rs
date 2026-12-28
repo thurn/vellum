@@ -140,6 +140,18 @@ impl Condition {
         Self::TurnsBegun(Players::You, Comparison::AtMost, 3),
     ]));
 
+    /// "If this creature was cast this turn", asked by a static ability of the permanent. A spell
+    /// never stays on the stack into another turn, so a permanent that was cast and entered this
+    /// turn was cast this turn. One that left and came back is a new object, which was not cast
+    /// ([CR 400.7]): "An object that moves from one zone to another becomes a new object with no
+    /// memory of, or relation to, its previous existence." Rock Jockey.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    pub const WAS_CAST_THIS_TURN: Self = Self::All(&[
+        Self::Cast(Objects::This),
+        Self::EnteredThisTurn(Objects::This),
+    ]);
+
     /// At least one of `players` gained a positive amount of life this turn.
     #[allow(non_snake_case)]
     pub const fn GainedLifeThisTurn(players: Players) -> Self {

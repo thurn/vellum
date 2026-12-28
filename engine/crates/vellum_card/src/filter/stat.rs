@@ -429,6 +429,17 @@ pub const fn power_at_least(n: i8) -> Filter {
     Filter::stat(Stat::Power, Comparison::AtLeast, StatValue::Number(n))
 }
 
+impl Filter {
+    /// Not "with power greater than this creature's power": what
+    /// [`crate::Governed::BlocksOnly`] lets Spitfire Handler block, which "can't block creatures
+    /// with power greater than this creature's power".
+    pub const NO_STRONGER_THAN_THIS: Filter = Filter::Not(&Filter::stat(
+        Stat::Power,
+        Comparison::MoreThan,
+        StatValue::SourcePower,
+    ));
+}
+
 /// "With power greater than its base power".
 pub const fn power_above_base() -> Filter {
     Filter::stat(Stat::Power, Comparison::MoreThan, StatValue::BasePower)

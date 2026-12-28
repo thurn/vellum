@@ -850,6 +850,11 @@ prompt-miracle =
 prompt-assign-as-unblocked =
     .title = Assign damage as though unblocked?
 
+# Composed: as the question above. No recording shows a creature whose combat damage may be
+# divided among the defending player and creatures.
+prompt-assign-divided =
+    .title = Divide combat damage?
+
 # Composed: modelled on proliferate's prompt above, because no recording shows a card spliced.
 # Each pick reveals a card from the hand, and Done casts the spell with those picked or none.
 prompt-splice =

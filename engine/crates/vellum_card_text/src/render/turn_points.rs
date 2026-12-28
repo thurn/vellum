@@ -37,6 +37,12 @@ impl Ctx {
                 self.name
             );
         }
+        if condition == Condition::Not(&Condition::PlayedLandThisTurn) {
+            return format!(
+                "You can't cast {} if you've played a land this turn.",
+                self.name
+            );
+        }
         let phrase = if let Some(when) = self.turn_point(condition) {
             when
         } else if let Condition::All(parts) = condition {

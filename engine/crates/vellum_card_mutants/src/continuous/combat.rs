@@ -206,7 +206,7 @@ fn affected_combat(
         .collect()
 }
 
-/// Whether a `BlocksOnly` attacker filter reads the source object's controller or text words,
+/// Whether a `BlocksOnly` attacker filter reads the source object's controller, power or text words,
 /// which the kernel allows only of a static ability. Such a rule of a creature is not turned into
 /// one about what the creature is attached to.
 fn reads_block_rule_source(filter: Filter) -> bool {
@@ -218,7 +218,7 @@ fn reads_block_rule_source(filter: Filter) -> bool {
         Filter::All(parts) | Filter::AnyOf(parts) => {
             parts.iter().copied().any(reads_block_rule_source)
         }
-        _ => false,
+        _ => filter.reads_source_power(),
     }
 }
 
@@ -366,6 +366,7 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             let mut out: Neighbours<Governed> =
                 targets::filters_matching(*attackers, targets::Scope::Battlefield, &|filter| {
                     filter != Filter::Types(vellum_card::Types::CREATURE)
+                        && !filter.reads_source_power()
                 })
                 .into_iter()
                 .map(|(name, filter)| {

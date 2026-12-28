@@ -1615,12 +1615,10 @@ fn reference_agrees_with_mana_changes_on_200_seeded_boards() {
             .unwrap();
         let hacked = rng.below(5) == 0;
         let words = if hacked {
-            vellum_card::Words::NONE.changing(vellum_card::TextChange::LandType {
-                from: vellum_card::words::BasicLandWord::of_subtype(vellum_card::Subtype::Island)
-                    .unwrap(),
-                to: vellum_card::words::BasicLandWord::of_subtype(vellum_card::Subtype::Swamp)
-                    .unwrap(),
-            })
+            vellum_card::Words::NONE.changing(vellum_card::TextChange::of_subtypes(
+                vellum_card::Subtype::Island,
+                vellum_card::Subtype::Swamp,
+            ))
         } else {
             vellum_card::Words::NONE
         };

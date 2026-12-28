@@ -1,9 +1,10 @@
 //! The mana symbols that a static ability with chroma counts as its layer applies
-//! ([`Amount::ManaSymbols`](vellum_card::Amount::ManaSymbols)).
+//! ([`Amount::ManaSymbols`](vellum_card::Amount::ManaSymbols)), and the total mana value of
+//! permanents that one counts.
 //!
 //! Implements: none. Chroma is an ability word, which has no rule of its own (see CR 207.2c).
 
-use vellum_card::{Colors, Objects};
+use vellum_card::{Colors, Filter, Objects};
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::static_ability;
 
@@ -50,4 +51,28 @@ pub(super) fn mana_symbols<L: Layout>(
             }
         })
         .fold(0, usize::saturating_add)
+}
+
+/// "The total mana value of [permanents]" (see CR 202.3), of those the layers so far left `filter`
+/// accepting, each token of a stack counted. Copy effects alone change a mana value, before every
+/// layer. `other` leaves out the permanent with the ability, or one token of its stack: Ancient
+/// Ooze's "the total mana value of other creatures you control".
+#[cold]
+#[inline(never)]
+pub(super) fn total_mana_value<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    filter: Filter,
+    other: bool,
+    by: Reader,
+) -> usize {
+    let total = (0..s.battlefield().len())
+        .filter(|&i| passes(s, t, filter, i, by))
+        .map(|i| {
+            let slot = s.battlefield()[i];
+            let left_out = u64::from(other && by.at == Some(i));
+            (s.mana_value(t, slot)).saturating_mul(s.multiplicity(slot) - left_out)
+        })
+        .fold(0, u64::saturating_add);
+    usize::try_from(total).unwrap_or(usize::MAX)
 }

@@ -15,17 +15,50 @@
 //! [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
 //! [CR 612.2]: https://yawgatog.com/resources/magic-rules/#R6122
 
-use crate::characteristics::{BasicLandTypes, Colors, Keywords, Subtype, Subtypes};
+use crate::characteristics::{BasicLandTypes, Colors, Keywords, Subtype, Subtypes, Types};
 
-/// The text changes on one object: for each color word and each basic land type word, the
-/// word it reads as instead. Several text-changing effects compose into one `Words`, each
+mod change;
+mod creature_types;
+use change::Replaced;
+pub use change::TextChange;
+use creature_types::CreatureTypeWords;
+
+/// The text changes on one object: for each color word, basic land type word and creature type
+/// word, the word it reads as instead. Several text-changing effects compose into one `Words`, each
 /// applied to what the earlier ones left.
+///
+/// Thirteen bytes, which is what a continuous effect that keeps one has room for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Words {
-    /// What each color word reads as, in [`Colors::EACH`]'s order.
-    colors: [Colors; 5],
-    /// What each basic land type word reads as, in [`BasicLandTypes::SUBTYPES`]' order.
-    land_types: [BasicLandWord; 5],
+    /// What each color word reads as: a [`ColorChanges`].
+    colors: [u8; 2],
+    /// What each basic land type word reads as: a [`LandChanges`], and [`CREATURE_TYPES_CHANGED`].
+    subtypes: [u8; 2],
+    /// What each creature type word that reads as another reads as.
+    creature_types: CreatureTypeWords,
+}
+
+const _: () = assert!(size_of::<Words>() == 13);
+
+/// The bit of [`Words::subtypes`] that says that some creature type word reads as another, so that
+/// one test tells the many readers of a game without a text change that no subtype word does.
+const CREATURE_TYPES_CHANGED: u16 = 1 << 15;
+
+/// The place that word `i` of a packed [`ColorChanges`] or [`LandChanges`] reads as.
+fn reads_as(packed: u16, i: usize) -> usize {
+    usize::from((packed >> (3 * i)) & 0b111)
+}
+
+/// `packed` with every word that read as the one at `from` reading as the one at `to`.
+fn replacing(packed: u16, from: usize, to: usize) -> u16 {
+    (0..5).fold(packed, |packed, i| {
+        if reads_as(packed, i) == from {
+            let to = u16::try_from(to).unwrap_or(0);
+            packed & !(0b111 << (3 * i)) | to << (3 * i)
+        } else {
+            packed
+        }
+    })
 }
 
 /// No changes: the filler of a fixed-capacity list's unused places.
@@ -38,8 +71,9 @@ impl Default for Words {
 impl Words {
     /// No changes: each word reads as itself.
     pub const NONE: Words = Words {
-        colors: Colors::EACH,
-        land_types: BasicLandWord::EACH,
+        colors: ColorChanges::NONE.0.to_le_bytes(),
+        subtypes: LandChanges::NONE.0.to_le_bytes(),
+        creature_types: CreatureTypeWords::NONE,
     };
 
     /// These changes, then every instance of the color word `from` replaced with `to`: a
@@ -47,31 +81,47 @@ impl Words {
     #[must_use]
     pub fn changing_color(mut self, from: Colors, to: Colors) -> Words {
         debug_assert!(from.0.is_power_of_two() && to.0.is_power_of_two());
-        for color in &mut self.colors {
-            if *color == from {
-                *color = to;
-            }
-        }
+        let place = |color: Colors| color.0.trailing_zeros() as usize;
+        let colors = u16::from_le_bytes(self.colors);
+        self.colors = replacing(colors, place(from), place(to)).to_le_bytes();
         self
     }
 
     /// These changes, then every instance of the basic land type word `from` replaced with
     /// `to`.
     fn changing_land_type(mut self, from: BasicLandWord, to: BasicLandWord) -> Words {
-        for reads in &mut self.land_types {
-            if *reads == from {
-                *reads = to;
-            }
-        }
+        let subtypes = u16::from_le_bytes(self.subtypes);
+        self.subtypes = replacing(subtypes, usize::from(from.0), usize::from(to.0)).to_le_bytes();
         self
+    }
+
+    /// These changes, then every instance of the creature type word `from` replaced with `to`.
+    fn changing_creature_type(mut self, from: Subtype, to: Subtype) -> Words {
+        self.creature_types.change(from, to);
+        let mut subtypes = u16::from_le_bytes(self.subtypes) & !CREATURE_TYPES_CHANGED;
+        if self.creature_types != CreatureTypeWords::NONE {
+            subtypes |= CREATURE_TYPES_CHANGED;
+        }
+        self.subtypes = subtypes.to_le_bytes();
+        self
+    }
+
+    /// Whether `change` can be applied to these: a text keeps the changes of a few creature type
+    /// words, as many as the four copies of a card a deck may have can make.
+    pub fn has_room_for(&self, change: TextChange) -> bool {
+        match change.replaced() {
+            Replaced::Color(..) | Replaced::LandType(..) => true,
+            Replaced::CreatureType(from, _) => self.creature_types.has_room_for(from),
+        }
     }
 
     /// What one color reads as.
     fn color(&self, color: Colors) -> Colors {
+        let colors = u16::from_le_bytes(self.colors);
         let mut read = Colors::NONE;
         for (i, &each) in Colors::EACH.iter().enumerate() {
             if color.contains(each) {
-                read = read.union(self.colors[i]);
+                read = read.union(Colors::EACH[reads_as(colors, i)]);
             }
         }
         read
@@ -83,9 +133,13 @@ impl Words {
     #[cold]
     #[inline(never)]
     fn subtype(&self, subtype: Subtype) -> Subtype {
-        BasicLandWord::of_subtype(subtype).map_or(subtype, |word| {
-            self.land_types[usize::from(word.0)].subtype()
-        })
+        BasicLandWord::of_subtype(subtype).map_or_else(
+            || self.creature_types.read(subtype),
+            |word| {
+                let place = reads_as(u16::from_le_bytes(self.subtypes), usize::from(word.0));
+                BasicLandWord::EACH[place].subtype()
+            },
+        )
     }
 }
 
@@ -93,23 +147,24 @@ impl Words {
     /// These changes, then `change`.
     #[must_use]
     pub fn changing(self, change: TextChange) -> Words {
-        match change {
-            TextChange::Color { from, to } => self.changing_color(from, to),
-            TextChange::LandType { from, to } => self.changing_land_type(from, to),
+        match change.replaced() {
+            Replaced::Color(from, to) => self.changing_color(from, to),
+            Replaced::LandType(from, to) => self.changing_land_type(from, to),
+            Replaced::CreatureType(from, to) => self.changing_creature_type(from, to),
         }
     }
 
     /// Whether every word reads as printed.
     #[inline]
     pub fn is_none(&self) -> bool {
-        !self.changes_subtypes() && self.colors == Colors::EACH
+        !self.changes_subtypes() && self.colors == Words::NONE.colors
     }
 
     /// Whether some subtype word reads as another: the type line, a land type or a landwalk
     /// may read otherwise than printed.
     #[inline]
     pub fn changes_subtypes(&self) -> bool {
-        self.land_types != BasicLandWord::EACH
+        self.subtypes != Words::NONE.subtypes
     }
 
     /// The landwalk keywords among `keywords` as these words read them: "forestwalk" whose
@@ -169,21 +224,12 @@ impl LandChanges {
 impl Words {
     /// Its color words alone.
     pub fn color_changes(&self) -> ColorChanges {
-        let mut packed = 0u16;
-        for (i, reads) in self.colors.iter().enumerate() {
-            let n = Colors::EACH.iter().position(|c| c == reads).unwrap_or(i);
-            packed |= u16::try_from(n).unwrap_or(0) << (3 * i);
-        }
-        ColorChanges(packed)
+        ColorChanges(u16::from_le_bytes(self.colors))
     }
 
     /// Its basic land type words alone.
     pub fn land_changes(&self) -> LandChanges {
-        let mut packed = 0u16;
-        for (i, reads) in self.land_types.iter().enumerate() {
-            packed |= u16::from(reads.0) << (3 * i);
-        }
-        LandChanges(packed)
+        LandChanges(u16::from_le_bytes(self.subtypes) & !CREATURE_TYPES_CHANGED)
     }
 
     /// Words whose color words read as `changes` say, and whose subtypes read as printed.
@@ -194,31 +240,12 @@ impl Words {
     /// Words whose color words read as `colors` say and whose basic land type words read as
     /// `lands` say.
     pub fn of_changes(colors: ColorChanges, lands: LandChanges) -> Words {
-        let mut words = Words::NONE;
-        for (i, color) in words.colors.iter_mut().enumerate() {
-            let n = usize::from((colors.0 >> (3 * i)) & 0b111);
-            *color = Colors::EACH.get(n).copied().unwrap_or(*color);
+        Words {
+            colors: colors.0.to_le_bytes(),
+            subtypes: lands.0.to_le_bytes(),
+            creature_types: CreatureTypeWords::NONE,
         }
-        for (i, land) in words.land_types.iter_mut().enumerate() {
-            let n = usize::from((lands.0 >> (3 * i)) & 0b111);
-            *land = BasicLandWord::EACH.get(n).copied().unwrap_or(*land);
-        }
-        words
     }
-}
-
-/// One change of an object's text ([CR 612.1]): every instance of one color word replaced
-/// with another, or of one basic land type word with another.
-///
-/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum TextChange {
-    /// Each a single color.
-    Color { from: Colors, to: Colors },
-    LandType {
-        from: BasicLandWord,
-        to: BasicLandWord,
-    },
 }
 
 /// One word from [`BasicLandTypes::SUBTYPES`], stored as its index.
@@ -303,13 +330,12 @@ impl TextWord {
     pub fn to(self, to: TextWord) -> Option<TextChange> {
         match (self, to) {
             (TextWord::Color(from), TextWord::Color(to)) if from != to => {
-                Some(TextChange::Color { from, to })
+                Some(TextChange::of_colors(from, to))
             }
             (TextWord::LandType(from), TextWord::LandType(to)) if from != to => {
-                Some(TextChange::LandType {
-                    from: BasicLandWord::of_subtype(from)?,
-                    to: BasicLandWord::of_subtype(to)?,
-                })
+                BasicLandWord::of_subtype(from)?;
+                BasicLandWord::of_subtype(to)?;
+                Some(TextChange::of_subtypes(from, to))
             }
             (
                 TextWord::Color(_) | TextWord::LandType(_),
@@ -321,8 +347,8 @@ impl TextWord {
 
 /// Which words a text-changing effect may replace ([CR 612.2]): "A text-changing effect
 /// changes only those words that are used in the correct way". Mind Bend names color words
-/// and basic land types, Magical Hack only basic land types, and Sleight of Mind only color
-/// words. Its controller chooses the word to replace among these, and the new word is
+/// and basic land types, Magical Hack only basic land types, Sleight of Mind only color words,
+/// and Artificial Evolution only creature types. Its controller chooses the word to replace among these, and the new word is
 /// another of the same kind ([`TextWord::to`]).
 ///
 /// [CR 612.2]: https://yawgatog.com/resources/magic-rules/#R6122
@@ -334,6 +360,10 @@ pub enum TextWords {
     Colors,
     /// "one basic land type with another".
     LandTypes,
+    /// "one creature type with another", where the new one can't be Wall. These are no
+    /// [`TextWord`]s: they are chosen as any creature type is
+    /// ([`crate::ChosenKind::CreatureType`]).
+    CreatureTypesButWall,
 }
 
 impl TextWords {
@@ -344,14 +374,15 @@ impl TextWords {
             | (TextWords::Colors, TextWord::Color(_))
             | (TextWords::LandTypes, TextWord::LandType(_)) => true,
             (TextWords::Colors, TextWord::LandType(_))
-            | (TextWords::LandTypes, TextWord::Color(_)) => false,
+            | (TextWords::LandTypes, TextWord::Color(_))
+            | (TextWords::CreatureTypesButWall, _) => false,
         }
     }
 
     /// Whether these include the basic land types, so that a text change can make a word
     /// read as any of the five.
     pub const fn land_types(self) -> bool {
-        !matches!(self, TextWords::Colors)
+        matches!(self, TextWords::ColorsAndLandTypes | TextWords::LandTypes)
     }
 
     /// How a card says them: "one color word with another or one basic land type with
@@ -363,6 +394,9 @@ impl TextWords {
             }
             TextWords::Colors => "one color word with another",
             TextWords::LandTypes => "one basic land type with another",
+            TextWords::CreatureTypesButWall => {
+                "one creature type with another. The new creature type can't be Wall"
+            }
         }
     }
 }
@@ -387,7 +421,7 @@ impl ColorWords {
     /// The colors these words name on an object with `words`.
     #[inline]
     pub fn read(self, words: &Words) -> Colors {
-        if words.colors == Colors::EACH {
+        if words.colors == Words::NONE.colors {
             self.0
         } else {
             words.color(self.0)
@@ -395,8 +429,8 @@ impl ColorWords {
     }
 }
 
-/// A subtype word: "Aura", "Island", "Elk". The supported text changes replace basic land
-/// type words. Other subtype words read as printed.
+/// A subtype word: "Aura", "Island", "Elk". The supported text changes replace basic land type
+/// words and creature type words. Other subtype words read as printed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct SubtypeWord(Subtype);
 
@@ -472,6 +506,12 @@ impl SubtypeWords {
     #[cold]
     #[inline(never)]
     fn read_changed(self, words: &Words) -> Subtypes {
+        // A changeling prints no words for the creature types it has (see CR 702.73a), so it
+        // keeps them all.
+        const EVERY: Subtypes = Subtypes::every(Types::CREATURE);
+        if self.0.contains_all(EVERY) {
+            return self.0;
+        }
         self.0
             .iter()
             .fold(Subtypes::NONE, |set, s| set.with(words.subtype(s)))

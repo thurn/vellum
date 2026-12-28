@@ -109,6 +109,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 Stat::ManaValue,
                 &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),
             )
+            | Amount::ManaValue(
+                Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. }),
+            )
             | Amount::ManaSymbols {
                 objects: Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. }),
                 ..

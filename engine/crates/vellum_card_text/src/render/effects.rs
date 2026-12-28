@@ -750,7 +750,7 @@ impl Ctx {
                 "change the text of {} by replacing all instances of {}{}",
                 self.objects(objects),
                 words.phrase(),
-                duration_suffix(duration, &self.this)
+                duration_suffix(duration, &self.this),
             )],
             Effect::ChangeRule { rule, duration } => self.change_rule(rule, duration),
             Effect::ChangeMana { change, duration } => self.change_mana(change, duration),

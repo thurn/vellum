@@ -214,6 +214,9 @@ const NUMBERED: &[&str] = &[
     "may-prevent",
     "reveal-as-enters",
     "keep-exactly",
+    "assign-divided",
+    "replace-creature-type",
+    "new-creature-type",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes
