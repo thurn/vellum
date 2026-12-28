@@ -475,6 +475,22 @@ fn reveal_until(
             },
         );
     }
+    if let Some(&then) = then
+        && then.found == PutTo::BattlefieldAttacking
+    {
+        add(
+            Kind::Destination,
+            "tapped and not attacking".to_owned(),
+            Effect::RevealUntil {
+                player,
+                filter,
+                then: Some(leak(vellum_card::Revealed {
+                    found: PutTo::Battlefield { tapped: true },
+                    ..then
+                })),
+            },
+        );
+    }
     for (name, player) in recipients(player) {
         add(
             Kind::EffectPlayers,

@@ -14674,5 +14674,88 @@
       "changes zones, applicable triggered abilities will trigger before the ",
       "token ceases to exist.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shredder, Shadow Master",
+    "scenario": "Shredder makes no copy for an opponent who has left the game",
+    "reason": [
+      "XMage loops over getPlayersInRange, which keeps players who have left ",
+      "the game, so it makes a token copy for an opponent who has left. A ",
+      "player who has left is no longer an opponent in the game."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/ShredderShadowMaster.java",
+      "#ShredderShadowMasterEffect.apply"
+    ],
+    "cr": [
+      "CR 800.4a (https://yawgatog.com/resources/magic-rules/#R8004a): \"When ",
+      "a player leaves the game, all objects (see rule 109) owned by that ",
+      "player leave the game and any effects which give that player control ",
+      "of any objects or players end. Then, if that player controlled any ",
+      "objects on the stack not represented by cards, those objects cease to ",
+      "exist. Then, if there are any objects still controlled by that player, ",
+      "those objects are exiled. This is not a state-based action. It happens ",
+      "as soon as the player leaves the game. If the player who left the game ",
+      "had priority at the time they left, priority passes to the next player ",
+      "in turn order who's still in the game.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shark Shredder, Killer Clone",
+    "scenario": [
+      "Shark Shredder's stolen creature attacks the player he damaged"
+    ],
+    "reason": [
+      "XMage puts the creature into combat without naming a defender, so with ",
+      "two opponents it asks its controller which one the creature attacks. ",
+      "The card says that it enters attacking that player, so nothing is ",
+      "chosen."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "ReturnFromGraveyardToBattlefieldTargetEffect.java#apply"
+    ],
+    "cr": [
+      "CR 508.4 (https://yawgatog.com/resources/magic-rules/#R5084): \"If a ",
+      "creature is put onto the battlefield attacking, its controller chooses ",
+      "which defending player, planeswalker a defending player controls, or ",
+      "battle a defending player protects it's attacking as it enters the ",
+      "battlefield (unless the effect that put it onto the battlefield ",
+      "specifies what it's attacking). Similarly, if an effect states that a ",
+      "creature is attacking, its controller chooses which defending player, ",
+      "planeswalker a defending player controls, or battle a defending player ",
+      "protects it's attacking (unless the effect has already specified). ",
+      "Such creatures are 'attacking' but, for the purposes of trigger events ",
+      "and effects, they never 'attacked.' They remain attacking creatures ",
+      "until they're removed from combat or the combat phase ends, whichever ",
+      "comes first.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Party Dude",
+    "scenario": [
+      "Party Dude triggers once when two opponents are attacked together"
+    ],
+    "reason": [
+      "XMage listens for DEFENDER_ATTACKED, which it raises once for each ",
+      "defender, so the ability triggers twice when two opponents are ",
+      "attacked in one declaration. The card says one or more of your ",
+      "opponents, which is one event."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PartyDude.java#PartyDudeTriggeredAbility",
+      ".checkEventType"
+    ],
+    "cr": [
+      "CR 508.3b (https://yawgatog.com/resources/magic-rules/#R5083b): \"An ",
+      "ability that reads 'Whenever [a player, planeswalker, or battle] is ",
+      "attacked, . . .' triggers if one or more creatures are declared as ",
+      "attackers attacking that player or permanent. It won't trigger if a ",
+      "creature is put onto the battlefield attacking that player or ",
+      "permanent.\""
+    ]
   }
 ]

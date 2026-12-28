@@ -174,7 +174,7 @@ const fn named_by_the_event(trigger: &crate::Trigger) -> Checked {
             "\"attacks one or more planeswalkers you control\" with a count or kind of attacker",
         ));
     }
-    Ok(())
+    super::attacked_opponents::check(trigger)
 }
 
 /// "When an exiled card enters under your control this way" is written only as

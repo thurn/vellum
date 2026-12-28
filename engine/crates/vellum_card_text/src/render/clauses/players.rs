@@ -101,7 +101,7 @@ impl Ctx {
             Players::EachOpponent => "opponent".to_owned(),
             Players::EachPlayer => "player".to_owned(),
             // "For each opponent who can't", not "for each each opponent who can't".
-            Players::Unable | Players::OpponentsUnable => {
+            Players::Unable | Players::OpponentsUnable | Players::Who(..) => {
                 self.player(players).replacen("each ", "", 1)
             }
             other @ (Players::You
@@ -114,7 +114,6 @@ impl Ctx {
             | Players::Chosen
             | Players::MostLife
             | Players::LeastLife
-            | Players::Who(..)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::ClashOpponent

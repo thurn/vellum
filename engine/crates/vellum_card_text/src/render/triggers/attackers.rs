@@ -14,6 +14,9 @@ impl Ctx {
     /// attack with three or more creatures" and "whenever two or more creatures attack"
     /// ([`crate::TriggerEvent::PlayerAttacks`]).
     pub(super) fn player_attacks_text(&mut self, trigger: &Trigger, declared: Declared) -> String {
+        if declared.is_at_your_opponents() {
+            return "whenever one or more of your opponents are attacked".to_owned();
+        }
         let (who, third) = self.trigger_player(trigger.whose);
         let attack = if third {
             format!("{who} attacks")

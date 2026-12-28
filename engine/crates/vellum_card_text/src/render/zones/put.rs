@@ -140,6 +140,7 @@ impl Ctx {
             | PutTo::Battlefield { .. }
             | PutTo::BattlefieldLandsTapped
             | PutTo::BattlefieldUnderYours { .. }
+            | PutTo::BattlefieldAttacking
             | PutTo::CastFreeOrBottom
             | PutTo::BattlefieldOrHand { .. }
             | PutTo::BattlefieldOrHandIf { .. }
@@ -200,6 +201,7 @@ impl Ctx {
                 | PutTo::BattlefieldLandsTapped
                 | PutTo::BattlefieldFaceDown(_)
                 | PutTo::BattlefieldUnderYours { .. }
+                | PutTo::BattlefieldAttacking
                 | PutTo::CastFreeOrBottom
                 | PutTo::BattlefieldOrHand { .. }
                 | PutTo::BattlefieldOrHandIf { .. }
@@ -319,6 +321,7 @@ impl Ctx {
             PutTo::Hand { .. } => format!("into {} hand", self.possessive(player)),
             PutTo::Battlefield { tapped: false } => "onto the battlefield".to_owned(),
             PutTo::Battlefield { tapped: true } => "onto the battlefield tapped".to_owned(),
+            PutTo::BattlefieldAttacking => "onto the battlefield tapped and attacking".to_owned(),
             // A look words the two moves itself (`dig_lands_tapped`).
             PutTo::BattlefieldLandsTapped => "onto the battlefield, lands tapped".to_owned(),
             PutTo::BattlefieldUnderYours { tapped: false } => {
@@ -591,12 +594,7 @@ impl Ctx {
     /// "Return enchanted creature card to the battlefield under your control", for a
     /// [`PutOnto`]. A card "returns" to the battlefield from a graveyard or from exile.
     pub(in crate::render) fn put_onto(&mut self, onto: &PutOnto) -> String {
-        let tapped = match (onto.tapped, onto.attacking.is_some()) {
-            (true, true) => " tapped and attacking",
-            (true, false) => " tapped",
-            (false, true) => " attacking",
-            (false, false) => "",
-        };
+        let tapped = super::super::arrival::put_words(onto);
         if let Some(said) = (self.puts_what_was_put_there(onto))
             .or_else(|| self.return_each_from_your_graveyard(onto, tapped))
             .or_else(|| self.put_itself_onto(onto, tapped))

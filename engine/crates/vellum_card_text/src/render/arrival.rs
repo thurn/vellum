@@ -7,7 +7,7 @@ use super::words::{counted, list};
 use crate::characteristics::Supertypes;
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
-use crate::effect::{Amount, Arrival, Attacking, Defenders, Players};
+use crate::effect::{Amount, Arrival, Attacking, Defenders, Players, PutOnto};
 
 /// The objects an optional creation prompt names, such as "a Treasure token".
 pub fn render_created_tokens(
@@ -213,4 +213,20 @@ fn entering_by_name(token: &CardDef, count: Amount, arrival: Arrival) -> Option<
         && arrival.attacking == Some(Attacking::Players(Defenders::EachOpponent))
         && face.supertypes.contains(Supertypes::LEGENDARY))
     .then_some(token.name)
+}
+
+/// The words after "onto the battlefield" that say how a card put there arrives, " tapped and
+/// attacking". One put there under a player's control "enters tapped and attacking that player"
+/// in a sentence of its own (Shark Shredder, Killer Clone).
+pub(super) fn put_words(onto: &PutOnto) -> &'static str {
+    match (onto.tapped, onto.attacking) {
+        (true, Some(Attacking::ThatPlayer)) if onto.under.is_some() => {
+            ". It enters tapped and attacking that player"
+        }
+        (true, Some(Attacking::ThatPlayer)) => " tapped and attacking that player",
+        (true, Some(_)) => " tapped and attacking",
+        (true, None) => " tapped",
+        (false, Some(_)) => " attacking",
+        (false, None) => "",
+    }
 }

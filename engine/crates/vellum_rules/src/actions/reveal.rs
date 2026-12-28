@@ -12,12 +12,13 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
+use crate::replacement::event::{self, Entry, Reason};
 use crate::resolution::Resolution;
 use crate::state::Zone;
 use crate::table::Capability;
 use crate::zones;
-use crate::zones::library;
-use vellum_card::{Amount, Filter, Objects, Players, PutTo, Revealed, prompt};
+use crate::zones::{arrival, library};
+use vellum_card::{Amount, Arrival, Filter, Objects, Players, PutTo, Revealed, prompt};
 
 /// Reveals a card to every player
 /// (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
@@ -182,6 +183,9 @@ pub(crate) fn until_instruction<L: Layout>(
             PutTo::BattlefieldUnderYours { tapped } => {
                 zones::put_onto_battlefield_under(game, you, matched, tapped)?;
             }
+            PutTo::BattlefieldAttacking => {
+                put_attacking(game, resolving, revealer, matched)?;
+            }
             PutTo::CastFreeOrBottom => {
                 offer_cast(game, resolving, you, matched)?;
                 // Neither the spell cast nor a card drawn to pay for it is still in the
@@ -221,6 +225,38 @@ pub(crate) fn until_instruction<L: Layout>(
         }
     }
     Ok(outcome)
+}
+
+/// "Put that card onto the battlefield tapped and attacking" of the cards a reveal-until found,
+/// under the control of `player`, who chooses what each attacks (see
+/// [CR 508.4](https://yawgatog.com/resources/magic-rules/#R5084)): "its controller chooses which
+/// defending player, planeswalker a defending player controls, or battle a defending player
+/// protects it's attacking as it enters the battlefield".
+#[cold]
+#[inline(never)]
+fn put_attacking<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolving: &mut Resolution<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Stop> {
+    if cards.is_empty() {
+        return Ok(());
+    }
+    let arrival = Arrival::attacking(Players::EachOpponent);
+    let counters = [None; vellum_card::effect::MOST_ARRIVAL_COUNTERS];
+    let opponents = game.state.opponents_of(player);
+    let arriving = arrival::plan(game, arrival, counters, player, opponents)?;
+    let entry = Entry {
+        controller: Some(player),
+        ..arriving.entry
+    };
+    let (to, reason) = (Zone::Battlefield, Reason::Effect);
+    let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    event::move_batch_by(s, t, sink, player, cards, to, reason, entry)?;
+    // A replacement effect may have sent one elsewhere.
+    let entered = cards & game.state.in_zone(Zone::Battlefield);
+    arrival::aim(game, resolving, player, entered, &arriving)
 }
 
 /// "You may cast that card without paying its mana cost" of the card a reveal-until found,

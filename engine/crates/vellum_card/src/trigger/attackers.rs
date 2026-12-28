@@ -131,9 +131,28 @@ impl Declared {
         Self(self.0 | Self::PLAYER | Self::OPPONENT)
     }
 
-    /// Whether only the creatures that attack opponents of the ability's controller are counted.
+    /// Whether only the creatures that attack opponents of the ability's controller are counted,
+    /// separately for each of those opponents.
     pub const fn is_at_an_opponent(self) -> bool {
-        self.0 & Self::OPPONENT != 0
+        self.0 & Self::OPPONENT != 0 && self.per_player()
+    }
+
+    /// "One or more of your opponents are attacked" ([CR 508.3b]): such an ability "triggers if
+    /// one or more creatures are declared as attackers attacking that player or permanent." It
+    /// triggers once for the declaration, however many creatures attack however many of those
+    /// opponents and whoever controls the creatures, and never for a creature that attacks a
+    /// planeswalker or a battle. Party Dude.
+    ///
+    /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
+    #[must_use]
+    pub const fn at_your_opponents(self) -> Self {
+        Self(self.0 | Self::OPPONENT)
+    }
+
+    /// Whether only the creatures that attack opponents of the ability's controller are counted,
+    /// all of them together.
+    pub const fn is_at_your_opponents(self) -> bool {
+        self.0 & Self::OPPONENT != 0 && !self.per_player()
     }
 
     /// The bits of the number.
@@ -225,6 +244,13 @@ impl Trigger {
     pub const fn attacks_each_of_your_planeswalkers(whose: Players) -> Trigger {
         let declared = Declared::ANY.at_each_of_your_planeswalkers();
         Trigger::attack_with(whose, Filter::Any, declared)
+    }
+
+    /// "Whenever one or more of your opponents are attacked", by any player's creatures
+    /// ([`Declared::at_your_opponents`]).
+    pub const fn your_opponents_are_attacked() -> Trigger {
+        let declared = Declared::ANY.at_your_opponents();
+        Trigger::attack_with(Players::EachPlayer, Filter::Any, declared)
     }
 
     /// "Whenever [subject] attacks alone", a creature of an attack by [whose]

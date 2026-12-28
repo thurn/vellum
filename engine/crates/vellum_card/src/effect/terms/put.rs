@@ -79,6 +79,14 @@ pub enum PutTo {
     /// the battlefield under that player's control unless the effect states otherwise." Only the
     /// card found by an [`crate::Effect::RevealUntil`] has it. Sméagol, Helpful Guide.
     BattlefieldUnderYours { tapped: bool },
+    /// "Onto the battlefield tapped and attacking" ([CR 508.4]): "its controller chooses which
+    /// defending player, planeswalker a defending player controls, or battle a defending player
+    /// protects it's attacking as it enters the battlefield". It enters under the control of the
+    /// player who revealed it, and only the card found by an [`crate::Effect::RevealUntil`] has
+    /// it. Raph & Mikey, Troublemakers.
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    BattlefieldAttacking,
     /// "You may cast that card without paying its mana cost. Put all revealed cards not cast
     /// this way on the bottom of your library in a random order"
     /// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)). The card found by an
