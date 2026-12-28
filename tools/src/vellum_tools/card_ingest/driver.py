@@ -2,9 +2,8 @@
 that the landing rule lets in, with no agent reading them.
 
 It selects the store cards first printed in the crates named with `--crate` that have no card
-file, are not complete from the store, have no entry in `data/card-escalations.json`, have
-a layout the drafter reads (`draft.DRAFTED_LAYOUTS`), and have a complete draft
-(`draft.Drafter`). It writes each as `just card new`
+file, are not complete from the store, have a layout the drafter reads
+(`draft.DRAFTED_LAYOUTS`), and have a complete draft (`draft.Drafter`). It writes each as `just card new`
 does, with no `scenarios` module, and adds the `// Provisional` line (`provisional.py`) that
 says nobody has read it. `verify` then runs `STEPS` in the landing rule's order:
 
@@ -46,8 +45,8 @@ the whole run. The baseline overlaps checkpoint draft formatting. The `baseline`
 separates cache lookup and waiting from compilation and corpus signatures. Each stage
 writes to `IGNITE_PROGRESS_FILE` as it starts so `ignite run --hang-limit` shows progress.
 
-Ingest never edits a file it did not write, and never adds an entry to an allowlist,
-`data/card-escalations.json` or any other list that would let a card through.
+Ingest never edits a file it did not write, and never adds an entry to an allowlist
+or any other list that would let a card through.
 """
 
 from __future__ import annotations

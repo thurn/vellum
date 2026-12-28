@@ -241,12 +241,11 @@ class Commands:
 
 @pytest.fixture
 def sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> card.Sources:
-    """A store of the cards above, plus one with a file, one escalated and one whose layout
-    the drafter does not read, none of which ingest may touch."""
+    """A store of the cards above, plus one with a file and one whose layout the
+    drafter does not read, none of which ingest may touch."""
     records = [creature(n, TEXT) for n in ALL]
     records += [
         creature("Written Bear", TEXT),
-        creature("Escalated Bear", TEXT),
         creature("Flip Bear", TEXT, layout="flip"),
     ]
     store = tmp_path / "store.tsv"
@@ -256,8 +255,6 @@ def sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> card.Sources:
     lea = tmp_path / "cards" / "cards_1993" / "lea"
     lea.mkdir(parents=True)
     (lea / "written_bear.rs").write_text("pub static CARD: CardDef = todo!();\n")
-    escalations = tmp_path / "escalations.json"
-    escalations.write_text(json.dumps({"Escalated Bear": {"mechanic": "x"}}))
     monkeypatch.setattr(
         draft.Drafter,
         "draft",
@@ -265,9 +262,7 @@ def sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> card.Sources:
             "Printed::Bear.card().with(when_enters(draw(1)))"
         ),
     )
-    return card.Sources(
-        store, tmp_path / "vocabulary", tmp_path / "cards", escalations=escalations
-    )
+    return card.Sources(store, tmp_path / "vocabulary", tmp_path / "cards")
 
 
 @pytest.fixture
@@ -590,9 +585,7 @@ def test_filtered_landing_manifest_round_trips_store_names(
     card_store.write(
         store, [card_store.line("card", str(r["name"]), r) for r in records]
     )
-    faced = card.Sources(
-        store, sources.vocabulary, sources.cards, escalations=sources.escalations
-    )
+    faced = card.Sources(store, sources.vocabulary, sources.cards)
     drafter = draft.Drafter(faced)
     crate = selecting.select(["cards_1993"], faced, drafter)
     assert [driver.engine_name(record) for record, _ in crate.chosen] == [
@@ -674,7 +667,6 @@ def test_dry_run_writes_no_card_file(
     assert isinstance(notes, dict)
     assert notes["skipped"] == {
         "has a file": 1,
-        "escalated": 1,
         "layout flip": 1,
         "past --limit": len(ALL) - 3,
     }
@@ -1361,7 +1353,6 @@ def _mixed_crate_sources(
         creature(KEPT, TEXT),
         creature("Other Bear", TEXT),
         creature("Written Bear", TEXT),
-        creature("Escalated Bear", TEXT),
         creature("Flip Bear", TEXT, layout="flip"),
         ice_card,
         ice_other,
@@ -1373,8 +1364,6 @@ def _mixed_crate_sources(
     lea_dir = tmp_path / "cards" / "cards_1993" / "lea"
     lea_dir.mkdir(parents=True)
     (lea_dir / "written_bear.rs").write_text("pub static CARD: CardDef = todo!();\n")
-    escalations = tmp_path / "escalations.json"
-    escalations.write_text(json.dumps({"Escalated Bear": {"mechanic": "x"}}))
     monkeypatch.setattr(
         draft.Drafter,
         "draft",
@@ -1382,9 +1371,7 @@ def _mixed_crate_sources(
             "Printed::Bear.card().with(when_enters(draw(1)))"
         ),
     )
-    return card.Sources(
-        store, tmp_path / "vocabulary", tmp_path / "cards", escalations=escalations
-    )
+    return card.Sources(store, tmp_path / "vocabulary", tmp_path / "cards")
 
 
 def test_manifest_selects_mixed_crates_records_skips_and_provenance(
@@ -1410,9 +1397,7 @@ def test_manifest_selects_mixed_crates_records_skips_and_provenance(
     )
 
     manifest_path = tmp_path / "pilot.json"
-    requested = sorted(
-        ["Escalated Bear", "Flip Bear", "Ice Bear", KEPT, "Written Bear"]
-    )
+    requested = sorted(["Flip Bear", "Ice Bear", KEPT, "Written Bear"])
     manifest_path.write_text(json.dumps(requested))
     report_file = tmp_path / "manifest-report.json"
 
@@ -1438,16 +1423,14 @@ def test_manifest_selects_mixed_crates_records_skips_and_provenance(
         "manifest": str(manifest_path),
         "manifest_sha256": selecting.manifest_sha256(manifest_path),
         "crates": ["cards_1993", "cards_1995"],
-        "requested": 5,
+        "requested": 4,
         "selected": 2,
         "skipped": {
-            "escalated": 1,
             "layout flip": 1,
             "has a file": 1,
         },
         "selected_names": {"Ice Bear": "Ice Bear", KEPT: KEPT},
         "skipped_names": {
-            "Escalated Bear": "escalated",
             "Flip Bear": "layout flip",
             "Written Bear": "has a file",
         },

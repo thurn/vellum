@@ -120,8 +120,9 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    the ticket that adds the vocabulary ("Set epics may depend on each other" in
    section 3). When `EAB13` does, put them in the leftovers ticket, with the ID
    of the ticket that adds it.
-3. **Escalations.** Read `data/card-escalations.json` for the set's cards and
-   any other card a new mechanic would release.
+3. **Blocked cards.** Search the open tickets for the set's cards, and read the
+   `partial` entries of `data/card-text-allowlist.json`, for any card that a new
+   mechanic would release.
 4. **The mechanics.** Read the set's release notes and mechanics article, and
    the Comprehensive Rules for each. Name the three to six **headline**
    mechanics: those that many cards have, or that players will judge the set by.
@@ -240,8 +241,8 @@ wreck the game, such as paying life to death.
 > from this section, this section holds, because the cards land provisionally and in
 > batches: use `just set check`, not `just card check`. Stop after two attempts.
 > Write no scenario for a mutant, no rulings entry and no corpus entry. A blocked
-> card goes in a comment on the leftovers ticket, whose worker writes the entry in
-> `data/card-escalations.json` if the card stays blocked.
+> card goes in a comment on the leftovers ticket, whose worker files a ticket
+> for the missing vocabulary if the card stays blocked.
 >
 > 1. Skip a card that has a file by now: an ingest or another ticket landed it.
 > 2. Name every card of the batch in one `just card new`, and again in one

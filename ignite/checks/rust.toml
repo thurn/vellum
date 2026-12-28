@@ -364,7 +364,6 @@ inputs = [
   "data/catalogs.json",
   "data/set-groups.json",
   "data/card-text-allowlist.json",
-  "data/card-escalations.json",
   "tools/src/vellum_tools/card_text.py",
   "tools/src/vellum_tools/card_words.py",
   "tools/src/vellum_tools/render_diff.py",

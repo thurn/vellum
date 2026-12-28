@@ -63,7 +63,7 @@ def args(
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     commit(tmp_path)
     manifest = paths.cache_root() / "pilot.json"
-    manifest.write_text(json.dumps(sorted([*ALL, "Written Bear", "Escalated Bear"])))
+    manifest.write_text(json.dumps(sorted([*ALL, "Written Bear"])))
     parser = argparse.ArgumentParser()
     register(parser.add_subparsers())
     return parser.parse_args(
@@ -584,17 +584,17 @@ def test_change_during_verification_does_not_poison_the_cache(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def change_during_ui() -> str:
-        sources.escalations.write_text("{}")
+        sources.store.write_bytes(original + b"\n")
         return ""
 
-    original = sources.escalations.read_bytes()
+    original: bytes = sources.store.read_bytes()
     with monkeypatch.context() as patch:
         patch.setattr(ui, "build", change_during_ui)
         assert driver.ingest(args, sources) == 1
     assert lea(sources) == ["written_bear.rs"]
-    assert sources.escalations.read_text() == "{}"
+    assert sources.store.read_bytes() == original + b"\n"
     assert not (cache() / "ui.json").exists()
-    sources.escalations.write_bytes(original)
+    sources.store.write_bytes(original)
     assert decisions(run(args, sources))["executed"] == ["ui", "fuzz"]
 
 

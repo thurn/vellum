@@ -131,10 +131,10 @@ impl Malformed {
                 "`Effect::EndTurn` and `KeywordEffect::EndCombatPhase` cannot be in a replacement ability: move it to a spell, or an activated or triggered ability"
             }
             Malformed::Countered => {
-                "`Effect::CounterInto` takes only `Zone::Exile`, `Zone::Library` or `Zone::Hand`: escalate any other zone in `data/card-escalations.json`"
+                "`Effect::CounterInto` takes only `Zone::Exile`, `Zone::Library` or `Zone::Hand`: file a ticket for any other zone"
             }
             Malformed::Cost => {
-                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)`, `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` alone, the discard of one card from hand (for `Effect::Unless`, of one or more), the sacrifice of one permanent, or (for `Effect::Unless`) the tapping of one permanent or `CostPart::waterbend(n)` beside n generic mana, or (for `Effect::Unless`) a choice of one sacrifice or an amount of life: escalate any other cost in `data/card-escalations.json`"
+                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)`, `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` alone, the discard of one card from hand (for `Effect::Unless`, of one or more), the sacrifice of one permanent, or (for `Effect::Unless`) the tapping of one permanent or `CostPart::waterbend(n)` beside n generic mana, or (for `Effect::Unless`) a choice of one sacrifice or an amount of life: file a ticket for any other cost"
             }
             Malformed::UnlessX => {
                 "an `Effect::Unless` cost with {X} needs {X} in the mana cost of its spell or the activation cost of its ability, which announces the value"
@@ -149,7 +149,7 @@ impl Malformed {
                 "`TriggerEvent::CounterThreshold` is made by `Trigger::counter_threshold`, of one counter or more, and is never delayed"
             }
             Malformed::SpellCap => {
-                "`Governed::SpellCap` caps `Filter::Any` at any limit, spells without a card type (`Filter::Not(&Filter::Types(..))`), or a subtype / negated-subtype filter, each at any limit: escalate any other cap in `data/card-escalations.json`"
+                "`Governed::SpellCap` caps `Filter::Any` at any limit, spells without a card type (`Filter::Not(&Filter::Types(..))`), or a subtype / negated-subtype filter, each at any limit: file a ticket for any other cap"
             }
             Malformed::BlockedBy => {
                 "`BlockedBy::AtLeast` needs two or more blockers and `BlockedBy::AtMost` one or more: for \"can't be blocked\", use `Governed::BeBlocked`"
@@ -158,10 +158,10 @@ impl Malformed {
                 "a prohibition on casting or entering from a zone needs valid source zones and `When::Never`"
             }
             Malformed::ModeRange => {
-                "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 5 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 5 modes (\"Choose one or both\" or \"Choose one or more\"), or `ModeCount::up_to` of the ability's n <= 5 modes, or `ModeCount::pawprints(n)` with n <= 5, `repeating()` and every mode `Mode::pawprints(1..=n)`: escalate any other count in `data/card-escalations.json`"
+                "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 5 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 5 modes (\"Choose one or both\" or \"Choose one or more\"), or `ModeCount::up_to` of the ability's n <= 5 modes, or `ModeCount::pawprints(n)` with n <= 5, `repeating()` and every mode `Mode::pawprints(1..=n)`: file a ticket for any other count"
             }
             Malformed::ChosenAmong => {
-                "`Effect::ChooseValue.among` restricts a card name, or a card type by `Filter::Types` or `Filter::Not` of one, a creature type by `Filter::Not` of one creature type, or a player by `Filter::Whose`: drop it or escalate the card in `data/card-escalations.json`"
+                "`Effect::ChooseValue.among` restricts a card name, or a card type by `Filter::Types` or `Filter::Not` of one, a creature type by `Filter::Not` of one creature type, or a player by `Filter::Whose`: drop it or file a ticket for the missing vocabulary"
             }
             Malformed::SecretChoice => {
                 "`ChoiceEffect::ChooseSecretly` chooses one of two or more creature types, and `CostAction::RevealChoice` needs an ability of the same face that chooses secretly"
@@ -277,7 +277,7 @@ impl Malformed {
                 "`Objects::InZoneOf` takes only `Zone::Battlefield`, `Zone::Library`, `Zone::Hand` or `Zone::Graveyard`: for exile or the stack, use `Objects::All`"
             }
             Malformed::Permitted => {
-                "the terms of an `Effect::PermitCast` have both `only_if` and a `status`, and a permission keeps one of them: remove one, or escalate the card in `data/card-escalations.json`"
+                "the terms of an `Effect::PermitCast` have both `only_if` and a `status`, and a permission keeps one of them: remove one, or file a ticket for the missing vocabulary"
             }
             Malformed::OneAtATime => {
                 "`for_each_player(...)` around only `Effect::Discard` or `Effect::SacrificeChosen` has the players choose one at a time: give that instruction the players themselves (`each_player()`), who all choose before anything moves, and read each one's own count with `Players::ThatPlayer`"
@@ -301,7 +301,7 @@ impl Malformed {
                 "an `Ability::room` belongs on a face of type Dungeon, and each name in its `leads_to` must be the name of another `Ability::room` of the same face, as the card prints it"
             }
             Malformed::EntersWith => {
-                "`Replacement::enters_with_counters` takes `&Amount::Fixed(n)`, `&Amount::X`, `&Amount::TimesKicked` on a face with multikicker, or `&Amount::Count` of `Objects::ExiledWithThis` (or of `Objects::Matching` over it), or `&Amount::Greatest(Stat::ManaValue, ..)` of cards in exile, or `&Amount::Tally` of `Players::You` this turn of `Tally::LandsEntered`, `Tally::InstantsAndSorceriesCast` or `Tally::CreaturesDied`, the last also of `Players::EachPlayer`, or of `Tally::LifeLost` or `Tally::DamageTaken` of `Players::EachOpponent` this turn, or `&Amount::Distinct(Quality::CreatureType, ..)` among permanents for others entering, or `&Amount::OTHER_SPELLS_CAST_BY_ANYONE`, or `&Amount::Sum` of two `&Amount::Count`s of other permanents: escalate any other amount in `data/card-escalations.json`"
+                "`Replacement::enters_with_counters` takes `&Amount::Fixed(n)`, `&Amount::X`, `&Amount::TimesKicked` on a face with multikicker, or `&Amount::Count` of `Objects::ExiledWithThis` (or of `Objects::Matching` over it), or `&Amount::Greatest(Stat::ManaValue, ..)` of cards in exile, or `&Amount::Tally` of `Players::You` this turn of `Tally::LandsEntered`, `Tally::InstantsAndSorceriesCast` or `Tally::CreaturesDied`, the last also of `Players::EachPlayer`, or of `Tally::LifeLost` or `Tally::DamageTaken` of `Players::EachOpponent` this turn, or `&Amount::Distinct(Quality::CreatureType, ..)` among permanents for others entering, or `&Amount::OTHER_SPELLS_CAST_BY_ANYONE`, or `&Amount::Sum` of two `&Amount::Count`s of other permanents: file a ticket for any other amount"
             }
             Malformed::OffBattlefieldSelfStatic => {
                 "an off-battlefield self-static ability can add card types, subtypes, or colors, or set base power and toughness"
@@ -310,28 +310,28 @@ impl Malformed {
                 "`Objects::Everywhere` works only as what a static ability's `LayerSpec` affects, with no condition and with modifications that change types, subtypes, colors or keywords, or grant escape, retrace or dredge: elsewhere, use `Objects::All` with a zone"
             }
             Malformed::StatValue(_) => {
-                "`Filter::Stat` compares with `StatValue::Amount` only where a caller evaluates it (not on a target), \"equal to\" as the subject filter of a cast trigger (`Trigger::casts`), \"equal to\" or \"at most\" as the filter of a search (`Effect::Search`, `Effect::SearchZones`), and \"greater than\" only in a rule that prohibits casting spells or in a permanent's ban on attacking (`Governed::Attack` for `Players::You`): elsewhere, use `StatValue::Number` or `StatValue::X`, or escalate the card in `data/card-escalations.json`"
+                "`Filter::Stat` compares with `StatValue::Amount` only where a caller evaluates it (not on a target), \"equal to\" as the subject filter of a cast trigger (`Trigger::casts`), \"equal to\" or \"at most\" as the filter of a search (`Effect::Search`, `Effect::SearchZones`), and \"greater than\" only in a rule that prohibits casting spells or in a permanent's ban on attacking (`Governed::Attack` for `Players::You`): elsewhere, use `StatValue::Number` or `StatValue::X`, or file a ticket for the missing vocabulary"
             }
             Malformed::SpellTargets => {
                 "a 'spell that targets' filter is read only for a spell being cast or on the stack: `Filter::Targets` works only as the subject filter of a cast trigger (`Trigger::casts`), the filter of a spell target, or the spells of `Governed::SpellCosts`, and its `what` is `Recipients::Permanents` of `Objects::This` or of `Objects::All` on the battlefield, the stack or a graveyard, or `Recipients::Players` of `Players::You`, `Players::EachOpponent` or `Players::EachPlayer`"
             }
             Malformed::TwoStatValues => {
-                "a filter compares stats with at most one value other than `StatValue::Number`, since its reader passes one evaluated number: escalate the card in `data/card-escalations.json`"
+                "a filter compares stats with at most one value other than `StatValue::Number`, since its reader passes one evaluated number: file a ticket for the missing vocabulary"
             }
             Malformed::ChosenValues => {
-                "a filter reads at most one chosen value, with no other value than `StatValue::Number`, since its reader passes one number for X, and `Filter::Chosen` names no player or word: write \"the chosen player's\" as `Filter::Whose(&Players::Chosen)`, or escalate the card in `data/card-escalations.json`"
+                "a filter reads at most one chosen value, with no other value than `StatValue::Number`, since its reader passes one number for X, and `Filter::Chosen` names no player or word: write \"the chosen player's\" as `Filter::Whose(&Players::Chosen)`, or file a ticket for the missing vocabulary"
             }
             Malformed::CastCondition => {
                 "a cast condition cannot read this permanent, its payments or a resolving spell"
             }
             Malformed::NeedsSource => {
-                "a dungeon room or a designation's ability has no source object, and an emblem is a source only of damage, so they cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::flip_coins`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or escalate the card in `data/card-escalations.json`"
+                "a dungeon room or a designation's ability has no source object, and an emblem is a source only of damage, so they cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::flip_coins`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or file a ticket for the missing vocabulary"
             }
             Malformed::WardCost => {
-                "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, `CostPart::LifeFor(amount)` alone, one `CostPart::discard` or `CostPart::discard_at_random`, one `CostPart::sacrifice` or `CostPart::sacrifice_n`, or `CostPart::waterbend(n)` beside n generic mana, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: escalate any other ward cost in `data/card-escalations.json`"
+                "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, `CostPart::LifeFor(amount)` alone, one `CostPart::discard` or `CostPart::discard_at_random`, one `CostPart::sacrifice` or `CostPart::sacrifice_n`, or `CostPart::waterbend(n)` beside n generic mana, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: file a ticket for any other ward cost"
             }
             Malformed::MayPayCost => {
-                "`may_pay_any_times` takes mana alone, above {0}, without {X} or Phyrexian mana. `may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, `CostPart::LifeFor(amount)` or `CostPart::GenericFor(amount)` alone, `CostPart::exile(n, Zone::Graveyard, ..)` alone or with mana, one `CostPart::PayCounters(kind, n)`, `CostPart::PayCountersFor(kind, amount)` or `CostPart::remove_n(kind, n)` with no mana, one `CostPart::collect_evidence(n)` or `CostPart::process(n)` with no mana, one part that taps, or sacrifices, a number of permanents with no mana, with n above 0, one `CostPart::discard`-like discard of a number of cards from hand, alone or with mana, one `CostPart::OneOf` of a `CostPart::discard` or a `CostPart::sacrifice` and `Cost::mana`, or one `CostPart::OneOf` of costs that each sacrifice a permanent or discard a card: escalate any other optional payment in `data/card-escalations.json`"
+                "`may_pay_any_times` takes mana alone, above {0}, without {X} or Phyrexian mana. `may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, `CostPart::LifeFor(amount)` or `CostPart::GenericFor(amount)` alone, `CostPart::exile(n, Zone::Graveyard, ..)` alone or with mana, one `CostPart::PayCounters(kind, n)`, `CostPart::PayCountersFor(kind, amount)` or `CostPart::remove_n(kind, n)` with no mana, one `CostPart::collect_evidence(n)` or `CostPart::process(n)` with no mana, one part that taps, or sacrifices, a number of permanents with no mana, with n above 0, one `CostPart::discard`-like discard of a number of cards from hand, alone or with mana, one `CostPart::OneOf` of a `CostPart::discard` or a `CostPart::sacrifice` and `Cost::mana`, or one `CostPart::OneOf` of costs that each sacrifice a permanent or discard a card: file a ticket for any other optional payment"
             }
             Malformed::ChangeTargets => {
                 "`StackEffect::ChangeTargets` changes the targets of its ability's target spell or ability (`Objects::Target` of a spec that can choose a spell or an ability on the stack), or with `TargetChange::ChangeOneTo` those of the spell that a cast trigger is about (`Objects::TriggeredOn`), or with `TargetChange::ChooseNew` those of its own spell (`Objects::This`) in an activated ability that works `on_the_stack()`, and `TargetChange::ChangeTheTarget` needs that spec to be `with_a_single_target()` or `Filter::Targets { only: true, .. }`"
@@ -382,7 +382,7 @@ impl Malformed {
                 "a card with a `KeywordEffect::Ante` lists `Ability::ONLY_FOR_ANTE`, so that only a game for ante may have it"
             }
             Malformed::EquipQuality => {
-                "`Ability::equip_quality` targets `creature_you_control()`'s two parts followed by one quality, a `Filter::Subtype` (\"Equip Human\") a `Filter::Supertypes` (\"Equip legendary creature\") or `Filter::Token` (\"Equip creature token\"): escalate any other equip quality in `data/card-escalations.json`"
+                "`Ability::equip_quality` targets `creature_you_control()`'s two parts followed by one quality, a `Filter::Subtype` (\"Equip Human\") a `Filter::Supertypes` (\"Equip legendary creature\") or `Filter::Token` (\"Equip creature token\"): file a ticket for any other equip quality"
             }
             Malformed::Craft => {
                 "craft is `Ability::craft(Cost::of(mana, &CostPart::craft(Chosen::materials(filter, measure))))` as written, with two to four filters in `Chosen::materials_of_each(filters)`, and `CostPart::Materials` belongs only in it"
@@ -421,22 +421,22 @@ impl Malformed {
                 "a spell has no source on the battlefield for `TargetSpec::other()` to exclude: for \"another target\" after an earlier target of the spell, use `TargetSpec::distinct()`"
             }
             Malformed::TooManyCastingOptions => {
-                "a cast names each casting option of its face by a bit, and has `Castings::MOST` of them: escalate a card that lists more in `data/card-escalations.json`"
+                "a cast names each casting option of its face by a bit, and has `Castings::MOST` of them: file a ticket for a card that lists more"
             }
             Malformed::TooManyDistinct => {
-                "at most four target specs of one ability or mode are linked by `TargetSpec::distinct()` (from the first through the last distinct one): escalate the card in `data/card-escalations.json`"
+                "at most four target specs of one ability or mode are linked by `TargetSpec::distinct()` (from the first through the last distinct one): file a ticket for the missing vocabulary"
             }
             Malformed::LostKeywords => {
                 "`Modification::LoseKeywords` and `Modification::CantHaveKeywords` name one or more keyword abilities and no intrinsic mana ability (`Keywords::INTRINSIC_MANA`): for \"loses all abilities\", use `Modification::LoseAllAbilities`"
             }
             Malformed::Strive => {
-                "`SpellCost::PerExtraTarget` belongs only in a spell's own cost increase, `Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::PerExtraTarget(&cost))).on_the_stack().strive()`: escalate any other per-target cost change in `data/card-escalations.json`"
+                "`SpellCost::PerExtraTarget` belongs only in a spell's own cost increase, `Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::PerExtraTarget(&cost))).on_the_stack().strive()`: file a ticket for any other per-target cost change"
             }
             Malformed::TargetLife => {
-                "`SpellCost::Life` takes some life for the spells a static ability's filter accepts for what they target (`Filter::Targets`, alone or in `Filter::All`): escalate any other life cost in `data/card-escalations.json`"
+                "`SpellCost::Life` takes some life for the spells a static ability's filter accepts for what they target (`Filter::Targets`, alone or in `Filter::All`): file a ticket for any other life cost"
             }
             Malformed::ReductionSymbols => {
-                "`SpellCost::LessMana` takes generic, colored and colorless symbols alone, and `SpellCost::LessColoredMana` colored ones: escalate a reduction with an {X}, hybrid or Phyrexian symbol in `data/card-escalations.json`"
+                "`SpellCost::LessMana` takes generic, colored and colorless symbols alone, and `SpellCost::LessColoredMana` colored ones: file a ticket for a reduction with an {X}, hybrid or Phyrexian symbol"
             }
             Malformed::CastInstead => {
                 "`CastTerms::instead` is the whole cost of the cast, of generic mana alone: drop `free` or `waterbends_mana_value`, or the colored, hybrid or {X} part of the cost"
@@ -460,7 +460,7 @@ impl Malformed {
                 "`Added::AnyColor(0)` adds no mana: pass at least 1 to `Added::AnyColor`; and a `ManaChange::Adds` that asks for a type of mana produced adds `Added::Of` that type; and an `Effect::ChangeMana` never adds `Added::Counted`"
             }
             Malformed::NotYet(_) => {
-                "this vocabulary entry is declared, but no game carries it out until its mechanism is built (the entry is named in the error): build the mechanism and remove its refusal from `check`, or escalate the card in `data/card-escalations.json`"
+                "this vocabulary entry is declared, but no game carries it out until its mechanism is built (the entry is named in the error): build the mechanism and remove its refusal from `check`, or file a ticket for the missing vocabulary"
             }
         }
     }

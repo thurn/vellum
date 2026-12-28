@@ -127,7 +127,6 @@ def results_for(
     named: dict[str, str],
     diffs: dict[str, render_diff.Diff],
     allowlist: card_store.Json,
-    escalations: card_store.Json,
     exact: set[str],
     wanted: list[str],
     present: set[str] | None = None,
@@ -135,7 +134,7 @@ def results_for(
     """Each wanted check's result, where `named` maps each card file's check to its card's name,
     `diffs` holds each rendered card's comparison with its Oracle text, `present` holds every
     rendered card's canonical name when `ALLOWLIST_CHECK` is checked without comparing every card
-    (defaulting to `diffs`), and the allowlist and escalations are `card_text`'s, as are the
+    (defaulting to `diffs`), and the allowlist is `card_text`'s, as are the
     names in `exact`. A file whose card the store lacks or that did not render fails;
     `ALLOWLIST_CHECK` fails on entries naming no card file."""
     known = diffs if present is None else present
@@ -143,7 +142,7 @@ def results_for(
     for check in wanted:
         if check == ALLOWLIST_CHECK:
             stale = {n: e for n, e in allowlist.items() if n not in known}
-            found = card_text.problems({}, stale, escalations, exact)
+            found = card_text.problems({}, stale, exact)
         elif check not in named:
             found = [f"{check}: the card store has no card for this file"]
         elif named[check] not in diffs:
@@ -151,7 +150,7 @@ def results_for(
         else:
             name = named[check]
             entry = {name: allowlist[name]} if name in allowlist else {}
-            found = card_text.problems({name: diffs[name]}, entry, escalations, exact)
+            found = card_text.problems({name: diffs[name]}, entry, exact)
         results.append(Result(check, "fail" if found else "pass", "\n".join(found)))
     return results
 
@@ -212,5 +211,4 @@ def run(checks: list[str]) -> list[Result]:
                         found = store.card(front)
                         if found and str(found["name"]) == name:
                             present.add(name)
-    escalations = card_text.load(card_text.ESCALATIONS)
-    return results_for(named, diffs, allowlist, escalations, exact, wanted, present)
+    return results_for(named, diffs, allowlist, exact, wanted, present)

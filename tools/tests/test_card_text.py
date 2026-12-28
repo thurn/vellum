@@ -24,43 +24,38 @@ def entry(reason: str = "wording", diff: Diff = WORDING) -> dict[str, object]:
 
 def test_a_match_or_a_pinned_difference_passes() -> None:
     diffs = {"Card": WORDING, "Other": MATCH}
-    assert card_text.problems(diffs, {"Card": entry()}, {}, ()) == []
+    assert card_text.problems(diffs, {"Card": entry()}, ()) == []
 
 
 def test_a_difference_nothing_pins_fails_and_prints_it() -> None:
-    (problem,) = card_text.problems({"Card": WORDING}, {}, {}, ())
+    (problem,) = card_text.problems({"Card": WORDING}, {}, ())
     assert "Card differs from its Oracle text" in problem
     assert "draw [-a-] {+one+} card" in problem
 
 
 def test_a_changed_difference_fails() -> None:
     changed = Diff(lines=["Card: something else"], causes=[])
-    (problem,) = card_text.problems({"Card": changed}, {"Card": entry()}, {}, ())
+    (problem,) = card_text.problems({"Card": changed}, {"Card": entry()}, ())
     assert "other than its entry pins" in problem
 
 
 def test_an_entry_for_a_matching_or_missing_card_fails() -> None:
-    found = card_text.problems(
-        {"Card": MATCH}, {"Card": entry(), "Gone": entry()}, {}, ()
-    )
+    found = card_text.problems({"Card": MATCH}, {"Card": entry(), "Gone": entry()}, ())
     assert found == [
         "Card now matches its Oracle text: drop its entry",
         "Gone has an entry but no card file: drop its entry",
     ]
 
 
-def test_an_escalated_entry_needs_a_partial_escalation() -> None:
-    pinned: Json = {"Card": entry("escalated")}
-    (problem,) = card_text.problems({"Card": WORDING}, pinned, {}, ())
-    assert "no partial entry" in problem
-    partial: Json = {"Card": {"mechanic": "regeneration", "partial": True}}
-    assert card_text.problems({"Card": WORDING}, pinned, partial, ()) == []
+def test_a_partial_entry_passes() -> None:
+    pinned: Json = {"Card": entry("partial")}
+    assert card_text.problems({"Card": WORDING}, pinned, ()) == []
 
 
 def test_an_entry_needs_a_known_reason_and_a_note() -> None:
     bad: Json = {"Card": {"reason": "close enough", "note": " ", "diff": WORDING.lines}}
-    assert card_text.problems({"Card": WORDING}, bad, {}, ()) == [
-        "Card: reason must be one of wording, escalated",
+    assert card_text.problems({"Card": WORDING}, bad, ()) == [
+        "Card: reason must be one of wording, partial",
         "Card: say in `note` why the texts differ",
     ]
 
@@ -160,13 +155,13 @@ def test_the_same_words_pass_except_for_a_card_that_needs_its_exact_text(
     oracle: str, rendered: str
 ) -> None:
     diff = compared(oracle, rendered)
-    assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
-    (problem,) = card_text.problems({"Bear": diff}, {}, {}, {"Bear"})
+    assert card_text.problems({"Bear": diff}, {}, ()) == []
+    (problem,) = card_text.problems({"Bear": diff}, {}, {"Bear"})
     assert "needs its exact text" in problem
     exact: Json = {"Bear": entry(diff=diff)}
-    assert card_text.problems({"Bear": diff}, exact, {}, {"Bear"}) == []
+    assert card_text.problems({"Bear": diff}, exact, {"Bear"}) == []
     # The card keeps that entry when an oracle confirms it later.
-    assert card_text.problems({"Bear": diff}, exact, {}, ()) == []
+    assert card_text.problems({"Bear": diff}, exact, ()) == []
 
 
 @pytest.mark.parametrize(
@@ -203,12 +198,12 @@ def test_a_difference_in_what_a_card_does_fails_until_an_entry_pins_its_words(
     oracle: str, rendered: str
 ) -> None:
     diff = compared(oracle, rendered)
-    (problem,) = card_text.problems({"Bear": diff}, {}, {}, ())
+    (problem,) = card_text.problems({"Bear": diff}, {}, ())
     assert "Bear differs from its Oracle text" in problem
     # The entry that the failure prints is one the check accepts.
     printed = json.loads("{" + problem.split("  entry: ")[1] + "}")
-    assert card_text.problems({"Bear": diff}, printed, {}, ()) == []
-    assert card_text.problems({"Bear": diff}, printed, {}, {"Bear"})
+    assert card_text.problems({"Bear": diff}, printed, ()) == []
+    assert card_text.problems({"Bear": diff}, printed, {"Bear"})
 
 
 def test_an_entry_for_a_card_that_now_has_the_same_words_fails() -> None:
@@ -216,7 +211,7 @@ def test_an_entry_for_a_card_that_now_has_the_same_words_fails() -> None:
     pinned: Json = {
         "Bear": {"reason": "wording", "note": "n", "missing": ["x"], "extra": []}
     }
-    (problem,) = card_text.problems({"Bear": diff}, pinned, {}, ())
+    (problem,) = card_text.problems({"Bear": diff}, pinned, ())
     assert problem == "Bear now has the words of its Oracle text: drop its entry"
 
 
@@ -229,7 +224,7 @@ def test_an_entry_may_not_rely_on_a_game_of_two_players() -> None:
         "There is only one opponent.",
     ):
         pinned: Json = {"Bear": {**entry, "note": note}}
-        (problem,) = card_text.problems({"Bear": diff}, pinned, {}, ())
+        (problem,) = card_text.problems({"Bear": diff}, pinned, ())
         assert "games have up to six" in problem
 
 
@@ -246,10 +241,10 @@ def test_every_opponent_is_not_the_one_opponent_that_oracle_names() -> None:
         ),
     ):
         diff = compared(oracle, rendered)
-        (unpinned,) = card_text.problems({"Bear": diff}, {}, {}, ())
+        (unpinned,) = card_text.problems({"Bear": diff}, {}, ())
         assert "Bear differs from its Oracle text" in unpinned
         pinned: Json = {"Bear": entry(diff=diff)}
-        (refused,) = card_text.problems({"Bear": diff}, pinned, {}, ())
+        (refused,) = card_text.problems({"Bear": diff}, pinned, ())
         assert "names every opponent where Oracle does not" in refused
 
 
@@ -258,7 +253,7 @@ def test_each_opponent_and_your_opponents_are_the_same_words() -> None:
         "Creatures your opponents control get -1/-1.",
         "Creatures each opponent controls get -1/-1.",
     )
-    assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
+    assert card_text.problems({"Bear": diff}, {}, ()) == []
 
 
 def test_cards_your_opponents_drew_are_those_each_opponent_drew() -> None:
@@ -291,11 +286,11 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
         [Face("Bear", oracle, spell=True)],
         [Face("Bear", rendered, spell=True)],
     )
-    assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
+    assert card_text.problems({"Bear": diff}, {}, ()) == []
     other = compared(
         "Draw a card.", "If you control a Swamp, scry 1. Otherwise, draw a card."
     )
-    assert card_text.problems({"Bear": other}, {}, {}, ())
+    assert card_text.problems({"Bear": other}, {}, ())
 
 
 @pytest.mark.parametrize(
@@ -388,7 +383,7 @@ def test_two_wordings_of_one_instruction_have_the_same_words(
     oracle: str, rendered: str
 ) -> None:
     diff = compared(oracle, rendered)
-    assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
+    assert card_text.problems({"Bear": diff}, {}, ()) == []
 
 
 def test_and_or_and_attacking_with_creatures_are_phrasing() -> None:
@@ -402,14 +397,12 @@ def test_and_or_and_attacking_with_creatures_are_phrasing() -> None:
             "Whenever you attack with one or more creatures, draw a card.",
         ),
     ):
-        assert (
-            card_text.problems({"Bear": compared(oracle, rendered)}, {}, {}, ()) == []
-        )
+        assert card_text.problems({"Bear": compared(oracle, rendered)}, {}, ()) == []
     two = compared(
         "Whenever you attack with two or more creatures, draw a card.",
         "Whenever you attack with one or more creatures, draw a card.",
     )
-    assert card_text.problems({"Bear": two}, {}, {}, ())
+    assert card_text.problems({"Bear": two}, {}, ())
 
 
 def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
@@ -419,10 +412,10 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
         [Face("Bear", cost % "another", spell=True)],
         [Face("Bear", cost % "a", spell=True)],
     )
-    assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
+    assert card_text.problems({"Bear": diff}, {}, ()) == []
     drawn = "Draw a card if you've cast %s spell this turn."
     assert card_text.problems(
-        {"Bear": compared(drawn % "another", drawn % "a")}, {}, {}, ()
+        {"Bear": compared(drawn % "another", drawn % "a")}, {}, ()
     )
 
 
@@ -597,7 +590,7 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
 def test_phrases_that_oracle_text_uses_for_one_another(
     oracle: str, rendered: str
 ) -> None:
-    assert card_text.problems({"Bear": compared(oracle, rendered)}, {}, {}, ()) == []
+    assert card_text.problems({"Bear": compared(oracle, rendered)}, {}, ()) == []
 
 
 @pytest.mark.parametrize(

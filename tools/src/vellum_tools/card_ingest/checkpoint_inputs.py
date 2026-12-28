@@ -166,7 +166,6 @@ def snapshot(sources: card.Sources, release: str) -> dict[str, str]:
     shared = groups["draft"]
     shared["runtime"] = (sys.version, platform.system(), platform.machine())
     shared["store"] = contents(sources.store)
-    shared["escalations"] = contents(sources.escalations)
     shared["catalog"] = files(sources.cards)
     shared["phase_release"] = release or uuid.uuid4().hex
     for key, value in os.environ.items():

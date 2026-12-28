@@ -3806,7 +3806,7 @@ unimplemented candidates in each of the `drafted` and `composed` tiers of
 | ------------------------------------------- | --------------: | ----------------: | -----------------------: |
 | Candidates                                  |               6 |                 6 |                          |
 | Cards landed                                |               2 |                 4 |                          |
-| Escalated for missing vocabulary            |               0 |                 2 |                          |
+| Blocked by missing vocabulary               |               0 |                 2 |                          |
 | Handed off for exporter or scenario work    |               4 |                 0 |                          |
 | Drafts correct as written                   |          5 of 6 |            0 of 6 |                          |
 | Passed the fast card check on its first run |          4 of 6 |            0 of 4 |                          |

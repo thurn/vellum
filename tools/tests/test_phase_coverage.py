@@ -38,11 +38,7 @@ def test_report_counts_tiers_blockers_and_compares(
         store, [card_store.line("card", str(r["name"]), r) for r in records]
     )
     (tmp_path / "cards").mkdir()
-    escalations = tmp_path / "escalations.json"
-    escalations.write_text("{}")
-    sources = card.Sources(
-        store=store, cards=tmp_path / "cards", escalations=escalations
-    )
+    sources = card.Sources(store=store, cards=tmp_path / "cards")
     monkeypatch.setattr(paths, "cache_root", lambda: tmp_path)
     monkeypatch.setattr(phase_data, "read_gaps", lambda: set())
     monkeypatch.setattr(
@@ -110,11 +106,7 @@ def test_report_counts_every_blocker_and_lists_the_cards_one_stops(
     written = tmp_path / "cards" / "crate" / "ths" / "donor.rs"
     written.parent.mkdir(parents=True)
     written.write_text("// Written by hand.\n")
-    escalations = tmp_path / "escalations.json"
-    escalations.write_text("{}")
-    sources = card.Sources(
-        store=store, cards=tmp_path / "cards", escalations=escalations
-    )
+    sources = card.Sources(store=store, cards=tmp_path / "cards")
     monkeypatch.setattr(paths, "cache_root", lambda: tmp_path)
     monkeypatch.setattr(phase_data, "read_gaps", lambda: {"gapped"})
     new = translation("Do something new.", {"type": "Placeholder"})

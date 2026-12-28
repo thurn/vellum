@@ -55,7 +55,6 @@ def test_list_and_plan_partition_a_sets_first_printings(
         spell("Tokens B", "Create a Bird token."),
         spell("Unparsed", "Scry 2."),
         spell("No shape", "", layout="flip"),
-        spell("Escalated", "Draw a card."),
         spell("Census gap", "Sample keyword.", keywords=["Sample Keyword"]),
         spell("Old printing", "Draw a card.", first_set="lea", oracle_id="old"),
         spell("Elsewhere", "Draw a card.", first_set="lea", oracle_id="elsewhere"),
@@ -83,13 +82,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
     (folder / "landed_draft.rs").write_text(
         marker.stamp(f"{card_header.END}\npub static CARD: CardDef = x;\n")
     )
-    escalations = tmp_path / "escalations.json"
-    escalations.write_text(
-        json.dumps({"Escalated": {"mechanic": "Custom rule", "rule": "CR 123"}})
-    )
-    sources = card.Sources(
-        store=store, cards=tmp_path / "cards", escalations=escalations
-    )
+    sources = card.Sources(store=store, cards=tmp_path / "cards")
     bulk = tmp_path / "default_cards.jsonl.gz"
     rows = [
         {"set": "ths", "oracle_id": "old"},
@@ -101,11 +94,10 @@ def test_list_and_plan_partition_a_sets_first_printings(
 
     assert set_plan.run_list(argparse.Namespace(code="THS"), sources) == 0
     listing = dict(row.split("\t") for row in capsys.readouterr().out.splitlines())
-    assert len(listing) == 12, "the set's eleven first printings and its one reprint"
+    assert len(listing) == 11, "the set's ten first printings and its one reprint"
     assert listing["Landed draft"] == "Phase draft"
     assert listing["Old printing"] == "unwritten"
     assert listing["Built"] == "implemented"
-    assert listing["Escalated"] == "escalated"
     assert listing["Store"] == "store"
     assert listing["Exact draft"] == "unwritten"
 
@@ -170,7 +162,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
         "drafted": ["Exact draft"],
         "composed": ["Near clause", "Old printing"],
         "vocabulary": ["Tokens A", "Tokens B", "Unparsed"],
-        "mechanism": ["Census gap", "Escalated", "No shape"],
+        "mechanism": ["Census gap", "No shape"],
     }
     assert [
         (group["kind"], group["label"], group["cards"])
@@ -245,16 +237,16 @@ def test_a_landed_draft_leaves_every_tier() -> None:
             "drafted": ["Drafted"],
             "composed": ["Composed", "Unwritten"],
             "vocabulary": ["Clause", "Waiting"],
-            "mechanism": ["Escalated"],
+            "mechanism": ["Blocked"],
         },
         vocabulary={
             shared: {"Clause": ["a"], "Waiting": ["b"]},
             alone: {"Clause": ["scry 2."]},
         },
-        mechanisms={"Escalated": ["Custom rule"]},
+        mechanisms={"Blocked": ["Custom rule"]},
     )
-    plan.take_landed({"Drafted", "Composed", "Clause", "Escalated"})
-    assert plan.landed_drafts == ["Clause", "Composed", "Drafted", "Escalated"]
+    plan.take_landed({"Drafted", "Composed", "Clause", "Blocked"})
+    assert plan.landed_drafts == ["Blocked", "Clause", "Composed", "Drafted"]
     assert plan.tiers == {
         "drafted": [],
         "composed": ["Unwritten"],
@@ -285,7 +277,6 @@ def test_a_blocker_that_a_written_card_has_does_not_block(
     sources = card.Sources(
         store=store,
         cards=tmp_path / "cards",
-        escalations=tmp_path / "escalations.json",
     )
     bulk = tmp_path / "default_cards.jsonl.gz"
     with gzip.open(bulk, "wt", encoding="utf-8") as out:

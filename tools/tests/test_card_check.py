@@ -5,7 +5,6 @@ import json
 import subprocess
 from collections.abc import Callable
 from contextlib import ExitStack
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -525,8 +524,8 @@ def test_ingest_resolves_manifest_once_and_skips_ui_for_ineligible_cards(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    sources = replace(sources, escalations=tmp_path / "escalations.json")
-    sources.escalations.write_text('{"Ancestral Recall": {}}')
+    path = sources.cards / "cards_1993" / "lea" / "ancestral_recall.rs"
+    path.write_text("// Written by hand.\n")
     manifest = tmp_path / "manifest.json"
     manifest.write_text('["Ancestral Recall", "Counterspell"]')
     report = tmp_path / "report.json"
@@ -570,15 +569,15 @@ def test_ingest_resolves_manifest_once_and_skips_ui_for_ineligible_cards(
     data = json.loads(report.read_bytes())
     assert data["crates"] == ["cards_1993"]
     assert data["selection"]["skipped_names"] == {
-        "Ancestral Recall": "escalated",
+        "Ancestral Recall": "has a file",
         "Counterspell": "has a file",
     }
 
-    sources.escalations.write_text("{}")
+    path.unlink()
     assert driver.ingest(args, sources) == 1
     assert lookups == expected_lookups * 2
     assert baseline_calls == ["baseline"]
     assert "infrastructure failure in ui (ui:setup): recorder failed to start" in (
         capsys.readouterr().out
     )
-    assert not (sources.cards / "cards_1993" / "lea" / "ancestral_recall.rs").exists()
+    assert not path.exists()

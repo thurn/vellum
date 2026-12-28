@@ -309,11 +309,8 @@ class Written:
         return found[0] if found else None
 
 
-def blockers(record: Json, escalation: Json, missing: set[str]) -> list[str]:
+def blockers(record: Json, missing: set[str]) -> list[str]:
     reasons: list[str] = []
-    if mechanic := escalation.get("mechanic"):
-        rule = escalation.get("rule")
-        reasons.append(f"{mechanic} ({rule})" if rule else str(mechanic))
     layout = str(record.get("layout"))
     if layout not in draft.DRAFTED_LAYOUTS:
         reasons.append(f"Layout {layout}")
@@ -358,7 +355,6 @@ def has_file(record: Json, files: Container[str]) -> bool:
 def classify(
     records: list[Json],
     drafter: draft.Drafter,
-    escalations: dict[str, Json],
     missing: set[str],
     phase_gaps: set[str],
 ) -> Plan:
@@ -380,7 +376,7 @@ def classify(
         if has_file(record, drafter.files):
             result.implemented.append(name)
             continue
-        reasons = blockers(record, escalations.get(name, {}), missing)
+        reasons = blockers(record, missing)
         for keyword in cast(list[str], record.get("keywords", [])):
             label = f"Keyword or action {keyword}"
             example = written.keywords.get(keyword_key(keyword))
@@ -481,7 +477,6 @@ def run_list(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
         return 1
     read = draft.Drafter(sources).files
     landed = card_files.implemented(sources.cards, sources.store)
-    escalations = read_object(sources.escalations)
     for record in records:
         name = str(record["name"])
         status: list[str] = []
@@ -491,8 +486,6 @@ def run_list(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
             status.append("Phase draft")
         if store_cards.complete(record) is not None:
             status.append("store")
-        if name in escalations:
-            status.append("escalated")
         print(f"{name}\t{', '.join(status) or 'unwritten'}")
     return 0
 
@@ -551,10 +544,7 @@ def run_plan(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
         print(
             "Run `just census` to include its keyword and action gaps.", file=sys.stderr
         )
-    escalations = cast(dict[str, Json], read_object(sources.escalations))
-    plan = classify(
-        records, drafter, escalations, missing_keywords(cache, sources), gaps
-    )
+    plan = classify(records, drafter, missing_keywords(cache, sources), gaps)
     # A draft that ingest landed is a playable card, so no one need write it.
     landed = card_files.implemented(sources.cards, sources.store)
     plan.take_landed({str(r["name"]) for r in records if has_file(r, landed)})

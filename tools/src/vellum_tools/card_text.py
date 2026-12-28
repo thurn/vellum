@@ -21,9 +21,8 @@ Each entry has a `reason`:
 - `wording`: the definition does what the card says, and the renderer has no template for
   Oracle's words ("create a Clue token" for "investigate"). The `note` says in a sentence why the
   two texts mean the same thing.
-- `escalated`: the definition leaves out a clause because the engine lacks the mechanic. The
-  card must have an entry in `data/card-escalations.json` with `"partial": true` naming it, so
-  the gap is recorded and `just card brief` shows it.
+- `partial`: the definition leaves out a clause because the engine lacks the mechanic. The
+  `note` names the mechanic, and a ticket holds the work of adding it.
 
 An entry whose card now matches, or that pins something other than what differs, fails the check,
 so the list always says exactly what is pinned.
@@ -51,18 +50,17 @@ from . import (
 )
 
 ALLOWLIST: Path = paths.REPO / "data" / "card-text-allowlist.json"
-ESCALATIONS: Path = paths.REPO / "data" / "card-escalations.json"
-REASONS = ("wording", "escalated")
+REASONS = ("wording", "partial")
 # A note that excuses a difference by the number of players. Games have up to six, so two texts
 # that agree only when there is one opponent are a bug in the card, not a matter of wording.
 TWO_PLAYERS: re.Pattern[str] = re.compile(
     r"\b(two|2)[- ]players?\b|\b(only )?one opponent\b|\bonly opponent\b", re.IGNORECASE
 )
 # The package whose `vellum_scenario` binary renders the cards, and the check's inputs outside
-# the Rust packages: its two lists and its own code.
+# the Rust packages: its allowlist and its own code.
 PACKAGE = "vellum_cards"
 INPUTS = (
-    r"^data/card-(text-allowlist|escalations)\.json$"
+    r"^data/card-text-allowlist\.json$"
     r"|^tools/src/vellum_tools/(card_text|card_words|render_amounts|render_diff|render_order|render_phrases|card_store|provisional)\.py$"
     r"|^tools/src/vellum_tools/card_ingest/marker\.py$"
 )
@@ -119,7 +117,6 @@ def suggested(name: str, allowed: Json) -> str:
 def problems(
     diffs: dict[str, render_diff.Diff],
     allowlist: Json,
-    escalations: Json,
     exact: Container[str],
 ) -> list[str]:
     """What is wrong with the rendered texts `diffs` against the allowlist: a mismatch it doesn't
@@ -178,12 +175,6 @@ def problems(
                 f"{name}: `note` relies on a game of two players, and games have up to six: "
                 "make the card do what its Oracle text says with several opponents"
             )
-        escalation = cast(Json | None, escalations.get(name))
-        partial = escalation is not None and escalation.get("partial") is True
-        if reason == "escalated" and not partial:
-            found.append(
-                f"{name} is escalated but data/card-escalations.json has no partial entry"
-            )
     return found
 
 
@@ -191,7 +182,7 @@ def accepted(name: str, diff: render_diff.Diff, exact: bool) -> str | None:
     """Why the check allows this card's difference from its Oracle text, or None if it doesn't."""
     allowlist = load(ALLOWLIST)
     pinned: Json = {name: allowlist[name]} if name in allowlist else {}
-    if problems({name: diff}, pinned, load(ESCALATIONS), {name} if exact else ()):
+    if problems({name: diff}, pinned, {name} if exact else ()):
         return None
     if not pinned:
         return "words its Oracle text differently (`just card render` shows how)"
@@ -273,7 +264,7 @@ def step(*args: str) -> int:
             (str(cast(Json, store.card(name))["name"]), path)
             for name, path in card_files.implemented().items()
         )
-    found = problems(diffs, load(ALLOWLIST), load(ESCALATIONS), exact)
+    found = problems(diffs, load(ALLOWLIST), exact)
     for line in found:
         print(f"card-text: {line}")
     if found:

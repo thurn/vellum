@@ -132,7 +132,6 @@
       "tools/src/vellum_tools/rulesguru.py"
     ],
     "tools/tests/test_card_check.py": [
-      "data/card-escalations.json",
       "data/card-text-allowlist.json",
       "data/catalogs.json",
       "data/oracle-candidates.json",
@@ -1687,7 +1686,6 @@
       "engine/crates/vellum_card/src/characteristics.rs"
     ],
     "tools/tests/test_set_check.py": [
-      "data/card-escalations.json",
       "data/card-text-allowlist.json",
       "data/catalogs.json"
     ],

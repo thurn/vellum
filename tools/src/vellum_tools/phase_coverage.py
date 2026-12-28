@@ -172,8 +172,7 @@ def measure(
     data = drafter.phase
     gap_names = set() if isinstance(gaps, str) else gaps
     entries = {} if isinstance(data, str) else data
-    escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
-    plan = set_plan.classify(records, drafter, escalations, set(), gap_names)
+    plan = set_plan.classify(records, drafter, set(), gap_names)
     tier_of: dict[str, str] = {name: "implemented" for name in plan.implemented}
     for tier, names in plan.tiers.items():
         tier_of.update({name: tier for name in names})

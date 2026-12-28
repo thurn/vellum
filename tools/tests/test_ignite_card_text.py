@@ -66,7 +66,6 @@ def test_card_text_narrow_and_full_runs_agree(
     monkeypatch.setattr(card_files, "CARDS", cards)
     monkeypatch.setattr(card_store, "STORE", store)
     monkeypatch.setattr(card_text, "ALLOWLIST", allowlist)
-    monkeypatch.setattr(card_text, "ESCALATIONS", tmp_path / "no-escalations.json")
     binary = tmp_path / "vellum_scenario"
     binary.write_bytes(b"first build")
     monkeypatch.setattr(paths, "built_program", lambda *_args: binary)

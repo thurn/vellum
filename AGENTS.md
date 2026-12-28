@@ -54,8 +54,8 @@ means a general abstraction is missing, so add the abstraction.
   vocabulary (`vellum_card`) that one interpreter runs. When the vocabulary
   can't say a clause, add a vocabulary entry that other cards can use.
 - A card definition implements every clause of its Oracle text, including one
-  that no deck makes happen yet. A clause the vocabulary can't say yet is
-  escalated in `data/card-escalations.json`, never left out with a comment.
+  that no deck makes happen yet. When the vocabulary can't say a clause, file a
+  ticket for the missing vocabulary: never just leave the clause out.
 - State that a card creates goes in a store, not in a new field on `Player`,
   `Object` or `State` (K4 in `docs/engine-architecture.md`).
 - A rule or card that a game does not use costs that game nothing. The count

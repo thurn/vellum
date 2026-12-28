@@ -191,7 +191,6 @@ def sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> card.Sources:
         store,
         tmp_path / "vocabulary",
         tmp_path / "cards",
-        tmp_path / "card-escalations.json",
         tmp_path / "rulings-ledger.json",
     )
 
@@ -322,51 +321,6 @@ def test_missing_rulings_and_checkout_are_said_and_the_brief_goes_on(
     assert "Mana Leak" in part(text, "Unresolved clauses")
     assert "no XMage checkout" in part(text, "XMage class")
     assert "oracle-setup" in part(text, "XMage class")
-
-
-def test_an_escalated_card_brief_shows_its_missing_mechanic(
-    sources: card.Sources, cached: Path
-) -> None:
-    sources.escalations.write_text(
-        json.dumps(
-            {
-                "Lightning Bolt": {
-                    "mechanic": "damage to any target",
-                    "rule": "CR 120.3",
-                    "text": "Lightning Bolt deals 3 damage to any target.",
-                }
-            }
-        )
-    )
-    text = brief_of("Lightning Bolt", sources)
-    assert sections(text)[:2] == ["Oracle text", "Escalation"]
-    escalated = part(text, "Escalation")
-    assert "Missing mechanic: damage to any target" in escalated
-    assert "Rule: CR 120.3" in escalated
-    # Other cards, and a missing file, show no such section.
-    assert "Escalation" not in sections(brief_of("Counterspell", sources))
-    sources.escalations.unlink()
-    assert "Escalation" not in sections(brief_of("Lightning Bolt", sources))
-
-
-def test_a_partly_written_card_brief_says_what_its_file_leaves_out(
-    sources: card.Sources, cached: Path
-) -> None:
-    sources.escalations.write_text(
-        json.dumps(
-            {
-                "Lightning Bolt": {
-                    "mechanic": "damage to any target",
-                    "rule": "CR 120.3",
-                    "text": "Lightning Bolt deals 3 damage to any target.",
-                    "partial": True,
-                }
-            }
-        )
-    )
-    escalated = part(brief_of("Lightning Bolt", sources), "Escalation")
-    assert "Partly written" in escalated
-    assert "Left out: Lightning Bolt deals 3 damage" in escalated
 
 
 def test_a_card_is_found_by_slug_face_or_case(sources: card.Sources) -> None:

@@ -47,12 +47,6 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   measured scan. The room chooser outlines each option's room with them.
 - `census-coverage.json`: the Forge mechanics (kind names only) that
   `vellum_card` covers, each with its entry, for `just census` (`census.py`).
-- `card-escalations.json`: cards the card vocabulary (`vellum_card`) can't
-  express yet, by name, each with the mechanic it needs, the rule that mechanic
-  falls under and the ability's Oracle text. The `card-writing` skill adds
-  entries, and `just card brief` prints a card's entry. An entry with
-  `"partial": true` is a card whose file exists but leaves out the ability its
-  `text` quotes.
 - `card-text-allowlist.json`: card files whose rendered rules text uses other
   words than their Oracle text, each with what the `card-text` check
   (`tools/src/vellum_tools/card_text.py`) allows: the `missing` and `extra`
@@ -60,9 +54,9 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   card that neither XMage nor Forge confirmed needs its exact text, so its entry
   pins the whole word diff (`diff`). Its `reason` is `wording` (the definition
   does what the card says and the renderer has no template for Oracle's words)
-  or `escalated` (a clause is left out, and `card-escalations.json` has a
-  partial entry for the card). Its `note` says why in a sentence. The check
-  prints the entry a card needs.
+  or `partial` (a clause is left out until the engine has the mechanic that the
+  `note` names, and a ticket holds that work). Its `note` says why in a
+  sentence. The check prints the entry a card needs.
 - `rulings-ledger.json`: Scryfall rulings for audited cards, by full card name.
   Each entry has the ruling's `published_at` date and `hash` (the first 12
   lowercase hex digits of SHA-256 of the exact UTF-8 comment), plus exactly one

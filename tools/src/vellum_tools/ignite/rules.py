@@ -337,7 +337,6 @@ def phase_drafts(root: Path, base: str | None, part: str) -> list[str]:
     sources = card.Sources(
         store=root / "data" / "card-store.tsv",
         cards=root / "engine" / "cards",
-        escalations=root / "data" / "card-escalations.json",
     )
     try:
         return card_recall.problems(

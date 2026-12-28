@@ -15,12 +15,10 @@ and every value `check` refuses, since each depends on the rest of a draft or of
 
 from __future__ import annotations
 
-import json
 import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import cast
 
 from . import (
     card,
@@ -103,28 +101,17 @@ def check_crates(root: Path, crates: list[str]) -> list[str]:
     return errors or [card_check.first_error("\n".join(lines))]
 
 
-def escalated(path: Path) -> set[str]:
-    """The cards of `data/card-escalations.json`, which ingest does not draft."""
-    if not path.is_file():
-        return set()
-    return set(cast(Json, json.loads(path.read_text(encoding="utf-8"))))
-
-
 def problems(root: Path) -> list[str]:
     sources = card.Sources(
         store=root / "data" / "card-store.tsv",
         cards=root / "engine" / "cards",
-        escalations=root / "data" / "card-escalations.json",
     )
     # A draft that borrows from a hand-written card needs a built renderer, so none is used.
     drafter = card_recall.drafter(sources, audit=False, lends=False)
     groups = set_groups.SetGroups()
-    skipped = escalated(sources.escalations)
     chosen: list[tuple[Json, draft.Draft]] = []
     paths_of: list[Path] = []
     for record in phase_coverage.all_records(sources.store):
-        if str(record["name"]) in skipped:
-            continue
         path = groups.card_path(record, sources.cards)
         if path.is_file():
             continue

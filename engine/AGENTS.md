@@ -224,7 +224,8 @@ In `vellum_session`, read and write JSON through its `json` module, since
   what varies by card as arguments (`when_enters(effect)`). The brief's
   vocabulary search reads their doc comments, and the `card-text` check holds
   the cards that use them. A card writer may add one that combines existing
-  vocabulary; a clause that needs a new variant or interpreter arm is escalated.
+  vocabulary; a clause that needs a new variant or interpreter arm gets a
+  ticket.
 - `just card rulings <name>` prints a card's Scryfall rulings beside their
   entries in `data/rulings-ledger.json`, and `--add` drafts the missing ones.
   `just card rulings --unlisted [N]` finds cards with rulings and no ledger
@@ -273,18 +274,18 @@ In `vellum_session`, read and write JSON through its `json` module, since
   `just card ingest` wrote with its Oracle text and rulings, which removes
   `unread` from its line (`docs/engine-architecture.md` §17.3).
 - `just set list <code>` lists the cards printed in a set, reprints included,
-  and how each is implemented or escalated. `just set plan <code>` groups
-  unwritten cards by what they need and writes
-  `$VELLUM_CACHE/set-plan-<code>.json`. A tier says how far Phase's translator
-  gets on a card, not what the card vocabulary can say: a card in any tier can
-  still lack vocabulary. A blocker label stops counting against a card when a
-  written card has the same keyword or clause, and the plan names that card. The
-  `drafted` tier records complete drafts with no file yet; each new definition
-  still goes through render and card checks. `landed_drafts` lists the cards
-  that `just card ingest` landed. `--measured <report>` sorts that tier by a
-  `just card ingest --measure` report: drafts that pass and drafts that land
-  owing something, both of which `just card ingest --manifest` lands, and drafts
-  that someone must correct. The drafts that no report judged go to
+  and how each is implemented. `just set plan <code>` groups unwritten cards by
+  what they need and writes `$VELLUM_CACHE/set-plan-<code>.json`. A tier says
+  how far Phase's translator gets on a card, not what the card vocabulary can
+  say: a card in any tier can still lack vocabulary. A blocker label stops
+  counting against a card when a written card has the same keyword or clause,
+  and the plan names that card. The `drafted` tier records complete drafts with
+  no file yet; each new definition still goes through render and card checks.
+  `landed_drafts` lists the cards that `just card ingest` landed.
+  `--measured <report>` sorts that tier by a `just card ingest --measure`
+  report: drafts that pass and drafts that land owing something, both of which
+  `just card ingest --manifest` lands, and drafts that someone must correct. The
+  drafts that no report judged go to
   `$VELLUM_CACHE/set-plan-<code>-unmeasured.json`, a manifest for that run. The
   planner reuses the local renderer and census report when available. Add
   `--tickets` to print draft ticket commands for vocabulary groups and batches

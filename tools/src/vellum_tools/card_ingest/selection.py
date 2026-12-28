@@ -10,7 +10,6 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import cast
 
 from .. import (
     card,
@@ -18,7 +17,6 @@ from .. import (
     draft,
     phase_coverage,
     set_groups,
-    set_plan,
     store_cards,
 )
 from .report import Report, load
@@ -70,16 +68,12 @@ def _skip_reason(
     record: Json,
     groups: set_groups.SetGroups,
     sources: card.Sources,
-    escalations: dict[str, Json],
 ) -> str | None:
     """Returns why `record` is skipped before drafting, or None if it should be drafted."""
-    name = str(record["name"])
     if groups.card_path(record, sources.cards).is_file():
         return "has a file"
     if store_cards.complete(record) is not None:
         return "complete from the store"
-    if name in escalations:
-        return "escalated"
     if record.get("layout") not in draft.DRAFTED_LAYOUTS:
         return f"layout {record.get('layout')}"
     return None
@@ -124,7 +118,6 @@ def prepare_manifest(names: Sequence[str], sources: card.Sources) -> Manifest:
         sample = ", ".join(unknown[:5])
         raise ValueError(f"unknown card(s) in manifest: {sample}")
     groups = set_groups.SetGroups()
-    escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
     crates: set[str] = set()
     eligible: list[Json] = []
     skipped: dict[str, str] = {}
@@ -134,7 +127,7 @@ def prepare_manifest(names: Sequence[str], sources: card.Sources) -> Manifest:
             crates.add(groups.group_of(record))
         except LookupError as error:
             raise ValueError(f"card {name!r} has no crate") from error
-        reason = _skip_reason(record, groups, sources, escalations)
+        reason = _skip_reason(record, groups, sources)
         if reason is None:
             eligible.append(record)
         else:
@@ -149,7 +142,6 @@ def select(
     limit: int | None = None,
 ) -> Selection:
     groups = set_groups.SetGroups()
-    escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
     skipped: Counter[str] = Counter()
     chosen: list[tuple[Json, draft.Draft]] = []
     records = sorted(
@@ -162,7 +154,7 @@ def select(
             continue
         if crate not in crates:
             continue
-        reason = _skip_reason(record, groups, sources, escalations)
+        reason = _skip_reason(record, groups, sources)
         if reason is not None:
             skipped[reason] += 1
         elif limit is not None and len(chosen) >= limit:
@@ -203,7 +195,6 @@ def generate_manifests(
             if not outcome_set or report.outcome(name) in outcome_set
         }
     groups = set_groups.SetGroups()
-    escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
     crate_set = set(crates)
     active_drafter = drafter or draft.Drafter(sources)
     eligible: list[str] = []
@@ -219,7 +210,7 @@ def generate_manifests(
             continue
         if crate_set and crate not in crate_set:
             continue
-        if _skip_reason(record, groups, sources, escalations) is not None:
+        if _skip_reason(record, groups, sources) is not None:
             continue
         if not active_drafter.draft(record).complete:
             continue

@@ -263,7 +263,6 @@ def test_card_text_reports_each_card_file() -> None:
         named,
         diffs,
         {"Gone": stale},
-        {},
         set(),
         [*named, "card-text:c/s/unknown", card_text_checks.ALLOWLIST_CHECK],
     )

@@ -179,14 +179,6 @@ def test_the_tree_is_not_written_while_its_drafts_compile(tree: Tree) -> None:
     assert {"draft", "crate", "by hand"} <= set(tree.compiled)
 
 
-def test_an_escalated_card_is_not_compiled(tree: Tree) -> None:
-    escalations = tree.root / "data" / "card-escalations.json"
-    escalations.parent.mkdir(parents=True)
-    escalations.write_text('{"Blocked": {}}', encoding="utf-8")
-    assert tree.problems(Plain="a", Blocked="b") == []
-    assert tree.compiled == ["a"]
-
-
 def test_a_draft_that_does_not_compile_fails(tree: Tree) -> None:
     tree.errors = ["error[E0063]: missing field"]
     assert tree.problems(Plain="a") == tree.errors

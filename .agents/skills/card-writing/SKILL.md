@@ -10,8 +10,7 @@ description: Write or finish one Vellum card from its drafted definition and Ora
 1. Use the build tree of your ticket. If you have none, run
    `ignite start "Card: <name>"` and work only in the tree it prints.
 2. Run `just card brief "<name>"`. Read the Oracle text, draft and rulings.
-   If it says "Complete from the store", the card needs no file. If it shows
-   an escalation, proceed only if the mechanic it names is now available.
+   If it says "Complete from the store", the card needs no file.
 3. Run `just card new "<name>"` for an unwritten card, or several. It writes
    `engine/cards/<crate>/<set>/<card>.rs` with the generated header and draft,
    then prints its render status. Keep the header as generated. Check the
@@ -91,9 +90,9 @@ the rulings, clause by clause, and fix what is wrong. Then run
 The vocabulary is the public API of `vellum_card`. If the draft has gaps, read
 the brief's unresolved clauses, nearby cards and the doc comments of the
 vocabulary entries it names. Compose every clause, even if no current deck
-can make it happen. Escalate a clause that needs a new variant or interpreter
-arm. Use XMage's class to understand behavior. Never use Forge's scripts or
-code as a source for a definition.
+can make it happen. File a ticket for a clause that needs a new variant or
+interpreter arm ("When vocabulary is missing"). Use XMage's class to understand
+behavior. Never use Forge's scripts or code as a source for a definition.
 
 - Use `use crate::prelude::*;` at the top and in `scenarios`. Use `Card::X`
   for cards, `Printed::X` for faces, `Token::X` for tokens and `Prop::X` for
@@ -134,7 +133,7 @@ code as a source for a definition.
   end of the doc comment. Run `just citations` when adding a citation.
 
 Keep edits to card files, shared compositions in the prelude, shared scenario
-props where needed, and the ledger, escalation and render entries described
+props where needed, and the ledger and render entries described
 here. The divergence command can record a verified oracle fault. Engine,
 vocabulary variant, renderer and tooling changes belong in their own work.
 Keep each check in place and fix the definition or scenario it exposes.
@@ -287,38 +286,33 @@ Keep the card out of staging until the check passes.
   step still fails and the instructions mean exactly the same thing, copy the
   `entry:` line it prints to `data/card-text-allowlist.json` and say why in one
   sentence in its `note`. A missing clause requires a definition change or a
-  partial escalation.
+  `partial` entry ("When vocabulary is missing").
 - `rulings` fails in the names lane. Run `just card rulings "<name>"` to
   compare the ruling identities and evidence. Fill any unfinished entries
   and fix stale hashes or scenario titles to match the current ruling and
   its coverage.
 
-## Escalating
+## When vocabulary is missing
 
 Before deciding that a mechanic is missing, search
 `engine/crates/vellum_card/src` for its key words or Comprehensive Rules number
 and read similar cards. The module map in
 `engine/crates/vellum_rules/src/lib.rs` points to the rules implementation.
-A compile or assertion error alone does not establish a gap. Escalate if no existing composition expresses the clause.
+A compile or assertion error alone does not establish a gap. The vocabulary is
+missing only if no existing composition expresses the clause.
 
-Add an entry to `data/card-escalations.json` in card-name order. Use the
-card's exact name and the unsupported ability's Oracle text.
+Search the tickets for the card and the mechanic (`ignite ticket search`). If
+none covers the gap, file one under the card's epic, or a standalone one if it
+has none. Give it the card, the clause's Oracle text, the missing mechanic, its
+Comprehensive Rules number and the closest vocabulary entry. In a set epic, a
+blocked card goes in a comment on the leftovers ticket first, and that ticket's
+worker files the ticket only if it can't add the vocabulary itself.
 
-```json
-{
-  "Card Name": {
-    "mechanic": "the missing mechanic in one phrase",
-    "rule": "CR 701.19",
-    "text": "the ability's Oracle text"
-  }
-}
-```
-
-If there is no implementation to keep, discard the new scratch file and
-commit the entry as `chore: escalate <card name>`, with the mechanic in the
-commit body. If the card already has a file or only one clause of the new
-definition is out of reach, keep the working clauses. Set `"partial": true`
-on the escalation, copy the `entry:` line that the failed `render` step prints to
-`data/card-text-allowlist.json` with `"reason": "escalated"` and a note
-naming the mechanic, and point from the definition's comment to the
-escalation. Land it so the next writer can see the escalation in the brief.
+If the other clauses are worth nothing without the missing one, discard the new
+scratch file, and the ticket adds the card. Otherwise keep the clauses that
+work, copy the `entry:` line that the failed `render` step prints to
+`data/card-text-allowlist.json` with `"reason": "partial"` and a note naming the
+mechanic, and say in the definition's comment what the card doesn't do yet. The
+ticket's acceptance then includes removing the entry and the comment. A
+definition that does something other than its Oracle text says is never a
+`wording` difference, even if the words are close.
