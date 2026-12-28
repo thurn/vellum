@@ -6,7 +6,7 @@
 //! offers the capability of `[pool.cloud.runs]` takes one at a time ([`FleetRunner::round`]):
 //!
 //! 1. It fetches the session's committed `HEAD`, which the session sent to the hub as the
-//!    ticket's saved work, and checks it out in a worktree of its own under the daemon's home.
+//!    ticket's saved work, and checks it out in a worktree under the current build tree root.
 //! 2. It runs the command there under its own `ignite run`, with the session's class and hang
 //!    limit, so the command gets cores from the scheduler and is recorded like any other. The
 //!    command is wrapped in `ignite internal relay-progress`, which copies the progress lines the
@@ -31,7 +31,12 @@ use ignite_core::protocol::delegation::{
 use ignite_core::traits::Result;
 use ignite_os::proc::{Group, Processes as _};
 
+use crate::trees::Trees;
+
 use super::DelegateHub;
+
+/// Where delegated fleet runs put their worktrees and progress files under the tree root.
+pub(crate) const FLEET_RUNS_DIR: &str = ".fleet-runs";
 
 /// How often a running fleet run's progress goes to the hub.
 pub const BEAT: Duration = Duration::from_secs(60);
@@ -63,12 +68,9 @@ pub fn serves(config: &Config, hostname: &str) -> bool {
 
 /// What the loop needs to run a fleet run.
 pub struct FleetRunner {
-    /// The main checkout, whose objects the run's worktree shares.
-    pub repo: PathBuf,
-    pub remote: String,
+    /// Supplies the main checkout, remote and current build tree root.
+    pub trees: Trees,
     pub machine: String,
-    /// The folder the worktrees and relay files go in.
-    pub scratch: PathBuf,
     /// The `ignite` executable the run's `ignite run` is.
     pub ignite: PathBuf,
 }
@@ -106,7 +108,10 @@ impl FleetRunner {
         if let Err(why) = run.check(&job.args) {
             return (DelegationResult::failed(why), Vec::new());
         }
-        if let Err(error) = ignite_git::refs::fetch_commit(&self.repo, &self.remote, &run.commit) {
+        let config = self.trees.config();
+        if let Err(error) =
+            ignite_git::refs::fetch_commit(&config.repo, &config.remote, &run.commit)
+        {
             return (
                 DelegationResult::failed(format!(
                     "the session's commit {} could not be fetched: {error}",
@@ -115,10 +120,17 @@ impl FleetRunner {
                 Vec::new(),
             );
         }
-        let tree = self.scratch.join(&job.id);
-        let relay = self.scratch.join(format!("{}.progress", job.id));
-        let _ = std::fs::create_dir_all(&self.scratch);
-        if let Err(error) = ignite_git::worktree::add_detached(&self.repo, &tree, &run.commit) {
+        // A fleet settings change can move the next job while this one still uses its checkout.
+        let scratch = self.trees.root().join(FLEET_RUNS_DIR);
+        if let Err(error) = std::fs::create_dir_all(&scratch) {
+            return (
+                DelegationResult::failed(format!("cannot create {}: {error}", scratch.display())),
+                Vec::new(),
+            );
+        }
+        let tree = scratch.join(&job.id);
+        let relay = scratch.join(format!("{}.progress", job.id));
+        if let Err(error) = ignite_git::worktree::add_detached(&config.repo, &tree, &run.commit) {
             return (
                 DelegationResult::failed(format!("no worktree at {}: {error}", run.commit)),
                 Vec::new(),
@@ -157,7 +169,7 @@ impl FleetRunner {
             }
             Err(error) => (DelegationResult::failed(error), Vec::new()),
         };
-        if let Err(error) = ignite_git::worktree::remove(&self.repo, &tree) {
+        if let Err(error) = ignite_git::worktree::remove(&config.repo, &tree) {
             eprintln!("ignite: fleet run {} worktree not removed: {error}", job.id);
         }
         let _ = std::fs::remove_file(&relay);

@@ -424,10 +424,8 @@ impl Parts {
             return;
         };
         let runner = crate::delegate::fleet_run::FleetRunner {
-            repo: self.ctx.repo.clone(),
-            remote: self.ctx.config.repository.remote.clone(),
+            trees: self.trees.clone(),
             machine: self.hostname.clone(),
-            scratch: self.home.root.join("fleet-runs"),
             ignite,
         };
         let client = self.client.clone();

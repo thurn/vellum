@@ -12,6 +12,7 @@ use ignite_core::ids::Commit;
 use ignite_core::traits::Result;
 use ignite_os::system::DiskSpace;
 
+use crate::delegate::fleet_run::FLEET_RUNS_DIR;
 use crate::trees::{BuildSlots, Trees, VolumeUse, ceiling_bytes, slot_count};
 
 use super::{DoctorInput, Finding, Host, StatusSection};
@@ -61,9 +62,10 @@ pub struct GitTrees {
 
 impl TreeSource for GitTrees {
     fn trees(&self) -> Result<Vec<TreeInfo>> {
+        let fleet_runs = self.dir.join(FLEET_RUNS_DIR);
         Ok(ignite_git::worktree::list(&self.repo)?
             .into_iter()
-            .filter(|tree| tree.path.starts_with(&self.dir))
+            .filter(|tree| tree.path.starts_with(&self.dir) && !tree.path.starts_with(&fleet_runs))
             .map(|tree| TreeInfo {
                 name: tree
                     .path

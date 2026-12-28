@@ -63,6 +63,138 @@ fn only_changes_under_the_kept_paths_go_back() {
     );
 }
 
+#[cfg(unix)]
+mod execution {
+    use std::cell::RefCell;
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+    use std::sync::Arc;
+
+    use ignite_core::fakes::FakeBuilds;
+    use ignite_core::fleet::{FleetNotice, TreeSettings};
+    use ignite_core::protocol::delegation::decode;
+    use ignite_store::local;
+
+    use crate::trees::tests::Fixture;
+
+    use super::*;
+
+    fn set_root(db: &rusqlite::Connection, root: &Path) {
+        let notice = FleetNotice {
+            trees: TreeSettings {
+                trees_root: Some(root.display().to_string()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        crate::fleet_notice::write(db, &notice).unwrap();
+    }
+
+    struct Hub<'a> {
+        job: RefCell<Option<DelegationJob>>,
+        sent: RefCell<Vec<u8>>,
+        db: &'a rusqlite::Connection,
+        next_root: PathBuf,
+    }
+
+    impl DelegateHub for Hub<'_> {
+        fn next(&self, _: &DelegationAsk) -> Result<Option<DelegationJob>> {
+            Ok(self.job.borrow_mut().take())
+        }
+
+        fn finish(&self, _: &str, body: &[u8]) -> Result<()> {
+            self.sent.borrow_mut().extend_from_slice(body);
+            Ok(())
+        }
+    }
+
+    impl FleetRunHub for Hub<'_> {
+        fn progress(&self, _: &str, _: &str) -> Result<()> {
+            set_root(self.db, &self.next_root);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_fleet_run_returns_its_artifact_and_cleans_up_under_the_configured_tree_root() {
+        let fixture = Fixture::new(0, 1);
+        let root = fixture.repo.parent().unwrap();
+        let state = root.join("state");
+        let builds = root.join("builds");
+        fs::create_dir(&state).unwrap();
+        fs::create_dir(&builds).unwrap();
+        let db_path = state.join("local.db");
+        let db = local::open(&db_path).unwrap();
+        set_root(&db, &builds);
+        let ignite = root.join("fake-ignite");
+        // Stand in for the scheduler and relay so the job can run without a daemon.
+        fs::write(
+            &ignite,
+            r#"#!/bin/sh
+set -eu
+shift 8
+printf 'building\n' > "$4"
+shift 5
+exec "$@"
+"#,
+        )
+        .unwrap();
+        fs::set_permissions(&ignite, fs::Permissions::from_mode(0o700)).unwrap();
+
+        let runner = FleetRunner {
+            trees: Trees::new(
+                fixture.trees.config().clone(),
+                local::open(&db_path).unwrap(),
+                fixture.clock.clone(),
+                Arc::new(FakeBuilds::default()),
+            ),
+            machine: "testbox".to_owned(),
+            ignite,
+        };
+        let artifact = "target/artifact.txt";
+        let job = DelegationJob {
+            id: "d1-1".to_owned(),
+            name: RUN_DELEGATE.to_owned(),
+            args: ["sh", "-c", "mkdir target && pwd -P > target/artifact.txt"]
+                .map(str::to_owned)
+                .into(),
+            ticket: TicketId::new("T1.2").unwrap(),
+            session: CloudSessionId::new("cse_aaaaaaaaaaaaaaaaaaaa").unwrap(),
+            run: Some(FleetRun {
+                commit: fixture.tip(),
+                ..fleet_run(&[artifact])
+            }),
+        };
+        let hub = Hub {
+            job: RefCell::new(Some(job)),
+            sent: RefCell::default(),
+            db: &db,
+            next_root: root.join("new-builds"),
+        };
+
+        assert!(runner.round(&hub).unwrap());
+        let sent = hub.sent.borrow();
+        let (result, contents) = decode(&sent).unwrap();
+        assert_eq!(result.error, None);
+        assert_eq!(result.exit, Some(0), "{result:?}");
+        assert_eq!(result.files.len(), 1);
+        assert_eq!(result.files[0].path, artifact);
+        let scratch = builds.join(".fleet-runs");
+        let tree = scratch.join("d1-1");
+        assert_eq!(contents, [format!("{}\n", tree.display()).as_bytes()]);
+        assert_eq!(runner.trees.root(), hub.next_root);
+        assert!(fs::read_dir(&scratch).unwrap().next().is_none());
+        assert!(
+            ignite_git::worktree::list(&fixture.repo)
+                .unwrap()
+                .iter()
+                .all(|entry| entry.path != tree)
+        );
+        assert!(!state.join("fleet-runs").exists());
+        assert!(!state.join(".fleet-runs").exists());
+    }
+}
+
 fn git_in(root: &Path, args: &[&str]) {
     let status = std::process::Command::new("git")
         .args(args)
