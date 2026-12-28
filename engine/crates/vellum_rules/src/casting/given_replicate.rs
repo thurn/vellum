@@ -1,8 +1,7 @@
 //! Replicate granted to spells by rule changes ([`Governed::GrantReplicate`]): "Each instant and
 //! sorcery spell you cast has replicate. The replicate cost is equal to its mana cost."
 //!
-//! Implements: none. Extends replicate, Phyrexian payments and cast triggers for rule-granted
-//! replicate.
+//! Implements: none. Extends replicate, Phyrexian payments and cast triggers for this rule.
 //!
 //! A spell with no mana cost cannot be replicated. Each granted instance is paid separately and
 //! queues its own copy trigger when the spell becomes cast (see CR 702.56b), using
