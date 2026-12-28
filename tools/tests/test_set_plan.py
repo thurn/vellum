@@ -11,6 +11,7 @@ import pytest
 
 from vellum_tools import (
     card,
+    card_files,
     card_header,
     card_store,
     catalogs,
@@ -92,7 +93,7 @@ def test_list_and_plan_partition_a_sets_first_printings(
         out.writelines(json.dumps(row, separators=(",", ":")) + "\n" for row in rows)
     monkeypatch.setattr(scryfall, "bulk_file", lambda kind: bulk)
 
-    assert set_plan.run_list(argparse.Namespace(code="THS"), sources) == 0
+    assert set_plan.run_list(argparse.Namespace(codes=["THS"]), sources) == 0
     listing = dict(row.split("\t") for row in capsys.readouterr().out.splitlines())
     assert len(listing) == 11, "the set's ten first printings and its one reprint"
     assert listing["Landed draft"] == "Phase draft"
@@ -227,6 +228,93 @@ def test_list_and_plan_partition_a_sets_first_printings(
     asked.measured = [tmp_path / "absent.json"]
     assert set_plan.run_plan(asked, sources) == 1
     assert "absent.json" in capsys.readouterr().err
+
+
+def test_one_listing_of_several_sets_reads_the_printings_and_files_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    faced: Json = {
+        "name": "Front // Back",
+        "first_set": "lea",
+        "layout": "transform",
+        "oracle_id": "front",
+        "scryfall_id": "faced",
+        "faces": [
+            {"name": name, "type_line": "Creature", "oracle_text": "Scry 1."}
+            for name in ("Front", "Back")
+        ],
+    }
+    records: list[Json] = [
+        spell("Shared", "Draw a card.", first_set="lea", oracle_id="shared"),
+        faced,
+        spell("Landed draft", "Scry 1."),
+        spell("Newer", "Scry 2.", first_set="bng"),
+    ]
+    store = tmp_path / "store"
+    card_store.write(
+        store,
+        [
+            *(card_store.line("card", str(row["name"]), row) for row in records),
+            card_store.line(
+                "card", "Front", {"alias": "Front // Back", "scryfall_id": "faced"}
+            ),
+        ],
+    )
+    folder = tmp_path / "cards" / "group" / "lea"
+    folder.mkdir(parents=True)
+    (folder / "shared.rs").touch()
+    (folder / "front.rs").touch()
+    landed = tmp_path / "cards" / "group" / "ths"
+    landed.mkdir()
+    (landed / "landed_draft.rs").write_text(
+        marker.stamp(f"{card_header.END}\npub static CARD: CardDef = x;\n")
+    )
+    sources = card.Sources(store=store, cards=tmp_path / "cards")
+    bulk = tmp_path / "default_cards.jsonl.gz"
+    rows: list[Json] = [
+        {"set": "ths", "oracle_id": "shared"},
+        {"set": "bng", "oracle_id": "shared"},
+        {"set": "bng", "card_faces": [{"oracle_id": "front"}]},
+    ]
+    with gzip.open(bulk, "wt", encoding="utf-8") as out:
+        out.writelines(json.dumps(row, separators=(",", ":")) + "\n" for row in rows)
+    monkeypatch.setattr(scryfall, "bulk_file", lambda kind: bulk)
+
+    def listing(*codes: str) -> tuple[int, list[str], str]:
+        status = set_plan.run_list(argparse.Namespace(codes=list(codes)), sources)
+        output = capsys.readouterr()
+        return status, output.out.splitlines(), output.err
+
+    alone = {code: listing(code) for code in ("ths", "bng", "none")}
+    assert alone["ths"][1] == ["Landed draft\tPhase draft", "Shared\timplemented"]
+    assert alone["bng"][1] == [
+        "Front // Back\timplemented",
+        "Newer\tunwritten",
+        "Shared\timplemented",
+    ]
+
+    opened, census = gzip.open, card_files.implemented
+    scans: list[object] = []
+    censuses: list[object] = []
+
+    def scan(path: Path, mode: str, **options: str) -> object:
+        scans.append(path)
+        return opened(path, mode, **options)
+
+    def count(*args: Path) -> dict[str, Path]:
+        censuses.append(args)
+        return census(*args)
+
+    monkeypatch.setattr(gzip, "open", scan)
+    monkeypatch.setattr(card_files, "implemented", count)
+    status, together, errors = listing("THS", "none", "bng")
+
+    assert together == [
+        f"{code}\t{row}" for code in ("ths", "bng") for row in alone[code][1]
+    ]
+    assert (status, errors) == (alone["none"][0], alone["none"][2])
+    assert status == 1
+    assert (len(scans), len(censuses)) == (1, 1)
 
 
 def test_a_landed_draft_leaves_every_tier() -> None:

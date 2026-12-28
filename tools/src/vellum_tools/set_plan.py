@@ -19,7 +19,7 @@ import re
 import shlex
 import sys
 import tempfile
-from collections.abc import Container, Iterable, Iterator
+from collections.abc import Container, Iterable, Iterator, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal, cast
@@ -129,9 +129,10 @@ class Plan:
         }
 
 
-def printed(code: str) -> set[str]:
-    """The Oracle ids of the cards with a printing under the set code `code`, from Scryfall's
-    bulk file of every English printing: the last one downloaded when a refresh fails.
+def printed(codes: Sequence[str]) -> dict[str, set[str]]:
+    """By set code, the Oracle ids of the cards with a printing under it, from one reading of
+    Scryfall's bulk file of every English printing: the last one downloaded when a refresh
+    fails.
     """
     try:
         path = scryfall.bulk_file("default_cards")
@@ -141,32 +142,44 @@ def printed(code: str) -> set[str]:
             raise ValueError(
                 f"Scryfall's list of printings is not cached and could not be fetched ({error})"
             ) from error
-    found: set[str] = set()
-    # Only the few hundred lines that spell the code are parsed: the file has over 100,000.
-    spelled = f'"set":"{code}"'
+    found: dict[str, set[str]] = {code: set() for code in codes}
+    # Only the lines that spell a code are parsed: the file has over 100,000.
+    spelled = re.compile(f'"set":"(?:{"|".join(map(re.escape, found))})"')
     with gzip.open(path, "rt", encoding="utf-8") as lines:
         for line in lines:
-            if spelled in line:
+            if spelled.search(line):
                 row = cast(Json, json.loads(line))
-                if row.get("set") != code:
+                ids = found.get(str(row.get("set")))
+                if ids is None:
                     continue
                 # A reversible card has an Oracle id on each face instead.
                 faces = cast(list[Json], row.get("card_faces", []))
-                ids = (each.get("oracle_id") for each in (row, *faces))
-                found.update(str(each) for each in ids if each)
+                oracle_ids = (each.get("oracle_id") for each in (row, *faces))
+                ids.update(str(each) for each in oracle_ids if each)
+    return found
+
+
+def members_of(codes: Sequence[str], store: Path) -> dict[str, list[Json]]:
+    """By set code, the store's record of each card printed under it, first printings and
+    reprints."""
+    ids = printed(codes)
+    found: dict[str, list[Json]] = {code: [] for code in ids}
+    with card_store.Store(store) as opened:
+        for kind, record in opened:
+            if kind != "card":
+                continue
+            for code, records in found.items():
+                if (
+                    record.get("first_set") == code
+                    or record.get("oracle_id") in ids[code]
+                ):
+                    records.append(record)
     return found
 
 
 def members(code: str, store: Path) -> list[Json]:
     """The store's record of each card printed under `code`, first printings and reprints."""
-    ids = printed(code)
-    with card_store.Store(store) as opened:
-        return [
-            record
-            for kind, record in opened
-            if kind == "card"
-            and (record.get("first_set") == code or record.get("oracle_id") in ids)
-        ]
+    return members_of((code,), store)[code]
 
 
 def read_object(path: Path) -> Json:
@@ -471,23 +484,29 @@ def bead_lines(code: str, plan: Plan) -> Iterator[str]:
 
 
 def run_list(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
-    records = members(args.code.lower(), sources.store)
-    if not records:
-        print(f"No cards printed in set {args.code!r}", file=sys.stderr)
-        return 1
-    read = draft.Drafter(sources).files
-    landed = card_files.implemented(sources.cards, sources.store)
-    for record in records:
-        name = str(record["name"])
-        status: list[str] = []
-        if has_file(record, read):
-            status.append("implemented")
-        elif has_file(record, landed):
-            status.append("Phase draft")
-        if store_cards.complete(record) is not None:
-            status.append("store")
-        print(f"{name}\t{', '.join(status) or 'unwritten'}")
-    return 0
+    """Lists each set's cards. Several codes share one reading of the printings and of the card
+    files, and each row then starts with its set's code."""
+    asked = {str(code).lower(): str(code) for code in args.codes}
+    sets = members_of(tuple(asked), sources.store)
+    for code, records in sets.items():
+        if not records:
+            print(f"No cards printed in set {asked[code]!r}", file=sys.stderr)
+    if any(sets.values()):
+        landed = card_files.implemented(sources.cards, sources.store)
+        read = draft.audited(landed)
+        for code, records in sets.items():
+            prefix = f"{code}\t" if len(sets) > 1 else ""
+            for record in records:
+                name = str(record["name"])
+                status: list[str] = []
+                if has_file(record, read):
+                    status.append("implemented")
+                elif has_file(record, landed):
+                    status.append("Phase draft")
+                if store_cards.complete(record) is not None:
+                    status.append("store")
+                print(f"{prefix}{name}\t{', '.join(status) or 'unwritten'}")
+    return 0 if all(sets.values()) else 1
 
 
 def planning_render(names: list[str]) -> render_diff.Rendered | str:
@@ -613,7 +632,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     listing = commands.add_parser(
         "list", help="list each card and its implementation status"
     )
-    listing.add_argument("code")
+    listing.add_argument("codes", nargs="+", metavar="code")
     listing.set_defaults(func=run_list)
     planner = commands.add_parser("plan", help="sort unwritten cards into tiers")
     planner.add_argument("code")
