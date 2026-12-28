@@ -18002,5 +18002,79 @@
     "extra": [
       "own"
     ]
+  },
+  "Herald of Amity": {
+    "reason": "wording",
+    "note": "Only the Aura cards among those exiled are offered to cast, and the cards still exiled this way are the rest; all of them are yours, so their owner's library is your library.",
+    "missing": [
+      "among",
+      "rest",
+      "spell"
+    ],
+    "extra": [
+      "exiled",
+      "owner"
+    ]
+  },
+  "Invisible Woman": {
+    "reason": "wording",
+    "note": "The same pump by creature count and the same evasion on the target, both until end of turn, printed as two sentences, and the token's two keywords in the other order.",
+    "missing": [
+      "thi"
+    ],
+    "extra": []
+  },
+  "Killmonger, Ruthless Usurper": {
+    "reason": "wording",
+    "note": "The sacrifice by that player and your Treasure are one ability's two instructions in order, printed as two sentences.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Klaw, Master of Sound": {
+    "reason": "wording",
+    "note": "The card exiled face down may be played for as long as it stays exiled with mana of any type, and playing it includes casting it as a spell.",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
+  },
+  "Living Laser": {
+    "reason": "wording",
+    "note": "The tokens are nonlegendary copies of Living Laser that enter tapped and attacking, one for each card discarded, printed in one sentence.",
+    "missing": [
+      "enter"
+    ],
+    "extra": []
+  },
+  "Molten Lavamancer": {
+    "reason": "wording",
+    "note": "The ability triggers only once each turn, so damage to any number of opponents at once still makes a single token, and a turn cannot change while the ability waits on the stack.",
+    "missing": [
+      "1",
+      "every-opponent",
+      "least"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Ms. Marvel, Elastic Ally": {
+    "reason": "wording",
+    "note": "With one trigger each turn, one or more creatures dealing damage draws the same one card as a creature dealing it.",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
+  },
+  "Nick Fury, Spymaster": {
+    "reason": "wording",
+    "note": "The creature put onto the battlefield is tapped and attacking and gains indestructible until end of turn, printed without a separate sentence for how it enters.",
+    "missing": [
+      "enter"
+    ],
+    "extra": []
   }
 }
