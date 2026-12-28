@@ -38,10 +38,8 @@ use crate::card::ObjectAbility;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
-use crate::resolution::Resolution;
 use crate::state::{
     AbilityRef, CounterKind, ObjectRef, PendingTrigger, ShieldRider, State, TriggerInfo,
     TriggeredAbility,
@@ -136,8 +134,10 @@ enum Then<L: Layout> {
     /// token of the stack dealt it, as each is dealt the amount and has the ability.
     Trigger(On<L>, u64),
     /// The body of this ability is carried out, and reads that much as the amount it carries:
-    /// "If damage is prevented this way, [effect]". It never uses the stack.
-    CarryOut(On<L>),
+    /// "If damage is prevented this way, [effect]". It never uses the stack. The shield's timestamp
+    /// tells it from another of the same card, and the permanent that would have been dealt the
+    /// damage, for a shield on it, is what the body reads as [`vellum_card::Objects::Carried`].
+    CarryOut(On<L>, u16, Option<ObjectRef<L>>),
     /// The shield's timestamp, its rider and the target chosen when the spell was cast.
     Offer(u16, On<L>, ObjectRef<L>),
     /// The spell deals that much to its second target, asking nothing: the shield's timestamp, its
@@ -175,8 +175,9 @@ pub(crate) struct Prevented<L: Layout> {
     /// Parts of the damage that go to another recipient than the rest of it does, once every
     /// effect applied to them ([`super::redirect_next`]).
     parted: Vec<super::Damage<L>>,
-    /// When the redirections of the next event that applied to this damage began, which end with it
-    /// ([`super::redirect_event`]).
+    /// When the redirections of the next event that applied to this damage began
+    /// ([`super::redirect_event`]), and the shields for the next time one source would deal damage
+    /// that prevented some of it. They end with it.
     used_up: Vec<u16>,
     /// The tokens of the stack that is dealing the damage now, each of which would deal the
     /// amount being replaced, or 1.
@@ -239,8 +240,8 @@ impl<L: Layout> Prevented<L> {
         self.shielded.insert(on.slot);
     }
 
-    /// Notes that the redirection that began at `timestamp` applied to some of the damage, and so
-    /// ends with it.
+    /// Notes that the redirection or the shield that began at `timestamp` applied to some of the
+    /// damage, and so ends with it.
     pub(super) fn used_up(&mut self, timestamp: u16) {
         if !self.used_up.contains(&timestamp) {
             self.used_up.push(timestamp);
@@ -253,6 +254,11 @@ impl<L: Layout> Prevented<L> {
         if !part.amount.is_zero() {
             self.parted.push(part);
         }
+    }
+
+    /// What [`Prevented::used_up`] noted.
+    pub(super) fn spent(&self) -> &[u16] {
+        &self.used_up
     }
 
     /// The parts kept since this was last asked, for a caller that deals them with the rest. Any
@@ -509,13 +515,13 @@ impl<L: Layout> Prevented<L> {
         self.then(by, ability, Then::Trigger(on, times), amount)
     }
 
-    /// All the damage prevented by one shield at one time counts once (see CR 120.4,
+    /// All the damage `to` anything that one shield prevents at one time counts once (see CR 120.4,
     /// CR 615.5). A second shield from the same card has its own timestamp.
     pub(super) fn prevented_by(
         &mut self,
         game: &Game<'_, L>,
         shield: crate::state::ShieldAt<L>,
-        amount: L::Count,
+        (to, amount): (Recipient<L>, L::Count),
     ) -> Result<(), Full> {
         use crate::state::ShieldFilter;
         let s = game.state();
@@ -526,7 +532,25 @@ impl<L: Layout> Prevented<L> {
         };
         let (spell, then) = match shield.shield.filter {
             ShieldFilter::Then(rider) => {
-                return self.shield_rider((shield.source, rider), amount);
+                let carried = match to {
+                    Recipient::Permanent(on) => Some(on),
+                    Recipient::Player(_) => None,
+                };
+                return self.shield_rider(&shield, rider, carried, amount);
+            }
+            ShieldFilter::ByObject(link) => {
+                // A player who has left the game gains nothing, and the damage is prevented all
+                // the same.
+                let Some(you) = shield.player.filter(|&you| s.players().contains(you)) else {
+                    return Ok(());
+                };
+                let rider = ShieldRider {
+                    by: Some(link.spell()),
+                    face: link.face,
+                    ability: link.ability,
+                    you,
+                };
+                return self.shield_rider(&shield, rider, None, amount);
             }
             ShieldFilter::Linked(link)
                 if super::shields::other_than(game.table, shield.source, link).is_none() =>
@@ -589,24 +613,33 @@ impl<L: Layout> Prevented<L> {
         }))
     }
 
-    /// Adds `amount` damage that a shield made by the card `rider.0` prevented, for the player who
-    /// made it to carry out its additional effect (see CR 615.5). Each shield is used up by the
-    /// damage it prevents, so each has a row of its own.
-    pub(super) fn shield_rider(
+    /// Adds `amount` damage that `shield` prevented, for the player who made it to carry out the
+    /// additional effect of `rider` (see CR 615.5) about the permanent `carried`. Each shield has a
+    /// row of its own, for all that it prevents at one time: one source may deal damage to several
+    /// recipients, and several sources to one.
+    fn shield_rider(
         &mut self,
-        (card, rider): (L::Card, ShieldRider<L>),
+        shield: &crate::state::ShieldAt<L>,
+        rider: ShieldRider<L>,
+        carried: Option<ObjectRef<L>>,
         amount: L::Count,
     ) -> Result<(), Full> {
         let on = On {
-            card,
+            card: shield.source,
             face: rider.face,
             ability: rider.ability,
         };
+        let then = Then::CarryOut(on, shield.timestamp, carried);
+        let mut rows = self.cards.as_mut_slice().iter_mut().flatten();
+        if let Some(row) = rows.find(|row| row.then == then) {
+            row.amount = row.amount.checked_add(amount).ok_or_else(Full::here)?;
+            return Ok(());
+        }
         self.cards.push(Some(Cards {
             by: rider.by,
             you: rider.you,
             ability: None,
-            then: Then::CarryOut(on),
+            then,
             amount,
         }))
     }
@@ -653,7 +686,7 @@ impl<L: Layout> Prevented<L> {
         player: Seat,
     ) -> impl Iterator<Item = L::Count> {
         (self.cards.iter().flatten()).filter_map(move |row| {
-            let Then::CarryOut(on) = row.then else {
+            let Then::CarryOut(on, ..) = row.then else {
                 return None;
             };
             let ability = &t.def(on.card).face(on.face).abilities[on.ability.index()];
@@ -792,27 +825,6 @@ fn trigger_for<L: Layout>(
         ..waiting(row, on)
     };
     crate::stack::trigger::enqueue_reflexive(game.state, game.table, trigger)
-}
-
-/// "If damage is prevented this way, [effect]": carries out the body of the ability `on` as a
-/// resolution carries out instructions, though nothing is on the stack. The card table refuses a
-/// body that asks something (`vellum_card`'s check of [`vellum_card::Replacement::IF_PREVENTED`]).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the ability is one printed on the face whose ability made the shield"
-)]
-fn carry_out<L: Layout>(game: &mut Game<'_, L>, row: &Cards<L>, on: On<L>) -> Result<(), Full> {
-    let ability = &game.table.def(on.card).face(on.face).abilities[on.ability.index()];
-    crate::coverage::hit(ability);
-    let mut resolution = Resolution::of_trigger(&waiting(row, on), ability);
-    if let Some(by) = row.by {
-        game.sink.enter_source(|| by);
-    }
-    let flow = interpret::resolve_apart(game, &mut resolution);
-    if row.by.is_some() {
-        game.sink.leave();
-    }
-    interpret::finish(game, flow).map(|_| ())
 }
 
 /// Whether an ability of the permanent `to` counts the damage it would be dealt, combat damage

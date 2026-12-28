@@ -232,12 +232,17 @@ impl<L: Layout> State<L> {
         })
     }
 
-    /// Ends the damage replacement that began at `timestamp` ([`DamageEffectAt::timestamp`]), if it is
-    /// still in force.
+    /// Ends the damage replacement ([`DamageEffectAt::timestamp`]) or the prevention shield
+    /// ([`super::ShieldAt::timestamp`]) that began at `timestamp`, if it is still in force. One for the
+    /// next time that one source would deal damage applies to all that the source deals at that time,
+    /// to however many recipients (see CR 615.8), so the rules end it here once all of that damage has
+    /// met it.
     pub fn end_damage_effect(&mut self, timestamp: u16) {
         let mut entries = self.effects.entries.as_slice().iter();
-        let at = entries
-            .position(|e| e.timestamp == timestamp && matches!(e.payload, Payload::Damage(_)));
+        let at = entries.position(|e| {
+            e.timestamp == timestamp
+                && matches!(e.payload, Payload::Damage(_) | Payload::Prevent(_))
+        });
         if let Some(at) = at {
             self.end_entry(at);
         }

@@ -52,7 +52,8 @@ use super::parts;
 /// or keeps the target for the spell to deal damage to ([`ShieldFilter::DealsTo`]). A spell that deals
 /// it to the chosen source's controller keeps that source ([`ShieldFilter::DealsBack`]). An amount of
 /// damage "to you and/or permanents you control" is prevented by one shield ([`shared_shield`]), which
-/// may keep a chosen source and the target together ([`ShieldFilter::SourceDealsTo`]).
+/// may keep a chosen source and the target together ([`ShieldFilter::SourceDealsTo`]). A shield on
+/// what a target would deal, with a `then`, keeps that object ([`object_shield`]).
 /// A shield for "this combat" ends as the combat phase does, and one "until your next turn" as that
 /// turn begins.
 ///
@@ -108,12 +109,22 @@ pub(crate) fn prevent_instruction<L: Layout>(
         let source = chosen.map(|object| ChosenSource::new(object, written));
         return shared_shield(run, limit, source, then);
     }
+    if side == PreventSide::By
+        && let (Recipients::Permanents(object), Some(then)) = (to, then)
+    {
+        return object_shield(run, object, (limit, combat_only), then);
+    }
     let (duration, players_duration) = durations(prevention, run.resolution().controller());
     // "If damage is prevented this way, ..." is kept with the shield, which carries it out. The
-    // card table lets only a shield on what would deal the damage have one, and a reflexive
-    // ability waits by itself, below.
+    // card table lets only a shield on what would deal the damage have one, or one that puts
+    // counters on the permanent it is on. A reflexive ability waits by itself, below.
+    let puts_counters = then.is_some_and(|ability| {
+        let (game, resolution) = run.resolving();
+        let entry = &resolution.entry;
+        (game.table.def(entry.card())).puts_prevented(entry.face(), ability)
+    });
     let rider = then
-        .filter(|_| side == PreventSide::ByToPlayers)
+        .filter(|_| side == PreventSide::ByToPlayers || puts_counters)
         .map(|ability| {
             let entry = &run.resolution().entry;
             ShieldRider {
@@ -320,6 +331,36 @@ fn shield_objects<L: Layout>(
         continuous::start(game, resolution, effect, duration)?;
     }
     Ok(Outcome::acted_on(run.state(), shielded.slots()))
+}
+
+/// "The next time target creature would deal damage this turn, prevent that damage. You gain life
+/// equal to the damage prevented this way", or "Prevent all damage target spell would deal this
+/// turn. [...]": one shield for the controller about the damage of that object
+/// ([`ShieldFilter::ByObject`]), which carries out the ability `then`.
+#[cold]
+#[inline(never)]
+fn object_shield<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    object: Objects,
+    (limit, combat_only): (ShieldLimit<L>, bool),
+    then: AbilityIx,
+) -> Result<Outcome<L>, Stop> {
+    let shielded = run.scene().objects(object);
+    let entry = &run.resolution().entry;
+    let (Some(slot), Some(by)) = (shielded.sole(), entry.spell().or(entry.object())) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (you, face) = (entry.controller(), entry.face());
+    let object = run.state().object_ref(slot);
+    let shield = Shield {
+        limit,
+        scope: ShieldScope::new(PreventSide::By, combat_only),
+        filter: ShieldFilter::ByObject(LinkedRider::new(by, object, face, then)),
+    };
+    let (game, resolution) = run.resolving();
+    let effect = Continuous::Prevent(Subject::Player(you), shield);
+    continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+    Ok(Outcome::acted_on(run.state(), shielded))
 }
 
 /// What a shield asks of every source of damage, with no source chosen: the filter `from`, read

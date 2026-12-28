@@ -113,9 +113,8 @@ pub(super) fn stored<L: Layout>(
 }
 
 /// The instruction that deals damage to a permanent instead ([`Rewrite::DealtTo`]): that
-/// permanent is the one `to` names now: the source itself, one chosen earlier in the
-/// resolution or one enchanted by the
-/// source, as it was last if the source has left. With none on the
+/// permanent is the one `to` names now: the source itself, a target, one chosen earlier in the
+/// resolution or one enchanted by the source, as it was last if the source has left. With none on the
 /// battlefield, nothing starts.
 fn redirection<L: Layout>(
     run: &mut Run<'_, '_, L>,

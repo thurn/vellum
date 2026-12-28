@@ -78,6 +78,7 @@ pub(super) fn applies<L: Layout>(
         }
         ShieldFilter::FromObject(source) => p.source == source,
         ShieldFilter::DealsBack(rider) => p.source == rider.source,
+        ShieldFilter::ByObject(rider) => p.source == rider.target(),
         ShieldFilter::SourceDealsTo(rider) => p.source == rider.source(),
         ShieldFilter::SourceDealsToPlayer(rider) => p.source == rider.source(),
         ShieldFilter::OfColor(color) => {
@@ -329,37 +330,16 @@ fn filter_at<L: Layout>(
 /// zone for the player who chooses an order to be shown.
 pub(super) fn dealing_card<L: Layout>(s: &State<L>, shield: &ShieldAt<L>) -> Option<L::Slot> {
     let (spell, _) = shield.shield.filter.dealing()?;
+    card_of(s, shield, spell)
+}
+
+/// The card of `shield`'s `spell`, while it is in a public zone.
+fn card_of<L: Layout>(s: &State<L>, shield: &ShieldAt<L>, spell: ObjectRef<L>) -> Option<L::Slot> {
     (matches!(
         s.object(spell.slot).zone(),
         crate::state::Zone::Graveyard | crate::state::Zone::Exile
     ) && s.card_behind(spell.slot) == Some(shield.source))
     .then_some(spell.slot)
-}
-
-/// Whether `candidate` is a shield that deals damage back to the controller of the source of `p`, and
-/// an earlier shield of the same card does so too ([`ShieldFilter::DealsBack`]). The two do the same,
-/// so a player who chooses which effect applies first is offered the earlier one alone.
-pub(super) fn repeats_an_earlier<L: Layout>(
-    s: &State<L>,
-    p: &Damage<L>,
-    candidate: &Candidate<L::Slot>,
-) -> bool {
-    let Key::Shield(timestamp) = candidate.key else {
-        return false;
-    };
-    let dealing_back = || {
-        s.shields_for(super::subject(p.to), p.source, p.combat)
-            .filter(|shield| {
-                matches!(shield.shield.filter,
-                    ShieldFilter::DealsBack(rider) if rider.source == p.source)
-            })
-    };
-    let this = dealing_back().find(|shield| shield.timestamp == timestamp);
-    this.is_some_and(|this| {
-        dealing_back()
-            .take_while(|shield| shield.timestamp != timestamp)
-            .any(|earlier| earlier.source == this.source)
-    })
 }
 
 /// `shield` as [`super::Prevented`] reads what it does about the damage it prevents. A shield against a
@@ -407,6 +387,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
         | ShieldFilter::Linked(_)
         | ShieldFilter::DealsTo(_)
         | ShieldFilter::DealsToPlayer(_)
+        | ShieldFilter::ByObject(_)
         | ShieldFilter::DealsBack(_)) => filter,
     };
     shield.shield.filter = filter;
@@ -414,7 +395,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
 }
 
 /// A shield whose spell deals damage is shown by the permanent dealt it, or by the spell's card
-/// where that is a player. Two copies with different recipients must be distinguishable when the
+/// where that is a player, and so is one that gives its player life or puts counters. Two copies with different recipients must be distinguishable when the
 /// affected player chooses which applies first.
 pub(super) fn candidate<L: Layout>(
     s: &State<L>,
@@ -436,6 +417,14 @@ pub(super) fn candidate<L: Layout>(
         ShieldFilter::DealsToPlayer(_)
         | ShieldFilter::SourceDealsToPlayer(_)
         | ShieldFilter::DealsBack(_) => (Change::PreventLinked, dealing_card(s, &shield)),
+        ShieldFilter::ByObject(rider) => {
+            (Change::PreventLinked, card_of(s, &shield, rider.spell()))
+        }
+        // "For each 1 damage prevented this way, put a +1/+1 counter on that creature".
+        ShieldFilter::Then(rider) if shield.shield.scope == ShieldScope::To => (
+            Change::PreventLinked,
+            rider.by.and_then(|by| card_of(s, &shield, by)),
+        ),
         ShieldFilter::Any
         | ShieldFilter::Source(_)
         | ShieldFilter::FromObject(_)

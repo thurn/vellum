@@ -427,7 +427,7 @@ impl Ctx {
         if side == PreventSide::By
             && source.is_none()
             && prevention == Prevention::All
-            && let Some(clause) = duration_before_dealer(to, &subject, damage)
+            && let Some(clause) = this_turn::duration_before_dealer(to, &subject, damage)
         {
             return clause;
         }
@@ -499,6 +499,12 @@ impl Ctx {
                 format!(
                     "the next time {source} would deal {damage} to {subject} this turn, prevent that \
                      damage"
+                )
+            }
+            // "The next time target creature would deal damage this turn, prevent that damage."
+            Prevention::NextTime if side == PreventSide::By && source.is_none() => {
+                format!(
+                    "the next time {subject} would deal {damage} this turn, prevent that damage"
                 )
             }
             // "The next time target creature would deal combat damage to one or more players this
@@ -673,8 +679,11 @@ impl Ctx {
                     1,
                 );
             }
-            // "... by unblocked creatures this turn is dealt to this creature instead."
-            Rewrite::DealtTo(to @ Objects::This) if duration == Duration::EndOfTurn => {
+            // "... by unblocked creatures this turn is dealt to this creature instead", "all combat
+            // damage that would be dealt to you this turn is dealt to target attacking creature".
+            Rewrite::DealtTo(to @ (Objects::This | Objects::Target(_)))
+                if duration == Duration::EndOfTurn =>
+            {
                 return self.redirected_damage(*matching, to).replacen(
                     " is dealt to ",
                     " this turn is dealt to ",
@@ -833,22 +842,4 @@ impl Ctx {
         };
         format!("if {source} would deal {damage}{to}, it deals {dealt}{that} instead")
     }
-}
-
-/// "Prevent all combat damage that would be dealt this turn by target attacking creature" and
-/// "by creatures target opponent controls": how long comes before what deals it. "By creatures
-/// your opponents control" has no "all" before them.
-fn duration_before_dealer(to: Recipients, subject: &str, damage: &str) -> Option<String> {
-    let opponents = matches!(
-        to,
-        Recipients::Permanents(Objects::All {
-            filter: Filter::All(parts),
-            ..
-        }) if parts.contains(&Filter::Whose(&Players::EachOpponent))
-    );
-    let after = subject.starts_with("target ") && subject.contains(" with ")
-        || matches!(to, Recipients::Permanents(Objects::InZoneOf { .. }))
-        || opponents;
-    let subject = subject.strip_prefix("all ").unwrap_or(subject);
-    this_turn::all_by(after, damage, subject)
 }

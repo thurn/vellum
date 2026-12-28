@@ -1,8 +1,8 @@
-//! What a prevention shield keeps when it is against one chosen source and its spell also deals
-//! what it prevents to the spell's target ([`super::ShieldFilter::SourceDealsTo`],
-//! [`super::ShieldFilter::SourceDealsToPlayer`]), or deals it to a player
-//! ([`super::ShieldFilter::DealsToPlayer`]) or back to the controller of the source
-//! ([`super::ShieldFilter::DealsBack`]).
+//! What a prevention shield keeps when it names its spell and another object or player: the spell's
+//! target ([`LinkedRider`]), one chosen source beside the target that its spell deals what it
+//! prevents ([`super::ShieldFilter::SourceDealsTo`], [`super::ShieldFilter::SourceDealsToPlayer`]), a
+//! player it deals that to ([`super::ShieldFilter::DealsToPlayer`]), or the source whose controller
+//! it deals that back to ([`super::ShieldFilter::DealsBack`]).
 //!
 //! Implements: none. Stores the objects named by the shields of its parent module.
 
@@ -11,6 +11,76 @@ use crate::layout::{Layout, Small};
 use crate::object::ObjectRef;
 use crate::relayout::slot;
 use vellum_card::{AbilityIx, FaceIx};
+
+/// The original spell and its target. Grouping the two slots together saves the
+/// padding in two separate object references and keeps a Small effect at 24 bytes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LinkedRider<L: Layout> {
+    spell_slot: L::Slot,
+    target_slot: L::Slot,
+    spell_incarnation: u16,
+    target_incarnation: u16,
+    pub face: FaceIx,
+    pub ability: AbilityIx,
+}
+
+impl<L: Layout> LinkedRider<L> {
+    pub fn new(
+        spell: ObjectRef<L>,
+        target: ObjectRef<L>,
+        face: FaceIx,
+        ability: AbilityIx,
+    ) -> Self {
+        Self {
+            spell_slot: spell.slot,
+            target_slot: target.slot,
+            spell_incarnation: spell.incarnation,
+            target_incarnation: target.incarnation,
+            face,
+            ability,
+        }
+    }
+
+    pub fn spell(self) -> ObjectRef<L> {
+        ObjectRef {
+            slot: self.spell_slot,
+            incarnation: self.spell_incarnation,
+        }
+    }
+
+    pub fn target(self) -> ObjectRef<L> {
+        ObjectRef {
+            slot: self.target_slot,
+            incarnation: self.target_incarnation,
+        }
+    }
+
+    /// The same shield about `target`, which the permanent spell it named became
+    /// ([`crate::State::carry_spell_shields`]).
+    pub(super) fn with_target(self, target: ObjectRef<L>) -> Self {
+        Self::new(self.spell(), target, self.face, self.ability)
+    }
+}
+
+impl<L: Layout> LinkedRider<L> {
+    pub(super) fn relayout<M: Layout>(self) -> LinkedRider<M> {
+        LinkedRider {
+            spell_slot: slot(self.spell_slot),
+            target_slot: slot(self.target_slot),
+            spell_incarnation: self.spell_incarnation,
+            target_incarnation: self.target_incarnation,
+            face: self.face,
+            ability: self.ability,
+        }
+    }
+}
+
+impl<L: Layout> std::hash::Hash for LinkedRider<L> {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        // ObjectRef hashes each incarnation relative to the current object for repetition.
+        (self.spell(), self.target(), self.face, self.ability).hash(state);
+    }
+}
 
 /// `N` object references without padding: in a [`crate::Small`] game each takes 3 bytes and needs
 /// no alignment, where an [`ObjectRef`] takes 4. Three of those leave no room for the tag of

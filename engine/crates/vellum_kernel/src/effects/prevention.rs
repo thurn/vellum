@@ -24,7 +24,7 @@ use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 
 mod source_rider;
 
-pub use source_rider::{PlayerRider, ReturnRider, SourcePlayerRider, SourceRider};
+pub use source_rider::{LinkedRider, PlayerRider, ReturnRider, SourcePlayerRider, SourceRider};
 
 /// A prevention shield ([`Payload::Prevent`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -107,14 +107,24 @@ pub enum ShieldFilter<L: Layout = Small> {
     SourceDealsTo(SourceRider<L>),
     /// [`ShieldFilter::SourceDealsTo`] of a spell whose target is a player.
     SourceDealsToPlayer(SourcePlayerRider<L>),
+    /// Damage dealt by one object, the rider's target, and what the shield does right after it
+    /// prevents some: "Prevent all damage target spell would deal this turn. You gain life equal to
+    /// the damage prevented this way" (see CR 615.5). The shield is kept for the player who made it
+    /// and not on the object, since an effect on an object ends as the object changes zones: a
+    /// permanent spell becomes a permanent (see CR 400.7c), and a creature may be sacrificed to deal
+    /// its damage.
+    ByObject(LinkedRider<L>),
 }
 
 impl<L: Layout> ShieldFilter<L> {
-    /// Whether it is about damage to or by the permanents a filter accepts, and not damage to the
-    /// player it is kept for. It lasts as long as it says though that player leaves the game, since
+    /// Whether it is about damage to or by the permanents a filter accepts, or damage by one object,
+    /// and not damage to the player it is kept for. It lasts as long as it says though that player leaves the game, since
     /// only effects that give a player control end then (see CR 800.4a).
     pub fn is_of_a_group(self) -> bool {
-        matches!(self, Self::Permanents(_) | Self::OtherPermanents(_))
+        matches!(
+            self,
+            Self::Permanents(_) | Self::OtherPermanents(_) | Self::ByObject(_)
+        )
     }
 
     /// The spell that will deal damage because of what the shield prevents, and the permanent it
@@ -134,6 +144,7 @@ impl<L: Layout> ShieldFilter<L> {
             | Self::Sources(_)
             | Self::OfColor(_)
             | Self::OfCreatureType(_)
+            | Self::ByObject(_)
             | Self::Then(_) => None,
         }
     }
@@ -152,6 +163,7 @@ impl<L: Layout> ShieldFilter<L> {
             ShieldFilter::OfColor(color) => ShieldFilter::OfColor(color),
             ShieldFilter::OfCreatureType(kind) => ShieldFilter::OfCreatureType(kind),
             ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
+            ShieldFilter::ByObject(rider) => ShieldFilter::ByObject(rider.relayout()),
             ShieldFilter::DealsTo(link) => ShieldFilter::DealsTo(link.relayout()),
             ShieldFilter::DealsToPlayer(rider) => ShieldFilter::DealsToPlayer(PlayerRider {
                 spell: ObjectRef {
@@ -186,70 +198,6 @@ impl<L: Layout> ShieldFilter<L> {
                 you: rider.you,
             }),
         }
-    }
-}
-
-/// The original spell and its target. Grouping the two slots together saves the
-/// padding in two separate object references and keeps a Small effect at 24 bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct LinkedRider<L: Layout> {
-    spell_slot: L::Slot,
-    target_slot: L::Slot,
-    spell_incarnation: u16,
-    target_incarnation: u16,
-    pub face: FaceIx,
-    pub ability: AbilityIx,
-}
-
-impl<L: Layout> LinkedRider<L> {
-    pub fn new(
-        spell: ObjectRef<L>,
-        target: ObjectRef<L>,
-        face: FaceIx,
-        ability: AbilityIx,
-    ) -> Self {
-        Self {
-            spell_slot: spell.slot,
-            target_slot: target.slot,
-            spell_incarnation: spell.incarnation,
-            target_incarnation: target.incarnation,
-            face,
-            ability,
-        }
-    }
-
-    pub fn spell(self) -> ObjectRef<L> {
-        ObjectRef {
-            slot: self.spell_slot,
-            incarnation: self.spell_incarnation,
-        }
-    }
-
-    pub fn target(self) -> ObjectRef<L> {
-        ObjectRef {
-            slot: self.target_slot,
-            incarnation: self.target_incarnation,
-        }
-    }
-}
-
-impl<L: Layout> LinkedRider<L> {
-    fn relayout<M: Layout>(self) -> LinkedRider<M> {
-        LinkedRider {
-            spell_slot: slot(self.spell_slot),
-            target_slot: slot(self.target_slot),
-            spell_incarnation: self.spell_incarnation,
-            target_incarnation: self.target_incarnation,
-            face: self.face,
-            ability: self.ability,
-        }
-    }
-}
-
-impl<L: Layout> std::hash::Hash for LinkedRider<L> {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        // ObjectRef hashes each incarnation relative to the current object for repetition.
-        (self.spell(), self.target(), self.face, self.ability).hash(state);
     }
 }
 
@@ -346,6 +294,15 @@ impl ShieldScope {
     /// Whether it is only about damage dealt to players.
     pub const fn is_to_players(self) -> bool {
         matches!(self, Self::ByToPlayers | Self::CombatByToPlayers)
+    }
+
+    /// Whether it is only about damage dealt by what it is on, which may be dealt to several
+    /// recipients at one time.
+    pub const fn is_by(self) -> bool {
+        matches!(
+            self,
+            Self::By | Self::CombatBy | Self::ByToPlayers | Self::CombatByToPlayers
+        )
     }
 
     /// Whether it matches damage on whose recipient side (`to`) and source side (`by`) the
@@ -629,6 +586,12 @@ impl<L: Layout> State<L> {
                     continue;
                 }
                 ShieldFilter::DealsBack(rider) => &mut rider.source,
+                ShieldFilter::ByObject(rider) => {
+                    if rider.target() == spell {
+                        *rider = rider.with_target(permanent);
+                    }
+                    continue;
+                }
                 ShieldFilter::SourceDealsToPlayer(rider) => {
                     if rider.source() == spell {
                         *rider = rider.with_source(permanent);
@@ -682,8 +645,9 @@ impl<L: Layout> State<L> {
 
     /// The shields that match this damage's recipient, source and combat status, in the
     /// order they began. The rules check the source's properties separately, and read
-    /// the filter of each [`ShieldFilter::Permanents`] and [`ShieldFilter::OtherPermanents`], which is among them whatever permanent
-    /// the damage would be dealt to or by. So is each shield of [`ShieldScope::ToYours`].
+    /// the filter of each [`ShieldFilter::Permanents`] and [`ShieldFilter::OtherPermanents`] and the
+    /// object of each [`ShieldFilter::ByObject`], which is among them whatever permanent the damage
+    /// would be dealt to or by. So is each shield of [`ShieldScope::ToYours`].
     pub fn shields_for(
         &self,
         recipient: Subject<L>,
@@ -702,6 +666,7 @@ impl<L: Layout> State<L> {
                         || match shield.filter {
                             ShieldFilter::Permanents(_)
                             | ShieldFilter::OtherPermanents(_)
+                            | ShieldFilter::ByObject(_)
                             | ShieldFilter::Linked(_) => shield.scope.matches(true, true, combat),
                             ShieldFilter::Any
                             | ShieldFilter::Source(_)
@@ -832,6 +797,7 @@ impl<L: Layout> ContinuousEffect<L> {
         let source = match filter {
             ShieldFilter::Source(chosen) => Some(chosen.object()),
             ShieldFilter::FromObject(source) => Some(source),
+            ShieldFilter::ByObject(rider) => Some(rider.target()),
             ShieldFilter::SourceDealsToPlayer(rider) => Some(rider.source()),
             ShieldFilter::DealsBack(rider) => Some(rider.source),
             ShieldFilter::SourceDealsTo(rider) => Some(rider.source()),

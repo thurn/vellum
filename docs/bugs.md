@@ -97,6 +97,16 @@ was not found and fixed in the same session. Newest first.
   the two `Flickerform` scenarios with a response and with two activations. No
   type tells an object this effect moved from one that something else moved the
   same way.
+- "The next time that creature would deal damage this turn, prevent that damage"
+  (`Dazzling Reflection`) prevented what the creature dealt to only one
+  recipient. The rest of what it dealt at that time, as with trample or an
+  ability that damages each player, was dealt as usual, because the shield ended
+  at the first recipient it was asked about. All that one source deals at one
+  time is one instance of damage (CR 615.8), so such a shield now ends once all
+  the damage of that time has been replaced (`Prevented::used_up`). Guard:
+  `prevented_by_a_target` in `vellum_rules_tests` damages each player at once,
+  with and without an effect that follows. No type tells a shield about a source
+  from one about a recipient.
 
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers

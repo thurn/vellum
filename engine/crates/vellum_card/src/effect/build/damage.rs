@@ -1,6 +1,7 @@
 //! Builders for dealing and preventing damage, and for gaining and losing life.
 
 use crate::continuous::{DamageMatch, Duration, Rewrite};
+use crate::counter::CounterKind;
 use crate::effect::{
     Amount, DividedTotal, Effect, Objects, Players, PreventSide, Prevention, Recipients,
 };
@@ -358,6 +359,62 @@ pub const fn deals_prevented_damage_to_target() -> Effect {
     Effect::DealDamage {
         to: Recipients::target(SpecIx::new(0)),
         amount: Amount::Carried,
+    }
+}
+
+/// "The next time target creature would deal damage this turn, prevent that damage. You gain life
+/// equal to the damage prevented this way", for [`Prevention::NextTime`], or "Prevent all damage
+/// target spell would deal this turn. You gain life equal to the damage prevented this way", for
+/// [`Prevention::All`]. The spell has one target, that creature or spell, and `then` is the place on
+/// the face of the ability `Ability::replacing(&Replacement::IF_PREVENTED)` with the effect
+/// [`gain_prevented_life`]. All that the target deals at one time, to however many recipients, is
+/// prevented together and gives life once, right after the damage would have been dealt (see
+/// CR 615.5). A permanent spell is still the source once it is a permanent (see CR 400.7c), and so
+/// is a creature that was sacrificed to deal its damage. Awe Strike, Hallow.
+pub const fn prevent_damage_by_target_then(prevention: Prevention, then: u8) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Permanents(Objects::Target(SpecIx::new(0))),
+        prevention,
+        from: None,
+        side: PreventSide::By,
+        combat_only: false,
+        then: Some(AbilityIx::new(then)),
+    }
+}
+
+/// "You gain life equal to the damage prevented this way": the effect of the ability that
+/// [`prevent_damage_by_target_then`] and [`prevent_next_from_chosen_source_then`] name.
+pub const fn gain_prevented_life() -> Effect {
+    Effect::GainLife {
+        player: Players::You,
+        amount: Amount::Carried,
+    }
+}
+
+/// "Prevent the next [amount] damage that would be dealt to target creature this turn. For each 1
+/// damage prevented this way, put a +1/+1 counter on that creature." The spell has one target, the
+/// creature, and `then` is the place on the face of the ability
+/// `Ability::replacing(&Replacement::IF_PREVENTED)` with the effect [`counters_for_prevented`]. The
+/// counters go on right after the rest of the damage is dealt (see CR 615.5) and before state-based
+/// actions are checked, each time the shield prevents some. Test of Faith.
+pub const fn prevent_next_to_target_then(amount: u8, then: u8) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Permanents(Objects::Target(SpecIx::new(0))),
+        prevention: Prevention::Next(amount),
+        from: None,
+        side: PreventSide::To,
+        combat_only: false,
+        then: Some(AbilityIx::new(then)),
+    }
+}
+
+/// "For each 1 damage prevented this way, put a [kind] counter on that creature": the effect of the
+/// ability that [`prevent_next_to_target_then`] names.
+pub const fn counters_for_prevented(kind: CounterKind) -> Effect {
+    Effect::AddCounters {
+        objects: Objects::Carried,
+        kind,
+        count: Amount::Carried,
     }
 }
 

@@ -757,7 +757,7 @@ fn linked_order<L: Layout>(
     let s = game.state();
     let mut choices = super::Candidates::<L>::default();
     for candidate in found.iter().flatten().copied() {
-        if super::shields::repeats_an_earlier(s, p, &candidate) {
+        if super::alike::repeats_an_earlier(s, p, &candidate) {
             continue;
         }
         let mut choice = shown_by_its_card(s, game.table(), p, candidate)?;

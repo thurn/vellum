@@ -12781,17 +12781,6 @@
     ],
     "extra": []
   },
-  "Intervention Pact": {
-    "reason": "wording",
-    "note": "The renderer writes \"if damage is prevented this way, you gain that much life\" instead of \"you gain life equal to the damage prevented this way\" and \"you lose the game unless you pay\" instead of \"pay; if you don't, you lose the game\"; both mean the same.",
-    "missing": [
-      "not"
-    ],
-    "extra": [
-      "much",
-      "unless"
-    ]
-  },
   "Magus of the Abyss": {
     "reason": "wording",
     "note": "The renderer writes \"at the beginning of each upkeep\" and omits \"of their choice\", while the trigger's target spec still lets that player choose among nonartifact creatures they control.",
