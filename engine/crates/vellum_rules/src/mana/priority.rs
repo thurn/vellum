@@ -195,10 +195,8 @@ pub(crate) fn price_as_paid<L: Layout>(
     price: ManaCost,
 ) -> ManaCost {
     let mut spends = crate::continuous::rule_change::spends_to_activate(s, t, player, slot);
-    if spends == crate::continuous::rule_change::SpendsToActivate::AsPrinted
-        && s.lent_any_color(t, ability)
-    {
-        spends = crate::continuous::rule_change::SpendsToActivate::AnyColor;
+    if s.lent_any_color(t, ability) {
+        spends = spends.max(crate::continuous::rule_change::SpendsToActivate::AnyColor);
     }
     spends.matched(price)
 }

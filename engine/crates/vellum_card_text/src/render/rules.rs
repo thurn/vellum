@@ -447,8 +447,8 @@ impl Ctx {
             Governed::PreventDamage { combat_only } => {
                 return self.unpreventable(combat_only, None);
             }
-            Governed::TakeStep(step) => {
-                let step = super::words::step_noun(step);
+            Governed::TakeStep(_) | Governed::TakePhase(_) => {
+                let step = super::words::skipped_noun(rule.what);
                 if rule.players == Players::EachPlayer {
                     return format!("players skip their {step}s");
                 }
@@ -659,6 +659,9 @@ impl Ctx {
                 );
             }
             Governed::SpendAnyTypeToActivate(of) => return self.spends_any_type_to_activate(of),
+            Governed::SpendColorAsAnyColor(color, of) => {
+                return self.spends_color_to_activate(&who, color, of);
+            }
             Governed::Equip(rule) => return equip::says(rule, &who),
             Governed::MustBlock(_)
             | Governed::MustBeBlocked(_)
@@ -689,6 +692,7 @@ impl Ctx {
             | Governed::AttackCostPart { .. }
             | Governed::BlockCost(_)
             | Governed::CombatCostOn(_, _)
+            | Governed::CombatCostOnBy(..)
             | Governed::ChooseBlocks(_) => return self.combat_rule(rule.what, &who),
         };
         match (rule.when, rule.what) {

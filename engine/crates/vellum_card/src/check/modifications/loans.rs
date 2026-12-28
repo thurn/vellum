@@ -21,6 +21,7 @@ impl Scope<'_> {
                 "protection borrowed from the cards delve exiled",
             )),
             crate::LentFrom::Carried => Err(Malformed::Carried),
+            crate::LentFrom::Target(_) => Err(Malformed::NotYet("keywords borrowed from a target")),
             crate::LentFrom::LastChosen => Ok(()),
         }
     }
@@ -45,6 +46,7 @@ impl Scope<'_> {
             | crate::LentFrom::LibraryTop(_)
             | crate::LentFrom::ChosenPermanent
             | crate::LentFrom::DelvePayment
+            | crate::LentFrom::Target(_)
             | crate::LentFrom::Carried => Err(Malformed::NotYet(
                 "keywords that a resolving effect borrows from cards",
             )),
@@ -52,8 +54,14 @@ impl Scope<'_> {
     }
 
     /// Checks what a resolving effect lends: the activated abilities of the card whose casting
-    /// the ability triggered on, to its own permanent.
+    /// the ability triggered on, or of a permanent it targeted, to its own permanent.
     pub(super) const fn resolved_loan(self, objects: &Objects, lent: &crate::Lent) -> Checked {
+        if let crate::LentFrom::Target(spec) = lent.from
+            && matches!(objects, Objects::This)
+            && matches!(lent.which, crate::Lends::Activated)
+        {
+            return self.objects(&Objects::Target(spec));
+        }
         match self.ability.trigger() {
             Some(trigger)
                 if matches!(
@@ -66,7 +74,7 @@ impl Scope<'_> {
                 Ok(())
             }
             _ => Err(Malformed::NotYet(
-                "a resolving effect that lends other abilities than the activated ones of a card cast",
+                "a resolving effect that lends other abilities than the activated ones of a card cast or a target",
             )),
         }
     }

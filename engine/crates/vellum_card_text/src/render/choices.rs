@@ -401,6 +401,7 @@ impl Ctx {
                      {poss} library"
                 )
             }
+            &ChoiceEffect::OneOfBy { player, effects } => self.chooses_one(player, effects),
             ChoiceEffect::BalanceToFewest => "each player chooses a number of lands they control \
                 equal to the number of lands controlled by the player who controls the fewest, \
                 then sacrifices the rest. players sacrifice creatures and discard cards the same \

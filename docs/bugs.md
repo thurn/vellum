@@ -3795,13 +3795,13 @@ was not found and fixed in the same session. Newest first.
 
 - **A game stopped as combat ended, with "rules read while dirty".** In a game
   whose turns can gain or lose steps, the engine asks before each step whether a
-  rule skips it (`skips_step` in
+  rule skips it (`rule_change::skips` in
   `engine/crates/vellum_rules/src/continuous/rule_change.rs`). It asked right
   after the attackers left combat, before it had recomputed the continuous
   effects that depend on attacking, such as The Masamune's, so a build without
   debug assertions could have skipped a step by a rule that no longer applied.
-  `skips_step` now recomputes stale effects itself, so no caller can ask it too
-  early. Guard: that signature, the assertion in `State::rules_for`,
+  `rule_change::skips` now recomputes stale effects itself, so no caller can ask
+  it too early. Guard: that signature, the assertion in `State::rules_for`,
   `a_skip_while_attacking_ends_with_combat` in
   `engine/crates/vellum_rules_tests/tests/all/turn_plan.rs`, and
   `a_game_whose_layers_change_as_combat_ends_reads_no_stale_rules` in

@@ -4,7 +4,7 @@
 //! Implements: none. It reads the rule changes in force.
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{Governed, ManaCost, Objects};
+use vellum_card::{Governed, ManaColor, ManaCost, Objects};
 
 use super::{maker_of, player_rules_of};
 use crate::filter::{self, Evaluate};
@@ -19,6 +19,9 @@ use crate::table::GameTable;
 pub enum SpendsToActivate {
     /// Each symbol asks for its own kind of mana: no rule change says otherwise.
     AsPrinted,
+    /// "You may spend blue mana as though it were mana of any color": mana of this color pays any
+    /// colored symbol too, and a `{C}` symbol still takes colorless mana (see CR 107.4c).
+    FromColor(ManaColor),
     /// "As though it were mana of any color": any mana pays a colored or hybrid symbol, and a
     /// `{C}` symbol still takes colorless mana (see CR 107.4c).
     AnyColor,
@@ -34,13 +37,15 @@ impl SpendsToActivate {
         self != SpendsToActivate::AsPrinted
     }
 
-    /// `cost` with each symbol that any mana pays moved into its generic part. The cost itself
+    /// `cost` with each symbol that any mana pays moved into its generic part, and each that
+    /// one more color pays as the hybrid symbol of the two. The cost itself
     /// doesn't change (see CR 609.4b).
     #[inline]
     #[must_use]
     pub fn matched(self, cost: ManaCost) -> ManaCost {
         match self {
             SpendsToActivate::AsPrinted => cost,
+            SpendsToActivate::FromColor(color) => cost.with_color_as_any(color),
             SpendsToActivate::AnyColor => cost.as_any_color(),
             SpendsToActivate::AnyType => (cost.map_generic(u64::from).as_any_type())
                 .map_generic(|n| u8::try_from(n).unwrap_or(u8::MAX)),
@@ -103,6 +108,10 @@ pub(crate) fn unpaid<N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     if left == matched {
         return printed;
     }
+    // Only [`SpendsToActivate::FromColor`] leaves two-color symbols.
+    if matched.hybrid.has_pairs() {
+        return unpaid_of_one_color(printed, matched, left);
+    }
     if left.generic < matched.generic {
         let colors = printed.hybrid.colors();
         let kind = (0..5).find(|&i| printed.symbols[i] != S::NO_SYMBOLS || colors & (1 << i) != 0);
@@ -113,6 +122,36 @@ pub(crate) fn unpaid<N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
         printed.hybrid = printed.hybrid.with_snow(left.snow());
     }
     printed
+}
+
+/// [`unpaid`] where one color may pay the symbols of the others: what was paid of each two-color
+/// symbol comes off the printed symbols it stood for, so that the rest still asks for its own
+/// color if the permission ends before it is paid.
+#[cold]
+#[inline(never)]
+fn unpaid_of_one_color<N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    printed: ManaCost<N, S>,
+    matched: ManaCost<N, S>,
+    left: ManaCost<N, S>,
+) -> ManaCost<N, S> {
+    let mut rest = left;
+    rest.hybrid = printed.hybrid;
+    for (pair, colors) in vellum_card::Hybrid::PAIRS.into_iter().enumerate() {
+        let (now, before) = (left.hybrid.count(pair), printed.hybrid.count(pair));
+        // The symbols of one color that this pair stands for, all those of the pair but the printed.
+        let stood_for = matched.hybrid.count(pair) - before;
+        let kept = now.min(stood_for);
+        let color = (0..5).find(|&i| {
+            colors & (1 << i) != 0 && printed.symbols[i].into() > matched.symbols[i].into()
+        });
+        if let Some(color) = color
+            && let Ok(symbols) = S::try_from(left.symbols[color].into() + kept)
+        {
+            rest.symbols[color] = symbols;
+        }
+        rest.hybrid = (rest.hybrid.try_with_count(pair, now - kept)).unwrap_or(rest.hybrid);
+    }
+    rest
 }
 
 /// How `player` may spend mana to activate abilities of `source` under the rule changes in force:
@@ -166,6 +205,10 @@ fn spends_under<L: Layout>(
                 && source == maker
             {
                 SpendsToActivate::AnyType
+            } else if let Governed::SpendColorAsAnyColor(color, Objects::This) = rule.what
+                && source == maker
+            {
+                SpendsToActivate::FromColor(color)
             } else {
                 continue;
             };

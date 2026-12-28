@@ -270,6 +270,9 @@ pub(crate) fn instruction<L: Layout>(
         multiply::start(run, permanents, modifications, duration)?;
     }
     let borrowed = borrowed_at_once::find(run, modifications);
+    if modifications.iter().any(grants::is_target_loan) {
+        grants::start_target_loans(run, permanents, modifications, duration)?;
+    }
     let mut changes = [LayerChange::SwitchPt; MODIFY_PARTS];
     let mut parts = 0;
     let words = {
@@ -282,7 +285,11 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::ControlBy(_)
             | Modification::MultiplyPt { .. }
             | Modification::BorrowKeywords { .. }
-            | Modification::BorrowProtection(_) => continue,
+            | Modification::BorrowProtection(_)
+            | Modification::Lend(vellum_card::Lent {
+                from: vellum_card::LentFrom::Target(_),
+                ..
+            }) => continue,
             Modification::Grant(index) => grants::resolving_grant(run, index, words),
             Modification::Lend(lent) => match grants::card_loan(run, lent) {
                 Some(change) => change,

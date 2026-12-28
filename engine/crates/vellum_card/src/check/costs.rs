@@ -618,7 +618,8 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
                     )
             )
     } else if let Some(rule) = rule
-        && let crate::Governed::SpendAnyTypeToActivate(objects) = rule.what
+        && let crate::Governed::SpendAnyTypeToActivate(objects)
+        | crate::Governed::SpendColorAsAnyColor(_, objects) = rule.what
     {
         matches!(rule.when, crate::When::AsUsual) && matches!(objects, crate::Objects::This)
     } else {

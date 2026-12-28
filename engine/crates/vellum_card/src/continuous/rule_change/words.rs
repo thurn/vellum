@@ -104,6 +104,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::CombatCostOn(objects, cost) => {
             format!("with {objects:?} attacking or blocking only if their controller pays {cost:?}")
         }
+        Governed::CombatCostOnBy(objects, amount) => format!(
+            "with {objects:?} attacking or blocking only if their controller pays {amount:?} mana"
+        ),
         Governed::ChooseBlocks(_) => "whose blocks another player chooses".to_owned(),
         Governed::CastSpells(_)
         | Governed::SpellCap { .. }
@@ -112,6 +115,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PlayFromZone { .. }
         | Governed::EnterFromZone { .. }
         | Governed::TakeStep(_)
+        | Governed::TakePhase(_)
         | Governed::ActivateLoyaltyAbilities(_)
         | Governed::Block(_)
         | Governed::UntapInUntapStep(_)
@@ -213,6 +217,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)
+        | Governed::SpendColorAsAnyColor(..)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::SpendAsAnyColorForAnything
@@ -605,9 +610,11 @@ impl RuleChange {
                 | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
                 | Governed::CombatCostOn(_, _)
+                | Governed::CombatCostOnBy(..)
                 | Governed::ChooseBlocks(_)),
                 _,
             ) => combat_words(what),
+            (Governed::TakePhase(phase), _) => format!("skipping their {phase:?} phases"),
             (Governed::TakeStep(step), When::Never) => format!("skipping their {step:?} steps"),
             (Governed::TakeStep(step), When::OnlyAsSorcery | When::AsInstant) => {
                 format!("taking their {step:?} steps at a changed time")
@@ -744,6 +751,10 @@ impl RuleChange {
             (Governed::SpendAnyTypeToActivate(_), _) => {
                 "spending mana of any type to activate some abilities".to_owned()
             }
+            (Governed::SpendColorAsAnyColor(color, _), _) => format!(
+                "spending {color:?} mana as though it were mana of any color to activate some \
+                 abilities"
+            ),
             (Governed::Equip(EquipRule::Timing), _) => {
                 "activating equip abilities at instant speed".to_owned()
             }

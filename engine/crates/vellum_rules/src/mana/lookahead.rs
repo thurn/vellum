@@ -72,8 +72,8 @@ pub(super) fn later_costs<L: Layout>(
         let mut cost =
             crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a).with_x(0);
         let mut spends = rule_change::spends_to_activate(s, t, player, slot);
-        if spends == rule_change::SpendsToActivate::AsPrinted && s.lent_any_color(t, ability) {
-            spends = rule_change::SpendsToActivate::AnyColor;
+        if s.lent_any_color(t, ability) {
+            spends = spends.max(rule_change::SpendsToActivate::AnyColor);
         }
         cost = spends.matched(cost);
         add(Later { cost, taps });
@@ -554,8 +554,8 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
     {
         let mut cost = crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a);
         let mut spends = rule_change::spends_to_activate(s, t, player, slot);
-        if spends == rule_change::SpendsToActivate::AsPrinted && s.lent_any_color(t, ability) {
-            spends = rule_change::SpendsToActivate::AnyColor;
+        if s.lent_any_color(t, ability) {
+            spends = spends.max(rule_change::SpendsToActivate::AnyColor);
         }
         cost = spends.matched(cost);
         ahead.add(cost, taps);

@@ -520,7 +520,8 @@ impl crate::RuleChange {
                 spells.walk(visit);
                 change.walk(visit);
             }
-            Governed::BlockAdditionalAmount(objects, amount) => {
+            Governed::BlockAdditionalAmount(objects, amount)
+            | Governed::CombatCostOnBy(objects, amount) => {
                 objects.walk(visit);
                 amount.walk(visit);
             }
@@ -691,6 +692,7 @@ impl crate::RuleChange {
             }
             | Governed::AttackOrBlock(objects)
             | Governed::CombatCostOn(objects, _)
+            | Governed::SpendColorAsAnyColor(_, objects)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::AttackYou(objects)
             | Governed::AttackItsOwner(objects) => {
@@ -809,6 +811,7 @@ impl crate::RuleChange {
             | Governed::ForbidLifeAndCreatureSacrifice
             | Governed::PreventDamage { .. }
             | Governed::TakeStep(_)
+            | Governed::TakePhase(_)
             | Governed::Goaded
             | Governed::Equip(_)
             | Governed::CombatLimit { .. }

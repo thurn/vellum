@@ -78,7 +78,10 @@ fn reference_loans<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Loans> {
     let mut loans: Loans = s.battlefield().iter().map(|_| Vec::new()).collect();
     // An effect that lends one card reads nothing another lends, so each applies first.
     for (_, on, change) in s.layer_effects() {
-        let LayerChange::LendCard { card, which, .. } = change else {
+        let LayerChange::LendCard {
+            card, which, one, ..
+        } = change
+        else {
             continue;
         };
         for (loans, &slot) in loans.iter_mut().zip(s.battlefield()) {
@@ -86,7 +89,10 @@ fn reference_loans<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Loans> {
                 Permanents::One(object) => object.slot == slot && s.is_current(object),
                 Permanents::Set(set) => s.locked_in(set).contains(slot),
             };
-            if affects {
+            if affects && let Some(one) = one {
+                let key = (card.index(), one.face.get(), one.ability.number());
+                loans.push((key, t.def(card).face(one.face).ability(one.ability)));
+            } else if affects {
                 let printed = (0u8..).zip(t.def(card).front().abilities);
                 loans.extend(
                     printed
@@ -234,6 +240,7 @@ fn lent_by_cards<L: Layout>(
         LentFrom::Carried => {
             unreachable!("the definition check refuses a carried card in a static ability")
         }
+        LentFrom::Target(_) => unreachable!("a static ability has no target"),
     };
     let matching = pool.filter(|c| filter.matches(s, t, c, you, words));
     let ordered = s.in_game_order(t, matching).ok()?;
@@ -299,6 +306,7 @@ fn lent_by_permanents<L: Layout>(
         | LentFrom::LibraryTop(_)
         | LentFrom::DelvePayment
         | LentFrom::Carried
+        | LentFrom::Target(_)
         | LentFrom::LastChosen => return None,
     };
     for (&donor, lent) in s.battlefield().iter().zip(loans) {

@@ -400,3 +400,38 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         }
     }
 }
+
+impl<N, S: SymbolCount> ManaCost<N, S> {
+    /// This cost as a player pays it who may spend mana of `color` as though it were mana of any
+    /// color ([CR 609.4b]): each symbol of another color becomes the hybrid symbol of the two, so
+    /// that one mana of either color pays it ([CR 107.4e]). `{C}` symbols are untouched, since
+    /// colorless is no color (see CR 107.4c). A cost can't say that three colors pay a symbol, nor
+    /// keep two-color symbols beside {S} or monocolored ones, so those symbols stay as they are, as
+    /// do the symbols past the most of one pair that a cost counts.
+    ///
+    /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    #[must_use]
+    pub fn with_color_as_any(mut self, color: super::ManaColor) -> Self {
+        let own = color as usize;
+        if own >= 5 || self.hybrid.snow() > 0 || self.hybrid.has_monocolored() {
+            return self;
+        }
+        for other in (0..5).filter(|&other| other != own) {
+            let count: u64 = self.symbols[other].into();
+            if count == 0 {
+                continue;
+            }
+            let pair = Hybrid::pair(1 << own | 1 << other).expect("two colors make a pair");
+            let had = self.hybrid.count(pair);
+            let moved = count.min(S::Hybrid::MAX_PER_PAIR.saturating_sub(had));
+            if let Some(hybrid) = self.hybrid.try_with_count(pair, had + moved)
+                && let Ok(left) = S::try_from(count - moved)
+            {
+                self.hybrid = hybrid;
+                self.symbols[other] = left;
+            }
+        }
+        self
+    }
+}

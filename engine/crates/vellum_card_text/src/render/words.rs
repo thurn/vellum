@@ -2,8 +2,9 @@
 //! characteristics.
 
 use crate::characteristics::{Colors, Keywords, Supertypes, Types};
+use crate::continuous::Governed;
 use crate::effect::{Comparison, Players};
-use crate::ids::{TurnStep, Zone};
+use crate::ids::{TurnPhase, TurnStep, Zone};
 use crate::mana::{HybridCounts as _, SymbolCount};
 use crate::mana::{ManaColor, ManaCost, ManaSet};
 pub(crate) use crate::naming::{colors, hexproof_from, list, mana_color, named};
@@ -555,6 +556,22 @@ pub(super) fn step_noun(step: TurnStep) -> &'static str {
         | TurnStep::PostcombatMain
         | TurnStep::End
         | TurnStep::Cleanup => step_name(step),
+    }
+}
+
+/// The step or the kind of phase that a rule change has players skip: "draw step", "combat phase".
+///
+/// # Panics
+///
+/// For any other rule change, which no caller gives.
+pub(super) fn skipped_noun(what: Governed) -> &'static str {
+    match what {
+        Governed::TakeStep(step) => step_noun(step),
+        Governed::TakePhase(TurnPhase::Beginning) => "beginning phase",
+        Governed::TakePhase(TurnPhase::Main) => "main phase",
+        Governed::TakePhase(TurnPhase::Combat) => "combat phase",
+        Governed::TakePhase(TurnPhase::Ending) => "ending phase",
+        _ => unreachable!("a rule change that skips part of a turn"),
     }
 }
 

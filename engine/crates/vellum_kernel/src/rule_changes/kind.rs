@@ -144,7 +144,7 @@ pub enum RuleKind {
     CantPreventDamage,
     /// Prevent all damage that would be dealt by matching sources (see CR 615.1a).
     PreventDamageBy,
-    /// The affected players skip a named step (see CR 500.11).
+    /// The affected players skip a named step, or every phase of one kind (see CR 500.11).
     SkipStep,
     /// The permanent with this ability, or one an effect names, stays tapped during its
     /// controller's untap step.
@@ -210,7 +210,7 @@ pub enum RuleKind {
     /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
     BlockCost,
     /// The creature this is about can't attack or block unless its controller pays a cost
-    /// ([`vellum_card::Governed::CombatCostOn`], see [CR 508.1h], see [CR 509.1d]).
+    /// ([`vellum_card::Governed::CombatCostOn`], [`vellum_card::Governed::CombatCostOnBy`], see [CR 508.1h], see [CR 509.1d]).
     ///
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
     /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
@@ -657,6 +657,10 @@ pub enum RuleKind {
     /// CR 701.3b). Only a static ability makes it. Asked as the Equipment would be attached to
     /// something, and by the state-based actions while it is (see CR 704.5n).
     AttachesOnlyTo,
+    /// No Equipment can be attached to the creature with this ability (see CR 701.3b). Only a
+    /// static ability makes it. Asked as an Equipment would be attached to it, and by the
+    /// state-based actions while one is (see CR 704.5n).
+    CantBeEquipped,
     /// The players this applies to may activate a loyalty ability of each planeswalker they control
     /// more times this turn (see CR 606.3). Each effect or permanent that makes one adds its number.
     /// Asked only of a planeswalker that had a loyalty ability activated this turn.

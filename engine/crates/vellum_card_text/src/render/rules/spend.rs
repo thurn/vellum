@@ -66,6 +66,22 @@ impl Ctx {
         format!("mana of any type can be spent to activate {of}'s abilities")
     }
 
+    /// "You may spend blue mana as though it were mana of any color to pay the activation costs of
+    /// this creature's abilities."
+    pub(super) fn spends_color_to_activate(
+        &mut self,
+        who: &str,
+        color: crate::ManaColor,
+        of: Objects,
+    ) -> String {
+        let color = format!("{color:?}").to_lowercase();
+        let of = self.objects(of);
+        format!(
+            "{who} may spend {color} mana as though it were mana of any color to pay the \
+             activation costs of {of}'s abilities"
+        )
+    }
+
     /// "If that mana is spent on a Dragon creature spell, it gains haste until end of turn."
     fn gained_as_spent(
         &mut self,

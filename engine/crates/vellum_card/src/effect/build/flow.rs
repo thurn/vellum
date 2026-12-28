@@ -184,6 +184,11 @@ pub const fn one_of(effects: &'static [Effect]) -> Effect {
     Effect::OneOf(effects)
 }
 
+/// [`ChoiceEffect::OneOfBy`](crate::ChoiceEffect::OneOfBy): [`one_of`] these, as `player` chooses.
+pub const fn one_of_by(player: Players, effects: &'static [Effect]) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::OneOfBy { player, effects })
+}
+
 /// [`Effect::Choose`]: "[player] chooses one of [among]", for what `prompt` says.
 pub const fn choose(player: Players, among: Objects, prompt: Prompt) -> Effect {
     Effect::Choose {

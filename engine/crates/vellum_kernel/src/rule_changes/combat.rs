@@ -351,6 +351,11 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         {
             for_controller(rule, RuleKind::CombatCostOn)
         }
+        Governed::CombatCostOnBy(Objects::This | Objects::AttachedTo, amount)
+            if !amount.needs_a_resolution() =>
+        {
+            for_controller(rule, RuleKind::CombatCostOn)
+        }
         // Of a blocker and an attacker an effect names as it resolves, never of a static
         // ability's ([`super::number`]).
         Governed::BlocksIfAble { .. } => for_controller(rule, RuleKind::BlocksIfAble),
@@ -376,6 +381,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BlockCost(_)
         | Governed::AttackCostPart { .. }
         | Governed::CombatCostOn(_, _)
+        | Governed::CombatCostOnBy(..)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)
         | Governed::ChooseBlocks(_)
@@ -386,6 +392,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::SpellCap { .. }
         | Governed::CastNamed(_)
         | Governed::TakeStep(_)
+        | Governed::TakePhase(_)
         | Governed::ActivateLoyaltyAbilities(_)
         | Governed::Block(_)
         | Governed::UntapInUntapStep(_)
@@ -485,6 +492,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)
+        | Governed::SpendColorAsAnyColor(..)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::SpendAsAnyColorForAnything

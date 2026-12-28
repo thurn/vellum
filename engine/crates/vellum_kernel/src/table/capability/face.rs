@@ -395,9 +395,12 @@ impl Capability {
             found |= a
                 .bands_with()
                 .map_or(Capabilities::NONE, |_| Capability::Banding.bit());
-            if a.rule()
-                .is_some_and(|rule| matches!(rule.what, vellum_card::Governed::TakeStep(_)))
-            {
+            if a.rule().is_some_and(|rule| {
+                matches!(
+                    rule.what,
+                    vellum_card::Governed::TakeStep(_) | vellum_card::Governed::TakePhase(_)
+                )
+            }) {
                 found |= Capability::TurnStructure.bit();
             }
             if a.is_static_on_the_stack()

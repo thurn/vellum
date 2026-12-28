@@ -67,7 +67,7 @@ mod until_cast;
 mod while_controlled;
 
 pub use cast_limit::CastLimit;
-pub use change::{Characteristics, LayerChange, Resolved, read_layer};
+pub use change::{Characteristics, LayerChange, LentOne, Resolved, read_layer};
 pub use control::Controlling;
 pub use cost::CostChange;
 pub use damage::{DamageEffect, DamageEffectAt};

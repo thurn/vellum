@@ -519,6 +519,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
     use Governed as G;
     match what {
         G::TakeStep(step) => skipped_steps(step),
+        G::TakePhase(phase) => small::skipped_phases(phase),
         G::CastFromZone { .. } | G::PlayFromZone { .. } | G::EnterFromZone { .. } => {
             zone_governed(what)
         }
@@ -716,6 +717,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         // they get. Umbra armor: read only of the Aura itself, whose condition has its own.
         G::Equip(_)
         | G::SpendAnyTypeToActivate(_)
+        | G::SpendColorAsAnyColor(..)
         | G::Goaded
         | G::UmbraArmor(_)
         | G::GetCounters(_)
@@ -838,6 +840,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackCostPart { .. }
         | G::BlockCost(_)
         | G::CombatCostOn(_, _)
+        | G::CombatCostOnBy(..)
         | G::ChooseBlocks(_)) => combat_neighbours(what, is_static),
     }
 }

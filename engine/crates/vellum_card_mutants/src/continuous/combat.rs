@@ -577,6 +577,11 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                 )
             })
             .collect(),
+        // A cost of one mana, however many the amount counts.
+        G::CombatCostOnBy(objects, _) => vec![(
+            "fixed combat cost 1".to_owned(),
+            G::CombatCostOn(objects, ManaCost::generic(1)),
+        )],
         _ => unreachable!("a combat rule"),
     }
 }

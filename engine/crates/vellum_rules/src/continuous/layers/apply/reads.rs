@@ -328,6 +328,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             vellum_card::LentFrom::ChosenPermanent
             | vellum_card::LentFrom::LastChosen
             | vellum_card::LentFrom::Carried
+            | vellum_card::LentFrom::Target(_)
             | vellum_card::LentFrom::DelvePayment => Characteristics::NONE,
         };
     }

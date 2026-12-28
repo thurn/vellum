@@ -394,9 +394,11 @@ impl Effect {
             | Effect::FirstWilling(_, one, other) => one
                 .tone_acc(target, kind)
                 .merge(other.tone_acc(target, kind)),
-            Effect::OneOf(effects) => (effects.iter()).fold(ToneAcc::None, |acc, effect| {
-                acc.merge(effect.tone_acc(target, kind))
-            }),
+            Effect::OneOf(effects)
+            | Effect::Choice(crate::ChoiceEffect::OneOfBy { effects, .. }) => (effects.iter())
+                .fold(ToneAcc::None, |acc, effect| {
+                    acc.merge(effect.tone_acc(target, kind))
+                }),
             Effect::If {
                 then, otherwise, ..
             } => {
@@ -663,6 +665,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         } if matches_obj(permanents) => harmful,
         Governed::TakeStep(_)
         | Governed::PlayLandsNamed(_)
+        | Governed::TakePhase(_)
         | Governed::PlayLands
         | Governed::CycleCards
         | Governed::GetAnyCounters
@@ -690,6 +693,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlockAdditionalAmount(..)
         | Governed::AttackDespiteDefender(_)
         | Governed::TakeStep(_)
+        | Governed::TakePhase(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
@@ -765,6 +769,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)
+        | Governed::SpendColorAsAnyColor(..)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::SpendAsAnyColorForAnything
@@ -789,6 +794,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
         | Governed::CombatCostOn(_, _)
+        | Governed::CombatCostOnBy(..)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)
         | Governed::ChooseBlocks(_)

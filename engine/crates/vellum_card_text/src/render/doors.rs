@@ -4,8 +4,8 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::list;
-use crate::continuous::Modification;
-use crate::effect::{DoorChange, Effect, Objects};
+use crate::continuous::{Duration, Governed, Modification, When};
+use crate::effect::{DoorChange, Effect, Objects, Players};
 use crate::ids::Zone;
 use crate::words::Words;
 use crate::{Ability, CardDef, FaceIx};
@@ -40,6 +40,41 @@ impl Ctx {
             .collect();
         vec![list(&branches, "or")]
     }
+
+    /// "That player chooses draw step, main phase, or combat phase. The player skips each instance
+    /// of the chosen step or phase this turn." or "[player] chooses [do this] or [do that]"
+    /// ([`crate::ChoiceEffect::OneOfBy`]).
+    pub(super) fn chooses_one(&mut self, player: Players, effects: &'static [Effect]) -> String {
+        let who = self.player(player);
+        let skipped: Option<Vec<String>> = (effects.iter())
+            .map(|effect| skipped_this_turn(effect, player).map(str::to_owned))
+            .collect();
+        if let Some(parts) = skipped {
+            return format!(
+                "{who} chooses {}. the player skips each instance of the chosen step or phase \
+                 this turn",
+                list(&parts, "or")
+            );
+        }
+        let either = self.either_instruction(effects).join(", ");
+        format!("{who} chooses {either}")
+    }
+}
+
+/// The step or phase that `effect` has `player` skip for the rest of the turn: "draw step".
+fn skipped_this_turn(effect: &Effect, player: Players) -> Option<&'static str> {
+    if let Effect::ChangeRule {
+        rule,
+        duration: Duration::EndOfTurn,
+    } = *effect
+        && rule.players == player
+        && rule.when == When::Never
+        && matches!(rule.what, Governed::TakeStep(_) | Governed::TakePhase(_))
+    {
+        Some(super::words::skipped_noun(rule.what))
+    } else {
+        None
+    }
 }
 
 /// One instruction of an ability of a face of `def`, as its player chooses it while the ability
@@ -54,6 +89,12 @@ pub fn render_instruction(
     let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
     ctx.words = *words;
     ctx.targets = ability.targets();
+    // The card names what is skipped alone: "chooses draw step, main phase, or combat phase".
+    if let Effect::ChangeRule { rule, .. } = *effect
+        && let Some(part) = skipped_this_turn(effect, rule.players)
+    {
+        return super::abilities::sentences(&[part.to_owned()]);
+    }
     super::abilities::sentences(&ctx.effect(effect))
 }
 

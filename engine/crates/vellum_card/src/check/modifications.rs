@@ -563,6 +563,9 @@ impl Scope<'_> {
                     "abilities lent by the cards delve exiled",
                 )),
                 crate::LentFrom::Carried => Err(Malformed::Carried),
+                crate::LentFrom::Target(_) => Err(Malformed::NotYet(
+                    "abilities a static ability lends from a target",
+                )),
                 crate::LentFrom::ExiledWithThis(filter)
                 | crate::LentFrom::Graveyards(filter)
                 | crate::LentFrom::Battlefield(filter)

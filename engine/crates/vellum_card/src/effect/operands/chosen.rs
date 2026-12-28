@@ -51,6 +51,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     }
     if let ChoiceEffect::RevealHandAndTopChooseBottom { player }
     | ChoiceEffect::ExileOneOfOwn { player, .. }
+    | ChoiceEffect::OneOfBy { player, .. }
     | ChoiceEffect::GuessChosenManaValue { player, .. } = choice
     {
         return Operands::of_players(player);

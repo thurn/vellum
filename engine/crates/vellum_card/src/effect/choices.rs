@@ -84,6 +84,17 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
     CreateOneOf { tokens: &'static [&'static CardDef] },
+    /// "[Player] chooses [one] or [other]": [`super::Effect::OneOf`] with another player choosing
+    /// which of `effects` is carried out, as the instruction is reached ([CR 608.2d]): "the player
+    /// announces these while applying the effect. The player can’t choose an option that’s illegal
+    /// or impossible". `player` is one player. The definition check allows an ability one such
+    /// choice, with [`super::Effect::OneOf`]. Fatespinner.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    OneOfBy {
+        player: Players,
+        effects: &'static [super::Effect],
+    },
     /// "[Objects] becomes your choice of a [one] or a [other]": the ability's controller
     /// chooses one of `options` as the instruction is reached ([CR 608.2d]), and it modifies
     /// `objects` for `duration`. The card's text has no "choose one", so the ability is not

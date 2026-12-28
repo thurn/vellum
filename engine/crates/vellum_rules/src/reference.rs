@@ -550,6 +550,13 @@ fn reference_spends_to_activate<L: Layout>(
                 && source == maker
             {
                 SpendsToActivate::AnyType
+            } else if let vellum_card::Governed::SpendColorAsAnyColor(
+                color,
+                vellum_card::Objects::This,
+            ) = rule.what
+                && source == maker
+            {
+                SpendsToActivate::FromColor(color)
             } else {
                 continue;
             };

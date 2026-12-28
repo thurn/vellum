@@ -24,10 +24,12 @@ use crate::state::State;
 use crate::table::{Capability, GameTable};
 
 mod lent;
+mod settled_loan;
 mod uses;
 
 pub use lent::LentIdentity;
 pub(crate) use lent::lent_spec;
+pub use settled_loan::PrintedAbility;
 
 impl<L: Layout> State<L> {
     /// Every ability the object in `slot` has now, in a fixed order: the abilities of its

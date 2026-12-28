@@ -20,7 +20,10 @@ impl Effect {
         match self {
             Effect::Sequence(effects) => Branches::Sequence(effects),
             Effect::Throw(throw) => Branches::Sequence(throw.hit),
-            Effect::OneOf(effects) => Branches::OneOf(effects),
+            Effect::OneOf(effects)
+            | Effect::Choice(super::ChoiceEffect::OneOfBy { effects, .. }) => {
+                Branches::OneOf(effects)
+            }
             Effect::If {
                 condition,
                 then,

@@ -5,7 +5,7 @@ use super::super::words::{mana_text, plural};
 use super::clauses::combat_limit;
 use super::requirements;
 use crate::continuous::{Duration, Governed, RuleChange};
-use crate::effect::Objects;
+use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -188,6 +188,26 @@ impl Ctx {
                 },
                 mana_text(cost)
             ),
+            // "This creature can't attack or block unless you pay {1} for each +1/+1 counter on it."
+            Governed::CombatCostOnBy(objects, &amount) => {
+                let creature = self.objects(objects);
+                let pays = if objects == Objects::This {
+                    "you pay"
+                } else {
+                    "its controller pays"
+                };
+                match amount {
+                    Amount::Counters(on, kind) if on == objects => format!(
+                        "{creature} can't attack or block unless {pays} {{1}} for each {} \
+                         counter on it",
+                        kind.name()
+                    ),
+                    _ => format!(
+                        "{creature} can't attack or block unless {pays} {{X}}, where X is {}",
+                        self.amount(amount)
+                    ),
+                }
+            }
             Governed::ChooseBlocks(chooser) => self.chooses_blocks(chooser),
             Governed::SpellCap { .. }
             | Governed::CastSpells(_)
@@ -196,6 +216,7 @@ impl Ctx {
             | Governed::PlayFromZone { .. }
             | Governed::EnterFromZone { .. }
             | Governed::TakeStep(_)
+            | Governed::TakePhase(_)
             | Governed::ActivateLoyaltyAbilities(_)
             | Governed::Block(_)
             | Governed::UntapInUntapStep(_)
@@ -295,6 +316,7 @@ impl Ctx {
             | Governed::SpendAsAnyColor(_)
             | Governed::SpendAnyTypeToCast(_)
             | Governed::SpendAnyTypeToActivate(_)
+            | Governed::SpendColorAsAnyColor(..)
             | Governed::Equip(_)
             | Governed::SpendAsAnyColorToCast(_)
             | Governed::SpendAsAnyColorForAnything

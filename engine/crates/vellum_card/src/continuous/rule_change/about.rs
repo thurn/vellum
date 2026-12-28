@@ -192,6 +192,8 @@ impl Governed {
             }
             | Governed::AttackOrBlock(objects)
             | Governed::CombatCostOn(objects, _)
+            | Governed::CombatCostOnBy(objects, _)
+            | Governed::SpendColorAsAnyColor(_, objects)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::AttackYou(objects)
             | Governed::AttackItsOwner(objects)
@@ -231,6 +233,7 @@ impl Governed {
             | Governed::PlayFromZone { .. }
             | Governed::EnterFromZone { .. }
             | Governed::TakeStep(_)
+            | Governed::TakePhase(_)
             | Governed::ActivateAbilities { .. }
             | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             | Governed::CounterAny
