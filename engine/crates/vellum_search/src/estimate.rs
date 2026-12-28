@@ -477,6 +477,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         | Taken::RevealedPiles { .. }
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles => amount(look) / 2,
+        Taken::OneFromRevealedPileRestBottom { .. } => amount(look).min(1),
         // A card exiled face down goes to exile, not to the hand: a card later, not now.
         // A card put onto the battlefield or elsewhere is not one in hand either.
         Taken::None

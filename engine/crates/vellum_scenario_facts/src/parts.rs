@@ -180,6 +180,7 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         Taken::Alternate { .. } => Value::from("Alternate"),
         Taken::FaceDownPile { .. } => Value::from("FaceDownPile"),
         Taken::RevealedPiles { .. } => Value::from("RevealedPiles"),
+        Taken::OneFromRevealedPileRestBottom { .. } => Value::from("OneFromRevealedPileRestBottom"),
         Taken::SeparatedBy { .. } => Value::from("SeparatedBy"),
         Taken::OpponentSeparatesPiles => Value::from("OpponentSeparatesPiles"),
         Taken::FaceDown(1) => Value::from("ExileFaceDown"),

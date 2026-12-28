@@ -735,6 +735,9 @@ pub enum Taken {
     /// that reached the graveyard, which a "for each card put into your graveyard this way"
     /// counts as [`Amount::ThatMany`]. Intrude on the Mind.
     RevealedPiles { chooser: &'static Players },
+    /// Like [`Taken::RevealedPiles`], but the player puts one card from the chosen pile into
+    /// their hand and all other revealed cards on the bottom of their library in any order.
+    OneFromRevealedPileRestBottom { chooser: &'static Players },
     /// "Choose an opponent. They look at the top [n] cards of your library and separate them into
     /// a face-down pile and a face-up pile. Put one pile into your hand and the other into your
     /// graveyard": [`Taken::FaceDownPile`] with the roles swapped. `separator` looks and makes

@@ -87,6 +87,75 @@ pub(super) fn instruction_revealed<L: Layout>(
     Ok(Outcome::acted_on(run.state(), buried))
 }
 
+/// "Reveal the top [look] cards of your library and separate them into two piles. An opponent
+/// chooses one of those piles. Put a card from the chosen pile into your hand, then put all other
+/// cards revealed this way on the bottom of your library in any order."
+///
+/// Every card is revealed first (see CR 701.20a), separated into two piles (CR 700.3a, CR 700.3d),
+/// and one pile is chosen by `chooser`. The player then chooses one card from the chosen pile to
+/// put into their hand (if that pile is non-empty), and all other revealed cards go on the bottom
+/// of their library in any order (see CR 401.4). The outcome is the card put into the hand.
+#[cold]
+#[inline(never)]
+pub(super) fn instruction_one_from_pile<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    look: u32,
+    chooser: Players,
+    rest: LibraryRest,
+) -> Result<Outcome<L>, Stop> {
+    let mut taken = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let shown = super::top(run.state(), player, look);
+        if shown.is_empty() {
+            continue;
+        }
+        revealed::reveal_dig(run.game(), player, shown)?;
+        let Some((chosen, _other)) = split_and_choose(
+            run,
+            player,
+            player,
+            shown,
+            Some(chooser),
+            (Purpose::SeparateRevealed, Purpose::ChooseRevealedPile),
+        )?
+        else {
+            continue;
+        };
+        let (game, resolution) = run.resolving();
+        let mut to_bottom = shown;
+        if !chosen.is_empty() {
+            let picked = if chosen.count() == 1 {
+                chosen.min(|slot| slot).expect("non-empty")
+            } else {
+                let prompt =
+                    Prompt::new(Purpose::Look).places(prompt::Place::Hand, prompt::Place::Bottom);
+                choices::pick(game, resolution, player, chosen, prompt)?
+            };
+            zones::move_all_by(
+                game,
+                player,
+                Bitboard::single(picked),
+                Zone::Hand,
+                Reason::Effect,
+            )?;
+            to_bottom.remove(picked);
+            taken.insert(picked);
+        }
+        let arrange =
+            Prompt::new(Purpose::Arrange).places(prompt::Place::Bottom, prompt::Place::Bottom);
+        super::put_rest(
+            game,
+            resolution,
+            player,
+            to_bottom,
+            rest,
+            (arrange, arrange),
+        )?;
+    }
+    Ok(Outcome::acted_on(run.state(), taken))
+}
+
 /// "Choose an opponent. They look at the top [look] cards of your library and separate them into
 /// a face-down pile and a face-up pile. Put one pile into your hand and the other into your
 /// graveyard" (or onto the bottom of your library in any order). The player who separates is
@@ -235,14 +304,13 @@ pub(super) fn instruction_exiled<L: Layout>(
 ///
 /// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
 /// [CR 700.3d]: https://yawgatog.com/resources/magic-rules/#R7003d
-fn piles<L: Layout>(
+fn split_and_choose<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
     separator: Seat,
     cards: Bitboard<L::Slot>,
     chooser: Option<Players>,
     (separate, choose): (Purpose, Purpose),
-    rest: LibraryRest,
 ) -> Result<Option<Piles<L>>, Stop> {
     if cards.is_empty() {
         return Ok(None);
@@ -272,11 +340,28 @@ fn piles<L: Layout>(
     };
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(choose).count(count(cards));
-    let (chosen, other) = if choices::choose_pile(game, resolution, chooser, first, prompt)? {
+    let pair = if choices::choose_pile(game, resolution, chooser, first, prompt)? {
         (first, second)
     } else {
         (second, first)
     };
+    Ok(Some(pair))
+}
+
+fn piles<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    separator: Seat,
+    cards: Bitboard<L::Slot>,
+    chooser: Option<Players>,
+    purposes: (Purpose, Purpose),
+    rest: LibraryRest,
+) -> Result<Option<Piles<L>>, Stop> {
+    let Some((chosen, other)) = split_and_choose(run, player, separator, cards, chooser, purposes)?
+    else {
+        return Ok(None);
+    };
+    let (game, resolution) = run.resolving();
     zones::move_all_by(game, player, chosen, Zone::Hand, Reason::Effect)?;
     if matches!(rest, LibraryRest::Graveyard) {
         revealed::rest_to_graveyard(game, player, other)?;

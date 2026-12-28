@@ -15,10 +15,12 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::event::Event;
 use vellum_kernel::reference::Permanent;
 
+mod balance;
 mod colors;
 mod destroyed;
 mod divided;
 mod graveyard;
+mod hand_reveal;
 mod kinds;
 mod own;
 mod piles;
@@ -170,6 +172,13 @@ pub(super) fn instruction<L: Layout>(
             among,
             types,
         } => sacrifice::keep_from(run, players, (choose_from, among), (types, true), None),
+        ChoiceEffect::MayRevealAnyNumberFromHand { filter } => {
+            hand_reveal::may_reveal_from_hand(run, filter)
+        }
+        ChoiceEffect::RevealHandAndTopChooseBottom { player } => {
+            hand_reveal::hand_and_top_choose_bottom(run, player)
+        }
+        ChoiceEffect::BalanceToFewest => balance::balance_to_fewest(run),
     }
 }
 

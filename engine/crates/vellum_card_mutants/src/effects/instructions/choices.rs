@@ -65,7 +65,8 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::AddOrRemoveCounterKind { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
-        | ChoiceEffect::FlipPair { .. } => {}
+        | ChoiceEffect::FlipPair { .. }
+        | ChoiceEffect::BalanceToFewest => {}
         ChoiceEffect::GuessChosenManaValue { player, over } => {
             for near in [over.saturating_sub(1), over.saturating_add(1)] {
                 if near != over {
@@ -134,6 +135,26 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                     amount,
                 };
                 add(Kind::EffectPlayers, "you".to_owned(), Effect::Choice(changed));
+            }
+        }
+        ChoiceEffect::MayRevealAnyNumberFromHand { filter } => {
+            if filter != Filter::Any {
+                let changed = ChoiceEffect::MayRevealAnyNumberFromHand {
+                    filter: Filter::Any,
+                };
+                add(Kind::SearchFilter, "any card".to_owned(), Effect::Choice(changed));
+            }
+        }
+        ChoiceEffect::RevealHandAndTopChooseBottom { player } => {
+            if player != Players::EachOpponent {
+                let changed = ChoiceEffect::RevealHandAndTopChooseBottom {
+                    player: Players::EachOpponent,
+                };
+                add(
+                    Kind::EffectPlayers,
+                    "each opponent".to_owned(),
+                    Effect::Choice(changed),
+                );
             }
         }
         ChoiceEffect::ChooseByTypeSacrificeRest {

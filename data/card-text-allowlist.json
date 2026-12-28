@@ -13274,5 +13274,15 @@
       "exiled"
     ],
     "extra": []
+  },
+  "Nightshade Assassin": {
+    "reason": "wording",
+    "note": "The renderer adds \"where X is that many\", which restates that X is the number of black cards revealed.",
+    "missing": [
+      "x"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }

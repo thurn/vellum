@@ -61,6 +61,7 @@ const fn reveals_on_top_outside_choose(take: &Taken) -> bool {
         | Taken::Alternate { .. }
         | Taken::FaceDownPile { .. }
         | Taken::RevealedPiles { .. }
+        | Taken::OneFromRevealedPileRestBottom { .. }
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles
         | Taken::ExiledPiles { .. }
@@ -110,6 +111,7 @@ const fn puts_on_bottom(take: &Taken) -> bool {
         | Taken::Alternate { .. }
         | Taken::FaceDownPile { .. }
         | Taken::RevealedPiles { .. }
+        | Taken::OneFromRevealedPileRestBottom { .. }
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles
         | Taken::ExiledPiles { .. }
@@ -225,7 +227,10 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         // The two piles are all the cards; the other pile may go to the graveyard, or to the
         // bottom of the library in any order for revealed/separated piles.
         (
-            Taken::RevealedPiles { .. } | Taken::SeparatedBy { .. } | Taken::OpponentSeparatesPiles,
+            Taken::RevealedPiles { .. }
+            | Taken::OneFromRevealedPileRestBottom { .. }
+            | Taken::SeparatedBy { .. }
+            | Taken::OpponentSeparatesPiles,
             rest,
         ) if *top > 0
             || !matches!(

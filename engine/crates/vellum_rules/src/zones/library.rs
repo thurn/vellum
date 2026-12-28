@@ -405,6 +405,7 @@ pub fn dig<L: Layout>(
         | Taken::Alternate { .. }
         | Taken::FaceDownPile { .. }
         | Taken::RevealedPiles { .. }
+        | Taken::OneFromRevealedPileRestBottom { .. }
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles
         | Taken::ExiledPiles { .. }
@@ -809,6 +810,9 @@ pub(crate) fn dig_instruction<L: Layout>(
     }
     if let Taken::RevealedPiles { chooser } = take {
         return separate::instruction_revealed(run, players, look, *chooser, rest);
+    }
+    if let Taken::OneFromRevealedPileRestBottom { chooser } = take {
+        return separate::instruction_one_from_pile(run, players, look, *chooser, rest);
     }
     if let Taken::ExileThenShare {
         filter,

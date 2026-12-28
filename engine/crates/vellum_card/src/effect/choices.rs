@@ -410,6 +410,36 @@ pub enum ChoiceEffect {
         chooser: Players,
         amount: Amount,
     },
+    /// "You may reveal X [filter] cards in your hand": the ability's controller chooses any
+    /// number of matching cards in their hand (zero included) as the instruction is reached
+    /// ([CR 608.2d], [CR 701.20a]), and reveals them all. The outcome is the revealed cards, so
+    /// [`Amount::ThatMany`] counts them and [`Condition::Did`](super::Condition::Did) is true
+    /// when at least one card was revealed. Nightshade Assassin.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    MayRevealAnyNumberFromHand { filter: Filter },
+    /// "Target player reveals their hand and the top card of their library. You choose a card
+    /// revealed this way. That player puts the chosen card on the bottom of their library":
+    /// `player` reveals their hand and the top card of their library ([CR 701.20a], [CR 401.2]),
+    /// then the ability's controller chooses one card from that combined pool ([CR 608.2d]) and
+    /// `player` puts it on the bottom of their library. Psychotic Episode.
+    ///
+    /// [CR 401.2]: https://yawgatog.com/resources/magic-rules/#R4012
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    RevealHandAndTopChooseBottom { player: Players },
+    /// "Each player chooses a number of lands they control equal to the number of lands controlled
+    /// by the player who controls the fewest, then sacrifices the rest. Players sacrifice
+    /// creatures and discard cards the same way": in turn order ([CR 101.4]), each player keeps
+    /// lands equal to the minimum and all others are sacrificed at once ([CR 701.21a]); then the
+    /// same for creatures; then each player chooses cards in hand to discard down to the minimum
+    /// and all are discarded at once ([CR 701.9a]). Restore Balance.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 701.9a]: https://yawgatog.com/resources/magic-rules/#R7019a
+    /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+    BalanceToFewest,
 }
 
 impl ChoiceEffect {

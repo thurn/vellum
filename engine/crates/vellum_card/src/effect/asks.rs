@@ -407,6 +407,7 @@ impl Effect {
                 take:
                     crate::Taken::FaceDownPile { .. }
                     | crate::Taken::RevealedPiles { .. }
+                    | crate::Taken::OneFromRevealedPileRestBottom { .. }
                     | crate::Taken::SeparatedBy { .. }
                     | crate::Taken::OpponentSeparatesPiles,
                 ..

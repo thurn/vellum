@@ -32,16 +32,42 @@ const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
     None
 }
 
+use crate::effect::{Objects, Players};
+
 /// The operands of a choice that holds more than one list of them reads: one that ends in a
 /// sacrifice and reads two filters, [`ChoiceEffect::SacrificeByFilters`] and
-/// [`ChoiceEffect::ChooseByTypeSacrificeRest`], or [`ChoiceEffect::DealDividedDamage`].
+/// [`ChoiceEffect::ChooseByTypeSacrificeRest`], [`ChoiceEffect::DealDividedDamage`],
+/// [`ChoiceEffect::RevealForDestroyed`], [`ChoiceEffect::MayRevealAnyNumberFromHand`],
+/// [`ChoiceEffect::RevealHandAndTopChooseBottom`], or [`ChoiceEffect::BalanceToFewest`].
 pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     if let ChoiceEffect::ChooseUntilUnpaid { chooser, among, .. } = choice {
         return Operands::of_players(chooser).objects(among);
     }
     if let ChoiceEffect::RevealForDestroyed { matching } = choice {
-        return Operands::of_objects(&crate::effect::Objects::DestroyedBySpell)
-            .filter(Some(matching));
+        return Operands::of_objects(&Objects::DestroyedBySpell).filter(Some(matching));
+    }
+    if let ChoiceEffect::MayRevealAnyNumberFromHand { filter } = choice {
+        return Operands::of_players(&Players::You).filter(Some(filter));
+    }
+    if let ChoiceEffect::RevealHandAndTopChooseBottom { player }
+    | ChoiceEffect::ExileOneOfOwn { player, .. }
+    | ChoiceEffect::GuessChosenManaValue { player, .. } = choice
+    {
+        return Operands::of_players(player);
+    }
+    if let ChoiceEffect::KeepInGraveyardExileRest { players, .. }
+    | ChoiceEffect::SacrificeInChosenOrder { players, .. } = choice
+    {
+        return Operands::of_players(players);
+    }
+    if let ChoiceEffect::BalanceToFewest = choice {
+        return Operands::of_players(&Players::EachPlayer);
+    }
+    if let ChoiceEffect::SeparatePermanentsRandom { among, .. } = choice {
+        return Operands::of_players(&Players::EachPlayer).filter(Some(among));
+    }
+    if let ChoiceEffect::EachPlayerChoosesCreatureType { among } = choice {
+        return Operands::NONE.filter(Some(among));
     }
     if let ChoiceEffect::DealDividedDamage {
         from,

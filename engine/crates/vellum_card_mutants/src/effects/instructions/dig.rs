@@ -114,6 +114,15 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             let build = |chooser| with_take(Taken::RevealedPiles { chooser });
             pile_choosers(*chooser, &build, add);
         }
+        Taken::OneFromRevealedPileRestBottom { chooser } => {
+            let build = |chooser| with_take(Taken::OneFromRevealedPileRestBottom { chooser });
+            pile_choosers(*chooser, &build, add);
+            add(
+                Kind::Amount,
+                "whole chosen pile".to_owned(),
+                with_take(Taken::RevealedPiles { chooser }),
+            );
+        }
         Taken::IntoHand(&amount) => counts_into_hand(amount, &with_take, add),
         // One more or one less, so the spell at the boundary is told apart.
         Taken::MayCastFreeBelow(&amount) => {

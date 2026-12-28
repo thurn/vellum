@@ -566,22 +566,21 @@ impl Effect {
                 | ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. },
             ) => Operands::of_players(players).filter(Some(among)),
             Effect::Choice(
-                c @ (ChoiceEffect::SacrificeByFilters { .. }
+                c @ (ChoiceEffect::RevealForDestroyed { .. }
+                | ChoiceEffect::SacrificeByFilters { .. }
                 | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
                 | ChoiceEffect::DealDividedDamage { .. }
-                | ChoiceEffect::RevealForDestroyed { .. }
-                | ChoiceEffect::ChooseUntilUnpaid { .. }),
+                | ChoiceEffect::ChooseUntilUnpaid { .. }
+                | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
+                | ChoiceEffect::RevealHandAndTopChooseBottom { .. }
+                | ChoiceEffect::BalanceToFewest
+                | ChoiceEffect::KeepInGraveyardExileRest { .. }
+                | ChoiceEffect::SacrificeInChosenOrder { .. }
+                | ChoiceEffect::ExileOneOfOwn { .. }
+                | ChoiceEffect::GuessChosenManaValue { .. }
+                | ChoiceEffect::SeparatePermanentsRandom { .. }
+                | ChoiceEffect::EachPlayerChoosesCreatureType { .. }),
             ) => chosen::held(c),
-            Effect::Choice(
-                ChoiceEffect::KeepInGraveyardExileRest { players, .. }
-                | ChoiceEffect::SacrificeInChosenOrder { players, .. }
-                | ChoiceEffect::ExileOneOfOwn { player: players, .. }
-                | ChoiceEffect::GuessChosenManaValue { player: players, .. },
-            ) => Operands::of_players(players),
-            Effect::Choice(ChoiceEffect::SeparatePermanentsRandom { among, .. }) =>
-                Operands::of_players(&Players::EachPlayer).filter(Some(among)),
-            Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureType { among }) =>
-                Operands::NONE.filter(Some(among)),
             Effect::Choice(
                 ChoiceEffect::RemoveAnyCountersAmong { among: on, .. }
                 | ChoiceEffect::FlipCoinForEach { among: on }
@@ -719,6 +718,7 @@ impl Effect {
                     | Taken::Alternate { .. }
                     | Taken::FaceDownPile { .. }
                     | Taken::RevealedPiles { .. }
+                    | Taken::OneFromRevealedPileRestBottom { .. }
                     | Taken::SeparatedBy { .. }
                     | Taken::OpponentSeparatesPiles
                     | Taken::ExiledPiles { .. }

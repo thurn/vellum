@@ -12121,5 +12121,11 @@
     "card": "Thought Prison",
     "scenario": "generated 10: cast from hand with a shield counter",
     "gap": "The exporter answers a mandatory choice of a card to exile from a hand with `addTarget`. XMage's Thought Prison asks for it with `Player.choose`, which reads `setChoice`, so XMage fails with \"Missing CHOICE def\" when the hand has more than one nonland card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restore Balance",
+    "scenario": "generated 49: cast on removal of the last time counter and attack from hand",
+    "gap": "XMage asks PlayerB for a choice on turn 13 UPKEEP while Restore Balance resolves from Suspend, and the exporter emits no CHOICE def for it."
   }
 ]

@@ -388,6 +388,24 @@ impl Ctx {
                      any number of {among}"
                 )
             }
+            &ChoiceEffect::MayRevealAnyNumberFromHand { filter } => {
+                let cards = self.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
+                format!("you may reveal X {cards} in your hand")
+            }
+            &ChoiceEffect::RevealHandAndTopChooseBottom { player } => {
+                let who = self.player(player);
+                let poss = self.possessive(player);
+                format!(
+                    "{who} reveals {poss} hand and the top card of {poss} library. you choose \
+                     a card revealed this way. that player puts the chosen card on the bottom of \
+                     {poss} library"
+                )
+            }
+            ChoiceEffect::BalanceToFewest => "each player chooses a number of lands they control \
+                equal to the number of lands controlled by the player who controls the fewest, \
+                then sacrifices the rest. players sacrifice creatures and discard cards the same \
+                way"
+            .to_owned(),
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

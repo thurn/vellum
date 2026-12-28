@@ -118,6 +118,34 @@ impl Ctx {
             format!("put one pile into your hand and the other {other}"),
         ]
     }
+
+    /// "Reveal the top five cards of your library and separate them into two piles. An opponent
+    /// chooses one of those piles. Put a card from the chosen pile into your hand, then put all
+    /// other cards revealed this way on the bottom of your library in any order."
+    pub(super) fn dig_one_from_pile(
+        &mut self,
+        player: Players,
+        look: Amount,
+        chooser: Players,
+    ) -> Vec<String> {
+        let separates = self.clause(player, ("reveal", "reveals"), |c| {
+            let separate = c.verb("separate", "separates");
+            let cards = c.top_cards(player, look);
+            format!("{cards} and {separate} them into two piles")
+        });
+        let picks = if chooser == Players::You {
+            "you choose one of those piles"
+        } else {
+            "an opponent chooses one of those piles"
+        };
+        vec![
+            separates,
+            picks.to_owned(),
+            "put a card from the chosen pile into your hand, then put all other cards revealed \
+             this way on the bottom of your library in any order"
+                .to_owned(),
+        ]
+    }
 }
 
 fn pile_other_to(rest: LibraryRest) -> &'static str {
