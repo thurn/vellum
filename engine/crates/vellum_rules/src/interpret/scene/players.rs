@@ -320,7 +320,8 @@ impl<L: Layout> Scene<'_, L> {
             // Of those after "each player", the controller is no opponent.
             Players::OpponentsUnable => self.registers.unable.without(self.you()),
             Players::Unpaid => self.registers.unpaid,
-            Players::DidntDiscard(filter) => self.didnt_discard(*filter),
+            Players::DidntDiscard(filter) => self.didnt_discard(*filter, 1),
+            Players::DidntDiscardCount { filter, count } => self.didnt_discard(*filter, count),
             Players::SacrificedThisWay => self.controllers_of_those(),
             // An instruction under "each player" uses that player. Otherwise a cast
             // trigger refers to the player who cast the spell (see CR 601.2a), a discard trigger

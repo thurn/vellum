@@ -229,6 +229,7 @@ impl<L: Layout> State<L> {
                 | Memo::FaceUnderCopy(_)
                 | Memo::NotedLife(_)
                 | Memo::NotedType(_)
+                | Memo::NotedMana(_)
                 | Memo::LinkedPlayer(_)
                 | Memo::Really(_)
                 | Memo::PutOntoBattlefieldWith(_)

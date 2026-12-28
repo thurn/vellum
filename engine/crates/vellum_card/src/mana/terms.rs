@@ -5,6 +5,15 @@ use super::{Kinds, ManaColor, Term};
 use crate::effect::Amount;
 
 impl Term {
+    /// "One mana of this artifact's last noted type" ([`Kinds::LastNoted`]).
+    pub const fn last_noted() -> Term {
+        Term {
+            kinds: Kinds::LastNoted,
+            amount: Amount::Fixed(1),
+            uniform: false,
+        }
+    }
+
     /// "Double the amount of each type of unspent mana you have", as Doubling Cube says: for
     /// each type, as much again as is unspent once the cost is paid
     /// ([CR 106.1b](https://yawgatog.com/resources/magic-rules/#R1061b): "There are six types of

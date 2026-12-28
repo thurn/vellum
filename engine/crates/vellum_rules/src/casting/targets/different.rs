@@ -3,6 +3,9 @@
 //! makes a target legal, so it is applied to each target as it is chosen (see [CR 601.2c]) and
 //! again as the spell or ability resolves (see [CR 608.2b]).
 //!
+//! "Up to one target nonland card of each card type" is the same kind of restriction, of all the
+//! targets at once: each takes one of its card types, and no two take the same.
+//!
 //! Everything here is out of line and runs only for a spec with such a quality.
 //!
 //! Implements: none. Applies the parent module's rules to one kind of restriction.
@@ -11,7 +14,7 @@
 //! [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
 //! [`TargetSpec::different`]: vellum_card::TargetSpec::different
 
-use vellum_card::{Quality, SpecIx};
+use vellum_card::{DistinctTypes, Quality, SpecIx};
 
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
@@ -68,6 +71,19 @@ pub(super) fn narrow<L: Layout>(
     quality: Quality,
     set: &mut TargetSet<L>,
 ) {
+    if quality == Quality::CardType {
+        let mut taken = DistinctTypes::default();
+        for (place, target) in placed(entry.targets.as_slice()) {
+            if Some(place) != except
+                && target.spec() == spec
+                && let Some(object) = target.as_object().filter(|&object| s.is_current(object))
+            {
+                taken.try_add(s.types(t, object.slot));
+            }
+        }
+        set.objects = (set.objects).filter(|slot| taken.accepts(s.types(t, slot)));
+        return;
+    }
     for (place, target) in placed(entry.targets.as_slice()) {
         if Some(place) == except || target.spec() != spec {
             continue;
@@ -125,6 +141,15 @@ pub(in crate::casting) fn most<L: Layout>(
     quality: Quality,
 ) -> u64 {
     let mut left: Bitboard<L::Slot> = set.objects;
+    if quality == Quality::CardType {
+        // An object that no type is left for now has none later, so each is tried once.
+        let none = (DistinctTypes::default(), 0);
+        let (_, found) = left.fold(none, |(mut taken, found), slot| {
+            let fits = taken.try_add(s.types(t, slot));
+            (taken, found + u64::from(fits))
+        });
+        return found;
+    }
     // An object that doesn't differ from itself has no name, and is only ever alone.
     let mut found = 0;
     while let Some(slot) = left.min(|slot| slot) {
@@ -152,6 +177,18 @@ pub(super) fn still_differs<L: Layout>(
     };
     if quality == Quality::Controller {
         return controlled_apart(s, entry, target, object);
+    }
+    if quality == Quality::CardType {
+        // The others take their types first, so the target is legal if one is left for it.
+        let mut taken = DistinctTypes::default();
+        for other in (entry.targets.iter())
+            .filter(|other| other.spec() == target.spec())
+            .filter_map(|other| other.as_object())
+            .filter(|&other| other != object && s.is_current(other))
+        {
+            taken.try_add(s.types(t, other.slot));
+        }
+        return taken.accepts(s.types(t, object.slot));
     }
     (entry.targets.iter())
         .filter(|other| other.spec() == target.spec())

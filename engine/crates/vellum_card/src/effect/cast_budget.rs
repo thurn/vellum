@@ -6,7 +6,7 @@
 /// next is offered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct CastBudget {
-    /// "Up to [spells] spells".
+    /// "Up to [spells] spells", or "any number of spells" ([`CastBudget::ANY_NUMBER`]).
     pub spells: u8,
     /// "With total mana value [N] or less", read of each spell as it would be on the stack, with
     /// X as 0 (see CR 107.3b). `None` where only the number of spells is limited.
@@ -20,10 +20,13 @@ pub struct CastBudget {
 }
 
 impl CastBudget {
-    /// The casts to count on: [`CastBudget::spells`], or two where "cast the copies if able"
-    /// states no number, as of the two cards Spelltwine copies.
+    /// The [`CastBudget::spells`] of a card that states no number of them.
+    pub const ANY_NUMBER: u8 = u8::MAX;
+
+    /// The casts to count on: [`CastBudget::spells`], or two where the card states no number, as
+    /// of the two cards Spelltwine copies.
     pub const fn expected(self) -> u8 {
-        if self.if_able && self.spells == u8::MAX {
+        if self.spells == Self::ANY_NUMBER {
             2
         } else {
             self.spells

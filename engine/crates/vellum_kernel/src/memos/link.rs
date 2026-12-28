@@ -205,6 +205,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
             | Memo::NotedType(_)
+            | Memo::NotedMana(_)
             | Memo::LinkedPlayer(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)

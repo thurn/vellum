@@ -532,6 +532,14 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.71a]: https://yawgatog.com/resources/magic-rules/#R70171a
     EmpowerJace(Amount),
+    /// "Note the type of mana spent to pay this activation cost": the permanent whose activated
+    /// ability this is remembers it ([CR 106.1b]) in place of what it noted before, for
+    /// [`crate::mana::Kinds::LastNoted`]. A cost raised to more than one mana may note several types,
+    /// and one for which no mana was spent changes no note. A copy of the ability was not paid for,
+    /// so it notes nothing. Jeweled Amulet.
+    ///
+    /// [CR 106.1b]: https://yawgatog.com/resources/magic-rules/#R1061b
+    NoteManaSpent,
 }
 
 impl KeywordEffect {
@@ -664,6 +672,7 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::Recover
             | KeywordEffect::Harness
+            | KeywordEffect::NoteManaSpent
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Cipher
             | KeywordEffect::DelayForCountersPut(_)
@@ -778,7 +787,7 @@ impl KeywordEffect {
             | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
-            | KeywordEffect::Harness
+            | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
             | KeywordEffect::Cipher
             | KeywordEffect::Haunt
             | KeywordEffect::GainSuspend(_)

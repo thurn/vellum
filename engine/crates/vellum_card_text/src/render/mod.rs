@@ -73,6 +73,7 @@ pub use costs::{
     render_cost_spells, render_counters_among, render_materials, render_tapped_permanents,
     render_unless_counter, render_untapped_permanents,
 };
+mod dealt;
 mod designations;
 mod devotion;
 mod dice;

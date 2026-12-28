@@ -15,7 +15,7 @@ use super::batches::token_share;
 use super::look_back::{Departure, keep_last_known, look_back, look_back_kinds};
 use super::subject::MatchSubject;
 use super::times::{self, times};
-use super::{ability, batches, fires};
+use super::{ability, attack, batches, fires};
 use crate::card::Words;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
@@ -173,6 +173,16 @@ pub(super) fn match_delayed<L: Layout>(
                 if fired && once {
                     break;
                 }
+            }
+        } else if let TriggerEvent::PlayerAttacks(declared) = trigger.event
+            && declared.per_defender()
+            && let &MatchedEvent::Attack { player, attackers } = e
+        {
+            let groups =
+                attack::delayed_groups(s, t, (trigger, declared), of, (player, attackers))?;
+            for pending in groups.into_iter().take(if once { 1 } else { usize::MAX }) {
+                let times = if once { 1 } else { times(s, t, trigger, e) };
+                fired |= queue(s, t, pending, times)?;
             }
         } else if let Some(info) = fires(s, t, trigger, &mut of, e, None)?
             && (!trigger.chosen_name || named(s, t, d.info.amount, info.object))

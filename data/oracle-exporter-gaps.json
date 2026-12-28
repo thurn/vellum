@@ -14236,5 +14236,23 @@
     "scenario": "generated 10: cast from hand",
     "failure": "Missing TARGET def for turn 1, step END_TURN, PlayerA",
     "gap": "XMage asks for the seven cards to exile from the graveyard as a target of the delayed ability, and the exporter does not queue that answer. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Uldaros Theorix",
+    "scenario": "generated 10: cast another creature after the source from hand",
+    "gap": "Forge asks for a target of each card type in turn, starting with the artifact and creature cards, and the script answers with the instant card first, as Vellum's one list of targets allows. No answer then fits Forge's question."
+  },
+  {
+    "oracle": "forge",
+    "card": "Uldaros Theorix",
+    "scenario": "An artifact creature is the artifact beside another creature, and two creatures are too many",
+    "gap": "Forge asks for a target of each card type in turn, those with no card to target included, and the script answers one question for each target chosen. The answer that names the creature card meets Forge's empty question about battle cards."
+  },
+  {
+    "oracle": "forge",
+    "card": "Uldaros Theorix",
+    "scenario": "A copy that would pass the total mana value is offered no more",
+    "gap": "Forge asks for a target of each card type in turn, those with no card to target included, and the script answers one question for each target chosen. The answer that names the sorcery card meets Forge's empty question about another type."
   }
 ]

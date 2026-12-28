@@ -178,6 +178,13 @@ pub enum ChoiceEffect {
     /// was chosen for, so that "untap those permanents" follows as [`Objects::Those`].
     /// Scrambleverse.
     ControlAtRandom(Objects),
+    /// "For each of those permanents, choose a different opponent. Each opponent gains control of
+    /// the permanent for which they were chosen." The controller of the effect chooses an opponent
+    /// for each permanent in turn, never one chosen before, and then the control changes happen
+    /// together and last indefinitely (see CR 611.2a). A permanent beyond the number of opponents
+    /// stays where it is. The outcome is the permanents an opponent was chosen for. Dack Fayden,
+    /// Helping Hand.
+    DistributeControlToOpponents(Objects),
     /// "An opponent separates those cards into two piles. Put all cards from the pile of your
     /// choice [somewhere] and the rest [elsewhere]": `separator` puts each of `objects`, cards in
     /// a zone every player sees, into one of the piles, either of which may be empty (see CR

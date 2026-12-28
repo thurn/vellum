@@ -44,6 +44,7 @@ impl Players {
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
+            | Players::DidntDiscardCount { .. }
             | Players::DealtCombatDamageByThisThisTurn
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)

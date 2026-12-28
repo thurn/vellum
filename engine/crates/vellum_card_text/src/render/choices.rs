@@ -231,6 +231,7 @@ impl Ctx {
                      each permanent for which they were chosen"
                 )
             }
+            &ChoiceEffect::DistributeControlToOpponents(objects) => self.dealt_control(objects),
             &ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
                 let kind = Kind::Permanent;
                 let what = self.noun(among, kind).plural(kind);
@@ -726,8 +727,7 @@ impl Ctx {
     }
 
     /// "An opponent separates those cards into two piles. Put all cards from the pile of your
-    /// choice onto the battlefield under your control and the rest into their owners'
-    /// graveyards."
+    /// choice onto the battlefield under your control and the rest into their owners' graveyards."
     fn separate_objects(
         &mut self,
         (separator, chooser): (Players, Players),

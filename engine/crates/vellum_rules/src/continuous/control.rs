@@ -6,6 +6,10 @@
 use vellum_card::{Filter, Modification, Objects, Players, Prompt, Purpose};
 use vellum_kernel::reference::{Permanent, Permanents, Spell};
 
+mod to_opponents;
+
+pub(crate) use to_opponents::to_opponents;
+
 use super::{bound, control_changes, layers, start};
 use crate::bitboard::Bitboard;
 use crate::card::Stop;

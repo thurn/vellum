@@ -166,6 +166,7 @@ impl Ctx {
             }
             KeywordEffect::Ante(ante) => vec![self.ante_effect(ante)],
             KeywordEffect::Players(effect) => self.players_effect(effect),
+            KeywordEffect::NoteManaSpent => vec![super::dealt::NOTES_MANA.to_owned()],
             KeywordEffect::Cipher => vec!["cipher".to_owned()],
             KeywordEffect::AuraSwap => vec![format!(
                 "you may exchange {} with an Aura card in your hand",
@@ -437,9 +438,8 @@ impl Ctx {
     }
 
     /// "You may look at and play those cards for as long as they remain exiled. If you cast a spell
-    /// this way, you may spend mana as though it were mana of any type to cast it.": the
-    /// permission to play cards that the player may also look at
-    /// ([`KeywordEffect::ExileFaceDownSeenBy`]).
+    /// this way, you may spend mana as though it were mana of any type to cast it.": the permission
+    /// to play cards that the player may also look at ([`KeywordEffect::ExileFaceDownSeenBy`]).
     pub(super) fn look_at_and_play(
         &mut self,
         player: Players,

@@ -392,6 +392,13 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                     };
                     chosen
                 }
+                vellum_card::Kinds::LastNoted => {
+                    let Some(noted) = slot.and_then(|sl| crate::mana::noted_type(s, sl, color))
+                    else {
+                        continue;
+                    };
+                    noted
+                }
             };
             let added = s.add_mana(player, source, kind, scaled)?;
             sink.note_from(source, added);

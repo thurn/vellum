@@ -637,6 +637,9 @@ impl Ctx {
                 return format!("{} mana of different colors", count(self));
             }
             crate::mana::Kinds::Chosen => return super::chosen::mana(&count(self)),
+            crate::mana::Kinds::LastNoted => {
+                return format!("{} mana of {}'s last noted type", count(self), self.this);
+            }
             crate::mana::Kinds::DevotionColor => {
                 return "an amount of mana of that color equal to your devotion to that color"
                     .to_owned();

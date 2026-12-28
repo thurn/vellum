@@ -83,7 +83,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SecretChoice { .. }
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
-            | Memo::NotedType(_)
+            | Memo::NotedType(_) | Memo::NotedMana(_)
             | Memo::LinkedPlayer(_)
             | Memo::CastFromGraveyard(_)
             | Memo::Cast
@@ -398,6 +398,7 @@ impl<L: Layout> Memo<L> {
             Memo::FaceUnderCopy(face) => Memo::FaceUnderCopy(face),
             Memo::NotedLife(life) => Memo::NotedLife(super::PackedLife(number(life.0))),
             Memo::NotedType(number) => Memo::NotedType(number),
+            Memo::NotedMana(types) => Memo::NotedMana(types),
             Memo::LinkedPlayer(player) => Memo::LinkedPlayer(player),
             Memo::AbilityTriggered { card, ability } => Memo::AbilityTriggered {
                 card: crate::relayout::card(card),
@@ -419,6 +420,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
             | Memo::NotedType(_)
+            | Memo::NotedMana(_)
             | Memo::LinkedPlayer(_)
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)

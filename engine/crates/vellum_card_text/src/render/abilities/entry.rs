@@ -102,6 +102,7 @@ impl Ctx {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness
+            | KeywordEffect::NoteManaSpent
             | KeywordEffect::Cipher
             | KeywordEffect::AuraSwap
             | KeywordEffect::Haunt

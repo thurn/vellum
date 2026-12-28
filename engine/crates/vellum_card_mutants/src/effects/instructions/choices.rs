@@ -372,6 +372,13 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectObjects, name, random(objects));
             }
         }
+        ChoiceEffect::DistributeControlToOpponents(permanents) => {
+            let given =
+                |objects| Effect::Choice(ChoiceEffect::DistributeControlToOpponents(objects));
+            for (name, objects) in objects_in(permanents, &given) {
+                add(Kind::EffectObjects, name, given(objects));
+            }
+        }
         // The mana cost of another permanent.
         ChoiceEffect::AddManaCostOf(permanent) => {
             let of = |objects| Effect::Choice(ChoiceEffect::AddManaCostOf(objects));

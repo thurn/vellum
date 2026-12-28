@@ -74,10 +74,11 @@ pub(super) enum Limit {
     /// Each card's owner or each permanent's controller, and whether the picks must all have
     /// one ("from a single graveyard") or each another ("for each opponent").
     Seats(Vec<(ObjectId, Seat)>, bool),
-    /// Which of the kinds a search or a craft cost names each card is, a bit for each: every card picked
+    /// Which of the kinds a search or a craft cost names each card is, or which card types it has
+    /// ("up to one target card of each card type"), a bit for each: every card picked
     /// takes a kind of its own.
     /// With how many objects it stands for, more than one for a stack of tokens.
-    Kinds(Vec<(ObjectId, u8, usize)>),
+    Kinds(Vec<(ObjectId, u16, usize)>),
     /// How many counters of the kind a cost removes, or of every kind, each permanent has: how
     /// often it may be picked, one counter each time.
     Counters(Vec<(Subject, usize)>),
@@ -262,7 +263,7 @@ impl Limit {
                 .map(|(id, slot)| {
                     let mask = (kinds.iter().enumerate())
                         .filter(|&(_, kind)| matches(kind, slot))
-                        .fold(0_u8, |mask, (i, _)| mask | (1 << i));
+                        .fold(0_u16, |mask, (i, _)| mask | (1 << i));
                     let count = usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX);
                     (id, mask, count)
                 })
@@ -355,6 +356,12 @@ impl Limit {
             Some((id, L::Slot::from_num(id.0)?))
         });
         match spec.different {
+            // "Up to one target nonland card of each card type".
+            Some(Quality::CardType) => Self::Kinds(
+                cards
+                    .map(|(id, slot)| (id, s.types(table.t, slot).0, 1))
+                    .collect(),
+            ),
             Some(Quality::Name) => Self::Names(
                 cards
                     .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))
@@ -530,21 +537,21 @@ impl Limit {
 
 /// Whether a card of the kinds in `mask` can take a kind of its own beside those `picked`, which
 /// names a stack of tokens once for each token.
-fn kind_is_left(kinds: &[(ObjectId, u8, usize)], picked: &[Subject], mask: u8) -> bool {
+fn kind_is_left(kinds: &[(ObjectId, u16, usize)], picked: &[Subject], mask: u16) -> bool {
     let of = |on: &Subject| kinds.iter().find(|&&(id, ..)| card(id) == *on);
-    let mut masks: Vec<u8> = (picked.iter().filter_map(of).map(|&(_, mask, _)| mask)).collect();
+    let mut masks: Vec<u16> = (picked.iter().filter_map(of).map(|&(_, mask, _)| mask)).collect();
     masks.push(mask);
     each_takes_a_kind(&masks, 0)
 }
 
 /// Whether every card of `masks` can take a different kind among those its mask has, of the
 /// kinds not in `taken`.
-fn each_takes_a_kind(masks: &[u8], taken: u8) -> bool {
+fn each_takes_a_kind(masks: &[u16], taken: u16) -> bool {
     let Some((&mask, rest)) = masks.split_first() else {
         return true;
     };
-    (0..8)
-        .map(|i| 1_u8 << i)
+    (0..u16::BITS)
+        .map(|i| 1_u16 << i)
         .any(|kind| mask & !taken & kind != 0 && each_takes_a_kind(rest, taken | kind))
 }
 

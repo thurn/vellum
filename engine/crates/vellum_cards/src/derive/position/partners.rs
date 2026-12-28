@@ -462,6 +462,7 @@ pub(in crate::derive) fn matches(
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
+            | Players::DidntDiscardCount { .. }
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou

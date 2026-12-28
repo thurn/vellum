@@ -229,6 +229,9 @@ impl Ctx {
         {
             return clauses;
         }
+        if let Some(clauses) = self.copies_within_total(player, cards, terms, most) {
+            return clauses;
+        }
         self.may = true;
         let cast = self.clause(player, ("cast", "casts"), |c| {
             let free = if terms.free {

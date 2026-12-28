@@ -296,6 +296,7 @@ fn numbers() {
         (Memo::GrantedReplicateLife(1), 117),
         (Memo::AssimilatedWith(link), 119),
         (Memo::ExiledThisTurnBy(Seat::P0), 120),
+        (Memo::NotedMana(1), 121),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

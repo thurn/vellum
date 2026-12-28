@@ -56,6 +56,12 @@ impl Ctx {
                     "such a card"
                 }
             ),
+            Players::DidntDiscardCount { filter, count } => {
+                let kind = Kind::Card(None);
+                let cards = self.noun(*filter, kind).plural(kind);
+                let count = super::super::words::number(count);
+                format!("each opponent who didn't discard {count} {cards} this way")
+            }
             Players::DealtCombatDamageByThisThisTurn => {
                 format!(
                     "each player dealt combat damage by {} this turn",
@@ -147,6 +153,7 @@ impl Ctx {
                 | Players::DamagedThisWay
                 | Players::Unpaid
                 | Players::DidntDiscard(_)
+                | Players::DidntDiscardCount { .. }
                 | Players::DealtCombatDamageByThisThisTurn
                 | Players::AttackedByThisTurn(_)
                 | Players::OpponentsWhoAttackedYou
@@ -230,6 +237,7 @@ impl Ctx {
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
+            | Players::DidntDiscardCount { .. }
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou

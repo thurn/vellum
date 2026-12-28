@@ -571,7 +571,12 @@ pub(super) fn may_cast_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, 
         add(Kind::SequenceStep, omitted, Effect::NOTHING);
         return;
     }
-    for spells in [max.spells.saturating_add(1), max.spells.saturating_sub(1)] {
+    let near = [max.spells.saturating_add(1), max.spells.saturating_sub(1)];
+    // "Any number of spells" states no number to change.
+    for spells in near
+        .into_iter()
+        .filter(|_| max.spells != CastBudget::ANY_NUMBER)
+    {
         let effect = with(CastBudget { spells, ..max });
         add(Kind::Amount, format!("up to {spells}"), effect);
     }

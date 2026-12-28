@@ -14496,5 +14496,43 @@
       "rule or text on a card refers to a “card,” it means only a Magic card ",
       "or an object represented by a Magic card.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Garruk, Veiled Butcher",
+    "scenario": "One nonland card is too few",
+    "reason": [
+      "The card's replacement effect names no zone the creature moves from, ",
+      "so a creature card that an opponent discards is treated as a creature ",
+      "that would die. Its replacement moves cards from the battlefield ",
+      "alone, so the discarded card stays in the opponent's hand."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/g/garruk_veiled_butcher.txt#SVar:DBExile"
+    ],
+    "cr": [
+      "CR 700.4 (https://yawgatog.com/resources/magic-rules/#R7004): \"The ",
+      "term dies means 'is put into a graveyard from the battlefield.'\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Garruk, Veiled Butcher",
+    "scenario": [
+      "You draw for the opponent who discards a land, and not for the other"
+    ],
+    "reason": [
+      "The card's replacement effect names no zone the creature moves from, ",
+      "so a creature card that an opponent discards is treated as a creature ",
+      "that would die. Its replacement moves cards from the battlefield ",
+      "alone, so the discarded card stays in the opponent's hand."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/g/garruk_veiled_butcher.txt#SVar:DBExile"
+    ],
+    "cr": [
+      "CR 700.4 (https://yawgatog.com/resources/magic-rules/#R7004): \"The ",
+      "term dies means 'is put into a graveyard from the battlefield.'\""
+    ]
   }
 ]

@@ -436,7 +436,9 @@ impl Ctx {
         } else {
             self.rule_change(rule)
         };
-        if matches!(rule.what, Governed::Player(_)) && duration == Duration::Indefinite {
+        if matches!(rule.what, Governed::Player(_) | Governed::GoadedMatching(_))
+            && duration == Duration::Indefinite
+        {
             format!("{clause} for the rest of the game")
         } else if duration == Duration::DuringTheirNextTurn {
             // "Each opponent can't cast instant or sorcery spells during that player's next turn."
