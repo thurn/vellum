@@ -108,6 +108,29 @@ pub(crate) fn reveal_dig<L: Layout>(
     Ok(())
 }
 
+/// Reveals the cards `looked` at and picks one that `filter` accepts uniformly at random, or
+/// none if it accepts none of them (see [CR 609.3]): "it does only as much as possible."
+///
+/// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+#[cold]
+#[inline(never)]
+pub(super) fn take_random<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    owner: Seat,
+    looked: Bitboard<L::Slot>,
+    filter: Filter,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    // See CR 701.20a: "To reveal a card, show that card to all players for a brief time."
+    reveal_dig(run.resolving().0, owner, looked)?;
+    let accepted = run.scene().passing(looked, filter);
+    if accepted.is_empty() {
+        return Ok(Bitboard::EMPTY);
+    }
+    let game = run.game();
+    let picked = crate::chance::pick_at_random(game.state, game.table, game.sink, accepted)?;
+    Ok(Bitboard::single(picked))
+}
+
 /// Takes a set of revealed cards with distinct card types. Each card contributes at most
 /// one of its own types (see [CR 205.2b]): "Some objects have more than one card type (for
 /// example, an artifact creature). Such objects satisfy the criteria for any effect that
