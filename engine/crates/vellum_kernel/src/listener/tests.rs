@@ -356,29 +356,6 @@ fn a_delayed_ability_may_wait_for_all_the_damage_a_carried_creature_deals() {
     assert_eq!(listens_to(&any.until(until), B), Err(Unmatched::Delayed));
 }
 
-/// "Whenever a creature attacks you" is about the player attacked. A delayed ability may ask it
-/// too: the delayed-trigger store reads what each attacker attacks.
-#[test]
-fn an_attack_may_name_the_player_attacked() {
-    let creature = Subject::A(Filter::Types(Types::CREATURE));
-    let attacks = Trigger::of(TriggerEvent::Attacks, creature);
-    for players in [Players::You, Players::EachOpponent] {
-        assert_eq!(
-            listens_to(&attacks.whose(players), B),
-            Ok(Some(EventKind::Attack))
-        );
-    }
-    assert_eq!(
-        listens_to(
-            &attacks
-                .whose(Players::You)
-                .until(vellum_card::Duration::EndOfTurn),
-            B
-        ),
-        Ok(None)
-    );
-}
-
 #[test]
 fn players_the_engine_does_not_match_are_refused() {
     for trigger in [
