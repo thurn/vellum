@@ -7,6 +7,7 @@
 //! • Creatures you control get +1/+1 until end of turn.
 //! • Creatures you don't control get -1/-1 until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
