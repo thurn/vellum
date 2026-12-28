@@ -22,6 +22,7 @@ was not found and fixed in the same session. Newest first.
   instruction revealed from what the last one produced. The other cards that
   read `those()` after a cast offer mean the spell cast, or follow an exile that
   sets `those()` again.
+
 - `Garland, Royal Kidnapper` took a second creature from a player who already
   was the monarch when another effect told them to become it. The engine treated
   the monarch as it treats the initiative, which a player who has it can take
@@ -31,6 +32,7 @@ was not found and fixed in the same session. Newest first.
   `the_monarch_does_not_become_the_monarch_again` in `vellum_rules_tests`, which
   had asserted the opposite. No type can say which designation may be taken
   again.
+
 - A token that an effect had an opponent create "tapped and attacking" did not
   attack when that opponent was the attacking player: with
   `Najeela, the Blade-Blossom`, the token of an opponent's Warrior entered
@@ -12759,6 +12761,7 @@ was not found and fixed in the same session. Newest first.
   the creature's copiable values without clearing it, as every other instruction
   that creates copies does. Both places that make such tokens now call
   `as_copied`. Guard: `copies_of_a_flipped_creature_are_not_flipped`.
+
 - While writing `The Black Gate`, a creature that "can't be blocked by creatures
   that player controls" could still be blocked by the chosen player's creatures.
   The effect did not keep which player its resolution chose, so the blockers
