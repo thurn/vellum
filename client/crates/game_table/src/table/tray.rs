@@ -767,11 +767,16 @@ impl Table {
         if self.tray.library.is_empty() {
             return;
         }
-        let library_grid = usize::from(
-            self.held
-                .as_ref()
-                .is_some_and(|held| held.kind == TrayKind::Surveil),
-        );
+        let surveil = self
+            .held
+            .as_ref()
+            .is_some_and(|held| held.kind == TrayKind::Surveil);
+        // The arriving faces fly below the shade. Show their backing card only once
+        // they reach its layer, or it covers the reveal. Sorting stays above the shade.
+        if surveil && !self.tray.reordering && self.tray.share(self.tray.now).is_some() {
+            return;
+        }
+        let library_grid = usize::from(surveil);
         let view = self
             .tray
             .arrangement

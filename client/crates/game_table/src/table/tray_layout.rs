@@ -583,6 +583,18 @@ fn surveil(
     let width = area.height * space.card.width / space.card.height;
     let right = area.right() - width;
     let offset = width * 0.2; // scene-literals: 0.2 relative offset for the back behind a card.
+    // Center a single reveal and its back together under Library (dozRqzCdFbc 18:16.5).
+    // Keep the back in place when the card moves to Graveyard.
+    if room == 1 {
+        let spread = offset.min((right - area.x).max(0.0));
+        let x = f32::midpoint(area.x, right - spread);
+        if let Some(item) = grid.items.first_mut() {
+            item.rect.x = x + spread;
+            laid.spots[graveyard].x = item.rect.x;
+        }
+        laid.library = Some(Rect { x, width, ..area });
+        return laid;
+    }
     let back = grid.items.first().map_or_else(
         || f32::midpoint(area.x, right),
         |item| (item.rect.x - offset).max(area.x),
