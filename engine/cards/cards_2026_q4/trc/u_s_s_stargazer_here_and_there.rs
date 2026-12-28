@@ -41,15 +41,16 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const SHIP: &str = Card::USSStargazerHereAndThere;
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "The attacking token is exiled at end of combat",
-    )
-    .permanents(P0, &[Permanent::new(SHIP).counters(CounterKind::Charge, 6)])
-    .actions(&[
-        ME.attacks_with(SHIP),
-        Resolve,
-        advance_to(1, TurnStep::PostcombatMain),
-        THEM.life(12),
-        ME.controls(Token::SpacecraftIllusionToken.name, 0),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The attacking token is exiled at end of combat")
+                .permanents(P0, &[Permanent::new(SHIP).counters(CounterKind::Charge, 6)])
+                .actions(&[
+                    ME.attacks_with(SHIP),
+                    Resolve,
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(12),
+                    ME.controls(Token::SpacecraftIllusionToken.name, 0),
+                ]),
+        ];
 }

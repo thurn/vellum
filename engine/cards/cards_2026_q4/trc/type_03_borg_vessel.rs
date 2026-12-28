@@ -30,8 +30,13 @@ pub static CARD: CardDef = Printed::Type03BorgVessel
             Modification::grant(0),
         ])),
     ])
-    .grants(&[Ability::triggered(&Trigger::casts(Players::You, Filter::Any))
-        .effect(&create_tokens(you(), &BORG, 1))])
+    .grants(&[
+        Ability::triggered(&Trigger::casts(Players::You, Filter::Any)).effect(&create_tokens(
+            you(),
+            &BORG,
+            1,
+        )),
+    ])
     .card()
     .creating(&[&BORG]);
 

@@ -64,24 +64,25 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const SHIP: &str = Card::USSFarragutBoldExplorer;
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "The creature goes to the bottom at the end step and you draw",
-    )
-    .battlefield(P0, &[SHIP])
-    .hand(P0, &[Card::Forest, Prop::Vanilla])
-    .library(P0, &[Card::Island, Card::Mountain])
-    .actions(&[
-        ME.plays(Card::Forest),
-        Resolve,
-        ME.picks_up_to(Prop::Vanilla),
-        ME.controls(Prop::Vanilla, 1),
-        ME.passes(),
-        ME.done_attacking(),
-        advance_to(1, TurnStep::End),
-        Resolve,
-        Resolve,
-        ME.controls(Prop::Vanilla, 0),
-        ME.has(Zone::Hand, Card::Island, 1),
-        ME.library_top(&[Card::Mountain, Prop::Vanilla]),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The creature goes to the bottom at the end step and you draw")
+                .battlefield(P0, &[SHIP])
+                .hand(P0, &[Card::Forest, Prop::Vanilla])
+                .library(P0, &[Card::Island, Card::Mountain])
+                .actions(&[
+                    ME.plays(Card::Forest),
+                    Resolve,
+                    ME.picks_up_to(Prop::Vanilla),
+                    ME.controls(Prop::Vanilla, 1),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    Resolve,
+                    ME.controls(Prop::Vanilla, 0),
+                    ME.has(Zone::Hand, Card::Island, 1),
+                    ME.library_top(&[Card::Mountain, Prop::Vanilla]),
+                ]),
+        ];
 }

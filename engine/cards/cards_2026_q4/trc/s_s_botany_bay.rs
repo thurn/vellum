@@ -59,26 +59,27 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const BAY: &str = Card::SSBotanyBay;
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Both graveyards lose a card and combat damage returns only yours",
-    )
-    .permanents(P0, &[Permanent::new(BAY).counters(CounterKind::Charge, 8)])
-    .graveyard(P0, &[Prop::Vanilla])
-    .graveyard(P1, &[Prop::GreenCreature])
-    .library(P0, &[Card::Island, Card::Island])
-    .library(P1, &[Card::Island, Card::Island])
-    .actions(&[
-        ME.activates(BAY, 0),
-        Resolve,
-        ME.yes(),
-        THEM.has(Zone::Exile, Prop::GreenCreature, 1),
-        ME.has(Zone::Exile, Prop::Vanilla, 1),
-        advance_to(3, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(BAY),
-        advance_to(3, TurnStep::PostcombatMain),
-        THEM.life(17),
-        ME.controls(Prop::Vanilla, 1),
-        THEM.has(Zone::Exile, Prop::GreenCreature, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Both graveyards lose a card and combat damage returns only yours")
+                .permanents(P0, &[Permanent::new(BAY).counters(CounterKind::Charge, 8)])
+                .graveyard(P0, &[Prop::Vanilla])
+                .graveyard(P1, &[Prop::GreenCreature])
+                .library(P0, &[Card::Island, Card::Island])
+                .library(P1, &[Card::Island, Card::Island])
+                .actions(&[
+                    ME.activates(BAY, 0),
+                    Resolve,
+                    ME.yes(),
+                    THEM.has(Zone::Exile, Prop::GreenCreature, 1),
+                    ME.has(Zone::Exile, Prop::Vanilla, 1),
+                    advance_to(3, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(BAY),
+                    advance_to(3, TurnStep::PostcombatMain),
+                    THEM.life(17),
+                    ME.controls(Prop::Vanilla, 1),
+                    THEM.has(Zone::Exile, Prop::GreenCreature, 1),
+                ]),
+        ];
 }

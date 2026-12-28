@@ -14,7 +14,9 @@ const VULCANS: Filter = Filter::All(&[Filter::Subtype(Subtype::Vulcan), yours()]
 
 pub static CARD: CardDef = Printed::AmandaGraysonLogicsLink
     .abilities(&[
-        Ability::affinity(&RuleChange::costs_less_for_each(&Amount::Count(&permanents(VULCANS)))),
+        Ability::affinity(&RuleChange::costs_less_for_each(&Amount::Count(
+            &permanents(VULCANS),
+        ))),
         Ability::triggered(&Trigger::of(
             vellum_card::TriggerEvent::Enters,
             vellum_card::Subject::A(Filter::All(&[land(), yours()])),

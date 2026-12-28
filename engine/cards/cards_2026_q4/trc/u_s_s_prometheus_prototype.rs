@@ -28,7 +28,9 @@ pub static CARD: CardDef = Printed::USSPrometheusPrototype
         ])),
         Ability::static_ability(&LayerSpec::stationed::<8>(&[Modification::grant(0)])),
     ])
-    .grants(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.whose(Players::EachOpponent))
+    .grants(&[Ability::triggered(
+        &Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.whose(Players::EachOpponent),
+    )
     .effect(&Effect::DealDamage {
         to: Recipients::Players(OTHER_OPPONENTS),
         amount: Amount::Carried,
@@ -40,20 +42,23 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const SHIP: &str = Card::USSPrometheusPrototype;
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Only the opponent who was not dealt combat damage is dealt it again",
-    )
-    .seats(3)
-    .permanents(P0, &[Permanent::new(SHIP).counters(CounterKind::Charge, 8)])
-    .actions(&[
-        ME.attacks_with(SHIP),
-        ME.answers(
-            DecisionKind::AttackTarget,
-            Pick::Player { player: THEM.seat() },
-        ),
-        advance_to(1, TurnStep::PostcombatMain),
-        ME.life(20),
-        THEM.life(14),
-        Player(P2).life(14),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Only the opponent who was not dealt combat damage is dealt it again")
+                .seats(3)
+                .permanents(P0, &[Permanent::new(SHIP).counters(CounterKind::Charge, 8)])
+                .actions(&[
+                    ME.attacks_with(SHIP),
+                    ME.answers(
+                        DecisionKind::AttackTarget,
+                        Pick::Player {
+                            player: THEM.seat(),
+                        },
+                    ),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    ME.life(20),
+                    THEM.life(14),
+                    Player(P2).life(14),
+                ]),
+        ];
 }

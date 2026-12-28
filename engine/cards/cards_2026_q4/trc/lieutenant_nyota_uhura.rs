@@ -16,17 +16,19 @@ const LAND_NAMES: Amount =
 const INSTANT_OR_SORCERY: Filter = Filter::Types(Types::INSTANT.union(Types::SORCERY));
 
 pub static CARD: CardDef = Printed::LieutenantNyotaUhura
-    .abilities(&[Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP]))
-        .target(&TargetSpec::opponent())
-        .effect(&sequence(&[
-            exile(top_of_library_amount(&target_player(), &LAND_NAMES)),
-            may_cast_on(
-                you(),
-                matching(&Objects::ExiledThisWay, INSTANT_OR_SORCERY),
-                &CastTerms::FREE,
-            ),
-            put_into_library(Objects::ExiledThisWay, LibraryPosition::BottomRandom),
-        ]))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP]))
+            .target(&TargetSpec::opponent())
+            .effect(&sequence(&[
+                exile(top_of_library_amount(&target_player(), &LAND_NAMES)),
+                may_cast_on(
+                    you(),
+                    matching(&Objects::ExiledThisWay, INSTANT_OR_SORCERY),
+                    &CastTerms::FREE,
+                ),
+                put_into_library(Objects::ExiledThisWay, LibraryPosition::BottomRandom),
+            ]))],
+    )
     .flavor_words(&[FlavorWord::new(0, "Strange new worlds")])
     .card();
 
@@ -61,15 +63,17 @@ pub mod scenarios {
                 THEM.has_cards(Zone::Exile, 0),
                 THEM.has_cards(Zone::Library, 2),
             ]),
-        BOARD.titled("Declining puts every card on the bottom").actions(&[
-            ME.activates(UHURA, 0),
-            Resolve,
-            ME.answers(DecisionKind::CastOffer, Pick::Pass),
-            THEM.has_cards(Zone::Exile, 0),
-            THEM.has_cards(Zone::Graveyard, 0),
-            // Nothing is left to do on your turn, so they have drawn for theirs.
-            THEM.has_cards(Zone::Hand, 1),
-            THEM.has_cards(Zone::Library, 2),
-        ]),
+        BOARD
+            .titled("Declining puts every card on the bottom")
+            .actions(&[
+                ME.activates(UHURA, 0),
+                Resolve,
+                ME.answers(DecisionKind::CastOffer, Pick::Pass),
+                THEM.has_cards(Zone::Exile, 0),
+                THEM.has_cards(Zone::Graveyard, 0),
+                // Nothing is left to do on your turn, so they have drawn for theirs.
+                THEM.has_cards(Zone::Hand, 1),
+                THEM.has_cards(Zone::Library, 2),
+            ]),
     ];
 }
