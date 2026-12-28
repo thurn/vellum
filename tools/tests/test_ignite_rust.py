@@ -208,7 +208,7 @@ def test_an_allocations_run_reads_the_workspace_once(
         reads.append(None)
         return [rust.Package(n, f"engine/crates/{n}", []) for n in names]
 
-    listing = json.dumps(
+    listing: str = json.dumps(
         {
             "rust-binaries": {
                 n: {
