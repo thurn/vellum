@@ -63,6 +63,12 @@ class Phrases(unittest.TestCase):
             " your hand . if you do , draw that many cards .",
         )
 
+    def test_token_types_in_the_order_a_card_prints_them(self) -> None:
+        self.assert_same_words(
+            "create a 2/2 colorless Wizard Soldier creature token named Cadet .",
+            "create a 2/2 colorless Soldier Wizard creature token named Cadet .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

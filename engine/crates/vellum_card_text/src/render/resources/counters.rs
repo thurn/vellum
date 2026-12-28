@@ -38,6 +38,16 @@ impl Ctx {
         let counters = if let Some(total) = self.two_zone_total(count) {
             self.x_is = Some(total);
             format!("X {name} counters")
+        } else if on
+            && let Amount::DividedBy {
+                of: &Amount::Count(counted),
+                by: by @ 2..,
+            } = count
+        {
+            // "A +1/+1 counter on each of them for every three cards in your graveyard."
+            let group = self.counted_objects(*counted);
+            each = format!(" for every {} {group}", number(by));
+            format!("a {name} counter")
         } else if let Some((n, one)) = self.counters_beyond_the_first(count) {
             // "A +1/+1 counter on it for each other Zombie ...": what is counted comes last.
             each = format!(" for each {one}");

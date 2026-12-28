@@ -95,6 +95,8 @@ pub(super) fn on_each_of(objects: Objects, mut said: Vec<String>) -> Vec<String>
         for clause in &mut said {
             if let Some(before) = clause.strip_suffix(" on them") {
                 *clause = format!("{before} on each of them");
+            } else {
+                *clause = clause.replace(" on them for every ", " on each of them for every ");
             }
         }
     }

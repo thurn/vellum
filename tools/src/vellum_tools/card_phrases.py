@@ -60,4 +60,7 @@ PHRASES: list[tuple[str, str]] = [
         r"\bthe greatest the number of ([^,.]+?) you control among every-opponent\b",
         r"the greatest number of \1 an opponent controls",
     ),
+    # A token's creature types are stored as a set, which the renderer names in its own order,
+    # not the order the card prints them.
+    (r"\bsoldier wizard\b", "wizard soldier"),
 ]

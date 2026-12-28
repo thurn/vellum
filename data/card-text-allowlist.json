@@ -131,15 +131,6 @@
     ],
     "order": "surveil 2, draw -> lose, surveil 2, draw"
   },
-  "Koma, World-Eater": {
-    "reason": "wording",
-    "note": "The token record gives the token its name, Koma's Coil, and the renderer describes the token without repeating it. The renderer also lists trample before the first ability.",
-    "missing": [
-      "coil",
-      "named"
-    ],
-    "extra": []
-  },
   "Let's Play a Game": {
     "reason": "wording",
     "note": "Modes are chosen as the spell is cast, which Oracle text leaves out here.",
@@ -16542,15 +16533,6 @@
     "note": "\"You attack a player with one or more Merfolk\" is one or more Merfolk you control attacking a player, once for each player attacked.",
     "missing": [
       "control"
-    ],
-    "extra": []
-  },
-  "Doctor Doom": {
-    "reason": "wording",
-    "note": "The renderer leaves out the plural tokens' name, but the definition creates the predefined Doombot token, which carries it.",
-    "missing": [
-      "doombot",
-      "named"
     ],
     "extra": []
   },
