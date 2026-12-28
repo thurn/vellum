@@ -38,12 +38,7 @@ pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
             let Some(trigger) = ability.trigger() else {
                 continue;
             };
-            if !matches!(
-                trigger.event,
-                vellum_card::TriggerEvent::Casts
-                    | vellum_card::TriggerEvent::CastsFrom(_)
-                    | vellum_card::TriggerEvent::PlaysFrom { lands: false, .. }
-            ) {
+            if !trigger.event.is_cast() {
                 continue;
             }
             if let vellum_card::Subject::A(filter) | vellum_card::Subject::Another(filter) =

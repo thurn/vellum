@@ -632,17 +632,19 @@ pub(super) fn fires<L: Layout>(
                 && (!cast || cast_number::matches(s, t, controller, trigger)))
             .then(|| info(Some(spell), controller, L::Count::ZERO))
         }
-        // A land played or a spell cast (see CR 701.18b), from the zone it was in before.
+        // A played land or cast spell (see CR 701.18b). A copy of a card is "then cast"
+        // (see CR 707.12) using a token object, and "a token isn't a card" (see CR 111.6).
         MatchedEvent::Played {
             object,
             player,
             from,
         } => {
-            let ClassifiedTrigger::PlaysFrom(zones) = classified else {
+            let ClassifiedTrigger::PlaysFrom { zones, cards_only } = classified else {
                 return Ok(None);
             };
             let player = player.unwrap_or_else(|| s.controller(object.slot));
             (whose(player)
+                && (!cards_only || !s.object(object.slot).is_token())
                 && cast_number::played_from(s, zones, from, object, player)
                 && subject.matches(object, words))
             .then(|| info(Some(object), player, L::Count::ZERO))

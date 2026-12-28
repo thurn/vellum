@@ -318,13 +318,8 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     if !filter.reads_spell_targets() {
         return Ok(());
     }
-    let cast = matches!(
-        trigger.event,
-        TriggerEvent::Casts
-            | TriggerEvent::CastsFrom(_)
-            | TriggerEvent::PlaysFrom { lands: false, .. }
-    );
-    if !cast || trigger.delayed || matches!(trigger.subject, Subject::ThisOr(_)) {
+    if !trigger.event.is_cast() || trigger.delayed || matches!(trigger.subject, Subject::ThisOr(_))
+    {
         return Err(Malformed::SpellTargets);
     }
     if filter.chosen_values() > 0 {

@@ -129,8 +129,8 @@ pub use shortcut::{
 };
 pub use target::{Abilities, PerPlayer, Takes, TargetKind, TargetSpec, TargetTone};
 pub use trigger::{
-    Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, Room, Subject, Trigger,
-    TriggerEvent,
+    Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, PlayKind, Room, Subject,
+    Trigger, TriggerEvent,
 };
 pub use walk::{FilterIx, Node};
 pub use words::{

@@ -133,21 +133,21 @@ fn a_look_that_outlasts_the_permission_to_play_is_said() {
     );
 }
 
-/// Playing anything from anywhere is playing a card.
+/// Playing a card and playing a land or casting a spell are distinct trigger events.
 #[test]
-fn playing_any_land_or_spell_is_playing_a_card() {
-    static PLAYS: Trigger = Trigger::of(
-        TriggerEvent::PlaysFrom {
-            from: ZoneSet::ALL,
-            lands: true,
-        },
-        Subject::A(Filter::Any),
-    )
-    .whose(Players::You);
-    static DRAWS: Ability = Ability::triggered(&PLAYS).effect(&draw(you(), 1));
+fn playing_a_card_names_a_card() {
+    static CARD: Trigger = Trigger::plays_card(Players::You, ZoneSet::ALL, Filter::Any);
+    static LAND_OR_SPELL: Trigger = Trigger::plays_from(Players::You, ZoneSet::ALL);
+    static DRAW_FOR_CARD: Ability = Ability::triggered(&CARD).effect(&draw(you(), 1));
+    static DRAW_FOR_LAND_OR_SPELL: Ability =
+        Ability::triggered(&LAND_OR_SPELL).effect(&draw(you(), 1));
     assert_eq!(
-        render_ability(&DRAWS),
+        render_ability(&DRAW_FOR_CARD),
         "Whenever you play a card, draw a card."
+    );
+    assert_eq!(
+        render_ability(&DRAW_FOR_LAND_OR_SPELL),
+        "Whenever you play a land or cast a spell, draw a card."
     );
 }
 

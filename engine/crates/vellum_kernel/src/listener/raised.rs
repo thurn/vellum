@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Names the events that delayed triggers and changes of control wait for.
 
-use vellum_card::{DealtTo, Trigger, TriggerEvent};
+use vellum_card::{DealtTo, PlayKind, Trigger, TriggerEvent};
 
 use crate::event::EventKind;
 
@@ -38,7 +38,13 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
         TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
     ) {
         Some(EventKind::PutIntoGraveyard)
-    } else if matches!(event, TriggerEvent::PlaysFrom { lands: true, .. }) {
+    } else if matches!(
+        event,
+        TriggerEvent::PlaysFrom {
+            kind: PlayKind::Card | PlayKind::LandOrSpell,
+            ..
+        }
+    ) {
         Some(EventKind::Played)
     } else if matches!(
         event,

@@ -1,8 +1,8 @@
 //! The event nearest to the one a trigger listens for.
 
 use vellum_card::{
-    Condition, DamageTaker, Dealing, DealtTo, Players, Subject, Trigger, TriggerEvent, TurnStep,
-    ZoneSet,
+    Condition, DamageTaker, Dealing, DealtTo, PlayKind, Players, Subject, Trigger, TriggerEvent,
+    TurnStep, ZoneSet,
 };
 
 use super::super::targets::{Scope, filters_in};
@@ -135,7 +135,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Any card played from exile, this one's or not.
         Event::PlaysExiledWithThis => Event::PlaysFrom {
             from: ZoneSet::of(vellum_card::Zone::Exile),
-            lands: true,
+            kind: PlayKind::Card,
         },
         // Once for each such attacker, or once for a block of any.
         Event::Blocks { what: Some(_) } => Event::Blocks { what: None },
@@ -195,7 +195,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::Discards
         | Event::CastsFrom(_)
         // A spell from anywhere, the hand included.
-        | Event::PlaysFrom { lands: false, .. }
+        | Event::PlaysFrom { kind: PlayKind::Spell, .. }
         // Cast only, or cast or copied.
         | Event::CastsOrCopies
         // A spell that targets what is an opponent's, or any spell.
@@ -209,8 +209,14 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // An act or expend, or any spell the player casts.
         | Event::Acts(_)
         | Event::Expends(_) => Event::Casts,
+        // Also let a cast copy count as playing a card.
+        Event::PlaysFrom { from, kind: PlayKind::Card } => {
+            Event::PlaysFrom { from, kind: PlayKind::LandOrSpell }
+        }
         // Spells alone, or lands too.
-        Event::PlaysFrom { from, lands: true } => Event::PlaysFrom { from, lands: false },
+        Event::PlaysFrom { from, kind: PlayKind::LandOrSpell } => {
+            Event::PlaysFrom { from, kind: PlayKind::Spell }
+        },
         Event::Casts if matches!(trigger.subject, Subject::This) => Event::BecomesTarget,
         // A card can watch its own arrival in the graveyard from the library, or from the hand
         // on a discard.

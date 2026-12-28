@@ -32,6 +32,17 @@ pub use event::Cause;
 pub use room::Room;
 pub use subject::Subject;
 
+/// What a player must play to match a [play trigger](TriggerEvent::PlaysFrom).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PlayKind {
+    /// A card played as a land or cast as a spell. A cast copy is no card.
+    Card,
+    /// A land played or a spell cast, including a cast copy.
+    LandOrSpell,
+    /// A spell cast, including a cast copy.
+    Spell,
+}
+
 /// The event of a trigger: one of the kinds of event the engine raises. An entry names what
 /// happens and never which object or player it happens to ([`Subject`], [`Players`]).
 ///
@@ -262,17 +273,16 @@ pub enum TriggerEvent {
     ClassLevel(u8),
     /// "Whenever [whose] cast [subject] from [zone]", the zone it occupied before casting.
     CastsFrom(Zone),
-    /// "Whenever [whose] play a land from [zones] or cast a spell from [zones]", or without
-    /// `lands` "whenever [whose] cast a spell from [zones]" ([CR 701.18b]): "To play a card
-    /// means to play that card as a land or to cast that card as a spell, whichever is
-    /// appropriate." The zone is the one the card was in before it was played. The trigger's
-    /// object is the land or the spell, and its player the one who played it. A copy put on
-    /// the stack is not cast, so it triggers nothing (see CR 707.10). [`ZoneSet::OUTSIDE_HAND`]
-    /// says "from anywhere other than your hand". Ghost-Spider, Shadow of the Goblin and
-    /// Spider-Verse.
+    /// "Whenever [whose] play a card", "play a land or cast a spell", or "cast a spell",
+    /// according to [the kind](PlayKind). [CR 701.18b]: "To play a card means to play that
+    /// card as a land or to cast that card as a spell, whichever is appropriate." The zone
+    /// is the one the object was in before it was played. The object is the land or spell,
+    /// and the player is the one who played it. A copy put onto the stack without casting
+    /// triggers none of these (see CR 707.10). [`ZoneSet::OUTSIDE_HAND`] says "from anywhere
+    /// other than your hand". Null Profusion, Shadow of the Goblin and Spider-Verse.
     ///
     /// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
-    PlaysFrom { from: ZoneSet, lands: bool },
+    PlaysFrom { from: ZoneSet, kind: PlayKind },
     /// The event of a reflexive triggered ability, which no game event matches: an
     /// [`crate::Effect::Reflexive`] of its face makes it trigger as that instruction is
     /// carried out ([CR 603.12]): "These reflexive triggered abilities follow the rules for

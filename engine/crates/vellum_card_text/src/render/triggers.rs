@@ -25,7 +25,7 @@ use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::ids::TurnStep;
 use crate::render::whole_sentences::as_you_cast_it;
-use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
+use crate::trigger::{DamageTaker, PlayKind, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// An intervening condition becomes part of the trigger's introductory clause.
@@ -354,10 +354,10 @@ impl Ctx {
             TriggerEvent::CastsFrom(zone) => {
                 self.cast_trigger_text(trigger, &player_verb("cast"), Some(zone))
             }
-            TriggerEvent::PlaysFrom { from, lands } => self.plays_from_text(
+            TriggerEvent::PlaysFrom { from, kind } => self.plays_from_text(
                 trigger,
                 from,
-                lands,
+                kind,
                 &player_verb("play"),
                 &player_verb("cast"),
             ),
@@ -515,14 +515,14 @@ impl Ctx {
             | TriggerEvent::Cycles
             | TriggerEvent::PlaysExiledWithThis
             | TriggerEvent::BecomesPlotted
-            | TriggerEvent::PlaysFrom { lands: true, .. }
+            | TriggerEvent::PlaysFrom { kind: PlayKind::Card | PlayKind::LandOrSpell, .. }
             | TriggerEvent::DiesOrExiled
             // "When you do, exile that card": the card a permanent entered as a copy of.
             | TriggerEvent::Reflexive => "that card",
             TriggerEvent::Casts
             | TriggerEvent::CastsFrom(_)
             | TriggerEvent::CastsOrCopies
-            | TriggerEvent::PlaysFrom { lands: false, .. }
+            | TriggerEvent::PlaysFrom { kind: PlayKind::Spell, .. }
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellOf(_)
             | TriggerEvent::YouBecomeTargetOfSpell => "that spell",

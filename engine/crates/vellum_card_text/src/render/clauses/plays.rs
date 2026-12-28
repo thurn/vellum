@@ -1,10 +1,10 @@
-//! The words of a trigger on playing a card from somewhere other than a hand.
+//! The words of a trigger on playing a card or on playing a land or casting a spell.
 
 use crate::effect::Players;
 use crate::ids::ZoneSet;
 use crate::render::Ctx;
 use crate::render::words::list;
-use crate::trigger::Trigger;
+use crate::trigger::{PlayKind, Trigger};
 
 impl Ctx {
     /// "Whenever you play a land from exile or cast a spell from exile", or for every zone but
@@ -13,7 +13,7 @@ impl Ctx {
         &mut self,
         trigger: &Trigger,
         zones: ZoneSet,
-        lands: bool,
+        kind: PlayKind,
         play: &str,
         cast: &str,
     ) -> String {
@@ -30,23 +30,35 @@ impl Ctx {
             }
             return format!("until end of turn, whenever {play} a land or cast a spell this way");
         }
-        let whenever_cast = self.cast_trigger_text(trigger, cast, None);
-        let from = if zones == ZoneSet::OUTSIDE_HAND {
+        let from = if zones == ZoneSet::ALL {
+            String::new()
+        } else if zones == ZoneSet::OUTSIDE_HAND {
             let whose = if trigger.whose == Players::You {
                 "your"
             } else {
                 "their"
             };
-            format!("from anywhere other than {whose} hand")
+            format!(" from anywhere other than {whose} hand")
         } else {
             let names: Vec<String> = zones
                 .iter()
                 .map(|zone| crate::render::filters::zone_name(zone).to_owned())
                 .collect();
-            format!("from {}", list(&names, "or"))
+            format!(" from {}", list(&names, "or"))
         };
-        if !lands {
-            return format!("{whenever_cast} {from}");
+        if kind == PlayKind::Card {
+            let card = match trigger.subject {
+                crate::Subject::A(crate::Filter::SameNameAs(crate::Objects::ExiledWithThis)) => {
+                    "a card with the same name as one of the exiled cards".to_owned()
+                }
+                crate::Subject::A(filter) => crate::render_card_filter(filter, &self.words),
+                _ => "a card".to_owned(),
+            };
+            return format!("whenever {play} {card}{from}");
+        }
+        let whenever_cast = self.cast_trigger_text(trigger, cast, None);
+        if kind == PlayKind::Spell {
+            return format!("{whenever_cast}{from}");
         }
         let spell = whenever_cast
             .split_once(" cast ")
@@ -57,26 +69,10 @@ impl Ctx {
         } else {
             "casts"
         };
-        // From every zone, the trigger names none.
-        if zones == ZoneSet::ALL {
-            if matches!(
-                trigger.subject,
-                crate::Subject::A(crate::Filter::SameNameAs(&crate::Objects::ExiledWithThis))
-            ) {
-                return format!(
-                    "whenever {play} a card with the same name as one of the exiled cards"
-                );
-            }
-            // "Whenever you play a card": a land or a spell, whatever it is.
-            if matches!(trigger.subject, crate::Subject::A(crate::Filter::Any)) {
-                return format!("whenever {play} a card");
-            }
-            return format!("whenever {play} a land or {verb} {spell}");
-        }
-        if zones == ZoneSet::OUTSIDE_HAND {
-            format!("whenever {play} a land or {verb} {spell} {from}")
+        if zones == ZoneSet::ALL || zones == ZoneSet::OUTSIDE_HAND {
+            format!("whenever {play} a land or {verb} {spell}{from}")
         } else {
-            format!("whenever {play} a land {from} or {verb} {spell} {from}")
+            format!("whenever {play} a land{from} or {verb} {spell}{from}")
         }
     }
 }

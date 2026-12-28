@@ -1,6 +1,6 @@
 //! What a trigger event says about the spell or player it happens to, and which event caused another.
 
-use super::{DamageTaker, DealtTo, TriggerEvent};
+use super::{DamageTaker, DealtTo, PlayKind, TriggerEvent};
 use crate::effect::Players;
 use crate::ids::{Zone, ZoneSet};
 
@@ -35,7 +35,12 @@ impl TriggerEvent {
     pub const fn is_cast(self) -> bool {
         matches!(
             self,
-            Self::Casts | Self::CastsFrom(_) | Self::PlaysFrom { lands: false, .. }
+            Self::Casts
+                | Self::CastsFrom(_)
+                | Self::PlaysFrom {
+                    kind: PlayKind::Spell,
+                    ..
+                }
         )
     }
 

@@ -8,7 +8,7 @@
 
 use vellum_card::{
     Ability, Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Declared, Draws, Filter,
-    PlayerDesignation, Players, TriggerEvent, TurnStep, Zone, ZoneSet,
+    PlayKind, PlayerDesignation, Players, TriggerEvent, TurnStep, Zone, ZoneSet,
 };
 
 use crate::event::EventKind;
@@ -336,7 +336,10 @@ pub enum ClassifiedTrigger {
     /// A player plays a land or casts a spell from one of some zones
     /// ([`TriggerEvent::PlaysFrom`]). It is indexed under a kind of its own, so that a game
     /// with no such trigger matches no cast or entry twice.
-    PlaysFrom(ZoneSet),
+    PlaysFrom {
+        zones: ZoneSet,
+        cards_only: bool,
+    },
     /// A player taps a permanent for mana ([`TriggerEvent::TappedForMana`]).
     TappedForMana,
     /// A mana ability of a permanent resolves ([`TriggerEvent::ManaAbilityResolves`]).
@@ -421,10 +424,24 @@ impl ClassifiedTrigger {
             TriggerEvent::CreatesTokens | TriggerEvent::CreatesTokenEach => Self::Tokens,
             TriggerEvent::Casts => Self::Cast(CastTrigger::Casts),
             TriggerEvent::CastsFrom(zone) => Self::Cast(CastTrigger::CastsFrom(zone)),
-            TriggerEvent::PlaysFrom { from, lands: true } => Self::PlaysFrom(from),
-            TriggerEvent::PlaysFrom { from, lands: false } => {
-                Self::Cast(CastTrigger::CastsFromAmong(from))
-            }
+            TriggerEvent::PlaysFrom {
+                from,
+                kind: PlayKind::Card,
+            } => Self::PlaysFrom {
+                zones: from,
+                cards_only: true,
+            },
+            TriggerEvent::PlaysFrom {
+                from,
+                kind: PlayKind::LandOrSpell,
+            } => Self::PlaysFrom {
+                zones: from,
+                cards_only: false,
+            },
+            TriggerEvent::PlaysFrom {
+                from,
+                kind: PlayKind::Spell,
+            } => Self::Cast(CastTrigger::CastsFromAmong(from)),
             TriggerEvent::Discards => Self::Discard,
             TriggerEvent::PutIntoGraveyard { from } => Self::PutIntoGraveyard {
                 from: match from {
@@ -621,7 +638,7 @@ impl ClassifiedTrigger {
             Self::RolledDice | Self::RolledNatural(_) => EventKind::DieRolled,
             Self::FlipWon => EventKind::FlipWon,
             Self::CastOrCopy => EventKind::SpellCopied,
-            Self::PlaysFrom(_) | Self::PlaysExiledWithThis => EventKind::Played,
+            Self::PlaysFrom { .. } | Self::PlaysExiledWithThis => EventKind::Played,
             Self::LifeGained | Self::LifeGainedFromSpell(_) => EventKind::LifeGained,
             Self::CountersGotten(_) => EventKind::PlayerCounters,
             Self::LifeLost => EventKind::LifeLost,

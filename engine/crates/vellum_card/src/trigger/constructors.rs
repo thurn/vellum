@@ -1,7 +1,7 @@
 //! Constructors of the triggers on turn steps and the other events that need no module of their
 //! own.
 
-use super::{CastNumber, Subject, Trigger, TriggerEvent};
+use super::{CastNumber, PlayKind, Subject, Trigger, TriggerEvent};
 use crate::characteristics::Types;
 use crate::continuous::{Draws, Duration};
 use crate::counter::CounterKind;
@@ -246,8 +246,23 @@ impl Trigger {
     /// ([`TriggerEvent::PlaysFrom`]): Ghost-Spider, Shadow of the Goblin.
     pub const fn plays_from(whose: Players, from: ZoneSet) -> Trigger {
         Trigger::of(
-            TriggerEvent::PlaysFrom { from, lands: true },
+            TriggerEvent::PlaysFrom {
+                from,
+                kind: PlayKind::LandOrSpell,
+            },
             Subject::A(Filter::Any),
+        )
+        .whose(whose)
+    }
+
+    /// "Whenever [whose] play a card" that `card` accepts from `from`.
+    pub const fn plays_card(whose: Players, from: ZoneSet, card: Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::PlaysFrom {
+                from,
+                kind: PlayKind::Card,
+            },
+            Subject::A(card),
         )
         .whose(whose)
     }
@@ -265,7 +280,7 @@ impl Trigger {
     pub const PLAYS_THIS_WAY: Trigger = Trigger::of(
         TriggerEvent::PlaysFrom {
             from: ZoneSet::of(Zone::Exile),
-            lands: true,
+            kind: PlayKind::LandOrSpell,
         },
         Subject::Carried(Filter::Any),
     )
@@ -278,6 +293,10 @@ impl Trigger {
     ///
     /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
     pub const PLAYS_A_CARD_THIS_WAY: Trigger = Trigger {
+        event: TriggerEvent::PlaysFrom {
+            from: ZoneSet::of(Zone::Exile),
+            kind: PlayKind::Card,
+        },
         until: None,
         ..Trigger::PLAYS_THIS_WAY.next_this_turn()
     };
@@ -290,7 +309,7 @@ impl Trigger {
     pub const CASTS_IT_THIS_TURN: Trigger = Trigger::of(
         TriggerEvent::PlaysFrom {
             from: ZoneSet::of(Zone::Graveyard),
-            lands: true,
+            kind: PlayKind::LandOrSpell,
         },
         Subject::Carried(Filter::Not(&Filter::Types(crate::Types::LAND))),
     )
@@ -303,7 +322,7 @@ impl Trigger {
         Trigger::of(
             TriggerEvent::PlaysFrom {
                 from: ZoneSet::OUTSIDE_HAND,
-                lands: false,
+                kind: PlayKind::Spell,
             },
             Subject::A(spell),
         )

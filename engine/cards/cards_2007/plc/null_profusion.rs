@@ -10,14 +10,7 @@
 
 use crate::prelude::*;
 
-const PLAYS_A_CARD: Trigger = Trigger::of(
-    vellum_card::TriggerEvent::PlaysFrom {
-        from: vellum_card::ZoneSet::ALL,
-        lands: true,
-    },
-    vellum_card::Subject::A(Filter::Any),
-)
-.whose(Players::You);
+const PLAYS_A_CARD: Trigger = Trigger::plays_card(Players::You, ZoneSet::ALL, Filter::Any);
 
 pub static CARD: CardDef = Printed::NullProfusion
     .abilities(&[
@@ -39,5 +32,44 @@ pub static CARD: CardDef = Printed::NullProfusion
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const BOOK: &str = Card::WizardsSpellbook;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Null Profusion does not draw when you cast a copy of a card")
+            .interaction(&[BOOK, Card::PiaNalaarConsulOfRevival])
+            .battlefield(
+                P0,
+                &[
+                    Card::NullProfusion,
+                    BOOK,
+                    Card::Island,
+                    Card::PiaNalaarConsulOfRevival,
+                ],
+            )
+            .battlefield(P1, &[Prop::Vanilla])
+            .graveyard(P1, &[Prop::Sorcery])
+            .library(P0, &[Card::Swamp])
+            .rolls(&[10])
+            .actions(&[
+                ME.activates(BOOK, 0),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, Prop::Sorcery),
+                ME.targets(Prop::Vanilla),
+                THEM.controls(Prop::Vanilla, 0),
+                ME.controls("Thopter Token", 1),
+                ME.has(Zone::Hand, Card::Swamp, 0),
+            ]),
+        Scenario::new("Null Profusion draws for playing a land and casting a card")
+            .battlefield(P0, &[Card::NullProfusion, Card::Island])
+            .hand(P0, &[Card::Mountain, Prop::Vanilla])
+            .library(P0, &[Card::Swamp, Card::Plains])
+            .actions(&[
+                ME.plays(Card::Mountain),
+                Resolve,
+                ME.has_cards(Zone::Hand, 2),
+                ME.casts(Prop::Vanilla),
+                Resolve,
+                ME.has_cards(Zone::Hand, 2),
+            ]),
+    ];
 }

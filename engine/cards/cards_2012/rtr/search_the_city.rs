@@ -11,14 +11,11 @@
 
 use crate::prelude::*;
 
-const PLAYS_SAME_NAME: Trigger = Trigger::of(
-    vellum_card::TriggerEvent::PlaysFrom {
-        from: vellum_card::ZoneSet::ALL,
-        lands: true,
-    },
-    vellum_card::Subject::A(Filter::SameNameAs(&Objects::ExiledWithThis)),
-)
-.whose(Players::You);
+const PLAYS_SAME_NAME: Trigger = Trigger::plays_card(
+    Players::You,
+    ZoneSet::ALL,
+    Filter::SameNameAs(&Objects::ExiledWithThis),
+);
 
 static MATCHING_EXILED: Objects = Objects::Matching(
     &Objects::ExiledWithThis,

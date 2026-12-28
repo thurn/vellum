@@ -25,14 +25,12 @@ impl Ctx {
             Objects::Those => if self.plural { "their" } else { "its" }.to_owned(),
             Objects::TriggeredOn
                 if self.trigger.is_some_and(|trigger| {
-                    matches!(
-                        trigger.event,
-                        TriggerEvent::BecomesTargetOfSpell
-                            | TriggerEvent::BecomesTargetOfSpellOf(_)
-                            | TriggerEvent::Casts
-                            | TriggerEvent::CastsFrom(_)
-                            | TriggerEvent::PlaysFrom { lands: false, .. }
-                    )
+                    trigger.event.is_cast()
+                        || matches!(
+                            trigger.event,
+                            TriggerEvent::BecomesTargetOfSpell
+                                | TriggerEvent::BecomesTargetOfSpellOf(_)
+                        )
                 }) =>
             {
                 "that spell's".to_owned()

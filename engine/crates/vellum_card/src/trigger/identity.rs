@@ -35,9 +35,9 @@ impl PartialEq for TriggerEvent {
                 matches!(other, TriggerEvent::EntersFromOrCastFrom(b) if a == b)
             }
             TriggerEvent::CastsFrom(a) => matches!(other, TriggerEvent::CastsFrom(b) if a == b),
-            TriggerEvent::PlaysFrom { from, lands } => matches!(
+            TriggerEvent::PlaysFrom { from, kind } => matches!(
                 other,
-                TriggerEvent::PlaysFrom { from: a, lands: b } if from == a && lands == b
+                TriggerEvent::PlaysFrom { from: a, kind: b } if from == a && kind == b
             ),
             TriggerEvent::FirstStep(a) => matches!(other, TriggerEvent::FirstStep(b) if a == b),
             TriggerEvent::ClassLevel(a) => matches!(other, TriggerEvent::ClassLevel(b) if a == b),
@@ -255,7 +255,7 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::EntersFrom(zone)
             | TriggerEvent::EntersFromOrCastFrom(zone)
             | TriggerEvent::CastsFrom(zone) => zone.hash(h),
-            TriggerEvent::PlaysFrom { from, lands } => (from, lands).hash(h),
+            TriggerEvent::PlaysFrom { from, kind } => (from, kind).hash(h),
             TriggerEvent::Draws(draws) => draws.hash(h),
             TriggerEvent::SacrificedWhileCasting(keyword) => keyword.hash(h),
             TriggerEvent::Takes(designation) => designation.hash(h),
