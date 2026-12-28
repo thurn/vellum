@@ -268,6 +268,10 @@ impl CheckPrompt<'_> {
         let arranges_after_may = *prev_yes_no_purpose == Some(Purpose::May)
             && matches!(state.pending(), Pending::Resolving(_))
             && d.prompt.purpose == Purpose::Arrange;
+        // A replacement can ask whether to move each card to a library. The owner can only
+        // order the cards after those answers establish which cards are going there.
+        let orders_replaced_moves =
+            *prev_yes_no_purpose == Some(Purpose::Move) && d.prompt.purpose == Purpose::PileOrder;
         let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
         let step = (state.turn().number(), state.turn().step());
         let same_step = previous_step.is_none_or(|prev| prev == step);
@@ -280,6 +284,7 @@ impl CheckPrompt<'_> {
             && d.prompt.purpose != Purpose::EncodeCreature
             && !searches
             && !arranges_after_may
+            && !orders_replaced_moves
             && !drew_before_choice
             && !revealed_before_choice
             && !matches!(d.kind, DecisionKind::Priority | DecisionKind::YesNo)
@@ -336,111 +341,115 @@ impl DecisionVisitor for CheckPrompt<'_> {
         if part == Part::Instead {
             assert!(d.prompt.most > 1, "one card in place of one: {at}");
         }
-        // The object set is what the shape and part say it is, and nothing elsewhere.
-        match (shape, part) {
-            (_, Part::Whether | Part::Instead | Part::Aim) => {
-                assert!(!d.about.is_empty(), "nothing to pick among or aim: {at}");
-            }
-            (Shape::YesNo | Shape::Mode, _) => {}
-            // An optional sacrifice payment can name the permanent that owes the cost in
-            // `about`. The chooser may sacrifice any of their permanents the cost accepts,
-            // including the named permanent when the cost does not require another one.
-            (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::MaySacrifice => {
-                assert_controlled_battlefield_candidates(state, d.player, offered(d), &at);
-                assert_eq!(
-                    d.candidates.options().any(|option| option == Opt::Done),
-                    d.prompt.most == d.prompt.count,
-                    "declining is only offered before the first pick: {at}"
-                );
-            }
-            (Shape::Pick, Part::Pick)
-                if matches!(d.prompt.purpose, Purpose::EnterAsCopy | Purpose::Enchant) =>
-            {
-                // The entering object supplies the prompt's name. Only other objects can be
-                // copied or enchanted.
-                assert_eq!(d.about.count(), 1, "missing entering object: {at}");
-                assert!(
-                    (offered(d) & d.about).is_empty(),
-                    "source is a candidate: {at}"
-                );
-            }
-            // Devour, returning a permanent as something enters, and enlist: the entering
-            // permanent or attacking creature is what the question is about, and it is not among
-            // the permanents offered. Each offered permanent is on the battlefield under the
-            // chooser's control.
-            (Shape::Pick, _)
-                if matches!(
-                    d.prompt.purpose,
-                    Purpose::Sacrifice | Purpose::ReturnToHandCost
-                ) && d.about.count() == 1 =>
-            {
-                assert_battlefield_candidates_exclude_subject(state, d, "entering object", &at);
-            }
-            (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Enlist => {
-                assert_eq!(d.about.count(), 1, "missing attacking creature: {at}");
-                assert_battlefield_candidates_exclude_subject(state, d, "attacker", &at);
-            }
-            // An attachment entering attached names itself in `about` and offers the chooser's
-            // permanents that can host it.
-            (Shape::Pick, Part::Pick)
-                if d.prompt.purpose == Purpose::Choose
-                    && d.about.sole().is_some_and(|slot| {
-                        state.object(slot).zone() != Zone::Battlefield
-                            && state
-                                .definition(slot)
-                                .face(table)
-                                .abilities
-                                .iter()
-                                .any(|ability| {
-                                    ability.replacement().is_some_and(|replacement| {
-                                        matches!(
-                                            replacement.rewrite,
-                                            Rewrite::EntersAttachedToChosen(_)
-                                        )
-                                    })
-                                })
-                    }) =>
-            {
-                assert_battlefield_candidates_exclude_subject(state, d, "entering attachment", &at);
-            }
-            // Exiling cards from a graveyard as something enters: the question is about the
-            // entering object, and each offered card is in the chooser's graveyard.
-            (Shape::Pick, Part::Pick)
-                if d.prompt.purpose == Purpose::ExileCost
-                    && d.about.count() == 1
-                    && (offered(d) & d.about).is_empty() =>
-            {
-                let graveyard = state.zone(ZoneKey::Of(d.player, Zone::Graveyard));
-                assert!(
-                    (offered(d) & !graveyard).is_empty(),
-                    "candidate is not in the chooser's graveyard: {at}"
-                );
-            }
-            // Cipher: `about` is the spell card being encoded, and each offered permanent is a
-            // creature on the battlefield under the chooser's control.
-            (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::EncodeCreature => {
-                assert_eq!(d.about.count(), 1, "missing encoded card: {at}");
-                assert_battlefield_candidates_exclude_subject(state, d, "encoded card", &at);
-            }
-            // Separating permanents into piles: `about` names the permanents already placed in a
-            // pile, which are excluded from the remaining candidates offered for the next pile.
-            (Shape::Split, Part::First) if d.prompt.purpose == Purpose::SeparateRevealed => {
-                assert!(
-                    (offered(d) & d.about).is_empty(),
-                    "permanent already in a pile is a candidate: {at}"
-                );
-            }
-            // The pick after a `Whether` keeps the set its candidates stand for.
-            _ => assert!(
-                (offered(d) & !d.about).is_empty() || d.about.is_empty(),
-                "{at}"
-            ),
-        }
+        check_candidates(table, state, d, &at);
         // A split names where its first cards go, except separating cards into two piles
         // whose destinations the next choice decides.
         if shape == Shape::Split && !d.prompt.purpose.separates() {
             assert_ne!(d.prompt.places[0], Place::None, "{at}");
         }
+    }
+}
+
+fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision<L>, at: &str) {
+    // The object set is what the shape and part say it is, and nothing elsewhere.
+    match (d.prompt.shape(), d.prompt.part) {
+        (_, Part::Whether | Part::Instead | Part::Aim) => {
+            assert!(!d.about.is_empty(), "nothing to pick among or aim: {at}");
+        }
+        (Shape::YesNo | Shape::Mode, _) => {}
+        // An optional sacrifice payment can name the permanent that owes the cost in
+        // `about`. The chooser may sacrifice any of their permanents the cost accepts,
+        // including the named permanent when the cost does not require another one.
+        (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::MaySacrifice => {
+            assert_controlled_battlefield_candidates(state, d.player, offered(d), at);
+            assert_eq!(
+                d.candidates.options().any(|option| option == Opt::Done),
+                d.prompt.most == d.prompt.count,
+                "declining is only offered before the first pick: {at}"
+            );
+        }
+        (Shape::Pick, Part::Pick)
+            if matches!(d.prompt.purpose, Purpose::EnterAsCopy | Purpose::Enchant) =>
+        {
+            // The entering object supplies the prompt's name. Only other objects can be
+            // copied or enchanted.
+            assert_eq!(d.about.count(), 1, "missing entering object: {at}");
+            assert!(
+                (offered(d) & d.about).is_empty(),
+                "source is a candidate: {at}"
+            );
+        }
+        // Devour, returning a permanent as something enters, and enlist: the entering
+        // permanent or attacking creature is what the question is about, and it is not among
+        // the permanents offered. Each offered permanent is on the battlefield under the
+        // chooser's control.
+        (Shape::Pick, _)
+            if matches!(
+                d.prompt.purpose,
+                Purpose::Sacrifice | Purpose::ReturnToHandCost
+            ) && d.about.count() == 1 =>
+        {
+            assert_battlefield_candidates_exclude_subject(state, d, "entering object", at);
+        }
+        (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Enlist => {
+            assert_eq!(d.about.count(), 1, "missing attacking creature: {at}");
+            assert_battlefield_candidates_exclude_subject(state, d, "attacker", at);
+        }
+        // An attachment entering attached names itself in `about` and offers the chooser's
+        // permanents that can host it.
+        (Shape::Pick, Part::Pick)
+            if d.prompt.purpose == Purpose::Choose
+                && d.about.sole().is_some_and(|slot| {
+                    state.object(slot).zone() != Zone::Battlefield
+                        && state
+                            .definition(slot)
+                            .face(table)
+                            .abilities
+                            .iter()
+                            .any(|ability| {
+                                ability.replacement().is_some_and(|replacement| {
+                                    matches!(
+                                        replacement.rewrite,
+                                        Rewrite::EntersAttachedToChosen(_)
+                                    )
+                                })
+                            })
+                }) =>
+        {
+            assert_battlefield_candidates_exclude_subject(state, d, "entering attachment", at);
+        }
+        // Exiling cards from a graveyard as something enters: the question is about the
+        // entering object, and each offered card is in the chooser's graveyard.
+        (Shape::Pick, Part::Pick)
+            if d.prompt.purpose == Purpose::ExileCost
+                && d.about.count() == 1
+                && (offered(d) & d.about).is_empty() =>
+        {
+            let graveyard = state.zone(ZoneKey::Of(d.player, Zone::Graveyard));
+            assert!(
+                (offered(d) & !graveyard).is_empty(),
+                "candidate is not in the chooser's graveyard: {at}"
+            );
+        }
+        // Cipher: `about` is the spell card being encoded, and each offered permanent is a
+        // creature on the battlefield under the chooser's control.
+        (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::EncodeCreature => {
+            assert_eq!(d.about.count(), 1, "missing encoded card: {at}");
+            assert_battlefield_candidates_exclude_subject(state, d, "encoded card", at);
+        }
+        // Separating permanents into piles: `about` names the permanents already placed in a
+        // pile, which are excluded from the remaining candidates offered for the next pile.
+        (Shape::Split, Part::First) if d.prompt.purpose == Purpose::SeparateRevealed => {
+            assert!(
+                (offered(d) & d.about).is_empty(),
+                "permanent already in a pile is a candidate: {at}"
+            );
+        }
+        // The pick after a `Whether` keeps the set its candidates stand for.
+        _ => assert!(
+            (offered(d) & !d.about).is_empty() || d.about.is_empty(),
+            "{at}"
+        ),
     }
 }
 
