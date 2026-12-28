@@ -190,6 +190,76 @@ fn a_queued_replay_gets_a_released_tree_ahead_of_background_requests() {
 }
 
 #[test]
+fn a_replaced_replay_request_leaves_the_tree_for_the_other_landing() {
+    let f = Fixture::with_landing(0, 1, 2);
+    let tip = f.tip();
+    let (first, second) = ("local:T1:replay", "local:T2:replay");
+    let (one, two) = (Handle::new("L-20").unwrap(), Handle::new("L-21").unwrap());
+    for owner in [&one, &two] {
+        f.record_handle(owner.as_str(), "running");
+    }
+    let busy = f
+        .trees
+        .lease_landing_for("local:T1:gate", &one, &tip)
+        .unwrap()
+        .unwrap();
+    let replay = |holder, owner| {
+        f.trees
+            .lease_landing_for_replay(holder, Some(owner), &tip, &[])
+            .unwrap()
+    };
+    assert!(replay(first, &one).is_none());
+    assert!(replay(second, &two).is_none());
+    assert_eq!(f.trees.lock().landing_waiters.len(), 2);
+
+    // The first landing now asks without replay priority. Only the second still needs a yield.
+    assert!(
+        f.trees
+            .lease_landing_for(first, &one, &tip)
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(f.trees.lock().landing_waiters.len(), 1);
+    f.trees.release_landing(&busy.tree, Some(&tip)).unwrap();
+    assert!(
+        !f.trees.replay_waits(),
+        "the one free tree covers the remaining waiter"
+    );
+    assert!(
+        f.trees
+            .lease_landing_for(first, &one, &tip)
+            .unwrap()
+            .is_none()
+    );
+
+    let tree = replay(second, &two).expect("the waiting landing claims the free tree");
+    assert_eq!(tree.tree, busy.tree);
+    assert_eq!(f.trees.lock().landing_waiters.len(), 0);
+    // The same landing can resume in the prepared tree, keeping work that a reset would remove.
+    write(&tree.path, "in-progress", "second landing");
+    assert_eq!(replay(second, &two).unwrap().tree, tree.tree);
+    assert_eq!(
+        fs::read_to_string(tree.path.join("in-progress")).unwrap(),
+        "second landing"
+    );
+    assert!(
+        f.trees
+            .lease_landing_for(first, &one, &tip)
+            .unwrap()
+            .is_none()
+    );
+
+    f.trees.release_landing(&tree.tree, Some(&tip)).unwrap();
+    let next = f
+        .trees
+        .lease_landing_for(first, &one, &tip)
+        .unwrap()
+        .unwrap();
+    assert_eq!(next.tree, tree.tree);
+    assert!(!next.path.join("in-progress").exists());
+}
+
+#[test]
 fn a_stopped_dead_or_stale_replay_waiter_does_not_block_verification() {
     let f = Fixture::with_landing(0, 2, 2);
     let tip = f.tip();

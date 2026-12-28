@@ -775,11 +775,10 @@ fn a_landing_that_holds_a_landing_tree_does_not_wait_for_another() {
 
 /// On December 26, 2026 the second pass of a landing took 1,721 seconds, and the records explained
 /// half a minute of it. Here `staging` moves while a replay waits for a tree, so its pass ends
-/// with nothing run. Resetting the tree takes 40 seconds and a wait inside that 20 more. Each is
-/// recorded once with its own times, in the lost pass as in the one that lands, and the checks
-/// that ran are charged to neither. The tree is never checked out at the replay that was lost.
+/// before checkout. Its wait is still recorded. The next pass resets the tree once, and the
+/// reset's own work and nested wait are recorded separately from the checks.
 #[test]
-fn a_lost_pass_records_its_slow_step_and_nested_wait_once_and_skips_the_lost_replay() {
+fn a_lost_pass_keeps_its_wait_record_without_preparing_a_tree() {
     use ignite_core::fakes::FakeHub;
     use ignite_core::ids::Commit;
     use ignite_core::time::Timestamp;
@@ -825,12 +824,11 @@ fn a_lost_pass_records_its_slow_step_and_nested_wait_once_and_skips_the_lost_rep
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(reply.json.as_ref().unwrap()["passes"], 2);
     let pushed = world.git.pushes()[0].1.clone();
-    let new_tip = world.git.parent_of(&pushed).unwrap();
-    assert_eq!(*checkouts.lock().unwrap(), [new_tip, pushed]);
+    assert_eq!(*checkouts.lock().unwrap(), [pushed]);
     assert!(
         reply
             .text
-            .contains("steps    outside checks and waits: 80 s checking replay"),
+            .contains("steps    outside checks and waits: 40 s checking replay"),
         "{}",
         reply.text
     );
@@ -859,15 +857,11 @@ fn a_lost_pass_records_its_slow_step_and_nested_wait_once_and_skips_the_lost_rep
     assert_eq!(
         spans,
         [
-            // The lost pass: the wait for a tree, the reset, and the copy inside it.
+            // The lost pass only waited. The next pass checked out the replay that landed.
             ("land:landing-tree", 0.0, 15.0),
             ("land:step", 15.0, 40.0),
             ("land:tree-copy", 40.0, 60.0),
-            // The pass that lands begins at 75 seconds with a step of the same name, because every
-            // commit here has one short name. Its checks run for 100 seconds after the last step.
-            ("land:step", 60.0, 100.0),
-            ("land:tree-copy", 100.0, 120.0),
-            ("land:step", 120.0, 135.0),
+            ("land:step", 60.0, 75.0),
         ]
     );
 }

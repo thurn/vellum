@@ -196,7 +196,9 @@ impl Trees {
                 Some(owner) => Self::owned(&locked, owner, holder)?,
                 None => None,
             };
-            if kept.is_some() && priority {
+            // An owned tree satisfies the wait. An ordinary lease request replaces any
+            // replay priority for this holder and owner, even while every tree is busy.
+            if kept.is_some() || !priority {
                 Self::remove_landing_waiter(&mut locked, holder, owner);
             }
             kept

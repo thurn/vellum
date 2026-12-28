@@ -544,6 +544,43 @@ fn a_recheck_does_not_begin_on_a_tip_that_moved_while_it_waited_for_a_tree() {
     assert_eq!(world.git.pushes().len(), 1);
 }
 
+/// The second landing already holds the only replay tree when it puts the first one's patch
+/// on staging. The first landing withdraws its wait while the tree is still occupied.
+#[test]
+fn a_replay_cancels_its_wait_when_another_landing_delivers_its_patch() {
+    let mut world = gated_ticket();
+    world.git.land_other(&[("b.txt", "since the base")]);
+    let _busy = world.trees.landing.lock().unwrap().pop().unwrap();
+    let (trees, git, clock) = (world.trees.clone(), world.git.clone(), world.clock.clone());
+    let polls = Arc::new(AtomicU32::new(0));
+    let pauses = polls.clone();
+    Arc::get_mut(&mut world.landing).unwrap().pause = Arc::new(move |seconds| {
+        assert_eq!(
+            pauses.fetch_add(1, Ordering::SeqCst),
+            0,
+            "obsolete replay waited again"
+        );
+        assert_eq!(trees.landing_waiters.lock().unwrap().len(), 1);
+        git.land_other(&[("a.txt", NEW_SIGNATURE)]);
+        clock.advance(seconds);
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Usage, "{}", reply.text);
+    assert!(
+        reply
+            .text
+            .contains("nothing to land: staging holds every commit"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(polls.load(Ordering::SeqCst), 1);
+    assert!(world.trees.landing_waiters.lock().unwrap().is_empty());
+    assert!(rechecks(&world).is_empty());
+    assert!(world.git.pushes().is_empty());
+}
+
 /// A verdict-mode world with two independent set checks (`unit:set_a` and `unit:set_b`) that share
 /// a core crate edited by the ticket.
 pub(super) fn two_set_world() -> World {

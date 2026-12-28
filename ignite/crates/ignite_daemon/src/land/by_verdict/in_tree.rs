@@ -80,7 +80,7 @@ impl Landing {
         if !self.trees.lends_only_tree() {
             turns.needs_kept_tree();
         }
-        let kept = turns.kept.take();
+        let mut kept = turns.kept.take();
         let limit_s = if turns.has_turn() {
             turn::TREE_WAIT_S
         } else {
@@ -96,33 +96,23 @@ impl Landing {
         let mut families = recheck.tree_families.to_vec();
         families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
         let mut partial_verdicts = Vec::new();
+        let mut moved = None;
         let ran = turns.limited(ctx, at_limit, || {
-            let mut moved = None;
             let replay = self
-                .wait_for_tree_at(ctx, &holder, &families, limit_s, |polls| {
+                .wait_for_tree_until(ctx, &holder, commit, &families, limit_s, |polls| {
                     if heeds != Heeds::Nothing {
                         moved = Self::moved_while_waiting(ctx, &candidate.onto, polls);
                     }
-                    moved.as_ref().unwrap_or(commit).clone()
+                    moved.is_some()
                 })
                 .map(|leased| {
                     let tree = leased?;
-                    if let Some(kept) = kept {
+                    if let Some(kept) = kept.take() {
                         kept.leased_again(&tree);
                     }
-                    let at = moved.as_ref().unwrap_or(commit).clone();
-                    let onto = &candidate.onto;
-                    let found = match moved {
-                        Some(tip) => Err(Stale {
-                            tip,
-                            conflicts: None,
-                            ran_s: None,
-                            only_listed: false,
-                            verdicts: Vec::new(),
-                        }),
-                        None => self.run_in(ctx, &tree, onto, recheck, skip, options, watch),
-                    };
-                    let tree = KeptTree::new(self.trees.clone(), tree, at);
+                    let found =
+                        self.run_in(ctx, &tree, &candidate.onto, recheck, skip, options, watch);
+                    let tree = KeptTree::new(self.trees.clone(), tree, commit.clone());
                     Some((found, tree))
                 });
             if steps::stop_requested() {
@@ -137,6 +127,14 @@ impl Landing {
         })?;
         if counts && in_turn && !turns.has_turn() {
             turns.still_due();
+        }
+        if let (Some(None), Some(tip)) = (&ran, moved) {
+            if let Some(kept) = kept {
+                turns.kept.set(kept);
+            }
+            let stale = Stale::before_checks(tip);
+            let staging = &ctx.config.repository.staging;
+            return Ok(Err(turns.went_stale(staging, &candidate.onto, &stale)));
         }
         match ran {
             None => {
@@ -192,13 +190,7 @@ impl Landing {
             && let Ok(tip) = ctx.git.tip(&ctx.config.repository.staging)
             && tip != *onto
         {
-            return Err(Stale {
-                tip,
-                conflicts: None,
-                ran_s: None,
-                only_listed: false,
-                verdicts: Vec::new(),
-            });
+            return Err(Stale::before_checks(tip));
         }
         let started = ctx.clock.now();
         let run = |reads: &ReadPaths| {
@@ -250,14 +242,13 @@ impl Landing {
         families: &[String],
         limit_s: f64,
     ) -> Result<Option<GateTree>, Error> {
-        self.wait_for_tree_at(ctx, holder, families, limit_s, |_| commit.clone())
+        self.wait_for_tree_until(ctx, holder, commit, families, limit_s, |_| false)
     }
 
     /// The tip, if it has moved from `onto` by the poll numbered `polls` of the wait for a tree.
     ///
-    /// A replay that had waited for a tree checked out its commit there, found that `staging` had
-    /// moved, and ran nothing: the next pass then checked out another commit in the same tree. So
-    /// the tree is taken at the new tip instead, where only the change itself is left to write.
+    /// A moved tip can leave the next pass with fewer checks, or with nothing left to land.
+    /// Return to the replay planner before acquiring a tree for the old pass.
     fn moved_while_waiting(ctx: &Context, onto: &Commit, polls: u32) -> Option<Commit> {
         // The pass read the tip just before its first try.
         if polls == 0 {
@@ -272,15 +263,15 @@ impl Landing {
         tip.ok().filter(|tip| tip != onto)
     }
 
-    /// [`Landing::wait_for_tree`] at the commit that `commit` names for each try, given how many
-    /// tries came before it.
-    fn wait_for_tree_at(
+    /// Withdraws the request when the pass is obsolete before trying to lease again.
+    fn wait_for_tree_until(
         &self,
         ctx: &Context,
         holder: &str,
+        commit: &Commit,
         families: &[String],
         limit_s: f64,
-        mut commit: impl FnMut(u32) -> Commit,
+        mut obsolete: impl FnMut(u32) -> bool,
     ) -> Result<Option<GateTree>, Error> {
         let products = self.gate.family_products(families);
         let started = ctx.clock.now();
@@ -294,9 +285,12 @@ impl Landing {
             if steps::stop_requested() {
                 return Err(Error::Conflict("the landing was stopped".to_owned()));
             }
-            if let Some(tree) =
-                self.trees
-                    .lease_landing_for_replay(holder, &commit(polls), &products)?
+            if obsolete(polls) {
+                return Ok(None);
+            }
+            if let Some(tree) = self
+                .trees
+                .lease_landing_for_replay(holder, commit, &products)?
             {
                 guard.active = false;
                 return Ok(Some(tree));

@@ -97,6 +97,18 @@ pub(super) struct Stale {
     pub verdicts: Vec<CheckVerdict>,
 }
 
+impl Stale {
+    pub(super) fn before_checks(tip: Commit) -> Self {
+        Self {
+            tip,
+            conflicts: None,
+            ran_s: None,
+            only_listed: false,
+            verdicts: Vec::new(),
+        }
+    }
+}
+
 /// Active per-check input sets for currently running families or held runs.
 #[derive(Default)]
 struct ActiveChecks {
