@@ -1,4 +1,5 @@
-//! The words of a look at cards, by where the cards picked go.
+//! The words of a look at cards, by where the cards picked go, and of a cost that puts cards from
+//! exile into graveyards.
 
 use vellum_engine::card::{FaceDownWay, Place};
 use vellum_messages::Msg;
@@ -10,6 +11,15 @@ pub(super) fn turned_face_down(way: FaceDownWay, most: i64) -> Msg {
         FaceDownWay::Cloak => Msg::prompt_look_battlefield_cloak(most),
         FaceDownWay::ArtifactCreature5_5 => Msg::prompt_look_battlefield_title(most),
     }
+}
+
+/// What a cost asks that puts `most` cards from exile into their owners' graveyards: cards opponents
+/// own, or a card exiled with the permanent named `with`.
+pub(super) fn processed(with: Option<&str>, most: i64) -> Msg {
+    with.map_or_else(
+        || Msg::prompt_process_title(most),
+        Msg::prompt_process_linked,
+    )
 }
 
 /// What a look at cards asks when it sends `most` of them to `to`: a question when taking none

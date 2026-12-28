@@ -358,6 +358,11 @@ impl Ctx {
                 let what = (self.noun(objects, Kind::Permanent)).indefinite(Kind::Permanent);
                 vec![would_die(&what, instead)]
             }
+            (Replaced::OtherDies(&objects), Rewrite::ToZone(instead)) => {
+                let noun = self.noun(objects, Kind::Permanent);
+                let what = format!("another {}", noun.singular(Kind::Permanent));
+                vec![would_die(&what, instead)]
+            }
             (Replaced::LosingGame(_), Rewrite::Instead) => self.instead_of_losing(ability),
             (Replaced::Destroyed(objects), Rewrite::Instead | Rewrite::Regenerate) => {
                 vec![self.instead_of_destroying(objects, ability)]
@@ -575,6 +580,7 @@ impl Ctx {
                 | Replaced::PutInto(..)
                 | Replaced::PutIntoNotCycled(..)
                 | Replaced::Dies(_)
+                | Replaced::OtherDies(_)
                 | Replaced::Enters { .. }
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent

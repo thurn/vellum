@@ -256,3 +256,18 @@ pub(super) fn tap_cost_what<L: Layout>(
         &words,
     ))
 }
+
+/// The name of the permanent whose ability is being paid for with a card exiled with it
+/// ([`CostAction::PutExiledWithThis`]). None for the cards opponents own that another cost takes.
+pub(super) fn exiled_with_what<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+) -> Option<String> {
+    let s = obs.shown();
+    let (CostAction::PutExiledWithThis, ..) = vellum_engine::chosen_cost_being_paid(s, t)? else {
+        return None;
+    };
+    let source = s.stack().last()?.source()?;
+    let [name, _] = s.names_of(t, source.slot);
+    name.map(str::to_owned)
+}

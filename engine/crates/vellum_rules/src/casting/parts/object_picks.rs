@@ -152,7 +152,11 @@ pub(super) fn pay_with_object<L: Layout>(
                     // creatures sacrificed ([`pay_at_least`]).
                     let total = discarded_mana_value(s, t, paying.chosen);
                     s.announce_x(L::Count::try_from_u64(total).ok_or(Full::here())?);
-                } else if keeps && !recorded_in_exile {
+                } else if keeps
+                    && !recorded_in_exile
+                    // Recorded once a pick of a face-down pile is a card of it (`process`).
+                    && action != CostAction::PutExiledWithThis
+                {
                     record_paid(s, t, sink, action, paying.chosen)?;
                 }
                 // "Sacrifice a creature" may sacrifice the ability's own source.

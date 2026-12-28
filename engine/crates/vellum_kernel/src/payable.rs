@@ -72,7 +72,7 @@ enum CostContext {
 #[allow(clippy::too_many_lines, reason = "one pattern per kind of cost part")]
 fn supports(part: &CostPart, context: CostContext) -> bool {
     match *part {
-        part if activation::taps_a_pair(&part) => context == CostContext::Activation,
+        part if activation::only_activations_pay(&part) => context == CostContext::Activation,
         CostPart::Chosen(
             CostAction::Discard,
             Chosen { zone: Zone::Hand, measure: Measure::ExactlyX, .. },
@@ -615,8 +615,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
     if action == CostAction::Discard {
         return names_only(a, action) && asks_only_what_it_was(a);
     }
-    // Only a sacrificed permanent keeps its last-known information for the effect, a tapped one
-    // stays where it was, and a card exiled from a graveyard or a hand is recorded in exile.
+    // A card exiled from a graveyard or a hand is recorded in exile.
     let exiles_card = a.cost().parts().iter().any(|part| {
         matches!(
             part,
@@ -629,7 +628,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
             )
         )
     });
-    if !(matches!(action, CostAction::Sacrifice | CostAction::Tap) || exiles_card) {
+    if !(activation::keeps_one(action) || exiles_card) {
         return false;
     }
     names_only(a, action) && counts_paid(a) == 0

@@ -662,13 +662,15 @@ prompt-exile-other-cost =
         }
 
 # Composed: the cards opponents own in exile that a cost puts into their owners' graveyards, as
-# Processor Assault's does. No recording shows a card with such a cost.
+# Processor Assault's does. No recording shows a card with such a cost. `.linked` is a cost of one
+# card among those that the permanent named `$what` exiled, as Void Maw's is.
 prompt-process =
     .title =
         { $most ->
             [1] Put a card an opponent owns from exile into that player’s graveyard.
            *[other] Put { prompt-number-word } cards your opponents own from exile into their owners’ graveyards.
         }
+    .linked = Put a card exiled with { $what } into its owner’s graveyard.
 
 # Composed: a graveyard cost that asks for card types among the cards exiled, as Nethergoyf's
 # escape does; no recording shows it, and Uro's escape (`krskVfn2v5Q 40:37`) is the nearest.

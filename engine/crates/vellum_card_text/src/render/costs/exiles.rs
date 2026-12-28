@@ -54,6 +54,14 @@ impl Ctx {
         format!("put {} on the bottom of its owner's library", self.this)
     }
 
+    /// "Put a card exiled with this creature into its owner's graveyard".
+    pub(super) fn exiled_with_this_put(&self) -> String {
+        format!(
+            "put a card exiled with {} into its owner's graveyard",
+            self.this
+        )
+    }
+
     /// "Reveal this card", with "from your hand" for an ability that works only there.
     pub(super) fn this_revealed(&self) -> String {
         if self

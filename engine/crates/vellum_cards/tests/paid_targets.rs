@@ -101,3 +101,27 @@ fn a_target_named_only_if_a_cost_was_paid_is_chosen_only_then() {
         wrong.join("\n")
     );
 }
+
+/// The engine records what a cost took only for an ability that [`Ability::names_paid`] says reads
+/// it ([`Objects::Paid`]), and refuses one whose cost it can't keep that of. A reference that this
+/// misses, in a filter say, is silently empty as the ability resolves. The walk of an ability
+/// visits every expression in it, so the two agree.
+#[test]
+fn every_reference_to_what_a_cost_took_is_counted() {
+    let mut missed = Vec::new();
+    for def in CARDS.cards() {
+        for face in def.faces {
+            for ability in face.abilities.iter().chain(face.grants) {
+                let mut reads = false;
+                ability.walk(&mut |node| {
+                    reads |= matches!(node, Node::Objects(Objects::Paid(_)));
+                });
+                let kept = matches!(ability.kind(), AbilityKind::Activated | AbilityKind::Spell);
+                if kept && reads && !ability.names_paid() {
+                    missed.push(def.name);
+                }
+            }
+        }
+    }
+    assert!(missed.is_empty(), "{missed:?}");
+}

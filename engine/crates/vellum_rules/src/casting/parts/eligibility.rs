@@ -106,6 +106,11 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             super::process::candidates(s, player, Some(itself))
                 .filter(|slot| chosen.filter.matches_x(s, t, slot, player, &words, x))
         }
+        // "A card exiled with this creature", whoever owns it (see CR 607.2a).
+        Zone::Exile if action == CostAction::PutExiledWithThis => {
+            super::process::exiled_with(s, t, itself)
+                .filter(|slot| chosen.filter.matches_x(s, t, slot, player, &words, x))
+        }
         Zone::Graveyard if action == CostAction::ExileAny => {
             let mut cards = s.in_zone(Zone::Graveyard);
             cards.remove(itself);
@@ -204,6 +209,7 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         | CostAction::Choose
         | CostAction::Exert
         | CostAction::Process
+        | CostAction::PutExiledWithThis
         | CostAction::Unattach => false,
     };
     Chosen {
@@ -453,7 +459,9 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         ) => Purpose::TapCost,
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
         (CostAction::Untap, Measure::Count(_)) => Purpose::UntapCost,
-        (CostAction::Process, Measure::Count(_)) => Purpose::Process,
+        (CostAction::Process | CostAction::PutExiledWithThis, Measure::Count(_)) => {
+            Purpose::Process
+        }
         (CostAction::RemoveCounter(_), Measure::Count(_) | Measure::ExactlyX) => {
             Purpose::RemoveCountersAmong
         }
@@ -462,7 +470,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             CostAction::Tap | CostAction::PutCounters(..) | CostAction::Choose | CostAction::Reveal,
             Measure::Count(_),
         )
-        | (CostAction::Reveal, Measure::SharedColor(_)) => Purpose::Choose,
+        | (CostAction::Reveal, Measure::SharedColor(_) | Measure::ExactlyX) => Purpose::Choose,
         (
             CostAction::Discard | CostAction::PutOnTop,
             Measure::Count(_) | Measure::ExactlyX | Measure::SameName(_),

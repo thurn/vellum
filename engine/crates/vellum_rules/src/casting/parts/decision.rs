@@ -128,7 +128,7 @@ pub(super) fn choices<L: Layout>(
     } else {
         completable
     };
-    if action == CostAction::Process {
+    if matches!(action, CostAction::Process | CostAction::PutExiledWithThis) {
         return super::process::offered(s, t, c.player, completable, left);
     }
     Ok(match (chosen.measure, chosen.zone) {
@@ -407,6 +407,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::Exert
         | CostAction::Unattach
         | CostAction::Process
+        | CostAction::PutExiledWithThis
         | CostAction::Bottom
         | CostAction::PutOnTop
         | CostAction::ReturnToHand => {

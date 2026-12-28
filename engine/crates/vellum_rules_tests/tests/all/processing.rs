@@ -3,6 +3,8 @@
 //! ([`vellum_card::EntryAction::Process`]), with test-only cards: when it can be paid, that its cards
 //! are different ones, and that a card exiled face down stands for the pile it is in (CR 406.4).
 
+mod exiled_with;
+
 use vellum_card::ObjectAbility;
 use vellum_card::effect::build::{
     exile, gain_life, if_then, if_you_do, may_pay_cost, onto_battlefield_under, permit_cast,

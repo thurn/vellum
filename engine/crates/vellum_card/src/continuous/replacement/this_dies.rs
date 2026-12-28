@@ -1,5 +1,5 @@
 //! A permanent replacing its own death ([`Replaced::ThisDies`]), or that of others
-//! ([`Replaced::Dies`]), and a card that redirects its own move from anywhere.
+//! ([`Replaced::Dies`], [`Replaced::OtherDies`]), and a card that redirects its own move from anywhere.
 
 use super::{Replaced, Replacement, Rewrite};
 use crate::filter::Filter;
@@ -44,6 +44,20 @@ impl Replacement {
     pub const fn dies_to(objects: &'static Filter, instead: Zone) -> Replacement {
         Replacement {
             replaces: Replaced::Dies(objects),
+            rewrite: Rewrite::ToZone(instead),
+        }
+    }
+
+    /// "If another [permanent the filter accepts] would die, put it into [instead] instead"
+    /// ([`Replaced::OtherDies`], see [CR 614.1a]). A card exiled so is linked to the permanent where
+    /// another ability of it refers to the cards exiled with it (see [CR 607.2b]). A token is exiled
+    /// and then ceases to exist (see CR 111.7). Void Maw.
+    ///
+    /// [CR 607.2b]: https://yawgatog.com/resources/magic-rules/#R6072b
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn other_dies_to(objects: &'static Filter, instead: Zone) -> Replacement {
+        Replacement {
+            replaces: Replaced::OtherDies(objects),
             rewrite: Rewrite::ToZone(instead),
         }
     }

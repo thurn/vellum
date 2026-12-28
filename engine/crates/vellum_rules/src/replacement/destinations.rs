@@ -19,6 +19,10 @@ use vellum_kernel::reference::Spell;
 /// permanent's controller. A permanent's replacement of its own move ("If this would be put
 /// into a graveyard from anywhere, reveal it and shuffle it into its owner's library
 /// instead", [`Replaced::ThisPutInto`]) applies to that permanent alone.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm per move that a replacement names"
+)]
 pub(super) fn static_destinations<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
@@ -80,6 +84,12 @@ pub(super) fn static_destinations<'a, L: Layout>(
         }
         (Replaced::Dies(objects), Rewrite::ToZone(instead))
             if from == Zone::Battlefield && to == Zone::Graveyard =>
+        {
+            Some((objects, instead.into()))
+        }
+        // See CR 614.1a. The permanent with the ability dies while the others are exiled.
+        (Replaced::OtherDies(objects), Rewrite::ToZone(instead))
+            if p != slot && from == Zone::Battlefield && to == Zone::Graveyard =>
         {
             Some((objects, instead.into()))
         }

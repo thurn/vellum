@@ -633,6 +633,9 @@ pub(crate) fn pay_with_all<L: Layout>(
         super::choose::reveal_chosen(s, sink, player, objects);
         return Ok(());
     }
+    if action == CostAction::PutExiledWithThis {
+        return super::process::pay_exiled_with(s, t, sink, player, objects);
+    }
     // Every way of collecting evidence ends here, so this is where "whenever you collect
     // evidence" sees it (see CR 701.59a), once however many cards, an empty set included.
     let collects = CostPart::Chosen(action, *chosen).evidence().is_some();

@@ -1,4 +1,5 @@
-//! The cost that puts cards opponents own from exile into those players' graveyards.
+//! The costs that put cards from exile into their owners' graveyards: cards opponents own, or a card
+//! exiled with the object the cost is on.
 
 use super::{Chosen, CostAction, CostPart, Measure};
 use crate::filter::Filter;
@@ -28,6 +29,29 @@ impl CostPart {
         )
     }
 
+    /// "Put a card exiled with this [permanent] into its owner's graveyard"
+    /// ([`CostAction::PutExiledWithThis`]): one of the cards linked to the object the cost is on (see
+    /// [CR 607.2a]), whoever owns it. One that lies face down is picked by itself where the payer may
+    /// look at it, and at random from its pile otherwise (see CR 406.4). Void Maw.
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    pub const fn exiled_with_this_to_graveyard() -> CostPart {
+        CostPart::Chosen(
+            CostAction::PutExiledWithThis,
+            Chosen {
+                zone: Zone::Exile,
+                filter: Filter::Any,
+                other: false,
+                measure: Measure::Count(1),
+            },
+        )
+    }
+
+    /// Whether it is [`CostPart::exiled_with_this_to_graveyard`].
+    pub const fn puts_exiled_with_this(&self) -> bool {
+        matches!(self, CostPart::Chosen(CostAction::PutExiledWithThis, _))
+    }
+
     /// "Exile a [filter] card from a graveyard" (any player's graveyard, see [CR 701.13a]).
     /// Thelon of Havenwood.
     ///
@@ -44,15 +68,15 @@ impl CostPart {
         )
     }
 
-    /// Whether it puts cards opponents own from exile into their graveyards
-    /// ([`CostPart::process`]), alone or as one of a choice of costs.
+    /// Whether it puts cards from exile into their owners' graveyards ([`CostPart::process`],
+    /// [`CostPart::exiled_with_this_to_graveyard`]), alone or as one of a choice of costs.
     pub fn processes(&self) -> bool {
         if let CostPart::OneOf(costs) = self {
             return (costs.iter())
                 .flat_map(super::Cost::parts)
                 .any(CostPart::processes);
         }
-        self.is_process()
+        self.is_process() || self.puts_exiled_with_this()
     }
 
     /// Whether it is a [`CostPart::process`] and no choice of costs with one.

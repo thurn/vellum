@@ -172,6 +172,7 @@ impl Ctx {
             | Replaced::PutInto(..)
             | Replaced::PutIntoNotCycled(..)
             | Replaced::Dies(_)
+            | Replaced::OtherDies(_)
             | Replaced::Enters { .. }
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent

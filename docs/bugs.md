@@ -66,12 +66,14 @@ was not found and fixed in the same session. Newest first.
   own permanent is now offered. Guard:
   `one_of_three_enchantments_takes_all_the_damage`. A new kind of replacement
   whose copies differ needs a test with three copies.
+
 - In a combat with banding, an attacker with trample blocked by a stack of
   identical tokens could send all but one damage past them. The exact division
   of damage counted lethal damage to the stack as that to one token. It now
   counts each token, as the ordinary division does. No type stops this class: a
   slot that stands for several creatures looks like one that stands for a single
   creature, so a sum over combatants has to ask for its multiplicity.
+
 - While `Chorus of the Conclave` and `Djinn Illuminatus` were being written, the
   prompt for how much to pay offered the wrong greatest number. After a
   Phyrexian payment that needed no question it offered only 0, it ignored cost
@@ -88,6 +90,20 @@ was not found and fixed in the same session. Newest first.
   lost the counters paid for with `Chorus of the Conclave`. Guard: the same
   tests. No type makes a new memo of what a spell's caster paid follow the
   spell's copies.
+
+- `Jester's Scepter` countered nothing. Its "if it has the same name as that
+  card" compares a name with the card its cost took, and `Ability::names_paid`
+  counted only a comparison of card types, so the engine neither recorded the
+  card nor refused the definition. It now counts every filter that compares with
+  such an object. Guard: `every_reference_to_what_a_cost_took_is_counted` in
+  `vellum_cards`' tests compares `names_paid` with a walk of every card.
+
+- An ability that costs mana and puts a card from exile into its owner's
+  graveyard, as `Cryptic Cruiser`'s does, moved the card before its mana was
+  paid. Where the card was a random one of a face-down pile, its player saw it
+  while they still chose which lands to tap (CR 406.4). Such an ability now pays
+  its mana first. Guard: `a_hidden_card_is_seen_only_once_the_mana_is_paid` in
+  `vellum_rules_tests`. No type orders the parts of a cost.
 
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers

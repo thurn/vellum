@@ -25,6 +25,12 @@ impl CardDef {
 }
 
 impl CardDef {
+    /// Whether an ability of one of its faces refers to the cards exiled with its object
+    /// ([`Face::reads_exiled_with`]).
+    pub fn reads_exiled_with(&self) -> bool {
+        self.faces.iter().any(Face::reads_exiled_with)
+    }
+
     /// Whether an ability of a token of this definition names the permanent that created it
     /// ([`Objects::Creator`]), so the token remembers that permanent.
     pub fn names_creator(&self) -> bool {
@@ -46,7 +52,8 @@ impl Ability {
 
 impl Face {
     /// Whether an ability of this face, or one it grants, refers to the cards exiled with its
-    /// object ([`Objects::ExiledWithThis`], [`crate::Governed::CastExiledWithThis`]). An ability of it
+    /// object ([`Objects::ExiledWithThis`], [`crate::Governed::CastExiledWithThis`],
+    /// [`CostPart::exiled_with_this_to_graveyard`]). An ability of it
     /// that exiles cards by a replacement effect is then linked with that one ([CR 607.2b]): "If
     /// an object has an ability printed on it that generates a replacement effect which causes
     /// one or more cards to be exiled and an ability printed on it that refers either to “the

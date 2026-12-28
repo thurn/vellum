@@ -69,6 +69,7 @@ pub(super) fn removes<L: Layout>(s: &State<L>, t: &GameTable, action: CostAction
         | CostAction::Choose
         | CostAction::Exert
         | CostAction::Process
+        | CostAction::PutExiledWithThis
         | CostAction::ExileAny
         | CostAction::PutOnTop
         | CostAction::Unattach => false,
@@ -159,6 +160,7 @@ pub(super) fn reveal_choice<L: Layout>(
 }
 
 /// Does `action` to the source of the ability `entry`, as the part of its cost that says so.
+#[allow(clippy::too_many_lines, reason = "one arm per action of a cost")]
 pub(super) fn pay_with_source<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -293,9 +295,13 @@ pub(super) fn pay_with_source<L: Layout>(
         }
         // "Unattach this Equipment" (see CR 701.3d): it stays on the battlefield unattached.
         CostAction::Unattach => unattach(s, t, sink, source),
-        // Only chosen cards in exile are processed, and only chosen cards are put on top or
-        // exiled from any graveyard.
-        CostAction::Choose | CostAction::PutOnTop | CostAction::Process | CostAction::ExileAny => {
+        // Only chosen cards in exile are put into graveyards, and only chosen cards are put on top
+        // or exiled from any graveyard.
+        CostAction::Choose
+        | CostAction::PutOnTop
+        | CostAction::Process
+        | CostAction::PutExiledWithThis
+        | CostAction::ExileAny => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
     }
