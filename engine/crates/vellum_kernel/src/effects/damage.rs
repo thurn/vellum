@@ -12,11 +12,12 @@
 //!
 //! Implements: none. Stores and reads the effects, which the rules apply to damage.
 
-use vellum_card::{ColorChanges, FaceAbility, FaceIx};
+use vellum_card::{FaceAbility, FaceIx};
 
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _, Queue as _, Small, UnsignedNumber as _};
 use crate::relayout::slot;
+use crate::stack::AS_PRINTED;
 use crate::state::{ObjectRef, State};
 
 use super::{Affects, Kinds, Payload};
@@ -49,7 +50,8 @@ pub struct DamageEffect<L: Layout = Small> {
     from_slot: Option<L::Slot>,
     from_incarnation: u16,
     pub controller: Seat,
-    pub colors: ColorChanges,
+    /// The words of its text, by their index among the state's captured ones ([`State::words_by`]).
+    pub words: u8,
 }
 
 impl<L: Layout> std::hash::Hash for DamageEffect<L> {
@@ -66,7 +68,7 @@ impl<L: Layout> std::hash::Hash for DamageEffect<L> {
             self.amount.hash(h);
         }
         self.controller.hash(h);
-        self.colors.hash(h);
+        self.words.hash(h);
         self.from().hash(h);
     }
 }
@@ -81,7 +83,6 @@ impl<L: Layout> DamageEffect<L> {
         part: u8,
         amount: u16,
         controller: Seat,
-        colors: ColorChanges,
     ) -> Self {
         debug_assert!(part < Self::EVERYONES_BIT);
         Self {
@@ -94,7 +95,7 @@ impl<L: Layout> DamageEffect<L> {
             from_slot: None,
             from_incarnation: 0,
             controller,
-            colors,
+            words: AS_PRINTED,
         }
     }
 
@@ -114,11 +115,11 @@ impl<L: Layout> DamageEffect<L> {
             && self.from().is_none_or(|from| from == source)
     }
 
-    /// Sets the color words of this effect.
+    /// Sets the words of this effect ([`State::capture_ability_words`]).
     #[inline]
     #[must_use]
-    pub const fn with_colors(mut self, colors: ColorChanges) -> Self {
-        self.colors = colors;
+    pub const fn with_words(mut self, words: u8) -> Self {
+        self.words = words;
         self
     }
 
@@ -194,7 +195,7 @@ impl<L: Layout> DamageEffect<L> {
             from_slot: self.from_slot.map(slot),
             from_incarnation: self.from_incarnation,
             controller: self.controller,
-            colors: self.colors,
+            words: self.words,
         }
     }
 }

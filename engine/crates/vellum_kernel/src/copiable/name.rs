@@ -47,7 +47,8 @@ impl<L: Layout> Copiable<L> {
         // the same as its subtype(s) plus the word “Token.”"
         let of_its_type = (self.chosen_qualities())
             .and_then(|(_, creature_type)| t.subtypes().subtype(creature_type?))
-            .map(vellum_card::Subtype::token_name);
+            .map(vellum_card::Subtype::token_name)
+            .or_else(|| self.name_read(t));
         self.additions
             .iter()
             .flat_map(|addition| addition.changes(t))

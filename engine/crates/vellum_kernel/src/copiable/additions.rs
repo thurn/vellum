@@ -24,6 +24,12 @@
 //! [CR 707.2]). One whose color and creature type its creator chose keeps both in one addition
 //! ([`Addition::chosen`]), for the same reason.
 //!
+//! Where a text change on what made a token or a copy changed a word that says its characteristics
+//! ("a 1/1 red Goblin creature token", "except it's a Spirit"), what the word read as is kept too
+//! ([`Addition::read_colors`], [`Addition::read_subtype`]). Those at the start of the list are for
+//! the token's own color and type line, and those right after an exception are for the subtypes that
+//! exception names, in its order.
+//!
 //! [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 //! [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
 //! [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
@@ -64,8 +70,16 @@ impl<C: CardId> Addition<C> {
     /// ([`Addition::chosen`]), one index for each color of [`Colors::EACH`], whose
     /// [`Addition::card`] holds the game's number for the type and names no card.
     const CHOSEN: u8 = Addition::<C>::EPIC - 5;
-    /// The number [`Addition::chosen`] keeps for no creature type: the game numbers its subtypes
-    /// below it.
+    /// The index of an addition that is the colors a token's color words read as
+    /// ([`Addition::read_colors`]), whose [`Addition::card`] holds the set and names no card.
+    const READ_COLORS: u8 = Addition::<C>::CHOSEN - 1;
+    /// The index of an addition that is the subtype a word read as ([`Addition::read_subtype`]),
+    /// whose [`Addition::card`] holds the game's number for it and names no card.
+    const READ_SUBTYPE: u8 = Addition::<C>::READ_COLORS - 1;
+    /// How many exceptions of a face the byte numbers.
+    const EXCEPTIONS: u8 = Addition::<C>::READ_SUBTYPE;
+    /// The number [`Addition::chosen`] keeps for no creature type and [`Addition::read_subtype`]
+    /// for one that no card of the game names: the game numbers its subtypes below it.
     const NO_TYPE: usize = 254;
     /// What a defined number is stored above, so that the least of them is the card index 0:
     /// a [`Small`](crate::Small) game's card indices end at 254.
@@ -75,13 +89,13 @@ impl<C: CardId> Addition<C> {
     ///
     /// # Panics
     ///
-    /// If `face` is neither the front nor the back face, or `except` is past the 118 the byte
+    /// If `face` is neither the front nor the back face, or `except` is past the 116 the byte
     /// numbers: a face lists a handful.
     #[must_use]
     pub fn new(card: C, face: FaceIx, except: ExceptIx) -> Addition<C> {
         assert!(
-            except.get() < Addition::<C>::CHOSEN,
-            "an exception index past 117"
+            except.get() < Addition::<C>::EXCEPTIONS,
+            "an exception index past 115"
         );
         Addition {
             card,
@@ -206,11 +220,54 @@ impl<C: CardId> Addition<C> {
         Some((color, creature_type))
     }
 
+    /// The colors that a token has in place of those its definition prints, since a text change on
+    /// its creator changed a color word that said them (see [CR 612.1]).
+    ///
+    /// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+    #[must_use]
+    pub fn read_colors(colors: Colors) -> Addition<C> {
+        Addition {
+            card: C::from_index(usize::from(colors.0)),
+            entry: Addition::<C>::READ_COLORS,
+        }
+    }
+
+    /// The colors it holds, if it is some ([`Addition::read_colors`]).
+    #[inline]
+    pub fn colors_read(self) -> Option<Colors> {
+        let colors = u8::try_from(self.card.index()).ok()?;
+        (self.entry == Addition::<C>::READ_COLORS).then_some(Colors(colors))
+    }
+
+    /// A subtype, by the game's number for it, that a word read as when a text change on what made
+    /// the token or copy had changed that word or another beside it (see CR 612.1): none for a
+    /// creature type that no card of the game names.
+    #[must_use]
+    pub fn read_subtype(number: Option<u8>) -> Addition<C> {
+        Addition {
+            card: C::from_index(number.map_or(Self::NO_TYPE, usize::from)),
+            entry: Addition::<C>::READ_SUBTYPE,
+        }
+    }
+
+    /// The subtype it holds, if it is one ([`Addition::read_subtype`]).
+    #[inline]
+    pub fn subtype_read(self) -> Option<Option<u8>> {
+        (self.entry == Addition::<C>::READ_SUBTYPE).then(|| {
+            let number = u8::try_from(self.card.index()).ok();
+            number.filter(|&n| usize::from(n) != Self::NO_TYPE)
+        })
+    }
+
     /// Whether it holds what a token's creator defined ([`Addition::defined`],
-    /// [`Addition::chosen`]), and so names no card.
+    /// [`Addition::chosen`]) or what a word read as ([`Addition::read_colors`],
+    /// [`Addition::read_subtype`]), and so names no card.
     #[inline]
     pub fn names_no_card(self) -> bool {
-        self.defined_value().is_some() || self.chosen_qualities().is_some()
+        self.defined_value().is_some()
+            || self.chosen_qualities().is_some()
+            || self.colors_read().is_some()
+            || self.subtype_read().is_some()
     }
 
     /// The bit of [`Addition::entry`] for `face`.
@@ -247,12 +304,12 @@ impl<C: CardId> Addition<C> {
     }
 
     /// Its index in that face's [`vellum_card::Face::excepts`]: none for every ability of the
-    /// face ([`Addition::every_ability`]), for epic taken away and for what a token's creator
-    /// defined.
+    /// face ([`Addition::every_ability`]), for epic taken away, for what a token's creator
+    /// defined and for what a word read as.
     #[inline]
     pub fn except(self) -> Option<ExceptIx> {
         let index = self.entry & !Addition::<C>::BACK;
-        (index < Addition::<C>::CHOSEN).then(|| ExceptIx::new(index))
+        (index < Addition::<C>::EXCEPTIONS).then(|| ExceptIx::new(index))
     }
 
     /// The changes it makes as an exception, in the order they apply: none for every ability

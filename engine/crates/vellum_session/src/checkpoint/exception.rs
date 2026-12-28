@@ -27,8 +27,8 @@ pub struct Exception {
     pub defined: Option<Defined>,
 }
 
-/// A power or toughness that the effect creating a token defined, or the color and the creature
-/// type it chose.
+/// A power or toughness that the effect creating a token defined, the color and the creature
+/// type it chose, or what a word of it read as after a text change.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Defined {
@@ -42,6 +42,11 @@ pub enum Defined {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         creature_type: Option<String>,
     },
+    /// The colors that its creator's changed color words read as, by their places among the five.
+    ReadColors(Vec<u8>),
+    /// The subtype that a changed word of what made it read as, by its name, or none for one that no
+    /// card of the game names.
+    ReadSubtype(Option<String>),
 }
 
 impl Defined {
@@ -52,6 +57,17 @@ impl Defined {
                 DefinedStat::Power => Defined::Power(value),
                 DefinedStat::Toughness => Defined::Toughness(value),
             });
+        }
+        if let Some(colors) = addition.colors_read() {
+            let places = (0..).zip(Colors::EACH);
+            let read = places.filter_map(|(n, color)| colors.contains(color).then_some(n));
+            return Some(Defined::ReadColors(read.collect()));
+        }
+        if let Some(number) = addition.subtype_read() {
+            let subtype = number.and_then(|n| t.subtypes().subtype(n));
+            return Some(Defined::ReadSubtype(
+                subtype.map(|subtype| subtype.name().to_owned()),
+            ));
         }
         let (chosen, creature_type) = addition.chosen_qualities()?;
         let (color, _) = (0..).zip(Colors::EACH).find(|&(_, c)| c == chosen)?;
@@ -87,6 +103,21 @@ impl Defined {
                 };
                 Addition::chosen(color, creature_type)
             }
+            Defined::ReadColors(places) => {
+                let mut colors = Colors::NONE;
+                for &place in places {
+                    let color = *(Colors::EACH.get(usize::from(place)))
+                        .ok_or_else(|| format!("no color is numbered {place}"))?;
+                    colors = colors.union(color);
+                }
+                Addition::read_colors(colors)
+            }
+            Defined::ReadSubtype(None) => Addition::read_subtype(None),
+            Defined::ReadSubtype(Some(name)) => Addition::read_subtype(Some(
+                (0..=u8::MAX)
+                    .find(|&n| (t.subtypes().subtype(n)).is_some_and(|s| s.name() == name))
+                    .ok_or_else(|| format!("no card of the game names {name}"))?,
+            )),
         })
     }
 }

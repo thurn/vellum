@@ -1622,6 +1622,7 @@ fn reference_agrees_with_mana_changes_on_200_seeded_boards() {
         } else {
             vellum_card::Words::NONE
         };
+        let kept = s.capture_ability_words(words).unwrap();
         for _ in 0..n_tides {
             s.start_effect(
                 tide_card,
@@ -1630,8 +1631,7 @@ fn reference_agrees_with_mana_changes_on_200_seeded_boards() {
                     ability: vellum_card::AbilityIx::new(0),
                     part: 0,
                     controller: p,
-                    colors: words.color_changes(),
-                    lands: words.land_changes(),
+                    words: kept,
                 }),
                 crate::facade::state::Duration::EndOfTurn,
             )

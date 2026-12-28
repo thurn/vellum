@@ -99,7 +99,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
         let Some(change) = root.mana_change_at(effect.part) else {
             continue;
         };
-        let words = Words::of_changes(effect.colors, effect.lands);
+        let words = s.words_by(None, effect.words);
         match *change {
             ManaChange::Adds {
                 tapped: Tapped::A(filter),

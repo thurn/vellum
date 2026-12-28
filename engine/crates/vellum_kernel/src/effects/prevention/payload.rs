@@ -2,10 +2,68 @@
 //!
 //! Implements: none. Copies the stored effects as they are.
 
-use super::{Payload, Shield};
+use super::{Payload, Shield, ShieldFilter, ShieldFollow};
 use crate::layout::Layout;
 use crate::object::ObjectRef;
 use crate::relayout::{Relayout, number, slot};
+use crate::stack::AS_PRINTED;
+
+impl<L: Layout> Payload<L> {
+    /// The index by which it names the captured words that its text is read through
+    /// ([`crate::State::capture_ability_words`]), or [`AS_PRINTED`] for one that keeps none.
+    pub(crate) fn captured_words(&self) -> u8 {
+        match *self {
+            Payload::Mana(effect) => effect.words,
+            Payload::Damage(effect) => effect.words,
+            Payload::Replacing(effect) | Payload::ReplacingAbout(effect, ..) => effect.words,
+            Payload::Prevent(shield) => match shield.filter {
+                ShieldFilter::Source(chosen) | ShieldFilter::OtherPermanents(chosen) => {
+                    chosen.filter().words
+                }
+                ShieldFilter::Permanents(at)
+                | ShieldFilter::Sources(at)
+                | ShieldFilter::Follows(ShieldFollow::GainLife(at)) => at.words,
+                ShieldFilter::Any
+                | ShieldFilter::FromObject(_)
+                | ShieldFilter::OfColor(_)
+                | ShieldFilter::SourceOfColors(..)
+                | ShieldFilter::OfCreatureType(_)
+                | ShieldFilter::Then(_)
+                | ShieldFilter::Linked(_)
+                | ShieldFilter::DealsTo(_)
+                | ShieldFilter::DealsToPlayer(_)
+                | ShieldFilter::DealsBack(_)
+                | ShieldFilter::SourceDealsTo(_)
+                | ShieldFilter::SourceDealsToPlayer(_)
+                | ShieldFilter::ByObject(_)
+                | ShieldFilter::Follows(_) => AS_PRINTED,
+            },
+            Payload::Layer(_)
+            | Payload::Move(_)
+            | Payload::Rule(_)
+            | Payload::Cast(_)
+            | Payload::Cost(_)
+            | Payload::Regeneration
+            | Payload::Copy(_)
+            | Payload::Text(_)
+            | Payload::Control(..)
+            | Payload::ExtraTurn(..)
+            | Payload::RuleWith(..)
+            | Payload::InPhase(..)
+            | Payload::EntersWith(..)
+            | Payload::DamageSource(_)
+            | Payload::CardAbility(_)
+            | Payload::RuleBy(..)
+            | Payload::DamageToPlayer(..)
+            | Payload::DamageBy(..)
+            | Payload::SpellCast(_)
+            | Payload::NextDraw(_)
+            | Payload::EntryChoice(_)
+            | Payload::OneTime(_)
+            | Payload::RuleWords(..) => AS_PRINTED,
+        }
+    }
+}
 
 impl<L: Layout> Relayout for Payload<L> {
     type In<M: Layout> = Payload<M>;

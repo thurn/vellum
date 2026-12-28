@@ -629,8 +629,7 @@ pub(crate) fn change_mana_instruction<L: Layout>(
         ability,
         part,
         controller,
-        colors: words.color_changes(),
-        lands: words.land_changes(),
+        words: game.state.capture_ability_words(words)?,
     });
     start(game, resolution, effect, duration)?;
     Outcome::of(Bitboard::EMPTY, 1)

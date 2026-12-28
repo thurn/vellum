@@ -482,7 +482,8 @@ fn resolve_linear<L: Layout>(
             {
                 return Ok(BatchOutcome::PeelOne);
             }
-            let what: Copiable<L> = tokens::predefined(t, token);
+            let what: Copiable<L> =
+                tokens::predefined(t, token).read_through(t, &s.entry_words(entry))?;
             if !tokens::stack::can_stack(t, &what) {
                 return Ok(BatchOutcome::PeelOne);
             }

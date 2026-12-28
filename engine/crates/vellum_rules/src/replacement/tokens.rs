@@ -5,7 +5,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use vellum_card::prompt::{Place, Purpose};
-use vellum_card::{AddedToken, CardDef, Players, Prompt, Span, Subtype, Types};
+use vellum_card::{AddedToken, CardDef, Players, Prompt, Span, Subtype, SubtypeWord, Types, Words};
 use vellum_kernel::memos::Inherited;
 use vellum_kernel::subtypes::GameSubtypes;
 use vellum_kernel::{CardId as _, Number, UnsignedNumber};
@@ -366,10 +366,12 @@ fn replaced<L: Layout>(
             }
             // "Instead create one of each": each token with one of the subtypes, those another
             // effect added among them, becomes one of each of the tokens.
-            Change::Replace(subtypes, tokens) => {
+            Change::Replace(subtypes, tokens, words) => {
                 let t = game.table;
-                let replaced =
-                    |kind: TokenKind| (subtypes.iter()).any(|&s| kind.is(t, Asked::Subtype(s)));
+                let replaced = |kind: TokenKind| {
+                    let read = |&s| SubtypeWord::new(s).read(&words);
+                    (subtypes.iter().map(read)).any(|s| kind.is(t, Asked::Subtype(s)))
+                };
                 let mut total = L::Count::ZERO;
                 for (count, kind) in kinds.iter_mut() {
                     if replaced(*kind) {
@@ -512,11 +514,16 @@ fn chosen_instead<L: Layout>(
 
 /// Whose tokens a replacement effect of token creation applies to and what it does to their
 /// number, or none for one that does not apply. `creates` says whether some of the tokens are of
-/// those an effect asks for.
-fn counted(r: &Replacement, creates: &dyn Fn(Asked) -> bool) -> Option<(Players, Change)> {
+/// those an effect asks for. A subtype the effect names is read through `words`, the text changes of
+/// what has it (see CR 612.1).
+fn counted(
+    r: &Replacement,
+    words: &dyn Fn() -> Words,
+    creates: &dyn Fn(Asked) -> bool,
+) -> Option<(Players, Change)> {
     // "One or more Treasure tokens", those another effect added among them.
     if let Replaced::TokensOfSubtype { players, subtype } = r.replaces {
-        return creates(Asked::Subtype(subtype))
+        return creates(Asked::Subtype(SubtypeWord::new(subtype).read(&words())))
             .then(|| Change::of(r.rewrite))
             .flatten()
             .map(|change| (players, change));
@@ -525,8 +532,10 @@ fn counted(r: &Replacement, creates: &dyn Fn(Asked) -> bool) -> Option<(Players,
     if let (Replaced::TokensOfSubtypes(subtypes), Rewrite::ReplaceWithTokens(tokens)) =
         (r.replaces, r.rewrite)
     {
-        return (subtypes.iter().any(|&s| creates(Asked::Subtype(s))))
-            .then_some((Players::You, Change::Replace(subtypes, tokens)));
+        let words = words();
+        return (subtypes.iter())
+            .any(|&s| creates(Asked::Subtype(SubtypeWord::new(s).read(&words))))
+            .then_some((Players::You, Change::Replace(subtypes, tokens, words)));
     }
     let Replaced::Tokens { players, of, .. } = r.replaces else {
         return None;
@@ -561,9 +570,9 @@ fn candidates<L: Layout>(
     applied: &[Option<OriginIn<L>>],
 ) -> Result<Candidates<L>, Full> {
     let mut found = Candidates::<L>::default();
-    let pick = |_, a: &Ability, r: &Replacement| {
+    let pick = |slot, a: &Ability, r: &Replacement| {
         (a.kind() == AbilityKind::Replacement)
-            .then(|| counted(r, creates))
+            .then(|| counted(r, &|| s.words_of(slot), creates))
             .flatten()
     };
     for (slot, ability, a, (players, change)) in
@@ -584,8 +593,8 @@ fn candidates<L: Layout>(
     // effects, each of which applies once (CR 614.5).
     for at in s.lasting_replacements() {
         let from = Origin::Lasting(at.timestamp, at.source);
-        let Some((players, change)) =
-            super::lasting::replacement_of(t, &at).and_then(|r| counted(r, creates))
+        let Some((players, change)) = super::lasting::replacement_of(t, &at)
+            .and_then(|r| counted(r, &|| s.words_by(None, at.effect.words), creates))
         else {
             continue;
         };

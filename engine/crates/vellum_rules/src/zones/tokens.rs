@@ -59,6 +59,20 @@ pub fn predefined<L: Layout>(t: &GameTable, def: &'static CardDef) -> Copiable<L
     Copiable::of_card(card.expect("a token missing from its card's tokens"))
 }
 
+/// The copiable values of `token` as the resolving spell or ability that creates it defines them:
+/// the colors and subtypes it prints are words of that text, which a text change may have changed
+/// ([CR 612.1]): "Some continuous effects change an object’s text."
+///
+/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+#[inline]
+fn defined<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    token: &'static CardDef,
+) -> Result<Copiable<L>, Full> {
+    let (game, resolution) = run.resolving();
+    predefined(game.table, token).read_through(game.table, &resolution.words(game))
+}
+
 /// Creates `count` tokens with the copiable values `what` under `controller`'s control: a
 /// predefined token's ([`predefined`]), or those of what the tokens copy. Returns the tokens.
 ///
@@ -365,7 +379,7 @@ fn create_predefined<L: Layout>(
         && arrival.attacking.is_none()
     {
         let who = run.scene().players(players);
-        let what = predefined(run.game().table, token);
+        let what = defined(run, token)?;
         let kept = creator_kept(link);
         let mut per_player = Vec::new();
         for player in run.state().players_in_turn_order(who) {
@@ -390,16 +404,16 @@ fn create_predefined<L: Layout>(
     let defending = attacked_players(run, arrival);
     let who = run.scene().players(players);
     if who.sole().is_none() && arrival.attacking.is_none() {
-        let what = predefined(run.game().table, token);
+        let what = defined(run, token)?;
         let kept = creator_kept(link);
         let tokens = create_for(run, who, &[(what, count, kept)], arrival)?;
         return Ok(Outcome::acted_on(run.state(), tokens));
     }
     let arrival = (arrival, arrival::counters(run, arrival)?);
+    let what = defined(run, token)?;
     let mut tokens = Bitboard::EMPTY;
     for player in run.state().players_in_turn_order(who) {
         let (game, resolution) = run.resolving();
-        let what = predefined(game.table, token);
         tokens |= arrival::arrive(
             game,
             resolution,
@@ -436,7 +450,7 @@ pub(crate) fn create_sized_instruction<L: Layout>(
     sized: &vellum_card::SizedTokens,
     arrival: Arrival,
 ) -> Result<Outcome<L>, Stop> {
-    let what = predefined(run.game().table, sized.token);
+    let what = defined(run, sized.token)?;
     create_sized_as(run, sized, arrival, what)
 }
 
@@ -539,8 +553,9 @@ pub(crate) fn create_with_stats<L: Layout>(
     };
     let count = run.scene().amount(Amount::Fixed(1))?;
     let controller = run.resolution().entry.controller();
+    let what = defined(run, token)?;
     let (game, _) = run.resolving();
-    let what = predefined(game.table, token)
+    let what = what
         .with_addition(Addition::defined(
             DefinedStat::Power,
             vellum_kernel::Number::to_i64(power),

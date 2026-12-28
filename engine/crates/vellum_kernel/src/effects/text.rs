@@ -296,8 +296,9 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// The index by which a stack entry, a waiting trigger or mana in a pool names `words`. Kept
-    /// until the stack is empty and no waiting trigger or mana names a captured map.
+    /// The index by which a stack entry, a waiting trigger, mana in a pool or a lasting effect names
+    /// `words`. Kept until the stack is empty and no waiting trigger, mana or effect names a
+    /// captured map.
     ///
     /// # Errors
     ///
@@ -344,7 +345,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Clears captured text once neither the stack, a kept entry that left it, a waiting trigger
-    /// nor mana in a pool can read it.
+    /// nor mana in a pool can read it, and no lasting effect does ([`Payload::captured_words`]).
     #[inline]
     pub fn settle_captured_words(&mut self) {
         if !self.captured_words.is_empty()
@@ -356,9 +357,19 @@ impl<L: Layout> State<L> {
                 .any(|tr| tr.words.is_some_and(|w| w != AS_PRINTED))
             && !(self.players().in_seat_order())
                 .any(|p| (self.player(p).remembered_mana().iter()).any(|m| m.words != AS_PRINTED))
+            && !self.effects_name_words()
         {
             self.captured_words.clear();
         }
+    }
+
+    /// Whether an effect in force reads its text through a captured set. Out of line: only a game
+    /// with a text change comes here.
+    #[cold]
+    #[inline(never)]
+    fn effects_name_words(&self) -> bool {
+        let keeping = Kinds::PREVENTION | Kinds::DAMAGE | Kinds::REPLACING | Kinds::MANA;
+        (self.effects.of(keeping).iter()).any(|e| e.payload.captured_words() != AS_PRINTED)
     }
 }
 

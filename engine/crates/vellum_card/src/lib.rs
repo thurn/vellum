@@ -141,8 +141,7 @@ pub use trigger::{
 };
 pub use walk::{FilterIx, Node};
 pub use words::{
-    ColorChanges, ColorWords, LandChanges, LandTypeWords, SubtypeWord, SubtypeWords, TextChange,
-    TextWord, TextWords, Words,
+    ColorWords, LandTypeWords, SubtypeWord, SubtypeWords, TextChange, TextWord, TextWords, Words,
 };
 
 /// Everything a card file uses: the vocabulary's types and its builders,

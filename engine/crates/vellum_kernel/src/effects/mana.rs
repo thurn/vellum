@@ -6,7 +6,7 @@
 //!
 //! Implements: none. Stores and queries resolved mana-changing effects.
 
-use vellum_card::{AbilityIx, ColorChanges, FaceIx, LandChanges};
+use vellum_card::{AbilityIx, FaceIx};
 
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -18,16 +18,15 @@ use super::{ContinuousEffect, Kinds, Payload, Permitted};
 /// A resolved mana-changing continuous effect (see
 /// [CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b)): names the
 /// [`vellum_card::Effect::ChangeMana`] instruction by the `face`, `ability` and pre-order `part`
-/// index on its source card, its `controller` as it resolved, and the text changes (`colors` and
-/// `lands`) the resolving spell or ability had.
+/// index on its source card, its `controller` as it resolved, and the `words` the resolving spell or
+/// ability had, by their index among the state's captured ones ([`State::words_by`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ManaEffect {
     pub face: FaceIx,
     pub ability: AbilityIx,
     pub part: u8,
     pub controller: Seat,
-    pub colors: ColorChanges,
-    pub lands: LandChanges,
+    pub words: u8,
 }
 
 impl<L: Layout> State<L> {

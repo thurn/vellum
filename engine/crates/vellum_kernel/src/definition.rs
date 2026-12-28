@@ -16,7 +16,7 @@
 //!
 //! [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
 
-use vellum_card::{AbilityIx, Colors, Face, FaceIx, Supertypes};
+use vellum_card::{AbilityIx, Colors, Face, FaceIx, Supertypes, Words};
 
 use crate::copiable::defines_pt;
 use crate::event::{Listens, Replaces};
@@ -200,6 +200,9 @@ impl<L: Layout> State<L> {
         printed.subtypes = values.excepted_subtypes(t);
         printed.supertypes = values.excepted_supertypes(t);
         printed.keywords = values.keywords(t);
+        if let Some(types) = values.own_land_types(t, &Words::NONE) {
+            printed.keywords = (printed.keywords).union(values.mana_beside_printed(t, types));
+        }
         if let Some((power, toughness)) = pt {
             printed.power = L::Pt::from(power);
             printed.toughness = L::Pt::from(toughness);

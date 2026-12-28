@@ -75,7 +75,7 @@ pub(super) fn applies<L: Layout>(
             })
         }
         ShieldFilter::Source(chosen) => {
-            let words = Words::of_color_changes(chosen.filter().colors);
+            let words = s.words_by(None, chosen.filter().words);
             chosen.object() == p.source
                 && filter_at::<L>(t, shield.source, chosen.filter(), source_filter).is_none_or(
                     |filter| accepts_source(s, t, *filter, p.source, affected(s, p.to), &words),
@@ -133,7 +133,7 @@ pub(super) fn applies<L: Layout>(
                 (shield.source, at),
                 from,
                 you,
-                &Words::of_color_changes(at.colors),
+                &s.words_by(None, at.words),
             )
         }
     }
@@ -156,7 +156,7 @@ fn covers_group<L: Layout>(
     ) else {
         return false;
     };
-    let words = Words::of_color_changes(at.colors);
+    let words = s.words_by(None, at.words);
     // "Creatures target opponent controls": the shield is on that player, who must control
     // the permanent now. Otherwise the filter alone says whose permanents it covers.
     let anyones = filter_at::<L>(t, shield.source, at, named_players_filter).is_none();

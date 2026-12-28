@@ -50,8 +50,9 @@ impl<L: Layout> Copiable<L> {
         // "any characteristic-defining ability (see rule 604.3) of the object being copied that
         // defines that characteristic is not copied."
         // A token whose color its creator chose has that one, which later exceptions change as they
-        // do a printed one.
-        let chosen = self.chosen_qualities().map(|(color, _)| color);
+        // do a printed one. So does one whose creator's color words a text change changed.
+        let chosen =
+            (self.chosen_qualities().map(|(color, _)| color)).or_else(|| self.own_colors_read());
         changes.fold(
             chosen.unwrap_or_else(|| self.printed_colors(t)),
             |colors, (place, change)| match *change {

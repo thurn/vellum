@@ -8,7 +8,7 @@
 //!
 //! Implements: none. Stores and reads the effects, which the rules apply to these events.
 
-use vellum_card::{ColorChanges, FaceAbility, FaceIx};
+use vellum_card::{FaceAbility, FaceIx};
 
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -20,14 +20,14 @@ use super::{Affects, Kinds, Payload};
 /// A resolved [`vellum_card::Effect::ReplaceUntil`] or
 /// [`vellum_card::KeywordEffect::NextResolveToHand`]: the instruction, by the face, ability (none
 /// for the face's spell) and place among such instructions
-/// ([`vellum_card::Ability::lasting_replacement_part`]) on its source card, and the color words of its
-/// text.
+/// ([`vellum_card::Ability::lasting_replacement_part`]) on its source card, and the words of its
+/// text, by their index among the state's captured ones ([`State::words_by`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct LastingReplacement {
     pub face: FaceIx,
     pub ability: Option<FaceAbility>,
     pub part: u8,
-    pub colors: ColorChanges,
+    pub words: u8,
 }
 
 /// A [`LastingReplacement`] in force.

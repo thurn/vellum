@@ -37,8 +37,12 @@
 //! [CR 612.2]: https://yawgatog.com/resources/magic-rules/#R6122
 //! [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
 
-use vellum_card::{Castings, Colors, FaceIx, Subtype, TextWord, TurnStep, Zone};
-use vellum_engine::DecisionKind;
+use vellum_card::{
+    Ability, AddedToken, CardDef, Castings, Colors, Face, FaceIx, Replacement, Subtype, TextWord,
+    TurnStep, Types, Zone,
+};
+use vellum_card_shared::tokens::TREASURE;
+use vellum_engine::{CardTable, DecisionKind};
 use vellum_scenario::Scenario;
 use vellum_scenario_types::prelude::{Action, ME, P0, P1, Resolve, THEM, advance_to};
 
@@ -313,4 +317,284 @@ fn a_change_to_every_spell_is_read_as_a_card_is_proposed() {
     ] {
         vellum_scenario::run(&CARDS, scenario).unwrap_or_else(|e| panic!("{e}"));
     }
+}
+
+/// Runs each of `scenarios` with the cards of the game.
+fn run_all(scenarios: &[&Scenario]) {
+    for scenario in scenarios {
+        vellum_scenario::run(&CARDS, scenario).unwrap_or_else(|e| panic!("{e}"));
+    }
+}
+
+const ELVES: &str = names::LLANOWAR_ELVES;
+const EVOLUTION: &str = names::ARTIFICIAL_EVOLUTION;
+const GOBLIN_TOKEN: &str = "Goblin Token";
+const ELF_TOKEN: &str = "Elf Token";
+const MINT_NAME: &str = "Goblin Mint";
+
+/// The creature type a token has is a word of the text that creates it, so Dragon Fodder makes
+/// Elves, which are named after their type (CR 111.4). A copy of one is an Elf too (CR 707.2).
+const EVOLUTION_ON_DRAGON_FODDER: Scenario =
+    Scenario::new("Artificial Evolution makes Dragon Fodder create Elves")
+        .interaction(&[
+            EVOLUTION,
+            names::DRAGON_FODDER,
+            ELVES,
+            names::GOBLIN_KING,
+            names::ROOTBORN_DEFENSES,
+        ])
+        .battlefield(
+            P0,
+            &[
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::ISLAND,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                ELVES,
+                names::GOBLIN_KING,
+            ],
+        )
+        .hand(
+            P0,
+            &[names::DRAGON_FODDER, EVOLUTION, names::ROOTBORN_DEFENSES],
+        )
+        .actions(&[
+            ME.casts(names::DRAGON_FODDER),
+            ME.casts(EVOLUTION),
+            ME.targets(names::DRAGON_FODDER),
+            Resolve,
+            ME.chooses_named("Goblin"),
+            ME.chooses_named("Elf"),
+            Resolve,
+            ME.controls(ELF_TOKEN, 2),
+            ME.controls(GOBLIN_TOKEN, 0),
+            ME.has_subtype(ELF_TOKEN, Subtype::Elf, true),
+            ME.has_subtype(ELF_TOKEN, Subtype::Goblin, false),
+            ME.token_pt(ELF_TOKEN, 1, 1),
+            ME.casts(names::ROOTBORN_DEFENSES),
+            Resolve,
+            ME.controls(ELF_TOKEN, 3),
+        ]);
+
+/// Krenko's "red" reads "blue", so the Goblins he makes are blue.
+const MIND_BEND_ON_KRENKO: Scenario =
+    Scenario::new("Mind Bend makes Krenko, Mob Boss create blue Goblins")
+        .interaction(&[names::MIND_BEND, names::KRENKO_MOB_BOSS])
+        .battlefield(P0, &[names::KRENKO_MOB_BOSS, names::ISLAND])
+        .hand(P0, &[names::MIND_BEND])
+        .actions(&[
+            ME.casts(names::MIND_BEND),
+            ME.targets(names::KRENKO_MOB_BOSS),
+            Resolve,
+            ME.chooses_word(TextWord::Color(Colors::RED)),
+            ME.chooses_word(TextWord::Color(Colors::BLUE)),
+            ME.activates(names::KRENKO_MOB_BOSS, 0),
+            Resolve,
+            ME.controls(GOBLIN_TOKEN, 1),
+            ME.colored(Zone::Battlefield, GOBLIN_TOKEN, Colors::BLUE),
+        ]);
+
+/// A land token has the intrinsic mana ability of the basic land type it has: the Island Dryad pays
+/// one {U} of Dandân's {U}{U} on its controller's next turn.
+const MAGICAL_HACK_ON_AWAKEN_THE_WOODS: Scenario =
+    Scenario::new("Magical Hack makes Awaken the Woods create an Island Dryad")
+        .interaction(&[names::MAGICAL_HACK, names::AWAKEN_THE_WOODS, names::DANDAN])
+        .battlefield(
+            P0,
+            &[names::FOREST, names::FOREST, names::FOREST, names::ISLAND],
+        )
+        .hand(
+            P0,
+            &[names::AWAKEN_THE_WOODS, names::MAGICAL_HACK, names::DANDAN],
+        )
+        .library(P0, &[names::PLAINS, names::PLAINS])
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.casts(names::AWAKEN_THE_WOODS),
+            ME.x(1),
+            ME.casts(names::MAGICAL_HACK),
+            ME.targets(names::AWAKEN_THE_WOODS),
+            Resolve,
+            ME.chooses_word(TextWord::LandType(Subtype::Forest)),
+            ME.chooses_word(ISLAND),
+            Resolve,
+            ME.controls("Island Dryad Token", 1),
+            ME.has_subtype("Island Dryad Token", Subtype::Forest, false),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.casts(names::DANDAN),
+            Resolve,
+            ME.controls(names::DANDAN, 1),
+            ME.tapped(names::ISLAND, 1),
+            ME.tapped("Island Dryad Token", 1),
+        ]);
+
+#[test]
+fn a_token_reads_the_changed_words_of_what_creates_it() {
+    run_all(&[
+        &EVOLUTION_ON_DRAGON_FODDER,
+        &MIND_BEND_ON_KRENKO,
+        &MAGICAL_HACK_ON_AWAKEN_THE_WOODS,
+    ]);
+}
+
+/// "Except it's a Spirit in addition to its other types" of Séance reads "Elf".
+const EVOLUTION_ON_SEANCE: Scenario =
+    Scenario::new("Artificial Evolution makes Séance's copy an Elf and no Spirit")
+        .interaction(&[EVOLUTION, names::SEANCE, ELVES])
+        .battlefield(P0, &[names::ISLAND, names::SEANCE])
+        .battlefield(P1, &[ELVES])
+        .graveyard(P0, &[Prop::GreenCreature])
+        .hand(P0, &[EVOLUTION])
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.casts(EVOLUTION),
+            ME.targets(names::SEANCE),
+            Resolve,
+            ME.chooses_named("Spirit"),
+            ME.chooses_named("Elf"),
+            advance_to(2, TurnStep::Upkeep),
+            Resolve,
+            ME.yes(),
+            ME.controls(Prop::GreenCreature, 1),
+            ME.has_subtype(Prop::GreenCreature, Subtype::Bear, true),
+            ME.has_subtype(Prop::GreenCreature, Subtype::Elf, true),
+            ME.has_subtype(Prop::GreenCreature, Subtype::Spirit, false),
+        ]);
+
+#[test]
+fn a_copy_exception_reads_the_changed_creature_type() {
+    run_all(&[&EVOLUTION_ON_SEANCE]);
+}
+
+/// "If you would create a Goblin token, instead create a Treasure token." No card in Magic replaces
+/// tokens of a creature type, and no text change names an artifact type such as Clue, so the reader
+/// of the subtypes that Academy Manufactor replaces has a card of its own here.
+static GOBLIN_MINT: CardDef = vellum_card::definition::card(
+    MINT_NAME,
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(
+            &[Ability::replacing(&Replacement::tokens_become_one_of_each(
+                &[Subtype::Goblin],
+                &[AddedToken(&TREASURE)],
+            ))],
+        )],
+)
+.creating(&[&TREASURE]);
+
+const MINT: Scenario = Scenario::setup()
+    .interaction(&[MINT_NAME, EVOLUTION, names::DRAGON_FODDER, ELVES])
+    .battlefield(
+        P0,
+        &[
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::ISLAND,
+            ELVES,
+            MINT_NAME,
+        ],
+    )
+    .hand(P0, &[names::DRAGON_FODDER, EVOLUTION]);
+
+/// The replacement is of Goblins, and of Elves once its "Goblin" reads "Elf". A token is the type
+/// that its creator's changed text says.
+const TOKENS_REPLACED_BY_SUBTYPE: [Scenario; 3] = [
+    MINT.titled("an effect that replaces Goblin tokens replaces those of Dragon Fodder")
+        .actions(&[
+            ME.casts(names::DRAGON_FODDER),
+            Resolve,
+            ME.controls("Treasure Token", 2),
+            ME.controls(GOBLIN_TOKEN, 0),
+        ]),
+    MINT.titled("an effect whose Goblin reads Elf leaves Goblin tokens alone")
+        .actions(&[
+            ME.casts(EVOLUTION),
+            ME.targets(MINT_NAME),
+            Resolve,
+            ME.chooses_named("Goblin"),
+            ME.chooses_named("Elf"),
+            ME.casts(names::DRAGON_FODDER),
+            Resolve,
+            ME.controls("Treasure Token", 0),
+            ME.controls(GOBLIN_TOKEN, 2),
+        ]),
+    MINT.titled("an effect that replaces Goblin tokens leaves tokens made Elves alone")
+        .actions(&[
+            ME.casts(names::DRAGON_FODDER),
+            ME.casts(EVOLUTION),
+            ME.targets(names::DRAGON_FODDER),
+            Resolve,
+            ME.chooses_named("Goblin"),
+            ME.chooses_named("Elf"),
+            Resolve,
+            ME.controls("Treasure Token", 0),
+            ME.controls(ELF_TOKEN, 2),
+        ]),
+];
+
+#[test]
+fn a_replacement_of_tokens_reads_its_changed_subtypes() {
+    let cards = [
+        EVOLUTION,
+        names::DRAGON_FODDER,
+        ELVES,
+        names::MOUNTAIN,
+        names::ISLAND,
+    ];
+    let mut cards: Vec<&'static CardDef> =
+        cards.map(|name| CARDS.get(name).expect("a card")).to_vec();
+    cards.push(&GOBLIN_MINT);
+    let table = CardTable::new(Box::leak(cards.into_boxed_slice()));
+    let table: &'static CardTable = Box::leak(Box::new(table));
+    for scenario in &TOKENS_REPLACED_BY_SUBTYPE {
+        vellum_scenario::run(table, scenario).unwrap_or_else(|e| panic!("{e}"));
+    }
+}
+
+/// Repel the Abominable's "non-Human sources" reads "non-Elf sources" for as long as its shield
+/// lasts, after the spell itself has gone: the Human Prodigal Sorcerer's damage is prevented and
+/// that of the Elves is not.
+const EVOLUTION_ON_REPEL_THE_ABOMINABLE: Scenario =
+    Scenario::new("Artificial Evolution makes Repel the Abominable spare Elves and no Humans")
+        .interaction(&[
+            EVOLUTION,
+            names::REPEL_THE_ABOMINABLE,
+            names::PRODIGAL_SORCERER,
+            ELVES,
+        ])
+        .battlefield(
+            P0,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::ISLAND,
+                names::PRODIGAL_SORCERER,
+                ELVES,
+            ],
+        )
+        .hand(P0, &[names::REPEL_THE_ABOMINABLE, EVOLUTION])
+        .actions(&[
+            ME.casts(names::REPEL_THE_ABOMINABLE),
+            ME.casts(EVOLUTION),
+            ME.targets(names::REPEL_THE_ABOMINABLE),
+            Resolve,
+            ME.chooses_named("Human"),
+            ME.chooses_named("Elf"),
+            Resolve,
+            ME.activates(names::PRODIGAL_SORCERER, 0),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(20),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(ELVES),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(19),
+        ]);
+
+#[test]
+fn a_lasting_effect_keeps_its_changed_creature_type() {
+    run_all(&[&EVOLUTION_ON_REPEL_THE_ABOMINABLE]);
 }

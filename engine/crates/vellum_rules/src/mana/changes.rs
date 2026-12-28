@@ -449,7 +449,7 @@ fn active<'a, L: Layout>(
         };
         Some(ActiveChange {
             change,
-            matcher: TapMatcher::Filter(filter, Words::of_changes(effect.colors, effect.lands)),
+            matcher: TapMatcher::Filter(filter, s.words_by(None, effect.words)),
             controller: effect.controller,
             printed: None,
             source: None,

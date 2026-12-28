@@ -62,7 +62,7 @@ pub(crate) fn create_group<L: Layout>(
     let mut kinds = Kinds::<L>::default();
     let players = run.scene().players(player);
     for &(token, count) in tokens.iter().filter(|(_, count)| *count != 0) {
-        let what = super::predefined(run.game().table, token);
+        let what = super::defined(run, token)?;
         let kept = super::creator_kept(super::entry_link(run, token));
         let count = run.scene().amount(Amount::Fixed(count))?;
         add_kind(&mut kinds, what, count, kept)?;
@@ -136,7 +136,7 @@ pub(crate) fn create_by_each<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let kept = super::creator_kept(super::entry_link(run, token));
-    let what = super::predefined(run.game().table, token);
+    let what = super::defined(run, token)?;
     let tokens = create_each_count(run, &per_player, what, kept, Arrival::NONE)?;
     Ok(Outcome::acted_on(run.state(), tokens))
 }

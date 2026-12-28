@@ -372,8 +372,10 @@ impl<L: Layout> State<L> {
         (d.granted.bits() & self.grants.mana.bits() == 0
             && d.lost.is_empty()
             && !self.changes_text()
-            && (!self.object(slot).flags.has(Flag::Copy)
-                || self.copiable(slot).merged_face(0).is_none()))
+            && (!self.object(slot).flags.has(Flag::Copy) || {
+                let values = self.copiable(slot);
+                values.merged_face(0).is_none() && !values.reads_own_subtypes()
+            }))
         .then(|| d.keywords.intrinsic_mana())
     }
 
@@ -438,7 +440,12 @@ impl<L: Layout> State<L> {
     ) -> u8 {
         // see CR 612.1: a text change may make its type line name other basic land types.
         let words = self.words_of(slot);
-        let printed = if words.changes_subtypes() {
+        let own = (self.object(slot).flags.has(Flag::Copy))
+            .then(|| self.copiable(slot).own_land_types(t, &words))
+            .flatten();
+        let printed = if let Some(types) = own {
+            types.mana().intrinsic_mana()
+        } else if words.changes_subtypes() {
             crate::table::land_mana(self.definition(slot).face(t), &words)
         } else {
             printed

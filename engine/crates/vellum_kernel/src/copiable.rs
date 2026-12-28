@@ -15,6 +15,7 @@ mod loyalty;
 mod mana_cost;
 mod meld;
 mod name;
+mod reading;
 mod split;
 mod subtypes;
 mod supertypes;
@@ -242,8 +243,9 @@ impl<L: Layout> Copiable<L> {
     }
 
     /// [`Copiable::with_addition`] for a copy made by a spell or ability whose text has the
-    /// changes `words`: the color words of the exception read through them ([`ReadColors`]),
-    /// as they are when the copy is made. One test while the text is as printed.
+    /// changes `words`: the color words of the exception read through them ([`ReadColors`]), and
+    /// so do its subtypes ([`Addition::read_subtype`]), as they are when the copy is made. One test
+    /// while the text is as printed.
     ///
     /// An exception these values already carry, and that would change nothing made again, is
     /// not added a second time ([`Copiable::repeats`]). So Thespian's Stage, whose copy
@@ -260,12 +262,15 @@ impl<L: Layout> Copiable<L> {
         t: &GameTable,
         words: &Words,
     ) -> Result<Copiable<L>, Full> {
-        let read = if words.is_none() {
-            None
+        let (read, subtypes) = if words.is_none() {
+            (None, Vec::new())
         } else {
-            read_colors(addition, t, words)
+            (
+                read_colors(addition, t, words),
+                reading::subtypes_of(addition, t, words),
+            )
         };
-        if self.repeats(addition, read, t) {
+        if self.repeats(addition, read, &subtypes, t) {
             return Ok(self);
         }
         let place = self.additions.len();
@@ -275,11 +280,14 @@ impl<L: Layout> Copiable<L> {
             let after = u8::try_from(place + 1).unwrap_or(u8::MAX);
             values.read = ReadColors { after, colors };
         }
+        for subtype in subtypes {
+            values = values.with_addition(Addition::read_subtype(subtype))?;
+        }
         Ok(values)
     }
 
     /// Whether these values already carry `addition`, with the colors `read` for its color
-    /// words, such that carrying it twice would make them no different. Each kind of change
+    /// words and `subtypes` for its subtypes, such that carrying it twice would make them no different. Each kind of change
     /// in it must allow that:
     ///
     /// - [`CopyChange::Has`] gives an ability, which the values then have twice
@@ -298,16 +306,25 @@ impl<L: Layout> Copiable<L> {
     ///   exception to set it wins ([CR 707.9b]): "The final set of values for that
     ///   characteristic becomes part of the copiable values of the copy." Setting it again to
     ///   the same value only changes nothing if the earlier exception is the last one, so no
-    ///   exception between them set it to something else. Colors must also have been read the
-    ///   same way.
+    ///   exception between them set it to something else. Colors and subtypes must also have been
+    ///   read the same way.
     ///
     /// [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
     /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
-    fn repeats(&self, addition: Addition<L::Card>, read: Option<Colors>, t: &GameTable) -> bool {
+    fn repeats(
+        &self,
+        addition: Addition<L::Card>,
+        read: Option<Colors>,
+        subtypes: &[Option<u8>],
+        t: &GameTable,
+    ) -> bool {
         let Some(place) = self.additions().position(|a| a == addition) else {
             return false;
         };
-        let last = place + 1 == self.additions.len();
+        if !self.subtypes_read_for(place).eq(subtypes.iter().copied()) {
+            return false;
+        }
+        let last = place + 1 + subtypes.len() == self.additions.len();
         let grants = t.def(addition.card()).face(addition.face()).grants;
         addition.changes(t).iter().all(|change| match *change {
             CopyChange::Has(grant) => interchangeable(&grants[grant.index()]),
