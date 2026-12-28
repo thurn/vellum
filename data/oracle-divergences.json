@@ -13675,5 +13675,68 @@
       "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
       "Activated Abilities.'\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Skirk Commando",
+    "scenario": "generated 44: observable 2 damage on Indomitable Ancients",
+    "reason": [
+      "Forge's script has no optional decider on the triggered damage, so ",
+      "Forge never asks whether to deal it and a player cannot decline."
+    ],
+    "code": "forge-gui/res/cardsfolder/s/skirk_commando.txt#SVar:TrigDamage",
+    "cr": [
+      "CR 603.5 (https://yawgatog.com/resources/magic-rules/#R6035): \"Some ",
+      "triggered abilities' effects are optional (they contain 'may,' as in ",
+      "'At the beginning of your upkeep, you may draw a card'). These ",
+      "abilities go on the stack when they trigger, regardless of whether ",
+      "their controller intends to exercise the ability's option or not. The ",
+      "choice is made when the ability resolves. Likewise, triggered ",
+      "abilities that have an effect 'unless' something is true or a player ",
+      "chooses to do something will go on the stack normally; the 'unless' ",
+      "part of the ability is dealt with when the ability resolves.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Snapping Thragg",
+    "scenario": "generated 44: observable 3 damage on Indomitable Ancients",
+    "reason": [
+      "Forge's script has no optional decider on the triggered damage, so ",
+      "Forge never asks whether to deal it and a player cannot decline."
+    ],
+    "code": "forge-gui/res/cardsfolder/s/snapping_thragg.txt#SVar:TrigDamage",
+    "cr": [
+      "CR 603.5 (https://yawgatog.com/resources/magic-rules/#R6035): \"Some ",
+      "triggered abilities' effects are optional (they contain 'may,' as in ",
+      "'At the beginning of your upkeep, you may draw a card'). These ",
+      "abilities go on the stack when they trigger, regardless of whether ",
+      "their controller intends to exercise the ability's option or not. The ",
+      "choice is made when the ability resolves. Likewise, triggered ",
+      "abilities that have an effect 'unless' something is true or a player ",
+      "chooses to do something will go on the stack normally; the 'unless' ",
+      "part of the ability is dealt with when the ability resolves.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Skittish Valesk",
+    "scenario": "generated 14: wait for a step twice on the battlefield",
+    "reason": [
+      "Forge's script gives SetState a NewState and no Mode$ TurnFaceDown, so ",
+      "losing the flip leaves the creature face up."
+    ],
+    "code": "forge-gui/res/cardsfolder/s/skittish_valesk.txt#SVar:DBChange",
+    "cr": [
+      "CR 708.2a (https://yawgatog.com/resources/magic-rules/#R7082a): \"If a ",
+      "face-up permanent is turned face down by a spell or ability that ",
+      "doesn't list any characteristics for that object, it becomes a 2/2 ",
+      "face-down creature with no text, no name, no subtypes, and no mana ",
+      "cost. A permanent that enters the battlefield face down also has these ",
+      "characteristics unless otherwise specified by the effect that put it ",
+      "onto the battlefield face down or allowed it to be cast face down. ",
+      "These values are the copiable values of that object's ",
+      "characteristics.\""
+    ]
   }
 ]

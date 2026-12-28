@@ -13649,5 +13649,22 @@
       "up"
     ],
     "extra": []
+  },
+  "Tribal Forcemage": {
+    "reason": "wording",
+    "note": "\"Creatures of the creature type of your choice\" is choosing a creature type as the ability resolves and then affecting creatures of that type, which the renderer says as two sentences.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": []
+  },
+  "Unstable Hulk": {
+    "reason": "wording",
+    "note": "\"You skip your next turn\" and \"skip your next turn\" give the same instruction to the ability's controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }
