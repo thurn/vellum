@@ -58,6 +58,9 @@ pub(crate) fn instruction<L: Layout>(
     if let Rewrite::RedirectNextEvent { to, choose_source } = rewrite {
         return redirect_event::instruction(run, matching, (to, choose_source), duration);
     }
+    if let Rewrite::MultiplyNext { by, .. } = rewrite {
+        return Ok(of_next_damage(run, matching, by, duration)?);
+    }
     let players = match matching.to {
         _ if matching.players_and_kind().is_some() => Players::You,
         Some(Recipients::Players(players) | Recipients::Both(players, _)) => players,
@@ -80,7 +83,10 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         0
     };
-    let (stored, duration) = stored(run, matching, duration, plus);
+    let (mut stored, duration) = stored(run, matching, duration, plus);
+    if matches!(rewrite, Rewrite::SetDamage(_)) {
+        stored = stored.with_everyones();
+    }
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let effect = stored.with_colors(resolution.words(game).color_changes());
@@ -141,6 +147,31 @@ fn redirection<L: Layout>(
     Outcome::of(Bitboard::EMPTY, 1)
 }
 
+/// The instruction that changes the next damage of each permanent `by` names now
+/// ([`Rewrite::MultiplyNext`]): one effect on each, so that it ends as the permanent leaves.
+fn of_next_damage<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    matching: &'static DamageMatch,
+    by: Objects,
+    duration: vellum_card::Duration,
+) -> Result<Outcome<L>, Full> {
+    let (stored, duration) = stored(run, matching, duration, 0);
+    if let Some(one) = crate::zones::tokens::stack::that_one(run, by)? {
+        let (game, resolution) = run.resolving();
+        let of = Subject::Object(game.state().object_ref(one));
+        continuous::start(game, resolution, Continuous::DamageTo(of, stored), duration)?;
+        return Ok(Outcome::acted_on(run.state(), Bitboard::single(one)));
+    }
+    let named = run.permanents(by);
+    let mut left = named;
+    while let Some(permanent) = run.state().next_permanent(&mut left) {
+        let (game, resolution) = run.resolving();
+        let of = Continuous::DamageTo(Subject::Object(permanent.into()), stored);
+        continuous::start(game, resolution, of, duration)?;
+    }
+    Ok(Outcome::acted_on(run.state(), named.slots()))
+}
+
 /// Adds the effects in force that change `p`. Out of line: only a game where such an effect or
 /// another damage replacement is in force comes here.
 #[expect(
@@ -165,6 +196,28 @@ pub(super) fn candidates<L: Layout>(
             Rewrite::Multiply(n) => Change::Multiply(n),
             Rewrite::Plus(n) => Change::Plus(u32::from(n)),
             Rewrite::PlusAmount(_) => Change::Plus(u32::from(at.effect.amount)),
+            Rewrite::SetDamage(n) => Change::Exactly(n),
+            Rewrite::MultiplyNext { times, .. } => {
+                if at.to == Some(p.source)
+                    && matching.combat.is_none_or(|combat| combat == p.combat)
+                {
+                    add(Candidate {
+                        key: Key::Shield(at.timestamp),
+                        change: Change::MultiplyNext(times),
+                        at: 0,
+                        shown: shown(s, t, at.source)?,
+                    })?;
+                }
+                continue;
+            }
+            Rewrite::RedirectNextToController => {
+                if accepts(s, t, &at, (matching, true), p)
+                    && let Some(candidate) = redirect_next::next_to_controller(s, t, &at, p)?
+                {
+                    add(candidate)?;
+                }
+                continue;
+            }
             Rewrite::DealtTo(_) => Change::RedirectToChosen,
             Rewrite::RedirectAllFrom { .. } => {
                 if let Some(candidate) = redirect_all::candidate(s, t, &at, p)? {

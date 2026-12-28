@@ -555,7 +555,8 @@ fn shown_by_its_card<L: Layout>(
 /// own: before a shield of an amount it spares the shield, and after a multiplier or an addition it
 /// leaves less. Two of them leave the lesser amount in either order.
 ///
-/// An ability that halves the damage ([`Change::PreventHalf`]) is also a kind of its own.
+/// An ability that halves the damage ([`Change::PreventHalf`]) is also a kind of its own, and so is an
+/// effect that makes it one amount ([`Change::Exactly`]).
 ///
 /// What is left are shields of an amount, multipliers, additions, minimums ([`Change::AtLeast`])
 /// and redirections. Effects of one of those kinds give the same damage in any order, so shields
@@ -706,9 +707,11 @@ pub(super) fn choose<L: Layout>(
         }
     }
     let half = found().find(|c| c.change == Change::PreventHalf);
-    let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
+    let multiplier =
+        found().find(|c| matches!(c.change, Change::Multiply(_) | Change::MultiplyNext(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
     let least = found().find(|c| matches!(c.change, Change::AtLeast(_)));
+    let exact = found().find(|c| matches!(c.change, Change::Exactly(_)));
     let mut kinds = [
         prevention,
         all_but,
@@ -724,6 +727,7 @@ pub(super) fn choose<L: Layout>(
         multiplier,
         plus,
         least,
+        exact,
         for_counters,
         other_counters,
         for_removal,

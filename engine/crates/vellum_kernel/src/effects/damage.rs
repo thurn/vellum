@@ -28,7 +28,8 @@ use super::{Affects, Kinds, Payload};
 pub struct DamageEffect<L: Layout = Small> {
     pub face: FaceIx,
     pub ability: Option<FaceAbility>,
-    /// Its place among such instructions of the ability.
+    /// Low 7 bits: its place among such instructions of the ability. Bit 7: whether it is everyone's
+    /// ([`DamageEffect::is_everyones`]).
     part: u8,
     /// How much is left of one that deals the next damage to something else
     /// ([`vellum_card::Rewrite::RedirectNext`]), which ends once nothing is. 0 for any other.
@@ -70,7 +71,9 @@ impl<L: Layout> std::hash::Hash for DamageEffect<L> {
 }
 
 impl<L: Layout> DamageEffect<L> {
-    /// The effect of the instruction at `part`, about damage from any source.
+    const EVERYONES_BIT: u8 = 0x80;
+
+    /// The effect of the instruction at `part` (0..128), about damage from any source.
     pub const fn new(
         face: FaceIx,
         ability: Option<FaceAbility>,
@@ -79,6 +82,7 @@ impl<L: Layout> DamageEffect<L> {
         controller: Seat,
         colors: ColorChanges,
     ) -> Self {
+        debug_assert!(part < Self::EVERYONES_BIT);
         Self {
             face,
             ability,
@@ -96,7 +100,7 @@ impl<L: Layout> DamageEffect<L> {
     /// Place among [`vellum_card::Effect::ReplaceDamage`] instructions on the source ability.
     #[inline]
     pub const fn part(self) -> u8 {
-        self.part
+        self.part & !Self::EVERYONES_BIT
     }
 
     /// Whether damage from `source` to any permanent of `player` uses it up: it is a
@@ -141,6 +145,21 @@ impl<L: Layout> DamageEffect<L> {
     #[must_use]
     pub const fn with_left(mut self, left: u8) -> Self {
         self.left = left;
+        self
+    }
+
+    /// Whether it changes damage from any source to anything, so that it lasts though the player it is
+    /// kept for leaves the game: only effects that give a player control end then (see CR 800.4a).
+    #[inline]
+    pub const fn is_everyones(self) -> bool {
+        self.part & Self::EVERYONES_BIT != 0
+    }
+
+    /// Marks this effect as one from any source to anything ([`DamageEffect::is_everyones`]).
+    #[inline]
+    #[must_use]
+    pub const fn with_everyones(mut self) -> Self {
+        self.part |= Self::EVERYONES_BIT;
         self
     }
 
@@ -192,8 +211,9 @@ pub struct DamageEffectAt<L: Layout = Small> {
     /// about damage to any permanent or player. For a [`vellum_card::Rewrite::RedirectNext`] to a
     /// player, the one who is dealt the damage instead.
     pub player: Seat,
-    /// The permanent chosen to be dealt the damage instead, if the effect redirects it. Then
-    /// `player` is the controller of the spell or ability.
+    /// The permanent chosen to be dealt the damage instead, if the effect redirects it, or whose own
+    /// next damage it changes ([`vellum_card::Rewrite::MultiplyNext`]). Then `player` is the
+    /// controller of the spell or ability.
     pub to: Option<ObjectRef<L>>,
     pub effect: DamageEffect<L>,
 }

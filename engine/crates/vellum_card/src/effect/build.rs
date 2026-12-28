@@ -8,6 +8,7 @@
 //! with [`Amount::ManaValue`](crate::Amount::ManaValue) to lose life equal to its mana value.
 
 mod awaken;
+mod by_source;
 mod casting;
 mod control;
 mod counters;
@@ -26,6 +27,7 @@ mod typecycling;
 mod zones;
 
 pub use awaken::awaken_land;
+pub use by_source::*;
 pub use casting::*;
 pub use control::*;
 pub use counters::*;

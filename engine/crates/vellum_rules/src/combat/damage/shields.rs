@@ -54,6 +54,8 @@ use super::parts;
 /// damage "to you and/or permanents you control" is prevented by one shield ([`shared_shield`]), which
 /// may keep a chosen source and the target together ([`ShieldFilter::SourceDealsTo`]). A shield on
 /// what a target would deal, with a `then`, keeps that object ([`object_shield`]).
+/// Damage to anything that a chosen source, or sources of a chosen color, would deal is prevented by
+/// one shield too ([`ShieldScope::ToAnything`]).
 /// A shield for "this combat" ends as the combat phase does, and one "until your next turn" as that
 /// turn begins.
 ///
@@ -105,6 +107,20 @@ pub(crate) fn prevent_instruction<L: Layout>(
         }
     };
     let any_damage_to = side == PreventSide::To && !combat_only;
+    if any_damage_to
+        && to.are_everything()
+        && let Some(filter) = against_anything(run, chosen, (from, to), written)?
+    {
+        let scope = ShieldScope::ToAnything;
+        return shield_you(
+            run,
+            Shield {
+                limit,
+                scope,
+                filter,
+            },
+        );
+    }
     if any_damage_to && matches!(limit, ShieldLimit::Next(_)) && to.is_you_and_yours() {
         let source = chosen.map(|object| ChosenSource::new(object, written));
         return shared_shield(run, limit, source, then);
@@ -315,13 +331,23 @@ fn shield_objects<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     if target_may_be_spell && matches!(objects, Objects::Target(_)) {
         let shielded = run.scene().objects(objects);
-        if let Some(slot) = shielded.sole() {
+        let table = run.game().table;
+        let order = run.state().in_game_order(table, shielded)?;
+        for &slot in order.as_slice() {
             let (game, resolution) = run.resolving();
             let object = game.state().object_ref(slot);
             let effect = Continuous::Prevent(Subject::Object(object), shield);
             continuous::start(game, resolution, effect, duration)?;
         }
         return Ok(Outcome::acted_on(run.state(), shielded));
+    }
+    if shield.limit == ShieldLimit::NextTime
+        && let Some(one) = crate::zones::tokens::stack::that_one(run, objects)?
+    {
+        let (game, resolution) = run.resolving();
+        let of = Subject::Object(game.state().object_ref(one));
+        continuous::start(game, resolution, Continuous::Prevent(of, shield), duration)?;
+        return Ok(Outcome::acted_on(run.state(), Bitboard::single(one)));
     }
     let shielded = run.permanents(objects);
     let mut left = shielded;
@@ -401,6 +427,34 @@ fn each_source<L: Layout>(
         unreachable!("a color is chosen as a color")
     };
     Ok(Some(ShieldFilter::OfColor(color)))
+}
+
+/// What one shield for damage to every player and permanent is against, or none where an instruction of
+/// that kind makes a shield for each player: the source `chosen` for it, or every source of the color
+/// its controller chooses now.
+fn against_anything<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    chosen: Option<ObjectRef<L>>,
+    (from, to): (Option<&'static Filter>, Recipients),
+    written: FilterAt,
+) -> Result<Option<ShieldFilter<L>>, Stop> {
+    if let Some(object) = chosen {
+        return Ok(Some(ShieldFilter::Source(ChosenSource::new(
+            object, written,
+        ))));
+    }
+    if from == Some(&Filter::Chosen(ChosenKind::Color)) {
+        return each_source(run, from, to, written);
+    }
+    Ok(None)
+}
+
+/// Starts `shield` for this turn, kept for the controller of the spell or ability.
+fn shield_you<L: Layout>(run: &mut Run<'_, '_, L>, shield: Shield<L>) -> Result<Outcome<L>, Stop> {
+    let (game, resolution) = run.resolving();
+    let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
+    continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+    Ok(Outcome::NOTHING)
 }
 
 /// How long a shield of `prevention` that `controller` makes lasts, on a permanent and on a
@@ -563,10 +617,7 @@ fn shared_shield<L: Layout>(
         scope: ShieldScope::ToYours,
         filter,
     };
-    let (game, resolution) = run.resolving();
-    let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
-    continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
-    Ok(Outcome::NOTHING)
+    shield_you(run, shield)
 }
 
 /// The filter of a shield that does nothing about the damage it prevents: against `source` alone, or

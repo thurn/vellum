@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A shield on what two or more targets would deal prevented nothing.
+  `Soul Parry` with two targets let all the damage through, because a shield on
+  what deals the damage was made only when the instruction named exactly one
+  permanent. Each target now has a shield. Guard: `next_damage_event::by_source`
+  in `vellum_rules_tests` prevents the damage of both of two targets and not
+  that of a third creature.
+
 - The kernel layout test saw `Memo::ExileViewers` hash as 97 instead of 96.
   Inserting `AttackedOrBlockedSinceUpkeep` before it shifted the hash number of
   every later variant because the derived hash uses declaration order.

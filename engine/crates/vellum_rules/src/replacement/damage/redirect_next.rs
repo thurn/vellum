@@ -169,6 +169,30 @@ pub(super) fn apply<L: Layout>(
     Ok(rest)
 }
 
+/// "The next time an instant or sorcery spell would deal damage to you this turn, that spell deals that
+/// damage to its controller instead" ([`Rewrite::RedirectNextToController`]): the redirection `at`,
+/// whose player `p` would be dealt to. None where the source has no controller, or one who has left
+/// the game (see CR 614.9).
+///
+/// [`Rewrite::RedirectNextToController`]: vellum_card::Rewrite::RedirectNextToController
+pub(super) fn next_to_controller<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    at: &DamageEffectAt<L>,
+    p: &Damage<L>,
+) -> Result<Option<Candidate<L::Slot>>, Full> {
+    let controller = super::source_controller(s, p.source);
+    let Some(controller) = controller.filter(|&player| s.players().contains(player)) else {
+        return Ok(None);
+    };
+    Ok(Some(Candidate {
+        key: Key::RedirectToPlayer(at.timestamp, controller),
+        change: Change::RedirectNextEvent,
+        at: at.at,
+        shown: shown(s, t, at.source)?,
+    }))
+}
+
 /// The first two redirections that give the player different choices (see CR 616.1).
 pub(super) fn redirections<S: Copy + Eq>(
     found: impl Iterator<Item = Candidate<S>>,

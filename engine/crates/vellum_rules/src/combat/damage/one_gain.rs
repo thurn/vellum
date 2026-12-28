@@ -70,9 +70,10 @@ impl<L: Layout> OneGain<L> {
     #[inline]
     fn while_replacing(self, game: &Game<'_, L>) -> Self {
         // See CR 615.5. A single shield can prevent the simultaneous damage to
-        // several recipients and offer its total immediately afterward.
+        // several recipients and offer its total immediately afterward. A change of the next
+        // damage of one source applies to all its recipients too.
         if crate::replacement::may_replace_damage_at_once(game.state(), game.table())
-            || game.state().has_prevention_shields()
+            || game.state().has_damage_effects()
         {
             return self.replacing(game);
         }

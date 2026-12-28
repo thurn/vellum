@@ -89,6 +89,12 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             ..
         } => all_from(effect),
         Effect::PreventDamage {
+            to,
+            prevention: Prevention::NextTime,
+            then: None,
+            ..
+        } if to.are_everything() => next_to_anything(effect),
+        Effect::PreventDamage {
             prevention: Prevention::NextTimeDealtBack,
             ..
         } => dealt_back(scope.ability, effect),
@@ -201,6 +207,27 @@ const fn dealt_back(ability: &crate::Ability, effect: &Effect) -> Checked {
     }
 }
 
+/// "The next time a red source of your choice would deal damage this turn, prevent that damage": one
+/// shield against the chosen source, whatever it would damage. The shield outlasts its controller's
+/// leaving the game, and its filter is read for whoever would be dealt the damage, so it must not say
+/// "you".
+const fn next_to_anything(effect: &Effect) -> Checked {
+    if let Effect::PreventDamage {
+        from: Some(from),
+        side: PreventSide::To,
+        combat_only: false,
+        ..
+    } = effect
+        && (matches!(from, Filter::Any) || names_only_a_type(from))
+    {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "preventing the next damage to anything other than from a chosen source of given characteristics",
+        ))
+    }
+}
+
 /// [`Prevention::AllFrom`] prevents all damage from named objects to permanents with no filter or
 /// rider.
 const fn all_from(effect: &Effect) -> Checked {
@@ -262,6 +289,22 @@ const fn all_from_sources(effect: &Effect) -> Checked {
     {
         return Ok(());
     }
+    // "Prevent all damage that sources of the color of your choice would deal this turn": one shield
+    // for everything, which keeps the color.
+    if to_them
+        && to.are_everything()
+        && matches!(
+            effect,
+            Effect::PreventDamage {
+                prevention: Prevention::AllFromAnySource,
+                from: Some(Filter::Chosen(ChosenKind::Color)),
+                combat_only: false,
+                ..
+            }
+        )
+    {
+        return Ok(());
+    }
     // Each shield is on you, whom its filters read as "you", and outlasts the resolution.
     let yours = matches!(
         to,
@@ -295,7 +338,7 @@ const fn all_from_sources(effect: &Effect) -> Checked {
         && matches!(from, Some(from) if names_only_a_type(from));
     match from {
         Some(from) if (yours || everyone || all_players) && to_them => {
-            // Only a shield on a target keeps what was chosen.
+            // Only a shield on a target, or one for everything, keeps what was chosen.
             if from.needs_a_resolution() || from.reads_chosen() {
                 Err(Malformed::ShieldFilter)
             } else {

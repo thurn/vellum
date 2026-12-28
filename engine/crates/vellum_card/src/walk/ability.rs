@@ -408,6 +408,9 @@ impl Ability {
                 | Rewrite::RedirectNext { .. }
                 | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }
+                | Rewrite::RedirectNextToController
+                | Rewrite::SetDamage(_)
+                | Rewrite::MultiplyNext { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventAndSourceControllerDraws

@@ -21,6 +21,8 @@ use crate::facade::state::Zone;
 use crate::facade::zone::Place;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
+mod by_source;
+
 const FREE: Face = Face {
     has_mana_cost: true,
     ..Face::EMPTY.cost(ManaCost::NONE)

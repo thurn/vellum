@@ -176,8 +176,8 @@ pub enum Continuous<L: Layout = Small> {
     /// Replaces damage that would be dealt to the player, or to them and the permanents they
     /// control ([`damage`]).
     Damage(Seat, DamageEffect<L>),
-    /// Deals damage to this permanent or player instead of what it would be dealt to ([`damage`]).
-    /// It ends as the permanent leaves.
+    /// Deals damage to this permanent or player instead of what it would be dealt to, or changes the
+    /// next damage this permanent deals ([`damage`]). It ends as the permanent leaves.
     DamageTo(Subject<L>, DamageEffect<L>),
     /// The permanent the spell becomes enters with this many additional counters
     /// ([`State::entry_counters`]).

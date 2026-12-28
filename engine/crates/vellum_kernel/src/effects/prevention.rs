@@ -18,12 +18,14 @@ use crate::object::ObjectRef;
 use crate::reference::Permanent;
 use crate::relayout::{Relayout, number, slot};
 use crate::state::{DelayedTrigger, StackEntry, State};
-use vellum_card::{AbilityIx, ColorChanges, Colors, FaceAbility, FaceIx, PreventSide};
+use vellum_card::{AbilityIx, ColorChanges, Colors, FaceAbility, FaceIx};
 
 use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 
+mod scope;
 mod source_rider;
 
+pub use scope::ShieldScope;
 pub use source_rider::{LinkedRider, PlayerRider, ReturnRider, SourcePlayerRider, SourceRider};
 
 /// A prevention shield ([`Payload::Prevent`]).
@@ -253,69 +255,6 @@ impl<L: Layout> ShieldLimit<L> {
             Self::All => ShieldLimit::All,
             Self::NextTime => ShieldLimit::NextTime,
             Self::Next(left) => ShieldLimit::Next(number(left)),
-        }
-    }
-}
-
-/// Which side of a damage event a shield matches and whether it requires combat damage.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[repr(u8)]
-pub enum ShieldScope {
-    To,
-    By,
-    ToAndBy,
-    CombatTo,
-    CombatBy,
-    CombatToAndBy,
-    /// Damage by the permanent it is on to a player.
-    ByToPlayers,
-    CombatByToPlayers,
-    /// Damage to the player it is on and to the permanents that player controls as it would be
-    /// dealt, which share the one shield: "Prevent the next X damage that would be dealt to you
-    /// and/or permanents you control this turn."
-    ToYours,
-}
-
-impl ShieldScope {
-    /// The scope of an instruction about `side` of the damage.
-    pub const fn new(side: PreventSide, combat_only: bool) -> Self {
-        match (side, combat_only) {
-            (PreventSide::To, false) => Self::To,
-            (PreventSide::By, false) => Self::By,
-            (PreventSide::ToAndBy, false) => Self::ToAndBy,
-            (PreventSide::To, true) => Self::CombatTo,
-            (PreventSide::By, true) => Self::CombatBy,
-            (PreventSide::ToAndBy, true) => Self::CombatToAndBy,
-            (PreventSide::ByToPlayers, false) => Self::ByToPlayers,
-            (PreventSide::ByToPlayers, true) => Self::CombatByToPlayers,
-        }
-    }
-
-    /// Whether it is only about damage dealt to players.
-    pub const fn is_to_players(self) -> bool {
-        matches!(self, Self::ByToPlayers | Self::CombatByToPlayers)
-    }
-
-    /// Whether it is only about damage dealt by what it is on, which may be dealt to several
-    /// recipients at one time.
-    pub const fn is_by(self) -> bool {
-        matches!(
-            self,
-            Self::By | Self::CombatBy | Self::ByToPlayers | Self::CombatByToPlayers
-        )
-    }
-
-    /// Whether it matches damage on whose recipient side (`to`) and source side (`by`) the
-    /// shield is. Whether that recipient is a player is asked apart
-    /// ([`ShieldScope::is_to_players`]).
-    pub fn matches(self, to: bool, by: bool, combat: bool) -> bool {
-        match self {
-            Self::To | Self::ToYours => to,
-            Self::By | Self::ByToPlayers => by,
-            Self::ToAndBy => to || by,
-            Self::CombatTo => combat && to,
-            Self::CombatBy | Self::CombatByToPlayers => combat && by,
-            Self::CombatToAndBy => combat && (to || by),
         }
     }
 }

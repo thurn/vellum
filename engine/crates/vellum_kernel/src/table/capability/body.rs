@@ -375,7 +375,8 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                 vellum_card::Rewrite::DealtTo(_)
                 | vellum_card::Rewrite::RedirectNext { .. }
                 | vellum_card::Rewrite::RedirectNextEvent { .. }
-                | vellum_card::Rewrite::RedirectAllFrom { .. },
+                | vellum_card::Rewrite::RedirectAllFrom { .. }
+                | vellum_card::Rewrite::RedirectNextToController,
             ..
         } = instruction
         {
@@ -386,6 +387,13 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                     | Capability::GrantsDamageReplacement.bit()
                     | Capability::GatherDamage.bit(),
             );
+        } else if let Effect::ReplaceDamage {
+            rewrite: vellum_card::Rewrite::SetDamage(_) | vellum_card::Rewrite::MultiplyNext { .. },
+            ..
+        } = instruction
+        {
+            // See CR 616.1. A shield applied before or after it leaves other damage.
+            walked.set(walked.get() | Capability::GrantsDamageReplacement.bit());
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Pair { .. }) = instruction {
             walked.set(walked.get() | Capability::Soulbond.bit());
         } else if let Effect::Keyword(vellum_card::KeywordEffect::MoveBlocker { .. }) = instruction

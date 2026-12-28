@@ -47,7 +47,8 @@ impl Ctx {
     /// control this turn is dealt to any target instead" ([`Rewrite::RedirectNext`]), or "All
     /// damage that would be dealt this turn to target creature you control by a source of your
     /// choice is dealt to another target creature instead" ([`Rewrite::RedirectAllFrom`]), or
-    /// nothing for another rewrite.
+    /// a redirection to the source's controller ([`Rewrite::RedirectNextToController`]), or a multiple
+    /// of one creature's next damage ([`Rewrite::MultiplyNext`]), or nothing for another rewrite.
     pub(super) fn redirected_next(
         &mut self,
         matching: DamageMatch,
@@ -68,6 +69,31 @@ impl Ctx {
         }
         if let Rewrite::RedirectNextEvent { to, choose_source } = rewrite {
             return self.redirected_event(matching, to, choose_source);
+        }
+        // "The next time an instant or sorcery spell would deal damage to you this turn, that spell
+        // deals that damage to its controller instead."
+        if let Rewrite::RedirectNextToController = rewrite {
+            let source = (self.noun(matching.source, Kind::Spell)).indefinite(Kind::Spell);
+            let whom = matching
+                .to
+                .map_or_else(String::new, |to| self.recipients(to));
+            return format!(
+                "the next time {source} would deal damage to {whom} this turn, that spell deals that damage to its controller instead"
+            );
+        }
+        // "The next time that creature would deal combat damage this turn, it deals double that
+        // damage instead."
+        if let Rewrite::MultiplyNext { times, by } = rewrite {
+            let damage = super::damage_kind(matching.combat);
+            let creature = self.objects(by);
+            let much = match times {
+                2 => "double".to_owned(),
+                3 => "triple".to_owned(),
+                n => format!("{n} times"),
+            };
+            return format!(
+                "the next time {creature} would deal {damage} this turn, it deals {much} that damage instead"
+            );
         }
         let Rewrite::RedirectNext {
             amount,

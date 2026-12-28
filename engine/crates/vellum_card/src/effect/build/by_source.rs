@@ -1,0 +1,98 @@
+//! Builders for what a resolved effect does this turn to the damage that some source would deal: it is
+//! prevented, multiplied, made one amount or dealt to that source's controller.
+
+use super::{prevent_all_damage_from, prevent_damage};
+use crate::continuous::{DamageMatch, Duration, Rewrite};
+use crate::effect::{Effect, Objects, Players, PreventSide, Prevention, Recipients};
+use crate::filter::Filter;
+
+/// "The next time an instant or sorcery spell would deal damage to you this turn, that spell deals
+/// that damage to its controller instead" ([`Rewrite::RedirectNextToController`]), as Aegis of Honor
+/// says. No spell is chosen or targeted: the next one that would deal you damage uses it up. An
+/// ability of an instant or sorcery card is no spell. It is no prevention, so damage that can't be
+/// prevented is dealt to the controller too. Damage from your own spell stays yours.
+pub const fn redirect_next_spell_to_its_controller() -> Effect {
+    const SPELL_TO_YOU: &DamageMatch = &DamageMatch {
+        source: Filter::All(&[
+            crate::phrases::instant_or_sorcery(),
+            Filter::InZone(crate::Zone::Stack),
+        ]),
+        to: Some(Recipients::Players(Players::You)),
+        combat: None,
+    };
+    Effect::ReplaceDamage {
+        matching: SPELL_TO_YOU,
+        rewrite: Rewrite::RedirectNextToController,
+        duration: Duration::EndOfTurn,
+    }
+}
+
+/// "If any source would deal 1 or more damage to a permanent or player this turn, it deals [n] damage
+/// to that permanent or player instead" ([`Rewrite::SetDamage`]), as Equal Treatment says.
+pub const fn set_all_damage(n: u8) -> Effect {
+    Effect::ReplaceDamage {
+        matching: &DamageMatch::ANY,
+        rewrite: Rewrite::SetDamage(n),
+        duration: Duration::EndOfTurn,
+    }
+}
+
+/// "The next time [creature] would deal combat damage this turn, it deals [double] that damage
+/// instead" ([`Rewrite::MultiplyNext`]), as Impulsive Maneuvers says. Combat damage that the creature
+/// deals to several recipients is dealt at one time (see CR 510.2), so all of it is multiplied.
+pub const fn multiply_next_combat_damage(creature: Objects, times: u8) -> Effect {
+    Effect::ReplaceDamage {
+        matching: &DamageMatch {
+            combat: Some(true),
+            ..DamageMatch::ANY
+        },
+        rewrite: Rewrite::MultiplyNext {
+            times,
+            by: creature,
+        },
+        duration: Duration::EndOfTurn,
+    }
+}
+
+/// "The next time [creature] would deal combat damage this turn, prevent that damage", as Impulsive
+/// Maneuvers says: all of it, to however many recipients.
+pub const fn prevent_next_combat_damage_by(creature: Objects) -> Effect {
+    prevent_damage(
+        Recipients::Permanents(creature),
+        Prevention::NextTime,
+        None,
+        PreventSide::By,
+        true,
+    )
+}
+
+/// "The next time a [filter] source of your choice would deal damage this turn, prevent that damage",
+/// as Pilgrim of Justice says of a red source. The source is chosen as this resolves and is no
+/// target. All that it deals at one time is prevented, whoever and whatever it would be dealt to.
+/// [`prevent_next_damage_from_chosen_source`] protects players alone.
+pub const fn prevent_next_damage_by_chosen_source(filter: &'static Filter) -> Effect {
+    prevent_damage(
+        EVERYTHING,
+        Prevention::NextTime,
+        Some(filter),
+        PreventSide::To,
+        false,
+    )
+}
+
+/// "Prevent all damage that [sources] would deal this turn" to anything
+/// ([`prevent_all_damage_from`]). With [`Filter::Chosen`] of a color it is "that sources of the color
+/// of your choice would deal", as Prismatic Strands says.
+pub const fn prevent_all_damage_by_sources(sources: &'static Filter) -> Effect {
+    prevent_all_damage_from(sources, EVERYTHING)
+}
+
+/// Every player and every permanent ([`Recipients::are_everything`]).
+const EVERYTHING: Recipients = Recipients::Both(
+    Players::EachPlayer,
+    Objects::InZoneOf {
+        zone: crate::Zone::Battlefield,
+        players: &Players::EachPlayer,
+        filter: Filter::Any,
+    },
+);

@@ -212,6 +212,9 @@ impl Scope<'_> {
                 | Rewrite::RedirectNext { .. }
                 | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }
+                | Rewrite::RedirectNextToController
+                | Rewrite::SetDamage(_)
+                | Rewrite::MultiplyNext { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)

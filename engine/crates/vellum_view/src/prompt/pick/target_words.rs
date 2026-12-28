@@ -75,3 +75,13 @@ pub(super) fn may_target<L: Layout>(
                     && !crate::protocol::optional::returns_permanent(a)
             })
 }
+
+/// The words of the button that names no target: the decline of an ability that may be turned down
+/// once it is on the stack ([`may_target`]), or `asked`, the prompt's own.
+pub(super) fn decline(may_target: bool, asked: &Msg) -> Msg {
+    if may_target {
+        Msg::prompt_decline()
+    } else {
+        asked.clone()
+    }
+}

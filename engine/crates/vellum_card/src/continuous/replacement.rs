@@ -577,6 +577,26 @@ pub enum Rewrite {
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     RedirectAllFrom { to: Objects },
+    /// "The next time an instant or sorcery spell would deal damage to you this turn, that spell
+    /// deals that damage to its controller instead" ([CR 614.9]), of a resolved
+    /// [`crate::Effect::ReplaceDamage`]: deals all the damage of one event to the controller of its
+    /// source. Nobody chooses the source: the first that [`DamageMatch::source`] accepts uses the
+    /// effect up ([`crate::effect::build::redirect_next_spell_to_its_controller`]). Aegis of Honor.
+    ///
+    /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+    RedirectNextToController,
+    /// "If any source would deal 1 or more damage ..., it deals [n] damage ... instead", of a
+    /// resolved [`crate::Effect::ReplaceDamage`]. It makes the damage this much, whether it was
+    /// more or less. Damage of 0 is never dealt ([CR 120.8]), so it stays none
+    /// ([`crate::effect::build::set_all_damage`]). Equal Treatment.
+    ///
+    /// [CR 120.8]: https://yawgatog.com/resources/magic-rules/#R1208
+    SetDamage(u8),
+    /// "The next time [a creature] would deal combat damage this turn, it deals double that damage
+    /// instead", of a resolved [`crate::Effect::ReplaceDamage`]: multiplies all the damage that
+    /// each permanent of `by` deals at one time, to however many recipients, and is then used up
+    /// ([`crate::effect::build::multiply_next_combat_damage`]). Impulsive Maneuvers.
+    MultiplyNext { times: u8, by: Objects },
     /// Madness's discard ([`Replaced::Discarded`]): the card is discarded but put into exile
     /// rather than its owner's graveyard, and madness's triggered ability triggers
     /// ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "that player

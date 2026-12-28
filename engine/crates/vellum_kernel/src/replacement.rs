@@ -278,9 +278,7 @@ fn kinds(
             (Replaced::ThisEnters, Rewrite::EntersUnless { cost, .. })
                 if cost.paid_to_enter().is_some() => {}
             (Replaced::Draw(players, _), Rewrite::Instead) => {
-                if !reads(&players) {
-                    return Err(Unreplaced::Players);
-                }
+                reads_players(players)?;
                 mask = mask | ReplacementKind::Draw;
                 if let Instead::Instructions = instead_of_drawing(ability)? {
                     mask = mask | ReplacementKind::DrawInstructions;
@@ -289,18 +287,14 @@ fn kinds(
             // Its player is asked as they draw, so a run of a game with one must be able to wait
             // for the answer, whatever the instructions are.
             (Replaced::Draw(players, _), Rewrite::MayInstead) => {
-                if !reads(&players) {
-                    return Err(Unreplaced::Players);
-                }
+                reads_players(players)?;
                 if !matches!(instead_of_drawing(ability)?, Instead::Instructions) {
                     return Err(Unreplaced::Instead);
                 }
                 mask = mask | ReplacementKind::Draw | ReplacementKind::DrawInstructions;
             }
             (Replaced::DrawOfAny(players), Rewrite::Plus(n)) if n > 0 => {
-                if !reads(&players) {
-                    return Err(Unreplaced::Players);
-                }
+                reads_players(players)?;
                 mask = mask | ReplacementKind::DrawCount;
             }
             // "If this creature would die, exile it instead", "if another creature would die" or "if
@@ -562,9 +556,7 @@ fn kinds(
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::DealtTo(vellum_card::Objects::AttachedTo | vellum_card::Objects::This),
             ) => {
-                if !reads(&players) {
-                    return Err(Unreplaced::Players);
-                }
+                reads_players(players)?;
                 mask = mask | ReplacementKind::Damage;
             }
             (
@@ -585,9 +577,7 @@ fn kinds(
             }
             // Only a multiplier reads the types of the tokens (the rules' `replacement::tokens`).
             (Replaced::Tokens { players, .. }, Rewrite::Multiply(n)) if n > 1 => {
-                if !reads(&players) {
-                    return Err(Unreplaced::Players);
-                }
+                reads_players(players)?;
                 mask = mask | ReplacementKind::Tokens;
             }
             (Replaced::Tokens { players, of: None, .. }, Rewrite::PlusTokenTo(types, _))
@@ -614,7 +604,9 @@ fn kinds(
                 Rewrite::PlusToken(_),
             )
             | (Replaced::Tokens { players, of: None, .. }, Rewrite::PlusTokenEach(_)) => {
-                reads_players(players)?;
+                if !reads(&players) {
+                    return Err(Unreplaced::Players);
+                }
                 mask = mask | ReplacementKind::Tokens;
             }
             // "Are created instead": which tokens have one of the types is asked of each.
@@ -637,18 +629,14 @@ fn kinds(
                 mask = mask | ReplacementKind::Counters;
             }
             (Replaced::Tokens { players, of: None, .. }, Rewrite::Plus(n)) if n > 0 => {
-                if !reads(&players) {
-                    return Err(Unreplaced::Players);
-                }
+                reads_players(players)?;
                 mask = mask | ReplacementKind::Tokens;
             }
             (
                 Replaced::Tokens { players, of: None, .. },
                 Rewrite::MayCreateCopiesOf(vellum_card::Objects::AttachedTo),
             ) => {
-                if !reads(&players) {
-                    return Err(Unreplaced::Players);
-                }
+                reads_players(players)?;
                 mask = mask | ReplacementKind::Tokens;
             }
             (Replaced::Counters { by, players, .. }, Rewrite::Multiply(n)) if n > 1 => {
@@ -799,6 +787,9 @@ fn kinds(
                 | Rewrite::RedirectNext { .. }
                 | Rewrite::RedirectNextEvent { .. }
                 | Rewrite::RedirectAllFrom { .. }
+                | Rewrite::RedirectNextToController
+                | Rewrite::SetDamage(_)
+                | Rewrite::MultiplyNext { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)

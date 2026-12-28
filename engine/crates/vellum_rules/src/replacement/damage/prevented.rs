@@ -175,9 +175,8 @@ pub(crate) struct Prevented<L: Layout> {
     /// Parts of the damage that go to another recipient than the rest of it does, once every
     /// effect applied to them ([`super::redirect_next`]).
     parted: Vec<super::Damage<L>>,
-    /// When the redirections of the next event that applied to this damage began
-    /// ([`super::redirect_event`]), and the shields for the next time one source would deal damage
-    /// that prevented some of it. They end with it.
+    /// When each shield, redirection or other change of damage for the next time began that applied to
+    /// some of this damage. It applies to all of it, and ends once that is done.
     used_up: Vec<u16>,
     /// The tokens of the stack that is dealing the damage now, each of which would deal the
     /// amount being replaced, or 1.
@@ -205,8 +204,8 @@ impl<L: Layout> Prevented<L> {
         }
     }
 
-    /// An empty list where a permanent now replaces damage or a shield or a redirection is in force,
-    /// or none, so that a game without any keeps nothing.
+    /// An empty list where a permanent now replaces damage or a resolved effect prevents or changes
+    /// it, or none, so that a game without either keeps nothing.
     #[inline]
     pub(crate) fn while_replacing(s: &State<L>) -> Option<Self> {
         (s.replacing()
@@ -708,7 +707,8 @@ impl<L: Layout> Prevented<L> {
     /// the battlefield, and has the players of each ability that mills or draws cards do so, in
     /// turn order (see CR 101.4).
     /// A player who is both of the two who draw draws twice. Damage that was parted from the rest
-    /// and not dealt with it is dealt first.
+    /// and not dealt with it is dealt first. The effects for the next time that applied to the damage
+    /// end before any of that, as what follows is dealt later.
     #[cold]
     #[inline(never)]
     pub(crate) fn put(self, game: &mut Game<'_, L>) -> Result<(), Full> {

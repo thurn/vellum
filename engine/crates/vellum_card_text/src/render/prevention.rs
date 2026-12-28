@@ -16,6 +16,7 @@ use crate::effect::{Amount, Objects, Players, PreventSide, Prevention, Recipient
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
 
+mod from_sources;
 mod milled;
 mod partly;
 mod recipient;
@@ -331,41 +332,6 @@ impl Ctx {
         format!("prevent all {damage} that would be dealt to {to} this turn{by}")
     }
 
-    /// "Prevent all damage that red sources would deal to creatures you control this turn"
-    /// ([`Prevention::AllFromAnySource`]).
-    fn prevention_from_sources(
-        &mut self,
-        to: Recipients,
-        subject: String,
-        from: Option<&'static Filter>,
-        damage: &str,
-    ) -> String {
-        let to_everything = to.are_everything();
-        let recipients = to;
-        let to = if let Recipients::Permanents(Objects::All { filter, .. }) = to {
-            self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
-        } else {
-            subject
-        };
-        let sources = from.map_or_else(|| "sources".to_owned(), |from| self.shielded_from(*from));
-        if to_everything {
-            return format!("prevent all {damage} that would be dealt this turn by {sources}");
-        }
-        // "Dealt to that creature this turn by colorless sources" of one target.
-        if let Recipients::Permanents(Objects::Target(n))
-        | Recipients::Both(Players::Target(_), Objects::Target(n)) = recipients
-        {
-            let to = match self.targets.get(n.index()) {
-                Some(spec) if to == "it" => self.noun(spec.filter, Kind::Permanent).that_one_of(),
-                _ => to,
-            };
-            return format!(
-                "prevent all {damage} that would be dealt to {to} this turn by {sources}"
-            );
-        }
-        format!("prevent all {damage} that {sources} would deal to {to} this turn")
-    }
-
     /// ", where X is your devotion to white", or nothing of the X that was announced.
     fn where_x_is(&mut self, amount: Amount) -> String {
         if amount == Amount::X {
@@ -391,6 +357,11 @@ impl Ctx {
             return self.divided_prevention(spec, total, combat_only);
         }
         let subject = self.shielded(to, prevention);
+        let whom = if to.are_everything() {
+            String::new()
+        } else {
+            format!(" to {subject}")
+        };
         let damage = if combat_only {
             "combat damage"
         } else {
@@ -458,7 +429,7 @@ impl Ctx {
             prevention,
             side,
             damage,
-            &subject,
+            (&subject, &whom),
             &event,
             source.as_deref(),
         )
@@ -470,7 +441,7 @@ impl Ctx {
         prevention: Prevention,
         side: PreventSide,
         damage: &str,
-        subject: &str,
+        (subject, whom): (&str, &str),
         event: &str,
         source: Option<&str>,
     ) -> String {
@@ -497,7 +468,7 @@ impl Ctx {
             Prevention::NextTime | Prevention::NextTimeDealtBack if side == PreventSide::To => {
                 let source = source.unwrap_or("a source");
                 format!(
-                    "the next time {source} would deal {damage} to {subject} this turn, prevent that \
+                    "the next time {source} would deal {damage}{whom} this turn, prevent that \
                      damage"
                 )
             }
@@ -515,6 +486,11 @@ impl Ctx {
             ),
             Prevention::NextTimeThisCombat => {
                 format!("the next time {damage} {event} this combat, prevent that damage")
+            }
+            Prevention::NextTime if side == PreventSide::By => {
+                format!(
+                    "the next time {subject} would deal {damage} this turn, prevent that damage"
+                )
             }
             Prevention::NextTime
             | Prevention::NextTimeDealtBack
@@ -669,6 +645,7 @@ impl Ctx {
             Rewrite::Multiply(n) => Dealt::Times(n),
             Rewrite::Plus(n) => Dealt::Plus(n),
             Rewrite::PlusAmount(amount) => Dealt::PlusAmount(*amount),
+            Rewrite::SetDamage(n) => Dealt::Exactly(n),
             // "That creature" is the one chosen just before.
             // "All damage that would be dealt this turn to you and permanents you control is
             // dealt to enchanted creature instead."
@@ -745,6 +722,8 @@ pub(super) enum Dealt {
     PlusAmount(Amount),
     /// "Damage equal to" the amount, of damage that would be less.
     AtLeast(Amount),
+    /// "N damage", of any damage that would be dealt.
+    Exactly(u8),
     /// "Double (triple, N times) that damage."
     Times(u8),
     /// "Prevent N of that damage."
@@ -806,6 +785,12 @@ impl Ctx {
             );
         }
         let dealt = match dealt {
+            Dealt::Exactly(n) => {
+                let source = source.replacen("a source", "any source", 1);
+                return format!(
+                    "if {source} would deal 1 or more {damage} to {to}, it deals {n} damage{that} instead"
+                );
+            }
             Dealt::Prevented(n) => {
                 return format!(
                     "if {source} would deal {damage} to {to}, prevent {n} of that damage"

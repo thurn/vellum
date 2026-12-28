@@ -6,7 +6,7 @@ use super::{
 };
 #[cfg(doc)]
 use crate::Effect;
-use crate::Players;
+use crate::{Filter, Players};
 
 impl Scope<'_> {
     /// An [`Effect::ReplaceDamage`], "[duration], if a source would deal damage to that player or
@@ -22,7 +22,10 @@ impl Scope<'_> {
     /// to you and your permanents, or to this permanent, to one target
     /// ([`crate::Rewrite::RedirectNext`]), or all damage from a chosen source to a target to
     /// another target or to this permanent ([`crate::Rewrite::RedirectAllFrom`]), or the
-    /// damage of the next event ([`crate::Rewrite::RedirectNextEvent`]).
+    /// damage of the next event ([`crate::Rewrite::RedirectNextEvent`]), or that of the next spell to
+    /// its controller ([`crate::Rewrite::RedirectNextToController`]). Or it makes all damage one
+    /// amount ([`crate::Rewrite::SetDamage`]), or multiplies the next damage of a permanent
+    /// ([`crate::Rewrite::MultiplyNext`]).
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other rewrite changes something else than how much damage is dealt"
@@ -105,6 +108,12 @@ impl Scope<'_> {
                 ))
             };
         }
+        if matches!(
+            rewrite,
+            crate::Rewrite::RedirectNextToController | crate::Rewrite::MultiplyNext { .. }
+        ) {
+            return next_time(matching, rewrite, duration);
+        }
         let of_a_kind = match matching.players_and_kind() {
             Some(filter) => about_the_object(&filter, false),
             None => false,
@@ -116,9 +125,16 @@ impl Scope<'_> {
         }
         match rewrite {
             crate::Rewrite::Multiply(2..) | crate::Rewrite::Plus(1..) => Ok(()),
+            // One that changes damage to anything outlasts its controller's leaving the game, so its
+            // filter must not say "you".
+            crate::Rewrite::SetDamage(1..)
+                if matching.to.is_none() && matches!(matching.source, Filter::Any) =>
+            {
+                Ok(())
+            }
             crate::Rewrite::PlusAmount(amount) => self.amount(amount),
             _ => Err(Malformed::NotYet(
-                "a lasting change of damage other than more damage",
+                "a lasting change of damage other than more damage, or a set amount from any source to anything",
             )),
         }
     }
@@ -154,6 +170,46 @@ const fn next_event(
             "a redirection of the next damage event this turn other than from you, from you and this permanent, or by this permanent, to you, this permanent or a target",
         ))
     }
+}
+
+/// A change of the damage of one event this turn, which uses it up.
+const fn next_time(
+    matching: &crate::DamageMatch,
+    rewrite: &crate::Rewrite,
+    duration: Duration,
+) -> Checked {
+    // "The next time an instant or sorcery spell would deal damage to you this turn, that spell
+    // deals that damage to its controller instead."
+    if matches!(rewrite, crate::Rewrite::RedirectNextToController) {
+        return if matches!(duration, Duration::EndOfTurn)
+            && matches!(matching.to, Some(Recipients::Players(Players::You)))
+            && matches!(
+                matching.source,
+                Filter::All([Filter::Types(_), Filter::InZone(Zone::Stack)])
+            ) {
+            Ok(())
+        } else {
+            Err(Malformed::NotYet(
+                "a redirection of the next damage to its source's controller other than from you, of spells of given types, this turn",
+            ))
+        };
+    }
+    // "The next time that creature would deal combat damage this turn, it deals double that
+    // damage instead."
+    if let crate::Rewrite::MultiplyNext { times, .. } = rewrite {
+        return if *times > 1
+            && matches!(duration, Duration::EndOfTurn)
+            && matching.to.is_none()
+            && matches!(matching.source, Filter::Any)
+        {
+            Ok(())
+        } else {
+            Err(Malformed::NotYet(
+                "multiplying the next damage of a permanent other than to anything, this turn",
+            ))
+        };
+    }
+    Ok(())
 }
 
 /// Whether `matching` is damage to you and the permanents of a kind.

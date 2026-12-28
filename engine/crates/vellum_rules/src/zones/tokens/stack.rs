@@ -10,6 +10,7 @@ use vellum_kernel::reference::Permanent;
 use vellum_kernel::stacks::{TokenMerge, TokenMultiplicity as _};
 
 use crate::fixed::Full;
+use crate::interpret::Run;
 use crate::layout::Layout;
 use crate::query::Copiable;
 use crate::state::State;
@@ -133,6 +134,26 @@ pub(crate) fn split_one<L: Layout>(
         return s.split_token_stack(sink, slot, 1);
     }
     Ok(slot)
+}
+
+/// The one token that "that creature" is of a stack whose tokens each triggered the ability, taken off
+/// the stack so that an effect on its next damage leaves the others alone: each has an ability of its
+/// own that names it. None where `objects` names anything else, or a permanent that is no stack.
+pub(crate) fn that_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Option<L::Slot>, Full> {
+    if !L::Multiplicity::SUPPORTED || objects != Objects::TriggeredOn {
+        return Ok(None);
+    }
+    let Some(slot) = run.permanents(objects).slots().sole() else {
+        return Ok(None);
+    };
+    if run.state().multiplicity(slot) < 2 {
+        return Ok(None);
+    }
+    let game = run.game();
+    split_one(game.state, game.sink, slot).map(Some)
 }
 
 /// [`split_one`] for a validated battlefield [`Permanent`], returning the peeled single-token

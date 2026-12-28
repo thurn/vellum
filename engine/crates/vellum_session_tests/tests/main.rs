@@ -52,6 +52,7 @@ mod craft_materials;
 mod decider_saves;
 mod declarations;
 mod delegate;
+mod departed_source;
 mod disguise;
 mod divisions;
 mod edits;

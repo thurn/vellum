@@ -8,6 +8,7 @@
 
 mod costs;
 mod damage;
+pub(super) mod departed;
 mod evidence;
 mod labels;
 mod limits;
@@ -125,6 +126,9 @@ impl Pick {
             // takes them from in its own order.
             (_, PartName::Whether | PartName::Instead)
             | (Purpose::ExileCost | Purpose::ExileOtherCost | Purpose::Delve, _) => from_zone(),
+            (_, PartName::Pick) if departed::offered(purpose, decision) => {
+                Some(Pick::Objects(Box::new(Objects::sources(table, decision))))
+            }
             (_, PartName::Pick) if hidden => from_zone(),
             (_, PartName::Pick) => Some(Pick::Objects(Box::new(Objects::on_table(
                 table, purpose, decision,
@@ -214,6 +218,8 @@ pub struct Objects {
     /// Triggered "you may ... target ..." ability: Decline picks a legal target to put the
     /// ability on the stack and records `No` for its resolution `May`.
     may_target: bool,
+    /// The buttons of the candidates with no card to click (`departed.rs`).
+    elsewhere: Vec<PromptButton>,
 }
 
 /// What a pick's run opens with, before the picks of its objects.
@@ -351,12 +357,9 @@ impl Objects {
             confirm: prompt.words.confirm.clone(),
             several: prompt.words.counted.clone(),
             cancel: decision.cancellable.then(|| prompt.words.cancel.clone()),
-            decline: if may_target {
-                Msg::prompt_decline()
-            } else {
-                prompt.words.decline.clone()
-            },
+            decline: target_words::decline(may_target, &prompt.words.decline),
             may_target,
+            elsewhere: Vec::new(),
         }
     }
 
@@ -446,6 +449,7 @@ impl Objects {
             cancel: ((any_number || costs::may_cancel(purpose)) && decision.cancellable)
                 .then(|| prompt.words.cancel.clone()),
             may_target: false,
+            elsewhere: Vec::new(),
         }
     }
 
@@ -601,6 +605,11 @@ impl Objects {
     fn click(&mut self, click: Click) -> Clicked {
         match click {
             Click::On { on } => self.pick(on),
+            Click::Button {
+                button: button @ ButtonId::Option { index },
+            } if self.elsewhere.iter().any(|b| b.id == button) => {
+                Clicked::Answers(Run::new(self.purpose, [Step::Index(index)]))
+            }
             Click::Button {
                 button: ButtonId::ShowZone { player, zone },
             } => (self.tabs.as_mut())
@@ -778,7 +787,7 @@ impl Objects {
     /// The confirm button, where a click on an object does not answer, and the button that
     /// answers with nothing, where the prompt may and the confirm button does not.
     fn buttons(&self) -> Vec<PromptButton> {
-        let mut buttons = Vec::new();
+        let mut buttons = self.elsewhere.clone();
         if let Some(cancel) = &self.cancel {
             buttons.push(labelled(ButtonId::Cancel, cancel.clone(), true, false));
         }

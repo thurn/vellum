@@ -246,6 +246,11 @@ enum Change {
     PreventHalf,
     /// Multiplies it by N.
     Multiply(u8),
+    /// [`Change::Multiply`] of all the damage one permanent deals at one time, which uses the effect
+    /// up ([`Prevented::used_up`]).
+    MultiplyNext(u8),
+    /// Makes it N, or N from each token of a stack that would deal some of it.
+    Exactly(u8),
     /// Adds N to it, or to what each token of a stack deals of it: "it deals that much damage plus
     /// N instead".
     Plus(u32),
@@ -265,7 +270,7 @@ enum Change {
     /// uses that much up ([`redirect_next`]).
     RedirectNext,
     /// Deals all of it, and the rest of the damage dealt at the same time, to what was chosen as the
-    /// effect began, and ends the effect ([`redirect_event`]).
+    /// effect began or to the controller of its source, and ends the effect ([`redirect_event`]).
     RedirectNextEvent,
     /// The prevention effect of shield counters ([CR 122.1c]): "If damage would be dealt to
     /// this permanent, prevent that damage and remove a shield counter from it." It removes
@@ -459,7 +464,10 @@ fn rewritten<L: Layout>(
             Change::PreventOfSource(n) => per_source::prevent(counters, c.key, &p, n)?,
             Change::PreventAllBut(n) => remaining::all_but::<L>(p.amount, n, sources)?,
             Change::PreventHalf => remaining::half::<L>(p.amount, sources)?,
-            Change::Multiply(n) => {
+            Change::Multiply(n) | Change::MultiplyNext(n) => {
+                if let (Change::MultiplyNext(_), Key::Shield(timestamp)) = (c.change, c.key) {
+                    counters.used_up(timestamp);
+                }
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?
             }
             Change::Plus(n) => {
@@ -469,6 +477,11 @@ fn rewritten<L: Layout>(
                 let n =
                     <L::Count as vellum_kernel::Number>::try_from_u64(n).ok_or_else(Full::here)?;
                 vellum_kernel::Number::checked_add(p.amount, n).ok_or(Full::here())?
+            }
+            Change::Exactly(n) => {
+                let dealing = counters.sources().min(p.amount.to_u64());
+                let n = u64::from(n).checked_mul(dealing).ok_or_else(Full::here)?;
+                <L::Count as vellum_kernel::Number>::try_from_u64(n).ok_or_else(Full::here)?
             }
             Change::AtLeast(n) => <L::Count as vellum_kernel::Number>::try_from_i64(i64::from(n))
                 .ok_or_else(Full::here)?,
@@ -574,7 +587,7 @@ fn rewritten<L: Layout>(
 /// Whether `shield` is for the next time one source would deal damage, which ends once all that the
 /// source deals at that time has met it ([`Prevented::used_up`]).
 fn lasts_for_the_event<L: Layout>(shield: &crate::state::ShieldAt<L>) -> bool {
-    shield.shield.limit == ShieldLimit::NextTime && shield.shield.scope.is_by()
+    shield.shield.limit == ShieldLimit::NextTime && shield.shield.scope.spans_recipients()
 }
 
 /// Applies the consumable shield at `at` in the store to `p`, and returns how much it prevented.
