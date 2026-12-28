@@ -31,8 +31,7 @@ them relists the family, and reruns only the checks whose exported text changed.
 
 The listing streams the dump, one scenario per line, and takes each line's export digest from
 a cache that outlives the build (`oracle_listing`), so a relisting exports only the lines that
-changed. A scoped listing can reuse its dump. `run` dumps only the scenarios its checks name
-(`--names`).
+changed. A scoped listing and `run` share each card's saved dump (`oracle_listing`).
 
 A random scenario's line also names, as its `inputs`, the card files its setup draws. The
 family sets `own_inputs_run_in_gate`, so a landing that adds or edits one of those files runs
@@ -557,11 +556,7 @@ def list_checks(
                 ),
             )
         else:
-            dump_key = oracle_listing.page_key(binary(repo), generated, key, repo)
-            stream = cache.saved_dump(
-                json.dumps([dump_key, cards]),
-                lambda: dump_lines(repo, generated, None, None, cards),
-            )
+            stream = cache.scoped_dump(binary(repo), repo, generated, cards, dump_lines)
             found = oracle_listing.read(stream, cache, kept)
             if groups:
                 picked = list(found)
@@ -655,7 +650,12 @@ def selected(
         if any(label.startswith(f"{GENERATED} / ") for label in wanted)
         else 0
     )
-    entries = dump(repo, generated, None, sorted(wanted))
+    pins = [o.commit for o in oracles.ORACLES]
+    cards = (parse_name(name)[0] for name in names)
+    found = oracle_listing.named_dump(
+        repo, binary(repo), pins, generated, cards, dump_lines
+    )
+    entries = [json.loads(line) for line in found]
     return [e for e in entries if oracle_exports.label(e) in wanted], wanted
 
 

@@ -5265,5 +5265,10 @@
     "label": "An edit to a ruling's wording in `data/ui-conventions.json` no longer recompiles `vellum_protocol`, `kit_base` and every crate above them, because they compile `data/ui-timing.json`, which holds only the verbs and effects. At most 17 of the last 200 commits to the source file changed the verbs or effects.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Named oracle checks save each card's scenario dump on its own. A request that shares cards with an earlier one, and the run that follows a listing, generate only the cards not yet saved.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

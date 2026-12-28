@@ -32,10 +32,12 @@ The `oracle` and `oracle-nightly` families want the same pages, and Ignite lists
 when a name matches checks of both, so one listing of a build's pages runs at a time and the
 next reads what it saved.
 
-A scoped or narrowed listing keeps its whole dump, compressed, under the hash of everything the
-dump reads and the cards it names (`saved_dump`). A gate retried after edits that leave the
-binary, the card store and the exporters alone lists from that copy without running the dump.
-No verdict of an oracle is kept here: every check Ignite asks for is played.
+A listing narrowed to some cards, and a `run` of named checks, keep each card's lines of the
+dump, compressed, under the hash of everything the dump reads (`Cache.card_dump`). A later
+request dumps only the cards that no earlier one did, so two requests that share cards generate
+them once. A candidate listing, which reads every card, keeps its whole dump instead
+(`saved_dump`). Any change to the binary, the card store or the exporters dumps again, which is
+how added and removed scenarios are found. No verdict of an oracle is kept here: every check Ignite asks for is played.
 """
 
 from __future__ import annotations
@@ -60,6 +62,7 @@ from pathlib import Path
 from typing import cast
 
 from .. import card_store, oracle_exports, oracles, scenario_names, system
+from . import oracle_seeds
 
 # The lines exported together. Each export loads the faces of the cards its scenarios name
 # from the card store, so a batch shares that cost.
@@ -95,6 +98,13 @@ EXPORT_MODULES: tuple[str, ...] = ("tools/src/vellum_tools/oracle_exports.py",)
 # Exports `entries`, each at its place among its card's scenarios in `indices`, and gives
 # each one's digest by label (`oracle.exported`).
 Export = Callable[[list[dict[str, object]], list[int]], dict[str, str]]
+
+# Runs the dump (`oracle.dump_lines`): the tree, the seeds of random scenarios, the first seed,
+# the scenario labels and the cards to write.
+Dump = Callable[
+    [Path, int, int | None, Iterable[str] | None, Iterable[str] | None],
+    Iterable[bytes],
+]
 
 
 def path() -> Path:
@@ -302,6 +312,80 @@ class Cache:
             (PAGE_BYTES,),
         )
 
+    def scoped_dump(
+        self,
+        binary: Path,
+        repo: Path,
+        generated: int,
+        cards: Sequence[str] | None,
+        dump: Dump,
+    ) -> Iterator[bytes]:
+        """The dump's lines for `cards`, or for every card when None, from what an earlier
+        request saved where it can."""
+        if cards is None:
+            whole = page_key(binary, generated, self.key, repo)
+            yield from self.saved_dump(
+                json.dumps([whole, None]),
+                lambda: dump(repo, generated, None, None, None),
+            )
+        else:
+            build = page_key(binary, 0, self.key, repo)
+            yield from self.card_dump(build, repo, generated, cards, dump)
+
+    def card_dump(
+        self,
+        build: str,
+        repo: Path,
+        generated: int,
+        cards: Sequence[str],
+        dump: Dump,
+    ) -> Iterator[bytes]:
+        """The lines of a dump of `cards`, in the dump's order. Only the cards with nothing
+        saved under `build` are dumped, together, and each is saved once that dump has
+        finished without an error. `generated` seeds matter only to the random scenarios.
+        """
+        keys = {
+            card: json.dumps(
+                [build, card, generated if card == oracle_seeds.GENERATED else 0]
+            )
+            for card in cards
+        }
+        found: dict[str, list[bytes]] = {}
+        missing: list[str] = []
+        for card, key in keys.items():
+            row = self.db.execute(
+                "SELECT payload FROM dumps WHERE dump = ?", (key,)
+            ).fetchone()
+            if row is None:
+                missing.append(card)
+            else:
+                found.update(by_card(gzip.decompress(row[0]).splitlines(True)))
+        print(
+            f"oracle: dumping {len(missing)} of {len(keys)} cards",
+            file=sys.stderr,
+            flush=True,
+        )
+        if missing:
+            seeds = generated if oracle_seeds.GENERATED in missing else 0
+            written = by_card(dump(repo, seeds, None, None, missing))
+            rows: list[tuple[str, bytes]] = []
+            for card in missing:
+                lines = b"".join(
+                    line
+                    for name in sorted(written)
+                    if names_card(card, name)
+                    for line in written[name]
+                )
+                payload = gzip.compress(lines, 1)
+                if len(payload) <= PAGE_BYTES:
+                    rows.append((keys[card], payload))
+            with self.db:
+                self.db.executemany("INSERT OR REPLACE INTO dumps VALUES (?, ?)", rows)
+                self._bound("dumps")
+            found.update(written)
+        for name in sorted(found):
+            yield from found[name]
+
     def saved_dump(
         self, key: str, dump: Callable[[], Iterable[bytes]]
     ) -> Iterator[bytes]:
@@ -332,6 +416,40 @@ class Cache:
     def prune(self) -> None:
         self.db.execute("DELETE FROM exports WHERE used < ?", (self.today - KEEP_DAYS,))
         self.db.commit()
+
+
+def names_card(asked: str, card: str) -> bool:
+    """Whether `vellum_scenario dump --cards` writes `card` when asked for `asked`: either may
+    be the front face of the other's full name (`Cards::matches` in the dump)."""
+    front = " // "
+    return (
+        card in (asked, asked.partition(front)[0]) or card.partition(front)[0] == asked
+    )
+
+
+def by_card(lines: Iterable[bytes]) -> dict[str, list[bytes]]:
+    """The dump's lines under the card each one names, in the order they came."""
+    found: dict[str, list[bytes]] = {}
+    for line in lines:
+        if line.strip():
+            card = str(cast(dict[str, object], json.loads(line))["card"])
+            found.setdefault(card, []).append(line)
+    return found
+
+
+def named_dump(
+    repo: Path,
+    binary: Path,
+    pins: Sequence[str],
+    generated: int,
+    cards: Iterable[str],
+    dump: Dump,
+) -> list[bytes]:
+    """The dump's lines for `cards`, shared with the listings that named them."""
+    with Cache.open(path(), exporter_key(repo, pins)) as cache:
+        return list(
+            cache.scoped_dump(binary, repo, generated, sorted(set(cards)), dump)
+        )
 
 
 @dataclass

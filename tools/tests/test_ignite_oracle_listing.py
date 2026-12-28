@@ -366,7 +366,7 @@ def test_run_dumps_only_the_scenarios_its_checks_name(
     )
     assert entries == ENTRIES[2:]
     args = json.loads(Path(f"{fake.lines}.args").read_text())
-    assert "--names" in args
+    assert "--cards" in args
 
 
 def test_selected_keeps_mixed_labels_in_dump_order(
@@ -636,7 +636,7 @@ def test_selected_skips_generated_seeds_when_not_needed(
     )
     assert entries == ENTRIES[2:]
     args = json.loads(args_log.read_text().splitlines()[-1])
-    assert "--names" in args
+    assert "--cards" in args
     assert args[args.index("--generated") + 1] == "0"
 
 
@@ -889,6 +889,64 @@ def test_a_second_scoped_listing_of_the_same_build_dumps_and_exports_nothing(
     dumps.unlink()
     adapter.list_checks("oracle", fake.repo, "author", ["Trinket+Mage"])
     assert len(dumps.read_text().splitlines()) == 1
+
+
+def test_overlapping_requests_generate_each_card_once_through_edits_and_removals(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opt: dict[str, object] = {"card": "Opt", "name": "scries", "setup": {"seed": 0}}
+    pool: list[dict[str, object]] = [ENTRIES[0], ENTRIES[1], opt, ENTRIES[2]]
+    fake = Fake(tmp_path, monkeypatch, pool)
+    generated: list[list[str]] = []
+
+    def logged(repo: Path, count: int, *args: Any) -> Iterator[bytes]:
+        cards = args[-1]
+        generated.append(list(cards))
+        return real(repo, count, *args)
+
+    real = adapter.dump_lines
+    monkeypatch.setattr(adapter, "dump_lines", logged)
+
+    def listing(*groups: str) -> list[dict[str, object]]:
+        generated.clear()
+        fake.exported = []
+        return adapter.list_checks("oracle", fake.repo, "author", groups)
+
+    def clean(*groups: str) -> list[dict[str, object]]:
+        with monkeypatch.context() as patch:
+            path = tmp_path / f"clean-{len(list(tmp_path.glob('clean-*')))}" / "db"
+            patch.setattr(adapter.oracle_listing, "path", lambda: path)
+            return listing(*groups)
+
+    listing("Mana+Tithe", "Opt")
+    assert generated == [["Mana Tithe", "Opt"]]
+    overlapping = listing("Opt", "Trinket+Mage")
+    assert generated == [["Trinket Mage"]]
+    assert fake.exported == ["Trinket Mage / finds an artifact"]
+    assert overlapping == clean("Opt", "Trinket+Mage")
+
+    # A run of named checks reads what the listings saved.
+    generated.clear()
+    names = [str(line["check"]) for line in overlapping]
+    entries, _ = adapter.selected("oracle", names, fake.repo)
+    assert entries == [opt, ENTRIES[2]]
+    assert generated == []
+
+    # An edit is a new build: it dumps again and exports only the changed line.
+    edited = {**opt, "setup": {"seed": 5}}
+    fake.write([ENTRIES[0], ENTRIES[1], edited, ENTRIES[2]])
+    second = listing("Opt", "Trinket+Mage")
+    assert fake.exported == ["Opt / scries"]
+    assert second == clean("Opt", "Trinket+Mage")
+
+    # So is a removal, whose checks leave the list.
+    fake.write([ENTRIES[0], ENTRIES[1], ENTRIES[2]])
+    third = listing("Opt", "Trinket+Mage")
+    assert fake.exported == []
+    assert third == clean("Opt", "Trinket+Mage")
+    assert [line["check"] for line in third] == [
+        adapter.check_name("oracle", ENTRIES[2], engine) for engine in adapter.ENGINES
+    ]
 
 
 def test_a_dump_that_fails_is_not_saved(
