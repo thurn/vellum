@@ -24,10 +24,10 @@ pub static CARD: CardDef = Printed::TheSerpentSociety
     .abilities(&[
         Ability::ward(Cost::part(&CostPart::GetPoison(5))),
         Ability::triggered(&TRIGGER_0).effect(&sacrifice_chosen(
-        each_opponent(),
-        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Not(&Filter::Token)]),
-        1,
-    )),
+            each_opponent(),
+            Filter::All(&[Filter::Types(Types::CREATURE), Filter::Not(&Filter::Token)]),
+            1,
+        )),
     ])
     .card();
 

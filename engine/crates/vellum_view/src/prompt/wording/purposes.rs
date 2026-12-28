@@ -272,9 +272,9 @@ impl Holes<'_> {
                 ..Said::default()
             },
             // "Ward—Get five poison counters." Only that asks to pay poison, which is got.
-            Purpose::PayCounters if most == CounterKind::Poison as u16 => Said::may(
-                Msg::prompt_get_counters_title(self.cost.unwrap_or("{0}")),
-            ),
+            Purpose::PayCounters if most == CounterKind::Poison as u16 => {
+                Said::may(Msg::prompt_get_counters_title(self.cost.unwrap_or("{0}")))
+            }
             Purpose::PayCounters => {
                 Said::may(Msg::prompt_pay_counters_title(self.cost.unwrap_or("{0}")))
             }

@@ -12,10 +12,12 @@ use crate::prelude::*;
 static SMALL: Filter = Filter::All(&[Filter::Types(Types::CREATURE), power_at_most(3)]);
 
 pub static CARD: CardDef = Printed::RaftSecurityOfficer
-    .abilities(&[Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
-        .target(&TargetSpec::creature())
-        .effect(&Effect::Tap(target()))
-        .costs_less_if_targets(1, &SMALL)])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
+            .target(&TargetSpec::creature())
+            .effect(&Effect::Tap(target()))
+            .costs_less_if_targets(1, &SMALL)],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]
