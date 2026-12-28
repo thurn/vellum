@@ -6,8 +6,19 @@ use super::Ctx;
 use crate::effect::{Amount, Effect, Objects, Players, Regeneration};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::trigger::Trigger;
 
 impl Ctx {
+    /// "Whenever a spell or ability an opponent controls causes you to discard cards, return those
+    /// cards from your graveyard to your hand": the cards discarded together, but for any that a
+    /// replacement effect sent elsewhere.
+    pub(super) fn returns_those_discarded(&self, objects: Objects) -> Option<String> {
+        let discarded = Objects::Matching(&Objects::TriggeredOn, Filter::InZone(Zone::Graveyard));
+        let batch = |trigger: &Trigger| trigger.batched && trigger.event.is_discard();
+        (objects == discarded && self.trigger.is_some_and(batch))
+            .then(|| "return those cards from your graveyard to your hand".to_owned())
+    }
+
     /// "Destroy target creature", with "It can't be regenerated" when no shield applies.
     pub(in crate::render) fn destroy(
         &mut self,

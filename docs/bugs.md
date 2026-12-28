@@ -40,6 +40,14 @@ was not found and fixed in the same session. Newest first.
   snow mana. Guards: the tests in `lent_by_target.rs` of `vellum_rules_tests`,
   and `check_ability_payments`, which now compares these payments with a match
   of the printed symbols to mana that may be of any color.
+- When an opponent's `Mind Rot` made the caster of `Pure Intentions` discard two
+  cards, two abilities went onto the stack, one for each card, so countering one
+  with `Stifle` still returned the other card. The Oracle text gives one ability
+  that returns both (CR 603.2c). `TriggerEvent::DiscardedByOpponent` was matched
+  only card by card. It now has a batched form, matched once with all the cards
+  that one instruction discards, and delayed abilities can wait for it. Guard:
+  the scenarios of `Pure Intentions` count the abilities and counter the one.
+  Forge confirms them, and XMage also triggers once for each card.
 
 - The name of a spell cast this turn was forgotten once its caster left the
   game. Each name is now noted on the player who cast the spell, so that a card

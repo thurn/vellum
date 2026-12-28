@@ -120,6 +120,14 @@ fn a_delayed_trigger_with_a_duration_waits_for_its_event_in_the_state() {
         listens_to(&buried.batched().until(until), B),
         Err(Unmatched::Delayed)
     );
+    // "Whenever a spell or ability an opponent controls causes you to discard cards this turn"
+    // waits for all the cards discarded together. Without a duration it is not one the store takes.
+    let discarded = Trigger::of(TriggerEvent::DiscardedByOpponent, Subject::A(Filter::Any))
+        .whose(Players::You)
+        .batched();
+    assert_eq!(listens_to(&discarded.until(until), B), Ok(None));
+    assert_eq!(listens_to(&discarded.next(), B), Err(Unmatched::Delayed));
+    assert_eq!(listens_to(&discarded, B), Ok(Some(EventKind::DiscardBatch)));
     // A permanent's ability is matched on its own attacks only.
     assert_eq!(listens_to(&attacks, B), Err(Unmatched::Subject));
     // "At the beginning of each combat this turn" waits on after each step that fires it. The

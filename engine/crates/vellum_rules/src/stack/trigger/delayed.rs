@@ -15,7 +15,7 @@ use super::batches::token_share;
 use super::look_back::{Departure, keep_last_known, look_back, look_back_kinds};
 use super::subject::MatchSubject;
 use super::times::{self, times};
-use super::{ability, fires};
+use super::{ability, batches, fires};
 use crate::card::Words;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
@@ -88,7 +88,7 @@ pub(super) fn match_delayed<L: Layout>(
         // triggers.
         let joined = ability(t, &d.of).trigger().and_then(|trigger| {
             trigger.events().find_map(|event| {
-                ClassifiedTrigger::classify(event.event)
+                ClassifiedTrigger::of(event)
                     .ok()
                     .filter(|classified| classified.kind() == e.kind())
                     .map(|classified| (event, classified))
@@ -227,17 +227,16 @@ pub(super) fn match_delayed<L: Layout>(
             }
             let batch = L::Batch::of(members, false).unwrap_or_default();
             let times = if once { 1 } else { times(s, t, trigger, e) };
-            fired = queue(
-                s,
-                t,
-                PendingTrigger {
-                    of,
-                    info,
-                    words: None,
-                    batch,
-                },
-                times,
-            )?;
+            let mut pending = PendingTrigger {
+                of,
+                info,
+                words: None,
+                batch,
+            };
+            if trigger.batched {
+                batches::carry_discarded(s, t, trigger, &mut pending, e, None)?;
+            }
+            fired = queue(s, t, pending, times)?;
         }
         if fired && once {
             s.remove_delayed(i);

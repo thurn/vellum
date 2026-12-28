@@ -80,8 +80,10 @@ impl Ctx {
             let cause = "a spell or ability an opponent controls causes you to discard";
             return if matches!(trigger.subject, Subject::This) {
                 format!("when {cause} this card")
-            } else {
+            } else if trigger.batched {
                 format!("whenever {cause} cards")
+            } else {
+                format!("whenever {cause} a card")
             };
         }
         // "Whenever one or more players discard one or more cards": one event for all of

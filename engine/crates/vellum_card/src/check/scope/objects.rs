@@ -88,7 +88,7 @@ impl Scope<'_> {
             Objects::TriggeredOn
                 if matches!(self.ability.trigger(), Some(trigger)
                     if trigger.batched
-                        && matches!(trigger.event, crate::TriggerEvent::Discards)
+                        && trigger.event.is_discard()
                         && matches!(trigger.whose, crate::Players::You)) =>
             {
                 Ok(())
@@ -99,6 +99,7 @@ impl Scope<'_> {
                         && matches!(
                             trigger.event,
                             crate::TriggerEvent::Discards
+                                | crate::TriggerEvent::DiscardedByOpponent
                                 | crate::TriggerEvent::BecomesTapped
                                 | crate::TriggerEvent::Taps
                                 | crate::TriggerEvent::DealtExcessNoncombatDamage

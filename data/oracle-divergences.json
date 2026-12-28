@@ -14058,5 +14058,47 @@
       "player can't begin to activate an ability that's prohibited from being ",
       "activated.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pure Intentions",
+    "scenario": "one ability returns both cards that one spell has you discard",
+    "reason": [
+      "XMage triggers the ability on each card discarded, so an effect that ",
+      "discards two cards puts two abilities on the stack, and each returns ",
+      "one card. The Oracle text gives one ability for all the cards that one ",
+      "spell or ability makes you discard."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PureIntentions.java",
+      "#PureIntentionsAllTriggeredAbility.checkEventType"
+    ],
+    "cr": [
+      "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ",
+      "ability triggers only once each time its trigger event occurs. ",
+      "However, it can trigger repeatedly if one event contains multiple ",
+      "occurrences.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pure Intentions",
+    "scenario": "countering the ability keeps both cards in the graveyard",
+    "reason": [
+      "XMage triggers the ability on each card discarded, so an effect that ",
+      "discards two cards puts two abilities on the stack, and each returns ",
+      "one card. The Oracle text gives one ability for all the cards that one ",
+      "spell or ability makes you discard."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PureIntentions.java",
+      "#PureIntentionsAllTriggeredAbility.checkEventType"
+    ],
+    "cr": [
+      "CR 603.2c (https://yawgatog.com/resources/magic-rules/#R6032c): \"An ",
+      "ability triggers only once each time its trigger event occurs. ",
+      "However, it can trigger repeatedly if one event contains multiple ",
+      "occurrences.\""
+    ]
   }
 ]

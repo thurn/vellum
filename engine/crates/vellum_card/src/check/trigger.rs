@@ -110,9 +110,10 @@ pub(super) const fn check(ability: &Ability) -> Checked {
             Err(Malformed::BatchedTrigger)
         };
     }
-    if let TriggerEvent::Discards = trigger.event {
-        return if trigger.batched && (trigger.delayed || !matches!(trigger.subject, Subject::A(_)))
-        {
+    // Only what an opponent causes is matched together for a delayed ability.
+    if trigger.event.is_discard() {
+        let waits = trigger.delayed && matches!(trigger.event, TriggerEvent::Discards);
+        return if trigger.batched && (waits || !matches!(trigger.subject, Subject::A(_))) {
             Err(Malformed::BatchedTrigger)
         } else {
             Ok(())

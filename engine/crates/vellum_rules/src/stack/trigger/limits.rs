@@ -233,7 +233,7 @@ pub(super) fn first_time<L: Layout>(
             .to_i64()
             == amount.to_i64());
     }
-    if let MatchedEvent::DiscardBatch { player, cards } = *e {
+    if let MatchedEvent::DiscardBatch { player, cards, .. } = *e {
         return Ok(s
             .counted(
                 t,

@@ -826,7 +826,9 @@ pub enum TriggerEvent {
     /// "Whenever [this]'s cumulative upkeep is paid" / "Whenever you pay [this]'s cumulative upkeep".
     CumulativeUpkeepPaid,
     /// "When a spell or ability an opponent controls causes you to discard this card"
-    /// ([`Trigger::DISCARDED_BY_OPPONENT`]).
+    /// ([`Trigger::DISCARDED_BY_OPPONENT`]). [`Trigger::batched`], it is "whenever a spell or
+    /// ability an opponent controls causes you to discard cards": once for all the cards of one
+    /// instruction, which the effect may name ([`crate::Objects::TriggeredOn`]).
     DiscardedByOpponent,
     /// "Whenever you reveal [subject] this way", as the first card you draw in a turn.
     RevealFirstDraw,

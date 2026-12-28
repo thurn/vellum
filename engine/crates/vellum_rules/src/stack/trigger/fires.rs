@@ -449,11 +449,11 @@ pub(super) fn fires<L: Layout>(
                 .map(|discarder| info(Some(object), discarder, L::Count::ZERO))
         }
         // The amount is how many of the cards the trigger is about.
-        MatchedEvent::DiscardBatch { player, cards } => {
-            let ClassifiedTrigger::DiscardBatch = classified else {
-                return Ok(None);
-            };
-            if !whose(player) {
+        MatchedEvent::DiscardBatch { player, by, cards } => {
+            let by_opponent = by.is_some_and(|by| s.opponents_of(player).contains(by));
+            let caused = matches!(classified, ClassifiedTrigger::DiscardBatch)
+                || by_opponent && matches!(classified, ClassifiedTrigger::DiscardedByOpponentBatch);
+            if !caused || !whose(player) {
                 return Ok(None);
             }
             let discarded = super::batches::discards_of(&subject, cards, &words());

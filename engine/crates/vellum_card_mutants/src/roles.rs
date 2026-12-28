@@ -178,7 +178,7 @@ pub(super) fn event_change(
     let changed = event.and_then(|event| {
         let mut other = Trigger { event, ..*trigger };
         // Life gain carries the amount in a single event, as a discard batch does.
-        if trigger.event == TriggerEvent::Discards && trigger.batched {
+        if trigger.event.is_discard() && trigger.batched {
             other.batched = false;
         }
         let mut changed = ability.with_trigger(leak(other));
