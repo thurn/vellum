@@ -930,7 +930,7 @@ def test_validation_and_landing_replay_reuse_unchanged_results(
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
         commands.append(command[1])
-        if command[1:] == [pack.MANIFEST, "--verify"]:
+        if command[1:] == [pack.MANIFEST, "--verify", "--stop-on-missing"]:
             names = "" if tree[fixture_file] == "removed" else "fixture\t0\t2\n"
             return subprocess.CompletedProcess[str](command, 0, names)
         assert command[1:] == ["data"]
@@ -1014,7 +1014,7 @@ def test_a_landing_retry_reads_unchanged_card_references_once(
     monkeypatch.setattr(
         client_validation,
         "recording_manifest",
-        lambda _: set() if tree[crate] == "broken" else {("card/cast", 0)},
+        lambda _, **_options: set() if tree[crate] == "broken" else {("card/cast", 0)},
     )
     cache: dict[tuple[object, ...], str] = {}
 
@@ -1090,7 +1090,7 @@ def test_corpus_names_use_one_verified_manifest_and_zero_full_packs(
         pack.stale_corpus_error(2, "card/renamed"),
     ]
     record = str(adapter.exe(adapter.DEBUG / "record"))
-    assert commands == [[record, pack.MANIFEST, "--verify"]] * 3
+    assert commands == [[record, pack.MANIFEST, "--verify", "--stop-on-missing"]] * 3
 
 
 def test_the_daily_pack_check_requires_a_generated_pack(

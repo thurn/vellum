@@ -197,9 +197,8 @@ def run(debug: Path, requested: list[str]) -> list[Result]:
                 # `client-source:corpus-references` checks the card and fixture
                 # names without the pack, on narrower inputs, so this does not.
                 text = (paths.DATA / "corpus.txt").read_text(encoding="utf-8")
-                found = pack.corpus_errors(
-                    text, {name for name, _ in recording_manifest(debug)}
-                )
+                listing = recording_manifest(debug, stop_on_missing=True)
+                found = pack.corpus_errors(text, {name for name, _ in listing})
             else:
                 continue
         except (OSError, ValueError, subprocess.CalledProcessError) as error:

@@ -71,3 +71,13 @@ fn parsed_cache_evicts_least_recently_used_entry() {
     vellum_inspect::internal_tests::recordings_tests::parsed_cache_evicts_least_recently_used_entry(
     );
 }
+
+#[test]
+fn a_program_reads_its_own_names_and_suspects_from_anothers() {
+    vellum_inspect::internal_tests::moment_names_tests::a_program_reads_its_own_names_and_suspects_from_anothers();
+}
+
+#[test]
+fn only_a_certainly_missing_name_counts() {
+    vellum_inspect::internal_tests::moment_names_tests::only_a_certainly_missing_name_counts();
+}

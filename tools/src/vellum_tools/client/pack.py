@@ -53,10 +53,18 @@ def record(binary: Path, *selection: str) -> Path:
     return Path(done.stdout.strip().splitlines()[-1])
 
 
-def manifest(binary: Path, *, verify: bool = False) -> str:
-    """Read the declared entries or discover the current card moments when verifying."""
+def manifest(
+    binary: Path, *, verify: bool = False, stop_on_missing: bool = False
+) -> str:
+    """Read the declared entries or discover the current card moments when verifying.
+
+    With `stop_on_missing`, verifying may stop once a corpus line certainly names no
+    recording. The listing then lacks only missing names, but holds unverified ones."""
+    switches = ["--verify"] if verify else []
+    if stop_on_missing:
+        switches.append("--stop-on-missing")
     done = subprocess.run(
-        [str(binary), MANIFEST, *(["--verify"] if verify else [])],
+        [str(binary), MANIFEST, *switches],
         cwd=paths.WORKSPACE,
         stdout=subprocess.PIPE,
         encoding="utf-8",

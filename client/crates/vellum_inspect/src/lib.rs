@@ -16,6 +16,7 @@ pub mod gate;
 pub mod limits;
 pub mod locale;
 pub mod manifest;
+pub mod moment_names;
 pub mod pack;
 pub mod pages;
 pub mod recordings;
@@ -33,6 +34,7 @@ pub mod internal_tests {
     pub use crate::cli::timeline_tests;
     pub use crate::corpus::internal_tests as corpus_tests;
     pub use crate::full_pack::internal_tests as full_pack_tests;
+    pub use crate::moment_names::internal_tests as moment_names_tests;
     pub use crate::pack::sources::internal_tests as sources_tests;
     pub use crate::recordings::internal_tests as recordings_tests;
     pub use crate::runner::internal_tests as runner_tests;

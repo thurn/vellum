@@ -14,7 +14,7 @@ use vellum_session::{Seat, card_records};
 
 use vellum_inspect::pack::{Copies, NoCopies, Recorded, Recorder};
 use vellum_inspect::recordings::FIXTURE_DEFINITIONS;
-use vellum_inspect::{corpus, full_pack, recordings};
+use vellum_inspect::{corpus, full_pack, moment_names, pack, recordings};
 
 /// Every implemented card and what is built from their files, which the recorders play with.
 /// This program links the cards and hands them to `vellum_cli`'s library, which names no card
@@ -124,8 +124,10 @@ impl Selection {
 }
 
 /// Lists full-pack entries by name and seat. Verification discovers the current card moments
-/// without playing each viewer's recording.
-pub fn manifest(root: &Path, verify: bool) -> Result<String, String> {
+/// without playing each viewer's recording. With `stop_on_missing`, verification may stop as
+/// soon as some line of the corpus list certainly names no recording: the cards it has not
+/// played then keep their listed names, so every name the listing lacks is truly missing.
+pub fn manifest(root: &Path, verify: bool, stop_on_missing: bool) -> Result<String, String> {
     let source = root.join(FIXTURE_DEFINITIONS);
     let definitions = fixture::definitions(&source)?;
     let mut names = full_pack::names(root)?;
@@ -134,7 +136,9 @@ pub fn manifest(root: &Path, verify: bool) -> Result<String, String> {
             .iter()
             .filter(|spec| lists_card(&names, &spec.slug))
             .collect();
-        names = selected_moments(&names, &cards);
+        let stop = stop_on_missing.then(|| corpus::names(root)).transpose()?;
+        let fixtures = definitions.iter().map(fixture::Definition::name).collect();
+        names = verified_names(&names, &cards, stop.as_ref(), &fixtures);
     }
     let mut entries: BTreeMap<(String, u8), usize> = BTreeMap::new();
     let mut fixture_names: BTreeSet<String> = BTreeSet::new();
@@ -173,24 +177,102 @@ fn lists_card(names: &BTreeSet<String>, slug: &str) -> bool {
         .is_some_and(|name| name.starts_with(&prefix))
 }
 
-fn generate_moments(cards: &[&specs::Spec]) {
+/// This program's kept moment names, or none when the program cannot be read.
+fn moment_store() -> Option<&'static moment_names::Store> {
+    static STORE: OnceLock<Option<moment_names::Store>> = OnceLock::new();
+    STORE
+        .get_or_init(|| {
+            std::env::current_exe()
+                .map_err(|why| why.to_string())
+                .and_then(|program| moment_names::Store::new(&pack::cache_dir(), &program))
+                .inspect_err(|why| eprintln!("record: moment names are not kept: {why}"))
+                .ok()
+        })
+        .as_ref()
+}
+
+/// Plays each card's moments, keeps their names for later runs of this program, and returns them.
+fn generate_moments(cards: &[&specs::Spec]) -> moment_names::Names {
     let next = AtomicUsize::new(0);
     vellum_inspect::runner::spread(cards.len(), &next, || {
         while let Some(spec) = cards.get(next.fetch_add(1, Ordering::Relaxed)) {
             spec.moments();
         }
     });
+    let played: moment_names::Names = cards
+        .iter()
+        .map(|spec| {
+            let moments = spec.moments().iter().map(|m| m.name.to_string()).collect();
+            (spec.slug.clone(), moments)
+        })
+        .collect();
+    if let Some(store) = moment_store()
+        && let Err(why) = store.add(played.clone())
+    {
+        eprintln!("record: moment names are not kept: {why}");
+    }
+    played
+}
+
+/// [`selected_moments`] for a listing, which needs only the names: it plays no card whose names
+/// this program has kept. `stop` is the corpus list when the listing may end at the first sign
+/// of a missing line. It then plays first the cards with a line that the program listing before
+/// this one did not have, so that a newly wrong line is found without playing the corpus.
+fn verified_names(
+    names: &BTreeSet<String>,
+    cards: &[&specs::Spec],
+    stop: Option<&BTreeSet<String>>,
+    fixtures: &BTreeSet<&str>,
+) -> BTreeSet<String> {
+    let mut known = moment_store().map_or_else(Default::default, moment_names::Store::load);
+    let unplayed = |known: &moment_names::Names| -> Vec<_> {
+        cards
+            .iter()
+            .filter(|spec| !known.contains_key(&spec.slug))
+            .copied()
+            .collect()
+    };
+    if let Some(listed) = stop {
+        let slugs = cards.iter().map(|spec| spec.slug.as_str()).collect();
+        if !moment_names::any_missing(listed, fixtures, &slugs, &known)
+            && let Some(previous) = moment_store().and_then(moment_names::Store::previous)
+        {
+            let suspects = moment_names::suspects(listed, &previous);
+            let mut first = unplayed(&known);
+            first.retain(|spec| suspects.contains(spec.slug.as_str()));
+            known.extend(generate_moments(&first));
+        }
+        if moment_names::any_missing(listed, fixtures, &slugs, &known) {
+            let mut found = stand_ins(names, cards, &known);
+            found.extend(
+                names
+                    .iter()
+                    .filter(|name| !known.contains_key(card_of(name)))
+                    .cloned(),
+            );
+            return found;
+        }
+    }
+    let rest = unplayed(&known);
+    known.extend(generate_moments(&rest));
+    stand_ins(names, cards, &known)
 }
 
 /// A generated name that the card no longer makes selects its current generated moments.
 fn selected_moments(names: &BTreeSet<String>, cards: &[&specs::Spec]) -> BTreeSet<String> {
-    generate_moments(cards);
+    let played = generate_moments(cards);
+    stand_ins(names, cards, &played)
+}
+
+/// The names to use for the listed `names` of the `cards` whose moments `known` holds.
+fn stand_ins(
+    names: &BTreeSet<String>,
+    cards: &[&specs::Spec],
+    known: &moment_names::Names,
+) -> BTreeSet<String> {
     let played: Vec<(&str, Vec<String>)> = cards
         .iter()
-        .map(|spec| {
-            let moments = spec.moments().iter().map(|m| m.name.to_string()).collect();
-            (spec.slug.as_str(), moments)
-        })
+        .filter_map(|spec| Some((spec.slug.as_str(), known.get(&spec.slug)?.clone())))
         .collect();
     let selected = corpus::stand_ins_for_played(names, &played);
     if let Some(warning) = corpus::stale_warning(&selected.stale) {
