@@ -14,7 +14,13 @@ import pytest
 
 from vellum_tools import card_store
 from vellum_tools.ignite import script
-from .test_ignite_script import CHECKER, repository, results_of
+from .test_ignite_script import (
+    CHECKER,
+    card,
+    repository,
+    results_of,
+    store_cards,
+)
 
 
 @pytest.fixture
@@ -23,13 +29,14 @@ def calls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
     monkeypatch.delenv("IGNITE_PROGRAMS", raising=False)
     repository(tmp_path)
     seen: list[list[str]] = []
-    run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run
+    popen: Callable[..., subprocess.Popen[Any]] = subprocess.Popen
 
-    def launch(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[Any]:
+    def launch(command: list[str], **kwargs: Any) -> subprocess.Popen[Any]:
         seen.append([command[1], *command[3:]])
-        return run([sys.executable, *command], **kwargs)
+        return popen([sys.executable, *command], **kwargs)
 
-    monkeypatch.setattr(subprocess, "run", launch)
+    # `subprocess.run` starts its process through `Popen` too.
+    monkeypatch.setattr(subprocess, "Popen", launch)
     return seen
 
 
@@ -75,14 +82,14 @@ def test_a_stopped_full_sweep_goes_on_from_its_last_finished_batch(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setattr(script, "LISTING_BATCH", 1)
-    generate: Callable[[Path, Sequence[str]], dict[str, dict[str, Any]]] = (
-        script.generate
-    )
+    generate: Callable[..., None] = script.generate
 
-    def stopped(root: Path, cards: Sequence[str]) -> dict[str, dict[str, Any]]:
+    def stopped(
+        root: Path, cards: Sequence[str], keep: Callable[[dict[str, Any]], None]
+    ) -> None:
         if cards == ["beta"]:
             raise KeyboardInterrupt
-        return generate(root, cards)
+        generate(root, cards, keep)
 
     with monkeypatch.context() as patch:
         patch.setattr(script, "generate", stopped)
@@ -97,6 +104,35 @@ def test_a_stopped_full_sweep_goes_on_from_its_last_finished_batch(
     listed = script.script_checks(tmp_path, [])
     assert calls == [["specs-check", "alpha"], ["specs-check", "beta"]]
     assert listed == script.script_checks(tmp_path, ["alpha", "beta"])
+
+
+def test_a_retry_plays_only_the_cards_a_stopped_batch_had_not_finished(
+    tmp_path: Path, calls: list[list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store_cards(tmp_path, "Alpha", "Beta", "Gamma")
+    gamma = tmp_path / script.CARDS / "cards_1/set/gamma.rs"
+    gamma.write_text(card("Gamma"))
+    monkeypatch.setenv("PANIC_ALPHA", "1")
+    # One batch holds alpha and beta, and the command fails after alpha has played.
+    with monkeypatch.context() as patch:
+        patch.setenv("STOP_AFTER", "alpha")
+        with pytest.raises(RuntimeError, match="specs-check failed"):
+            script.script_checks(tmp_path, ["alpha", "beta"])
+    # The retry's batch is a different one, and alpha is not played again.
+    retried = script.script_checks(tmp_path, ["gamma", "alpha", "beta"])
+    assert calls[1:] == [["specs-check", "gamma", "beta"]]
+    with monkeypatch.context() as patch:
+        patch.setenv("VELLUM_CACHE", str(tmp_path / "clean"))
+        assert script.script_checks(tmp_path, ["gamma", "alpha", "beta"]) == retried
+
+    # A build or data edit plays the finished cards again.
+    (tmp_path / script.STORE).write_text(
+        (tmp_path / script.STORE).read_text() + "\n"
+    )
+    monkeypatch.setenv("PLAYED_ALPHA", "1")
+    edited = script.script_checks(tmp_path, ["gamma", "alpha", "beta"])
+    assert calls[-1] == ["specs-check", "gamma", "alpha", "beta"]
+    assert edited != retried
 
 
 def test_a_verifier_without_the_listing_plays_a_card_once(

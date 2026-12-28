@@ -27,7 +27,8 @@ The families:
   Ignite shares the listing's names and digests across machines. Each machine keeps the
   plays it generated, whether at listing or when running another machine's listing. Both
   commands generate every candidate of a selected card, even for one seat of one moment.
-  A replay also supplies the digests a later listing needs for those cards.
+  A replay also supplies the digests a later listing needs for those cards. A listing keeps
+  each card as it finishes, so a retry plays only the cards it had not finished.
 
 - `script-fixtures`: each fixture's recording, from its human's seat. The listing names the
   card files of a fixed deck when it can account for their catalog dependencies. Other fixtures
@@ -73,7 +74,7 @@ SEATS = ("yours", "theirs")
 MESSAGE_LIMIT = 300
 # How many cards one `specs-check` command of a listing plays. Playing all 24,198 takes over an
 # hour, and Ignite ends a command that prints nothing for 40 minutes. A batch takes about a
-# minute, loses little time waiting for its slowest card, and is kept once it finishes.
+# minute and loses little time waiting for its slowest card.
 LISTING_BATCH = 200
 # The files a play can read beyond the built CLI. Each fixture also reads its own row.
 RUNTIME_DATA = (
@@ -350,25 +351,47 @@ def reported_plays(output: str) -> dict[str, dict[str, Any]]:
     }
 
 
-def generate(root: Path, cards: Sequence[str]) -> dict[str, dict[str, Any]]:
-    """Only a successful specs-check has seen every candidate of the cards it played."""
-    done = subprocess.run(
-        [str(binary(root)), "specs-check", "--digests", *cards],
-        cwd=root / "engine",
-        capture_output=True,
-        text=True,
-    )
-    if done.returncode != 0:
-        raise RuntimeError(f"specs-check failed:\n{done.stdout}{done.stderr}")
-    return reported_plays(done.stdout)
+def generate(
+    root: Path, cards: Sequence[str], keep: Callable[[dict[str, Any]], None]
+) -> None:
+    """Play `cards`, passing each card's plays to `keep` as soon as `specs-check` has printed
+    all of them (`played <card>`), so they outlive a command that fails or is stopped."""
+    playing: dict[str, list[str]] = {card: [] for card in cards}
+    output: list[str] = []
+    # A file cannot fill up and block the child while only its standard output is being read.
+    with tempfile.TemporaryFile("w+") as errors:
+        with subprocess.Popen(
+            [str(binary(root)), "specs-check", "--digests", *cards],
+            cwd=root / "engine",
+            stdout=subprocess.PIPE,
+            stderr=errors,
+            text=True,
+        ) as child:
+            try:
+                assert child.stdout is not None
+                for line in child.stdout:
+                    output.append(line)
+                    if found := DIGEST.match(line.rstrip("\n")) or PANIC.match(
+                        line.rstrip("\n")
+                    ):
+                        playing[found[1]].append(line)
+                    elif line.startswith("played "):
+                        card = line.removeprefix("played ").strip()
+                        keep({card: reported_plays("".join(playing.pop(card)))})
+            except BaseException:
+                child.kill()
+                raise
+        errors.seek(0)
+        if child.returncode != 0 or playing:
+            raise RuntimeError(f"specs-check failed:\n{''.join(output)}{errors.read()}")
 
 
 def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
     """The digest of each check of `cards`, or of every card with a file if none is named. The
     panics of dropped candidates come after all ordinary moments, as the CLI prints them.
 
-    Each batch of cards is kept as soon as it has played, so a listing that was stopped goes on
-    from its last finished batch when it is tried again.
+    Each card is kept as soon as it has played, so a listing that failed or was stopped plays
+    only its unfinished cards when it is tried again, however they then fall into batches.
     """
     cache = Plays(root)
     wanted = list(dict.fromkeys(cards))
@@ -391,11 +414,12 @@ def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
             file=sys.stderr,
             flush=True,
         )
-        fresh: dict[str, Any] = {card: {} for card in batch}
-        for check, play in generate(root, batch).items():
-            fresh.setdefault(check.split("/", 1)[0], {})[check] = play
-        cache.save(fresh)
-        groups.update(fresh)
+
+        def keep(card: dict[str, Any]) -> None:
+            cache.save(card)
+            groups.update(card)
+
+        generate(root, batch, keep)
     if missing:
         print(
             f"specs-check --digests: played {len(missing)} cards, "

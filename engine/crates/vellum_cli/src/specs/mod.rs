@@ -141,16 +141,20 @@ pub fn fresh(catalog: &'static Catalog, cards: &[&str]) -> Vec<Spec> {
 /// unknown card. Generating every card is a sweep someone asked for (`specs-check` with no
 /// card), so it runs on a pool the size of the machine, not a thread per card.
 pub fn chosen(catalog: &'static Catalog, cards: &[String]) -> Result<Vec<&'static Spec>, String> {
-    let chosen: Vec<&'static Spec> = if cards.is_empty() {
-        self::cards(catalog).iter().collect()
-    } else {
-        cards
-            .iter()
-            .map(|c| spec(catalog, c).ok_or_else(|| format!("no card {c:?}")))
-            .collect::<Result<_, _>>()?
-    };
+    let chosen = named(catalog, cards)?;
     generate(&chosen);
     Ok(chosen)
+}
+
+/// [`chosen`] without generating any of them.
+fn named(catalog: &'static Catalog, cards: &[String]) -> Result<Vec<&'static Spec>, String> {
+    if cards.is_empty() {
+        return Ok(self::cards(catalog).iter().collect());
+    }
+    cards
+        .iter()
+        .map(|c| spec(catalog, c).ok_or_else(|| format!("no card {c:?}")))
+        .collect()
 }
 
 /// Generates each of `specs` not yet generated, within the available core grant.
@@ -365,14 +369,22 @@ pub fn find(
 /// With `--digests` before the cards, each moment's line is followed by one line per seat,
 /// `digest <card> / <moment> / <seat> <hex>`, the [`auto::Played::digest`] of that seat's play.
 /// Each seat of a candidate whose play panicked then gets a `digest` line and a line
-/// `panic <card> / <moment> / <seat> <text>`, the panic on one line. The `script` check family's listing (`tools/src/vellum_tools/ignite/script.py`) reads them.
+/// `panic <card> / <moment> / <seat> <text>`, the panic on one line. Each card is reported as
+/// soon as it has played, so cards come in the order they finish, and a card's lines end with
+/// `played <card>`. The `script` check family's listing
+/// (`tools/src/vellum_tools/ignite/script.py`) keeps each card it has read that line for, so a
+/// command that is stopped loses only the cards still playing.
 pub fn check_all(catalog: &'static Catalog, args: &[String]) -> Result<(), String> {
-    let (digests, cards) = match args {
-        [flag, cards @ ..] if flag == "--digests" => (true, cards),
-        cards => (false, cards),
-    };
-    let chosen = chosen(catalog, cards)?;
-    report_checks(&chosen, digests);
+    match args {
+        [flag, cards @ ..] if flag == "--digests" => {
+            let chosen = named(catalog, cards)?;
+            workers::for_each(&chosen, workers::granted(), |spec| {
+                report_checks(std::slice::from_ref(spec), true);
+                println!("played {}", spec.slug);
+            });
+        }
+        cards => report_checks(&chosen(catalog, cards)?, false),
+    }
     Ok(())
 }
 

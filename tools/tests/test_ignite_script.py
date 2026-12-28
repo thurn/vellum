@@ -328,11 +328,14 @@ if sys.argv[1] == 'specs-check':
         played = os.environ.get('PLAYED_' + card.upper().replace('-', '_'), '0')
         for seat in ('yours', 'theirs'):
             print(f'digest {card} / start / {seat} {played}{len(seat):015x}')
-    for card in sys.argv[3:] or ['alpha', 'beta']:
         # A candidate whose play panicked, which a test asks for through the environment.
         if os.environ.get('PANIC_' + card.upper()):
             print(f'digest {card} / probe / yours 00000000000000ff')
             print(f'panic {card} / probe / yours thread panicked:   bad view')
+        # A command a test stops once this card has played.
+        print(f'played {card}', flush=True)
+        if os.environ.get('STOP_AFTER') == card:
+            sys.exit(2)
     print('2 moments, 0 candidates skipped')
 elif sys.argv[1] == 'script-check':
     with Path(os.environ['VELLUM_CHECK_RESULTS']).open('a') as out:
@@ -391,14 +394,15 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
     repository(tmp_path)
     binary: str = str(adapter.binary(tmp_path))
-    run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run
+    popen: Callable[..., subprocess.Popen[Any]] = subprocess.Popen
 
-    def launch(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[Any]:
+    def launch(command: list[str], **kwargs: Any) -> subprocess.Popen[Any]:
         if command[0] == binary:
             command = [sys.executable, *command]
-        return run(command, **kwargs)
+        return popen(command, **kwargs)
 
-    monkeypatch.setattr(subprocess, "run", launch)
+    # `subprocess.run` starts its process through `Popen` too.
+    monkeypatch.setattr(subprocess, "Popen", launch)
     return tmp_path
 
 

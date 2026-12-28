@@ -5325,5 +5325,10 @@
     "label": "Landings that change Ignite's own source go one after another instead of gating side by side and discarding each other's passes. In the 6 hours to 8:45 AM Pacific on December 28, 2026 they lost 82 passes, 930 minutes of gate time, that way. A landing whose last pass had nothing to run may also hold the staging lease for its next one.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A retried listing of card script moments plays only the cards the failed or stopped command had not finished, not its whole batch of up to 200 cards.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
