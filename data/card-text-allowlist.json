@@ -13313,5 +13313,33 @@
     "diff": [
       "Jodah's Avenger: {0} : ~ gets -1/-1 {+until end of turn+} and gains your choice of double strike , protection from red , vigilance , or shadow until end of turn ."
     ]
+  },
+  "Shizuko, Caller of Autumn": {
+    "reason": "wording",
+    "note": "The player who keeps the mana is the player who added it, whom the Oracle text calls \"they\".",
+    "missing": [],
+    "extra": [
+      "you"
+    ]
+  },
+  "Slumbering Tora": {
+    "reason": "wording",
+    "note": "\"Has base power and toughness X/X and becomes a Cat artifact creature\" is what \"becomes an X/X Cat artifact creature\" does.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
+  },
+  "Yomiji, Who Bars the Way": {
+    "reason": "wording",
+    "note": "\"Another legendary permanent\" is \"a legendary permanent other than Yomiji\".",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "another"
+    ]
   }
 }

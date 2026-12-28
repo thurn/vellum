@@ -12187,5 +12187,47 @@
     "card": "Jhoira's Timebug",
     "scenario": "You may leave the time counters as they are",
     "gap": "XMage's JhoirasTimebugEffect.apply makes the controller add or remove a time counter and never offers to do neither, so the script cannot make it decline. This looks like an XMage fault, but Forge never asks either, so no oracle confirms it and it cannot be recorded as a divergence."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Teller of Tales",
+    "scenario": "generated 11: cast two matching spells on the battlefield",
+    "gap": "XMage asks \"Tap that permanent?\" or \"Untap that permanent?\" after asking whether to use the ability, and the script gives one answer for both questions."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Teller of Tales",
+    "scenario": "generated 34: test the spell filter with a single cast on the battlefield",
+    "gap": "XMage asks \"Tap that permanent?\" or \"Untap that permanent?\" after asking whether to use the ability, and the script gives one answer for both questions."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stream of Consciousness",
+    "scenario": "generated 3: cast from hand",
+    "gap": "The script gives no answer for XMage's up-to-four graveyard card target, and XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Throat Slitter",
+    "scenario": "generated 32: activate ability 0 after blockers from hand",
+    "gap": "XMage asks for the combat damage trigger's target and the script names none, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Toshiro Umezawa",
+    "scenario": "generated 31: destroy a creature on the battlefield",
+    "gap": "XMage asks both whether to use the trigger and whether to cast the card. The script's answers do not drive the recast, and XMage ends with actions unplayed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Toshiro Umezawa",
+    "scenario": "generated 80: block another attacker while the source stays back on the battlefield",
+    "gap": "Vellum chooses the only instant card without asking, so the script names no target for XMage's dies trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Trusted Advisor",
+    "scenario": "generated 42: discard to maximum hand size at 1 cleanup on the battlefield",
+    "gap": "Vellum returns the only blue creature without asking, so the script names no choice for XMage's upkeep trigger."
   }
 ]
