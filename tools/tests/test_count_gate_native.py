@@ -783,7 +783,7 @@ def test_candidates_collect_a_stored_base_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     repo = tmp_path / "repo"
-    engine = repo / "engine"
+    engine: Path = repo / "engine"
     engine.mkdir(parents=True)
     git(repo, "init", "-q")
 
