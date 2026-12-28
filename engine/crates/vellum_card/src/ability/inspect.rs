@@ -414,16 +414,29 @@ impl Ability {
     }
 
     /// Which of the permanents attached to the one whose death it triggers on its effect or its
-    /// intervening "if" counts ([`crate::Amount::WereAttached`]).
-    pub fn counts_attached(&self) -> Option<crate::Filter> {
+    /// intervening "if" counts ([`crate::Amount::WereAttached`], with true), or which permanents
+    /// its effect or targets count as it left ([`crate::Amount::WerePermanents`], with false).
+    pub fn counts_as_it_left(&self) -> Option<(crate::Filter, bool)> {
         let mut counted = None;
         self.walk(&mut |node| {
-            if let crate::Node::Amount(&crate::Amount::WereAttached(&filter)) = node {
+            let found = match node {
+                crate::Node::Amount(&crate::Amount::WereAttached(&filter)) => Some((filter, true)),
+                crate::Node::Amount(&crate::Amount::WerePermanents(&filter)) => {
+                    Some((filter, false))
+                }
+                crate::Node::Filter(_)
+                | crate::Node::Amount(_)
+                | crate::Node::Condition(_)
+                | crate::Node::Objects(_)
+                | crate::Node::Players(_)
+                | crate::Node::PlacedCounter(_) => None,
+            };
+            if let Some(found) = found {
                 debug_assert!(
-                    counted.is_none_or(|other| other == filter),
-                    "an ability keeps one number, so it counts one kind of attached permanent"
+                    counted.is_none_or(|other| other == found),
+                    "an ability keeps one number, so it counts one kind of permanent"
                 );
-                counted = Some(filter);
+                counted = Some(found);
             }
         });
         counted

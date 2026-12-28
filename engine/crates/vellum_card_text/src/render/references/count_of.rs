@@ -368,6 +368,8 @@ impl Ctx {
             | Amount::TimesMutated(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
+            | Amount::WerePermanents(_)
+            | Amount::BushidoPoints(_)
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::GreatestSharingCreatureType(_)

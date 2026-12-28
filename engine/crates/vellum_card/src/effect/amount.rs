@@ -605,6 +605,18 @@ pub enum Amount {
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     WereAttached(&'static crate::Filter),
+    /// "The number of [permanents] you control" of a "dies" trigger, counted just before the
+    /// permanent left, so it and whatever left with it count ([CR 603.10a]). The filter is read
+    /// for the ability's controller. Legal only where [`Amount::WereAttached`] is. Kodama of the
+    /// Center Tree.
+    ///
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    WerePermanents(&'static crate::Filter),
+    /// "Each point of bushido it has" ([CR 702.45a]): the N of each bushido ability of these
+    /// permanents, added up. Takeno, Samurai General.
+    ///
+    /// [CR 702.45a]: https://yawgatog.com/resources/magic-rules/#R70245a
+    BushidoPoints(&'static Objects),
     /// The number of nontoken permanents the preceding instruction exiled. Token status is
     /// read from the permanent as it left (CR 608.2h). A merged permanent counts once if its
     /// top component is a card (CR 731.2d).
@@ -700,6 +712,7 @@ impl Amount {
             | Amount::ManaSpentOnEntrants
             | Amount::UpkeepManaSpent(_)
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::ExcessDamage(_)
@@ -714,6 +727,7 @@ impl Amount {
             | Amount::Distinct(_, objects)
             | Amount::AllCounters(objects)
             | Amount::UnlockedDoors(objects)
+            | Amount::BushidoPoints(objects)
             | Amount::DamageTakenThisTurn(objects) => objects.needs_a_resolution(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)

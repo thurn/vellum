@@ -603,6 +603,9 @@ impl Ctx {
                 return self.cast_from_graveyard_rule(rule.players, rule.what);
             }
             Governed::AlternativeCost { .. } => return self.alternative_cost(rule, &who),
+            Governed::PayManaValueInstead(spells) => {
+                return self.pay_mana_value_instead(spells, &who);
+            }
             Governed::KeyedCost {
                 spells,
                 keyword,
@@ -696,6 +699,7 @@ impl Ctx {
             | Governed::BlocksIfAble { .. }
             | Governed::ReachAgainst(..)
             | Governed::BlocksShadow(_)
+            | Governed::BlockThoughTapped(_)
             | Governed::BlockDespiteLandwalk(_)
             | Governed::AttackDespiteDefender(_)
             | Governed::AssignsCombatDamage { .. }

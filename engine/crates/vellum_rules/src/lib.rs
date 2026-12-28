@@ -306,6 +306,7 @@ pub mod profile {
 
 pub use bodies::{CustomBody, custom_body};
 pub use combat::cant_be_attacked;
+pub use combat::tapped_bars_block;
 
 pub use casting::{
     Together, activation_costs_nothing, activation_mana, cast_payable, castable_from_exile,

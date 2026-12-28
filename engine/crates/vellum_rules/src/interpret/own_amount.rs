@@ -66,6 +66,7 @@ pub(crate) fn amount_for_x<L: Layout>(
 /// (see CR 107.3a); none for any other. Counts have the same width as in
 /// `Scene::value`.
 #[inline]
+#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount) -> Option<i64> {
     match amount {
         Amount::Fixed(n) => Some(i64::from(n)),
@@ -161,6 +162,8 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::UpkeepManaSpent(_)
         | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
+        | Amount::WerePermanents(_)
+        | Amount::BushidoPoints(_)
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

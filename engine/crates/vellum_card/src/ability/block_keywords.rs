@@ -3,7 +3,7 @@
 //! blocking requirement as its creature attacks.
 
 use crate::characteristics::{Keywords, Types};
-use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
+use crate::continuous::{Duration, Governed, Modification, PtSigns, RuleChange, When};
 use crate::effect::build::{may, target};
 use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::{CombatSide, Filter};
@@ -230,6 +230,42 @@ impl Ability {
     pub const fn bushido(n: u8) -> Ability {
         assert!(n >= 1 && n <= BUSHIDO_MOST, "bushido runs from 1 to 15");
         Ability::triggered(&BLOCKS_OR_BLOCKED).effect(&BUSHIDO[n as usize])
+    }
+
+    /// Bushido X: [`Ability::bushido`] whose N is an amount, read as the ability resolves. The
+    /// effect is this creature getting +X/+X until end of turn, as
+    /// [`Modification::plus_pt_by`] of the same amount twice says it. Fumiko the Lowblood.
+    pub const fn bushido_x(effect: &'static Effect) -> Ability {
+        Ability::triggered(&BLOCKS_OR_BLOCKED).effect(effect)
+    }
+
+    /// X, when this is [`Ability::bushido_x`].
+    pub fn bushido_x_amount(&self) -> Option<&'static Amount> {
+        if !matches!(self.kind(), AbilityKind::Triggered)
+            || !self.trigger().is_some_and(|trigger| {
+                matches!(
+                    trigger.event,
+                    TriggerEvent::BlocksOrBecomesBlocked { by: None }
+                ) && matches!(trigger.subject, Subject::This)
+            })
+        {
+            return None;
+        }
+        match self.body() {
+            Behavior::Data(Effect::Modify {
+                objects: Objects::This,
+                modifications:
+                    [
+                        Modification::ModifyPtBy {
+                            power,
+                            toughness,
+                            signs: PtSigns::Plus,
+                        },
+                    ],
+                duration: Duration::EndOfTurn,
+            }) if power == toughness => Some(*power),
+            Behavior::Data(_) | Behavior::Custom(_) => None,
+        }
     }
 
     /// Rampage N ([CR 702.23a]): "'Rampage N' means 'Whenever this creature becomes blocked,

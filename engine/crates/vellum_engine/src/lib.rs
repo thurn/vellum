@@ -56,6 +56,7 @@ pub use vellum_kernel::{Misfit, PlayerSet};
 pub use vellum_rules::actions::throw::mat as throw_mat;
 pub use vellum_rules::cant_be_attacked;
 pub use vellum_rules::offered_costs;
+pub use vellum_rules::tapped_bars_block;
 pub use vellum_rules::{
     AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, StationsBy, Together,
     activation_costs_nothing, activation_mana, apply, apply_decided, apply_each,

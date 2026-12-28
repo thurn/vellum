@@ -34,6 +34,10 @@ pub(super) fn combat_words(what: Governed) -> String {
             "with creatures that must be blocked by a matching creature if able".to_owned()
         }
         Governed::BeBlocked(_) => "with creatures that can't be blocked".to_owned(),
+        Governed::BlockThoughTapped(_) => "with creatures that can block while tapped".to_owned(),
+        Governed::PayManaValueInstead(filter) => {
+            format!("paying the mana value of {} instead", spells(filter))
+        }
         Governed::BlockedBy { by, .. } => blocked_by_words(by),
         Governed::BlocksOnly { .. } => {
             "with creatures restricted in what they can block".to_owned()
@@ -373,6 +377,12 @@ impl RuleChange {
                 | Governed::BlockAdditionalAmount(..),
                 _,
             ) => "with creatures that can block more than one creature".to_owned(),
+            (Governed::BlockThoughTapped(_), _) => {
+                "with creatures that can block while tapped".to_owned()
+            }
+            (Governed::PayManaValueInstead(filter), _) => {
+                format!("paying the mana value of {} instead", spells(filter))
+            }
             (Governed::Block(_), When::Never) => "with creatures that can't block".to_owned(),
             (Governed::Block(_), When::OnlyAsSorcery | When::AsInstant) => {
                 "with creatures that block at a changed time".to_owned()

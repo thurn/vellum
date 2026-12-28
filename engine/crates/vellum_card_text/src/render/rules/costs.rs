@@ -369,6 +369,16 @@ impl Ctx {
         }
     }
 
+    /// "You may pay {X} rather than pay the mana cost for Samurai spells you cast, where X is
+    /// that spell's mana value".
+    pub(super) fn pay_mana_value_instead(&mut self, spells: Filter, who: &str) -> String {
+        let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+        format!(
+            "{who} may pay {{X}} rather than pay the mana cost for {spells} {who} cast, where X \
+             is that spell's mana value"
+        )
+    }
+
     /// An alternative cost a rule gives: "you may cast spells from your hand without paying
     /// their mana costs", or "you may pay {1} rather than pay the mana cost for creature
     /// spells you cast".
@@ -769,6 +779,8 @@ impl Ctx {
             | Amount::UpkeepManaSpent(_)
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
+            | Amount::BushidoPoints(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::PlayerCounters(..)

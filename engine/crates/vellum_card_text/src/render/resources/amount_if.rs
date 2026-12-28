@@ -127,6 +127,8 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::UpkeepManaSpent(_)
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
+            | Amount::BushidoPoints(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::PlayerCounters(..)

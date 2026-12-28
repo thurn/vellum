@@ -162,7 +162,8 @@ fn carried_x<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> L::Count {
 }
 
 /// Whether a target of `ability`, or of one of its modes, is compared with the number the ability
-/// carries ([`vellum_card::Amount::Carried`]), which the choice of targets reads as its X
+/// carries ([`vellum_card::Amount::Carried`], or the permanents counted as its source left,
+/// [`vellum_card::Amount::WerePermanents`]), which the choice of targets reads as its X
 /// (`casting::targets::amounts`).
 fn bounds_by_carried(t: &GameTable, ability: &Ability) -> bool {
     if !t.can(Capability::BoundsTargets) {
@@ -174,7 +175,7 @@ fn bounds_by_carried(t: &GameTable, ability: &Ability) -> bool {
         .any(|spec| {
             matches!(
                 spec.filter.reads_amount(),
-                Some(vellum_card::Amount::Carried)
+                Some(vellum_card::Amount::Carried | vellum_card::Amount::WerePermanents(_))
             )
         })
 }

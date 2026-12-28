@@ -46,6 +46,7 @@ impl Governed {
         | Governed::BlocksAnyIfAble(objects)
         | Governed::BlockAdditional(objects, _)
         | Governed::BlockAdditionalAmount(objects, _)
+        | Governed::BlockThoughTapped(objects)
         | Governed::UntapInUntapStep(objects)
         | Governed::Attack(objects)
         | Governed::OfPermanents {
@@ -160,6 +161,7 @@ impl Governed {
             | Governed::BlockAnyNumber(objects)
             | Governed::BlockAdditional(objects, _)
             | Governed::BlockAdditionalAmount(objects, _)
+            | Governed::BlockThoughTapped(objects)
             | Governed::Attack(objects)
             | Governed::SpendAnyTypeToActivate(objects)
             | Governed::Counter(objects)
@@ -271,6 +273,7 @@ impl Governed {
             | Governed::AbilityCostsBy { .. }
             | Governed::UnlockCosts(_)
             | Governed::AlternativeCost { .. }
+            | Governed::PayManaValueInstead(_)
             | Governed::GrantWarp { .. }
             | Governed::CastFreeOnceEachTurn { .. }
             | Governed::CollectEvidenceInstead { .. }

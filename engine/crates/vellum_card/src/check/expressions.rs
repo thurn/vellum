@@ -448,18 +448,20 @@ impl Scope<'_> {
                     "Amount::ManaSpentOnEntrants outside a \"one or more ... enter\" trigger",
                 )),
             },
-            Amount::WereAttached(filter) => match self.ability.trigger() {
-                Some(Trigger {
-                    event: TriggerEvent::Dies,
-                    alternative: None,
-                    batched: false,
-                    delayed: false,
-                    ..
-                }) => self.attached_equipment(filter),
-                _ => Err(Malformed::NotYet(
-                    "Amount::WereAttached outside a \"dies\" trigger about one permanent at a time",
-                )),
-            },
+            Amount::WereAttached(filter) | Amount::WerePermanents(filter) => {
+                match self.ability.trigger() {
+                    Some(Trigger {
+                        event: TriggerEvent::Dies,
+                        alternative: None,
+                        batched: false,
+                        delayed: false,
+                        ..
+                    }) => self.attached_equipment(filter),
+                    _ => Err(Malformed::NotYet(
+                        "Amount::WereAttached or WerePermanents outside a \"dies\" trigger about one permanent",
+                    )),
+                }
+            }
             Amount::TimesResolvedThisTurn
                 if self.ability.trigger().is_some()
                     || matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
@@ -666,11 +668,14 @@ impl Scope<'_> {
                 "Amount::DamageBySourceThisTurn of anything but Objects::This",
             )),
             // The layers read it of each permanent an ability affects.
-            Amount::AttacksThisTurn(Objects::Those)
+            Amount::AttacksThisTurn(Objects::Those) | Amount::BushidoPoints(Objects::Those)
                 if matches!(self.ability.kind(), crate::AbilityKind::Static) =>
             {
                 Ok(())
             }
+            Amount::BushidoPoints(_) => Err(Malformed::NotYet(
+                "Amount::BushidoPoints outside what a static ability changes of each permanent",
+            )),
             Amount::AttacksThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::AttacksThisTurn outside what a static ability changes of each permanent",
             )),

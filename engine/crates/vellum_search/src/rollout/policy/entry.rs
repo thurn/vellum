@@ -37,7 +37,7 @@ pub(in crate::rollout) fn take_counter<L: Layout>(
         && face.types.contains(Types::CREATURE)
         && turn.active() == me
         && turn.step() == TurnStep::PrecombatMain;
-    !attacks_now || blockers_untapped(obs, me)
+    !attacks_now || blockers_untapped(t, obs, me)
 }
 
 /// Whether `ability` offers a counter as its permanent enters and gives keywords instead, as
@@ -68,10 +68,10 @@ fn riot_is_granted<L: Layout>(t: &GameTable, obs: Observation<'_, L>, me: Seat) 
 }
 
 /// Whether an opponent of `me` controls an untapped creature.
-fn blockers_untapped<L: Layout>(obs: Observation<'_, L>, me: Seat) -> bool {
+fn blockers_untapped<L: Layout>(t: &GameTable, obs: Observation<'_, L>, me: Seat) -> bool {
     obs.battlefield().iter().any(|&slot| {
         obs.controller(slot) != me
-            && !obs.object(slot).is_tapped()
+            && !vellum_engine::tapped_bars_block(obs.shown(), t, slot)
             && obs.derived(slot).types.contains(Types::CREATURE)
     })
 }

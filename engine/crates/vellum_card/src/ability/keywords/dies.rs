@@ -24,7 +24,7 @@ use crate::index::SpecIx;
 use crate::target::TargetSpec;
 use crate::trigger::Trigger;
 use crate::{Ability, Behavior};
-use crate::{Replacement, Rewrite, Subtype};
+use crate::{Replacement, Rewrite, Stat, StatValue, Subtype};
 
 /// The largest N of [`Ability::modular`].
 pub const MODULAR_MOST: u8 = COUNTERS_MOST;
@@ -186,6 +186,41 @@ impl Ability {
         Ability::triggered(&Trigger::DIES)
             .target(&SOULSHIFT_TARGETS[n as usize])
             .effect(&SOULSHIFT_RETURN)
+    }
+
+    /// Soulshift X: [`Ability::soulshift`] whose N is an amount. `target` is the Spirit card in
+    /// your graveyard with mana value at most that amount, a [`StatValue::Amount`]. Kodama of
+    /// the Center Tree.
+    pub const fn soulshift_x(target: &'static TargetSpec) -> Ability {
+        Ability::triggered(&Trigger::DIES)
+            .target(target)
+            .effect(&SOULSHIFT_RETURN)
+    }
+
+    /// X, when this is [`Ability::soulshift_x`].
+    pub fn soulshift_x_amount(&self) -> Option<&'static Amount> {
+        if !matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const SOULSHIFT_RETURN))
+        {
+            return None;
+        }
+        let [spec] = self.targets() else {
+            return None;
+        };
+        let Filter::All(filters) = spec.filter else {
+            return None;
+        };
+        filters.iter().find_map(|filter| {
+            if let Filter::Stat {
+                stat: Stat::ManaValue,
+                value: StatValue::Amount(amount),
+                ..
+            } = *filter
+            {
+                Some(amount)
+            } else {
+                None
+            }
+        })
     }
 
     /// Afterlife N ([CR 702.135a]): "“Afterlife N” means “When this permanent is put into a

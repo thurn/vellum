@@ -13,7 +13,7 @@
 //!
 //! Implements: CR 702.11c
 
-use vellum_card::{Amount, Comparison, Condition, Governed, Objects, Players, RuleChange};
+use vellum_card::{Amount, Comparison, Condition, Governed, Objects, Players};
 use vellum_kernel::query::Copiable;
 
 use crate::card::{Face, Words};
@@ -49,6 +49,7 @@ mod player_targets;
 mod sacrifice;
 mod skips;
 mod spelled;
+mod spells_of;
 mod spend;
 mod stations;
 mod stays_tapped;
@@ -61,6 +62,7 @@ use composed::accepts_composed;
 pub(crate) use conditions::maker_of;
 use conditions::own_condition_holds_against;
 pub(super) use conditions::{any_maker_holds, in_a_scene, own_condition_holds};
+use spells_of::spells_of;
 
 pub(crate) use blocking::{can_block_any_number, cant_block};
 pub(crate) use cast_limit::{
@@ -222,196 +224,6 @@ fn governs_a_cast_of(t: &GameTable, rules: Rules, face: &Face) -> bool {
     rules
         .iter()
         .any(|id| accepts(spells_of(t.rule(id)), face, 0))
-}
-
-/// The spells a rule change that governs casting is about.
-///
-/// # Panics
-///
-/// For one that governs something else, which no caller gives.
-#[inline]
-#[allow(
-    clippy::too_many_lines,
-    reason = "every governed action is matched explicitly"
-)]
-fn spells_of(rule: &RuleChange) -> Filter {
-    match rule.what {
-        Governed::CastSpells(filter) => filter,
-        Governed::CastNamed(_)
-        | Governed::CastFromZone { .. }
-        | Governed::PlayFromZone { .. }
-        | Governed::EnterFromZone { .. }
-        | Governed::ActivateLoyaltyAbilities(_)
-        | Governed::Block(_)
-        | Governed::UntapInUntapStep(_)
-        | Governed::LegendRule(_)
-        | Governed::RemoveDamageInCleanup(_)
-        | Governed::BeSacrificed(_)
-        | Governed::Regenerate(_)
-        | Governed::CantPhaseIn(_)
-        | Governed::BecomeSuspected(_)
-        | Governed::Crew(_)
-        | Governed::Transform(_)
-        | Governed::SpellXAtMost(_)
-        | Governed::CountedAsNamedBySpell { .. }
-        | Governed::CantTargetWhenCasting(_)
-        | Governed::UmbraArmor(_)
-        | Governed::UntapAtMost { .. }
-        | Governed::UntapOnlyChosenType(_)
-        | Governed::TurnFaceUp(_)
-        | Governed::IgnoreHexproof(_)
-        | Governed::TriggerWard(_)
-        | Governed::BeAttackedWithPlaneswalkers
-        | Governed::PlayerBeAttacked
-        | Governed::BeAttacked(_)
-        | Governed::StationsWith { .. }
-        | Governed::StationsWithPowerTimes { .. }
-        | Governed::CrewsWith { .. }
-        | Governed::BlockAnyNumber(_)
-        | Governed::BlockAdditional(..)
-        | Governed::BlockAdditionalAmount(..)
-        | Governed::Attack(_)
-        | Governed::AttackOrBlock(_)
-        | Governed::AttackYouOrYourPlaneswalkers(_)
-        | Governed::AttackYou(_)
-        | Governed::AttackItsOwner(_)
-        | Governed::ActivateAbilities { .. }
-        | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
-        | Governed::ActivateAbilitiesOf(_)
-        | Governed::Counter(_)
-        | Governed::CounterBy { .. }
-        | Governed::SpellCap { .. }
-        | Governed::SpellCosts { .. }
-        | Governed::AbilityCosts(_)
-        | Governed::AbilityCostsBy { .. }
-        | Governed::UnlockCosts(_)
-        | Governed::MorphCost(_)
-        | Governed::CycleCards
-        | Governed::EchoCostZero
-        | Governed::AlternativeCost { .. }
-        | Governed::GrantWarp { .. }
-        | Governed::CastFreeOnceEachTurn { .. }
-        | Governed::CollectEvidenceInstead { .. }
-        | Governed::KeyedCost { .. }
-        | Governed::GrantPayment { .. }
-        | Governed::LifeForMana(_)
-        | Governed::LifeForLess { .. }
-        | Governed::PayLifeToCastOrActivate
-        | Governed::ForbidManaLifeAndNonlandSacrifice
-        | Governed::ForbidLifeAndCreatureSacrifice
-        | Governed::ManaAbilitiesCostLife { .. }
-        | Governed::GrantEmerge { .. }
-        | Governed::GrantMadness(_)
-        | Governed::GrantRebound(_)
-        | Governed::GrantConspire(_)
-        | Governed::PayMoreForCounters { .. }
-        | Governed::GrantReplicate(_)
-        | Governed::GrantReplicateCost { .. }
-        | Governed::CounterAny
-        | Governed::DrawDuringDrawStepOf(_)
-        | Governed::TargetGraveyardCards
-        | Governed::CantSearchLibraryByOpponents
-        | Governed::SearchLibraries
-        | Governed::Ignored
-        | Governed::CantCauseDiscardOrSacrifice
-        | Governed::CantCauseSacrifice
-        | Governed::CantBeTargetedByOpponents(_)
-        | Governed::CantBeTargetedByOpponentsSpells { .. }
-        | Governed::CantBeTargetedBySpells { .. }
-        | Governed::TargetedBySource(..)
-        | Governed::CantTargetWithAbilities(_)
-        | Governed::IgnoreOpponentHexproof
-        | Governed::IgnoreOpponentHexproofFor(_)
-        | Governed::PreventDamage { .. }
-        | Governed::PreventDamageBy { .. }
-        | Governed::TakeStep(_)
-        | Governed::TakePhase(_)
-        | Governed::Player(_)
-        | Governed::PlayerProtection(_)
-        | Governed::LoyaltyCosts(_)
-        | Governed::ExtraLoyaltyActivations(_)
-        | Governed::ExtraDevotion(_)
-        | Governed::SpendAsAnyColor(_)
-        | Governed::SpendAnyTypeToCast(_)
-        | Governed::SpendAnyTypeToActivate(_)
-        | Governed::SpendColorAsAnyColor(..)
-        | Governed::Equip(_)
-        | Governed::SpendAsAnyColorToCast(_)
-        | Governed::SpendAsAnyColorForAnything
-        | Governed::PlayFromExile { .. }
-        | Governed::CastFromExile { .. }
-        | Governed::PlayFromExileOnceEachTurn { .. }
-        | Governed::MustBlock(_)
-        | Governed::MustBeBlocked(_)
-        | Governed::RequireBlock { .. }
-        | Governed::BeBlocked(_)
-        | Governed::ReachAgainst(..)
-        | Governed::BlocksShadow(_)
-        | Governed::BlockDespiteLandwalk(_)
-        | Governed::AttackDespiteDefender(_)
-        | Governed::MustAttack(_)
-        | Governed::BlocksAnyIfAble(_)
-        | Governed::AttacksPlayerIfAble(_)
-        | Governed::AttacksPermanentIfAble(..)
-        | Governed::PlayersCreaturesAttackPermanentIfAble(_)
-        | Governed::AttacksOthersIfAble(_)
-        | Governed::MustAttackYouOrPlaneswalkers
-        | Governed::AllAttackIfAnyDoes
-        | Governed::GoadedMatching(_)
-        | Governed::Goaded
-        | Governed::Alone { .. }
-        | Governed::UnlessGreaterPower { .. }
-        | Governed::OnlyAttacksAlone(_)
-        | Governed::CombatLimit { .. }
-        | Governed::BlockedBy { .. }
-        | Governed::BlocksOnly { .. }
-        | Governed::BlocksIfAble { .. }
-        | Governed::AssignsCombatDamage { .. }
-        | Governed::AttackCost(_)
-        | Governed::AttackCostWithPlaneswalkers(_)
-        | Governed::AttackCostWithPlaneswalkersBy(_)
-        | Governed::AttackCostPart { .. }
-        | Governed::BlockCost(_)
-        | Governed::CombatCostOn(_, _)
-        | Governed::CombatCostOnBy(..)
-        | Governed::ChooseBlocks(_)
-        | Governed::ChooseAttackers(_)
-        | Governed::MaximumHandSize(_)
-        | Governed::ExtraLandPlays(_)
-        | Governed::PlayLandsNamed(_)
-        | Governed::PlayLands
-        | Governed::PayLifeFromLibrary
-        | Governed::PlayLandsFrom(_)
-        | Governed::PlayMatchingLandsFrom { .. }
-        | Governed::UntapDuringUntapStepOf { .. }
-        | Governed::TriggersAgain { .. }
-        | Governed::EnteringCausesNoTriggers(_)
-        | Governed::DyingCausesNoTriggers(_)
-        | Governed::EnteringCausesNoTriggersOf { .. }
-        | Governed::OfPermanents { .. }
-        | Governed::GetCounters(_)
-        | Governed::GetAnyCounters
-        | Governed::VentureCap(_)
-        | Governed::MoreSpellsThisTurn(_)
-        | Governed::CastExiledWithThis { .. }
-        | Governed::CastOwnedExiledWithThis { .. }
-        | Governed::PlayExiledFreeOnceOnYourTurn
-        | Governed::PlayLinkedOneSpellPerTurn
-        | Governed::PlayExiledWithThis
-        | Governed::PlayOwnExiledWithThis
-        | Governed::LookAtExiledWithThis
-        | Governed::CastFromLibraryTop { .. }
-        | Governed::CastFromLibraryTopOnceEachTurn { .. }
-        | Governed::CastFromLibraryTopWithParts { .. }
-        | Governed::PlotFromLibraryTop
-        | Governed::PlayOtherGraveyardsAsYours
-        | Governed::PlayFromHandOf { .. }
-        | Governed::PlayOpponentLibraryTop { .. }
-        | Governed::CastFromGraveyard { .. }
-        | Governed::CastOnceFromGraveyard { .. }
-        | Governed::CastFromOwnGraveyardExiling(_)
-        | Governed::CastFromAnyGraveyard { .. } => unreachable!("a rule change about casting"),
-    }
 }
 
 /// Whether a spell with `face` passes a filter of its own characteristics. `x` is the

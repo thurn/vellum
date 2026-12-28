@@ -147,6 +147,10 @@ impl Ctx {
             let whose = self.possessive(players);
             return format!("+1/+0 for each creature in {whose} party");
         }
+        // "+1/+1 for each point of bushido it has".
+        if let (Amount::BushidoPoints(_), Amount::BushidoPoints(_)) = (power, toughness) {
+            return "+1/+1 for each point of bushido it has".to_owned();
+        }
         // "+1/+0 for each time it has attacked this turn".
         if let (Amount::AttacksThisTurn(objects), Amount::Fixed(0)) = (power, toughness) {
             let who = self.objects(objects);

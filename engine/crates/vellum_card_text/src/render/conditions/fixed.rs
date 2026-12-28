@@ -439,6 +439,8 @@ impl Ctx {
             | Amount::ColorsSpentOf(_)
             | Amount::ActivationColorsSpent
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
+            | Amount::BushidoPoints(_)
             | Amount::ManaSpentOnEntrants => None,
         }
     }

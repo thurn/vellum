@@ -542,6 +542,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         )],
         G::AttackItsOwner(o) => combat::ban_on_attacking_its_owner(o),
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
+        G::BlockThoughTapped(o) => objects_of(o, G::BlockThoughTapped),
         G::BlockAdditional(o, more) => combat::blocks_more(o, more),
         G::BlockAdditionalAmount(o, more) => combat::blocks_counted(o, more),
         G::UntapInUntapStep(o) => combat::kept_tapped(o),
@@ -688,6 +689,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::ManaAbilitiesCostLife { .. } => life_neighbours(what),
         G::GrantEmerge { spells } => granted_emerge_neighbours(spells),
         G::GrantMadness(cards) => filters_of(cards, G::GrantMadness),
+        G::PayManaValueInstead(spells) => filters_of(spells, G::PayManaValueInstead),
         G::GrantRebound(spells) => filters_of(spells, G::GrantRebound),
         G::GrantConspire(spells) => filters_of(spells, G::GrantConspire),
         G::PayMoreForCounters { spells, counter } => {

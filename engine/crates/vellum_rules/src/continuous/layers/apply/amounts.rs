@@ -102,6 +102,8 @@ pub(super) fn defined<L: Layout>(
             usize::try_from(s.attacks_this_turn(read_member(member)).to_i64())
                 .map_err(|_| Full::here())?
         }
+        // "For each point of bushido it has", of each permanent the ability affects.
+        Amount::BushidoPoints(Objects::Those) => bushido_points(s, t, by, member)?,
         // "The number of [kind] counters on it", of each permanent the ability affects.
         Amount::Counters(Objects::Those, kind) => s.counters_on_each(read_member(member), kind),
         Amount::AtMost(most, amount) => defined(s, t, amount, by, member)?.min(usize::from(most)),
@@ -392,6 +394,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)
+        | Amount::BushidoPoints(_)
         | Amount::ShuffledFor(_)
         | Amount::DiscardedThisWayBy(_)
         | Amount::LifePaidThisWayBy(_)
@@ -455,6 +458,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::UpkeepManaSpent(_)
         | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
+        | Amount::WerePermanents(_)
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
@@ -463,6 +467,34 @@ pub(super) fn defined<L: Layout>(
         | Amount::Party(_) => {
             unreachable!("the card table refuses an amount the layers cannot read")
         }
+    })
+}
+
+/// The N of each bushido ability of `member`, added up (see CR 702.45a), with the abilities
+/// layer 6 left it. Bushido X counts its amount now.
+#[cold]
+#[inline(never)]
+fn bushido_points<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    by: Reader,
+    member: Option<L::Slot>,
+) -> Result<usize, Full> {
+    let slot = read_member(member);
+    let at =
+        (s.battlefield_position(slot)).expect("a layer changes a permanent on the battlefield");
+    let mut fixed = 0;
+    let mut counted: Vec<&'static Amount> = Vec::new();
+    s.row_abilities(t, slot, &s.rows()[at], &mut |ability| {
+        if let Some(n) = ability.bushido_n() {
+            fixed += usize::from(n);
+        } else if let Some(amount) = ability.bushido_x_amount() {
+            counted.push(amount);
+        }
+    });
+    counted.into_iter().try_fold(fixed, |sum, amount| {
+        sum.checked_add(defined(s, t, amount, by, member)?)
+            .ok_or(Full::here())
     })
 }
 

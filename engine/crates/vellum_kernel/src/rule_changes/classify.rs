@@ -86,7 +86,8 @@ impl RuleKind {
                 Governed::KeyedCost { spells, .. }
                 | Governed::GrantWarp { cards: spells, .. }
                 | Governed::CastFreeOnceEachTurn { spells, .. }
-                | Governed::CollectEvidenceInstead { spells, .. },
+                | Governed::CollectEvidenceInstead { spells, .. }
+                | Governed::PayManaValueInstead(spells),
                 When::AsUsual,
             ) => {
                 if !of_a_spells_characteristics(spells) {
@@ -568,6 +569,7 @@ impl RuleKind {
                 | Governed::BlocksIfAble { .. }
                 | Governed::ReachAgainst(..)
                 | Governed::BlocksShadow(_)
+                | Governed::BlockThoughTapped(_)
                 | Governed::BlockDespiteLandwalk(_)
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AssignsCombatDamage { .. }
@@ -744,6 +746,7 @@ impl RuleKind {
                 | Governed::SpellCosts { .. }
                 | Governed::AlternativeCost { .. }
                 | Governed::GrantWarp { .. }
+                | Governed::PayManaValueInstead(_)
                 | Governed::CastFreeOnceEachTurn { .. }
                 | Governed::CollectEvidenceInstead { .. }
                 | Governed::KeyedCost { .. }

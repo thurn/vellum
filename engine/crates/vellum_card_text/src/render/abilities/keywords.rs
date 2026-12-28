@@ -301,7 +301,19 @@ impl Ctx {
 
     /// Flanking's, rampage's, frenzy's, provoke's or bushido's line. A card that spells bushido out,
     /// calling its creature "it", keeps its words.
-    fn block_keyword_line(&self, ability: &Ability, reminder: bool) -> Option<String> {
+    fn block_keyword_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
+        if let Some(amount) = ability.bushido_x_amount() {
+            let counted = self.amount(*amount);
+            let line = format!("{} has bushido X, where X is {counted}.", self.this);
+            return Some(if reminder {
+                format!(
+                    "{line} (Whenever this creature blocks or becomes blocked, it gets +X/+X \
+                     until end of turn.)"
+                )
+            } else {
+                line
+            });
+        }
         let spelled_out = ability.bushido_n().is_some()
             && (self.wording).is_some_and(|wording| !wording.references().is_empty());
         crate::render::block_keywords::block_keyword(ability, reminder).filter(|_| !spelled_out)

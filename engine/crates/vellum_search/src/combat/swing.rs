@@ -2,7 +2,7 @@
 
 use crate::bounded::Quantity as _;
 use vellum_engine::card::{Keywords, Types};
-use vellum_engine::{Layout, Seat, State};
+use vellum_engine::{GameTable, Layout, Seat, State};
 
 /// What life is worth: each point 2, 10 more each of the last 10, and 15 more each of the
 /// last 5, where one trick or loot away from dead.
@@ -19,6 +19,7 @@ pub(super) fn life(l: i64) -> i64 {
 /// as they will when one more blocker is all that keeps us alive.
 pub(super) fn swing_back<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     me: Seat,
     foe: Seat,
     untap: bool,
@@ -45,7 +46,11 @@ pub(super) fn swing_back<L: Layout>(
         .battlefield()
         .iter()
         .copied()
-        .filter(|&b| s.controller(b) == me && creature(b) && (untap || !s.object(b).is_tapped()))
+        .filter(|&b| {
+            s.controller(b) == me
+                && creature(b)
+                && (untap || !vellum_engine::tapped_bars_block(s, t, b))
+        })
         .map(|b| {
             (
                 flies(b, Keywords::FLYING.union(Keywords::REACH)),

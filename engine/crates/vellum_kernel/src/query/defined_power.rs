@@ -502,6 +502,8 @@ impl<L: Layout> State<L> {
             | Amount::UpkeepManaSpent(_)
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
+            | Amount::BushidoPoints(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::Greatest(..)
@@ -563,42 +565,6 @@ impl<L: Layout> State<L> {
             total = total.saturating_add(self.extra_devotion_of(t, you, extra));
         }
         total
-    }
-
-    /// The number of cards `you` own in exile, those exiled face down included, and none for a
-    /// card in a shared zone, which has no owner. A token or a copy of a card there is not a card
-    /// (see [CR 111.6]): "A token isn't a card".
-    ///
-    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
-    #[cold]
-    #[inline(never)]
-    pub fn cards_owned_in_exile(&self, you: Option<Seat>) -> usize {
-        you.map_or(0, |you| {
-            (self.zone(ZoneKey::Of(you, Zone::Exile)).iter())
-                .filter(|&slot| {
-                    let object = self.object(slot);
-                    object.owner() == Some(you)
-                        && !object.is_token()
-                        && !object.flags().has(Flag::Copy)
-                })
-                .count()
-        })
-    }
-
-    /// The number of cards in exile, whoever owns them, those exiled face down included. A token
-    /// or a copy of a card there is not a card (see [CR 111.6]): "A token isn't a card".
-    ///
-    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
-    #[cold]
-    #[inline(never)]
-    pub fn cards_in_exile(&self) -> usize {
-        self.in_zone(Zone::Exile)
-            .iter()
-            .filter(|&slot| {
-                let object = self.object(slot);
-                !object.is_token() && !object.flags().has(Flag::Copy)
-            })
-            .count()
     }
 
     /// The number of cards in the hands `scope` names for `you`, the controller of the ability or

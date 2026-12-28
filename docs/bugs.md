@@ -115,6 +115,12 @@ was not found and fixed in the same session. Newest first.
   `each_player_puts_their_own_counter` in `vellum_rules_tests` plays with no
   card that triggers on counters.
 
+- Soulshift X could return nothing above mana value 0.
+  `Kodama of the Center Tree` counts its Spirits as it leaves, but a "dies"
+  trigger did not carry that number to the stack as its X, which its target's
+  filter reads. `bounds_by_carried` now includes `Amount::WerePermanents`.
+  Guard: the card's scenario returns a five-mana-value card.
+
 - The name of a spell cast this turn was forgotten once its caster left the
   game. Each name is now noted on the player who cast the spell, so that a card
   can ask about one player's spells, and every effect on a player ends as they
@@ -12129,6 +12135,7 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules_tests/tests/all/land_types/words_of_all.rs`, one for each
   reader. No type stops the next reader from passing `Words::NONE`, since that
   is right for an emblem and for a color that a player chose.
+
 - `Kindle the Carnage`'s "You may repeat this process" was still offered with an
   empty hand, where another pass does nothing, so a player that always accepts
   never ended the spell. `interpret::repeat` stops a repeat whose first

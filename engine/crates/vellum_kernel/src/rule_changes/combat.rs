@@ -166,7 +166,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::ReachAgainst)
         }
-        what @ (Governed::BlocksShadow(objects) | Governed::BlockDespiteLandwalk(objects))
+        what @ (Governed::BlocksShadow(objects)
+        | Governed::BlockThoughTapped(objects)
+        | Governed::BlockDespiteLandwalk(objects))
             if matches!(
                 objects,
                 Objects::This
@@ -184,6 +186,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             let kind = if let Governed::BlocksShadow(_) = what {
                 RuleKind::BlocksShadow
+            } else if let Governed::BlockThoughTapped(_) = what {
+                RuleKind::BlockThoughTapped
             } else {
                 RuleKind::BlocksDespiteLandwalk
             };
@@ -411,6 +415,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CombatCostOnBy(..)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)
+        | Governed::BlockThoughTapped(_)
+        | Governed::PayManaValueInstead(_)
         | Governed::BlockDespiteLandwalk(_)
         | Governed::ChooseBlocks(_)
         | Governed::ChooseAttackers(_)

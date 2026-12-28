@@ -364,7 +364,7 @@ impl Amount {
                 ..
             }
             | Amount::PlayersAttacked => {}
-            Amount::WereAttached(filter) => filter.walk(visit),
+            Amount::WereAttached(filter) | Amount::WerePermanents(filter) => filter.walk(visit),
             Amount::DevouredMatching(objects, filter) => {
                 objects.walk(visit);
                 filter.walk(visit);
@@ -377,6 +377,7 @@ impl Amount {
             | Amount::Distinct(_, objects)
             | Amount::AllCounters(objects)
             | Amount::UnlockedDoors(objects)
+            | Amount::BushidoPoints(objects)
             | Amount::DamageTakenThisTurn(objects) => objects.walk(visit),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)

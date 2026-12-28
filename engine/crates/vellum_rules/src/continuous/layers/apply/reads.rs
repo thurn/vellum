@@ -248,6 +248,8 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::UpkeepManaSpent(_)
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
+            | Amount::WerePermanents(_)
+            | Amount::BushidoPoints(_)
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::Party(_) => Characteristics::FILTERED,

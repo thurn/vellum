@@ -208,7 +208,10 @@ pub(super) fn best_block<L: Layout>(
             };
             // An already-blocking creature that can block several can still add blocks without
             // increasing `total_blockers`, as many as it has left past the proposed one.
-            let mut left = if multiple && !o.is_tapped() && !rule_change::cant_block(s, t, slot) {
+            let mut left = if multiple
+                && !crate::combat::tapped_bars_block(s, t, slot)
+                && !rule_change::cant_block(s, t, slot)
+            {
                 rule_change::more_blocks(s, t, slot)
             } else {
                 0
@@ -271,7 +274,7 @@ pub(super) fn best_block<L: Layout>(
         }
         if !defending.contains(derived.controller)
             || !derived.types.contains(Types::CREATURE)
-            || o.is_tapped()
+            || crate::combat::tapped_bars_block(s, t, slot)
             || board.unpaid.contains(slot)
             || rule_change::cant_block(s, t, slot)
         {

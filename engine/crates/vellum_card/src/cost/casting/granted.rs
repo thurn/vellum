@@ -34,6 +34,9 @@ pub enum GrantedKeyword {
     /// Madness, its cost the mana cost of the face cast, which [`crate::Governed::GrantMadness`]
     /// gives some cards.
     Madness,
+    /// Generic mana equal to the mana value of the face cast, which
+    /// [`crate::Governed::PayManaValueInstead`] gives some spells.
+    ManaValue,
 }
 
 /// A keyword and its cost that a rule change gives some spells
@@ -72,12 +75,25 @@ impl KeyedGrant {
         parts: &[],
     };
 
+    /// Generic mana equal to the mana value ([`GrantedKeyword::ManaValue`]), read of the face
+    /// cast.
+    pub const MANA_VALUE: KeyedGrant = KeyedGrant {
+        keyword: GrantedKeyword::ManaValue,
+        cost: ManaCost::NONE,
+        parts: &[],
+    };
+
     /// The casting option that a cast of a face with the mana cost `printed` pays for this cost, as
     /// though the face listed it.
-    pub const fn option(self, printed: ManaCost) -> CastingOption {
+    pub fn option(self, printed: ManaCost) -> CastingOption {
         match self.keyword {
             GrantedKeyword::Foretell => CastingOption::Foretell(foretell_cost_for_less(printed)),
             GrantedKeyword::Madness => CastingOption::Madness(printed),
+            GrantedKeyword::ManaValue => {
+                let value = printed.mana_value_with_x(0);
+                let value = u8::try_from(value).unwrap_or(u8::MAX);
+                CastingOption::alternative(ManaCost::generic(value), self.parts)
+            }
             GrantedKeyword::Keyed(keyword) => CastingOption::keyed(keyword, self.cost),
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
             GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) | GrantedKeyword::FreeFrom(_) => {
@@ -100,7 +116,8 @@ impl KeyedGrant {
             GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
-            | GrantedKeyword::Evidence(_) => None,
+            | GrantedKeyword::Evidence(_)
+            | GrantedKeyword::ManaValue => None,
         }
     }
 
@@ -114,7 +131,8 @@ impl KeyedGrant {
             | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
-            | GrantedKeyword::Evidence(_) => None,
+            | GrantedKeyword::Evidence(_)
+            | GrantedKeyword::ManaValue => None,
         }
     }
 
@@ -129,7 +147,7 @@ impl KeyedGrant {
     pub const fn from_graveyard(self) -> bool {
         matches!(
             self.keyword,
-            GrantedKeyword::Keyed(_) | GrantedKeyword::Cost
+            GrantedKeyword::Keyed(_) | GrantedKeyword::Cost | GrantedKeyword::ManaValue
         )
     }
 
@@ -146,7 +164,8 @@ impl KeyedGrant {
             | GrantedKeyword::FreeFrom(_)
             | GrantedKeyword::Evidence(_)
             | GrantedKeyword::Foretell
-            | GrantedKeyword::Madness => [3, 1, 2, 0],
+            | GrantedKeyword::Madness
+            | GrantedKeyword::ManaValue => [3, 1, 2, 0],
         }
     }
 }
