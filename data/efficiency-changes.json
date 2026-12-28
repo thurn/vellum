@@ -4975,5 +4975,10 @@
     "label": "Finished commands wake the CLI worker loop as soon as their replies are available, saving up to one polling interval before a ready continuation. The resume wait begins after the last blocking command, and a retry retains the elapsed time from its first gate while reporting the preceding refusal separately.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Light-tier tickets rely on the early landing check for Pyre and use a project-specific selector for a required standalone run or retry, reducing repeated type checks.",
+    "metric": "repeated-command agent-hours a week for test pyre in tier:light",
+    "expect": "down"
   }
 ]

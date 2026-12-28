@@ -345,12 +345,11 @@ wreck the game, such as paying life to death.
 > its acceptance criteria don't ask for it: a daily run counts what has landed.
 > The random games, the full windows and the mutants have tickets of their own.
 >
-> A ticket that changes code outside its card files runs that code's lints and
-> type checks once, after its last edit, before `ignite land`: `ignite test`
-> with `client-clippy:<crate>` and `client-phone-clippy:<crate>` for each client
-> crate it edited, and `ignite test pyre:tools` for
-> `tools/`. `just set check` runs neither, and a landing that stops on one has
-> already spent its builds.
+> After the last edit, use `ignite test` with `client-clippy:<crate>` and
+> `client-phone-clippy:<crate>` for each client crate the ticket changes.
+> Leave Pyre to the landing gate for `tier:light` tickets, as described in
+> `AGENTS.md`. Other tickets that change Python run the affected project's
+> Pyre check once after the last edit. `just set check` covers the cards.
 
 **Engine changes** (`common`).
 
