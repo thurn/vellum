@@ -19,6 +19,7 @@ use crate::state::{PayingObjects, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::Act;
 
+use super::super::splice;
 use super::super::steps::top;
 use super::graveyard::Share;
 use super::{Chosen, candidates, graveyard_start, itself, remember_cost_pick};
@@ -60,9 +61,14 @@ fn supplies_cost_objects(part: &CostPart) -> bool {
     returns_to_hand(part) || moves_to_graveyard(part)
 }
 
-pub(super) fn has_moving_parts(t: &GameTable, face: &Face, costs: Castings) -> bool {
-    face.cost_parts(costs, t.keyed_grants())
-        .any(supplies_cost_objects)
+pub(super) fn has_moving_parts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> bool {
+    splice::cost_parts(s, t, slot, face, costs).any(supplies_cost_objects)
 }
 
 /// Choose what a part only chooses first, while every object is still where it is
@@ -72,23 +78,19 @@ pub(super) fn has_moving_parts(t: &GameTable, face: &Face, costs: Castings) -> b
 /// and says "Partial payments are not allowed."
 ///
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
-pub(in crate::casting) fn ordered_parts<'a>(
+pub(in crate::casting) fn ordered_parts<'a, L: Layout>(
+    s: &'a State<L>,
     t: &'a GameTable,
+    slot: L::Slot,
     face: &'a Face,
     costs: Castings,
-) -> impl Iterator<Item = &'static CostPart> + use<'a> {
-    face.cost_parts(costs, t.keyed_grants())
+) -> impl Iterator<Item = &'static CostPart> + use<'a, L> {
+    splice::cost_parts(s, t, slot, face, costs)
         .filter(|part| only_chooses(part))
+        .chain(splice::cost_parts(s, t, slot, face, costs).filter(|part| returns_to_hand(part)))
+        .chain(splice::cost_parts(s, t, slot, face, costs).filter(|part| moves_to_graveyard(part)))
         .chain(
-            face.cost_parts(costs, t.keyed_grants())
-                .filter(|part| returns_to_hand(part)),
-        )
-        .chain(
-            face.cost_parts(costs, t.keyed_grants())
-                .filter(|part| moves_to_graveyard(part)),
-        )
-        .chain(
-            face.cost_parts(costs, t.keyed_grants())
+            splice::cost_parts(s, t, slot, face, costs)
                 .filter(|part| !supplies_cost_objects(part) && !only_chooses(part)),
         )
 }
@@ -123,7 +125,7 @@ pub(super) fn payable<L: Layout>(
     costs: Castings,
     x: u8,
 ) -> Result<bool, Full> {
-    let parts = collect_parts(s, spell, ordered_parts(t, face, costs))?;
+    let parts = collect_parts(s, spell, ordered_parts(s, t, spell, face, costs))?;
     let payment = Payment {
         t,
         player,
@@ -182,12 +184,12 @@ pub(super) fn completable_choices<L: Layout>(
         return Ok(able);
     };
     let face = t.def(card).face(face);
-    if !has_moving_parts(t, face, costs) {
+    if !has_moving_parts(s, t, itself(entry), face, costs) {
         return Ok(leaving_evidence(
             s, t, entry, player, paying, face, costs, able,
         ));
     }
-    let after = ordered_parts(t, face, costs).skip(usize::from(paying.part));
+    let after = ordered_parts(s, t, itself(entry), face, costs).skip(usize::from(paying.part));
     let parts = collect_parts(s, itself(entry), after)?;
     // The alternative chosen of a choice of costs is paid alone: its objects are not shared
     // out with the other parts'.
@@ -259,10 +261,11 @@ fn leaving_evidence<L: Layout>(
     costs: Castings,
     able: Bitboard<L::Slot>,
 ) -> Bitboard<L::Slot> {
-    let mut parts = ordered_parts(t, face, costs).skip(usize::from(paying.part));
+    let mut parts = ordered_parts(s, t, itself(entry), face, costs).skip(usize::from(paying.part));
     let counts = matches!(parts.next(), Some(CostPart::Chosen(_, chosen))
         if chosen.zone == Zone::Graveyard && matches!(chosen.measure, Measure::Count(_) | Measure::ExactlyX));
-    let mut later = ordered_parts(t, face, costs).skip(usize::from(paying.part) + 1);
+    let mut later =
+        ordered_parts(s, t, itself(entry), face, costs).skip(usize::from(paying.part) + 1);
     if !counts || !later.any(super::graveyard::collects) {
         return able;
     }
@@ -436,6 +439,12 @@ impl<L: Layout> Payment<'_, L> {
                 }
                 CostPart::Life(n) if !life::can_pay_to_cast(s, self.t, self.player, *n) => {
                     return Ok(false);
+                }
+                // It takes no object, so it shares none with another part.
+                CostPart::OpponentGainsLife(_) => {
+                    if splice::gainers(s, self.t, self.player).next().is_none() {
+                        return Ok(false);
+                    }
                 }
                 // A choice was made before the parts that share objects ([`ordered_parts`]).
                 // X life may be 0 life.
@@ -771,7 +780,7 @@ pub(super) fn parts_share_enough<L: Layout>(
         [(Zone::Graveyard, 0, Bitboard::EMPTY); MOST];
     let mut len = 0;
     let mut evidence = false;
-    let parts = face.cost_parts(costs, t.keyed_grants());
+    let parts = splice::cost_parts(s, t, slot, face, costs);
     for part in parts.chain(alternative.iter().flat_map(|cost| cost.parts())) {
         evidence |= super::graveyard::collects(part);
         if let CostPart::Chosen(action, chosen) = part
@@ -789,7 +798,7 @@ pub(super) fn parts_share_enough<L: Layout>(
     if !evidence {
         return true;
     }
-    let parts = face.cost_parts(costs, t.keyed_grants());
+    let parts = splice::cost_parts(s, t, slot, face, costs);
     let parts = parts.chain(alternative.iter().flat_map(|cost| cost.parts()));
     let x = super::graveyard::targets_evidence(s, slot);
     let share = Share::of(s, t, player, slot, parts, x);

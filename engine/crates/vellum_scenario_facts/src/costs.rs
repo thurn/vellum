@@ -223,6 +223,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             amount: Some(i16::from(n)),
             ..PartFacts::default()
         },
+        CostPart::OpponentGainsLife(n) => PartFacts {
+            action: "OpponentGainsLife".to_owned(),
+            amount: Some(i16::from(n)),
+            ..PartFacts::default()
+        },
         CostPart::LifeX => PartFacts {
             action: "LifeX".to_owned(),
             ..PartFacts::default()

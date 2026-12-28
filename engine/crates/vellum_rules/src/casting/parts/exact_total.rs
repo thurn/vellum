@@ -117,7 +117,7 @@ pub(super) fn answers<L: Layout>(
     c: &Casting<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let entry = top(s);
-    let (action, chosen) = part_being_paid(t, entry, c);
+    let (action, chosen) = part_being_paid(s, t, entry, c);
     let picked = step(c).chosen;
     let words = s.entry_words(entry);
     let able = candidates_through(s, t, c.player, itself(entry), action, chosen, words) & !picked;
@@ -153,7 +153,7 @@ pub(super) fn perform<L: Layout>(
     mut c: Casting<L>,
     option: Option<Opt<L>>,
 ) -> Result<(), Full> {
-    let (action, chosen) = part_being_paid(t, top(s), &c);
+    let (action, chosen) = part_being_paid(s, t, top(s), &c);
     let mut paying = step(&c);
     if let Some(Opt::Object(slot)) = option {
         let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;

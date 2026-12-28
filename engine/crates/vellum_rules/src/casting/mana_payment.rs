@@ -23,6 +23,7 @@ use super::for_objects::ForObjects;
 use super::outlets;
 use super::owed;
 use super::parts;
+use super::splice;
 use super::steps::{advance, after_mana, top};
 
 /// A spell whose other costs can use one of the permanents that pays its mana, or one of the
@@ -50,6 +51,7 @@ pub(super) struct PermanentCost<L: Layout> {
 
 impl<L: Layout> PermanentCost<L> {
     fn of(
+        s: &State<L>,
         t: &GameTable,
         player: Seat,
         slot: L::Slot,
@@ -57,17 +59,15 @@ impl<L: Layout> PermanentCost<L> {
         costs: Castings,
         choice: Option<u8>,
     ) -> Option<Self> {
-        if face.additional_cost.is_empty() && costs.is_empty() {
+        if splice::mana_alone(s, t, slot, face, costs) {
             return None;
         }
         let chosen = choice.and_then(|index| {
             super::cost_choice::among(face.additional_cost).get(usize::from(index))
         });
-        let shares = face
-            .cost_parts(costs, t.keyed_grants())
-            .any(CostPart::requires_permanent)
-            || (t.can(Capability::CardOutlet) && takes_cards(t, face, costs))
-            || takes_from_hand(t, face, costs);
+        let shares = splice::cost_parts(s, t, slot, face, costs).any(CostPart::requires_permanent)
+            || (t.can(Capability::CardOutlet) && takes_cards(s, t, slot, face, costs))
+            || takes_from_hand(s, t, slot, face, costs);
         shares.then_some(Self {
             player,
             slot,
@@ -85,6 +85,7 @@ impl<L: Layout> PermanentCost<L> {
     )]
     /// The spell `entry`, paying the alternative at `choice` of its choice of costs, if made.
     pub(super) fn of_entry(
+        s: &State<L>,
         t: &GameTable,
         entry: &StackEntry<L>,
         choice: Option<u8>,
@@ -102,7 +103,7 @@ impl<L: Layout> PermanentCost<L> {
         };
         let face = t.def(card).face(face);
         let (player, slot) = (entry.controller(), entry.spell()?.slot);
-        Self::of(t, player, slot, face, costs, choice)
+        Self::of(s, t, player, slot, face, costs, choice)
             .or_else(|| {
                 // A spell on the stack may owe objects for its modes too.
                 shares_escalate(t, face, costs).then_some(Self {
@@ -271,8 +272,8 @@ impl<L: Layout> PermanentCost<L> {
     ) -> Result<Plans<L>, Full> {
         // A mana ability may remove counters that this cost takes, so a plan that sacrifices
         // nothing is checked too.
-        if self.takes_counters(t)
-            || takes_from_hand(t, self.face, self.costs)
+        if self.takes_counters(s, t)
+            || takes_from_hand(s, t, self.slot, self.face, self.costs)
             || (t.can(Capability::HandMana) && shares_escalate(t, self.face, self.costs))
         {
             self.plans_checking::<true>(s, t, sink, cost, exclude, greedy, paying)
@@ -327,9 +328,9 @@ impl<L: Layout> PermanentCost<L> {
     /// Whether the spell takes counters from among permanents
     /// ([`CostPart::removes_counters_among`]) in a game with a mana ability that could take
     /// them first.
-    fn takes_counters(&self, t: &GameTable) -> bool {
+    fn takes_counters(&self, s: &State<L>, t: &GameTable) -> bool {
         t.can(Capability::PricedMana)
-            && (self.face.cost_parts(self.costs, t.keyed_grants()))
+            && splice::cost_parts(s, t, self.slot, self.face, self.costs)
                 .any(CostPart::removes_counters_among)
     }
 }
@@ -347,17 +348,29 @@ fn shares_escalate(t: &GameTable, face: &Face, costs: Castings) -> bool {
 
 /// A mana ability can exile the only card the caster could discard, exile or reveal from
 /// their hand, including for one alternative of a choice of costs (see CR 601.2g, CR 601.2h).
-pub(super) fn takes_from_hand(t: &GameTable, face: &Face, costs: Castings) -> bool {
+pub(super) fn takes_from_hand<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> bool {
     t.can(Capability::HandMana)
-        && (face.cost_parts(costs, t.keyed_grants())).any(|part| part.takes_from(Zone::Hand))
+        && splice::cost_parts(s, t, slot, face, costs).any(|part| part.takes_from(Zone::Hand))
 }
 
 /// Whether casting `face` with `costs` takes cards from a graveyard or a hand, which a mana ability
 /// may take first ([`Capability::CardOutlet`]).
 #[cold]
 #[inline(never)]
-fn takes_cards(t: &GameTable, face: &'static Face, costs: Castings) -> bool {
-    face.cost_parts(costs, t.keyed_grants())
+fn takes_cards<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: &'static Face,
+    costs: Castings,
+) -> bool {
+    splice::cost_parts(s, t, slot, face, costs)
         .any(|part| part.takes_from(Zone::Graveyard) || part.takes_from(Zone::Hand))
 }
 
@@ -384,13 +397,13 @@ pub(super) fn whole_cost_payable<L: Layout>(
 ) -> Result<bool, Full> {
     let life = life.saturating_add(target_life.into());
     // No mode is chosen yet, so nothing is owed for escalate.
-    let Some(other) = PermanentCost::of(t, player, slot, face, costs, choice) else {
+    let Some(other) = PermanentCost::of(s, t, player, slot, face, costs, choice) else {
         return parts::spell_payable(s, t, player, slot, face, costs);
     };
     let paying = Paying::casting(s, t, slot, face_index)
         .cast_by(s, t, player)
         .for_costs(t, face, costs, from.free())
-        .with_tap_cost(t, slot, face_index, face, costs)
+        .with_tap_cost(s, t, slot, face_index, face, costs)
         // The least X, 0, takes no life.
         .owing_all(owed::of_face(t, face, costs, 0).and_life(life).and_life(
             super::graveyard::life_to_begin(s, t, player, slot, face_index, costs, 0).into(),
@@ -421,7 +434,7 @@ pub(super) fn plans<L: Layout>(
         return payment.plans(s, t, sink, cost, greedy);
     }
     let exclude = spent_by_entry(s, t, entry);
-    if let Some(other) = PermanentCost::of_entry(t, entry, c.cost_choice()) {
+    if let Some(other) = PermanentCost::of_entry(s, t, entry, c.cost_choice()) {
         return other.plans(s, t, sink, cost, exclude, greedy, paying);
     }
     let player = entry.controller();
@@ -554,7 +567,7 @@ pub(super) fn options<L: Layout>(
     }
     let exclude = spent_by_entry(s, t, entry);
     let options = mana::manual_options(s, t, player, remaining, exclude, paying)?;
-    let Some(other) = PermanentCost::of_entry(t, entry, c.cost_choice()) else {
+    let Some(other) = PermanentCost::of_entry(s, t, entry, c.cost_choice()) else {
         return Ok(mana::ManualOption::<L>::into_opts(options));
     };
     let mut allowed: L::Queue<Opt<L>, OPTIONS> = Default::default();

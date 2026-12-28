@@ -492,6 +492,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::OpponentGainsLife(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)

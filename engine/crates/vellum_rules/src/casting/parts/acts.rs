@@ -20,7 +20,7 @@ pub(in crate::casting) fn waterbent<L: Layout>(
 ) -> Result<(), Full> {
     let entry = top(s);
     let waterbends = (0..DELVE_PART)
-        .map_while(|index| part_paid(t, entry, c, index))
+        .map_while(|index| part_paid(s, t, entry, c, index))
         .any(|paid| matches!(paid, Paid::Part(part) if part.is_waterbend()));
     if waterbends {
         crate::stack::trigger::player_acted(s, t, c.player, Act::Waterbends)?;
@@ -48,7 +48,7 @@ pub(in crate::casting) fn foraged<L: Layout>(
         .and_then(|way| t.keyed_grants().added_at(way))
         .is_some_and(|(grant, _)| grant.is_forage());
     let forages = (0..DELVE_PART)
-        .map_while(|index| part_at(t, entry, index).zip(part_paid(t, entry, c, index)))
+        .map_while(|index| part_at(s, t, entry, index).zip(part_paid(s, t, entry, c, index)))
         .any(|(listed, paid)| {
             (listed.is_forage() || by_way)
                 && matches!(paid, Paid::Part(part) if halves.contains(part))

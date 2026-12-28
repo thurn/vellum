@@ -270,8 +270,7 @@ pub(super) fn delve_most<L: Layout>(
     costs: Castings,
     cards: Bitboard<L::Slot>,
 ) -> u8 {
-    let held: u32 = face
-        .cost_parts(costs, t.keyed_grants())
+    let held: u32 = super::splice::cost_parts(s, t, slot, face, costs)
         .map(|part| match part {
             CostPart::Chosen(
                 _,
@@ -303,6 +302,7 @@ pub(super) fn delve_most<L: Layout>(
             | CostPart::Behold(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::OpponentGainsLife(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_) => 0,
@@ -310,7 +310,7 @@ pub(super) fn delve_most<L: Layout>(
         .sum();
     // Graveyard cards available for delve after reserving held cards; floors at 0.
     let most = u8::try_from(cards.count().saturating_sub(held)).unwrap_or(u8::MAX);
-    if costs.is_empty() && face.additional_cost.is_empty() {
+    if super::splice::mana_alone(s, t, slot, face, costs) {
         return most;
     }
     beside_evidence(s, t, player, slot, face, costs, most)
@@ -329,7 +329,7 @@ fn beside_evidence<L: Layout>(
     costs: Castings,
     most: u8,
 ) -> u8 {
-    if !(face.cost_parts(costs, t.keyed_grants())).any(graveyard::collects) {
+    if !super::splice::cost_parts(s, t, slot, face, costs).any(graveyard::collects) {
         return most;
     }
     let x = graveyard::targets_evidence(s, slot);

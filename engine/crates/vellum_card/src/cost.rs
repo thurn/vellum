@@ -108,6 +108,11 @@ pub enum CostPart {
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
     /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
     LifeX,
+    /// "An opponent gains 5 life": an opponent of the player paying, chosen as the cost is paid,
+    /// gains that much. A player with no opponent who can gain life can't pay it
+    /// ([CR 119.7](https://yawgatog.com/resources/magic-rules/#R1197)): "a cost that involves
+    /// having that player gain life can't be paid".
+    OpponentGainsLife(u8),
     /// "Pay {1} for each [counted object]": as much generic mana as the amount says when the
     /// cost is asked for, as Swallowed by Leviathan's "unless its controller pays {1} for each
     /// card in your graveyard" counts after its surveil. Only an effect asks for it, as it
@@ -349,6 +354,7 @@ impl Cost {
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
+                | CostPart::OpponentGainsLife(_)
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
@@ -637,6 +643,7 @@ impl Cost {
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
+                | CostPart::OpponentGainsLife(_)
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
@@ -719,6 +726,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::OpponentGainsLife(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
@@ -760,6 +768,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::OpponentGainsLife(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
@@ -795,6 +804,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::OpponentGainsLife(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)

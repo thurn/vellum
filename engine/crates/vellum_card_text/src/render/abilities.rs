@@ -31,6 +31,7 @@ mod entry;
 mod exert;
 pub(in crate::render) mod firebending;
 mod gift;
+mod splice;
 pub use gift::render_gift;
 mod granted;
 mod graveyard_returns;

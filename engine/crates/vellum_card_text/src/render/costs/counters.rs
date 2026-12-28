@@ -108,6 +108,7 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::OpponentGainsLife(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)

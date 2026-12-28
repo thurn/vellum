@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Splicing a card whose cost has an opponent gain life, together with one whose
+  splice cost sacrifices or returns a permanent, crashed the engine: the check
+  of parts that move objects listed the new part as unsupported. A spliced tap
+  cost was also missing from mana planning, which read the face's parts alone,
+  so a mana creature the splice needed could be tapped for mana. Both were found
+  in review before landing. Guard: `splice::cost_parts` is now what planning
+  reads, and `vellum_rules_tests/tests/all/splice_costs.rs` covers both.
+
 - The kernel layout test saw `Memo::ExileViewers` hash as 97 instead of 96.
   Inserting `AttackedOrBlockedSinceUpkeep` before it shifted the hash number of
   every later variant because the derived hash uses declaration order.

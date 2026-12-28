@@ -326,7 +326,7 @@ impl<L: Layout> Paying<L> {
             } = entry.item
             && let Some(spell) = entry.spell()
         {
-            return paying.with_tap_cost(t, spell.slot, face, t.def(card).face(face), costs);
+            return paying.with_tap_cost(s, t, spell.slot, face, t.def(card).face(face), costs);
         }
         paying
     }

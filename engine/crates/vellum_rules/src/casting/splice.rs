@@ -22,16 +22,21 @@
 //!
 //! Implements: CR 702.47
 
-use vellum_card::{Ability, AbilityKind, ManaCost, Prompt, Purpose, SpecIx, TargetSpec};
+use vellum_card::{
+    Ability, AbilityKind, Castings, Cost, CostPart, Face, OneAtATime, Prompt, Purpose, SpecIx,
+    TargetSpec,
+};
 use vellum_kernel::filter::Names;
 use vellum_kernel::memos::Memo;
 
 use crate::bitboard::Bitboard;
 use crate::card::Flow;
+use crate::continuous::rule_change::cant_gain_life;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::layout::{Layout, Number, Queue};
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
@@ -42,6 +47,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, total_cost};
+use super::parts;
 use super::steps::top;
 use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable};
@@ -71,7 +77,7 @@ fn spliced<L: Layout>(s: &State<L>, slot: L::Slot) -> impl Iterator<Item = L::Ca
     clippy::disallowed_methods,
     reason = "a card in a hand, and the text it adds, are its printed face"
 )]
-fn text_of<L: Layout>(t: &GameTable, card: L::Card) -> Option<(&'static Ability, ManaCost)> {
+fn text_of<L: Layout>(t: &GameTable, card: L::Card) -> Option<(&'static Ability, Cost)> {
     let face = t.def(card).front();
     let (_, cost) = face.abilities.iter().find_map(Ability::splice)?;
     Some((face.spell_ability()?, cost))
@@ -82,6 +88,69 @@ fn text_of<L: Layout>(t: &GameTable, card: L::Card) -> Option<(&'static Ability,
 #[inline]
 pub(crate) fn has_spliced<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     t.can(Capability::Splice) && spliced(s, slot).next().is_some()
+}
+
+/// The parts of the splice costs of the cards spliced onto the spell in `slot` that are not
+/// mana. None for a card not being cast, and in a game with no card with splice.
+fn spliced_parts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> impl Iterator<Item = &'static CostPart> {
+    (t.can(Capability::Splice)
+        .then(|| spliced(s, slot))
+        .into_iter())
+    .flatten()
+    .filter_map(|card| text_of::<L>(t, card))
+    .flat_map(|(_, cost)| cost.parts())
+}
+
+/// The parts that are not mana of the total cost of casting `face`, the spell in `slot`, with
+/// the options `costs`: those of [`Face::cost_parts`], then those of the splice costs of the
+/// cards spliced onto it, which are additional costs too ([CR 702.47a]): "you pay [cost] as an
+/// additional cost to cast that spell."
+///
+/// [CR 702.47a]: https://yawgatog.com/resources/magic-rules/#R70247a
+pub(crate) fn cost_parts<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    slot: L::Slot,
+    face: &'a Face,
+    costs: Castings,
+) -> impl Iterator<Item = &'static CostPart> + use<'a, L> {
+    OneAtATime(
+        face.cost_parts(costs, t.keyed_grants())
+            .chain(spliced_parts(s, t, slot)),
+    )
+}
+
+/// Whether the casting of `face`, the spell in `slot`, has no cost but mana: neither the face,
+/// the options `costs` nor a card spliced onto it adds another. Most spells have none.
+#[inline]
+pub(super) fn mana_alone<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> bool {
+    face.additional_cost.is_empty()
+        && costs.is_empty()
+        && !(t.can(Capability::Splice) && spliced_parts(s, t, slot).next().is_some())
+}
+
+/// Whether an opponent of `player` can gain life, as "An opponent gains 5 life" needs one to
+/// ([CR 119.7]): "a cost that involves having that player gain life can't be paid".
+///
+/// [CR 119.7]: https://yawgatog.com/resources/magic-rules/#R1197
+pub(super) fn gainers<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    player: Seat,
+) -> impl Iterator<Item = Seat> + 'a {
+    s.opponents_of(player)
+        .in_seat_order()
+        .filter(move |&opponent| !cant_gain_life(s, t, opponent))
 }
 
 /// Whether an object with the names `names` has the same name as a card spliced onto the spell in
@@ -171,6 +240,11 @@ fn candidates<L: Layout>(
         let mut trial = s.clone();
         trial.remember(object.slot, Memo::Spliced(card))?;
         let trial_entry = top(&trial);
+        let face = t.def(trial_entry.card()).face(trial_entry.face());
+        let costs = trial_entry.costs();
+        if !parts::spell_payable(&trial, t, player, object.slot, face, costs)? {
+            continue;
+        }
         let cost = total_cost(&trial, t, trial_entry, c)?;
         let payability = Payability::of(&trial, t, trial_entry);
         if target_costs::covers(&trial, t, c, trial_entry, &payability, cost)? {
@@ -262,7 +336,7 @@ pub(super) fn add_costs<L: Layout>(
             return cost;
         };
         cost.map_generic(|_| 0u8)
-            .plus(splice)
+            .plus(splice.mana)
             .map_generic(|generic| cost.generic.saturating_add(u64::from(generic)))
     })
 }

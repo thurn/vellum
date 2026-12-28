@@ -88,7 +88,7 @@ fn printed(t: &GameTable, face: &Face, costs: Castings, x: u64) -> Option<u8> {
 #[cold]
 #[inline(never)]
 fn printed_amount(t: &GameTable, face: &Face, costs: Castings, x: u64) -> Option<u8> {
-    parts::ordered(t, face, costs).find_map(|part| {
+    face.cost_parts(costs, t.keyed_grants()).find_map(|part| {
         let part = part
             .spell_waterbend()
             .and_then(|cost| cost.parts().first())

@@ -12649,5 +12649,17 @@
     "card": "Pulmonic Sliver",
     "scenario": "Two Slivers that would die together go on top in the order their owner picks",
     "gap": "The Forge harness ends the game before answering the order of the cards put on top, so the arrangement picks have nothing to answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Roar of Jukai",
+    "scenario": "generated 18: splice onto an Arcane spell from hand",
+    "gap": "XMage asks which opponent gains the life of the splice cost through a target choice, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Torrent of Stone",
+    "scenario": "generated 14: splice onto an Arcane spell from hand",
+    "gap": "Forge pays the sacrifice of a splice cost without asking the harness for it under the spell it is spliced onto, so the harness reports its sacrifice picks as unused."
   }
 ]

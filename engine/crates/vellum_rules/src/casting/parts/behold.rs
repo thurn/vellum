@@ -30,12 +30,13 @@ use super::{Paid, itself, part_paid, step, top};
 /// ([`CostPart::requires_permanent`]).
 #[inline]
 pub(super) fn quality<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> Option<&'static Filter> {
     if t.can(Capability::UsesPermanentToCast) {
-        quality_paid(t, entry, c)
+        quality_paid(s, t, entry, c)
     } else {
         None
     }
@@ -44,11 +45,12 @@ pub(super) fn quality<L: Layout>(
 #[cold]
 #[inline(never)]
 fn quality_paid<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> Option<&'static Filter> {
-    if let Some(Paid::Part(CostPart::Behold(quality))) = part_paid(t, entry, c, step(c).part) {
+    if let Some(Paid::Part(CostPart::Behold(quality))) = part_paid(s, t, entry, c, step(c).part) {
         Some(quality)
     } else {
         None
@@ -67,7 +69,7 @@ pub fn quality_being_beheld<L: Layout>(
         return None;
     }
     let entry = top(s);
-    quality(t, entry, c).map(|quality| (quality, s.entry_words(entry)))
+    quality(s, t, entry, c).map(|quality| (quality, s.entry_words(entry)))
 }
 
 /// The objects `player` may behold: the cards in their hand and the permanents they control

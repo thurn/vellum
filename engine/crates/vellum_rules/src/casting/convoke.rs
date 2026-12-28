@@ -173,7 +173,7 @@ fn tappers<L: Layout>(
             | super::parts::kept::reserved_by(s, t, entry);
         return (objects(s, c.player, index) & !kept, kept);
     }
-    let (action, chosen) = super::parts::part_being_paid(t, entry, c);
+    let (action, chosen) = super::parts::part_being_paid(s, t, entry, c);
     let source = entry.object().expect("an ability's source").slot;
     let words = s.entry_words(entry);
     let able = super::parts::candidates_through(s, t, c.player, source, action, chosen, words);

@@ -1,6 +1,7 @@
 //! The constructors of cost parts, and the tables a `const fn` points a cost at.
 
 mod granter;
+mod reveal;
 
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::characteristics::{Subtype, Types};
@@ -137,6 +138,7 @@ impl CostPart {
             | Self::DiscardAtRandom(_)
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
+            | Self::OpponentGainsLife(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_) => false,
@@ -171,6 +173,7 @@ impl CostPart {
             | Self::DiscardAtRandom(_)
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
+            | Self::OpponentGainsLife(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_) => false,
@@ -237,6 +240,7 @@ impl CostPart {
             | Self::DiscardAtRandom(_)
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
+            | Self::OpponentGainsLife(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_)
@@ -770,37 +774,6 @@ impl CostPart {
     /// ([`CostPart::Choose`]).
     pub const fn choose(objects: &'static Objects) -> CostPart {
         CostPart::Choose(objects)
-    }
-
-    /// "Reveal a [filter] card from your hand".
-    pub const fn reveal(filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Reveal,
-            Chosen {
-                zone: Zone::Hand,
-                filter,
-                other: false,
-                measure: Measure::Count(1),
-            },
-        )
-    }
-
-    /// "Reveal any number of [filter] cards in your hand", none if the player likes. The effect
-    /// counts them as [`crate::Amount::Count`] of [`Objects::Paid`]. Rosheen, Roaring Prophet's
-    /// mana ability reveals them as it resolves, which nobody can tell from paying a cost, as such an
-    /// ability resolves at once (see
-    /// [CR 605.3b](https://yawgatog.com/resources/magic-rules/#R6053b)): "it resolves immediately
-    /// after it is activated."
-    pub const fn reveal_any_number(filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::Reveal,
-            Chosen {
-                zone: Zone::Hand,
-                filter,
-                other: false,
-                measure: Measure::AtLeast(0),
-            },
-        )
     }
 }
 

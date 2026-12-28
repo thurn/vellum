@@ -30,6 +30,7 @@ impl CostPart {
             | Self::DiscardAtRandom(_)
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
+            | Self::OpponentGainsLife(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_)

@@ -20,6 +20,7 @@ use crate::table::{Capability, GameTable};
 use crate::zones::tokens::stack::split_one;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
+use super::super::splice;
 use super::{ask_for_objects, candidates, other_parts_payable, pay, pay_with_all};
 
 /// The index the casting steps give the escalate part of a spell, past any it prints and beside
@@ -103,8 +104,8 @@ impl<'a, L: Layout> Escalation<'a, L> {
     }
 
     /// Whether the spell has another part, which may take one of the same objects.
-    fn shares(&self) -> bool {
-        (self.face.cost_parts(self.costs, self.t.keyed_grants()))
+    fn shares(&self, s: &State<L>) -> bool {
+        splice::cost_parts(s, self.t, self.spell, self.face, self.costs)
             .next()
             .is_some()
     }
@@ -116,7 +117,7 @@ impl<'a, L: Layout> Escalation<'a, L> {
         if s.count_objects(able) < u64::from(left) {
             return Ok(false);
         }
-        if !self.shares() {
+        if !self.shares(s) {
             return Ok(true);
         }
         if left == 0 {
@@ -228,7 +229,7 @@ pub(super) fn completable<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Full> {
     let (escalation, _) = Escalation::of_top(s, t).expect("a spell paying for escalate");
     let able = able & escalation.able(s);
-    if !escalation.shares() {
+    if !escalation.shares(s) {
         return Ok(able);
     }
     let mut completable = Bitboard::EMPTY;

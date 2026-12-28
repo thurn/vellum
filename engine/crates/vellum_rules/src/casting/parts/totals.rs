@@ -209,7 +209,7 @@ pub(super) fn answers<L: Layout>(
     c: &Casting<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let entry = top(s);
-    let (action, chosen) = part_being_paid(t, entry, c);
+    let (action, chosen) = part_being_paid(s, t, entry, c);
     let total = Total::of(chosen.measure).expect("a part measured by a total");
     let paying = step(c);
     let words = s.entry_words(entry);
@@ -243,7 +243,7 @@ fn leaving_the_rest<L: Layout>(
     };
     let paying = step(c);
     let (spell, x) = (itself(entry), entry.x.to_u8_saturating());
-    let after = super::moving::ordered_parts(t, t.def(card).face(face), costs)
+    let after = super::moving::ordered_parts(s, t, itself(entry), t.def(card).face(face), costs)
         .skip(usize::from(paying.part) + 1);
     let share = Share::of(s, t, c.player, spell, after, x);
     if share.is_empty() || !matches!(total, Total::ManaValue(_)) {
@@ -284,7 +284,7 @@ pub(super) fn perform<L: Layout>(
     mut c: Casting<L>,
     option: Option<Opt<L>>,
 ) -> Result<(), Full> {
-    let (action, chosen) = part_being_paid(t, top(s), &c);
+    let (action, chosen) = part_being_paid(s, t, top(s), &c);
     let total = Total::of(chosen.measure).expect("a part measured by a total");
     let mut paying = step(&c);
     if let Some(Opt::Object(slot)) = option {
