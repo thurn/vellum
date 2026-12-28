@@ -17574,5 +17574,62 @@
       "instead"
     ],
     "order": "double, deal -> deal, deal, double"
+  },
+  "Chaos Warp": {
+    "reason": "wording",
+    "note": "The target's owner shuffles it in, reveals the top card of their library and puts a permanent card onto the battlefield under their own control; only the phrasing differs.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Clash of Elements": {
+    "reason": "wording",
+    "note": "The target's owner chooses whether to put it on top, \"you do\" is that owner's choice, and otherwise the card goes to the bottom; only the phrasing differs.",
+    "missing": [
+      "card",
+      "not"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Enlightened Confidant": {
+    "reason": "wording",
+    "note": "The surveil puts one card into your graveyard at most, and returning it to its owner's hand when its mana value is at most the life gained puts it into your hand.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Grim Repriser": {
+    "reason": "wording",
+    "note": "\"Was dealt\" this turn and \"has been dealt\" this turn say the same.",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
+  },
+  "Null Summoner": {
+    "reason": "wording",
+    "note": "Only the one chosen card is exiled with this permanent, so the cards exiled with it are the exiled card; the rest is phrasing.",
+    "missing": [],
+    "extra": [
+      "exiled",
+      "player"
+    ]
+  },
+  "Vraska, the Cutting Glare": {
+    "reason": "wording",
+    "note": "\"They\" is the controller of the destroyed permanent, who creates the Treasure.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }

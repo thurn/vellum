@@ -14563,5 +14563,23 @@
     "card": "Wingnut, Bat on the Belfry",
     "scenario": "generated 33: cast a matching spell on the battlefield and on to the next upkeep",
     "gap": "After the answer to which keyword Wingnut gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Command the Stage",
+    "scenario": "generated 2: cast from hand with filter partners",
+    "gap": "The XMage scenario script can't name the Cadet token, so it reports that XMage lacks it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Command the Stage",
+    "scenario": "generated 2: cast from hand with filter partners",
+    "gap": "The Forge build has no token script c_2_2_wizard_soldier for the Cadet token."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaos Warp",
+    "scenario": "generated 6: cast from hand with a stolen creature",
+    "gap": "Each engine shuffles the library in its own order, and this one holds instants, so Forge reveals and moves a permanent card where Vellum reveals a card that stays in the library."
   }
 ]
