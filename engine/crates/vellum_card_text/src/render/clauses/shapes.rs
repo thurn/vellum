@@ -8,7 +8,7 @@ use crate::cost::CostAction;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, PickLimit, Players, Taken};
 use crate::filter::Filter;
 use crate::{
-    CardDef, CastingKind, CounterKind, Duration, Governed, PlayerRules, RuleChange, Stat,
+    Arrival, CardDef, CastingKind, CounterKind, Duration, Governed, PlayerRules, RuleChange, Stat,
     TargetSpec, When, Zone,
 };
 
@@ -404,6 +404,104 @@ impl Ctx {
             format!("if {condition}, instead choose {}", phrases[1]),
             body,
         ])
+    }
+
+    /// "Destroy target creature or enchantment. If an enchantment was destroyed this way, you
+    /// lose 2 life." The type is read while the target is still on the battlefield, and the
+    /// destruction is the same either way.
+    pub(in crate::render) fn destroyed_if_it_is(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (
+            Condition::Is(Objects::Target(target), filter),
+            Effect::Sequence(
+                [
+                    Effect::Destroy {
+                        objects: Objects::Target(first),
+                        regeneration,
+                    },
+                    Effect::If {
+                        condition:
+                            Condition::Compare(
+                                Amount::DestroyedThisWay,
+                                Comparison::MoreThan,
+                                Amount::Fixed(0),
+                            ),
+                        then: after,
+                        otherwise: None,
+                    },
+                ],
+            ),
+            Some(
+                plain @ Effect::Destroy {
+                    objects: Objects::Target(second),
+                    regeneration: same,
+                },
+            ),
+        ) = (condition, then, otherwise)
+        else {
+            return None;
+        };
+        if *first != target || *second != target || regeneration != same {
+            return None;
+        }
+        let mut clauses = self.effect(plain);
+        let what = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let after = self.effect(after).join(", then ");
+        clauses.push(format!("if {what} was destroyed this way, {after}"));
+        Some(clauses)
+    }
+
+    /// "Create three tokens. If this spell's sneak cost was paid, they enter tapped and
+    /// attacking.": the same tokens on both branches, which differ in how they arrive.
+    pub(in crate::render) fn paid_tokens_arrive(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (
+            Condition::Paid(CastingKind::Sneak),
+            Effect::CreateTokens {
+                player,
+                token,
+                count,
+                arrival,
+            },
+            Some(
+                plain @ Effect::CreateTokens {
+                    player: plain_player,
+                    token: plain_token,
+                    count: plain_count,
+                    arrival: Arrival::NONE,
+                },
+            ),
+        ) = (condition, then, otherwise)
+        else {
+            return None;
+        };
+        // Only a defender that the controller chooses is left unsaid.
+        if player != plain_player
+            || count != plain_count
+            || !std::ptr::eq::<CardDef>(*token, *plain_token)
+            || *arrival != Arrival::attacking(Players::EachOpponent)
+        {
+            return None;
+        }
+        let mut clauses = self.effect(plain);
+        let they = if *count == Amount::Fixed(1) {
+            "it enters"
+        } else {
+            "they enter"
+        };
+        let condition = self.condition(condition);
+        clauses.push(format!("if {condition}, {they} tapped and attacking"));
+        Some(clauses)
     }
 
     /// "Create a Blood token. If you sacrificed an Angel this way, create a number of Blood

@@ -121,7 +121,8 @@ impl Ctx {
                 Amount::Least(stat @ crate::Stat::Power, among),
             ) => self.has_the_least(objects, stat, *among),
             Condition::Compare(left, comparison, right) => self
-                .one_is_attacking(left, comparison, right)
+                .a_players_life(left, comparison, right)
+                .or_else(|| self.one_is_attacking(left, comparison, right))
                 .or_else(|| self.any_attacker_has(left, comparison, right))
                 .unwrap_or_else(|| self.compare(left, comparison, right)),
             Condition::Is(objects, Filter::AttackedThisTurn) => {

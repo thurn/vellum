@@ -18,6 +18,7 @@ mod casts;
 mod changed_creatures;
 mod combined;
 mod commander;
+mod conditional_shapes;
 mod countdowns;
 mod counted_words;
 mod counters;

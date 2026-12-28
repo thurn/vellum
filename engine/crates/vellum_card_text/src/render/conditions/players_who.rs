@@ -6,6 +6,38 @@ use crate::{Filter, Zone};
 use super::Ctx;
 
 impl Ctx {
+    /// Game Over's "a player's life total is less than or equal to half their starting life
+    /// total": at least one player passes the test, each against their own starting total.
+    pub(in crate::render) fn a_players_life(
+        &self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let (
+            Amount::PlayersWho(
+                Players::EachPlayer,
+                &Condition::Compare(
+                    Amount::Life(Players::You),
+                    Comparison::AtMost,
+                    Amount::Half {
+                        of: &Amount::StartingLife(Players::You),
+                        round_up: false,
+                    },
+                ),
+            ),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ) = (left, comparison, right)
+        else {
+            return None;
+        };
+        Some(
+            "a player's life total is less than or equal to half their starting life total"
+                .to_owned(),
+        )
+    }
+
     /// The players an [`Amount::PlayersWho`](crate::Amount::PlayersWho) counts, one and many: "opponent who lost life
     /// this turn", "opponents who lost life this turn". The condition is read of each of them
     /// in the place of "you", so its "you" is left out.
