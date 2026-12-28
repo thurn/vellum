@@ -59,7 +59,11 @@ impl<L: Layout> State<L> {
     /// results are stale.
     ///
     /// [CR 709.4c]: https://yawgatog.com/resources/magic-rules/#R7094c
-    #[inline]
+    #[expect(
+        clippy::inline_always,
+        reason = "the graveyard check left the whole iterator construction out of line in mana scans"
+    )]
+    #[inline(always)]
     pub fn abilities<'s>(&'s self, t: &'s GameTable, slot: L::Slot) -> Abilities<'s, L> {
         if self.lost_abilities_in_graveyard(t, slot) {
             return self.ability_iter(t, slot, &[], DONE, false);

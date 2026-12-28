@@ -198,7 +198,7 @@ fn part_listed<L: Layout>(
     let face = t.def(card).face(face);
     // Most spells cost mana alone.
     let slot = itself(entry);
-    if splice::mana_alone(s, t, slot, face, costs) {
+    if splice::no_cost_parts(s, t, slot, face, costs) {
         return None;
     }
     let part = moving::ordered_parts(s, t, slot, face, costs).nth(index)?;
@@ -295,8 +295,14 @@ fn other_parts_payable<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Result<bool, Full> {
-    // Most faces are cast with no cost but mana.
-    if splice::mana_alone(s, t, slot, face, costs) {
+    // A cast for life uses the same free option as a cast that pays nothing (see CR 119.4).
+    if costs.is_free()
+        && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+        && !super::life_for_mana::payable(s, t, player, slot, face, costs)
+    {
+        return Ok(false);
+    }
+    if splice::no_cost_parts(s, t, slot, face, costs) {
         return Ok(true);
     }
     spell_parts_payable(s, t, player, slot, face, costs)
@@ -312,11 +318,6 @@ fn spell_parts_payable<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Result<bool, Full> {
-    if t.can_either(Capability::LibraryTop, Capability::CastsExiled)
-        && !super::life_for_mana::payable(s, t, player, slot, face, costs)
-    {
-        return Ok(false);
-    }
     // The permanent that settles X is compared with its own. It is the face's whole additional
     // cost, so what is left to check is what the casting options add, as escape does.
     if t.can(Capability::XTargets) && super::x_from_cost::settles(face, costs, t.keyed_grants()) {

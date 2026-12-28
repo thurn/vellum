@@ -59,7 +59,7 @@ impl<L: Layout> PermanentCost<L> {
         costs: Castings,
         choice: Option<u8>,
     ) -> Option<Self> {
-        if splice::mana_alone(s, t, slot, face, costs) {
+        if splice::no_cost_parts(s, t, slot, face, costs) {
             return None;
         }
         let chosen = choice.and_then(|index| {

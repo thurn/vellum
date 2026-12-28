@@ -15,6 +15,11 @@
     "expect": "down"
   },
   {
+    "label": "Free casts with no additional costs skip the scan for cost parts. Mana scans build the ability iterator inline even with the graveyard ability check. Nested filters keep the full value of X through a single evaluation path.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
+  },
+  {
     "label": "A landing retry with the same failing check inputs and baseline commit can reuse a complete local comparison when the hub has no answer.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

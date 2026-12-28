@@ -124,10 +124,11 @@ pub(crate) fn cost_parts<'a, L: Layout>(
     )
 }
 
-/// Whether the casting of `face`, the spell in `slot`, has no cost but mana: neither the face,
-/// the options `costs` nor a card spliced onto it adds another. Most spells have none.
+/// Whether the spell has no [`CostPart`] to check. [`Castings::FREE`] alone adds no part,
+/// but a free cast can still have options such as kicker, or costs from the face or splice.
+/// A permission that charges life for the mana value is checked separately by [`super::life_for_mana`].
 #[inline]
-pub(super) fn mana_alone<L: Layout>(
+pub(super) fn no_cost_parts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
@@ -135,7 +136,7 @@ pub(super) fn mana_alone<L: Layout>(
     costs: Castings,
 ) -> bool {
     face.additional_cost.is_empty()
-        && costs.is_empty()
+        && matches!(costs, Castings::NONE | Castings::FREE)
         && !(t.can(Capability::Splice) && spliced_parts(s, t, slot).next().is_some())
 }
 

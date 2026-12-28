@@ -312,7 +312,7 @@ pub(super) fn delve_most<L: Layout>(
         .sum();
     // Graveyard cards available for delve after reserving held cards; floors at 0.
     let most = u8::try_from(cards.count().saturating_sub(held)).unwrap_or(u8::MAX);
-    if super::splice::mana_alone(s, t, slot, face, costs) {
+    if super::splice::no_cost_parts(s, t, slot, face, costs) {
         return most;
     }
     beside_evidence(s, t, player, slot, face, costs, most)

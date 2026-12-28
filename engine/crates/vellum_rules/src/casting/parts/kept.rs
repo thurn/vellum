@@ -55,7 +55,7 @@ fn taps<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> bool {
-    t.can(Capability::UsesPermanentToCast) && !splice::mana_alone(s, t, slot, face, costs)
+    t.can(Capability::UsesPermanentToCast) && !splice::no_cost_parts(s, t, slot, face, costs)
 }
 
 /// [`reserved`] for the spell of `entry`, which is being cast. None for an ability.

@@ -44,9 +44,27 @@ impl<L: Layout> State<L> {
     }
 }
 
-/// [`Evaluate::matches_x`] for a filter made of other filters. Out of line: a loop that calls
-/// back into `matches_x` keeps its operands in saved registers, and inlined there it made
-/// every call save them, even for the single test most filters are.
+/// Keep the loop out of the single-filter checks so they need no saved registers for it.
+/// Each member gets the original X, even when it exceeds the small layout's range.
+#[inline(never)]
+pub(super) fn group<L: Layout, const ALL: bool>(
+    filters: &[Filter],
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    you: Seat,
+    words: &Words,
+    wide: u64,
+) -> bool {
+    let passes = |f: &Filter| f.matches_wide(s, t, slot, you, words, wide);
+    if ALL {
+        filters.iter().all(passes)
+    } else {
+        filters.iter().any(passes)
+    }
+}
+
+/// The remaining filters of [`Evaluate::matches_wide`], away from the common tests and loops.
 #[inline(never)]
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn combined<L: Layout>(
@@ -60,13 +78,6 @@ pub(super) fn combined<L: Layout>(
 ) -> bool {
     let x = u32::try_from(wide).unwrap_or(u32::MAX);
     match *filter {
-        Filter::Not(f) => !f.matches_wide(s, t, slot, you, words, wide),
-        Filter::All(fs) => fs
-            .iter()
-            .all(|f| f.matches_wide(s, t, slot, you, words, wide)),
-        Filter::AnyOf(fs) => fs
-            .iter()
-            .any(|f| f.matches_wide(s, t, slot, you, words, wide)),
         Filter::Stat {
             stat,
             cmp,
@@ -317,7 +328,10 @@ pub(super) fn combined<L: Layout>(
         Filter::PutIntoGraveyardThisCombat => s.put_into_graveyard_this_combat(slot),
         Filter::BlockedThisTurn => s.blocked_this_turn(slot),
         Filter::DealtDamageByThisThisTurn => linked_to_source(s, slot, LinkKind::Damaged, x),
-        Filter::Any
+        Filter::All(_)
+        | Filter::AnyOf(_)
+        | Filter::Not(_)
+        | Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
         | Filter::SubtypeWord(_)
@@ -354,7 +368,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::OneOf(_)
-        | Filter::InZone(_) => filter.matches_x(s, t, slot, you, words, x),
+        | Filter::InZone(_) => unreachable!("handled by matches_wide"),
     }
 }
 

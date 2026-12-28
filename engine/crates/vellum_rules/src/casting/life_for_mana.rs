@@ -51,7 +51,7 @@ pub(super) fn begin<L: Layout>(s: &mut State<L>, spell: Spell<L>) -> Result<(), 
 /// Whether `player` has the life that casting `face` of the card in `slot` with `costs` takes
 /// for its mana value, beside the life its other costs take (see CR 119.4): "the player may do
 /// so only if their life total is greater than or equal to the amount of the payment." It is
-/// true of a cast that pays no life for its mana. Asked only in a game with a rule
+/// true of a cast that pays no life for its mana. Asked only for a free cast in a game with a rule
 /// about the top of a library ([`Capability::LibraryTop`]) or the cards a permanent exiled
 /// ([`Capability::CastsExiled`]).
 #[cold]
@@ -64,9 +64,7 @@ pub(super) fn payable<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> bool {
-    if !costs.is_free() {
-        return true;
-    }
+    debug_assert!(costs.is_free());
     let owed = match s.object(slot).zone() {
         Zone::Stack => s.has_cost_change(s.object_ref(slot), CostChange::LifeForMana),
         Zone::Library | Zone::Exile | Zone::Graveyard => {

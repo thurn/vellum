@@ -64,7 +64,7 @@ pub use self::toxic::prints_toxic;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
-use crate::state::{Flag, State};
+use crate::state::{Derived, Flag, State};
 use crate::table::{Capability, GameTable};
 
 /// What a [`Filter`] accepts in a game. Evaluating one is a pass over a candidate set; the
@@ -139,41 +139,24 @@ pub trait Evaluate {
     }
 }
 
-/// The layers' results for the object `o` in `slot`, if it is a permanent. Always inline: nearly
+/// The layers' results for the object in `slot`, if it is a permanent. Always inline: nearly
 /// every filter test asks it, and the compiler leaves it out of line as the filters grow, which
 /// cost the champion benchmark 1% of its instructions.
 #[allow(clippy::inline_always)]
 #[inline(always)]
-fn derived_of<'a, L: Layout>(
-    s: &'a State<L>,
-    o: &crate::object::Object<L>,
-    slot: L::Slot,
-) -> Option<&'a crate::state::Derived<L>> {
-    if o.on_battlefield() {
-        Some(s.derived(slot))
-    } else {
-        None
-    }
+fn derived_of<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<&Derived<L>> {
+    s.object(slot).on_battlefield().then(|| s.derived(slot))
+}
+
+/// Outside the battlefield, read the face directly unless another zone can have layer effects.
+/// Test this only in the filters that need characteristics, after checking for a permanent.
+#[inline]
+fn needs_layers<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    s.reaches_elsewhere() || t.can(Capability::OtherZoneCharacteristics)
 }
 
 impl Evaluate for Filter {
     #[inline]
-    fn matches_wide<L: Layout>(
-        &self,
-        s: &State<L>,
-        t: &GameTable,
-        slot: L::Slot,
-        you: Seat,
-        words: &Words,
-        x: u64,
-    ) -> bool {
-        match u32::try_from(x) {
-            Ok(x) => self.matches_x(s, t, slot, you, words, x),
-            Err(_) => combined(self, s, t, slot, you, words, x),
-        }
-    }
-
-    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     fn matches_x<L: Layout>(
         &self,
         s: &State<L>,
@@ -183,43 +166,56 @@ impl Evaluate for Filter {
         words: &Words,
         x: u32,
     ) -> bool {
+        self.matches_wide(s, t, slot, you, words, u64::from(x))
+    }
+
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
+    fn matches_wide<L: Layout>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        you: Seat,
+        words: &Words,
+        wide: u64,
+    ) -> bool {
+        // Keep the full X through nested filters. Only the tests that read an index need a u32.
+        let x = u32::try_from(wide).unwrap_or(u32::MAX);
         let o = s.object(slot);
-        let face = || s.definition(slot).face(t);
-        // A permanent's characteristics are the layers' results. Anything else's are its
-        // face's while no effect reaches other zones, and the kernel's reads of them
-        // otherwise ([`crate::query::zone_characteristics`]), out of line.
-        let elsewhere = || {
-            (s.reaches_elsewhere() || t.can(Capability::OtherZoneCharacteristics))
-                .then(|| s.elsewhere(t, slot))
-        };
         match *self {
             Filter::Any => true,
-            Filter::Types(types) => match derived_of(s, o, slot) {
+            Filter::Types(types) => match derived_of(s, slot) {
                 Some(d) => d.types,
-                None => elsewhere().map_or_else(|| face().types, |c| c.types),
+                None if needs_layers(s, t) => s.elsewhere(t, slot).types,
+                None => s.definition(slot).face(t).types,
             }
             .intersects(types),
-            Filter::Supertypes(supertypes) => match derived_of(s, o, slot) {
+            Filter::Supertypes(supertypes) => match derived_of(s, slot) {
                 Some(d) => d.supertypes,
-                None => elsewhere().map_or_else(|| face().supertypes, |c| c.supertypes),
+                None if needs_layers(s, t) => s.elsewhere(t, slot).supertypes,
+                None => s.definition(slot).face(t).supertypes,
             }
             .intersects(supertypes),
             Filter::SubtypeWord(word) => {
                 let subtype = word.read(words);
-                match derived_of(s, o, slot) {
+                match derived_of(s, slot) {
                     Some(d) => d.subtypes.contains(t.subtypes(), subtype),
-                    None => match elsewhere() {
-                        Some(c) => c.subtypes.contains(t.subtypes(), subtype),
-                        // The candidate's type line is its own text, read through its own
-                        // words.
-                        None => face().subtypes.read(&s.words_of(slot)).contains(subtype),
-                    },
+                    None if needs_layers(s, t) => s
+                        .elsewhere(t, slot)
+                        .subtypes
+                        .contains(t.subtypes(), subtype),
+                    // Read the candidate's type line through its own words.
+                    None => {
+                        let printed = s.definition(slot).face(t).subtypes;
+                        printed.read(&s.words_of(slot)).contains(subtype)
+                    }
                 }
             }
             Filter::Keywords(keywords) => s.keywords(t, slot).matches(keywords),
-            Filter::ColorWords(colors) => match derived_of(s, o, slot) {
+            Filter::ColorWords(colors) => match derived_of(s, slot) {
                 Some(d) => d.colors,
-                None => elsewhere().map_or_else(|| face().colors, |c| c.colors),
+                None if needs_layers(s, t) => s.elsewhere(t, slot).colors,
+                None => s.definition(slot).face(t).colors,
             }
             .intersects(colors.read(words)),
             // The object's colors after characteristic-defining abilities (see CR 105.2c), so a
@@ -234,7 +230,7 @@ impl Evaluate for Filter {
             // owner" is used instead, which is what the query answers ([`State::controller`]).
             // A card in a shared library or graveyard has no owner and is each player's, as
             // for `Owned`. A permanent is in neither, so it is not asked.
-            Filter::Whose(players) => match derived_of(s, o, slot) {
+            Filter::Whose(players) => match derived_of(s, slot) {
                 Some(d) => is_for_x(players, d.controller, you, x),
                 None => {
                     is_for_x(players, o.base_controller, you, x)
@@ -303,12 +299,10 @@ impl Evaluate for Filter {
             | Filter::AttachedToPlayer(_)
             | Filter::Chosen(ChosenKind::CardName) => false,
             Filter::InZone(zone) => o.zone == zone,
-            // The filters of a few mechanics are read out of line too, so the common ones'
-            // match stays as small as it was.
-            Filter::Not(_)
-            | Filter::All(_)
-            | Filter::AnyOf(_)
-            | Filter::Stat { .. }
+            Filter::Not(f) => !f.matches_wide(s, t, slot, you, words, wide),
+            Filter::All(fs) => combined::group::<L, true>(fs, s, t, slot, you, words, wide),
+            Filter::AnyOf(fs) => combined::group::<L, false>(fs, s, t, slot, you, words, wide),
+            Filter::Stat { .. }
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
@@ -403,7 +397,7 @@ impl Evaluate for Filter {
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
-            | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, u64::from(x)),
+            | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, wide),
         }
     }
 }
