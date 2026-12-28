@@ -39,31 +39,56 @@ pub static CARD: CardDef = Printed::TamiyoUpriserCrowned
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Tamiyo taps and stuns every creature that hit the monarch")
-        .hand(P0, &[Card::TamiyoUpriserCrowned])
-        .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains, Card::Mountain, Card::Mountain, Card::Mountain])
-        .battlefield(P1, &[Prop::Vanilla, Prop::Vanilla])
-        .library(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
-        .library(P1, &[Card::Island, Card::Island, Card::Island, Card::Island])
-        .actions(&[
-            ME.casts(Card::TamiyoUpriserCrowned),
-            Resolve,
-            Resolve,
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.done_attacking(),
-            advance_to(2, TurnStep::BeginningOfCombat),
-            THEM.passes(),
-            THEM.attacks_with(Prop::Vanilla),
-            THEM.attacks_with(Prop::Vanilla),
-            ME.answers(DecisionKind::Blocker, Pick::Done),
-            ME.chooses(DecisionKind::TriggerOrder, Card::TamiyoUpriserCrowned),
-            ME.answers(DecisionKind::TriggerOrder, Pick::Trigger { card: "The Monarch", ability: 1 }),
-            advance_to(2, TurnStep::PostcombatMain),
-            advance_to(3, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.done_attacking(),
-            advance_to(4, TurnStep::Upkeep),
-            THEM.tapped(Prop::Vanilla, 2),
-        ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Tamiyo taps and stuns every creature that hit the monarch")
+                .hand(P0, &[Card::TamiyoUpriserCrowned])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .battlefield(P1, &[Prop::Vanilla, Prop::Vanilla])
+                .library(
+                    P0,
+                    &[Card::Island, Card::Island, Card::Island, Card::Island],
+                )
+                .library(
+                    P1,
+                    &[Card::Island, Card::Island, Card::Island, Card::Island],
+                )
+                .actions(&[
+                    ME.casts(Card::TamiyoUpriserCrowned),
+                    Resolve,
+                    Resolve,
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(2, TurnStep::BeginningOfCombat),
+                    THEM.passes(),
+                    THEM.attacks_with(Prop::Vanilla),
+                    THEM.attacks_with(Prop::Vanilla),
+                    ME.answers(DecisionKind::Blocker, Pick::Done),
+                    ME.chooses(DecisionKind::TriggerOrder, Card::TamiyoUpriserCrowned),
+                    ME.answers(
+                        DecisionKind::TriggerOrder,
+                        Pick::Trigger {
+                            card: "The Monarch",
+                            ability: 1,
+                        },
+                    ),
+                    advance_to(2, TurnStep::PostcombatMain),
+                    advance_to(3, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.done_attacking(),
+                    advance_to(4, TurnStep::Upkeep),
+                    THEM.tapped(Prop::Vanilla, 2),
+                ]),
+        ];
 }

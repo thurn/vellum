@@ -22,36 +22,37 @@ static CADET: CardDef = unprinted_token(
 )
 .card();
 
-pub static CARD: CardDef = Printed::AjaniUnrelenting
-    .abilities(&[
-        Ability::triggered(&Trigger::activates_loyalty(you(), Filter::Any))
-            .effect(&create_tokens(you(), &CADET, 1)),
-        Ability::activated(Cost::loyalty(1)).effect(&modify(
-            permanents(Filter::All(&[creature(), yours()])),
-            &[
-                Modification::ModifyPt(1, 0),
-                Modification::AddKeywords(Keywords::HASTE),
-            ],
-            Duration::EndOfTurn,
-        )),
-        Ability::activated(Cost::loyalty(-2)).effect(&sequence(&[
-            Effect::Discard {
-                player: you(),
-                count: Amount::Count(&hand_of(&Players::You)),
-            },
-            Effect::Draw {
-                player: you(),
-                count: Amount::Count(&permanents(Filter::All(&[creature(), yours()]))),
-            },
-        ])),
-        Ability::activated(Cost::loyalty(-3)).effect(&Effect::DealDamage {
-            to: Recipients::Permanents(permanents(Filter::All(&[
-                creature(),
-                Filter::Not(&Filter::All(&[Filter::Token, Filter::Whose(&Players::You)])),
-            ]))),
-            amount: Amount::Fixed(4),
-        }),
-    ])
-    .wordings(&[Wording::of(2).joined(&[Join::Then])])
-    .card()
-    .creating(&[&CADET]);
+pub static CARD: CardDef =
+    Printed::AjaniUnrelenting
+        .abilities(&[
+            Ability::triggered(&Trigger::activates_loyalty(you(), Filter::Any))
+                .effect(&create_tokens(you(), &CADET, 1)),
+            Ability::activated(Cost::loyalty(1)).effect(&modify(
+                permanents(Filter::All(&[creature(), yours()])),
+                &[
+                    Modification::ModifyPt(1, 0),
+                    Modification::AddKeywords(Keywords::HASTE),
+                ],
+                Duration::EndOfTurn,
+            )),
+            Ability::activated(Cost::loyalty(-2)).effect(&sequence(&[
+                Effect::Discard {
+                    player: you(),
+                    count: Amount::Count(&hand_of(&Players::You)),
+                },
+                Effect::Draw {
+                    player: you(),
+                    count: Amount::Count(&permanents(Filter::All(&[creature(), yours()]))),
+                },
+            ])),
+            Ability::activated(Cost::loyalty(-3)).effect(&Effect::DealDamage {
+                to: Recipients::Permanents(permanents(Filter::All(&[
+                    creature(),
+                    Filter::Not(&Filter::All(&[Filter::Token, Filter::Whose(&Players::You)])),
+                ]))),
+                amount: Amount::Fixed(4),
+            }),
+        ])
+        .wordings(&[Wording::of(2).joined(&[Join::Then])])
+        .card()
+        .creating(&[&CADET]);

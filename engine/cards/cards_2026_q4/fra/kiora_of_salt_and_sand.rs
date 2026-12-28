@@ -43,10 +43,7 @@ pub static CARD: CardDef = Printed::KioraOfSaltAndSand
                 ),
             ])),
         Ability::static_ability(&LayerSpec {
-            affected: permanents(Filter::All(&[
-                Filter::Types(Types::PLANESWALKER),
-                yours(),
-            ])),
+            affected: permanents(Filter::All(&[Filter::Types(Types::PLANESWALKER), yours()])),
             condition: None,
             modifications: &[Modification::grant(0)],
         }),

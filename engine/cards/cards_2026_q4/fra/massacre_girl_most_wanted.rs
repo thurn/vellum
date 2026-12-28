@@ -14,10 +14,7 @@ use vellum_card::{Dealing, Subject, TriggerEvent};
 const YOURS_DIES: Trigger = Trigger::of(
     TriggerEvent::Dies,
     Subject::Another(Filter::AnyOf(&[
-        Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::Whose(&Players::You),
-        ]),
+        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
         Filter::All(&[
             Filter::Types(Types::PLANESWALKER),
             Filter::Whose(&Players::You),

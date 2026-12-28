@@ -46,6 +46,10 @@ pub static CARD: CardDef = Printed::OmnathLocusOfTheVoid
         }),
         Ability::triggered(&YOUR_LAND)
             .landfall()
-            .effect(&add_mana_of_kind(you(), ManaColor::Colorless, Amount::Fixed(2))),
+            .effect(&add_mana_of_kind(
+                you(),
+                ManaColor::Colorless,
+                Amount::Fixed(2),
+            )),
     ])
     .card();
