@@ -13,10 +13,7 @@ pub static CARD: CardDef = Printed::InsideInformation
     .abilities(&[Ability::spell()
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
-            exile(top_of_library_amount(
-                &target_player(),
-                &Amount::X,
-            )),
+            exile(top_of_library_amount(&target_player(), &Amount::X)),
             permit_cast(
                 you(),
                 those(),

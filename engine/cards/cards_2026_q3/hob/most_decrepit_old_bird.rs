@@ -34,7 +34,10 @@ pub static CARD: CardDef = card_with_shape(
             mill(you(), 4),
             choose(
                 you(),
-                Objects::Matching(&those(), Filter::Types(Types::INSTANT.union(Types::SORCERY))),
+                Objects::Matching(
+                    &those(),
+                    Filter::Types(Types::INSTANT.union(Types::SORCERY)),
+                ),
                 Prompt::new(Purpose::Look)
                     .most(1)
                     .places(Place::Hand, Place::None),
