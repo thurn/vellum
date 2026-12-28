@@ -68,8 +68,14 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     ]);
     out.push(unanswered);
     // Some responses require a spell targeting the player, not a permanent they control.
-    let mut player = lead("respond to a spell targeting the player", names::LAVA_SPIKE, &[]);
-    player.stimuli.extend([Stimulus::Aim(THEM.targets_player(ME)), respond]);
+    let mut player = lead(
+        "respond to a spell targeting the player",
+        names::LAVA_SPIKE,
+        &[],
+    );
+    player
+        .stimuli
+        .extend([Stimulus::Aim(THEM.targets_player(ME)), respond]);
     out.push(player);
     out
 }
