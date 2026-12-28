@@ -521,7 +521,13 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         add(
             Kind::FreeCast,
             "any spell exiled instead".to_owned(),
-            offer(card, CastTerms { exiled_if, ..terms }, free_below, face, within_x),
+            offer(
+                card,
+                CastTerms { exiled_if, ..terms },
+                free_below,
+                face,
+                within_x,
+            ),
         );
     }
     if terms.exiled_instead {
