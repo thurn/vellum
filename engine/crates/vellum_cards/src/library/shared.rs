@@ -200,13 +200,16 @@ pub const ISLAND: &[Scenario] =
     ];
 
 /// 10. A count of graveyards: the graveyard that both players share is one graveyard.
-pub const ONE_GRAVEYARD: &[Scenario] = &[
-    Scenario::new("Master's Councillors gets +2/+0 for the one shared graveyard of seven cards")
+pub const ONE_GRAVEYARD: &[Scenario] =
+    &[
+        Scenario::new(
+            "Master's Councillors gets +2/+0 for the one shared graveyard of seven cards",
+        )
         .battlefield(P0, &[names::MASTERS_COUNCILLORS])
         .shared_library(&[names::ISLAND; 3])
         .shared_graveyard(&[names::PLAINS; 7])
         .actions(&[ME.pt(names::MASTERS_COUNCILLORS, 3, 3)]),
-];
+    ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).

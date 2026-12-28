@@ -12727,10 +12727,10 @@ was not found and fixed in the same session. Newest first.
   `as_copied`. Guard: `copies_of_a_flipped_creature_are_not_flipped`.
 - While writing `The Black Gate`, a creature that "can't be blocked by creatures
   that player controls" could still be blocked by the chosen player's creatures.
-  The effect did not keep which player its resolution chose, so the blockers were
-  compared with nobody. The effect now keeps the player's seat, as "creatures of
-  that color" already keeps a color, and each such effect reads only its own
-  number. Guard: the card table refuses the filter for a group of attackers and
-  the definition check refuses it in a static ability
-  (`BlockedBy::remembers_a_choice`), since neither keeps a choice, and the card's
-  scenario has the chosen player's creature unable to block.
+  The effect did not keep which player its resolution chose, so the blockers
+  were compared with nobody. The effect now keeps the player's seat, as
+  "creatures of that color" already keeps a color, and each such effect reads
+  only its own number. Guard: the card table refuses the filter for a group of
+  attackers and the definition check refuses it in a static ability
+  (`BlockedBy::remembers_a_choice`), since neither keeps a choice, and the
+  card's scenario has the chosen player's creature unable to block.
