@@ -80,6 +80,12 @@ impl Ctx {
             Tally::AttackersDeclared => {
                 format!("the number of creatures {who} attacked with {when}")
             }
+            // The player already named, not each of them again: "each opponent loses life equal
+            // to the life that player lost this turn" (Gul Dukat, Colonial Prefect), where "the
+            // amount of life each opponent lost" would be their total.
+            Tally::LifeLost if players == Players::ThatPlayer => {
+                format!("the life that player lost {when}")
+            }
             Tally::LifeLost => format!("the amount of life {who} lost {when}"),
             Tally::LifeGained => format!("the amount of life {who} gained {when}"),
             Tally::CombatDamageTaken => {

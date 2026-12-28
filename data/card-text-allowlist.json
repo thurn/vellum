@@ -5000,14 +5000,6 @@
       "long"
     ]
   },
-  "Warlock Class": {
-    "reason": "wording",
-    "note": "\"The amount of life each opponent lost this turn\" is the life they lost this turn, for each opponent in turn.",
-    "missing": [],
-    "extra": [
-      "amount"
-    ]
-  },
   "Arcbound Tracker": {
     "reason": "wording",
     "note": "A spell other than your first each turn is a spell cast while you have cast two or more this turn.",
@@ -12003,14 +11995,6 @@
       "1"
     ],
     "extra": []
-  },
-  "Wound Reflection": {
-    "reason": "wording",
-    "note": "The life an opponent lost is the amount of life that opponent lost.",
-    "missing": [],
-    "extra": [
-      "amount"
-    ]
   },
   "Moonhold": {
     "reason": "wording",
