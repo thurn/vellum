@@ -25,7 +25,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import cast
 
-from . import catalogs, render_diff
+from . import card_offers, catalogs, render_diff
 
 # Words that say how a sentence is put together or point back at something already named. "You",
 # "may", "control", "owner", "instead", "until" and "not" are not here: they say who acts, and
@@ -738,6 +738,7 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # "Target card other than a basic land card" is one that isn't a basic land card.
     (r"\bother than a basic land card\b", "that is not a basic land card"),
 ]
+PHRASES += card_offers.PHRASES
 
 # "2", "+1/+1", "-X/-X", "X" and "{2}".
 AMOUNT: re.Pattern[str] = re.compile(

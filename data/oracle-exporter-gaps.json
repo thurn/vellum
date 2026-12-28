@@ -13594,5 +13594,17 @@
     "card": "Wormfang Drake",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks only for the creature to exile, without a yes or no first, and the script queues a yes that XMage never uses."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Divert",
+    "scenario": "generated 9: respond while opponent can pay the unless cost from hand",
+    "gap": "XMage's DivertEffect offers the {2} only as a mana payment, with no yes or no question, so the script cannot say whether the spell's controller pays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Carrion Rats",
+    "scenario": "generated 23: attack a player with less life",
+    "gap": "XMage's CarrionRatsEffect stops asking after the first player who exiles a card, while Vellum asks each player in turn, as it does for every \"any player may\" cost, so the script has a second player exile a card that XMage never asks for."
   }
 ]

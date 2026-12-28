@@ -14777,5 +14777,59 @@
       "not"
     ],
     "order": "sacrifice, exile -> exile, sacrifice"
+  },
+  "Breaking Point": {
+    "reason": "wording",
+    "note": "\"And they can't be regenerated\" says of the creatures destroyed what \"creatures destroyed this way can't be regenerated\" says.",
+    "missing": [
+      "destroyed"
+    ],
+    "extra": []
+  },
+  "Carrion Rats": {
+    "reason": "wording",
+    "note": "The renderer says \"your graveyard\" of the cost each player pays, since each player exiles from their own graveyard, and says one trigger of two events as two.",
+    "diff": [
+      "Carrion Rats: whenever ~ attacks [-or-] {+and whenever ~+} blocks , any player may exile a card from [-their-] {+your+} graveyard . if a player does , ~ assigns no combat damage this turn ."
+    ]
+  },
+  "Carrion Wurm": {
+    "reason": "wording",
+    "note": "The renderer says \"your graveyard\" of the cost each player pays: each player exiles from their own graveyard.",
+    "missing": [],
+    "extra": [
+      "your"
+    ]
+  },
+  "Cephalid Shrine": {
+    "reason": "wording",
+    "note": "The renderer says \"pays {1} for each card with the same name as that spell\" for \"pays {X}, where X is the number\" of those cards.",
+    "missing": [
+      "{x}"
+    ],
+    "extra": [
+      "{1}"
+    ]
+  },
+  "Crazed Firecat": {
+    "reason": "wording",
+    "note": "\"Put that many counters\" after flipping until a loss is one counter for each flip won.",
+    "missing": [
+      "won"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Delaying Shield": {
+    "reason": "wording",
+    "note": "\"You lose 1 life unless you pay {1}{W} that many times\" is once for each delay counter removed.",
+    "missing": [
+      "removed"
+    ],
+    "extra": [
+      "many",
+      "time"
+    ]
   }
 }

@@ -1270,3 +1270,25 @@ def test_a_creature_dealt_damage_this_way_is_it() -> None:
     assert card_words.spoken(
         "if a creature dealt damage this way gains flying ."
     ) != card_words.spoken("if it gains flying .")
+
+
+def test_damage_a_player_may_take_to_stop_an_instruction() -> None:
+    assert card_words.spoken(
+        "any player may have ~ deal 5 damage to them . if no one does , draw a card ."
+    ) == card_words.spoken(
+        "any player may ~ deals 5 damage to that player . otherwise , draw a card ."
+    )
+    rendered = (
+        "target land's controller may ~ deals 2 damage to that player . otherwise , "
+        "destroy it ."
+    )
+    said = card_words.spoken(
+        "destroy target land unless its controller has ~ deal 2 damage to them ."
+    )
+    assert card_words.instructions(said) == card_words.instructions(
+        card_words.spoken(rendered)
+    )
+    assert "unless" not in card_words.spoken(
+        "~ deals 1 damage to target creature unless that creature's controller has ~ "
+        "deal 2 damage to them ."
+    )

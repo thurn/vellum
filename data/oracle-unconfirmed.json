@@ -2830,5 +2830,22 @@
       "paying their mana costs, then put all revealed cards not cast this way ",
       "on the bottom of your library in any order.'\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Delaying Shield",
+    "scenario": "generated 31: wait for a step twice on the battlefield",
+    "kind": "harmless",
+    "reason": [
+      "Forge puts no upkeep trigger on the stack while Delaying Shield has no ",
+      "delay counters, so there is nothing to resolve. The trigger would do ",
+      "nothing."
+    ],
+    "cr": [
+      "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): ",
+      "\"Whenever a game event or game state matches a triggered ability's ",
+      "trigger event, that ability automatically triggers. The ability ",
+      "doesn't do anything at this point.\""
+    ]
   }
 ]
