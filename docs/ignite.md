@@ -2721,10 +2721,10 @@ The fields:
   `ignite test family:red/` can then list just `red`. A request for `family:red`
   still lists the whole family because it also matches `red-fox`. Reserved
   groups, bare words and globs in the group name also use full discovery. Only
-  the local machine remembers partial listings. A landing's recheck does the same
-  for a check it runs by name, unless it rechecks the whole family. A listing
-  with a `{stage}` can have groups, because the key of a partial listing covers
-  the stage's command and history.
+  the local machine remembers partial listings. A landing's recheck does the
+  same for a check it runs by name, unless it rechecks the whole family. A
+  listing with a `{stage}` can have groups, because the key of a partial listing
+  covers the stage's command and history.
 - `list_cpu_seconds` says how many CPU seconds listing the whole family takes,
   for a family whose `list` does its checks' work. When a cloud container's
   cores (`[pool.cloud] cores`) would need more than half the command's hang
@@ -6609,14 +6609,14 @@ generation it has passed.
   again after the 3 hours, before the 24-hour bound. On December 25, 2026, train
   46 listed every card for 18.3 minutes and 10,340 CPU seconds, 17 minutes after
   another round had done so, because only a sweep's listing counted.
-- A narrowed listing serves later rounds on the same machine too, while the files
-  and groups it was made for and everything the listing reads are the same. Each
-  round is a process of its own, and such a listing used to be kept only in the
-  memory of the process that made it. So every generation of a train built the
-  program and listed the edited cards again, even after a repair of a file that
-  the family does not read. The stored copy never counts as the family's whole
-  listing and is not sent to the hub. A repair of an edited card, or a new check
-  that the round must name, still lists them again.
+- A narrowed listing serves later rounds on the same machine too, while the
+  files and groups it was made for and everything the listing reads are the
+  same. Each round is a process of its own, and such a listing used to be kept
+  only in the memory of the process that made it. So every generation of a train
+  built the program and listed the edited cards again, even after a repair of a
+  file that the family does not read. The stored copy never counts as the
+  family's whole listing and is not sent to the hub. A repair of an edited card,
+  or a new check that the round must name, still lists them again.
 - In the 24 hours to 2:40 PM Pacific on December 24, 2026, tip verification
   played every card about once an hour to list `script`, which took 22.5
   CPU-hours. Listing it whole once in 6 hours in each verifier's sweeps did not
