@@ -8,6 +8,7 @@
 //! Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)
 //! 8+ | Flying, vigilance, haste
 // End of the generated card header.
+// Provisional (no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -47,23 +48,28 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const DIAMOND: &str = Card::QueensDiamond;
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("Two charge counters pay for the commander from hand")
-                .format(GameFormat::Commander)
-                .hand(P0, &[Prop::GreenCreature])
-                .commander(P0, Prop::GreenCreature)
-                .command_zone(P1, &[Prop::Flier])
-                .permanents(
-                    P0,
-                    &[Permanent::new(DIAMOND).counters(CounterKind::Charge, 2)],
-                )
-                .actions(&[
-                    ME.activates(DIAMOND, 0),
-                    ME.chooses_color(Colors::GREEN),
-                    ME.casts(Prop::GreenCreature),
-                    Resolve,
-                    ME.controls(Prop::GreenCreature, 1),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Two charge counters pay for the commander from hand")
+            .format(GameFormat::Commander)
+            .hand(P0, &[Prop::GreenCreature])
+            .commander(P0, Prop::GreenCreature)
+            .command_zone(P1, &[Prop::Flier])
+            .permanents(
+                P0,
+                &[Permanent::new(DIAMOND).counters(CounterKind::Charge, 2)],
+            )
+            .actions(&[
+                ME.activates(DIAMOND, 0),
+                ME.chooses_color(Colors::GREEN),
+                ME.casts(Prop::GreenCreature),
+                Resolve,
+                ME.controls(Prop::GreenCreature, 1),
+            ]),
+        Scenario::new("Eight charge counters make the Spacecraft a 5/5")
+            .permanents(
+                P0,
+                &[Permanent::new(DIAMOND).counters(CounterKind::Charge, 8)],
+            )
+            .actions(&[ME.creature(DIAMOND, true), ME.pt(DIAMOND, 5, 5)]),
+    ];
 }

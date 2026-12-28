@@ -204,19 +204,7 @@ impl Ctx {
             },
         ) = n
         {
-            let them = match objects {
-                Filter::All(
-                    [
-                        Filter::Types(crate::Types::CREATURE),
-                        Filter::SubtypeWord(word),
-                        Filter::Whose(Players::You),
-                    ],
-                ) => {
-                    let types = super::super::words::plural(word.read(&self.words).name());
-                    format!("{types} you control")
-                }
-                _ => self.noun(objects, noun).plural(noun),
-            };
+            let them = self.noun(objects, noun).plural(noun);
             let among = self
                 .noun(*filter, noun)
                 .plural(noun)

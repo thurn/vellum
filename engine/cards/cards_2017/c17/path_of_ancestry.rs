@@ -7,6 +7,7 @@
 //! cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top
 //! card of your library. You may put that card on the bottom.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -45,6 +46,12 @@ pub mod scenarios {
                 .battlefield(P0, &[Card::PathOfAncestry])
                 .hand(P0, &[Card::LlanowarElves])
                 .library(P0, &[Card::Forest, Card::Island])
-                .actions(&[ME.casts(Card::LlanowarElves), stack(2)]),
+                .actions(&[
+                    ME.casts(Card::LlanowarElves),
+                    Resolve,
+                    ME.picks_up_to(Card::Forest),
+                    Resolve,
+                    ME.controls(Card::LlanowarElves, 1),
+                ]),
         ];
 }

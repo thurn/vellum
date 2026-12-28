@@ -6,6 +6,7 @@
 //! {4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's
 //! control at the beginning of the next end step.
 // End of the generated card header.
+// Provisional (no-oracle, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
