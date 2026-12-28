@@ -9855,17 +9855,6 @@
       "among"
     ]
   },
-  "Brave the Elements": {
-    "reason": "wording",
-    "note": "The color of your choice is the one the first sentence has the caster choose, which the card calls the chosen color.",
-    "missing": [
-      "chosen"
-    ],
-    "extra": [
-      "choice",
-      "your"
-    ]
-  },
   "Into the Wilds": {
     "reason": "wording",
     "note": "\"It\" is the top card of your library, so putting it onto the battlefield under its owner's control puts it there under yours (a card in a shared library has no owner and enters under the control of the player who puts it there).",
@@ -11703,17 +11692,6 @@
     ],
     "extra": [
       "blocked"
-    ]
-  },
-  "Kabira Evangel": {
-    "reason": "wording",
-    "note": "The color of your choice is the one the first sentence has you choose, which the card calls the chosen color.",
-    "missing": [
-      "chosen"
-    ],
-    "extra": [
-      "choice",
-      "your"
     ]
   },
   "Obsidian Fireheart": {

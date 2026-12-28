@@ -223,8 +223,7 @@ pub(super) fn facts_read_by_amount(amount: &Amount) -> Capabilities {
     found
 }
 
-/// The facts the filters of a cost read, as "sacrifice a creature that dealt damage this turn"
-/// does.
+/// The facts a cost's filters read, as "sacrifice a creature that dealt damage this turn" does.
 pub(super) fn facts_read_by_cost_filters(part: &CostPart) -> Capabilities {
     let mut found = Capabilities::when(
         matches!(part, CostPart::ManaForOthersInGraveyard(_)),
@@ -257,8 +256,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::ItIs(_)) => {
             Capability::DayNight.bit() | Capability::PlayerMarks.bit()
         }
-        // "If you gained life this turn" asks only the flag (`Tally::reads_flag`), as revolt
-        // and bloodthirst do.
+        // "If you gained life this turn" asks only the flag (`Tally::reads_flag`), as revolt does.
         Node::Condition(Condition::Compare(
             Amount::Tally(_, tally, span),
             cmp,
@@ -443,6 +441,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         // What a source that left before its ability resolved was (see CR 608.2h).
         Node::Filter(
             Filter::SharesCreatureTypeWithObjects(Objects::This)
+            | Filter::SharesColorWithObjects(Objects::This)
             | Filter::CouldEnchant(Objects::This),
         ) => Capability::SameName.bit() | Capability::ReadsSourceStats.bit(),
         // The matchers of a cast and an entry compare names with cards elsewhere.
@@ -457,6 +456,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)

@@ -19,6 +19,7 @@ mod one;
 mod players;
 mod possessive;
 mod quantity;
+mod shared_color;
 mod triggered;
 mod zones;
 
@@ -148,6 +149,9 @@ impl Ctx {
             // "This card and target land card".
             // Three or more make a list: "target artifact, target creature, and target land".
             Objects::And(one, other) => {
+                if let Some(said) = self.and_each_other_sharing_a_color(*one, *other) {
+                    return said;
+                }
                 let mut parts = vec![self.objects(*one)];
                 let mut rest = *other;
                 while let Objects::And(next, after) = rest {

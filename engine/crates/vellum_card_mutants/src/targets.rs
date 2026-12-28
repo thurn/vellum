@@ -111,8 +111,7 @@ impl Scope {
     }
 }
 
-/// `spec` without each thing it says of its targets together, or without the cost it needs, each
-/// dropped alone.
+/// `spec` without each thing it says of its targets together, or without its needed cost.
 #[allow(
     clippy::too_many_lines,
     reason = "one entry for each thing a spec may say"
@@ -312,9 +311,8 @@ pub(super) fn target_neighbours(
     }
 }
 
-/// The narrower filters of the target `spec`, at `node`, with a site recorded for each part of
-/// its filter. The site of the filter itself is the caller's, which adds its other neighbours
-/// to these.
+/// The narrower filters of the target `spec`, at `node`, with a site recorded for each part of its
+/// filter. The site of the filter itself is the caller's, which adds its other neighbours to these.
 pub(super) fn filters(
     spec: &TargetSpec,
     node: &str,
@@ -721,7 +719,9 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         // One quality alone, and none of them.
         Filter::SharesOneOf(qualities, with) => shared_parts(filter, qualities, with),
         // Shares none of them.
-        Filter::SharesCardTypeWith(_) | Filter::SharesCreatureTypeWithObjects(_) => {
+        Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesColorWithObjects(_) => {
             vec![("shares no type".to_owned(), Filter::Not(leak(filter)))]
         }
         Filter::SharesCreatureTypeWithThis => vec![(

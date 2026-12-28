@@ -52,6 +52,10 @@ impl Ctx {
             Protection::ChosenName => "the chosen card name".to_owned(),
             Protection::ChosenColor => match by {
                 SaidBy::Static => "the chosen color".to_owned(),
+                // "Choose a color. ... gain protection from the chosen color".
+                SaidBy::Resolving if self.chose == Some(crate::ChosenKind::Color) => {
+                    "the chosen color".to_owned()
+                }
                 SaidBy::Resolving => "the color of your choice".to_owned(),
             },
             Protection::ColorlessOrChosenColor => {
