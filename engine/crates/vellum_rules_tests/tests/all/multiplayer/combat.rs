@@ -38,6 +38,7 @@ mod hosted;
 mod one_attacker;
 mod promised;
 mod reselected;
+mod sectors;
 mod toll;
 
 type Slot = <Large as crate::facade::Layout>::Slot;
@@ -202,6 +203,7 @@ static CARDS: CardTable = CardTable::new(&[
     &promised::OATH,
     &promised::DUELIST,
     &promised::LEDGER,
+    &sectors::SCULPTOR,
 ]);
 
 const DECK: &Decklist = &[

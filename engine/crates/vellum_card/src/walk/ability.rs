@@ -762,6 +762,7 @@ impl crate::RuleChange {
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
             | Governed::UntapOnlyChosenType(_)
+            | Governed::BlockSameSector
             | Governed::CycleCards
             | Governed::EchoCostZero
             | Governed::CountedAsNamedBySpell { .. }

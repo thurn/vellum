@@ -392,6 +392,12 @@ fn card_group(group: &CardGroup<'_>, words: &mut Words) -> [Vec<(Value, usize)>;
     })
 }
 
+/// The sector the creature is assigned to, each of which has a corner mark of its own.
+fn sector(object: &ObjectView) -> Option<&DesignationView> {
+    (object.designations.iter())
+        .find(|designation| matches!(designation, DesignationView::Sector { .. }))
+}
+
 fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
     use vellum_protocol::protocol::Combat;
     let combat = match &object.combat {
@@ -483,6 +489,7 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
         object.paired_with.is_some(),
         object.designations.contains(&DesignationView::Suspected),
         object.designations.contains(&DesignationView::Harnessed),
+        sector(object),
         object.exhausts_left(),
         object.designations.contains(&DesignationView::Solved),
         object.designations.contains(&DesignationView::Unsolved),

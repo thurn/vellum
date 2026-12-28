@@ -549,7 +549,15 @@ pub enum KeywordEffect {
     ///
     /// [CR 106.1b]: https://yawgatog.com/resources/magic-rules/#R1061b
     NoteManaSpent,
+    /// "The sector of your choice" (see CR 702.158d): the controller chooses alpha, beta or gamma
+    /// as this happens, even one with no creatures. The outcome is each creature in that sector,
+    /// which the next instruction names as [`crate::effect::Objects::Those`].
+    ChooseSector,
 }
+
+/// "The sector of your choice", as the instruction before the one that acts on its creatures
+/// ([`KeywordEffect::ChooseSector`]).
+pub const CHOOSE_SECTOR: super::Effect = super::Effect::Keyword(&KeywordEffect::ChooseSector);
 
 impl KeywordEffect {
     /// "An Aura card", which [`KeywordEffect::AuraSwap`] takes from a hand.
@@ -687,6 +695,10 @@ impl KeywordEffect {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::Haunt => Operands::NONE,
+            KeywordEffect::ChooseSector => Operands {
+                players: Some(&Players::You),
+                ..Operands::NONE
+            },
             KeywordEffect::AuraSwap => Operands {
                 players: Some(&Players::You),
                 filter: Some(&KeywordEffect::AURA_CARD),
@@ -771,6 +783,7 @@ impl KeywordEffect {
             | KeywordEffect::AuraSwap
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::EmpowerJace(_)
+            | KeywordEffect::ChooseSector
             | KeywordEffect::ExileAndCollectEvidence { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)

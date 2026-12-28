@@ -45,7 +45,8 @@ use crate::words::Words;
 const OBJECT_COST_KEYWORDS: Keywords = Keywords::CONVOKE.union(Keywords::DELVE);
 const SEPARATE_KEYWORD_LINES: Keywords = Keywords::DEVOID
     .union(Keywords::ASCEND)
-    .union(Keywords::STORIED);
+    .union(Keywords::STORIED)
+    .union(Keywords::SPACE_SCULPTOR);
 
 /// A card's rules text in Oracle's style: each face's text ([`render_face`]), a blank line
 /// between faces.
@@ -458,17 +459,27 @@ fn opening_paragraphs(
             keyword_line = Some(lines.len() - 1);
         }
     }
-    push_designation_keywords(&mut lines, face.keywords);
+    push_designation_keywords(&mut lines, face);
     (lines, keyword_line)
 }
 
-/// The keywords that give a player a designation, each on a line of its own with its reminder.
-fn push_designation_keywords(lines: &mut Vec<String>, keywords: Keywords) {
+/// The keywords that give a player or creatures a designation, each on a line of its own with its
+/// reminder.
+fn push_designation_keywords(lines: &mut Vec<String>, face: &Face) {
+    let keywords = face.keywords;
     if keywords.contains(Keywords::ASCEND) {
         lines.push("Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)".to_owned());
     }
     if keywords.contains(Keywords::STORIED) {
         lines.push("Storied (If you control three or more artifacts, legendaries, and/or Sagas, you have an enduring story for the rest of the game.)".to_owned());
+    }
+    if keywords.contains(Keywords::SPACE_SCULPTOR) {
+        lines.push(format!(
+            "Space sculptor ({} divides the battlefield into alpha, beta, and gamma sectors. If a \
+             creature isn't assigned to a sector, its controller assigns it to one. Opponents \
+             assign first.)",
+            face.name
+        ));
     }
 }
 

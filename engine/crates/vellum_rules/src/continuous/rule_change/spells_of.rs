@@ -50,6 +50,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::StationsWithPowerTimes { .. }
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)
+        | Governed::BlockSameSector
         | Governed::BlockAdditional(..)
         | Governed::BlockAdditionalAmount(..)
         | Governed::Attack(_)

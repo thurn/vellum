@@ -50,6 +50,7 @@ pub mod naming;
 pub mod phrases;
 pub mod player_designation;
 pub mod prompt;
+mod sector;
 pub mod shortcut;
 pub mod target;
 pub mod throw;
@@ -128,6 +129,7 @@ pub use mana::{
 pub use phrases::{Army, not_creature_below_devotion, your_commander_in_command_zone};
 pub use player_designation::PlayerDesignation;
 pub use prompt::{Part, Place, Prompt, Purpose, Shape};
+pub use sector::Sector;
 pub use shortcut::{
     Finish, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption, ShortcutOutcome,
     ShortcutPick, ShortcutStep,
@@ -159,7 +161,7 @@ pub mod prelude {
     pub use crate::definition::{doors, halves, room};
     pub use crate::discover;
     pub use crate::effect::build::*;
-    pub use crate::effect::{JACE_TOKEN, empower_jace};
+    pub use crate::effect::{CHOOSE_SECTOR, JACE_TOKEN, empower_jace};
     pub use crate::effect::{grant_card_ability, row, row_up};
     pub use crate::filter::stat::{
         mana_value_at_least, mana_value_at_most, mana_value_at_most_x, mana_value_even,
@@ -194,6 +196,7 @@ pub mod prelude {
         when_leaves, when_unlocked, whenever_attacks, you_descended, you_gained_life_at_least,
         your_commander_in_command_zone,
     };
+    pub use crate::sector::Sector;
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, ActionSet,
         ActivationReduction, Acts, Added, AlsoPays, Amount, AnteEffect, Army, Arrival, Assigns,

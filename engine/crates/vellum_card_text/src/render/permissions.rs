@@ -319,6 +319,9 @@ impl Ctx {
         if let Some(clause) = lock.or_else(|| self.costs_this_turn(rule, duration)) {
             return vec![clause];
         }
+        if matches!(rule.what, Governed::BlockSameSector) && duration == Duration::EndOfTurn {
+            return vec![super::sectors::same_sector_blocks(" this turn")];
+        }
         if super::rules::again::says_how_long_last(rule.what) {
             let suffix = super::rules::again::suffix(rule.what, duration, &self.this);
             return vec![format!("{}{suffix}", self.rule_change(rule))];

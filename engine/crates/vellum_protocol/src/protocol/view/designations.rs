@@ -85,4 +85,16 @@ pub enum DesignationView {
     /// when none is left and for a permanent without one. Not a rules designation; Arena badges
     /// it (`4KQXE9AfCUs` 28:50).
     Exhaust { left: u8 },
+    /// The sector a creature is assigned to
+    /// ([CR 702.158b](https://yawgatog.com/resources/magic-rules/#R702158b)).
+    Sector { sector: SectorView },
+}
+
+/// The three sectors that space sculptor divides the battlefield into.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SectorView {
+    Alpha,
+    Beta,
+    Gamma,
 }

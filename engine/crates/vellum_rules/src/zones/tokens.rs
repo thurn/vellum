@@ -103,7 +103,7 @@ impl TokenEntry {
 /// merges no token in `keep`: one that the instruction under way still names by its slot.
 #[cold]
 #[inline(never)]
-pub(super) fn reclaim_token_slots<L: Layout>(
+pub(crate) fn reclaim_token_slots<L: Layout>(
     s: &mut crate::state::State<L>,
     t: &GameTable,
     sink: &mut crate::replacement::event::Sink<L>,

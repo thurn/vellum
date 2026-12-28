@@ -133,6 +133,7 @@ impl<L: Layout> State<L> {
                 | Memo::TargetedBy(_)
                 | Memo::LoyaltyExtra(_)
                 | Memo::Solved
+                | Memo::Sector(_)
                 | Memo::Monstrous
                 | Memo::AttackedBattle
                 | Memo::Marks(_)

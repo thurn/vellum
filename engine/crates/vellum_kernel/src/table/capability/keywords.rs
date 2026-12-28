@@ -59,6 +59,9 @@ fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     if keywords.contains(Keywords::STORIED) {
         found |= Capability::Storied.bit() | Capability::PlayerMarks.bit();
     }
+    if keywords.contains(Keywords::SPACE_SCULPTOR) {
+        found |= Capability::Sectors.bit();
+    }
     if keywords.contains(Keywords::SHADOW) {
         found |= Capability::Shadow.bit();
     }

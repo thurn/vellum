@@ -3219,7 +3219,7 @@ public final class VellumForgeHarness {
                 Keyword.DEATHTOUCH, Keyword.INDESTRUCTIBLE, Keyword.SHROUD, Keyword.CHANGELING, Keyword.DEVOID,
                 Keyword.SHADOW, Keyword.ASCEND, Keyword.STORIED, Keyword.FLANKING, Keyword.DEFENDER, Keyword.FEAR,
                 Keyword.INTIMIDATE, Keyword.SKULK, Keyword.HORSEMANSHIP, Keyword.INFECT,
-                Keyword.WITHER, Keyword.DECAYED, Keyword.READ_AHEAD);
+                Keyword.WITHER, Keyword.DECAYED, Keyword.READ_AHEAD, Keyword.SPACE_SCULPTOR);
 
         static List<String> strings(JsonArray values) {
             List<String> result = new ArrayList<>();
@@ -5699,6 +5699,21 @@ public final class VellumForgeHarness {
                 throw new StepFailed("vote " + place + " among " + options);
             }
             return options.get(place);
+        }
+
+        /**
+         * The sector a creature is assigned to, or the one an effect acts on when no creature is
+         * given (Vellum's purpose "sector"). Vellum numbers the sectors in the order Forge lists
+         * them. Both ask about one player's creatures in the order they entered.
+         */
+        @Override
+        public String chooseSector(Card assignee, String ai, List<String> sectors) {
+            JsonObject pick = run.takeFollowingFor(player, "sector");
+            if (pick == null) {
+                throw new StepFailed("no scripted sector for "
+                        + (assignee == null ? "the effect" : assignee.getName()));
+            }
+            return sectors.get(pick.get("n").getAsInt());
         }
 
         /**

@@ -218,7 +218,8 @@ fn show_answers<L: Layout>(
         | Purpose::Anchor
         | Purpose::ReadAhead
         | Purpose::GuessManaValue
-        | Purpose::Vote => show_choices(view, t, obs, d),
+        | Purpose::Vote
+        | Purpose::Sector => show_choices(view, t, obs, d),
         Purpose::ChoosePile | Purpose::ChooseRevealedPile | Purpose::ExiledPiles => {
             show_piles(view, t, obs, d);
         }
@@ -547,8 +548,10 @@ fn show_choices<L: Layout>(
     obs: Observation<'_, L>,
     d: &Decision<L>,
 ) {
+    use crate::prompt::wording;
     use crate::protocol::rules_text::{dungeon_path_rooms, room_label};
-    if d.prompt.purpose == Purpose::OneOf && d.candidates.options().any(|o| o == Opt::Done) {
+    let purpose = d.prompt.purpose;
+    if purpose == Purpose::OneOf && d.candidates.options().any(|o| o == Opt::Done) {
         view.words.confirm = Msg::prompt_decline();
     }
     let options: Vec<ModeOption> = (0..d.len())
@@ -571,35 +574,31 @@ fn show_choices<L: Layout>(
                 return None;
             };
             let number = vellum_engine::UnsignedNumber::to_u8_saturating(room);
-            let offers_card = matches!(
-                d.prompt.purpose,
-                Purpose::CreateTokenKind | Purpose::CardToCopy
-            );
+            let offers_card = matches!(purpose, Purpose::CreateTokenKind | Purpose::CardToCopy);
             let token = (offers_card.then(|| t.offered_token(d.prompt, number))).flatten();
             // A dungeon is named with how many rooms its venture marker passes through to
             // complete it, the length of each path from its topmost room to its bottommost.
             let label = if let Some(token) = token {
                 crate::protocol::card_label(Some(token.name))
-            } else if d.prompt.purpose == Purpose::Learn {
-                crate::prompt::wording::learn_option(number)
-            } else if d.prompt.purpose == Purpose::SearchZone {
-                crate::prompt::wording::search_zone_option(number)
-            } else if d.prompt.purpose == Purpose::GuessManaValue {
-                crate::prompt::wording::guess_mana_value_option(d.prompt.count, number)
-            } else if let Purpose::RemoveCounterKind | Purpose::AddCounterKind = d.prompt.purpose {
-                crate::prompt::wording::counter_kind_option::<L>(
-                    d.prompt.purpose,
-                    Opt::Number(room),
-                )?
-            } else if d.prompt.purpose == Purpose::ChooseKeyword {
+            } else if purpose == Purpose::Learn {
+                wording::learn_option(number)
+            } else if purpose == Purpose::SearchZone {
+                wording::search_zone_option(number)
+            } else if purpose == Purpose::Sector {
+                wording::sector_option(number)?
+            } else if purpose == Purpose::GuessManaValue {
+                wording::guess_mana_value_option(d.prompt.count, number)
+            } else if let Purpose::RemoveCounterKind | Purpose::AddCounterKind = purpose {
+                wording::counter_kind_option::<L>(purpose, Opt::Number(room))?
+            } else if purpose == Purpose::ChooseKeyword {
                 Msg::prompt_choose_keyword_option(crate::protocol::choose_keyword_label(
                     t, obs, number,
                 ))
-            } else if d.prompt.purpose == Purpose::CostChoice {
+            } else if purpose == Purpose::CostChoice {
                 Msg::prompt_cost_choice_option(crate::protocol::cost_choice_label(t, obs, number)?)
-            } else if d.prompt.purpose == Purpose::Form {
+            } else if purpose == Purpose::Form {
                 Msg::prompt_form_option(crate::protocol::form_label(t, obs, d, number)?)
-            } else if d.prompt.purpose == Purpose::Dungeon {
+            } else if purpose == Purpose::Dungeon {
                 let def = t.dungeon::<L::Card>(number)?.1;
                 match dungeon_path_rooms(def) {
                     (fewest, most) if fewest == most => {
@@ -613,10 +612,10 @@ fn show_choices<L: Layout>(
                 }
             } else {
                 // The card's own text: an anchor word's abilities, a chapter's, or a room's.
-                Msg::literal(if d.prompt.purpose == Purpose::Anchor {
+                Msg::literal(if purpose == Purpose::Anchor {
                     let (def, face, word) = t.anchor(number)?.printed_at();
                     vellum_card_text::render_anchor(def, face, word)
-                } else if d.prompt.purpose == Purpose::ReadAhead {
+                } else if purpose == Purpose::ReadAhead {
                     crate::protocol::chapter_label(t, obs, d, number)?
                 } else {
                     room_label(t, obs, d.player, number)?
@@ -630,7 +629,7 @@ fn show_choices<L: Layout>(
                 pawprints: None,
                 // A card to copy has a record of its own, under its name.
                 token_printing: token.and_then(|token| {
-                    if d.prompt.purpose == Purpose::CardToCopy {
+                    if purpose == Purpose::CardToCopy {
                         Some(token.name.into())
                     } else {
                         token_record_key(t.cards(), token)

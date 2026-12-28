@@ -829,4 +829,7 @@ purposes! {
     /// [CR 701.38a](https://yawgatog.com/resources/magic-rules/#R70138a)). An answer is the
     /// option's place among those the card lists, and every option is offered.
     Vote = "vote" => Mode,
+    /// Alpha, beta or gamma ([`crate::Sector::ALL`]): the sector a creature is assigned to, which
+    /// the prompt is about (see CR 704.5u), or about nothing the one an effect acts on.
+    Sector = "sector" => Mode,
 }

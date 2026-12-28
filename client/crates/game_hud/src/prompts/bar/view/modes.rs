@@ -215,6 +215,7 @@ fn lights_legal(purpose: Purpose) -> bool {
                 | Purpose::OneOf
                 | Purpose::GuessManaValue
                 | Purpose::Vote
+                | Purpose::Sector
         )
 }
 

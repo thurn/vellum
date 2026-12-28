@@ -493,6 +493,7 @@ mod search_one_of_each;
 mod search_zones;
 mod second_main;
 mod secret_choices;
+mod sectors;
 mod self_counters;
 mod self_shuffle;
 mod set_creature_type;

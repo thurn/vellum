@@ -227,6 +227,16 @@ pub fn guess_mana_value_option(over: u16, option: u8) -> Msg {
     }
 }
 
+/// The name of the sector at `option`'s place in [`vellum_card::Sector::ALL`].
+pub fn sector_option(option: u8) -> Option<Msg> {
+    use vellum_card::Sector;
+    Some(match Sector::from_index(option)? {
+        Sector::Alpha => Msg::prompt_sector_alpha(),
+        Sector::Beta => Msg::prompt_sector_beta(),
+        Sector::Gamma => Msg::prompt_sector_gamma(),
+    })
+}
+
 /// The level printed on each option of the Class chooser.
 pub(super) fn class_level(level: u8) -> Msg {
     Msg::prompt_class_level(i64::from(level))

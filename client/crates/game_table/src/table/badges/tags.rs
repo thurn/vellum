@@ -12,7 +12,8 @@ use std::collections::BTreeMap;
 use glam::{Affine3A, Vec2};
 use vellum_messages::Msg;
 use vellum_protocol::protocol::{
-    CardType, DesignationView, ExileStatus, ObjectId, ObjectView, PlayerView, Side, ZoneName,
+    CardType, DesignationView, ExileStatus, ObjectId, ObjectView, PlayerView, SectorView, Side,
+    ZoneName,
 };
 
 use super::{Badges, On, Plate, panel};
@@ -52,11 +53,12 @@ pub(super) struct Line {
 }
 
 /// How many statuses a permanent can wear as a label in the copy label's style.
-const STATUSES: usize = 3;
+const STATUSES: usize = 6;
 
 /// Whether `object` has each of those statuses, and the word its label says.
 fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
     let designated = |designation| object.designations.contains(&designation);
+    let in_sector = |sector| designated(DesignationView::Sector { sector });
     [
         (object.renowned, Msg::hud_control_renowned),
         (object.paired_with.is_some(), Msg::hud_control_paired),
@@ -64,6 +66,9 @@ fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
             designated(DesignationView::Harnessed),
             Msg::hud_control_harnessed,
         ),
+        (in_sector(SectorView::Alpha), Msg::hud_control_sector_alpha),
+        (in_sector(SectorView::Beta), Msg::hud_control_sector_beta),
+        (in_sector(SectorView::Gamma), Msg::hud_control_sector_gamma),
     ]
 }
 

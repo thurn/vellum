@@ -550,6 +550,7 @@ impl<L: Layout> State<L> {
             | Pending::KeepTapped { .. }
             | Pending::LimitUntap { .. }
             | Pending::UntapOfType { .. }
+            | Pending::ChooseSector { .. }
             | Pending::ChooseProtector { .. } => Ok(()),
             Pending::ColorForLife(paying) => paying.attacking().map_or(Ok(()), |cost| {
                 fits_number::<M::Mana>("attack payment mana", cost.generic.to_i64())

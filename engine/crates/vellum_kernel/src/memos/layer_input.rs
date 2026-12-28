@@ -135,7 +135,8 @@ impl<L: Layout> Memo<L> {
             | Memo::PaidCounters(..)
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)
-            | Memo::GrantedReplicateLife(_) => false,
+            | Memo::GrantedReplicateLife(_)
+            | Memo::Sector(_) => false,
         }
     }
 }

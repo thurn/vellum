@@ -226,6 +226,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ClassLevel(_)
             | Memo::CombatBand(_)
             | Memo::Solved
+            | Memo::Sector(_)
             | Memo::Monstrous
             | Memo::AttackedBattle
             | Memo::Marks(_)

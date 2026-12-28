@@ -62,6 +62,7 @@ mod piles;
 mod preparation;
 mod reductions;
 mod secret;
+mod sector;
 mod spell;
 mod variant;
 

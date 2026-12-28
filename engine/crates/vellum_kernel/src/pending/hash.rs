@@ -153,6 +153,7 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             Self::ReplaceDestruction { chosen } => (34_isize, chosen).hash(state),
             Self::Enlist { attacker, seen } => (31_isize, attacker, seen).hash(state),
             Self::ChooseProtector { battle } => (32_isize, battle).hash(state),
+            Self::ChooseSector { creature } => (43_isize, creature).hash(state),
             Self::UnlockingDoor {
                 player,
                 slot,

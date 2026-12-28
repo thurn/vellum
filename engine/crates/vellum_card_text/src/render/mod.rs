@@ -131,6 +131,7 @@ mod revealed;
 mod ring;
 mod rules;
 mod same_is_true;
+mod sectors;
 mod several_targets;
 mod shared_draw;
 mod shared_phrases;

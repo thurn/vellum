@@ -169,6 +169,9 @@ impl<L: Layout> Relayout for Pending<L> {
             &Pending::ChooseProtector { battle } => Pending::ChooseProtector {
                 battle: slot(battle),
             },
+            &Pending::ChooseSector { creature } => Pending::ChooseSector {
+                creature: slot(creature),
+            },
             &Pending::KeepTapped { kept, types } => Pending::KeepTapped {
                 kept: bits(kept),
                 types,

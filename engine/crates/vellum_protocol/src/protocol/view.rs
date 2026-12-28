@@ -22,7 +22,7 @@ mod object;
 mod station;
 
 pub use ability_changes::{AbilityChange, MarkedAbility};
-pub use designations::{DesignationView, LevelBar};
+pub use designations::{DesignationView, LevelBar, SectorView};
 pub use doors::{Door, DoorSide, DoorsView};
 pub use evidence::EvidenceView;
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};

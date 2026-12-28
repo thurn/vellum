@@ -88,6 +88,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CastFromGraveyard(_)
             | Memo::Cast
             | Memo::Solved
+            | Memo::Sector(_)
             | Memo::Monstrous
             | Memo::AttackedBattle
             | Memo::Drawn
@@ -293,6 +294,7 @@ impl<L: Layout> Memo<L> {
             Memo::Cast => Memo::Cast,
             Memo::ClassLevel(level) => Memo::ClassLevel(level),
             Memo::Solved => Memo::Solved,
+            Memo::Sector(sector) => Memo::Sector(sector),
             Memo::Monstrous => Memo::Monstrous,
             Memo::AttackedBattle => Memo::AttackedBattle,
             Memo::Marks(marks) => Memo::Marks(marks),
@@ -446,6 +448,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ClassLevel(_)
             | Memo::CombatBand(_)
             | Memo::Solved
+            | Memo::Sector(_)
             | Memo::Monstrous
             | Memo::AttackedBattle
             | Memo::Marks(_)

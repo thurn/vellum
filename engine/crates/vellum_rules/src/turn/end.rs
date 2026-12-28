@@ -216,6 +216,11 @@ fn state_based_actions<L: Layout>(
             let chosen = resolution.answer(game, &decision)?;
             combat::battles::answer(game.state, battle, decision.candidates.option(chosen))?;
         }
+        if let Pending::ChooseSector { creature } = *game.state.pending() {
+            let decision = sba::sectors::decision(game.state, creature)?;
+            let chosen = resolution.answer(game, &decision)?;
+            sba::sectors::answer(game.state, creature, decision.candidates.option(chosen))?;
+        }
         while let Pending::CommandZone { chosen } = *game.state.pending() {
             let decision = crate::zones::command::decision(game.state)?;
             let yes = decision

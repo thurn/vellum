@@ -70,6 +70,7 @@ mod resolution_if;
 mod retarget;
 mod ripple;
 mod sacrifice;
+mod sectors;
 mod self_reference;
 mod shared_phrases;
 mod shared_words;

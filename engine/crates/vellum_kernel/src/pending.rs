@@ -494,6 +494,9 @@ pub enum Pending<L: Layout = Small> {
     /// The controller of `battle`, which has no player who can protect it designated, chooses
     /// its new protector among several (see CR 704.5x and 704.5y).
     ChooseProtector { battle: L::Slot },
+    /// The controller of `creature`, which has no sector designation while space sculptor is in
+    /// the game, chooses its sector (see CR 704.5u).
+    ChooseSector { creature: L::Slot },
     /// `player` pays the unlock cost of the locked door `door` of the Room in `slot`, a special
     /// action (see CR 116.2m): `remaining` is the mana still to pay, by a payment plan or under
     /// manual payment one source at a time.
@@ -608,6 +611,7 @@ impl<L: Layout> Pending<L> {
             | Pending::LimitUntap { .. }
             | Pending::UntapOfType { .. }
             | Pending::ReplaceDestruction { .. }
+            | Pending::ChooseSector { .. }
             | Pending::ChooseProtector { .. } => None,
         }
     }

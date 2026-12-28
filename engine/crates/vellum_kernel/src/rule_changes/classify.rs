@@ -538,6 +538,7 @@ impl RuleKind {
                 | Governed::CantCauseDiscardOrSacrifice
                 | Governed::CantCauseSacrifice
                 | Governed::SearchLibraries
+                | Governed::BlockSameSector
                 | Governed::CycleCards
                 | Governed::EchoCostZero
                 | Governed::Ignored,

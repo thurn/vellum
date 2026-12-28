@@ -233,6 +233,7 @@ impl ChosenKind {
             | Purpose::KeepFlip
             | Purpose::GuessManaValue
             | Purpose::Vote
+            | Purpose::Sector
             | Purpose::PayCounters
             | Purpose::RemoveCounters
             | Purpose::PayAnyCounters

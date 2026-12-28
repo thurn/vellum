@@ -9,6 +9,7 @@ pub(crate) mod losses;
 pub(crate) mod moves;
 pub(crate) mod replaced;
 mod roles;
+pub(crate) mod sectors;
 
 use vellum_kernel::Attachment;
 
@@ -105,6 +106,10 @@ fn check_with<L: Layout>(
             s.ask(Pending::ChooseProtector { battle });
             return Ok(true);
         }
+        // See CR 704.5u: creatures without a sector are assigned to one, after the other actions.
+        if t.can(Capability::Sectors) && sectors::ask(s, t, sink)? {
+            return Ok(true);
+        }
         // See CR 903.9a: a commander put into a graveyard or exile asks its owner, after the
         // other actions, as the legend rule does.
         if s.has_commanders_returning() && crate::zones::command::ask(s) {
@@ -171,6 +176,10 @@ fn before_state_actions<L: Layout>(
     // See CR 702.95e: a pair broken since the last check ends, so it does not form again.
     if t.can(Capability::Soulbond) && s.end_broken_pairs() {
         layers::refresh(s, t, sink)?;
+    }
+    // See CR 702.158b: the sectors end with the last space sculptor.
+    if t.can(Capability::Sectors) {
+        sectors::end_lost(s, t);
     }
     // See CR 603.8: "Note that state triggers aren't the same as state-based actions."
     crate::stack::trigger::match_states(s, t)?;

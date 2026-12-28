@@ -87,6 +87,7 @@ was not found and fixed in the same session. Newest first.
   the next red or green creature be cast free" casts one free creature and finds
   no offer for a second. No type can hold this, because the list is a `matches!`
   that a new variant does not have to join.
+
 - With `Sasaya's Essence` in play, a spell that two basic lands and a permanent
   sacrificed for mana could pay for together was not offered. A payment that
   sacrifices something is tried on a copy of the game, where the mana of each
@@ -166,6 +167,14 @@ was not found and fixed in the same session. Newest first.
   leaves what the other parts of the cost need (`Gives::beside_others`). Guard:
   `only_what_the_spell_itself_exiled_is_exiled_with_it` and
   `cards_another_cost_needs_take_nothing_off` in `vellum_rules_tests`.
+
+- In a game in the `Large` layout, which keeps identical tokens in one slot, a
+  player assigning a large stack of tokens to sectors (CR 704.5u) ran the game
+  out of slots, because each token answered for was left in a slot of its own.
+  Tokens in the same sector are alike, so they now share a slot again when none
+  is free. Guard: `a_stack_larger_than_the_token_pool_is_assigned` in
+  `vellum_rules_tests`. No type says that a loop over single tokens has to give
+  their slots back.
 
 - In a game in the `Large` layout, which keeps identical tokens in one slot,
   combat damage to one token whose own ability prevents it and removes that many

@@ -84,6 +84,7 @@ fn replay_paused<'a, L: Layout>(
         | Pending::LimitUntap { .. }
         | Pending::UntapOfType { .. }
         | Pending::ReplaceDestruction { .. }
+        | Pending::ChooseSector { .. }
         | Pending::ChooseProtector { .. } => None,
     }
 }

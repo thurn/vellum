@@ -560,9 +560,9 @@ impl Ctx {
                 };
                 return format!("{whose} maximum hand size is {change}");
             }
-            Governed::SearchLibraries | Governed::Ignored => {
-                return steps::search_ban(rule, &who);
-            }
+            Governed::SearchLibraries | Governed::Ignored => return steps::search_ban(rule, &who),
+            // "Creatures in each sector can be blocked only by creatures in the same sector."
+            Governed::BlockSameSector => return super::sectors::same_sector_blocks(""),
             // "Players can't cycle cards."
             Governed::CycleCards => {
                 if rule.players == Players::EachPlayer {

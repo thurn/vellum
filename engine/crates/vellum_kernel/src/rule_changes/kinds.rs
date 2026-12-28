@@ -88,6 +88,7 @@ impl RuleKind {
                 | RuleKind::SpendAsAnyColorToCast
                 | RuleKind::SpendAsAnyColorForAnything
                 | RuleKind::CombatLimit
+                | RuleKind::BlocksSameSector
                 | RuleKind::AttackCost
                 | RuleKind::BlockCost
                 | RuleKind::CombatCostOn
@@ -192,6 +193,7 @@ impl RuleKind {
                 | RuleKind::Goaded
                 | RuleKind::Alone
                 | RuleKind::CombatLimit
+                | RuleKind::BlocksSameSector
                 | RuleKind::AttackCost
                 | RuleKind::BlockCost
                 | RuleKind::CombatCostOn

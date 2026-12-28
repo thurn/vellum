@@ -732,6 +732,9 @@ pub enum RuleKind {
     /// The kind of spell that a mark on a player is about, which permits nothing: "The next
     /// creature spell you cast this turn can't be countered."
     CastMarked,
+    /// A creature in a sector can be blocked only by creatures in the same sector (see CR 509.1b, see
+    /// CR 702.158e). Asked of each attacker with a sector as blockers are declared.
+    BlocksSameSector,
 }
 
 impl RuleKind {
@@ -739,5 +742,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CastMarked as usize + 1;
+    pub(super) const COUNT: usize = Self::BlocksSameSector as usize + 1;
 }

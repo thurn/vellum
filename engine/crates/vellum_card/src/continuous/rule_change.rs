@@ -104,8 +104,7 @@ pub enum Governed {
     BlockThoughTapped(Objects),
     /// "Pay {X}, the spell's mana value." [Rules](combat_docs#paymanavalueinstead).
     PayManaValueInstead(Filter),
-    /// Attacking with these creatures, as "This creature can't attack." says.
-    /// [Rules](combat_docs#attack).
+    /// Attacking, as "This creature can't attack." says. [Rules](combat_docs#attack).
     Attack(Objects),
     /// Attacking "you" or a planeswalker you control with these creatures, as Eriette of the
     /// Charmed Apple's "Each creature that's enchanted by an Aura you control can't attack you
@@ -833,6 +832,8 @@ pub enum Governed {
     IgnoreOpponentHexproofFor(Filter),
     /// "All morph costs cost {N} more." ([rules](turning_docs#morphcost)).
     MorphCost(ManaCost),
+    /// "Creatures in each sector can be blocked only by creatures in the same sector" (see CR 702.158e).
+    BlockSameSector,
     /// "Players can't cycle cards." ([rules](turning_docs#cyclecards)).
     CycleCards,
     /// "You may pay {0} rather than pay the echo cost for permanents you control." ([rules](keyword_docs#echocostzero)).

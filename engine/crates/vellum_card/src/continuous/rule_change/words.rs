@@ -148,6 +148,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
+        | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::EchoCostZero
         | Governed::Ignored
@@ -737,6 +738,9 @@ impl RuleChange {
                     .to_owned()
             }
             (Governed::SearchLibraries, _) => "unable to search libraries".to_owned(),
+            (Governed::BlockSameSector, _) => {
+                "able to block only creatures in the same sector".to_owned()
+            }
             (Governed::CycleCards, _) => "unable to cycle cards".to_owned(),
             (Governed::EchoCostZero, _) => "able to pay {0} for echo".to_owned(),
             (Governed::Ignored, _) => "ignoring the effect of a permanent".to_owned(),

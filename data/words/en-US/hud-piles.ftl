@@ -50,6 +50,12 @@ hud-control-paired = Paired
 # The rules' own word for the status. Harnessing is not in the recordings.
 hud-control-harnessed = Harnessed
 
+# Composed: the label a creature wears at the foot of its card for the sector it is assigned to,
+# in the style of "Copy". The rules' names for the sectors. Space sculptor is not in the recordings.
+hud-control-sector-alpha = Alpha
+hud-control-sector-beta = Beta
+hud-control-sector-gamma = Gamma
+
 # Composed: the label a battle wears when the player who protects it is not an opponent of its
 # controller, which no two-player game with Sieges shows: "Protected by you" cut to half.
 hud-control-protector-you = You protect

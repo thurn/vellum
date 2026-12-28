@@ -41,6 +41,7 @@ fn variant(value: &impl Hash) -> isize {
 fn layout_contract() {
     numbers();
     event_numbers();
+    keyword_bits();
     store_bits();
     turn_trackers();
     casting_values();
@@ -297,6 +298,7 @@ fn numbers() {
         (Memo::AssimilatedWith(link), 119),
         (Memo::ExiledThisTurnBy(Seat::P0), 120),
         (Memo::NotedMana(1), 121),
+        (Memo::Sector(vellum_card::Sector::Alpha), 122),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -365,8 +367,8 @@ fn event_numbers() {
     }
 }
 
-/// The bits of the keywords, the object marks, the player rules and the player marks.
-fn store_bits() {
+/// The bits of the keywords.
+fn keyword_bits() {
     let keywords = [
         (Keywords::DEFENDER, 38),
         (Keywords::FEAR, 39),
@@ -386,11 +388,16 @@ fn store_bits() {
         (Keywords::UNTARGETABLE_BY_NONGREEN, 53),
         (Keywords::TRAMPLE_OVER_PLANESWALKERS, 54),
         (Keywords::HEXPROOF_FROM_PLANESWALKERS, 55),
+        (Keywords::STORIED, 56),
+        (Keywords::SPACE_SCULPTOR, 57),
     ];
     for (keyword, bit) in keywords {
         assert_eq!(keyword.0, 1 << bit, "{keyword:?}");
     }
+}
 
+/// The bits of the object marks, the player rules and the player marks.
+fn store_bits() {
     let marks = [
         (ObjectMarks::SKIPS_NEXT_UNTAP, 0),
         (ObjectMarks::RENOWNED, 1),

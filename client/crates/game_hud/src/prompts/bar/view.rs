@@ -599,5 +599,6 @@ fn uses_modes(purpose: Purpose) -> bool {
                 | Purpose::ReadAhead
                 | Purpose::GuessManaValue
                 | Purpose::Vote
+                | Purpose::Sector
         )
 }

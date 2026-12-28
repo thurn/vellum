@@ -14,6 +14,7 @@ impl KeywordEffect {
             // Populate: which token to copy. Pair: whether and with which. A Role: which of several to
             // keep. Behold: which card or permanent. A wish: which card, if any.
             // Aura swap: which Aura card, if any. Empower Jace: which Jace token.
+            // Choose a sector: which one.
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::Connive { .. }
@@ -26,6 +27,7 @@ impl KeywordEffect {
             | KeywordEffect::Cipher
             | KeywordEffect::AuraSwap
             | KeywordEffect::EmpowerJace(_)
+            | KeywordEffect::ChooseSector
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo

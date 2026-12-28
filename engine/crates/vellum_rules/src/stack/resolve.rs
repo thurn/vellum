@@ -158,6 +158,7 @@ fn resolve_top<L: Layout>(
         | Pending::LimitUntap { .. }
         | Pending::UntapOfType { .. }
         | Pending::ReplaceDestruction { .. }
+        | Pending::ChooseSector { .. }
         | Pending::ChooseProtector { .. } => (Default::default(), 0),
     };
     let may_ask = replacement::resolution_may_ask(s, t, entry, ability);

@@ -189,6 +189,9 @@ bitset! {
         /// artifacts, Sagas, and/or legendary and you don’t have an enduring story, you have an
         /// enduring story for the rest of the game.”"
         STORIED = 56,
+        /// [CR 702.158a](https://yawgatog.com/resources/magic-rules/#R702158a): "This keyword
+        /// ability causes creatures to gain sector designations."
+        SPACE_SCULPTOR = 57,
         /// [CR 702.111b](https://yawgatog.com/resources/magic-rules/#R702111b): "A creature
         /// with menace can’t be blocked except by two or more creatures."
         MENACE = 22,

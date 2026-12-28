@@ -27,7 +27,7 @@ use crate::table::GameTable;
 /// blocked by Walls" of a Wall, "can't be blocked except by creatures with flying" of a
 /// creature without flying, or "can't be blocked by creatures with greater power" of one with
 /// greater power, or its mirror with less power than the attacker or than the permanent that says it
-/// (see [CR 509.1b]). Read as blockers are declared, so a blocker whose power
+/// (see [CR 509.1b]), or "only by creatures in the same sector" of one in another. Read as blockers are declared, so a blocker whose power
 /// or types change afterwards stays blocking. One test while no card of the game says it.
 ///
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
@@ -39,7 +39,25 @@ pub(crate) fn refuses_blocker<L: Layout>(
     blocker: L::Slot,
 ) -> bool {
     let of_kind = t.rules_of(RuleKind::BlockedBy);
+    let by_sector = t.rules_of(RuleKind::BlocksSameSector);
     !of_kind.is_empty() && refused_in_force(s, t, attacker, blocker, of_kind)
+        || !by_sector.is_empty() && in_another_sector(s, attacker, blocker, by_sector)
+}
+
+/// Whether a rule of `of_kind` in force lets `attacker` be blocked only by creatures in its own
+/// sector and `blocker` is not in it ([`RuleKind::BlocksSameSector`], see CR 702.158e). An attacker
+/// with no sector is in none of them, so the rule says nothing of it.
+#[cold]
+#[inline(never)]
+fn in_another_sector<L: Layout>(
+    s: &State<L>,
+    attacker: L::Slot,
+    blocker: L::Slot,
+    of_kind: Rules,
+) -> bool {
+    let in_force = s.rules_for(s.controller(attacker)).common(of_kind);
+    !in_force.is_empty()
+        && (s.sector_of(attacker)).is_some_and(|sector| s.sector_of(blocker) != Some(sector))
 }
 
 #[cold]

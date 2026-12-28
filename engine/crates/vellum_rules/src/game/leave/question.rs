@@ -107,6 +107,7 @@ impl<L: Layout> Before<L> {
             | Pending::LimitUntap { .. }
             | Pending::UntapOfType { .. }
             | Pending::ReplaceDestruction { .. }
+            | Pending::ChooseSector { .. }
             | Pending::ChooseProtector { .. }
             | Pending::Enlist { .. } => None,
         };
@@ -183,7 +184,10 @@ pub(super) fn settle<L: Layout>(
         // the battle the only opponent left, asks again about several, or finds that the battle
         // left too (see CR 704.5x). It finds the permanents with lethal damage again too, and
         // asks about those that are left (see CR 704.5g).
-        Pending::ChooseProtector { .. } | Pending::ReplaceDestruction { .. } => {
+        // An unassigned creature that is left is asked about again (see CR 704.5u).
+        Pending::ChooseProtector { .. }
+        | Pending::ChooseSector { .. }
+        | Pending::ReplaceDestruction { .. } => {
             s.settle_question();
             Ok(())
         }

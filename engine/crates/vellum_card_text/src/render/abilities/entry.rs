@@ -83,6 +83,7 @@ impl Ctx {
             | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Populate { .. }
             | KeywordEffect::EmpowerJace(_)
+            | KeywordEffect::ChooseSector
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }

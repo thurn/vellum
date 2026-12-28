@@ -11,6 +11,7 @@ mod behold;
 mod blight;
 mod bolster;
 mod champion;
+mod choose_sector;
 mod cipher;
 mod clash;
 mod connive;
@@ -81,6 +82,7 @@ pub(crate) fn keyword<L: Layout>(
     match *effect {
         KeywordEffect::Bolster { player, count } => bolster::instruction(run, player, count),
         KeywordEffect::Blight { player, count } => blight::instruction(run, player, count),
+        KeywordEffect::ChooseSector => choose_sector::instruction(run),
         KeywordEffect::EmpowerJace(count) => empower_jace::instruction(run, count),
         KeywordEffect::Populate { player } => populate::instruction(run, player),
         KeywordEffect::Incubate {

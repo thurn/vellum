@@ -194,6 +194,11 @@ impl Holes<'_> {
                 title: Msg::prompt_guess_mana_value_title(),
                 ..Said::default()
             },
+            // Composed: the names of the three sectors are the chooser's options.
+            Purpose::Sector => Said {
+                title: Msg::prompt_sector_title(),
+                ..Said::default()
+            },
             Purpose::Explore => Said {
                 subtitle: Msg::prompt_explore_subtitle(),
                 yes: Msg::prompt_explore_yes(),

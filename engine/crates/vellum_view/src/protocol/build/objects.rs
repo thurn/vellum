@@ -1,6 +1,6 @@
 //! Per-object subviews: hand costs, combat roles, counters, and whether it stays tapped.
 
-use vellum_card::{Amount, Designation, FaceIx, Limit, Node, Players};
+use vellum_card::{Amount, Designation, FaceIx, Limit, Node, Players, Sector};
 use vellum_engine::state::{
     AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
 };
@@ -8,7 +8,8 @@ use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
 
 use super::super::{
-    Combat, CounterView, DesignationView, Door, DoorsView, LevelBar, ObjectId, StationView,
+    Combat, CounterView, DesignationView, Door, DoorsView, LevelBar, ObjectId, SectorView,
+    StationView,
 };
 
 /// What the card in `slot` would cost its caster now, when that differs from its printed cost:
@@ -147,7 +148,7 @@ pub(super) fn counter_views<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -
 
 /// The designations of the permanent in `slot` that the view shows ([`DesignationView`]): a
 /// Class's level, from its memo or 1 without one, when `class` says it is a Class, whether a Case
-/// is solved, monstrous, saddled, suspected, harnessed, prepared, earthbent, a battle's protector and the
+/// is solved, monstrous, saddled, suspected, harnessed, prepared, earthbent, a battle's protector, its sector and the
 /// number of unused exhaust abilities; none off the battlefield, as `on_battlefield` says.
 /// Designations are public.
 pub(super) fn designations<L: Layout>(
@@ -205,6 +206,15 @@ pub(super) fn designations<L: Layout>(
     }) {
         out.push(DesignationView::Protector {
             side: super::players::side(obs, protector),
+        });
+    }
+    if let Some(sector) = obs.shown().sector_of(slot) {
+        out.push(DesignationView::Sector {
+            sector: match sector {
+                Sector::Alpha => SectorView::Alpha,
+                Sector::Beta => SectorView::Beta,
+                Sector::Gamma => SectorView::Gamma,
+            },
         });
     }
     let left = exhausts_left(t, obs, slot);

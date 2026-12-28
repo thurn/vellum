@@ -260,6 +260,7 @@ impl Governed {
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
+            | Governed::BlockSameSector
             | Governed::CycleCards
             | Governed::EchoCostZero
             | Governed::Ignored

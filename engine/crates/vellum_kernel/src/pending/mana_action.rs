@@ -111,6 +111,7 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::LimitUntap { .. }
             | Pending::UntapOfType { .. }
             | Pending::ReplaceDestruction { .. }
+            | Pending::ChooseSector { .. }
             | Pending::ChooseProtector { .. }
             | Pending::ManaType(_)
             | Pending::EnterPaying { .. }

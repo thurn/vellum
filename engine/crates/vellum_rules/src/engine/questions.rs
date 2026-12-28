@@ -143,6 +143,7 @@ fn decision_of<L: Layout>(
         Pending::ArrangePiles { group } => Ok(piles::decision(s, group)),
         Pending::CommandZone { .. } => crate::zones::command::decision(s),
         Pending::ChooseProtector { battle } => combat::battles::decision(s, t, battle),
+        Pending::ChooseSector { creature } => sba::sectors::decision(s, creature),
         Pending::Exert { attacker } => combat::attack_choices::decision(s, attacker),
         Pending::Enlist { attacker, .. } => combat::attack_choices::enlist_decision(s, attacker),
         Pending::KeepTapped { kept, types } => turn::untap_choice::decision(s, t, kept, types),
@@ -661,6 +662,12 @@ pub(super) fn perform_machine<L: Layout>(
         Pending::ChooseProtector { battle } => {
             act(s, &mut x.events, d.player, None);
             let done = combat::battles::answer(s, battle, d.candidates.option(c));
+            x.events.leave();
+            done
+        }
+        Pending::ChooseSector { creature } => {
+            act(s, &mut x.events, d.player, None);
+            let done = sba::sectors::answer(s, creature, d.candidates.option(c));
             x.events.leave();
             done
         }

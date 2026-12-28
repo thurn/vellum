@@ -817,4 +817,7 @@ with_first_capabilities! {
     /// ([`vellum_card::designations::RADIATION`]), which is matched as the active player's
     /// where those of the designations are ([`Capability::PlayerMarks`]).
     Radiation = 335,
+    /// A face, token or ability can give a permanent space sculptor (see CR 702.158a), so the
+    /// state-based actions assign creatures to sectors.
+    Sectors = 337,
 }

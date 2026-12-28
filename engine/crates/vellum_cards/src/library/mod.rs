@@ -324,6 +324,7 @@ pub mod scry_and_triggers;
 pub mod seasons;
 pub mod second_halves;
 mod secrets_and_piles;
+pub mod sectors;
 pub mod shared;
 pub mod shared_qualities;
 pub mod shields;
@@ -628,6 +629,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     granted_cascade::BY_CARD,
     granted_storm::BY_CARD,
     empower_jace::BY_CARD,
+    sectors::BY_CARD,
     entered_together::BY_CARD,
     entering_ways::BY_CARD,
     secrets_and_piles::BY_CARD,

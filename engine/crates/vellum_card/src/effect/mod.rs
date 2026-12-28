@@ -112,7 +112,7 @@ pub use graveyard_keyword::GraveyardKeyword;
 pub use instruction::Effect;
 pub use keep::KeepEffect;
 pub use keyword::{
-    EMPOWER_JACE_MOST, JACE_TOKEN, KeywordEffect, UpkeepAction, UpkeepLimit,
+    CHOOSE_SECTOR, EMPOWER_JACE_MOST, JACE_TOKEN, KeywordEffect, UpkeepAction, UpkeepLimit,
     each_player::PlayersEffect, empower_jace,
 };
 pub use mana_gain::ManaGain;

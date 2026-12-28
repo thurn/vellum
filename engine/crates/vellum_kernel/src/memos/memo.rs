@@ -1,7 +1,7 @@
 //! [`Memo`]: one thing an object remembers, and how the store keeps each kind.
 //! Implements: none. Describes each memo and how the store retains it.
 
-use vellum_card::{CastingKinds, ManaColor, ModeIx, ModePicks};
+use vellum_card::{CastingKinds, ManaColor, ModeIx, ModePicks, Sector};
 
 use super::{Kinds, Layout, Link, ObjectMarks, Small, Zone};
 use crate::chosen::ChosenValue;
@@ -645,6 +645,11 @@ pub enum Memo<L: Layout = Small> {
     /// ([`vellum_card::KeywordEffect::NoteManaSpent`]), a bit for each
     /// [`vellum_card::ManaColor`], never none. A copy has no note.
     NotedMana(u8),
+    /// The sector its controller assigned a creature to ([`State::sector_of`]), a designation
+    /// that no copy effect copies (see CR 702.158b). It stays through every change of the
+    /// creature's characteristics and controller, and ends with the object or once nothing with
+    /// space sculptor is left ([`State::forget_sectors`]).
+    Sector(Sector),
 }
 
 impl<L: Layout> Memo<L> {
@@ -696,6 +701,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Monstrous
             | Memo::AttackedBattle
             | Memo::Marks(_)
+            | Memo::Sector(_)
             | Memo::RingBearer(_) => Kinds::SOLVED,
             Memo::CombatBand(_) => Kinds::COMBAT_BAND,
             Memo::Prepared(_) => Kinds::PREPARED,

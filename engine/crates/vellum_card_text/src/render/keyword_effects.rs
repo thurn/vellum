@@ -361,6 +361,7 @@ impl Ctx {
                 clauses
             }
             KeywordEffect::Clash { opponent } => vec![self.clash(opponent)],
+            KeywordEffect::ChooseSector => vec!["choose a sector".to_owned()],
             KeywordEffect::EmpowerJace(count) => vec![self.empower_jace(count)],
             KeywordEffect::Populate { player } => vec![self.populate(player)],
             KeywordEffect::Incubate { player, count, .. } => vec![self.incubate(player, count)],
@@ -752,10 +753,9 @@ impl Ctx {
     /// on their choice of the top or bottom. A player wins if their card had a greater mana
     /// value.)", ends the whole ability on the cards that print it, so the clause has none.
     fn clash(&mut self, opponent: Players) -> String {
-        let who = if matches!(opponent, Players::EachOpponent) {
-            "an opponent".to_owned()
-        } else {
-            self.player(opponent)
+        let who = match opponent {
+            Players::EachOpponent => "an opponent".to_owned(),
+            _ => self.player(opponent),
         };
         self.clause(Players::You, ("clash", "clashes"), |_| {
             format!("with {who}")

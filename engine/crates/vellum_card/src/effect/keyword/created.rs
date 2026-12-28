@@ -21,6 +21,7 @@ impl KeywordEffect {
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
+            | KeywordEffect::ChooseSector
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }

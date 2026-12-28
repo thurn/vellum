@@ -249,6 +249,7 @@ impl<L: Layout> State<L> {
                 | Memo::Cast
                 | Memo::ClassLevel(_)
                 | Memo::Solved
+                | Memo::Sector(_)
                 | Memo::Monstrous
                 | Memo::AttackedBattle
                 | Memo::Marks(_)
