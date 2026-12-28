@@ -192,20 +192,32 @@ impl<L: Layout> Scene<'_, L> {
         self.s.current(object).map(Current::reference)
     }
 
-    /// "That card" of "when enchanted creature dies": the card the creature became in the
-    /// graveyard (see [CR 400.7e]): "Abilities that trigger when an object moves from one
-    /// zone to another ... can find the new object that it became in the zone it moved to when
-    /// the ability triggered, if that zone is a public zone."
+    /// "That card" of "when enchanted creature dies", or of a delayed "when target creature dies
+    /// this turn": the card the creature became in the graveyard (see [CR 400.7e]): "Abilities
+    /// that trigger when an object moves from one zone to another ... can find the new object
+    /// that it became in the zone it moved to when the ability triggered, if that zone is a
+    /// public zone."
     ///
     /// [CR 400.7e]: https://yawgatog.com/resources/magic-rules/#R4007e
     #[cold]
     #[inline(never)]
-    fn died_attached(&self) -> Bitboard<L::Slot> {
+    fn died_watched(&self) -> Bitboard<L::Slot> {
         let ability = crate::stack::trigger::ability(self.t, &self.subject.of);
-        let attached_dies = ability.trigger().is_some_and(|trigger| {
-            trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::AttachedTo)
-        });
-        (self.subject.info.object.filter(|_| attached_dies))
+        let watched_dies = ability
+            .trigger()
+            .is_some_and(|trigger| match trigger.subject {
+                Subject::AttachedTo => trigger.event == TriggerEvent::Dies,
+                Subject::Carried(_) => {
+                    trigger.event == TriggerEvent::Dies
+                        || trigger.event.to_graveyard_from_battlefield()
+                }
+                Subject::This
+                | Subject::A(_)
+                | Subject::Another(_)
+                | Subject::AttackingYouOrYourPlaneswalkers
+                | Subject::ThisOr(_) => false,
+            });
+        (self.subject.info.object.filter(|_| watched_dies))
             .map_or(Bitboard::EMPTY, |host| self.found_in(host, Zone::Graveyard))
     }
 
@@ -545,7 +557,7 @@ impl<L: Layout> Scene<'_, L> {
                 let buried = (self.subject.info.object)
                     .map_or(Bitboard::EMPTY, |object| s.linked(LinkKind::Buried, object));
                 self.triggered_on().map_or_else(
-                    || buried | self.died_attached(),
+                    || buried | self.died_watched(),
                     |object| buried | Bitboard::single(object.slot),
                 )
             }

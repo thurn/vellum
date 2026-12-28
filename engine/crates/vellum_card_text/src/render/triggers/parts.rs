@@ -518,9 +518,9 @@ impl Ctx {
                     "whenever",
                     format!("another {}", self.noun(filter, kind).singular(kind)),
                 ),
+                Subject::Carried(filter) => ("when", self.marked_carried_subject(filter)),
                 Subject::This
                 | Subject::AttachedTo
-                | Subject::Carried(_)
                 | Subject::AttackingYouOrYourPlaneswalkers
                 | Subject::ThisOr(_) => ("when", self.this.clone()),
             },
@@ -594,6 +594,11 @@ impl Ctx {
             }
         };
         let verb = if trigger.batched { "are" } else { "is" };
+        // "When target creature is put into your graveyard this turn": the creature a delayed
+        // ability watches is on the battlefield, so the text need not say where it comes from.
+        if matches!(trigger.subject, Subject::Carried(_)) {
+            return format!("{word} {card} {verb} put into {graveyard}");
+        }
         format!("{word} {card} {verb} put into {graveyard} from {from}")
     }
 

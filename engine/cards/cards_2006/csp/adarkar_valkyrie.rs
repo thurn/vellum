@@ -21,3 +21,30 @@ pub static CARD: CardDef = Printed::AdarkarValkyrie
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SELF: &str = Card::AdarkarValkyrie;
+    const BEARS: &str = Prop::Vanilla;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .titled("an opponent's creature dies this turn and returns under your control")
+        .interaction(&[Card::Murder])
+        .battlefield(P0, &[SELF, Card::Swamp, Card::Swamp, Card::Swamp])
+        .hand(P0, &[Card::Murder])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.activates(SELF, 0),
+            Resolve,
+            ME.casts(Card::Murder),
+            ME.targets(BEARS),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            Resolve,
+            ME.controls(BEARS, 1),
+            THEM.controls(BEARS, 0),
+            THEM.has(Zone::Graveyard, BEARS, 0),
+        ])];
+}
