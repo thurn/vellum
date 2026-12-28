@@ -14831,5 +14831,51 @@
       "many",
       "time"
     ]
+  },
+  "Blatant Thievery": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"for each opponent\". The one target spec requires exactly one permanent of each opponent's.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": []
+  },
+  "Carbonize": {
+    "reason": "wording",
+    "note": "\"That battle, creature, or planeswalker\" is how the renderer names any target; the whole clause applies only if the target is a creature.",
+    "missing": [],
+    "extra": [
+      "battle",
+      "planeswalker"
+    ]
+  },
+  "Defensive Maneuvers": {
+    "reason": "wording",
+    "note": "Choosing a creature type as the spell resolves and then pumping creatures of that type is what \"of the creature type of your choice\" means.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": []
+  },
+  "Dispersal Shield": {
+    "reason": "wording",
+    "note": "\"Counter target spell if X\" and \"if X, counter it\" are the same instruction.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
+  "Erratic Explosion": {
+    "reason": "wording",
+    "note": "The cards put on the bottom are exactly the revealed cards, all of them yours, and their owner orders them.",
+    "missing": [
+      "order",
+      "revealed"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
   }
 }

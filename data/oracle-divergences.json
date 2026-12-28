@@ -13965,5 +13965,25 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Ixidor's Will",
+    "scenario": [
+      "generated 11: cast in response to Oust from hand with filter partners"
+    ],
+    "reason": [
+      "Forge's script counts Wizard.YouCtrl, only the Wizards controlled by ",
+      "the caster of Ixidor's Will, so the spell's controller is asked for ",
+      "{2} where two Wizards are on the battlefield and the cost is {4}."
+    ],
+    "code": "forge-gui/res/cardsfolder/i/ixidors_will.txt#SVar:Y",
+    "cr": [
+      "CR 109.2 (https://yawgatog.com/resources/magic-rules/#R1092): \"If a ",
+      "spell or ability uses a description of an object that includes a card ",
+      "type or subtype, but doesn't refer to a specific zone or include the ",
+      "word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of ",
+      "that card type or subtype on the battlefield.\""
+    ]
   }
 ]
