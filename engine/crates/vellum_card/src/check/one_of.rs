@@ -8,8 +8,9 @@ use crate::effect::{Branches, ChoiceEffect, Effect};
 
 /// An ability has at most one [`Effect::OneOf`], of two or more instructions
 /// ([`Malformed::OneOf`]), or one [`ChoiceEffect::ModifyOneOf`] or
-/// [`ChoiceEffect::ReturnEitherFace`] in its place: the prompt finds what it names in the ability
-/// ([`Ability::one_of`], [`Ability::modify_one_of`], [`Ability::returned_either_face`]).
+/// [`ChoiceEffect::ReturnEitherFace`] or [`ChoiceEffect::Vote`] in its place: the prompt finds what
+/// it names in the ability ([`Ability::one_of`], [`Ability::modify_one_of`],
+/// [`Ability::returned_either_face`], [`Ability::vote_options`]).
 pub(super) const fn card(def: &CardDef) -> Checked {
     let mut f = 0;
     while f < def.faces.len() {
@@ -55,6 +56,7 @@ const fn in_effect(effect: &Effect) -> usize {
         return 1;
     }
     match effect.branches() {
+        Branches::Within(then) if effect.votes_among().is_some() => 1 + in_effect(then),
         Branches::OneOf(effects) => {
             let own = if effects.len() < 2 { 2 } else { 1 };
             own + in_effects(effects)

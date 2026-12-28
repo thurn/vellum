@@ -97,6 +97,7 @@ impl Effect {
             | Effect::ForEachObject { effect, .. }
             | Effect::ForEachColor(effect)
             | Effect::WithSavedCount(_, effect)
+            | Effect::Choice(super::ChoiceEffect::Vote { then: effect, .. })
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => effect.takes(target, how),

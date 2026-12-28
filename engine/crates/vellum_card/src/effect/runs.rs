@@ -165,6 +165,22 @@ impl Ability {
         found.get()
     }
 
+    /// The options of the vote it holds as it resolves
+    /// ([`ChoiceEffect::Vote`](super::ChoiceEffect::Vote)), if it holds one. The definition check
+    /// allows an ability one.
+    pub fn vote_options(&self) -> Option<&'static [&'static str]> {
+        let found = std::cell::Cell::new(None);
+        for effect in self.data_effects() {
+            effect.any(&|instruction| {
+                if let Effect::Choice(ChoiceEffect::Vote { options, .. }) = *instruction {
+                    found.set(Some(options));
+                }
+                found.get().is_some()
+            });
+        }
+        found.get()
+    }
+
     /// The cards its controller chooses to return face up or face down as it resolves
     /// ([`ChoiceEffect::ReturnEitherFace`](super::ChoiceEffect::ReturnEitherFace)), if it has such
     /// a choice.

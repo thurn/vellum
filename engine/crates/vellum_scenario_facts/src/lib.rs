@@ -631,6 +631,11 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 walk(reward, shape, out);
             }
         }
+        // "Each player votes for past or present", then what the votes do.
+        Effect::Choice(ChoiceEffect::Vote { then, .. }) => {
+            out.push(instruction("Vote", shape));
+            walk(then, shape, out);
+        }
         Effect::RollAgain => out.push(instruction("RollAgain", shape)),
         Effect::Repeat {
             body,

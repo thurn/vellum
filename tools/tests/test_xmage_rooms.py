@@ -61,10 +61,19 @@ def test_a_choice_among_three_effects_is_not_exported() -> None:
         queued("one-of", {"pick": "Number", "n": 0}, {"count": 3})
 
 
+def test_a_vote_between_two_words_is_a_yes_or_no() -> None:
+    for place, said in ((0, "true"), (1, "false")):
+        pick: card_facts.Json = {"pick": "Number", "n": place}
+        assert queued("vote", pick, {"count": 2}) == [f"setChoice(playerA, {said});"]
+    with pytest.raises(card_facts.Unsupported):
+        queued("vote", {"pick": "Number", "n": 0}, {"count": 3})
+
+
 def test_forge_is_given_the_door_and_the_branch_as_vellum_picked_them() -> None:
     for purpose, pick in (
         ("door", {"pick": "Door", "card": ROOM, "door": "Elegant Rotunda"}),
         ("one-of", {"pick": "Number", "n": 0}),
+        ("vote", {"pick": "Number", "n": 1}),
     ):
         action: card_facts.Json = {
             "action": "Answer",

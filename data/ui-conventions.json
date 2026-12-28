@@ -5260,6 +5260,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A vote",
+      "rule": "As a spell or ability that has the players vote resolves, each player in turn order from its controller reads \"Choose One\" in the chooser of a modal spell, with a button for each word the card lists, such as \"Past\" and \"Present\". Nobody can decline. Each vote is announced to every player as a chosen value is, before the next player votes."
+    },
+    {
+      "kind": "not-seen",
       "name": "A werewolf transforming at upkeep",
       "rule": "The upkeep trigger and the transformation use the usual trigger and transform animations. The table omits the previous turn’s spell count."
     },

@@ -449,6 +449,7 @@ impl Ctx {
                 )
             }
             ChoiceEffect::BidLife => bidding(),
+            &ChoiceEffect::Vote { options, then } => self.votes(options, then),
             ChoiceEffect::RedistributeLifeTotals => redistributing(),
             &ChoiceEffect::AlternateExileFromHand { player } => self.exiles_in_turns(player),
             ChoiceEffect::BalanceToFewest => "each player chooses a number of lands they control \

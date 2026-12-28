@@ -345,6 +345,7 @@ impl Amount {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::Votes(_)
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::TimesResolvedThisTurn

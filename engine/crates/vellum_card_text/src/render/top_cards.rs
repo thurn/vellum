@@ -216,6 +216,12 @@ impl Ctx {
             let amount = self.amount(count);
             return format!("the {end} X cards of {whose} library, where X is {amount}");
         }
+        // "The top card of your library for each present vote".
+        if let Amount::Votes(option) = count {
+            let whose = self.possessive(player);
+            let vote = self.vote_for(option);
+            return format!("the {end} card of {whose} library for each {vote}");
+        }
         let cards = match count {
             Amount::Fixed(1) => "card".to_owned(),
             Amount::Fixed(n) => format!("{} cards", number(n)),
@@ -225,6 +231,7 @@ impl Ctx {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::Votes(_)
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)

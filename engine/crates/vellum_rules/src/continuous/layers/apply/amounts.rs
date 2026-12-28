@@ -394,6 +394,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
+        | Amount::Votes(_)
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)

@@ -61,6 +61,12 @@ def answered(
         else:
             exporter.emit(f"setBranchChoice({who}, {n});")
         return True
+    if purpose == "vote" and what == "Number":
+        # A vote between two words is a yes or no (`TwoChoiceVote`), yes for the first.
+        if position.offer is None or position.offer["count"] != 2:
+            raise Unsupported("a vote among more than two options")
+        exporter.emit(f"setChoice({who}, {'true' if pick['n'] == 0 else 'false'});")
+        return True
     return False
 
 

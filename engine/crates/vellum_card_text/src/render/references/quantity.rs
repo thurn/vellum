@@ -172,6 +172,7 @@ impl Ctx {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::Votes(_)
             | Amount::DestroyedThisWay
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)

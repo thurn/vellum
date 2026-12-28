@@ -3205,6 +3205,7 @@ def test_the_object_vellum_paid_is_put_on_the_activation(
         ("card-to-copy", False),
         ("door", False),
         ("one-of", False),
+        ("vote", False),
         ("read-ahead", False),
     ],
 )

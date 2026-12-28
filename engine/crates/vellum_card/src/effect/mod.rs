@@ -83,6 +83,7 @@ mod tone;
 mod transformed_attached;
 mod traversal;
 mod turn_deed;
+mod vote;
 
 pub use amount::{Amount, DividedTotal, Quality};
 mod fraction;

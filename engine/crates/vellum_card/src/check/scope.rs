@@ -60,6 +60,7 @@ impl Scope<'_> {
                 for_a_player: false,
                 for_an_object: false,
                 in_saved_count: false,
+                vote_options: 0,
                 part: super::Part::Condition,
                 ..self
             }
@@ -381,6 +382,11 @@ impl Scope<'_> {
             }
             Branches::Within(body) if matches!(effect, Effect::WithSavedCount(..)) => Scope {
                 in_saved_count: true,
+                ..self
+            }
+            .effect(body),
+            Branches::Within(body) if let Some(options) = effect.votes_among() => Scope {
+                vote_options: options,
                 ..self
             }
             .effect(body),

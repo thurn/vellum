@@ -573,6 +573,7 @@ mod untargetable_host;
 mod upkeep_actions;
 mod upkeep_costs;
 mod upkeep_payments;
+mod votes;
 mod ward;
 mod warp;
 mod waterbend;

@@ -57,6 +57,7 @@ pub(super) fn prevention_filter(
         | Effect::ForEachObject { effect, .. }
         | Effect::ForEachColor(effect)
         | Effect::WithSavedCount(_, effect)
+        | Effect::Choice(vellum_card::ChoiceEffect::Vote { then: effect, .. })
         | Effect::ReplaceNextDraw {
             instead: effect, ..
         } => find(effect),

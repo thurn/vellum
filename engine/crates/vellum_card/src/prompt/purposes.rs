@@ -674,8 +674,6 @@ purposes! {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     ChooseNumber = "choose-number" => Number,
-    /// A bid of life: any number from the count up is a bid, and a lower one passes.
-    BidLife = "bid-life" => Number,
     /// The chapter a Saga with read ahead starts on, chosen as it enters
     /// ([CR 702.155b](https://yawgatog.com/resources/magic-rules/#R702155b),
     /// [CR 715.3b](https://yawgatog.com/resources/magic-rules/#R7153b)). The prompt is about the
@@ -825,4 +823,10 @@ purposes! {
     /// ([`crate::ChoiceEffect::FlipUntilLossOrStop`]). [`Prompt::count`] is the most wins that
     /// earn anything.
     FlipAgain = "flip-again" => YesNo,
+    /// A bid of life: any number from the count up is a bid, and a lower one passes.
+    BidLife = "bid-life" => Number,
+    /// Which option of a vote to vote for ([`crate::ChoiceEffect::Vote`],
+    /// [CR 701.38a](https://yawgatog.com/resources/magic-rules/#R70138a)). An answer is the
+    /// option's place among those the card lists, and every option is offered.
+    Vote = "vote" => Mode,
 }

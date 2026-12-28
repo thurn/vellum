@@ -2634,6 +2634,11 @@ recordings do not show them.
   turn ends, whichever step the ability was used in, including Combat Damage and
   End of Combat. Maze of Ith, the source, wears the same badge while the
   prevention lasts. No recording shows Maze of Ith.
+- **A vote.** As a spell or ability that has the players vote resolves, each
+  player in turn order from its controller reads "Choose One" in the chooser of
+  a modal spell, with a button for each word the card lists, such as "Past" and
+  "Present". Nobody can decline. Each vote is announced to every player as a
+  chosen value is, before the next player votes.
 - **A werewolf transforming at upkeep.** The upkeep trigger and the
   transformation use the usual trigger and transform animations. The table omits
   the previous turn’s spell count.

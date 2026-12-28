@@ -217,7 +217,8 @@ fn show_answers<L: Layout>(
         | Purpose::ChooseKeyword
         | Purpose::Anchor
         | Purpose::ReadAhead
-        | Purpose::GuessManaValue => show_choices(view, t, obs, d),
+        | Purpose::GuessManaValue
+        | Purpose::Vote => show_choices(view, t, obs, d),
         Purpose::ChoosePile | Purpose::ChooseRevealedPile | Purpose::ExiledPiles => {
             show_piles(view, t, obs, d);
         }
@@ -538,9 +539,8 @@ fn show_modes<L: Layout>(
 /// A venture into a room that leads to more than one is chosen in the chooser a modal spell's
 /// modes use, one option for each room the venture marker may move to, each its name and text.
 /// The same chooser lists dungeons, learn actions, alternative costs, counter kinds, tokens to
-/// create, cards to copy, the forms a permanent may become and anchor words, each with the
-/// abilities it gives, the chapters a Saga may start on, the doors an effect may unlock or lock,
-/// and the instructions of "[do this] or [do that]".
+/// create, cards to copy, forms, anchor words, each with the abilities it gives, the chapters a
+/// Saga may start on, doors, options of a vote and the instructions of "[do this] or [do that]".
 fn show_choices<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,

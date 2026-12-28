@@ -48,6 +48,10 @@ impl Ctx {
             {
                 format!("Void — {text}")
             }
+            // Nor is council's dilemma: each vote of its ability adds to what is done.
+            Designation::None if ability.vote_options().is_some() => {
+                format!("Council's dilemma — {text}")
+            }
             // The anchor word is printed with the face's text alone: the stack shows the ability
             // without it ([`super::card`]).
             Designation::None

@@ -372,6 +372,11 @@ impl Scope<'_> {
             {
                 Ok(())
             }
+            // How the vote went, which what follows it reads.
+            Amount::Votes(option) if (*option as usize) < self.vote_options => Ok(()),
+            Amount::Votes(_) => Err(Malformed::NotYet(
+                "Amount::Votes of no option of a vote that the instruction is part of",
+            )),
             // What `Effect::WithSavedCount` found, which its body reads.
             Amount::Carried if self.in_saved_count => Ok(()),
             Amount::Carried => match self.ability.trigger() {

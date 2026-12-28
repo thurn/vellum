@@ -306,10 +306,13 @@ impl<L: Layout> Runner<L> {
         }
     }
 
-    /// What the open door question or "[do this] or [do that]" offers, if it is one.
+    /// What the open door question, "[do this] or [do that]" or vote offers, if it is one.
     fn offer(&self, step: &Step<L>) -> Option<Offer> {
         let Step::Decide(d) = step else { return None };
-        if !matches!(d.prompt.purpose, Purpose::Door | Purpose::OneOf) {
+        if !matches!(
+            d.prompt.purpose,
+            Purpose::Door | Purpose::OneOf | Purpose::Vote
+        ) {
             return None;
         }
         let count = u16::try_from(d.len()).unwrap_or(u16::MAX);

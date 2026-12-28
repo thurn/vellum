@@ -16,6 +16,7 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         for_a_player: false,
         for_an_object: false,
         in_saved_count: false,
+        vote_options: 0,
         part: super::Part::Whole,
         granted: false,
         source: Source::of_ability(has_source),

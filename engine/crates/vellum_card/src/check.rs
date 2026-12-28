@@ -221,6 +221,7 @@ const fn check_abilities(
             for_a_player: abilities[i].replaces_draws(),
             for_an_object: false,
             in_saved_count: false,
+            vote_options: 0,
             part: Part::Whole,
             granted,
             source: if abilities[i].room_of().is_none() {
@@ -421,6 +422,8 @@ struct Scope<'a> {
     for_an_object: bool,
     /// Within the body of an [`Effect::WithSavedCount`], which reads its number.
     in_saved_count: bool,
+    /// Within what a [`crate::ChoiceEffect::Vote`] does with its votes, how many options it has.
+    vote_options: usize,
     part: Part,
     /// Whether it is one of the abilities the face grants ([`Face::grants`]).
     granted: bool,
