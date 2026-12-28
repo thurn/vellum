@@ -1390,6 +1390,14 @@
       "{x}"
     ]
   },
+  "Brainspoil": {
+    "reason": "wording",
+    "note": "\"A creature that isn't an enchanted permanent\" is a creature that isn't enchanted: the target is already a permanent.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
   "Breaker of Creation": {
     "reason": "wording",
     "note": "The renderer lists hexproof from each of the five colors, which is what \"hexproof from each color\" gives.",

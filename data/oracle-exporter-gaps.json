@@ -13198,5 +13198,11 @@
     "card": "Mesmeric Fiend",
     "scenario": "generated 5: target the source with removal from hand",
     "gap": "XMage asks for the card to exile as a choice while the enters ability resolves, and the exporter queues no answer it accepts."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dimir Machinations",
+    "scenario": "generated 20: cast from hand with no creature among the top six cards",
+    "gap": "XMage asks for a choice as Dimir Machinations resolves that the script does not answer, so it stops with a missing CHOICE definition."
   }
 ]

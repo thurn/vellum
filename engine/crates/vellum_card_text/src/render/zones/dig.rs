@@ -229,6 +229,29 @@ impl Ctx {
                 "then put the rest on top of that library in any order".to_owned(),
             ];
         }
+        // "Look at the top three cards of target player's library. Exile any number of those
+        // cards, then put the rest back in any order."
+        if let (
+            Taken::Choose(&Choose {
+                filter: Filter::Any,
+                count: u8::MAX,
+                up_to: true,
+                to: PutTo::Exile,
+                different: None,
+            }),
+            Some(&owner),
+        ) = (take, library)
+            && top == 0
+            && rest == LibraryRest::Top
+        {
+            let looks = self.clause(player, ("look", "looks"), |c| {
+                format!("at {}", c.top_cards(owner, look))
+            });
+            return vec![
+                looks,
+                "exile any number of those cards, then put the rest back in any order".to_owned(),
+            ];
+        }
         // "Look at the top two cards of target opponent's library, then exile one of them."
         if let (
             Taken::Choose(&Choose {

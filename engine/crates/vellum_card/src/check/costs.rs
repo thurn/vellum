@@ -631,7 +631,7 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
 impl Scope<'_> {
     /// A cost paid as an effect resolves ([`crate::Effect::Unless`]): mana alone, an amount of life
     /// alone, generic mana for an amount alone, some of the payer's own counters or of the source's alone, a discard from hand, a sacrifice from the
-    /// battlefield, tapping an untapped permanent, or waterbending ([`Cost::waterbends`]). A
+    /// battlefield, tapping an untapped permanent, discarding the whole hand, or waterbending ([`Cost::waterbends`]). A
     /// sacrifice or tap takes one item accepted by its filter, and a discard one or more. Mana with {X} is the X announced for the spell or ability,
     /// so it is legal only where that has {X} in its own cost ([`Malformed::UnlessX`]).
     pub(super) const fn resolution_cost(self, cost: &Cost) -> Checked {
@@ -679,6 +679,8 @@ impl Scope<'_> {
             {
                 self.filter(filter)
             }
+            // "Unless its controller discards their hand".
+            [CostPart::DiscardHand] if no_mana(cost) => Ok(()),
             // "Unless they sacrifice a nonland permanent or discard a card".
             [CostPart::OneOf(alternatives)] if no_mana(cost) => self.either_cost(alternatives),
             // "Unless you waterbend {2}".

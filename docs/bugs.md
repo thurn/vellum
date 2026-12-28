@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Perplex`'s question named its destination in the second place of the prompt,
+  not the first, so a player holding three cards was asked to exile them, not to
+  discard them. Guard: the `counter_unless_hand` rules tests assert the prompt's
+  destination and count. No type stops this class: both places are a `Place`.
+
 - A shield on what two or more targets would deal prevented nothing.
   `Soul Parry` with two targets let all the damage through, because a shield on
   what deals the damage was made only when the instruction named exactly one

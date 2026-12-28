@@ -193,6 +193,15 @@ impl Holes<'_> {
                 no: Msg::prompt_decline(),
                 ..Said::default()
             },
+            // "Unless you discard your hand", with no card in it.
+            Purpose::MayPay
+                if count == 0 && self.cost.is_none() && matches!(to, Place::Graveyard) =>
+            {
+                Said {
+                    title: Msg::prompt_may_pay_discard_hand(),
+                    ..Said::default()
+                }
+            }
             // Cards discarded as the whole cost.
             Purpose::MayPay
                 if count > 0 && self.cost.is_none() && matches!(to, Place::Graveyard) =>
