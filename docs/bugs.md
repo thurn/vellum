@@ -117,6 +117,7 @@ was not found and fixed in the same session. Newest first.
 - A new instruction with a player was listed among the instructions with no
   operands, so checks that walk a card never saw its player. Guard: none, since
   the match forces each instruction into some arm but not the right one.
+
 - With three untapped Plains, `Granite Shard`'s "{3}, {T} or {R}, {T}" was never
   offered. Whether an activation could be paid was asked only of the alternative
   with the least mana, {R}, although a spell's choice of costs already tried the
