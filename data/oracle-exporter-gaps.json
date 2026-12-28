@@ -13732,5 +13732,17 @@
     "card": "Stone-Tongue Basilisk",
     "scenario": "generated 58: go to combat with enough matching cards in the graveyard on the battlefield",
     "gap": "Vellum declares the only legal block without asking, and the Forge harness does not block for an attacker's \"All creatures able to block CARDNAME do so\", so no creature is dealt damage and nothing is destroyed at end of combat."
+  },
+  {
+    "oracle": "forge",
+    "card": "Q, Stacking the Deck",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge's AI, which plays the harness's side, turns down every triggered ability whose first instruction is to shuffle (ShuffleAi.doTriggerNoCost), so the enters ability never goes on the stack and the harness stops with 'Resolve with an empty stack at step 2'."
+  },
+  {
+    "oracle": "forge",
+    "card": "Q, Stacking the Deck",
+    "scenario": "the exiled card is copied for its mana cost and keeps the ability",
+    "gap": "Forge's AI, which plays the harness's side, turns down every triggered ability whose first instruction is to shuffle (ShuffleAi.doTriggerNoCost), so the enters ability never goes on the stack and the harness stops with 'Resolve with an empty stack at step 2'."
   }
 ]

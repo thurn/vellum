@@ -14,7 +14,7 @@
 use vellum_card::{Face, FaceIx, GraveyardPlay, Modification, ObjectAbility, Words};
 use vellum_kernel::reference::Spell;
 
-use super::{each_type, permitter};
+use super::{each_type, outside, permitter};
 use crate::bitboard::Bitboard;
 use crate::casting::costs::x_range_start;
 use crate::casting::land::face::land_face;
@@ -59,7 +59,8 @@ fn land_permitter<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Optio
 }
 
 /// The land cards that a permanent lets `player` play from their graveyard now: under this
-/// permission, or as a card of one permanent type ([`each_type::lands`]). The caller asks whether
+/// permission, or as a card of one permanent type ([`each_type::lands`]). And those that it lets them
+/// play from outside the game ([`outside::lands`]). The caller asks whether
 /// they have a land play left.
 #[cold]
 #[inline(never)]
@@ -72,10 +73,11 @@ pub(in crate::casting) fn lands<L: Layout>(
         return each_type::lands(s, t, player);
     }
     let zone = Zone::Graveyard;
-    rule_change::graveyard_to_play(s, t, player).filter(|slot| {
+    let buried = rule_change::graveyard_to_play(s, t, player).filter(|slot| {
         land_face(s, t, slot).is_some()
             && !rule_change::prohibits_land_from_zone(s, t, slot, zone, player)
-    })
+    });
+    buried | outside::lands(s, t, player)
 }
 
 /// Uses a permanent's permission, for a land that `player` plays from their graveyard and that

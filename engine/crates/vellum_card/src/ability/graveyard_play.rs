@@ -29,14 +29,40 @@ impl Ability {
     /// Paragon.
     pub const fn play_from_graveyard_each_turn(play: &'static GraveyardPlay) -> Ability {
         Ability {
-            of_kind: OfKind::PlayFromGraveyard(play),
+            of_kind: OfKind::PlayFromGraveyard(play, false),
             ..Ability::of(AbilityKind::Static)
         }
     }
 
-    /// The terms of [`Ability::play_from_graveyard_each_turn`], if this is one.
+    /// "Once during each of your turns, you may play a [card] you own from outside the game or from
+    /// your graveyard.": as [`Ability::play_from_graveyard_each_turn`], but the one card of each turn
+    /// may also come from outside the game (see [CR 400.11b]), a land or a spell that `play` accepts,
+    /// cast for its costs at the time it could be cast from a hand. The card is chosen as it is
+    /// played, and the others stay outside the game. The permission says nothing more of the card
+    /// played. The Holodeck.
+    ///
+    /// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
+    pub const fn play_from_graveyard_or_outside_each_turn(play: &'static GraveyardPlay) -> Ability {
+        assert!(
+            play.changed.is_empty(),
+            "a card played from outside the game gains nothing"
+        );
+        Ability {
+            of_kind: OfKind::PlayFromGraveyard(play, true),
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// Whether this is [`Ability::play_from_graveyard_or_outside_each_turn`].
+    #[inline]
+    pub const fn plays_from_outside(&self) -> bool {
+        matches!(self.of_kind, OfKind::PlayFromGraveyard(_, true))
+    }
+
+    /// The terms of [`Ability::play_from_graveyard_each_turn`] or
+    /// [`Ability::play_from_graveyard_or_outside_each_turn`], if this is one.
     pub const fn graveyard_play(&self) -> Option<&'static GraveyardPlay> {
-        if let OfKind::PlayFromGraveyard(play) = self.of_kind {
+        if let OfKind::PlayFromGraveyard(play, _) = self.of_kind {
             Some(play)
         } else {
             None

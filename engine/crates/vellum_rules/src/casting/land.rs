@@ -44,7 +44,8 @@ use face::{accepts, land_face, land_faces, own_permission};
 /// The land is in its owner's hand, which an effect may let another player play it from
 /// ([`super::opponents_lands`]), in exile under a permission to play it
 /// ([`permitted_lands`], [`super::exiled::lands`]), which one for a single card each turn uses up
-/// ([`super::exiled::use_for_land`]), in a graveyard or on top of a library under a
+/// ([`super::exiled::use_for_land`]), outside the game under such a permission or a permanent's
+/// ([`super::graveyard::outside`]), in a graveyard or on top of a library under a
 /// rule change ([`rule_lands`]), or in a graveyard under its own permission
 /// ([`self_permitted_lands`]) or a permanent's, which it uses as it enters
 /// ([`use_permanents_permission`]).
@@ -76,9 +77,15 @@ pub(crate) fn play_land<L: Layout>(
     if s.object(slot).zone() == Zone::Exile {
         limit::use_up(s, t, player, slot);
     } else if s.object(slot).zone() == Zone::Outside {
-        limit::use_up(s, t, player, slot);
-        s.admit_offered(t, slot);
-        s.withdraw_offered()?;
+        if permitted_lands(s, t, player).contains(slot) {
+            limit::use_up(s, t, player, slot);
+            s.admit_offered(t, slot);
+            s.withdraw_offered()?;
+        } else {
+            // The other cards lose their objects before the next priority.
+            super::graveyard::outside::use_permission(s, t, player, slot, face)?;
+            s.admit_offered(t, slot);
+        }
     }
     s.count_land_played(player);
     if t.can(Capability::CastsExiled) && s.object(slot).zone() == Zone::Exile {

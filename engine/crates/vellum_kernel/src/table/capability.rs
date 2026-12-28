@@ -398,8 +398,8 @@ with_first_capabilities! {
     /// [`vellum_card::Amount::BasePower`]), so each run of the layers keeps the power every
     /// permanent has before counters and other changes apply ([`crate::State::base_power`]).
     ReadsBasePower = 198,
-    /// An effect gives a card in a graveyard or a hand an activated ability
-    /// ([`vellum_card::Effect::GrantCardAbility`],
+    /// An effect gives a card in a graveyard, a hand or exile an activated ability
+    /// ([`vellum_card::Effect::GrantCardAbility`], [`vellum_card::KeywordEffect::GainInExile`],
     /// [`vellum_card::Modification::GrantToCards`]), which priority looks for and which may cost
     /// the card's mana cost ([`vellum_card::CostPart::ItsManaCost`]). Or an ability costs mana for
     /// an amount ([`vellum_card::CostPart::GenericMana`]) or the mana cost of a card it exiles
@@ -498,7 +498,8 @@ with_first_capabilities! {
     /// ([`vellum_card::KeywordEffect::LinkExiled`]).
     LinksTokens = 238,
     /// An effect lets a player play a card they own from outside the game
-    /// ([`vellum_card::Bring::PlayFromOutsideThisTurn`]), which then has an object
+    /// ([`vellum_card::Bring::PlayFromOutsideThisTurn`]), or a permanent does on each of their turns
+    /// ([`Capability::OffersEachTurn`]), and the card then has an object
     /// ([`crate::State::offer_sideboard`]).
     OffersSideboard = 240,
     /// A card has a mana ability with a mana price that works from its owner's graveyard
@@ -579,9 +580,9 @@ with_first_capabilities! {
     /// ([`crate::Memo::EmblemOf`]), so playing cards from exile looks at the emblems.
     LinksEmblems = 263,
     /// A permanent's permission to cast a spell from a graveyard once each turn for its own costs has
-    /// that spell exiled afterwards ([`vellum_card::Ability::exiles_graveyard_cast`]), so the cast
-    /// uses the permission as it begins.
-    ExilesGraveyardCasts = 264,
+    /// that spell exiled afterwards or its permanent enter with a counter
+    /// ([`vellum_card::Ability::marks_graveyard_cast`]), so the cast uses the permission as it begins.
+    MarksGraveyardCasts = 264,
     /// An ability triggers as its controller becomes a target
     /// ([`vellum_card::TriggerEvent::YouBecomeTargetOfSpellOrAbility`],
     /// [`vellum_card::TriggerEvent::YouBecomeTargetOfSpell`]), so the targets that are players are
@@ -778,4 +779,8 @@ with_first_capabilities! {
     /// ([`vellum_card::TriggerEvent::PutOntoStack`]), so each is matched once its targets are chosen
     /// ([`crate::event::MatchedEvent::PutOntoStack`]).
     WatchesStack = 320,
+    /// A permanent lets its controller play a card they own from outside the game on each of their
+    /// turns ([`vellum_card::Ability::play_from_graveyard_or_outside_each_turn`]), so those cards get
+    /// objects before the player decides at priority, and lose them once the permission is used.
+    OffersEachTurn = 321,
 }

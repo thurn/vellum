@@ -1,7 +1,8 @@
-//! Activating the abilities that effects give cards in a graveyard or a hand, as "Target creature card in
+//! Activating the abilities that effects give cards in a graveyard, a hand or exile, as "Target creature card in
 //! your graveyard gains embalm until end of turn" and "Each artifact card in your graveyard has
 //! unearth {1}{B}{R}." do of the first, and "Each creature card in your hand has ninjutsu
-//! {2}{U}{B}." of the second.
+//! {2}{U}{B}." of the second. "That nonland card gains "Exile a card from your hand: ..."" does of a
+//! card that the same effect exiled.
 //!
 //! Implements: none. Lists what `State::card_grants` finds on cards as activation options.
 
@@ -18,7 +19,7 @@ use crate::table::GameTable;
 use super::Situation;
 use super::activation::{activation_failure, has_no_effect, prohibited};
 
-/// Appends the abilities that effects gave the cards in the player's graveyard and hand and that
+/// Appends the abilities that effects gave the cards in the player's graveyard, hand and exile and that
 /// they can activate now. Two effects that give one card the same ability give it two instances, and
 /// activating either does the same thing (see [CR 113.2c]), so the first alone is offered.
 ///
@@ -72,13 +73,15 @@ fn banned<L: Layout>(
     !a.is_special_action() && prohibited(s, t, player, slot)
 }
 
-/// The cards of `player` in the zones where effects give cards abilities.
+/// The cards that `player` owns in the zones where effects give cards abilities.
 fn zones<L: Layout>(s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
-    s.zone(ZoneKey::Of(player, Zone::Graveyard)) | s.zone(ZoneKey::Of(player, Zone::Hand))
+    s.zone(ZoneKey::Of(player, Zone::Graveyard))
+        | s.zone(ZoneKey::Of(player, Zone::Hand))
+        | s.zone(ZoneKey::Of(player, Zone::Exile))
 }
 
 /// Whether `now`'s player can activate an ability that effects give the card in `slot`, one in
-/// their graveyard or hand ([`options`]).
+/// their graveyard, hand or exile ([`options`]).
 #[cold]
 #[inline(never)]
 pub(super) fn activates<L: Layout, const TARGETS: bool>(

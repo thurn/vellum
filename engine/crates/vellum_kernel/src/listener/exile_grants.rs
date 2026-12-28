@@ -1,5 +1,6 @@
 //! The triggered abilities that effects give cards in exile
-//! ([`vellum_card::KeywordEffect::GainInExile`]).
+//! ([`vellum_card::KeywordEffect::GainInExile`]). An activated one that they give is found where a
+//! player looks for abilities to activate, as one given to a card in a graveyard is.
 //!
 //! Such an ability is printed among the grants of the card whose effect gives it, and no face of
 //! the exiled card lists it. So the table's listeners don't hold it, and the trigger matcher reads
@@ -7,7 +8,7 @@
 //!
 //! Implements: none. Says which granted abilities the trigger matcher finds in exile.
 
-use vellum_card::{Ability, Behavior, CardDef, Effect, Face, KeywordEffect, ZoneSet};
+use vellum_card::{Ability, AbilityKind, Behavior, CardDef, Effect, Face, KeywordEffect, ZoneSet};
 
 use super::{Unmatched, listens_to};
 use crate::event::{EventKind, Listens};
@@ -51,7 +52,7 @@ pub(crate) fn gained(def: &CardDef) -> Result<Listens, Unmatched> {
     let mut kinds = Listens::NONE;
     for face in def.faces {
         for (i, ability) in face.grants.iter().enumerate() {
-            if given_in_exile(face, i) {
+            if ability.kind() != AbilityKind::Activated && given_in_exile(face, i) {
                 let kind = exiled_kind(ability).ok_or(Unmatched::Zone)?;
                 kinds |= Listens::event(kind);
             }

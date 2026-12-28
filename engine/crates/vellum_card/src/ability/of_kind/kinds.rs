@@ -60,8 +60,10 @@ pub(in crate::ability) enum OfKind {
     /// reads or changes these.
     OpeningHand(HandAction),
     /// Static abilities: once during each of its controller's turns, permission to cast a
-    /// spell the filter accepts from their graveyard ([`Ability::cast_from_graveyard_each_turn`]).
-    CastFromGraveyard(&'static Filter),
+    /// spell the filter accepts from their graveyard ([`Ability::cast_from_graveyard_each_turn`]),
+    /// and the counter that the permanent the spell becomes enters with, if any
+    /// ([`Ability::cast_from_graveyard_each_turn_entering`]).
+    CastFromGraveyard(&'static Filter, Option<crate::CounterKind>),
     /// The same with a cost beside the spell's other costs, or with the spell exiled afterwards
     /// ([`Ability::cast_from_graveyard_each_turn_paying`]).
     CastFromGraveyardPaying(&'static super::EachTurnCast),
@@ -71,8 +73,9 @@ pub(in crate::ability) enum OfKind {
     PlayFromGraveyardEachType,
     /// Static abilities: once during each of its controller's turns, permission to play a land or
     /// cast a spell the filter accepts from their graveyard
-    /// ([`Ability::play_from_graveyard_each_turn`]).
-    PlayFromGraveyard(&'static crate::GraveyardPlay),
+    /// ([`Ability::play_from_graveyard_each_turn`]), and whether the card may instead be one they
+    /// own from outside the game ([`Ability::play_from_graveyard_or_outside_each_turn`]).
+    PlayFromGraveyard(&'static crate::GraveyardPlay, bool),
     /// Static abilities: "bands with other [creatures `filter` accepts]"
     /// ([`Ability::bands_with_other`]).
     BandsWithOther(&'static Filter),

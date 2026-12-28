@@ -115,7 +115,9 @@ impl GameTable {
     /// creatures of their opponents
     /// ([`vellum_card::PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`]), a revealed hand
     /// ([`GameTable::reveals_hands`]), or the face-down cards exiled with a permanent
-    /// ([`vellum_card::Governed::LookAtExiledWithThis`]).
+    /// ([`vellum_card::Governed::LookAtExiledWithThis`]). Or whether a permanent lets its controller
+    /// play cards from outside the game, which they see among those they may play
+    /// ([`Capability::OffersEachTurn`]).
     #[inline]
     pub fn looks_any_time(&self) -> bool {
         use vellum_card::PlayerRules;
@@ -126,6 +128,7 @@ impl GameTable {
         self.rule_changes.changes_players(LOOKS)
             || !self.rules_of(RuleKind::PlayOpponentLibraryTop).is_empty()
             || !self.rules_of(RuleKind::LookAtExiledWithThis).is_empty()
+            || self.can(super::Capability::OffersEachTurn)
     }
 
     /// The rule changes that govern casting every spell, whatever it is: a check of one of

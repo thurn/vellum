@@ -13,16 +13,17 @@ impl Scope<'_> {
         ZoneSet::EXILE.includes(zones) && !zones.is_empty()
     }
 
-    /// Whether the ability given to cards in exile is one of the face's grants and a kind that the rules match there: a triggered ability that works in exile
-    /// alone, on a step, on a permanent a filter describes entering or on the last counter of a
-    /// kind leaving its card.
+    /// Whether the ability given to cards in exile is one of the face's grants and a kind that the
+    /// rules find there: an activated ability that works in exile alone, or a triggered ability that
+    /// does, on a step, on a permanent a filter describes entering or on the last counter of a kind
+    /// leaving its card.
     pub(super) const fn gained_in_exile(self, given: &CardGrant) -> Checked {
         let (grants, grant) = (self.face.grants, given.grant.index());
         if grant < grants.len() && works_in_exile(&grants[grant]) {
             Ok(())
         } else {
             Err(Malformed::NotYet(
-                "an ability gained in exile that is not a trigger there on a step, an entry or a last counter",
+                "an ability gained in exile that is neither activated there nor a trigger there on a step, an entry or a last counter",
             ))
         }
     }
@@ -53,6 +54,9 @@ const fn is_spell_entry_grant(ability: &crate::Ability) -> bool {
 }
 
 const fn works_in_exile(ability: &crate::Ability) -> bool {
+    if matches!(ability.kind(), crate::AbilityKind::Activated) {
+        return ZoneSet::EXILE.includes(ability.zones()) && !ability.zones().is_empty();
+    }
     let Some(trigger) = ability.trigger() else {
         return false;
     };

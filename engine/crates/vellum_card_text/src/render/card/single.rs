@@ -1,6 +1,7 @@
 //! The text of one ability, on its own or as its face words it.
 
 use super::super::Ctx;
+use crate::ZoneSet;
 use crate::ability::Ability;
 use crate::definition::{CardDef, FaceIx};
 use crate::words::Words;
@@ -37,6 +38,10 @@ pub fn render_granted_ability(
 ) -> String {
     let mut ctx = Ctx::bare(ability.kind());
     def.face_name(face).clone_into(&mut ctx.name);
+    if ability.zones() == ZoneSet::EXILE {
+        // Only a card has an ability that works in exile alone.
+        "this card".clone_into(&mut ctx.this);
+    }
     ctx.words = *words;
     ctx.recorded = def.face(face).wording_of(ability);
     ctx.paragraph(ability)

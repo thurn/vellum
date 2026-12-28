@@ -1,6 +1,7 @@
 //! Looking at something any time: before a decision is built, each player a rule change lets
 //! look at their library's top card or at their opponents' face-down creatures learns them,
 //! and each player playing with their top card or their hand revealed shows it to every player.
+//! The cards a permanent lets its controller play from outside the game are found here too.
 //!
 //! Implements: none. Keeps what players know (see CR 401.5, see CR 701.20a and see CR 708.5).
 
@@ -11,7 +12,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Sink;
 use crate::state::{Pending, RuleKind, State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_card::{Governed, PlayerRules};
 use vellum_kernel::memos::LinkKind;
 
@@ -42,6 +43,9 @@ pub(super) fn look_any_time<L: Layout>(
     }
     if t.reveals_hands() {
         reveal_hands(s, t, sink);
+    }
+    if t.can(Capability::OffersEachTurn) {
+        crate::casting::offer_outside(s, t)?;
     }
     Ok(s.is_derived_stale())
 }
