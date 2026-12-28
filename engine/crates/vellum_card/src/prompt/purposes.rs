@@ -317,6 +317,9 @@ purposes! {
     /// cost to cast this spell, you may pay [cost] any number of times". The prompt's cost is
     /// the replicate cost, and `most` is the greatest number of times it can be paid.
     Replicate = "replicate" => Number,
+    /// Choosing how much extra mana to pay as an additional cost for additional counters on the
+    /// entering permanent.
+    PayMoreForCounters = "pay-more-for-counters" => Number,
     /// The dungeon a player enters on a generic venture.
     Dungeon = "dungeon" => Mode,
     /// The permanent to copy as an object enters the battlefield.

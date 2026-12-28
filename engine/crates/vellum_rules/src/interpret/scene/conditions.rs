@@ -751,34 +751,6 @@ impl<L: Layout> Scene<'_, L> {
         self.was_kind(row, filter)
     }
 
-    /// Whether `row` says of its permanent what `filter` asks: its card types, supertypes and
-    /// subtypes, and whether it was modified or suspected.
-    pub(super) fn was_kind(
-        &self,
-        row: &vellum_kernel::state::LastKnown<L>,
-        filter: Filter,
-    ) -> bool {
-        if let Filter::Types(types) = filter {
-            row.derived.types.intersects(types)
-        } else if let Filter::Supertypes(supertypes) = filter {
-            row.derived.supertypes.intersects(supertypes)
-        } else if let Filter::SubtypeWord(word) = filter {
-            (row.derived.subtypes).contains(self.t.subtypes(), word.read(&self.words()))
-        } else if matches!(filter, Filter::Modified) {
-            row.was_modified()
-        } else if matches!(filter, Filter::Suspected) {
-            row.was_suspected()
-        } else if let Filter::Not(filter) = filter {
-            !self.was_kind(row, *filter)
-        } else if let Filter::All(filters) = filter {
-            filters.iter().all(|&f| self.was_kind(row, f))
-        } else if let Filter::AnyOf(filters) = filter {
-            filters.iter().any(|&f| self.was_kind(row, f))
-        } else {
-            unreachable!("the card's check refuses another filter of what a cost took")
-        }
-    }
-
     /// Whether a permanent that `filter` accepted entered under `player`'s control in the turn
     /// `span` names, with `another` one that is not the ability's source: a second one entered, or the one
     /// that did is not the source. A source that has left remembers nothing, and the answer

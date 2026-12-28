@@ -364,6 +364,15 @@ pub enum Governed {
     /// "Each red or green instant or sorcery spell you cast has conspire."
     /// [Rules](keyword_docs#grantconspire).
     GrantConspire(Filter),
+    /// "As an additional cost to cast creature spells, you may pay any amount of mana. If you do,
+    /// that creature enters with that many additional +1/+1 counters on it."
+    PayMoreForCounters {
+        spells: Filter,
+        counter: CounterKind,
+    },
+    /// "Each instant and sorcery spell you cast has replicate. The replicate cost is equal to its
+    /// mana cost."
+    GrantReplicate(Filter),
     /// The players themselves: what [`PlayerRules`] names, as "your life total can't change and
     /// you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
     /// the players, not to when they do something.

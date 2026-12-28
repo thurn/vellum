@@ -45,6 +45,7 @@ impl TriggeredAbility {
     const GIVEN_REBOUND: u8 = 125;
     const GIVEN_MADNESS: u8 = 124;
     const EXILED_SPELL_RETURN: u8 = 123;
+    const GIVEN_REPLICATE: u8 = 122;
 
     /// The delayed triggered ability that returns the card of a spell an effect exiled as it
     /// resolved (see CR 603.7). It is [`vellum_card::Ability::exiled_spell_return`], whatever the
@@ -102,6 +103,18 @@ impl TriggeredAbility {
         self.0 == Self::GIVEN_MADNESS
     }
 
+    /// The triggered ability of a spell paid with a replicate cost that a rule change gave it
+    /// (see CR 702.56a). It is [`vellum_card::Ability::replicate`], whatever the card.
+    pub const fn given_replicate() -> TriggeredAbility {
+        TriggeredAbility(Self::GIVEN_REPLICATE)
+    }
+
+    /// Whether this is [`TriggeredAbility::given_replicate`].
+    #[inline]
+    pub const fn is_given_replicate(self) -> bool {
+        self.0 == Self::GIVEN_REPLICATE
+    }
+
     /// The ability the face's casting option at `option` supplies: a delayed ability it
     /// creates on resolution, or one that triggers as the spell is cast. Past the options the face
     /// lists, that of an option a rule change gave the spell ([`vellum_card::Castings::granted`]).
@@ -156,6 +169,9 @@ impl TriggeredAbility {
         }
         if self.0 == Self::EXILED_SPELL_RETURN {
             return const { &vellum_card::Ability::exiled_spell_return() };
+        }
+        if self.is_given_replicate() {
+            return const { &vellum_card::Ability::replicate() };
         }
         let option = CastingIx::new(self.0 - Self::CASTING_START);
         match face.casting_option(option).trigger() {

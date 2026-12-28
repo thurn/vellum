@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
-use super::names_only_how_many;
+use super::paid_object::names_only_how_many;
 use vellum_card::{
     Ability, AbilityKind, Amount, Chosen, Condition, CostAction, CostPart, Face, Filter, Measure,
     Node, Objects, StatValue,

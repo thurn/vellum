@@ -59,6 +59,9 @@ pub enum CostAction {
     /// be discarded, so an ability that discards the card it is on is activated from its
     /// owner's hand, as cycling is.
     Discard,
+    /// "Put a card from your hand on top of your library" as a cost ([CR 601.2h]): the card
+    /// moves privately from the activating player's hand to the top of their library.
+    PutOnTop,
     /// [CR 701.13a](https://yawgatog.com/resources/magic-rules/#R70113a): "To exile an
     /// object, move it to the exile zone from wherever it is."
     Exile,
@@ -140,4 +143,17 @@ pub enum CostAction {
 impl CostPart {
     /// "Put this permanent on the bottom of its owner's library".
     pub const BOTTOM: CostPart = CostPart::This(CostAction::Bottom);
+
+    /// "Put a [filter] card from your hand on top of your library".
+    pub const fn put_on_top(filter: crate::Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::PutOnTop,
+            super::Chosen {
+                zone: crate::Zone::Hand,
+                filter,
+                other: false,
+                measure: super::Measure::Count(1),
+            },
+        )
+    }
 }

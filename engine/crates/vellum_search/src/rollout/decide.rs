@@ -427,6 +427,17 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::Replicate => {
                 p.replicate_mode(d, pick)
             }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::PayMoreForCounters => {
+                let spend = obs
+                    .zone(vellum_engine::ZoneKey::Of(p.me, Zone::Hand))
+                    .is_empty();
+                pick.choose_fixed(d, |c| match c.option() {
+                    Some(Opt::Number(n)) if spend => Some(n.quantity()),
+                    Some(Opt::Number(n)) if n.quantity() == 0 => Some(1),
+                    Some(Opt::Number(_)) => Some(0),
+                    _ => None,
+                })
+            }
             DecisionKind::Mode if d.prompt.purpose == Purpose::PayAnyCounters => {
                 p.pay_any_counters(d, obs.resolving_ability(t), pick)
             }

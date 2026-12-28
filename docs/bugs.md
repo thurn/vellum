@@ -72,6 +72,22 @@ was not found and fixed in the same session. Newest first.
   counts each token, as the ordinary division does. No type stops this class: a
   slot that stands for several creatures looks like one that stands for a single
   creature, so a sum over combatants has to ask for its multiplicity.
+- While `Chorus of the Conclave` and `Djinn Illuminatus` were being written, the
+  prompt for how much to pay offered the wrong greatest number. After a
+  Phyrexian payment that needed no question it offered only 0, it ignored cost
+  reductions, and in a game where targets change what a spell costs it had no
+  limit. The payments were added to a total that had already been worked out,
+  and one place settled only the printed replicate. `extra_payments::most` in
+  `vellum_rules/src/casting/` now tries each number on a copy of the game with
+  the full cost calculation, and every place goes through
+  `settle_optional_payment`, whose match must name each step. Guard: the
+  `extra_payments` tests in `vellum_rules_tests`.
+
+- In the same work, a replicate from `Djinn Illuminatus` still copied a spell
+  that the Djinn had been sacrificed to pay for, and a copy of a creature spell
+  lost the counters paid for with `Chorus of the Conclave`. Guard: the same
+  tests. No type makes a new memo of what a spell's caster paid follow the
+  spell's copies.
 
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers

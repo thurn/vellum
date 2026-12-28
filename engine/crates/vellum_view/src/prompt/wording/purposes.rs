@@ -315,6 +315,11 @@ impl Holes<'_> {
                 confirm: Msg::prompt_replicate_confirm(0),
                 ..Said::default()
             },
+            Purpose::PayMoreForCounters => Said {
+                title: Msg::prompt_pay_more_for_counters_title(),
+                confirm: Msg::prompt_pay_more_for_counters_confirm(0),
+                ..Said::default()
+            },
             Purpose::Multikicker => Said {
                 title: Msg::prompt_multikicker_title(),
                 confirm: Msg::prompt_multikicker_confirm(0),

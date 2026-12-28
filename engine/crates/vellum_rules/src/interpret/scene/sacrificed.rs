@@ -21,6 +21,8 @@ pub(crate) struct Sacrificed<L: Layout> {
     power: i64,
     toughness: i64,
     mana_value: i64,
+    /// The total number of colors they had.
+    colors: i64,
     /// The card types each of them had.
     types: Vec<Types>,
     /// How many counters of each kind were on them, a row for each permanent and kind.
@@ -45,6 +47,7 @@ impl<L: Layout> Scene<'_, L> {
             mana_value: total(&|slot| {
                 i64::try_from(self.s.mana_value(self.t, slot)).unwrap_or(i64::MAX)
             }),
+            colors: total(&|slot| i64::from(self.s.colors(self.t, slot).0.count_ones())),
             types: slots.fold(Vec::new(), |mut all, slot| {
                 all.push(self.s.types(self.t, slot));
                 all
@@ -129,6 +132,9 @@ impl<L: Layout> Scene<'_, L> {
         if let Amount::ManaValue(_) = amount {
             return kept.mana_value;
         }
+        if let Amount::ColorsOf(_) = amount {
+            return kept.colors;
+        }
         // The counters of one kind, or else of every kind.
         let of = if let Amount::Counters(_, kind) = amount {
             Some(kind)
@@ -139,5 +145,37 @@ impl<L: Layout> Scene<'_, L> {
         (kept.counters.iter())
             .filter(|&&(kind, _)| of.is_none_or(|of| of == kind))
             .fold(0i64, |sum, &(_, n)| sum.saturating_add(n))
+    }
+
+    /// Whether `row` says of its permanent what `filter` asks: its card types, supertypes,
+    /// subtypes, colors, whether it was multicolored, and whether it was modified or suspected.
+    pub(super) fn was_kind(
+        &self,
+        row: &vellum_kernel::state::LastKnown<L>,
+        filter: Filter,
+    ) -> bool {
+        if let Filter::Types(types) = filter {
+            row.derived.types.intersects(types)
+        } else if let Filter::Supertypes(supertypes) = filter {
+            row.derived.supertypes.intersects(supertypes)
+        } else if let Filter::SubtypeWord(word) = filter {
+            (row.derived.subtypes).contains(self.t.subtypes(), word.read(&self.words()))
+        } else if let Filter::ColorWords(colors) = filter {
+            row.derived.colors.intersects(colors.read(&self.words()))
+        } else if matches!(filter, Filter::Multicolored) {
+            row.derived.colors.is_multicolored()
+        } else if matches!(filter, Filter::Modified) {
+            row.was_modified()
+        } else if matches!(filter, Filter::Suspected) {
+            row.was_suspected()
+        } else if let Filter::Not(filter) = filter {
+            !self.was_kind(row, *filter)
+        } else if let Filter::All(filters) = filter {
+            filters.iter().all(|&f| self.was_kind(row, f))
+        } else if let Filter::AnyOf(filters) = filter {
+            filters.iter().any(|&f| self.was_kind(row, f))
+        } else {
+            unreachable!("the card's check refuses another filter of what a cost took")
+        }
     }
 }

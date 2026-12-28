@@ -492,6 +492,7 @@ pub(super) fn entering<L: Layout>(
     for (kind, n) in s.entry_counters(s.object_ref(slot)) {
         entry.enters_with(kind, n)?;
     }
+    crate::casting::pay_more_for_counters::entering_counters(s, t, slot, &mut entry)?;
     if s.replacing()
         .is_some_and(|r| r.replaces(super::event::ReplacementKind::EntersWithType))
     {

@@ -70,6 +70,7 @@ pub(super) fn removes<L: Layout>(s: &State<L>, t: &GameTable, action: CostAction
         | CostAction::Exert
         | CostAction::Process
         | CostAction::ExileAny
+        | CostAction::PutOnTop
         | CostAction::Unattach => false,
     }
 }
@@ -98,7 +99,8 @@ pub(in crate::casting) fn pay_removing_source<L: Layout>(
             pay_with_source(s, t, sink, action)?;
         }
     }
-    super::mill::pay_last(s, t, sink)
+    super::mill::pay_last(s, t, sink)?;
+    super::random_discard::pay_last(s, t, sink)
 }
 
 /// Keeps the last-known information of the permanent whose ability is being activated, which
@@ -289,12 +291,32 @@ pub(super) fn pay_with_source<L: Layout>(
             let by = counters::Putter::other(top(s).controller());
             counters::add(&mut Game::new(s, t, sink), permanent, kind, n.into(), by)
         }
-        // Only the Equipment that granted an ability is unattached ([`pay_with_granter`]), and only
-        // chosen cards in exile are processed.
-        CostAction::Choose | CostAction::Unattach | CostAction::Process | CostAction::ExileAny => {
+        // "Unattach this Equipment" (see CR 701.3d): it stays on the battlefield unattached.
+        CostAction::Unattach => unattach(s, t, sink, source),
+        // Only chosen cards in exile are processed, and only chosen cards are put on top or
+        // exiled from any graveyard.
+        CostAction::Choose | CostAction::PutOnTop | CostAction::Process | CostAction::ExileAny => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
     }
+}
+
+/// Pays "Unattach this Equipment" with the permanent `source`, if it is still there. What it was
+/// attached to loses what the Equipment gave it, the ability being activated included.
+#[cold]
+#[inline(never)]
+fn unattach<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    source: ObjectRef<L>,
+) -> Result<(), Full> {
+    if let Some(permanent) = s.permanent(source) {
+        crate::stack::trigger::unattaching(s, t, permanent.slot())?;
+        crate::actions::attach::unattach(s, permanent);
+        crate::continuous::layers::refresh(s, t, sink)?;
+    }
+    Ok(())
 }
 
 /// Puts the permanent `source` on the bottom of its owner's library, for the player activating its
@@ -346,13 +368,7 @@ pub(super) fn pay_with_granter<L: Layout>(
         };
     }
     if action == CostAction::Unattach {
-        if let Some(permanent) = s.permanent(granter) {
-            crate::stack::trigger::unattaching(s, t, permanent.slot())?;
-            crate::actions::attach::unattach(s, permanent);
-            // What it was attached to has lost what the Equipment gave it, this ability included.
-            crate::continuous::layers::refresh(s, t, sink)?;
-        }
-        return Ok(());
+        return unattach(s, t, sink, granter);
     }
     let player = top(s).controller();
     let mut game = Game::new(s, t, sink);

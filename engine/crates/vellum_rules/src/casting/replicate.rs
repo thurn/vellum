@@ -73,7 +73,7 @@ pub(super) fn after_phyrexian<L: Layout>(
             most: L::Count::ZERO,
         }
     } else {
-        super::modal::first(s, t, entry)
+        super::given_replicate::after_printed(s, t, entry)
     }
 }
 
@@ -294,7 +294,7 @@ pub(super) fn settle<L: Layout>(
 ) -> Result<(), Full> {
     let max = max_replicates(s, t, c)?;
     if max.is_zero() {
-        c.step = super::modal::first(s, t, top(s));
+        c.step = super::given_replicate::after_printed(s, t, top(s));
     } else {
         c.step = CastStep::Replicate { most: max };
     }

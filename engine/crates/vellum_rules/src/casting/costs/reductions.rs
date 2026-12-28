@@ -37,6 +37,8 @@ pub(super) fn optional_spell_cost<L: Layout>(
     less: u64,
 ) -> Result<PaymentCost<L>, Full> {
     let cost = crate::casting::phyrexian::paying_life(cost, c);
+    let cost = crate::casting::pay_more_for_counters::add_cost(s, t, spell, cost);
+    let cost = crate::casting::given_replicate::add_cost(s, t, spell, face, x, cost)?;
     let less = less.saturating_add(c.activation_reduction.to_u64());
     if c.replicates.is_zero() {
         let cost =

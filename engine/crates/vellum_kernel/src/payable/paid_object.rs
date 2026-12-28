@@ -4,7 +4,6 @@
 
 use vellum_card::{Ability, AbilityKind, Chosen, CostAction, CostPart, Face, Measure, Zone};
 
-use super::names_only;
 use super::paid_power::{self, counts_paid};
 
 /// A spell keeps one object chosen, tapped, sacrificed, discarded, revealed or exiled for its cost
@@ -58,4 +57,26 @@ pub(super) fn keeps(face: &Face, a: &Ability) -> bool {
         && names_only(a, action)
         && counts_paid(a) == 0
         && !paid_power::reads(a)
+}
+
+/// Whether every reference of `a` to what a cost took names what `action` was done to.
+pub(super) fn names_only(a: &Ability, action: CostAction) -> bool {
+    let mut named = true;
+    a.walk(&mut |node| {
+        if let vellum_card::Node::Objects(vellum_card::Objects::Paid(paid)) = node {
+            named &= *paid == action;
+        }
+    });
+    named
+}
+
+/// Whether every reference of `a` to what a cost took is to how many `action` was done to.
+pub(super) fn names_only_how_many(a: &Ability, action: CostAction) -> bool {
+    let mut references = 0;
+    a.walk(&mut |node| {
+        if let vellum_card::Node::Objects(vellum_card::Objects::Paid(_)) = node {
+            references += 1;
+        }
+    });
+    names_only(a, action) && references == counts_paid(a)
 }

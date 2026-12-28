@@ -21,6 +21,7 @@ pub(in crate::prompts) fn inline_confirm(prompt: &PromptView) -> Option<&PromptB
         prompt.purpose,
         Purpose::X
             | Purpose::Replicate
+            | Purpose::PayMoreForCounters
             | Purpose::Multikicker
             | Purpose::Squad
             | Purpose::PayAnyCounters
@@ -35,6 +36,18 @@ pub(in crate::prompts) fn inline_confirm(prompt: &PromptView) -> Option<&PromptB
         .buttons
         .iter()
         .find(|button| button.id == ButtonId::Confirm)
+}
+
+fn uses_large_steps(purpose: Purpose, range_max: Option<u64>, span: u64) -> bool {
+    match purpose {
+        Purpose::X
+        | Purpose::Replicate
+        | Purpose::PayMoreForCounters
+        | Purpose::Multikicker
+        | Purpose::Squad => true,
+        Purpose::PayAnyCounters | Purpose::PayAnyLife | Purpose::PayUpTo => range_max.is_some(),
+        _ => span >= 10,
+    }
 }
 
 /// A number's value, with what it means, between the step to the value below it and the step
@@ -76,11 +89,7 @@ pub(in crate::prompts) fn stepper(prompt: &PromptView, input: &HudIn) -> Option<
         .first()
         .zip(values.last())
         .map_or(0, |(first, last)| last.saturating_sub(*first));
-    let large_steps = match prompt.purpose {
-        Purpose::X | Purpose::Replicate | Purpose::Multikicker | Purpose::Squad => true,
-        Purpose::PayAnyCounters | Purpose::PayAnyLife | Purpose::PayUpTo => range_max.is_some(),
-        _ => span >= 10,
-    };
+    let large_steps = uses_large_steps(prompt.purpose, *range_max, span);
     let offset = |n: Option<u64>| {
         n.filter(|n| range_max.map_or_else(|| values.contains(n), |max| (least..=max).contains(n)))
     };

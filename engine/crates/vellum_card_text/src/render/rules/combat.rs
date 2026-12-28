@@ -251,6 +251,8 @@ impl Ctx {
             | Governed::GrantMadness(_)
             | Governed::GrantRebound(_)
             | Governed::GrantConspire(_)
+            | Governed::PayMoreForCounters { .. }
+            | Governed::GrantReplicate(_)
             | Governed::Player(_)
             | Governed::PlayerProtection(_)
             | Governed::LoyaltyCosts(_)

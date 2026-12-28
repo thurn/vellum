@@ -48,6 +48,9 @@ pub(super) fn put_copy<L: Layout>(
     let kicked = original.map_or(L::Count::ZERO, |original| {
         casting::times_kicked(s, t, original.slot)
     });
+    let paid_counters = original.map_or_else(Vec::new, |original| {
+        casting::pay_more_for_counters::paid(s, t, original.slot)
+    });
     let slot = L::Slot::pool()
         .find(|&slot| s.object(slot).zone() == Zone::Nowhere)
         .ok_or(Full::here())?;
@@ -79,6 +82,8 @@ pub(super) fn put_copy<L: Layout>(
     if !kicked.is_zero() {
         s.remember(slot, Memo::Kicked(kicked))?;
     }
+    // So is the mana paid for more counters.
+    casting::pay_more_for_counters::give(s, &paid_counters, slot)?;
     // So are the cards spliced onto it.
     if let Some(original) = original
         && casting::splice::has_spliced(s, t, original.slot)

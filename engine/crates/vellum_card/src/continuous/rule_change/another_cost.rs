@@ -377,6 +377,27 @@ impl RuleChange {
         }
     }
 
+    /// "As an additional cost to cast [spells], you may pay any amount of mana. If you do, that
+    /// permanent enters with that many additional [counter] counters on it"
+    /// ([`Governed::PayMoreForCounters`]).
+    pub const fn pay_more_for_counters(spells: Filter, counter: crate::CounterKind) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::PayMoreForCounters { spells, counter },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "Each [spell] you cast has replicate. The replicate cost is equal to its mana cost"
+    /// ([`Governed::GrantReplicate`]).
+    pub const fn spells_have_replicate(spells: Filter) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantReplicate(spells),
+            when: When::AsUsual,
+        }
+    }
+
     /// "[Cards] in your hand have warp [cost]" ([`Governed::GrantWarp`]), as "Artifact cards and
     /// red creature cards in your hand have warp {2}{R}."
     pub const fn hand_has_warp(cards: Filter, cost: ManaCost) -> RuleChange {

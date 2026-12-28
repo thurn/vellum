@@ -616,6 +616,10 @@ pub enum Memo<L: Layout = Small> {
     /// The players since whose last upkeep ended this creature was declared as an attacker or
     /// blocker (see CR 508.4, see CR 509.1g). Only written with [`crate::Capability::AttackedOrBlockedSinceUpkeep`].
     AttackedOrBlockedSinceUpkeep(PlayerSet),
+    /// Extra mana paid as an additional cost for additional counters on the entering permanent.
+    PaidCounters(vellum_card::CounterKind, L::Count),
+    /// Times a granted replicate cost was paid for one instance on the spell.
+    GrantedReplicate(L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -726,132 +730,11 @@ impl<L: Layout> Memo<L> {
             | Memo::ConvokedBy(_)
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)
-            | Memo::PhyrexianLife(_) => Kinds::MANA_SPENT,
+            | Memo::PhyrexianLife(_)
+            | Memo::PaidCounters(..)
+            | Memo::GrantedReplicate(_) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
-        }
-    }
-
-    /// The zone of an object that remembers it: a permanent remembers its spell, a card in
-    /// exile what exiled it.
-    #[inline]
-    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
-    pub(super) fn zone(self) -> Zone {
-        match self {
-            Memo::Paid(_)
-            | Memo::X(_)
-            | Memo::Chosen(_)
-            | Memo::SecretChoice { .. }
-            | Memo::FaceUnderCopy(_)
-            | Memo::NotedLife(_)
-            | Memo::NotedType(_)
-            | Memo::LinkedPlayer(_)
-            | Memo::Really(_)
-            | Memo::PutOntoBattlefieldWith(_)
-            | Memo::CreatedBy(_)
-            | Memo::PhasedOutUnder(_)
-            | Memo::PhasedOutUntil(_)
-            | Memo::ControlledBy(_)
-            | Memo::FaceDownUnder(_)
-            | Memo::Morphed
-            | Memo::TurnsUpWhenUsed
-            | Memo::DamageTaken(_)
-            | Memo::Damaged
-            | Memo::NoncombatDamaged
-            | Memo::CombatDamagedCreature
-            | Memo::Resolutions(..)
-            | Memo::AbilityUsedThisTurn(_)
-            | Memo::AbilityTriggered { .. }
-            | Memo::CastFromGraveyard(_)
-            | Memo::Cast
-            | Memo::ClassLevel(_)
-            | Memo::CombatBand(_)
-            | Memo::Solved
-            | Memo::Monstrous
-            | Memo::AttackedBattle
-            | Memo::Marks(_)
-            | Memo::Prepared(_)
-            | Memo::Convoked(_)
-            | Memo::ChosenAsEntered(_)
-            | Memo::WasAttachedTo(_)
-            | Memo::CrewedBy(_)
-            | Memo::CrewedByKinds(_)
-            | Memo::Mounted(_)
-            | Memo::DamagedBy(_)
-            | Memo::WasBlocking(_)
-            | Memo::BlockedEarlierBy(_)
-            | Memo::WasBlockedBy(_)
-            | Memo::ManaSpent(_)
-            | Memo::ColorSpent(_, _)
-            | Memo::ManaSpentFrom(_, _)
-            | Memo::ConvokedBy(_)
-            | Memo::DelvedKeywords(_)
-            | Memo::DelvedHexproof(_)
-            | Memo::PairedWith(_)
-            | Memo::PairedUnder(_)
-            | Memo::RingBearer(_)
-            | Memo::Protector(_)
-            | Memo::Manifested
-            | Memo::TurnedFaceDown
-            | Memo::CastFrom(_)
-            | Memo::HeldAsCast(_)
-            | Memo::EnteredFrom(_)
-            | Memo::Kicked(_)
-            | Memo::Devoured(_)
-            | Memo::DevouredMatching(_)
-            | Memo::Mutated(_)
-            | Memo::GiftTo(_)
-            | Memo::AbilityUsedOnce(_)
-            | Memo::ModeChosen { .. }
-            | Memo::ModeChosenThisTurn { .. }
-            | Memo::ReducedWith(_)
-            | Memo::Holds(_)
-            | Memo::LorePutBy(_)
-            | Memo::TargetedBy(_)
-            | Memo::LoyaltyExtra(_)
-            | Memo::Doors(_)
-            | Memo::TributePaid
-            | Memo::FirstCast(..)
-            | Memo::CombatDamaged(_)
-            | Memo::AttackedOrBlockedSinceUpkeep(_)
-            | Memo::Attacks(..)
-            | Memo::BlockedThisTurn
-            | Memo::CameUnderControlThisTurn
-            | Memo::DeclaredThisCombat
-            | Memo::Met(..)
-            | Memo::EnteredSinceTurnOf(_)
-            | Memo::FirstEntry(..)
-            | Memo::FirstEntryLastTurn(..) => Zone::Battlefield,
-            Memo::ExiledWith(_)
-            | Memo::ExiledBy(_)
-            | Memo::LastChosenBy(_)
-            | Memo::ExiledFor(_)
-            | Memo::EncodedOn(_)
-            | Memo::Haunts(_)
-            | Memo::ExiledUntil(_)
-            | Memo::ExiledFromPileOf(_)
-            | Memo::ExileViewers(_)
-            | Memo::ExiledFaceDownWith(_)
-            | Memo::CraftMaterial => Zone::Exile,
-            Memo::PartOf(_) => Zone::Merged,
-            Memo::EmblemOf(_) => Zone::Command,
-            Memo::DiscardedOn { .. }
-            | Memo::BuriedWith(_)
-            | Memo::PutIntoGraveyardThisCombat
-            | Memo::PutIntoGraveyardThisTurn(_) => Zone::Graveyard,
-            Memo::Modes(_)
-            | Memo::ColorsSpent(_)
-            | Memo::Spliced(_)
-            | Memo::CastRank(..)
-            | Memo::CastOrdinal(..)
-            | Memo::AmountAsCast(..)
-            | Memo::SpellTakenFrom(_)
-            | Memo::SoleTarget(_)
-            | Memo::ReturnSource(_)
-            | Memo::PhyrexianLife(_) => Zone::Stack,
-            Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
-                Zone::Hand
-            }
         }
     }
 }

@@ -198,6 +198,7 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         | CostAction::RemoveCounter(_)
         | CostAction::ReturnToHand
         | CostAction::Bottom
+        | CostAction::PutOnTop
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)
         | CostAction::Choose
@@ -462,9 +463,10 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             Measure::Count(_),
         )
         | (CostAction::Reveal, Measure::SharedColor(_)) => Purpose::Choose,
-        (CostAction::Discard, Measure::Count(_) | Measure::ExactlyX | Measure::SameName(_)) => {
-            Purpose::Discard
-        }
+        (
+            CostAction::Discard | CostAction::PutOnTop,
+            Measure::Count(_) | Measure::ExactlyX | Measure::SameName(_),
+        ) => Purpose::Discard,
         _ => unreachable!("the card table refuses a cost the engine cannot pay"),
     }
 }

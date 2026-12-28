@@ -145,10 +145,7 @@ pub(super) fn settle<L: Layout>(
     }
     c.step = super::replicate::after_phyrexian(s, t, top(s));
     super::costs::lock_reduction(s, t, c)?;
-    if matches!(c.step, CastStep::Replicate { .. }) {
-        super::replicate::settle(s, t, c)?;
-    }
-    Ok(())
+    super::steps::settle_optional_payment(s, t, c)
 }
 
 /// The answers to [`CastStep::Phyrexian`]: each number of the cost's Phyrexian symbols the

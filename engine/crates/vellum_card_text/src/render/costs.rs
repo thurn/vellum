@@ -421,6 +421,9 @@ impl Ctx {
             CostPart::This(CostAction::Choose) => format!("choose {}", self.this),
             CostPart::This(CostAction::Exert) => format!("exert {}", self.this),
             CostPart::This(CostAction::Unattach) => format!("unattach {}", self.this),
+            CostPart::This(CostAction::PutOnTop) => {
+                format!("put {} on top of its owner's library", self.this)
+            }
             CostPart::This(CostAction::RemoveCounter(Some(kind))) => {
                 format!(
                     "remove {} counter from {}",
@@ -524,7 +527,7 @@ impl Ctx {
             CostAction::Untap => "untap",
             CostAction::Sacrifice => "sacrifice",
             CostAction::ReturnToHand => "return",
-            CostAction::Bottom => "put",
+            CostAction::Bottom | CostAction::PutOnTop => "put",
             CostAction::Discard => "discard",
             CostAction::Exile | CostAction::ExileAny => "exile",
             CostAction::Reveal | CostAction::RevealChoice => "reveal",
@@ -606,6 +609,9 @@ impl Ctx {
                 " you control"
             };
             return Some(format!("{verb} {things}{yours} to {hand}"));
+        }
+        if action == CostAction::PutOnTop {
+            return Some(format!("{verb} {things}{from} on top of your library"));
         }
         // "with four or more card types among them" follows where the cards come from.
         let among = match chosen.measure {

@@ -13410,5 +13410,34 @@
       "difference"
     ],
     "order": "discard, lose 1 -> discard, lose"
+  },
+  "Sunforger": {
+    "reason": "wording",
+    "note": "Searching a library for a card with a quality may fail to find, so casting the found card is optional either way.",
+    "missing": [],
+    "extra": [
+      "may",
+      "you"
+    ]
+  },
+  "Bound // Determined": {
+    "reason": "wording",
+    "note": "Choosing up to that many cards from your graveyard and returning them to their owners' hands matches returning up to X cards to your hand, and Determined has left the stack once its rule change applies.",
+    "missing": [
+      "other",
+      "was"
+    ],
+    "extra": [
+      "among",
+      "owner",
+      "sacrificed"
+    ]
+  },
+  "Stormscale Anarch": {
+    "reason": "wording",
+    "note": "Dealing 4 damage if the discarded card was multicolored and 2 damage otherwise is the same as dealing 2 damage or 4 damage instead.",
+    "diff": [
+      "Stormscale Anarch: {2} {R} , Discard a card at random : [-~ deals 2 damage to any target .-] if the discarded card was multicolored , ~ deals 4 damage [-instead-] {+to any target+} . {+otherwise , ~ deals 2 damage to it .+}"
+    ]
   }
 }

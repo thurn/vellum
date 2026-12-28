@@ -732,6 +732,11 @@ pub(crate) fn peel_spell_copy<L: Layout>(
     if !kicked.is_zero() {
         s.remember(new_slot, Memo::Kicked(kicked))?;
     }
+    casting::pay_more_for_counters::give(
+        s,
+        &casting::pay_more_for_counters::paid(s, t, slot),
+        new_slot,
+    )?;
     if casting::splice::has_spliced(s, t, slot) {
         casting::splice::copy(s, slot, new_slot)?;
     }

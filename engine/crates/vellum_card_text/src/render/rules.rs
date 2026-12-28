@@ -612,6 +612,22 @@ impl Ctx {
             Governed::GrantMadness(cards) => return self.granted_madness(cards),
             Governed::GrantRebound(spells) => return self.granted_rebound(spells),
             Governed::GrantConspire(spells) => return self.granted_conspire(spells),
+            Governed::PayMoreForCounters { spells, counter } => {
+                let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+                let kind = counter.name();
+                return format!(
+                    "as an additional cost to cast {spells}, you may pay any amount of mana. \
+                     If you do, that permanent enters with that many additional {kind} counters \
+                     on it"
+                );
+            }
+            Governed::GrantReplicate(spells) => {
+                let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
+                return format!(
+                    "each {spell} you cast has replicate. The replicate cost is equal to its \
+                     mana cost"
+                );
+            }
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {
                 let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);

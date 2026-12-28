@@ -7,9 +7,9 @@ use vellum_card::Governed;
 use super::RuleKind;
 
 impl RuleKind {
-    /// The kind of a rule that gives a keyword to the spells or cards a filter accepts, which asks
-    /// only for their characteristics: rebound, conspire, madness or
-    /// emerge.
+    /// The kind of a rule that gives a keyword or additional payment to the spells or cards a
+    /// filter accepts, which asks only for their characteristics: rebound, conspire, madness,
+    /// emerge, replicate or paying extra mana for counters.
     pub(super) const fn giving_keyword(what: &Governed) -> RuleKind {
         if matches!(what, Governed::GrantRebound(_)) {
             RuleKind::GrantRebound
@@ -17,6 +17,10 @@ impl RuleKind {
             RuleKind::GrantConspire
         } else if matches!(what, Governed::GrantMadness(_)) {
             RuleKind::GrantMadness
+        } else if matches!(what, Governed::GrantReplicate(_)) {
+            RuleKind::GrantReplicate
+        } else if matches!(what, Governed::PayMoreForCounters { .. }) {
+            RuleKind::PayMoreForCounters
         } else {
             RuleKind::GrantEmerge
         }
@@ -68,6 +72,8 @@ impl RuleKind {
                 | RuleKind::GrantMadness
                 | RuleKind::GrantRebound
                 | RuleKind::GrantConspire
+                | RuleKind::PayMoreForCounters
+                | RuleKind::GrantReplicate
                 | RuleKind::Player
                 | RuleKind::CantPreventDamage
                 | RuleKind::PreventDamageBy

@@ -446,6 +446,7 @@ fn payable_on_stack<L: Layout>(
         s.cost_increase(object),
         c.free(),
     );
+    let base = super::given_replicate::add_cost(s, t, object.slot, face, x, base)?;
     // The total with the modes `picks`, by its symbols and as mana pays it, once targets not
     // chosen yet add `raise` generic mana, or take it away where it is negative: before any
     // minimum (see CR 601.2f).

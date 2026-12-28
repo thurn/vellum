@@ -68,6 +68,7 @@ mod moving;
 mod object_picks;
 mod paid;
 pub(in crate::casting) mod paid_card;
+mod random_discard;
 mod substitutes;
 
 pub(super) use substitutes::substitute;
@@ -724,9 +725,11 @@ pub(super) fn pay<L: Layout>(
             | CostPart::LifeX
             | CostPart::LifeFor(_)
             | CostPart::DiscardHand => pay_with_player(s, t, sink, part)?,
-            // Paid after every other part, its mana too ([`mill::pay_last`]), and paid with the
-            // mana of the total cost ([`super::own_mana_cost`]).
+            // Paid after every other part, its mana too ([`mill::pay_last`],
+            // [`random_discard::pay_last`]), and paid with the mana of the total cost
+            // ([`super::own_mana_cost`]).
             CostPart::Mill(_)
+            | CostPart::DiscardAtRandom(_)
             | CostPart::ItsManaCost
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
@@ -735,10 +738,6 @@ pub(super) fn pay<L: Layout>(
             // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction
             // Hammer", "Unattach Toralf's Hammer": the permanent that granted the ability, kept as it was activated ([`CostPart::Granter`]).
             CostPart::Granter(action) => pay_with_granter(s, t, sink, action)?,
-            // Ward's effect pays this one itself.
-            CostPart::DiscardAtRandom(_) => {
-                unreachable!("the card table refuses a random discard as a casting cost")
-            }
             // Only an effect asks for an amount of mana or counters that it works out.
             CostPart::OneOf(_) | CostPart::GenericFor(_) | CostPart::PayCountersFor(..) => {
                 unreachable!("the card table refuses a cost the engine cannot pay")
@@ -748,6 +747,7 @@ pub(super) fn pay<L: Layout>(
     }
     if mana_paid {
         mill::pay_last(s, t, sink)?;
+        random_discard::pay_last(s, t, sink)?;
         finish(s, t, sink, c)
     } else {
         pay_substitutes(s, t, sink, c)

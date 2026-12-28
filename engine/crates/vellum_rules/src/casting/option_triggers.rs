@@ -11,7 +11,9 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Number as _};
 use crate::replacement::event::Sink;
 use crate::stack::trigger;
-use crate::state::{AbilityRef, PendingTrigger, StackItem, State, TriggerInfo, TriggeredAbility};
+use crate::state::{
+    AbilityRef, PendingTrigger, RuleKind, StackItem, State, TriggerInfo, TriggeredAbility,
+};
 use crate::table::GameTable;
 
 use super::legal::given_conspire;
@@ -51,6 +53,9 @@ pub(super) fn trigger_on_cast<L: Layout>(
     else {
         return Ok(());
     };
+    if !t.rules_of(RuleKind::GrantReplicate).is_empty() {
+        super::given_replicate::trigger_on_cast(s, t, sink, object, controller, card, face)?;
+    }
     if costs.is_empty() {
         return Ok(());
     }

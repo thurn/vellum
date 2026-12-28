@@ -85,6 +85,8 @@ fn goes_on<L: Layout>(
         | CastStep::Modes(_)
         | CastStep::Divide { .. }
         | CastStep::Replicate { .. }
+        | CastStep::PayMoreForCounters { .. }
+        | CastStep::GrantedReplicate { .. }
         | CastStep::Splice
         | CastStep::GraveyardType
         | CastStep::TargetType
