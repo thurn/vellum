@@ -3,6 +3,7 @@
 //! graveyard, and what a player who had to sacrifice or discard "can't" do.
 
 use super::Ctx;
+use super::conditions::controls::another_declined;
 use super::filters::Kind;
 use super::words::mana_text;
 use crate::Zone;
@@ -167,6 +168,20 @@ impl Ctx {
         }
     }
 
+    /// Whether another player declined or could not do what `previous` asked of them, so that
+    /// "you" is said of what `then` has you do. "If the player can't, sacrifice this creature"
+    /// needs no "you".
+    pub(super) fn declined_by_another(
+        &self,
+        condition: Condition,
+        previous: Option<&Effect>,
+        then: &Effect,
+    ) -> bool {
+        another_declined(condition, previous)
+            || self.could_not(condition, previous).is_some()
+                && !matches!(then, Effect::Sacrifice(Objects::This))
+    }
+
     /// Whether `after` asks if the player `before` made sacrifice or discard could not.
     pub(super) fn asks_whether_could(&self, after: &Effect, before: &Effect) -> bool {
         matches!(after, Effect::If { condition, .. }
@@ -193,10 +208,12 @@ impl Ctx {
         )
     }
 
-    /// "That creature's power" of what another player sacrificed.
-    pub(super) fn their_sacrifice_power(&mut self) -> String {
-        let whose = self.objects_possessive(Objects::Sacrificed);
-        let whose = whose.replacen("the sacrificed", "that", 1);
+    /// "[Its] power", and "that creature's power" of what another player sacrificed.
+    pub(super) fn power_of(&mut self, objects: Objects) -> String {
+        let mut whose = self.objects_possessive(objects);
+        if objects == Objects::Sacrificed && self.sacrificed_by_another() {
+            whose = whose.replacen("the sacrificed", "that", 1);
+        }
         format!("{whose} power")
     }
 }

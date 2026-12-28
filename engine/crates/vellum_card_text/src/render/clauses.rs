@@ -3,7 +3,6 @@
 //! ("destroy target creature"), and two instructions joined by ", then".
 
 use super::Ctx;
-use super::conditions::controls::another_declined;
 use super::joins::{
     continues_with_then, joined_by_then, push_joined, reorders, starts_sentence_with_then,
 };
@@ -101,11 +100,6 @@ impl Ctx {
         {
             return clauses;
         }
-        if otherwise.is_none()
-            && let Some(said) = super::shared_phrases::sacrificed_unless_spent(condition, then)
-        {
-            return vec![said];
-        }
         if let Some(clauses) = self.return_as_creatures(condition, then, otherwise) {
             return clauses;
         }
@@ -136,11 +130,7 @@ impl Ctx {
         let state_you = self.other_subject && matches!(condition, Condition::HasChosenName(_))
             || did
                 && matches!(previous, Some(Effect::Unless { player, .. }) if *player != Players::You);
-        let state_you = state_you
-            || another_declined(condition, previous)
-            // "If the player can't, sacrifice this creature": its own sacrifice needs no "you".
-            || self.could_not(condition, previous).is_some()
-                && !matches!(then, Effect::Sacrifice(Objects::This));
+        let state_you = state_you || self.declined_by_another(condition, previous, then);
         // An X threshold adds a second batch of tokens to the first.
         let additional_tokens = otherwise.is_none()
             && matches!(condition, Condition::Compare(crate::Amount::X, ..))
