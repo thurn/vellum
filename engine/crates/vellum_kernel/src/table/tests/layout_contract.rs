@@ -43,7 +43,8 @@ fn layout_contract() {
     event_numbers();
     keyword_bits();
     store_bits();
-    turn_trackers();
+    turn_flags();
+    turn_counts();
     casting_values();
     durations();
     assert_eq!(size_of::<PlayerMarks>(), 8);
@@ -484,8 +485,8 @@ fn store_bits() {
     assert_eq!(bytes(|m| m.set_speed(Seat::P1, 4)), [0, 4 << 5]);
 }
 
-/// The bits of the turn flags, and the places of the turn counts.
-fn turn_trackers() {
+/// The bits of the turn flags.
+fn turn_flags() {
     let flags = [
         (TurnFlag::DealtDamage, 3, Capability::DealtDamageThisTurn),
         (TurnFlag::SpeedIncreased, 4, Capability::Speed),
@@ -505,9 +506,11 @@ fn turn_trackers() {
         assert_eq!(flag as u16, bit, "{flag:?}");
         assert_eq!(flag.capability(), capability, "{flag:?}");
     }
+}
 
-    // The per-player turn counts, in the order the shared layout contract gives: the table
-    // assigns their places, which are as many in `Large` as two of each, and five in `Small`.
+/// The per-player turn counts, in the order the shared layout contract gives: the table
+/// assigns their places, which are as many in `Large` as two of each, and five in `Small`.
+fn turn_counts() {
     let counts = [
         Count::SpellsCast,
         Count::CardsDrawn,
