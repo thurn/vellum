@@ -29,7 +29,7 @@
 //! Implements: none. The module above declares the rules of mana that remembers.
 
 use vellum_card::{
-    Amount, Filter, Objects, Players, Replaced, Replacement, Rewrite, Rider, Subject, Supertypes,
+    Filter, Node, Objects, Players, Replaced, Replacement, Rewrite, Rider, Subject, Supertypes,
     TriggerEvent,
 };
 use vellum_kernel::Number as _;
@@ -419,17 +419,11 @@ fn counted_by_triggers<L: Layout>(
         for (id, ability) in s.abilities(t, slot) {
             if let Some(&Replacement {
                 replaces: Replaced::Enters { objects, .. },
-                rewrite:
-                    Rewrite::EntersWithCounters(
-                        _,
-                        &Amount::ManaSpentFrom {
-                            objects: Objects::Those,
-                            from,
-                        },
-                    ),
+                rewrite: Rewrite::EntersWithCounters(_, amount),
             }) = ability.replacement()
+                && let Some((Objects::Those, mark)) = ManaMark::asked(Node::Amount(amount))
                 && enters(objects, &s.ability_words(t, slot, id))
-                && let Some(mark) = t.mana_mark(ManaMark::Subtype(from))
+                && let Some(mark) = t.mana_mark(mark)
             {
                 marks |= 1 << mark;
             }

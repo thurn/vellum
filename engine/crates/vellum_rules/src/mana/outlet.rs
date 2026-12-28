@@ -1,6 +1,7 @@
 //! Outlet mana abilities activated at priority (see [CR 605.3b]): mana abilities whose cost
-//! sacrifices or taps chosen permanents on the battlefield, exiles chosen cards of a graveyard
-//! or a hand, or discards one, or whose mana goes to a chosen player ([`for_chosen`]). A mana cost has been paid by the time an activation begins here
+//! sacrifices, exiles or taps chosen permanents on the battlefield, exiles chosen cards of a
+//! graveyard or a hand, or discards one, or whose mana goes to a chosen player ([`for_chosen`]). A
+//! mana cost has been paid by the time an activation begins here
 //! ([`super::price`]).
 //!
 //! Implements: none. Offers and carries out outlet activations of CR 605.3.
@@ -41,7 +42,7 @@ use super::resolved;
 use super::solver::lowest_kind;
 
 /// Whether the permanent in `slot` may have to make its mana before an outlet is activated in
-/// the same payment: an outlet could sacrifice it (it is in `fodder`), or the amount it makes
+/// the same payment: an outlet could sacrifice or exile it (it is in `fodder`), or the amount it makes
 /// is counted from the game, so sacrificing another permanent could lower it, as sacrificing a
 /// creature lowers "Add {G} for each creature you control". A mana ability with a condition may
 /// stop being activatable the same way, as sacrificing an artifact creature can stop "Activate
@@ -98,7 +99,7 @@ fn gives_effects<L: Layout>(s: &State<L>, t: &GameTable, permanents: Bitboard<L:
 
 /// The permanents `player` may choose to pay `a`'s outlet cost part: those
 /// [`crate::casting::parts::candidates_through`] accepts, excluding `slot` itself when the cost both
-/// taps the source (`{T}`) and taps a chosen permanent (a permanent cannot be tapped twice), or sacrifices both.
+/// taps the source (`{T}`) and taps a chosen permanent (a permanent cannot be tapped twice), or takes both off the battlefield.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn outlet_candidates<L: Layout>(
     s: &State<L>,
@@ -115,7 +116,7 @@ pub(super) fn outlet_candidates<L: Layout>(
         crate::casting::parts::candidates_through(s, t, player, slot, action, chosen, words);
     // Each action is a constant here: asked of a variable one, `Cost::does` is not inlined anywhere.
     if (action == CostAction::Tap && a.cost().does(CostAction::Tap))
-        || (action == CostAction::Sacrifice && a.cost().does(CostAction::Sacrifice))
+        || (action != CostAction::Tap && a.cost().does(CostAction::Sacrifice))
     {
         able.remove(slot);
     }
@@ -125,7 +126,7 @@ pub(super) fn outlet_candidates<L: Layout>(
 /// One way to pay an outlet's cost now, and the objects it may take.
 pub(super) struct Way<L: Layout> {
     pub(super) action: CostAction,
-    chosen: Chosen,
+    pub(super) chosen: Chosen,
     pub(super) able: Bitboard<L::Slot>,
 }
 
@@ -312,9 +313,8 @@ fn collects_evidence(a: &Ability) -> bool {
 /// [`ManaColor`]: one bit for an outlet that leaves them no choice.
 pub(crate) fn kinds(a: &Ability) -> u8 {
     match outlet_mana(a).expect("an outlet's mana") {
-        OutletMana::OneKind { kinds, .. } => kinds,
+        OutletMana::OneKind { kinds, .. } | OutletMana::ManaValue { kinds, .. } => kinds,
         OutletMana::Each { colors, .. } => colors,
-        OutletMana::ManaValue { kind } => kind,
         // Nothing is chosen, so any kind stands for the whole of it.
         OutletMana::Terms(_) => 1,
     }
@@ -564,7 +564,7 @@ fn amount<L: Layout>(s: &State<L>, t: &GameTable, a: &Ability, paid: Bitboard<L:
     match outlet_mana(a).expect("an outlet's mana") {
         OutletMana::OneKind { amount, .. } | OutletMana::Each { amount, .. } => amount.into(),
         OutletMana::Terms(terms) => fixed_terms(terms).map(|(_, n)| n).sum(),
-        OutletMana::ManaValue { .. } => paid_value(s, t, paid),
+        OutletMana::ManaValue { more, .. } => paid_value(s, t, paid).saturating_add(more.into()),
     }
 }
 

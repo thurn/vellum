@@ -363,10 +363,15 @@ impl Scope<'_> {
                 Rewrite::EntersWithCounters(_, amount @ Amount::PlayersWho(..)) => {
                     self.amount(amount)
                 }
-                // "For each mana from a Treasure spent to cast them": of the permanent entering.
+                // "For each mana from a Treasure spent to cast them", "for each mana from an
+                // artifact source spent to cast it": of the permanent entering.
                 Rewrite::EntersWithCounters(
                     _,
                     Amount::ManaSpentFrom {
+                        objects: Objects::Those,
+                        ..
+                    }
+                    | Amount::ManaSpentFromType {
                         objects: Objects::Those,
                         ..
                     },

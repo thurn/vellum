@@ -10,6 +10,7 @@ use vellum_kernel::rule_changes::Rules;
 use super::super::rule_change::{Spelled, accepts_through, total_after};
 use super::super::settled_protection;
 use super::changes::CostChanges;
+use super::counted::affinity;
 use super::{cast_from_its_zone, would_be_the_nth};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -46,9 +47,12 @@ pub(super) fn add<L: Layout>(
             && would_be_the_nth(s, t, id, player)
         {
             // Undaunted counts the caster's opponents now, those still in the game (see CR
-            // 702.125a and see CR 702.125b).
+            // 702.125a and see CR 702.125b), and affinity the caster's permanents. Any other amount
+            // was read as the effect began.
             let by = if change == SpellCost::NextUndaunted {
                 s.opponents_of(player).count()
+            } else if let SpellCost::NextAffinity(permanents) = change {
+                affinity(s, t, player, permanents)
             } else {
                 by
             };

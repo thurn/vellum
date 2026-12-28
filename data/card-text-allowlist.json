@@ -1006,14 +1006,6 @@
     ],
     "extra": []
   },
-  "Guidelight Optimizer": {
-    "reason": "wording",
-    "note": "\"An ability of a source\" with no restriction on the source is any ability, which is what \"activate an ability\" says.",
-    "missing": [],
-    "extra": [
-      "source"
-    ]
-  },
   "Nature's Revolt": {
     "reason": "wording",
     "note": "\"Are 2/2 creatures that are still lands\" sets the base power and toughness and adds the creature type. The renderer names each of those changes.",
@@ -1559,14 +1551,6 @@
       "player"
     ],
     "extra": []
-  },
-  "Sage of the Unknowable": {
-    "reason": "wording",
-    "note": "\"An ability of a source\" with no restriction on the source is any ability, which is what \"activate an ability\" says.",
-    "missing": [],
-    "extra": [
-      "source"
-    ]
   },
   "Consuming Ashes": {
     "reason": "wording",
@@ -4020,14 +4004,6 @@
     "missing": [],
     "extra": [],
     "order": "deal, draw -> deal, deal, draw"
-  },
-  "Automated Artificer": {
-    "reason": "wording",
-    "note": "The renderer names the two uses in the other order: the mana pays to cast an artifact spell or to activate any ability of any source.",
-    "missing": [],
-    "extra": [
-      "source"
-    ]
   },
   "Dragonspark Reactor": {
     "reason": "wording",

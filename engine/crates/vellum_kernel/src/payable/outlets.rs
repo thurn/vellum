@@ -14,8 +14,8 @@ use crate::pending::{MOST_OUTLET_CARDS, MOST_OUTLET_COLORS, MOST_OUTLET_PAID};
 /// What an outlet mana ability's cost takes besides mana, `{T}` and its source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutletCost {
-    /// One permanent sacrificed, up to [`MOST_OUTLET_PAID`] tapped, one card exiled from a
-    /// graveyard or a hand, or one discarded.
+    /// One permanent sacrificed or exiled, up to [`MOST_OUTLET_PAID`] tapped, one card exiled from
+    /// a graveyard or a hand, or one discarded.
     One(CostAction, Chosen),
     /// Forage's two ways to pay (see CR 701.61a): three cards exiled from a graveyard, or a
     /// Food sacrificed. They take objects of different zones, so the first object chosen says
@@ -73,13 +73,14 @@ pub enum OutletMana {
     Each { colors: u8, amount: u8 },
     /// The mana of every term, each of one kind and a fixed amount: "Add {B}{R}".
     Terms(&'static [Term]),
-    /// Mana of the one kind `kind`, a bit of [`vellum_card::ManaColor`], as much as the mana value
-    /// of the permanent its cost sacrificed.
-    ManaValue { kind: u8 },
+    /// Mana of one kind, any of `kinds` chosen as it is activated, as much as the mana value of the
+    /// permanent its cost sacrificed or exiled, and `more`: "Add X mana of any one color, where X
+    /// is 1 plus the exiled creature's mana value."
+    ManaValue { kinds: u8, more: u8 },
 }
 
 /// What the cost of an outlet mana ability takes: a mana ability whose cost has one
-/// [`CostPart::Chosen`] part that sacrifices one permanent on the battlefield, taps up to
+/// [`CostPart::Chosen`] part that sacrifices or exiles one permanent on the battlefield, taps up to
 /// [`MOST_OUTLET_PAID`], discards one card or exiles one from a hand, or `{T}` and one of these:
 /// forage, one card exiled from a graveyard, as Molt Tender's "{T}, Exile a card from your
 /// graveyard: Add one mana of any color" has, or collecting evidence of at most
@@ -150,8 +151,10 @@ fn cost_of(a: &Ability) -> Option<OutletCost> {
         OutletCost::One(CostAction::Exile, chosen) if chosen.zone == Zone::Graveyard => {
             chosen.measure == Measure::Count(1)
         }
-        OutletCost::One(CostAction::Exile | CostAction::Discard, chosen) => {
-            chosen.zone == Zone::Hand && chosen.measure == Measure::Count(1)
+        OutletCost::One(action @ (CostAction::Exile | CostAction::Discard), chosen) => {
+            (chosen.zone == Zone::Hand
+                || action == CostAction::Exile && chosen.zone == Zone::Battlefield)
+                && chosen.measure == Measure::Count(1)
         }
         OutletCost::One(action, chosen) => {
             matches!(action, CostAction::Sacrifice | CostAction::Tap)
@@ -191,13 +194,24 @@ pub fn outlet_mana(a: &Ability) -> Option<OutletMana> {
     match a.product() {
         [
             Term {
-                kinds: Kinds::Fixed(kind),
-                amount: Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
-                ..
+                kinds: Kinds::Fixed(kinds),
+                amount:
+                    amount @ (Amount::ManaValue(Objects::Paid(action))
+                    | Amount::Plus(_, Amount::ManaValue(Objects::Paid(action)))),
+                uniform,
             },
         ] => {
-            let sacrifices = a.cost().chosen_sacrifice().is_some();
-            (sacrifices && kind.is_power_of_two()).then_some(OutletMana::ManaValue { kind: *kind })
+            let more = if let Amount::Plus(more, _) = amount {
+                *more
+            } else {
+                0
+            };
+            let one_kind =
+                kinds.is_power_of_two() || *uniform && *kinds != 0 && kinds & !ANY_COLOR == 0;
+            (takes_a_permanent(a, *action) && one_kind).then_some(OutletMana::ManaValue {
+                kinds: *kinds,
+                more,
+            })
         }
         [
             Term {
@@ -218,6 +232,13 @@ pub fn outlet_mana(a: &Ability) -> Option<OutletMana> {
             }))
         .then_some(OutletMana::Terms(terms)),
     }
+}
+
+/// Whether the cost of `a` takes a permanent off the battlefield by `action`, a sacrifice or an
+/// exile, so that the permanent's mana value may say how much mana it adds.
+fn takes_a_permanent(a: &Ability, action: CostAction) -> bool {
+    (action == CostAction::Sacrifice && a.cost().chosen_sacrifice().is_some())
+        || (action == CostAction::Exile && a.cost().chosen_exile().is_some())
 }
 
 /// How many objects an activation of an outlet mana ability takes, by the way `part` of paying

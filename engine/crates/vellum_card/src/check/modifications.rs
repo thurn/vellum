@@ -272,6 +272,14 @@ impl Scope<'_> {
         {
             return both(self.spell_filter(&spells), self.amount(amount));
         }
+        if let Governed::SpellCosts {
+            spells,
+            change: SpellCost::NextAffinity(permanents),
+            ..
+        } = rule.what
+        {
+            return both(self.spell_filter(&spells), self.filter(permanents));
+        }
         if let Governed::SpellCosts { spells, change, .. } = rule.what
             && let Some(condition) = change.target_controller_condition()
         {

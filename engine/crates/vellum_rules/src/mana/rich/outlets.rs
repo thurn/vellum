@@ -92,7 +92,7 @@ impl<L: Layout> Outlet<L> {
     }
 
     /// What decides how much mana the outlet adds as it takes the object in `slot`: the object's
-    /// mana value where it adds as much mana ([`OutletMana::ManaValue`]), and else nothing, 0.
+    /// mana value where that says how much mana it adds ([`OutletMana::ManaValue`]), and else nothing, 0.
     fn value(&self, s: &State<L>, t: &GameTable, slot: L::Slot) -> u64 {
         if matches!(
             outlet_mana(self.printed),
@@ -109,9 +109,9 @@ impl<L: Layout> Outlet<L> {
         self.taps_self || self.sacrifices_self
     }
 
-    /// The permanents its cost sacrifices, or could.
+    /// The permanents its cost sacrifices or exiles, or could.
     pub(crate) fn sacrificed(&self) -> Bitboard<L::Slot> {
-        let mut all = if self.sacrifices() {
+        let mut all = if self.removes_a_permanent() {
             self.fodder
         } else {
             Bitboard::EMPTY
@@ -127,10 +127,17 @@ impl<L: Layout> Outlet<L> {
         evidence_taken(&self.chosen)
     }
 
-    /// Whether the outlet sacrifices the permanent it takes, rather than tapping it.
-    pub(crate) fn sacrifices(&self) -> bool {
-        self.action == CostAction::Sacrifice
+    /// Whether the outlet takes a permanent off the battlefield, sacrificed or exiled, rather than
+    /// tapping it. The permanent may make mana of its own first.
+    pub(crate) fn removes_a_permanent(&self) -> bool {
+        removes_a_permanent(self.action, &self.chosen)
     }
+}
+
+/// Whether a cost that takes `chosen` by `action` takes a permanent off the battlefield.
+pub(in crate::mana) fn removes_a_permanent(action: CostAction, chosen: &Chosen) -> bool {
+    matches!(action, CostAction::Sacrifice | CostAction::Exile)
+        && chosen.zone == vellum_card::Zone::Battlefield
 }
 
 /// The outlet mana abilities `player` could activate now on the permanents they control but
@@ -710,7 +717,7 @@ impl<L: Layout> Search<'_, L> {
             }
             let mut starts = vec![(*pool, *restricted)];
             let sacrificed = [
-                (o.action == CostAction::Sacrifice).then_some(x),
+                o.removes_a_permanent().then_some(x),
                 o.sacrifices_self.then_some(o.slot),
             ];
             for one in sacrificed.into_iter().flatten() {

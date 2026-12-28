@@ -96,6 +96,32 @@ fn restricted_mana_for_spells_and_abilities_renders_as_its_oracle_text() {
     );
 }
 
+/// Mana for artifact spells and for any ability says "to" before each and names no source.
+#[test]
+fn mana_for_any_ability_names_no_source() {
+    use crate::prelude::{AlsoPays, Filter, ManaColor, ManaRestriction, ManaSet, Types, creature};
+    static ANY_ABILITY: ManaRestriction = ManaRestriction {
+        cast: Filter::Types(Types::ARTIFACT),
+        from: crate::ZoneSet::ALL,
+        also: AlsoPays::AbilitiesOfSources(&Filter::Any),
+        rider: None,
+    };
+    static OF_CREATURES: ManaRestriction = ManaRestriction {
+        also: AlsoPays::AbilitiesOfSources(&creature()),
+        ..ANY_ABILITY
+    };
+    let red = ManaSet::one(ManaColor::Red);
+    assert_eq!(
+        render_ability(&Ability::tap_for_mana(red).spent_only(&ANY_ABILITY)),
+        "{T}: Add {R}. Spend this mana only to cast an artifact spell or to activate an ability."
+    );
+    assert_eq!(
+        render_ability(&Ability::tap_for_mana(red).spent_only(&OF_CREATURES)),
+        "{T}: Add {R}. Spend this mana only to cast an artifact spell or activate an ability of a \
+         creature source."
+    );
+}
+
 /// Carnelian Orb of Dragonkind's mana, which pays for anything and gives a Dragon creature spell
 /// haste.
 #[test]

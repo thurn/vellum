@@ -2,10 +2,11 @@
 //!
 //! Implements: none. Counts for the rules the parent module declares.
 
-use vellum_card::{Amount, Face, Players, SpellCost, Types};
+use vellum_card::{Amount, Face, Filter, Players, SpellCost, Types, Words};
 use vellum_kernel::layout::{Layout, UnsignedNumber as _};
 use vellum_kernel::trackers::Count;
 
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret;
@@ -49,6 +50,7 @@ pub(super) fn count_of<L: Layout>(
         | SpellCost::LessManaForEach((_, amount)) => {
             interpret::amount_for(s, t, slot, controller, *amount)
         }
+        SpellCost::NextAffinity(permanents) => Ok(affinity(s, t, caster, permanents)),
         SpellCost::MoreBy(&Amount::Tally(
             Players::You,
             vellum_card::Tally::SpellsCast,
@@ -80,4 +82,23 @@ pub(super) fn count_of<L: Layout>(
         | SpellCost::MorePerTarget(_)
         | SpellCost::LessIfTargetController { .. } => Ok(0),
     }
+}
+
+/// How many of the permanents `caster` controls `permanents` accepts, as the spell's total cost is
+/// determined: what an affinity that a resolved effect gave the spell takes off its cost
+/// ([`SpellCost::NextAffinity`]). A stack of identical tokens counts each token.
+#[cold]
+#[inline(never)]
+pub(super) fn affinity<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    caster: Seat,
+    permanents: &Filter,
+) -> u32 {
+    let counted = (s.battlefield().iter().copied())
+        .filter(|&slot| {
+            s.controller(slot) == caster && permanents.matches(s, t, slot, caster, &Words::NONE)
+        })
+        .collect();
+    u32::try_from(s.count_objects(counted)).unwrap_or(u32::MAX)
 }

@@ -160,7 +160,7 @@ pub(super) fn spendable<L: Layout>(
     among: Bitboard<L::Slot>,
 ) -> Bitboard<L::Slot> {
     let own = among.filter(|slot| moves_itself(s, t, slot) && !s.object(slot).is_tapped());
-    own | (among & outlet_fodder(s, t, player, is_sacrifice))
+    own | (among & outlet_fodder(s, t, player, takes_away))
 }
 
 /// The permanents among `chosen`, chosen to be sacrificed for the spell, that the payment may
@@ -173,11 +173,12 @@ pub(super) fn held<L: Layout>(
     chosen: Bitboard<L::Slot>,
 ) -> Bitboard<L::Slot> {
     chosen.filter(|slot| moves_itself(s, t, slot))
-        | (chosen & outlet_fodder(s, t, player, is_sacrifice))
+        | (chosen & outlet_fodder(s, t, player, takes_away))
 }
 
-fn is_sacrifice(action: CostAction) -> bool {
-    matches!(action, CostAction::Sacrifice)
+/// Whether a cost's `action` takes a permanent off the battlefield.
+fn takes_away(action: CostAction) -> bool {
+    matches!(action, CostAction::Sacrifice | CostAction::Exile)
 }
 
 /// The objects that a mana ability of another permanent `player` controls could take as its cost

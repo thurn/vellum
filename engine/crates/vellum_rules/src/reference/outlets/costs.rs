@@ -24,7 +24,7 @@ pub(super) struct OutletCost {
     pub(super) action: CostAction,
     pub(super) chosen: Chosen,
     pub(super) words: crate::card::Words,
-    /// Whether it adds as much mana as the mana value of what it sacrifices.
+    /// Whether the mana value of what it sacrifices or exiles says how much mana it adds.
     pub(super) by_value: bool,
     /// What it may add, by that mana value, or by 0 for any other outlet.
     pub(super) makes: Vec<(u64, Vec<Units>)>,
@@ -51,8 +51,10 @@ pub(super) fn outlet_cost<L: Layout>(
         } else if let CostPart::Chosen(action, c) = *part
             && matches!(
                 (action, c.zone),
-                (CostAction::Sacrifice | CostAction::Tap, Zone::Battlefield)
-                    | (CostAction::Discard | CostAction::Exile, Zone::Hand)
+                (
+                    CostAction::Sacrifice | CostAction::Tap | CostAction::Exile,
+                    Zone::Battlefield
+                ) | (CostAction::Discard | CostAction::Exile, Zone::Hand)
             )
             && let Measure::Count(n) = c.measure
             && (n == 1 || action == CostAction::Tap)
@@ -72,13 +74,23 @@ pub(super) fn outlet_cost<L: Layout>(
     };
     let (action, chosen) =
         chosen.or((a.is_for_chosen_player()).then_some((CostAction::Tap, no_object)))?;
-    let by_value = matches!(
-        a.product(),
-        [Term {
-            amount: Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
-            ..
-        }]
-    );
+    // What is added to the mana value of the permanent taken, for an outlet that counts it.
+    let more = match a.product() {
+        [
+            Term {
+                amount: Amount::ManaValue(Objects::Paid(_)),
+                ..
+            },
+        ] => Some(0),
+        [
+            Term {
+                amount: Amount::Plus(more, Amount::ManaValue(Objects::Paid(_))),
+                ..
+            },
+        ] => Some(u64::from(*more)),
+        _ => None,
+    };
+    let by_value = more.is_some();
     let mut values = vec![0];
     if by_value {
         let mine = s
@@ -100,10 +112,8 @@ pub(super) fn outlet_cost<L: Layout>(
             };
             let amount = if let Amount::Fixed(n) = term.amount {
                 n
-            } else if by_value {
-                u8::try_from(value).ok()?
             } else {
-                return None;
+                u8::try_from(value + more?).ok()?
             };
             terms.push((kinds, amount, term.uniform));
         }

@@ -589,11 +589,7 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
         return Capabilities::when(
             matches!(
                 rule.what,
-                vellum_card::Governed::SpellCosts {
-                    change: vellum_card::SpellCost::NextLessBy(_)
-                        | vellum_card::SpellCost::NextUndaunted,
-                    ..
-                }
+                vellum_card::Governed::SpellCosts { change, .. } if change.is_of_the_next_spell()
             ),
             Capability::ProtectsNextSpell,
         );

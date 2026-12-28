@@ -55,14 +55,27 @@ impl Products {
                     .collect();
                 of_units(&units)?
             }
-            OutletMana::ManaValue { kind } => {
+            OutletMana::ManaValue { kinds, more } => {
                 let mut values: Vec<u64> = (o.fodder.sorted(|slot| slot).into_iter())
                     .map(|slot| s.mana_value(t, slot))
                     .collect();
                 values.sort_unstable();
                 values.dedup();
                 return (values.into_iter())
-                    .map(|n| Ok((n, of_units(&[(kind, n)])?)))
+                    .map(|value| {
+                        let n = value.saturating_add(more.into());
+                        let product = if kinds.is_power_of_two() || n == 0 {
+                            of_units(&[(kinds, n)])?
+                        } else {
+                            // All of it is one kind. No cost needs more of it than a byte holds.
+                            let base = ManaSet {
+                                colors: kinds,
+                                amount: u8::try_from(n).unwrap_or(u8::MAX),
+                            };
+                            of_one_kind(s, t, o, base, has_changes)?
+                        };
+                        Ok((value, product))
+                    })
                     .collect::<Result<_, _>>()
                     .map(Self);
             }

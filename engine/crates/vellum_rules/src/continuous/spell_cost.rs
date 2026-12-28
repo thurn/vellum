@@ -344,6 +344,7 @@ impl<L: Layout> SpellCosts<L> {
                 let by = match change {
                     SpellCost::LessBy(_)
                     | SpellCost::NextLessBy(_)
+                    | SpellCost::NextAffinity(_)
                     | SpellCost::MoreBy(_)
                     | SpellCost::MoreOffTurn(_)
                     | SpellCost::LessManaForEach(_)
@@ -385,6 +386,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessBy(_)
         | SpellCost::NextLessBy(_)
         | SpellCost::NextUndaunted
+        | SpellCost::NextAffinity(_)
         | SpellCost::LessMana(_)
         | SpellCost::LessColoredMana(_)
         | SpellCost::LessManaForEach(_)

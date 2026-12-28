@@ -1,5 +1,6 @@
 //! Payments with a mana ability whose cost has its player choose what to give: a card to discard,
-//! a card to exile from their hand, or a creature, land or artifact to sacrifice, where the mana
+//! a card to exile from their hand, a creature to exile, or a creature, land or artifact to
+//! sacrifice, where the mana
 //! may depend on what was given or be any combination of two colors. On seeded boards with several
 //! objects to give, whether a cost can be paid agrees with the brute force over every sequence of
 //! mana abilities, and every sequence of the answers a payment offers ends with the spell cast.
@@ -135,6 +136,42 @@ static COMPANY: CardDef = vellum_card::card(
         ..CREATURE
     }],
 );
+const ONE_MORE: &[Term] = &[Term::counted_of_one_color(Amount::Plus(
+    1,
+    &Amount::ManaValue(Objects::Paid(CostAction::Exile)),
+))];
+const EXILE_A_CREATURE: Cost = Cost::of_parts(&[CostPart::exile(
+    1,
+    Zone::Battlefield,
+    creature_you_control(),
+)]);
+/// "Exile a creature you control: Add X mana of any one color, where X is 1 plus the exiled
+/// creature's mana value."
+static CHAIN: CardDef = vellum_card::card(
+    "Given Chain",
+    &[Face {
+        abilities: &[Ability::mana_of(EXILE_A_CREATURE, ONE_MORE)],
+        ..PERMANENT
+    }],
+);
+/// The same, with "Spend this mana only to cast sorcery spells." The seeded boards leave it out:
+/// two activations make more restricted mana than the `Small` layout's pool holds.
+static SORCERY_CHAIN: CardDef = vellum_card::card(
+    "Given Sorcery Chain",
+    &[Face {
+        abilities: &[Ability::mana_of(EXILE_A_CREATURE, ONE_MORE).spent_only(&FOR_SORCERIES)],
+        ..PERMANENT
+    }],
+);
+/// A creature with {T}: Add {G}, which can make its mana before it is exiled.
+static GROWER: CardDef = vellum_card::card(
+    "Given Grower",
+    &[Face {
+        cost: vellum_card::mana("{2}"),
+        abilities: &[Ability::tap_for_mana(ManaSet::one(ManaColor::Green))],
+        ..CREATURE
+    }],
+);
 /// "{B}, {T}, Discard a card: Add {B}{B}{B}.", which no payment activates.
 static WITCH: CardDef = vellum_card::card(
     "Given Witch",
@@ -170,6 +207,7 @@ const fn spell(cost: &str) -> Face {
 }
 static BLACK_SPELL: CardDef = vellum_card::card("Given Spell 1BB", &[spell("{1}{B}{B}")]);
 static RED_SPELL: CardDef = vellum_card::card("Given Spell RRG", &[spell("{R}{R}{G}")]);
+static SMALL_SPELL: CardDef = vellum_card::card("Given Spell 1B", &[spell("{1}{B}")]);
 static BIG_SPELL: CardDef = vellum_card::card("Given Spell 3B", &[spell("{3}{B}")]);
 /// "As an additional cost to cast this spell, discard a card."
 static DISCARDING: CardDef = vellum_card::card(
@@ -229,12 +267,16 @@ static GIVEN_CARDS: CardTable = CardTable::new(&[
     &SPENDER,
     &LUMBERJACK,
     &COMPANY,
+    &CHAIN,
+    &SORCERY_CHAIN,
+    &GROWER,
     &WITCH,
     &TRINKET_0,
     &TRINKET_1,
     &TRINKET_4,
     &BLACK_SPELL,
     &RED_SPELL,
+    &SMALL_SPELL,
     &BIG_SPELL,
     &DISCARDING,
     &CHOOSING,
@@ -251,6 +293,7 @@ const GIVERS: &[&str] = &[
     "Given Spender",
     "Given Lumberjack",
     "Given Company",
+    "Given Chain",
 ];
 const GIVEN: &[&str] = &[
     "Test Land",
@@ -259,6 +302,7 @@ const GIVEN: &[&str] = &[
     "Given Trinket 0",
     "Given Trinket 1",
     "Given Trinket 4",
+    "Given Grower",
     "Given Witch",
 ];
 const SUBJECTS: &[&str] = &[
@@ -280,12 +324,16 @@ const DECK: &[(u8, &str)] = &[
     (2, "Given Spender"),
     (2, "Given Lumberjack"),
     (2, "Given Company"),
+    (2, "Given Chain"),
+    (2, "Given Sorcery Chain"),
+    (3, "Given Grower"),
     (2, "Given Witch"),
     (3, "Given Trinket 0"),
     (3, "Given Trinket 1"),
     (3, "Given Trinket 4"),
     (3, "Given Spell 1BB"),
     (3, "Given Spell RRG"),
+    (1, "Given Spell 1B"),
     (3, "Given Spell 3B"),
     (3, "Given Discarding Spell"),
     (3, "Given Creature Spell"),
@@ -493,4 +541,69 @@ fn an_outlet_with_a_price_is_activated_at_priority() {
         assert!(s.object(witch).is_tapped());
         assert_eq!(s.player(p).mana().amounts()[ManaColor::Black.index()], 3);
     }
+}
+
+/// "Exile a creature you control: Add X mana of any one color, where X is 1 plus the exiled
+/// creature's mana value." at priority asks for the creature and then once for the color, and all of
+/// the mana has that color.
+#[test]
+fn an_exiled_creature_makes_its_mana_value_and_one_more_of_one_color() {
+    let t = table();
+    let (mut s, p) = empty_handed(&t, 7);
+    let chain = place(&t, &mut s, p, CHAIN.name, Zone::Battlefield).unwrap();
+    let elf = place(&t, &mut s, p, "Outlet Elf", Zone::Battlefield).unwrap();
+    let grower = place(&t, &mut s, p, GROWER.name, Zone::Battlefield).unwrap();
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    let mut x = Scratch::new();
+    let d = super::super::decide(&t, &mut s);
+    let i = offer(&d, chain).expect("two creatures can be exiled");
+    crate::facade::apply(&mut s, &t, &mut x, &mut Replay, Choice(i as u16));
+    let d = super::super::decide(&t, &mut s);
+    assert_eq!(d.kind, DecisionKind::ChooseObject);
+    let i = (0..d.len())
+        .find(|&i| d.candidates.object(Choice(i as u16)) == Some(grower))
+        .expect("the creature may be exiled");
+    crate::facade::apply(&mut s, &t, &mut x, &mut Replay, Choice(i as u16));
+    let d = super::super::decide(&t, &mut s);
+    assert_eq!(d.prompt.purpose, vellum_card::Purpose::ManaColor);
+    assert_eq!(d.len(), 5);
+    crate::facade::apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
+    assert_eq!(s.object(grower).zone(), Zone::Exile);
+    assert_eq!(s.object(elf).zone(), Zone::Battlefield);
+    let mut made: Vec<_> = s.player(p).mana().amounts().to_vec();
+    made.retain(|&n| n > 0);
+    assert_eq!(made, [3], "three mana of one color");
+}
+
+/// "Spend this mana only to cast sorcery spells." restricts each mana that an exiled creature makes:
+/// all of it floats, a creature spell can't be cast with it, and a sorcery takes what it costs and
+/// leaves the rest.
+#[test]
+fn each_mana_from_an_exiled_creature_keeps_its_restriction() {
+    let t = table();
+    let (mut s, p) = empty_handed(&t, 7);
+    let chain = place(&t, &mut s, p, SORCERY_CHAIN.name, Zone::Battlefield).unwrap();
+    place(&t, &mut s, p, GROWER.name, Zone::Battlefield).unwrap();
+    place(&t, &mut s, p, WAITER.name, Zone::Battlefield).unwrap();
+    let creature = place(&t, &mut s, p, CREATURE_SPELL.name, Zone::Hand).unwrap();
+    let sorcery = place(&t, &mut s, p, SMALL_SPELL.name, Zone::Hand).unwrap();
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    let mut x = Scratch::new();
+    let d = super::super::decide(&t, &mut s);
+    assert!(offer(&d, creature).is_none(), "no payment exiles for it");
+    assert!(offer(&d, sorcery).is_some(), "exiling the creature pays");
+    let i = offer(&d, chain).expect("the creature can be exiled");
+    crate::facade::apply(&mut s, &t, &mut x, &mut Replay, Choice(i as u16));
+    let d = super::super::decide(&t, &mut s);
+    assert_eq!(d.prompt.purpose, vellum_card::Purpose::ManaColor);
+    // White, blue, black.
+    crate::facade::apply(&mut s, &t, &mut x, &mut Replay, Choice(2));
+    let held = s.player(p).remembered_mana();
+    assert_eq!(held.len(), 3);
+    assert!(held.iter().all(|mana| mana.color == ManaColor::Black));
+    let d = super::super::decide(&t, &mut s);
+    assert!(offer(&d, creature).is_none());
+    let i = offer(&d, sorcery).expect("two of the three mana pay for it");
+    crate::facade::apply(&mut s, &t, &mut x, &mut Replay, Choice(i as u16));
+    assert_eq!(s.player(p).remembered_mana().len(), 1);
 }

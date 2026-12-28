@@ -310,7 +310,15 @@ impl super::Ctx {
     /// part, or one that takes any permanent or a choice between several kinds of permanent
     /// ("sacrifice another creature or artifact"), says "the sacrificed permanent".
     pub(super) fn paid_noun(&mut self, action: CostAction) -> String {
-        let base = paid_object(action);
+        // "Exile a creature you control: ... the exiled creature's mana value." A card exiled from
+        // another zone is "the exiled card".
+        let base = if action == CostAction::Exile
+            && (self.ability).is_some_and(|ability| ability.cost().chosen_exile().is_some())
+        {
+            "the exiled permanent"
+        } else {
+            paid_object(action)
+        };
         // "The creature you chose or the card you revealed", of a cost that takes either.
         let reveals = |face: &crate::Face| {
             face.additional_cost.iter().any(|part| {
@@ -385,6 +393,7 @@ impl super::Ctx {
                     .fold(noun.as_str(), |noun, said| {
                         noun.strip_prefix(said).unwrap_or(noun)
                     });
+                let noun = noun.strip_suffix(" you control").unwrap_or(noun);
                 if action == CostAction::Tap
                     && self.ability.is_some_and(|a| a.kind() == AbilityKind::Spell)
                 {

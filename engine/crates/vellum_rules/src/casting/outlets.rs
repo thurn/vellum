@@ -225,8 +225,8 @@ pub(super) fn activation<L: Layout>(ways: &[Outlet<L>]) -> Opt<L> {
     }
 }
 
-/// The permanents the outlets in `outlets` could sacrifice, those that sacrifice themselves among
-/// them.
+/// The permanents the outlets in `outlets` could sacrifice or exile, those that sacrifice themselves
+/// among them.
 pub(super) fn sacrificed<L: Layout>(outlets: &[Outlet<L>]) -> Bitboard<L::Slot> {
     (outlets.iter()).fold(Bitboard::EMPTY, |all, o| all | o.sacrificed())
 }
