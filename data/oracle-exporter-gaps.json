@@ -14503,5 +14503,23 @@
     "card": "Invigorate",
     "scenario": "generated 42: cast for free controlling 1 matching lands from hand",
     "gap": "XMage asks which opponent gains the life of the alternative cost through a target choice, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Earth's Mightiest Heroes",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The script answers the pick from the card's first Dig instruction, which is the teamwork branch that takes any number of creatures, though this cast paid no teamwork and may take one, so XMage ends with one more card in the graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Murdock's Crusade",
+    "scenario": "generated 13: cast with options 1 from hand with filter partners",
+    "gap": "XMage asks a question while the spell is cast with teamwork and both modes that the script queues no answer for, so XMage stops with a missing choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Repulsor Blast",
+    "scenario": "generated 14: cast with options 1 from hand with a stolen creature",
+    "gap": "XMage asks a question while the spell is cast with teamwork after Thieving Skydiver takes a creature that the script queues no answer for, so XMage stops with a missing choice."
   }
 ]

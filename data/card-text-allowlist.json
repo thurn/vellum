@@ -17421,5 +17421,26 @@
     "diff": [
       "Peer Review: create a 2/2 colorless {+Soldier+} Wizard [-Soldier-] creature token named Cadet . surveil 1 ."
     ]
+  },
+  "Earth's Mightiest Heroes": {
+    "reason": "wording",
+    "note": "The renderer says each branch of \"instead\" in full, so both repeat the reveal and put the rest into the graveyard, which happens once either way.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "8",
+      "revealed",
+      "weren't"
+    ],
+    "order": "reveal -> reveal, reveal"
+  },
+  "Too Evil to Stay Dead": {
+    "reason": "wording",
+    "note": "The renderer names each target where it is returned to the battlefield, instead of choosing it first and then returning \"the chosen card\".",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
   }
 }
