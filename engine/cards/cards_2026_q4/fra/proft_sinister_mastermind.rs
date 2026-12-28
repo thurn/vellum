@@ -23,27 +23,43 @@ const SEVEN_IN_YOUR_GRAVEYARD: Condition = Condition::Compare(
 pub static CARD: CardDef = Printed::ProftSinisterMastermind
     .keywords(Keywords::MENACE)
     .cast_only_if(&SEVEN_IN_YOUR_GRAVEYARD)
-    .abilities(&[Ability::activated(Cost::of(mana("{B}"), &[CostPart::DISCARD]))
-        .in_hand()
-        .target(&TargetSpec::creature())
-        .effect(&modify(
-            target(),
-            &[Modification::ModifyPt(-3, -1)],
-            Duration::EndOfTurn,
-        ))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{B}"), &[CostPart::DISCARD]))
+            .in_hand()
+            .target(&TargetSpec::creature())
+            .effect(&modify(
+                target(),
+                &[Modification::ModifyPt(-3, -1)],
+                Duration::EndOfTurn,
+            )),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Proft is cast with seven cards in your graveyard")
-        .hand(P0, &[Card::ProftSinisterMastermind])
-        .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp])
-        .graveyard(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
-        .actions(&[
-            ME.casts(Card::ProftSinisterMastermind),
-            Resolve,
-            ME.has(Zone::Battlefield, Card::ProftSinisterMastermind, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Proft is cast with seven cards in your graveyard")
+                .hand(P0, &[Card::ProftSinisterMastermind])
+                .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp])
+                .graveyard(
+                    P0,
+                    &[
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(Card::ProftSinisterMastermind),
+                    Resolve,
+                    ME.has(Zone::Battlefield, Card::ProftSinisterMastermind, 1),
+                ]),
+        ];
 }

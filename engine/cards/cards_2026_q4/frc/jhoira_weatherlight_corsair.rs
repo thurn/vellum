@@ -12,11 +12,12 @@
 
 use crate::prelude::*;
 
-const HISTORIC_PERMANENT: Filter = Filter::All(&[Filter::Historic, Filter::Types(Types::PERMANENT)]);
+const HISTORIC_PERMANENT: Filter =
+    Filter::All(&[Filter::Historic, Filter::Types(Types::PERMANENT)]);
 
 pub static CARD: CardDef = Printed::JhoiraWeatherlightCorsair
-    .abilities(&[
-        Ability::triggered(&Trigger::ENTERS.also(&Trigger::ATTACKS))
+    .abilities(
+        &[Ability::triggered(&Trigger::ENTERS.also(&Trigger::ATTACKS))
             .target(&TargetSpec::opponent())
             .effect(&sequence(&[
                 Effect::RevealUntil {
@@ -31,36 +32,37 @@ pub static CARD: CardDef = Printed::JhoiraWeatherlightCorsair
                     player: you(),
                     amount: Amount::ManaValue(Objects::Those),
                 },
-            ])),
-    ])
+            ]))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Jhoira takes the first historic permanent and you lose its mana value",
-    )
-    .hand(P0, &[Card::JhoiraWeatherlightCorsair])
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Swamp,
-        ],
-    )
-    .library(P1, &[Card::Island, Card::IsamaruHoundOfKonda, Card::Island])
-    .actions(&[
-        ME.casts(Card::JhoiraWeatherlightCorsair),
-        Resolve,
-        Resolve,
-        ME.life(19),
-        THEM.has(Zone::Battlefield, Card::IsamaruHoundOfKonda, 1),
-        ME.life(19),
-    ])];
+            Scenario::new("Jhoira takes the first historic permanent and you lose its mana value")
+                .hand(P0, &[Card::JhoiraWeatherlightCorsair])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .library(P1, &[Card::Island, Card::IsamaruHoundOfKonda, Card::Island])
+                .actions(&[
+                    ME.casts(Card::JhoiraWeatherlightCorsair),
+                    Resolve,
+                    Resolve,
+                    ME.life(19),
+                    THEM.has(Zone::Battlefield, Card::IsamaruHoundOfKonda, 1),
+                    ME.life(19),
+                ]),
+        ];
 }

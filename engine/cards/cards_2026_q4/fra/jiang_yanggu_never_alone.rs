@@ -25,15 +25,16 @@ pub static CARD: CardDef = Printed::JiangYangguNeverAlone
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Jiang Yanggu untaps Mowu at your end step")
-        .battlefield(P0, &[Card::JiangYangguNeverAlone])
-        .permanents(P0, &[Permanent::token("Mowu").tapped()])
-        .actions(&[
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.done_attacking(),
-            advance_to(1, TurnStep::End),
-            Resolve,
-            ME.tapped("Mowu", 0),
-        ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[Scenario::new("Jiang Yanggu untaps Mowu at your end step")
+            .battlefield(P0, &[Card::JiangYangguNeverAlone])
+            .permanents(P0, &[Permanent::token("Mowu").tapped()])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.tapped("Mowu", 0),
+            ])];
 }
