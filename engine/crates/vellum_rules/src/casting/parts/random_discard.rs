@@ -47,10 +47,12 @@ pub(super) fn pay_last<L: Layout>(
     let entry = top(s);
     let asked = (0..u8::MAX)
         .map_while(|index| part_at(s, t, entry, index))
-        .find_map(|part| match part {
-            CostPart::DiscardAtRandom(n) => Some(u64::from(*n)),
-            CostPart::DiscardAtRandomX => Some(entry.x.to_u64()),
-            _ => None,
+        .find_map(|part| {
+            if let CostPart::DiscardAtRandom(n) = part {
+                Some(u64::from(*n))
+            } else {
+                (*part == CostPart::DiscardAtRandomX).then(|| entry.x.to_u64())
+            }
         });
     let Some(n) = asked.filter(|&n| n > 0) else {
         return Ok(());

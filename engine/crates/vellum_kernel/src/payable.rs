@@ -312,6 +312,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         CostPart::Choose(_)
         // Splice costs alone ask for it (see CR 702.47a).
         | CostPart::OpponentGainsLife(_)
+        // "Discard X cards at random" is only a spell's additional cost (see CR 107.3a).
+        | CostPart::DiscardAtRandomX
         // "As an additional cost to cast this spell, sacrifice all creatures you control."
         | CostPart::Chosen(
             CostAction::Sacrifice,
@@ -363,8 +365,6 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         // "Discard a card at random" as an activation cost or a spell's additional cost (see
         // CR 601.2h): paid last.
         CostPart::DiscardAtRandom(n) => n > 0,
-        // "Discard X cards at random" is only a spell's additional cost (see CR 107.3a).
-        CostPart::DiscardAtRandomX => context == CostContext::Spell,
         // Only an effect asks for an amount that it works out.
         CostPart::This(_)
         | CostPart::Chosen(..)

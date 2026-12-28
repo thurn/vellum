@@ -506,8 +506,8 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             CostAction::Tap | CostAction::PutCounters(..) | CostAction::Choose | CostAction::Reveal,
             Measure::Count(_),
         )
-        | (CostAction::Reveal, Measure::SharedColor(_) | Measure::ExactlyX) => Purpose::Choose,
-        (CostAction::Bottom, Measure::Count(_)) => Purpose::Choose,
+        | (CostAction::Reveal, Measure::SharedColor(_) | Measure::ExactlyX)
+        | (CostAction::Bottom, Measure::Count(_)) => Purpose::Choose,
         (
             CostAction::Discard | CostAction::PutOnTop,
             Measure::Count(_) | Measure::ExactlyX | Measure::SameName(_),
