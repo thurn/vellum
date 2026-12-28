@@ -493,6 +493,13 @@ pub(super) fn instruction<L: Layout>(
             }
             (MAY, changing)
         }
+        // Nor about an Aura that would stay where it is.
+        Effect::AttachToPlayer { aura, player } => {
+            if crate::actions::attach::player_move(run, aura, player).is_none() {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, Bitboard::EMPTY)
+        }
         // Nor about an exchange of control that can't be completed.
         Effect::ExchangeControl(first, second) => {
             if !crate::continuous::can_exchange(run, first, second) {

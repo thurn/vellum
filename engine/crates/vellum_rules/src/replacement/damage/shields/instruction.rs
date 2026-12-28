@@ -218,6 +218,7 @@ pub(super) fn prevention_filter(
         | Effect::DealDamageToThemselves(_)
         | Effect::DealDamageByEach { .. }
         | Effect::Attach { .. }
+        | Effect::AttachToPlayer { .. }
         | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }

@@ -164,7 +164,8 @@ impl Declared {
     /// "Enchanted player is attacked" ([CR 508.3b]): such an ability "triggers if one or more
     /// creatures are declared as attackers attacking that player or permanent." It triggers once
     /// for the declaration, however many creatures attack that player and whoever controls them,
-    /// and never for a creature that attacks a planeswalker or a battle. Curse of Opulence.
+    /// and never for a creature that attacks a planeswalker or a battle. Curse of Opulence. With
+    /// [`Players::You`] attacking it is "whenever you attack enchanted player".
     ///
     /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
     #[must_use]

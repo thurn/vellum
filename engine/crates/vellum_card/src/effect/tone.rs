@@ -427,6 +427,7 @@ impl Effect {
             | Effect::DealDamageByEach { .. }
             | Effect::Unattach(_)
             | Effect::ReattachAura { .. }
+            | Effect::AttachToPlayer { .. }
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)
             | Effect::SetPrepared { .. }

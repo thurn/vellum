@@ -287,6 +287,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::DealDamageToThemselves(_)
         | Effect::DealDamageByEach { .. }
         | Effect::Attach { .. }
+        | Effect::AttachToPlayer { .. }
         | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }

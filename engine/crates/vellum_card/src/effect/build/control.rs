@@ -196,6 +196,13 @@ pub const fn attach(objects: Objects, to: Objects) -> Effect {
     Effect::Attach { objects, to }
 }
 
+/// [`Effect::AttachToPlayer`]: "attach [aura] to [player]". The Aura stays where it is if it
+/// can't enchant that player, which is asked as the instruction is carried out and targets
+/// nobody.
+pub const fn attach_to_player(aura: Objects, player: Players) -> Effect {
+    Effect::AttachToPlayer { aura, player }
+}
+
 /// [`Effect::ReattachAura`]: "attach [aura] to another permanent it can enchant".
 pub const fn reattach_aura(aura: Objects) -> Effect {
     Effect::ReattachAura { aura }

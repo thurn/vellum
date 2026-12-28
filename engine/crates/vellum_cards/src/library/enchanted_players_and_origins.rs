@@ -2,6 +2,7 @@
 //! player an Aura is attached to is called enchanted." With it, an Aura that returns transformed to
 //! enchant a player, a spell told by the hand it was cast from, and a land card told by the land
 //! types it shares.
+//! Archnemesis drains that player as they are attacked.
 //!
 //! [CR 303.4b]: https://yawgatog.com/resources/magic-rules/#R3034b
 
@@ -19,6 +20,8 @@ const RESONATOR: &str = names::STRIONIC_RESONATOR;
 const GRACE: &str = names::RADIANT_GRACE;
 const WASH: &str = names::WASH_AWAY;
 const SHAMAN: &str = names::HIVEHEART_SHAMAN;
+const NEMESIS: &str = names::ARCHNEMESIS;
+const SWAMP: &str = names::SWAMP;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const ELVES: &str = names::LLANOWAR_ELVES;
 const FIREBOLT: &str = names::FIREBOLT;
@@ -306,6 +309,25 @@ const OTHER_THAN_THAT_PLAYER: &[Scenario] = &[
         ]),
 ];
 
+/// "Whenever you attack enchanted player, that player loses 2 life. You draw a card and gain 2
+/// life." (see CR 508.3e).
+const DRAINS_THE_ENCHANTED_PLAYER: &[Scenario] =
+    &[
+        Scenario::new("Archnemesis drains the player it enchants as they are attacked")
+            .battlefield(P0, &[BEARS, ISLAND, SWAMP, SWAMP])
+            .hand(P0, &[NEMESIS])
+            .actions(&[
+                ME.casts(NEMESIS),
+                Resolve,
+                ME.passes(),
+                ME.attacks_with(BEARS),
+                Resolve,
+                THEM.life(18),
+                ME.life(22),
+                ME.controls(NEMESIS, 1),
+            ]),
+    ];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CURSE, ENCHANTED_PLAYER_ONLY),
     (CURSE, ANY_COLOR),
@@ -313,4 +335,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (GRACE, RETURNS_TO_ENCHANT_A_PLAYER),
     (WASH, CAST_FROM_A_GRAVEYARD),
     (SHAMAN, SHARED_LAND_TYPES),
+    (NEMESIS, DRAINS_THE_ENCHANTED_PLAYER),
 ];

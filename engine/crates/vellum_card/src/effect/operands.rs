@@ -1,5 +1,4 @@
 //! The expressions each instruction holds, whichever entry it is: every check reads these.
-
 use super::taken_filters::{first_taken_of, taken_of};
 use crate::effect::{
     Amount, Arrival, Attacking, ChoiceEffect, Condition, Effect, Objects, Players, Recipients,
@@ -191,7 +190,8 @@ impl Effect {
                 amount: roll.amount(),
                 ..Operands::of_players(roll.player)
             },
-            Effect::ExchangeLifeAndPower { player, object }
+            Effect::AttachToPlayer { player, aura: object }
+            | Effect::ExchangeLifeAndPower { player, object }
             | Effect::ExchangeLifeAndToughness { player, object } => Operands {
                 players: Some(player),
                 ..Operands::of_objects(object)

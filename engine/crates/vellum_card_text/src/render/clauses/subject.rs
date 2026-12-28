@@ -151,6 +151,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::SkipNextUntap(_)
         | Effect::Unattach(_)
         | Effect::ReattachAura { .. }
+        | Effect::AttachToPlayer { .. }
         | Effect::ExiledInstead { .. }
         | Effect::PhaseOut(_)
         | Effect::PhaseOutUntilThisLeaves(_)
