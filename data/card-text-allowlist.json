@@ -12976,16 +12976,9 @@
   },
   "Saffi Eriksdotter": {
     "reason": "wording",
-    "note": "The delayed trigger watches the targeted creature die this turn and returns that card to the battlefield under its owner's control.",
-    "missing": [
-      "battlefield",
-      "graveyard",
-      "your"
-    ],
-    "extra": [
-      "control",
-      "die",
-      "owner"
+    "note": "Names the target in a sentence of its own, and says that the card returns under its owner's control, as it does when no player is named: the creature was put into your graveyard, so you own it.",
+    "diff": [
+      "Saffi Eriksdotter: sacrifice ~ : {+choose target creature .+} when [-target-] {+that+} creature is put into your graveyard this turn , return that card to the battlefield {+under its owner's control+} ."
     ]
   },
   "Sengir Nosferatu": {

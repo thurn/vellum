@@ -702,7 +702,8 @@ impl Trigger {
     /// "When that creature dies this turn", of the creature an [`crate::Effect::Delay`] carries
     /// ([`crate::effect::build::delay_with`]), however it dies. The creature is one object, so one
     /// that left and returned is not watched (see CR 400.7), and [`crate::Objects::TriggeredOn`]
-    /// is that creature as it last was. Burn Away.
+    /// is that creature as it last was, or, to an effect that moves "that card", the card it
+    /// became in the graveyard. Burn Away, Graceful Reprieve.
     pub const fn carried_dies_this_turn() -> Trigger {
         Trigger::of(
             TriggerEvent::Dies,

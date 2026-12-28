@@ -697,6 +697,7 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             s.retain_delayed(|d| !idle.contains(d));
         }
         let controller = s.controller(left);
+        let owner = s.object(left).owner().unwrap_or(controller);
         // An ability about several objects, as "that token" with the card that waits for it,
         // or two such tokens: the first of them to leave triggers it, and only once (see
         // CR 603.7b: "A delayed triggered ability will trigger only once—the next time its
@@ -717,14 +718,18 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             // turn it cannot leave twice (see CR 400.7: "An object that moves from one
             // zone to another becomes a new object"). "When it dies under your control" asks who
             // controls it just before it leaves (see CR 603.10a), and not what it is then: the
-            // subject's filter only names it.
+            // subject's filter only names it. "Is put into your graveyard" asks for its owner
+            // instead (see CR 404.1).
             if matches!(trigger.subject, vellum_card::Subject::Carried(_)) {
+                let buried = trigger.event.to_graveyard_from_battlefield();
+                let whose = if buried { owner } else { controller };
                 (d.info.object == Some(object) || grouped.contains(d))
-                    && is_for(&trigger.whose, controller, d.of.controller.seat())
+                    && is_for(&trigger.whose, whose, d.of.controller.seat())
                     && (trigger.event == TriggerEvent::Leaves
                         || (matches!(to, Zone::Graveyard | Zone::Exile)
                             && trigger.event == TriggerEvent::DiesOrExiled)
-                        || (to == Zone::Graveyard && trigger.event == TriggerEvent::Dies))
+                        || (to == Zone::Graveyard
+                            && (buried || trigger.event == TriggerEvent::Dies)))
             } else {
                 d.of.source == Some(object) && trigger.is_this(TriggerEvent::Leaves)
             }

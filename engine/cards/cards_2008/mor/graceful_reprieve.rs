@@ -18,3 +18,38 @@ pub static CARD: CardDef = Printed::GracefulReprieve
             .effect(&return_to_battlefield(that_card())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SELF: &str = Card::GracefulReprieve;
+    const BEARS: &str = Prop::Vanilla;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .titled("the target dies this turn and its card returns under its owner's control")
+        .interaction(&[Card::Murder])
+        .battlefield(
+            P0,
+            &[
+                Card::Plains,
+                Card::Plains,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+            ],
+        )
+        .hand(P0, &[SELF, Card::Murder])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(SELF),
+            Resolve,
+            ME.casts(Card::Murder),
+            Resolve,
+            THEM.controls(BEARS, 0),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            Resolve,
+            THEM.controls(BEARS, 1),
+            THEM.has(Zone::Graveyard, BEARS, 0),
+        ])];
+}

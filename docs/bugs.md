@@ -6,6 +6,19 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Graceful Reprieve`, `Saffi Eriksdotter` and `Adarkar Valkyrie` returned
+  nothing when the creature they watched died. A trigger on a creature's death
+  names the creature as it was on the battlefield, so that "its controller" can
+  be read, and `that_card()` then finds the card it became in the graveyard (CR
+  400.7e). `Scene::objects` looked there only for an Aura's "when enchanted
+  creature dies", not for a delayed ability that carries the creature it
+  watches. It now does for both. `Saffi Eriksdotter` also returned a creature
+  put into an opponent's graveyard, because it was written as "dies": a carried
+  creature may now be watched for being "put into your graveyard". Guard: a
+  scenario in each of the three card files, one of them with an opponent's
+  creature. No type tells the dead creature from its card, because one reference
+  names both.
+
 - With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
   still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army
   after "Zombie" was changed, and `Mirrorhall Mimic` still entered as a Spirit
@@ -81,6 +94,7 @@ was not found and fixed in the same session. Newest first.
   the next red or green creature be cast free" casts one free creature and finds
   no offer for a second. No type can hold this, because the list is a `matches!`
   that a new variant does not have to join.
+
 - With `Sasaya's Essence` in play, a spell that two basic lands and a permanent
   sacrificed for mana could pay for together was not offered. A payment that
   sacrifices something is tried on a copy of the game, where the mana of each
