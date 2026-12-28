@@ -140,6 +140,9 @@ pub(crate) fn until_instruction<L: Layout>(
         None => None,
     };
     let no_match = filter.reads_amount().is_some() && compared.is_none();
+    // "A card with that name" is compared with the name chosen, which X can't hold.
+    let chosen_name = (filter == Filter::Chosen(vellum_card::ChosenKind::CardName))
+        .then(|| run.scene().chosen_card_name());
     let (game, resolving) = run.resolving();
     let words = resolving.words(game);
     let you = resolving.entry.controller();
@@ -157,7 +160,11 @@ pub(crate) fn until_instruction<L: Layout>(
         let Some(slot) = next else { break };
         reveal(game, revealer, slot);
         shown.insert(slot);
-        if !no_match && filter.matches_x(game.state, game.table, slot, you, &words, x) {
+        let accepted = match chosen_name {
+            Some(name) => name.is_some_and(|name| game.state.has_name(game.table, slot, name)),
+            None => !no_match && filter.matches_x(game.state, game.table, slot, you, &words, x),
+        };
+        if accepted {
             last = Some(slot);
             matched.insert(slot);
             wanted -= 1;

@@ -4,7 +4,7 @@
 
 mod described;
 
-use vellum_card::{Act, Amount, CastTerms, Found, Objects, Players, PutTo, prompt};
+use vellum_card::{Act, Amount, CastTerms, Found, Objects, Players, PutTo, Stat, prompt};
 
 use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
@@ -95,6 +95,7 @@ fn library_picks<L: Layout>(
     // The prompt names what the search finds, as the card says it.
     let found = resolution.described_by(filter, |resolution| {
         if purpose != Purpose::Search
+            || described.total.is_some()
             || (game.table.can(Capability::CastWhileSearching) && player == owner && n != 0)
         {
             return search_one_at_a_time(
@@ -189,6 +190,9 @@ fn search_one_at_a_time<L: Layout>(
         if described.two {
             found = two::pairable(game, found);
         }
+        if let Some((stat, total)) = described.total {
+            found = fitting(game, found, stat, total.into());
+        }
         let must_find = min > 0 && !found.is_empty();
         let pick = if game.table.can(Capability::CastWhileSearching) {
             choices::search_pick(game, resolution, player, found, library, must_find, prompt)?
@@ -221,6 +225,9 @@ fn search_one_at_a_time<L: Layout>(
             return Ok(Bitboard::EMPTY);
         };
         let first = Bitboard::single(slot);
+        if let Some((stat, total)) = described.total {
+            return more_that_fit(game, resolution, player, found, slot, (stat, total), prompt);
+        }
         // CR 701.23a: "find a card that matches the given description." A card that matches
         // two of them fills either place, so the next may be any card that leaves every card
         // picked a place of its own.
@@ -400,6 +407,44 @@ fn compared_with<L: Layout>(run: &Run<'_, '_, L>, filter: Filter) -> Result<Opti
     Ok((value >= 0).then(|| u32::try_from(value).unwrap_or(u32::MAX)))
 }
 
+/// The cards of `found` whose `stat` is at most `room`.
+fn fitting<L: Layout>(
+    game: &Game<'_, L>,
+    found: Bitboard<L::Slot>,
+    stat: Stat,
+    room: i64,
+) -> Bitboard<L::Slot> {
+    found.filter(|slot| game.state.filter_stat(game.table, slot, stat) <= room)
+}
+
+/// The rest of a search whose cards' `stat` adds up to at most `total`, after `first`: each pick
+/// offers the cards of `found` that still fit, until the player ends it or none does.
+#[cold]
+#[inline(never)]
+fn more_that_fit<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    found: Bitboard<L::Slot>,
+    first: L::Slot,
+    (stat, total): (Stat, u8),
+    prompt: Prompt,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut chosen = Bitboard::single(first);
+    let mut room = i64::from(total) - game.state.filter_stat(game.table, first, stat);
+    loop {
+        let left = fitting(game, found & !chosen, stat, room);
+        if left.is_empty() {
+            return Ok(chosen);
+        }
+        let Some(next) = choices::pick_or_end(game, resolution, player, left, prompt)? else {
+            return Ok(chosen);
+        };
+        room -= game.state.filter_stat(game.table, next, stat);
+        chosen.insert(next);
+    }
+}
+
 /// [`Effect::Search`](vellum_card::Effect::Search): "[Player] searches their library for
 /// [count] [filter] cards" (CR 701.23a). [`Found`] says where they go and when the
 /// library is shuffled. The cards found are revealed where the effect says so
@@ -436,6 +481,9 @@ pub(crate) fn instruction<L: Layout>(
     for player in run.in_turn_order(players) {
         let mut described = Described::of(run, player, filter, x);
         described.two = found == Found::DifferentNamesOpponentSplitToHand;
+        if let Found::OntoBattlefieldUpToTotal { stat, total } = found {
+            described.total = Some((stat, total));
+        }
         if found == Found::KeepWithoutShuffle {
             described.kept = run.scene().objects(Objects::Those);
         }
@@ -493,7 +541,8 @@ pub(crate) fn instruction<L: Layout>(
             }
             Found::OntoBattlefield
             | Found::ThatCardOntoBattlefield
-            | Found::DifferentNamesOntoBattlefield => {
+            | Found::DifferentNamesOntoBattlefield
+            | Found::OntoBattlefieldUpToTotal { .. } => {
                 zones::put_onto_battlefield_by(game, player, cards)?;
             }
             Found::OntoBattlefieldAttachedToThis => {
@@ -598,6 +647,7 @@ pub(super) fn found_by<L: Layout>(
         Found::OntoBattlefield
             | Found::ThatCardOntoBattlefield
             | Found::DifferentNamesOntoBattlefield
+            | Found::OntoBattlefieldUpToTotal { .. }
             | Found::OntoBattlefieldAttachedToThis
             | Found::OntoBattlefieldAttachedToTarget
             | Found::OntoBattlefieldAttachedToPlayer(_)

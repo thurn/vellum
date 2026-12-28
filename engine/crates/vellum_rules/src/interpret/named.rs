@@ -164,6 +164,11 @@ pub(crate) fn card_kind_passes(t: &GameTable, filter: Filter, n: u8, player: Sea
 }
 
 impl<L: Layout> Scene<'_, L> {
+    /// The card name chosen earlier in this resolution, if one was.
+    pub(crate) fn chosen_card_name(&self) -> Option<&'static str> {
+        (self.registers.chosen).and_then(|value| value.card_name(self.t))
+    }
+
     /// [`Condition::HasChosenName`](vellum_card::Condition::HasChosenName): whether one of the
     /// objects `names` names has the card name chosen earlier in this resolution (see
     /// [CR 201.2a]): "Two or more objects have the same name if they have at least one name in
@@ -171,7 +176,9 @@ impl<L: Layout> Scene<'_, L> {
     /// "An effect that refers to a milled card can find that card in the zone it moved to from
     /// the library, as long as that zone is a public zone." The card an effect is being done for
     /// ([`Objects::Each`]) is also read while it is still in a library: a search found it and left
-    /// it there, as Sphinx Ambassador's does. "Another card" is no card's name.
+    /// it there, as Sphinx Ambassador's does. So is the card a reveal stopped at
+    /// ([`Objects::LastOfThose`]), which every player has seen, as Tunnel Vision's is. "Another
+    /// card" is no card's name.
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 701.17c]: https://yawgatog.com/resources/magic-rules/#R70117c
@@ -187,7 +194,8 @@ impl<L: Layout> Scene<'_, L> {
         };
         self.objects(names).any(|slot| {
             let zone = self.s.object(slot).zone();
-            (zone.is_public() || names == Objects::Each && zone == Zone::Library)
+            let revealed = matches!(names, Objects::Each | Objects::LastOfThose);
+            (zone.is_public() || revealed && zone == Zone::Library)
                 && self.s.copiable(slot).has_name(self.t, name)
         })
     }

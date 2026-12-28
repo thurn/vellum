@@ -42,7 +42,8 @@ pub(super) const fn change_targets_ok(
             crate::TargetChange::ChangeTheTarget => {
                 spec.single_target || matches!(spec.filter, Filter::Targets { only: true, .. })
             }
-            crate::TargetChange::ChooseNew
+            crate::TargetChange::ChangeEveryTarget
+            | crate::TargetChange::ChooseNew
             | crate::TargetChange::ChangeOneTo(_)
             | crate::TargetChange::ChangeAllTo(_)
             | crate::TargetChange::ReselectAtRandomExcluding(_) => true,

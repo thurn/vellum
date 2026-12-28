@@ -41,6 +41,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::ItToHand
         | Found::RevealToHand
         | Found::OntoBattlefield
+        | Found::OntoBattlefieldUpToTotal { .. }
         | Found::OntoBattlefieldAttachedToThis
         | Found::OntoBattlefieldAttachedToTarget
         | Found::OntoBattlefieldAttachedToPlayer(_)

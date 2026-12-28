@@ -13,6 +13,7 @@
 //! [CR 115.7]: https://yawgatog.com/resources/magic-rules/#R1157
 //! [`StackEffect::ChangeTargets`]: vellum_card::StackEffect::ChangeTargets
 
+mod every;
 mod random;
 
 use vellum_card::{Objects, TargetChange};
@@ -46,6 +47,7 @@ pub(crate) fn instruction<L: Layout>(
     let before = NewTargets::of(run.state(), &run.state().stack()[place]);
     let changed = match how {
         TargetChange::ChangeTheTarget => change_every_target(run, place)?,
+        TargetChange::ChangeEveryTarget => every::change_every_target(run, place)?,
         TargetChange::ChooseNew => choose_new_targets(run, place)?,
         TargetChange::ReselectAtRandomExcluding(excluding) => {
             random::reselect(run, place, excluding)?

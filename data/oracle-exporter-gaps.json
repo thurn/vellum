@@ -13492,5 +13492,17 @@
     "card": "Congregation at Dawn",
     "scenario": "Congregation at Dawn: two creature cards stacked in the chosen order",
     "gap": "Forge reorders the found cards inside its own search effect, and the harness finds no question for Vellum's answer that arranges them, so the game ends before that step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Goblin Flectomancer",
+    "scenario": "generated 2: activate ability 0 in response to Oust on the battlefield",
+    "gap": "Forge's script marks the change of targets as not optional, so Forge never asks Vellum's \"you may\"; the harness then finds that yes where it expects the new target and Forge picks one itself."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ink-Treader Nephilim",
+    "scenario": "an opponent's spell copies to the creatures that it could target",
+    "gap": "XMage asks the copy's controller again and again whether to reset a target for the copy that no creature is legal for, so the script never gets past the question."
   }
 ]

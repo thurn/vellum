@@ -121,3 +121,10 @@ pub(super) fn limit_keyword(limit: crate::Limit) -> &'static str {
         | crate::Limit::DoOnceEachTurn => "",
     }
 }
+
+/// The sentences of a mana ability whose mana goes to a chosen player: "That player adds one
+/// mana of any color they choose." names that player and whose choice the color is.
+pub(super) fn for_chosen_player(said: &str) -> String {
+    said.replace("The chosen player", "That player")
+        .replace("any color.", "any color they choose.")
+}

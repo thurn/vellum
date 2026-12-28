@@ -732,6 +732,11 @@ impl Ctx {
                     format!("the target of {}", c.objects(of))
                 })
             }
+            crate::TargetChange::ChangeEveryTarget => {
+                self.clause(Players::You, ("change", "changes"), |c| {
+                    format!("the targets of {}", c.objects(of))
+                })
+            }
             // The instruction before said "that spell".
             crate::TargetChange::ChooseNew if of == Objects::TriggeredOn => {
                 "you may choose new targets for the spell".to_owned()

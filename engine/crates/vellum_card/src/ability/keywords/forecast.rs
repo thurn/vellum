@@ -36,9 +36,42 @@ impl Ability {
             .effect(effect)
     }
 
+    /// Forecast whose cost has no mana and taps permanents before revealing the card, as Sky
+    /// Hussar's "Forecast — Tap two untapped white and/or blue creatures you control, Reveal
+    /// this card from your hand". `parts` are the tap and then the reveal of this card. The
+    /// tapped creatures may have summoning sickness, since the cost has no {T} (see CR 302.6).
+    ///
+    /// # Panics
+    ///
+    /// As the definition compiles, if `parts` are anything else.
+    pub const fn forecast_tapping(parts: &'static [CostPart], effect: &'static Effect) -> Ability {
+        assert!(
+            matches!(
+                parts,
+                [
+                    CostPart::Chosen(CostAction::Tap, _),
+                    CostPart::This(CostAction::Reveal)
+                ]
+            ),
+            "forecast's cost taps permanents and then reveals the card"
+        );
+        Ability::activated(Cost::of_parts(parts))
+            .in_hand()
+            .once_each_turn()
+            .during_your_upkeep()
+            .effect(effect)
+    }
+
     /// Whether this is a forecast ability ([`Ability::forecast`]).
     pub fn is_forecast(&self) -> bool {
         matches!(self.timing(), Timing::YourUpkeep)
-            && matches!(self.cost().parts(), [CostPart::This(CostAction::Reveal)])
+            && matches!(
+                self.cost().parts(),
+                [CostPart::This(CostAction::Reveal)]
+                    | [
+                        CostPart::Chosen(CostAction::Tap, _),
+                        CostPart::This(CostAction::Reveal)
+                    ]
+            )
     }
 }

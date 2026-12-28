@@ -119,6 +119,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::DifferentNamesOpponentSplitToHand
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesOntoBattlefield
+        | Found::OntoBattlefieldUpToTotal { .. }
         | Found::DifferentNamesRevealToHand
         | Found::RandomDistinctToHand { .. }
         | Found::DifferentQualityOpponentShuffles { .. }
@@ -198,6 +199,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::DifferentNamesOpponentSplitToHand
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesOntoBattlefield
+        | Found::OntoBattlefieldUpToTotal { .. }
         | Found::DifferentNamesRevealToHand
         | Found::RandomDistinctToHand { .. }
         | Found::DifferentQualityOpponentShuffles { .. }

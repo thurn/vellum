@@ -20,6 +20,35 @@ was not found and fixed in the same session. Newest first.
   later purposes. The new purpose is now last. The existing
   `purposes_keep_their_numbers` test checks the order.
 
+- A mana ability whose cost is {T} alone and that is activated only as an
+  instant was still tapped by the payment solver, which would have tapped
+  Spectral Searchlight by itself and skipped its choice of a player. The
+  predicates that say what the solver taps did not read the ability's timing,
+  and every earlier such ability had a cost beyond {T}. `is_simple` and
+  `is_planned` now read it. Guard: the payment reference, which already left
+  such abilities out, disagreed in Spectral Searchlight's generated scenarios.
+
+- A mana ability whose cost is {T} alone and that is activated only as an
+  instant was still tapped by the payment solver, which would have tapped
+  Spectral Searchlight by itself and skipped its choice of a player. The
+  predicates that say what the solver taps did not read the ability's timing,
+  and every earlier such ability had a cost beyond {T}. `is_simple` and
+  `is_planned` now read it. Guard: the payment reference, which already left
+  such abilities out, disagreed in Spectral Searchlight's generated scenarios.
+
+- Ink-Treader Nephilim made no copy for a creature that the spell could target
+  but the Nephilim's controller's copy could not, as "destroy target creature an
+  opponent controls" cast by an opponent does. What a spell "could target" was
+  asked from the side of the copies' controller. It is now asked from the
+  spell's controller's side. No type stops this class: the guard is the scenario
+  "an opponent's spell copies to the creatures that it could target".
+
+- "Change the targets" tried every combination of new targets before answering,
+  which takes exponential time with many targets, and refused two linked
+  "another target" choices that trade places. It now stops at the first complete
+  change and ignores what a later target names, since that changes too. No guard
+  stops this class.
+
 - A shield on what two or more targets would deal prevented nothing.
   `Soul Parry` with two targets let all the damage through, because a shield on
   what deals the damage was made only when the instruction named exactly one
@@ -64,6 +93,7 @@ was not found and fixed in the same session. Newest first.
   now reads one token when it refers to the ability's own source.
   `a_token_of_a_stack_that_deals_damage_itself_deals_it_once` checks the total
   from both the individual triggers and the spell.
+
 - Splicing a card whose cost has an opponent gain life, together with one whose
   splice cost sacrifices or returns a permanent, crashed the engine: the check
   of parts that move objects listed the new part as unsupported. A spliced tap

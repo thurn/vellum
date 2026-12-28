@@ -47,13 +47,13 @@ pub fn is_hand_mana(a: &Ability) -> bool {
         && a.produces().colors != 0
 }
 
-/// Whether an ability is one the solver taps for: a mana ability whose whole cost is {T}, and
-/// whose mana may be spent on anything. A face with an exhaust mana ability, which can be
+/// Whether an ability is one the solver taps for: a mana ability whose whole cost is {T},
+/// whose mana may be spent on anything and that needs no priority to activate. A face with an exhaust mana ability, which can be
 /// activated only once, is planned in sequence instead ([`is_planned`]), which reads whether it
 /// was used.
 #[inline]
 pub fn is_simple(a: &Ability) -> bool {
-    is_tap_for_mana(a) && a.spend().is_none()
+    is_tap_for_mana(a) && a.spend().is_none() && !a.timing().needs_priority()
 }
 
 /// Whether `a` taps for one unrestricted mana with kinds read from the game state.
@@ -268,7 +268,7 @@ pub(super) fn chooses_one_kind(a: &Ability) -> bool {
 #[inline]
 pub fn is_planned(a: &Ability) -> bool {
     // Tested apart, where it is inlined: most abilities a scan reads make no mana.
-    a.kind() == AbilityKind::Mana && plans_mana(a)
+    a.kind() == AbilityKind::Mana && !a.timing().needs_priority() && plans_mana(a)
 }
 
 /// [`is_planned`] for a mana ability.

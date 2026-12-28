@@ -27,6 +27,7 @@ mod cast_another;
 mod clash;
 mod past_controllers;
 mod share_color;
+mod spell_targets;
 
 impl<L: Layout> Scene<'_, L> {
     /// Echo's "if this permanent came under your control since the beginning of your last
@@ -364,6 +365,12 @@ impl<L: Layout> Scene<'_, L> {
                 if let Some(known) = self.departed_triggered_on_row() =>
             {
                 known.was_attacking()
+            }
+            // "If that spell targets only this creature", asked as a cast trigger triggers and
+            // again as it resolves (see CR 603.4). A spell that has left the stack is read as
+            // it last was (see CR 608.2h).
+            Condition::Is(Objects::TriggeredOn, Filter::Targets { what, only }) => {
+                self.triggering_spell_targets(what, only)
             }
             Condition::Is(names, Filter::Attacking) => {
                 let objects = self.objects(names);

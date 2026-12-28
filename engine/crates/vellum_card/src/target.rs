@@ -339,8 +339,11 @@ pub struct TargetSpec {
     pub controlled_by_target: Option<u8>,
     /// "That shares a card type with it" ([`TargetSpec::sharing_card_type_with`]).
     pub shares_card_type_with: Option<u8>,
-    /// "With equal or lesser mana value" ([`TargetSpec::with_mana_value_at_most_target`]).
-    pub mana_value_at_most_target: Option<u8>,
+    /// "With equal or lesser mana value" ([`TargetSpec::with_mana_value_at_most_target`]) and
+    /// "with power less than or equal to that creature's power"
+    /// ([`TargetSpec::with_power_at_most_target`]): the number compared, and the index of the
+    /// earlier spec.
+    pub at_most_target: Option<(Stat, u8)>,
     /// "Chosen at random": the game draws this target instead of its controller choosing it
     /// ([`TargetSpec::at_random`]).
     pub random: bool,
@@ -380,7 +383,7 @@ impl TargetSpec {
             attached_to_target: None,
             controlled_by_target: None,
             shares_card_type_with: None,
-            mana_value_at_most_target: None,
+            at_most_target: None,
             random: false,
         }
     }

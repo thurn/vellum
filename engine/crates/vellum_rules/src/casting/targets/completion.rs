@@ -150,8 +150,7 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
         let restricted = needs.iter().any(|need| beside::restricts(need.spec));
         let hosts = (needs.iter()).any(|need| need.spec.attached_to_target.is_some());
         let compared = needs.iter().any(|need| {
-            need.spec.shares_card_type_with.is_some()
-                || need.spec.mana_value_at_most_target.is_some()
+            need.spec.shares_card_type_with.is_some() || need.spec.at_most_target.is_some()
         });
         let mut search = Self {
             s,

@@ -129,7 +129,7 @@ impl Malformed {
                 "`Effect::EndTurn` and `KeywordEffect::EndCombatPhase` cannot be in a replacement ability: move it to a spell, or an activated or triggered ability"
             }
             Malformed::Countered => {
-                "`Effect::CounterInto` takes only `Zone::Exile` or `Zone::Library`: escalate any other zone in `data/card-escalations.json`"
+                "`Effect::CounterInto` takes only `Zone::Exile`, `Zone::Library` or `Zone::Hand`: escalate any other zone in `data/card-escalations.json`"
             }
             Malformed::Cost => {
                 "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)`, `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` alone, the discard of one card from hand (for `Effect::Unless`, of one or more), the sacrifice of one permanent, or (for `Effect::Unless`) the tapping of one permanent or `CostPart::waterbend(n)` beside n generic mana, or (for `Effect::Unless`) a choice of one sacrifice or an amount of life: escalate any other cost in `data/card-escalations.json`"

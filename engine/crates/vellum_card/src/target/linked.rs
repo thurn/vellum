@@ -5,6 +5,7 @@
 
 use super::TargetSpec;
 use crate::Quality;
+use crate::filter::Stat;
 
 impl TargetSpec {
     /// The same spec for "another target creature that player controls" after "target creature
@@ -97,7 +98,22 @@ impl TargetSpec {
     #[must_use]
     pub const fn with_mana_value_at_most_target(self, earlier: u8) -> TargetSpec {
         TargetSpec {
-            mana_value_at_most_target: Some(earlier),
+            at_most_target: Some((Stat::ManaValue, earlier)),
+            distinct: true,
+            ..self
+        }
+    }
+
+    /// The same spec for "[target creature] with power less than or equal to that creature's
+    /// power" after an earlier target creature, as
+    /// [`TargetSpec::with_mana_value_at_most_target`] does of mana values: this one's power must
+    /// be at most the power that the creature chosen for the spec at `earlier` has now. Both are
+    /// tested as targets are chosen (see CR 601.2c) and again on resolution (see CR 608.2b).
+    /// Spawnbroker.
+    #[must_use]
+    pub const fn with_power_at_most_target(self, earlier: u8) -> TargetSpec {
+        TargetSpec {
+            at_most_target: Some((Stat::Power, earlier)),
             distinct: true,
             ..self
         }
@@ -151,8 +167,10 @@ impl TargetSpec {
             self.controlled_by_target
         } else if self.shares_card_type_with.is_some() {
             self.shares_card_type_with
+        } else if let Some((_, earlier)) = self.at_most_target {
+            Some(earlier)
         } else {
-            self.mana_value_at_most_target
+            None
         }
     }
 }

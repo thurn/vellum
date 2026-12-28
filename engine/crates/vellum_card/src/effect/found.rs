@@ -4,6 +4,7 @@ use super::{Condition, PutTo, Quality};
 use crate::Players;
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
+use crate::filter::Stat;
 use crate::ids::Zone;
 
 /// Where a found card goes by its card type ([`Found::ByType`]).
@@ -65,6 +66,12 @@ pub enum Found {
     /// into your hand. Shuffle the rest into your library." With fewer names than that, every
     /// card is shuffled back. Signal the Clans.
     RandomDistinctToHand { required: u8 },
+    /// "Search your library for any number of [filter] cards with total mana value [total] or
+    /// less, put them onto the battlefield, then shuffle", as Protean Hulk does. Each pick
+    /// offers only the cards whose `stat` still fits beside those found, so a card of mana value
+    /// 0 always fits, and all of them enter at once. The player may find fewer or none
+    /// (see CR 701.23b). The count of the search is `Fixed(u8::MAX)`, "any number".
+    OntoBattlefieldUpToTotal { stat: Stat, total: u8 },
     /// The following instruction handles the shuffle, even if the search found nothing.
     OntoBattlefieldTappedWithoutShuffle,
     /// Leave the found card(s) in the library without moving them or shuffling, so a following
@@ -275,6 +282,7 @@ impl Found {
                 | Found::DifferentNamesOpponentShuffle { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesOntoBattlefield
+                | Found::OntoBattlefieldUpToTotal { .. }
                 | Found::Split {
                     first: PutTo::Battlefield { .. },
                     ..
