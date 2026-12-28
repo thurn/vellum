@@ -27,3 +27,32 @@ pub static CARD: CardDef = Printed::LotusRing
     ])
     .grants(&[Ability::mana(tap_and_sacrifice(), ManaSet::any_color(3))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const RING: &str = Card::LotusRing;
+    const CREATURE: &str = Prop::Vanilla;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A tapped equipped creature cannot activate the Ring's mana ability")
+                .permanents(
+                    P0,
+                    &[
+                        Permanent::new(RING),
+                        Permanent::new(CREATURE).tapped(),
+                        Permanent::new(Card::Plains),
+                        Permanent::new(Card::Plains),
+                        Permanent::new(Card::Plains),
+                    ],
+                )
+                .actions(&[
+                    ME.activates(RING, 1),
+                    Resolve,
+                    ME.pt(CREATURE, 5, 4),
+                    ME.can_activate(CREATURE, false),
+                ]),
+        ];
+}
