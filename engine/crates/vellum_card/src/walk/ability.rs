@@ -478,6 +478,10 @@ impl crate::RuleChange {
                     part.walk(visit);
                 }
             }
+            Governed::CastTopWithCounter { spells, counter } => {
+                spells.walk(visit);
+                visit(Node::PlacedCounter(*counter));
+            }
             Governed::CastFromGraveyard {
                 spells,
                 parts,
@@ -539,6 +543,7 @@ impl crate::RuleChange {
             | Governed::CastFromLibraryTop { spells: filter, .. }
             | Governed::CastFromLibraryTopOnceEachTurn { spells: filter }
             | Governed::CastFromLibraryTopWithHaste(filter)
+            | Governed::GraveyardKeyed { cards: filter, .. }
             | Governed::CastFromZone { spells: filter, .. }
             | Governed::EnterFromZone {
                 objects: filter, ..

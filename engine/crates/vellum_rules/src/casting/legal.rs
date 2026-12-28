@@ -66,7 +66,8 @@ use costed::costed_refusal;
 use free::{discard_options, free_options};
 pub use library_top::life_cost_for_mana;
 pub(super) use library_top::{
-    begin_with_haste, costs_life, face_costs_life, library_least_x, use_library_permission,
+    begin_with_haste, costs_life, counter_of_cast, face_costs_life, library_least_x,
+    use_library_permission,
 };
 pub(super) use payment::permitted;
 pub use payment::phyrexian_least_life;
@@ -587,7 +588,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
         cast_condition::timely_cards::<L, TARGETS, SEARCH>(s, t, now, cards, from, special);
     // Sneak lifts its spell's timing in its caster's declare blockers step (see CR 702.190a).
     let sneak = !SEARCH && from == From::Priority && window::open(s, t, player);
-    let late = window::cards(sneak, s, t, cards & !timely, from);
+    let late = window::cards(sneak, s, t, player, cards & !timely, from);
     // So does a rule that gives them a cost with flash.
     let given = !SEARCH && from == From::Priority && t.can(Capability::KeyedCostRule);
     let late = if given {
@@ -659,7 +660,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
             } else if ways.foretold() {
                 foretold_options(s, t, now, slot, f, ways, from, out)?;
             }
-            if sneak && ways.plain && !ways.alternative {
+            if sneak {
                 window::options(s, t, now, slot, f, face, ways, &in_own_hand, out)?;
             }
             granted::options(s, t, now, slot, f, face, ways, from, &in_own_hand, out)?;

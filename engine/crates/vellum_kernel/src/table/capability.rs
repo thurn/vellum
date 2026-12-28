@@ -828,4 +828,8 @@ with_first_capabilities! {
     /// ([`Condition::BegunExtraTurnThisGame`]), so each extra turn that begins is noted for the player
     /// who takes it ([`crate::turn::begun`]).
     BegunExtraTurn = 339,
+    /// A triggered ability asks as it resolves whether a cost was paid for its source's spell
+    /// ([`vellum_card::Condition::Paid`] in its instructions), so the source's last-known row keeps
+    /// the costs if it leaves while the ability waits ([`crate::state::LastKnown::paid`]).
+    ReadsDepartedCosts = 340,
 }

@@ -16,6 +16,7 @@ mod activation_payment;
 mod adventure;
 mod any_mana;
 mod any_number;
+mod card_stats;
 pub(crate) mod color_for_life;
 mod commander;
 mod convoke;

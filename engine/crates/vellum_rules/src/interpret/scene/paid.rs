@@ -1,12 +1,13 @@
-//! Whether a spell or entering permanent paid a given [`CastingKind`].
+//! Whether a spell or entering permanent paid a given [`CastingKind`], and whether it was this turn.
 //!
 //! Implements: none. Reads recorded casting options on the stack and on entering permanents.
 
-use vellum_card::CastingKind;
+use vellum_card::{CastingKind, Objects};
 
 use super::Scene;
 use crate::layout::Layout;
 use crate::stack::trigger::entered_with;
+use crate::state::{LastKnown, Tracker};
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether the spell was cast with this kind of cost, or the permanent's spell was
@@ -43,6 +44,22 @@ impl<L: Layout> Scene<'_, L> {
             return self.spell_paid(kind);
         }
         kind != CastingKind::Overload && entered_with(self.s, self.subject, kind)
+    }
+
+    /// Whether there is such an object as `names` says and each is a permanent that entered this turn.
+    /// A permanent is tracked from the turn it enters to that turn's end, in a game with a card that
+    /// asks (`vellum_kernel`'s `Capability::EnteredThisTurn`). Of the ability's own source, once it has
+    /// left, its last-known row says it (see CR 608.2h), which is kept of each permanent that entered
+    /// this turn.
+    pub(super) fn entered_this_turn(&self, names: Objects) -> bool {
+        let objects = self.objects(names);
+        if objects.is_empty()
+            && names == Objects::This
+            && let Some(source) = self.subject.of.source
+        {
+            return (self.s.last_known(source)).is_some_and(LastKnown::entered_this_turn);
+        }
+        !objects.is_empty() && objects.all(|slot| self.s.tracked(Tracker::EnteredThisTurn, slot))
     }
 
     /// Whether the source, a spell still on the stack, was cast with this kind of cost: for a

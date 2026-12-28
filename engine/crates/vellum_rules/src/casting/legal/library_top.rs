@@ -8,9 +8,9 @@
 //! Implements: none. Reads the rule changes that permit a cast (see CR 601.3).
 
 use vellum_card::{
-    Castings, ChosenKind, Filter, Governed, Keywords, Modification, Stat, StatValue, Types, Words,
+    Castings, ChosenKind, CounterKind, Filter, Governed, Keywords, Modification, Stat, StatValue,
+    Types, Words,
 };
-use vellum_kernel::Number as _;
 use vellum_kernel::effects::Resolved;
 use vellum_kernel::reference::Spell;
 
@@ -25,6 +25,7 @@ use crate::layout::Layout;
 use crate::state::{Duration, LayerChange, RuleId, RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
+use super::super::card_stats::stat_as;
 use super::super::costs::{From, option_sets};
 use super::refusal::{checked, keep_furthest};
 use super::ways::{Ways, free_by_rule};
@@ -151,21 +152,6 @@ fn in_own_library<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot) -> bool 
     s.shares_zones() || s.object(slot).owner() == Some(player)
 }
 
-/// The power of the card in `slot` as `face`: the object's own, which a characteristic-defining
-/// ability may define in any zone ([`State::power`]), where that is the face it has now, and the
-/// printed one of any other face, face-down ones included.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "asks whether the face is the one the object has"
-)]
-fn power_as<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, face: &Face) -> i64 {
-    if std::ptr::eq(s.copiable(slot).face(t), face) {
-        s.power(t, slot).to_i64()
-    } else {
-        face.power.map_or(0, i64::from)
-    }
-}
-
 /// What the filter of a permission may ask of the permanents that make it, for one face being cast.
 #[derive(Clone, Copy, Default)]
 struct OfMakers {
@@ -177,7 +163,7 @@ struct OfMakers {
 }
 
 /// Whether a permission accepts the card in `slot` cast as `face` with `x` as the value of X: its
-/// filter asks for the spell's own characteristics, among them its power ([`power_as`]), and
+/// filter asks for the spell's own characteristics, among them its power ([`stat_as`]), and
 /// whether it shares a card type with a card exiled with the permanent that permits the cast, or
 /// is of the creature type that permanent chose (`makers`). The types are those of the face being
 /// cast, so an exiled artifact card permits The Omenkeel, the back of Cosima, God of the Voyage.
@@ -202,7 +188,7 @@ fn accepts<L: Layout>(
         value: StatValue::Number(n),
     } = spells
     {
-        cmp.holds_wide(power_as(s, t, slot, face), i64::from(n))
+        cmp.holds_wide(stat_as(s, t, slot, face, false), i64::from(n))
     } else {
         rule_change::accepts(spells, face, x)
     }
@@ -293,6 +279,8 @@ fn permission(t: &GameTable, id: RuleId) -> Option<(Filter, bool, bool)> {
     let what = t.rule(id).what;
     if let Governed::CastFromLibraryTop { spells, pay_life } = what {
         Some((spells, pay_life, false))
+    } else if let Governed::CastTopWithCounter { spells, .. } = what {
+        Some((spells, false, false))
     } else if let Governed::CastFromLibraryTopOnceEachTurn { spells } = what {
         Some((spells, false, true))
     } else if let Governed::CastFromLibraryTopWithHaste(spells) = what {
@@ -438,6 +426,53 @@ pub(in crate::casting) fn begin_with_haste<L: Layout>(
         s.start_layer_on_spell(source, spell, change, Duration::EndOfTurn)?;
     }
     Ok(())
+}
+
+/// The counter that the creature enters with if `player` casts `face` of the card in `slot`, still on
+/// top of their library, for `costs`: "If you cast a creature spell this way, that creature enters with
+/// an additional +1/+1 counter on it." ([`Governed::CastTopWithCounter`]). A player who may cast the
+/// card from there in another way too would choose which permission they use (see [CR 601.3]), and
+/// this takes the one that gives a counter. None for a spell that is no creature, and for a cast that
+/// another permission alone allows: one for life, or for a cost paid beside the spell's own.
+///
+/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+pub(in crate::casting) fn counter_of_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+    costs: Castings,
+) -> Option<CounterKind> {
+    let on_top = s.library_cards_from_top(player).next() == Some(slot);
+    if !on_top
+        || !in_own_library(s, player, slot)
+        || costs.added_way().is_some()
+        || costs.is_free() && costs_life(s, t, player, slot, face)
+    {
+        return None;
+    }
+    let face = s.copiable(slot).turned(t, face).face(t);
+    if !face.types.contains(Types::CREATURE) {
+        return None;
+    }
+    let last = if face.cost.x > 0 { u8::MAX } else { 0 };
+    let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
+    in_force.iter().find_map(|id| {
+        let Governed::CastTopWithCounter { spells, counter } = t.rule(id).what else {
+            return None;
+        };
+        let makers = OfMakers::default();
+        (0..=last)
+            .any(|x| accepts(s, t, slot, spells, face, x.into(), makers))
+            .then_some(counter)
+    })
 }
 
 /// Whether casting `face` of the card in `slot` with [`crate::card::Castings::FREE`], the

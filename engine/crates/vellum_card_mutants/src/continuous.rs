@@ -686,6 +686,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             keyword,
             cost,
         } => keyed_cost_neighbours(spells, keyword, cost),
+        G::GraveyardKeyed { .. } => keyed::graveyard_keyed_neighbours(what),
         G::GrantWarp { cards, cost } => grant_warp_neighbours(cards, cost),
         G::CastFreeOnceEachTurn { spells, from } => free_once_neighbours(spells, from),
         G::CollectEvidenceInstead { spells, evidence } => {
@@ -776,6 +777,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastFromLibraryTopWithParts { spells, parts } => {
             library_top::with_parts(filters(spells), spells, parts)
         }
+        G::CastTopWithCounter { spells, .. } => library_top::with_counter(filters(spells), what),
         G::PlotFromLibraryTop | G::PlayOpponentLibraryTop { .. } | G::PlayFromHandOf { .. } => {
             library_top::others(what)
         }

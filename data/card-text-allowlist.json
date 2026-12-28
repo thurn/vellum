@@ -16818,5 +16818,29 @@
     "diff": [
       "Tell Me What You See: whenever ~ enters , target opponent may [-have you-] draw a card . if they don't , [-they lose-] {+that player loses+} 4 life [-and you-] {+.+} surveil 1 ."
     ]
+  },
+  "Karai, Future of the Foot": {
+    "reason": "wording",
+    "note": "A sneak cost is paid in the turn the spell resolves, so \"her sneak cost was paid this turn\" is her sneak cost having been paid and her having entered this turn, which is how the renderer says it.",
+    "missing": [],
+    "extra": [
+      "entered"
+    ]
+  },
+  "Leonardo, Sewer Samurai": {
+    "reason": "wording",
+    "note": "The renderer repeats \"with power or toughness 1 or less\" of the creature that enters with the counter, which is the one the spell with that power or toughness becomes.",
+    "missing": [],
+    "extra": [
+      "1"
+    ]
+  },
+  "Turncoat Kunoichi": {
+    "reason": "wording",
+    "note": "The renderer names the target in the exile itself rather than choosing it in a sentence before, and \"the chosen creature\" is that target.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
   }
 }

@@ -235,6 +235,13 @@ impl CostKeyword {
         }
     }
 
+    /// Whether a rule change may give this cost of the keyword, to spells or, `in_graveyard`, to cards
+    /// in a graveyard. A way to cast in a window of its own is given only there, where the window finds
+    /// it, and any other only to spells. No code asks for the X of a granted cost.
+    pub(crate) const fn may_be_given(self, cost: ManaCost, in_graveyard: bool) -> bool {
+        self.alternative() && self.window().is_some() == in_graveyard && cost.x == 0
+    }
+
     /// The kind a card asks about later: "if this spell's spectacle cost was paid" (Rix Maadi
     /// Reveler), "if this spell's surge cost was paid" (Crush of Tentacles), "if it was cast
     /// using web-slinging", "if its sneak cost was paid" (Turncoat Kunoichi) and "if this

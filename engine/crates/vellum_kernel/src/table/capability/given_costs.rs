@@ -32,6 +32,13 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
             found |= super::facts::facts_read_by_condition(condition);
         }
     }
+    // Its casts are those of a card that prints the keyword, made from a graveyard.
+    if let Governed::GraveyardKeyed { keyword, cost, .. } = rule.what {
+        found |= Capability::SneakWindow.bit()
+            | Capability::CastsFromGraveyard.bit()
+            | beside(keyword.parts());
+        found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
+    }
     if let Governed::GrantWarp { cost, .. } = rule.what {
         // A spell cast for the cost creates the delayed ability of a printed warp.
         const WARP: Ability = Ability::warp();

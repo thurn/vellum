@@ -98,6 +98,8 @@ pub struct LastKnown<L: Layout = Small> {
     /// The values it had chosen as it entered ([`State::all_chosen`]), read with
     /// [`State::chosen_by`].
     pub(crate) chosen: choice::KnownChoices,
+    /// The costs paid for the spell it was ([`crate::memos::Memo::Paid`]).
+    pub(crate) paid: vellum_card::CastingKinds,
 
     pub copiable: Copiable<L>,
 }
@@ -207,6 +209,10 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         // Hashed only when it chose one, so any other row hashes as it did before.
         if !self.chosen.is_none() {
             self.chosen.hash(h);
+        }
+        // The same of the costs that were paid for it.
+        if self.paid != vellum_card::CastingKinds::NONE {
+            self.paid.hash(h);
         }
         self.copiable.hash(h);
         self.attached_to().hash(h);
@@ -476,6 +482,7 @@ impl<L: Layout> State<L> {
             combat_history: self.combat_history(slot),
             modes_chosen: 0,
             chosen: choice::KnownChoices::of(self.all_chosen(slot)),
+            paid: self.costs_paid(slot),
 
             copiable: self.copiable(slot),
         };

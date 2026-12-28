@@ -7,8 +7,8 @@ mod exiled;
 mod untap;
 
 use vellum_card::{
-    AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Governed, Group, Objects, Players,
-    RuleChange, SpellCost, TriggerSources, When, Zone,
+    AbilitySources, Assigns, EquipRule, Governed, Group, Objects, Players, RuleChange, SpellCost,
+    TriggerSources, When, Zone,
 };
 
 use super::{
@@ -674,10 +674,14 @@ impl RuleKind {
             }
             (
                 Governed::CastFromLibraryTopOnceEachTurn { spells }
-                | Governed::CastFromLibraryTopWithHaste(spells),
+                | Governed::CastFromLibraryTopWithHaste(spells)
+                | Governed::CastTopWithCounter { spells, .. },
                 When::AsUsual,
             ) => {
-                if !of_library_casts(spells) {
+                // The counter goes with any permanent that says it, so it asks nothing of one.
+                let of_one = matches!(rule.what, Governed::CastTopWithCounter { .. })
+                    && spells.shares_card_type_with().is_some();
+                if of_one || !of_library_casts(spells) {
                     return Err(Unchecked::Filter);
                 }
                 for_players(RuleKind::CastFromLibraryTop)
@@ -700,17 +704,8 @@ impl RuleKind {
             (Governed::PlayOtherGraveyardsAsYours, When::AsUsual) => {
                 for_players(RuleKind::PlaysOtherGraveyards)
             }
-            // Life is paid as the spell becomes cast, and forage with the spell's other parts.
-            (Governed::CastFromGraveyard { spells, parts, .. }, When::AsUsual) => {
-                if !of_a_spells_characteristics(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                let forage = matches!(parts, [part] if part.is_forage()
-                    && part.alternatives().len() == usize::from(AddedGrant::MOST_WAYS));
-                if !matches!(parts, [] | [CostPart::Life(_)]) && !forage {
-                    return Err(Unchecked::Rule);
-                }
-                for_players(RuleKind::CastFromGraveyard)
+            (Governed::CastFromGraveyard { .. } | Governed::GraveyardKeyed { .. }, When::AsUsual) => {
+                super::graveyard::of_casts(rule.what).and_then(for_players)
             }
             // For the card's own costs, and one cast, which a resolved effect's entry counts.
             (
@@ -814,6 +809,8 @@ impl RuleKind {
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }
                 | Governed::CastFromLibraryTopWithHaste(_)
+                | Governed::CastTopWithCounter { .. }
+                | Governed::GraveyardKeyed { .. }
                 | Governed::PlotFromLibraryTop
                 | Governed::PlayOpponentLibraryTop { .. }
                 | Governed::PlayOtherGraveyardsAsYours

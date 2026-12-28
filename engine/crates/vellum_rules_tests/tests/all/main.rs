@@ -513,6 +513,7 @@ mod skip_untap;
 mod skipped_phases;
 mod smallest_library;
 mod sneak;
+mod sneak_permits;
 mod sole_target;
 mod soulbond;
 mod source_durations;

@@ -19,7 +19,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::keyword;
 use crate::layout::Layout;
-use crate::state::{AbilityTarget, AttackTarget, Count, State, Tracker};
+use crate::state::{AbilityTarget, AttackTarget, Count, State};
 
 use super::Scene;
 
@@ -481,13 +481,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::HasSingleTarget(names) => {
                 casting::have_a_single_target(self.s, self.objects(names), self.abilities(names))
             }
-            // A permanent is tracked from the turn it enters to that turn's end, in a game
-            // with a card that asks (`vellum_kernel`'s `Capability::EnteredThisTurn`).
-            Condition::EnteredThisTurn(names) => {
-                let objects = self.objects(names);
-                !objects.is_empty()
-                    && objects.all(|slot| self.s.tracked(Tracker::EnteredThisTurn, slot))
-            }
+            Condition::EnteredThisTurn(names) => self.entered_this_turn(names),
             Condition::CameUnderControlThisTurn => self
                 .objects(Objects::This)
                 .sole()

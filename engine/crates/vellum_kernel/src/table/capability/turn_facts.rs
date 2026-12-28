@@ -169,3 +169,25 @@ fn asking(defs: &[&CardDef], asked: fn(&Condition) -> bool) -> Vec<usize> {
         .map(|(place, _)| place)
         .collect()
 }
+
+/// What a triggered ability needs that asks, as it resolves, which costs were paid for its source's
+/// spell. One that asks only as an intervening "if" triggers only where the cost was paid, so its
+/// answer needs no source.
+pub(super) fn departed_costs(ability: &vellum_card::Ability) -> Capabilities {
+    let asks = |effect: &vellum_card::Effect| {
+        let found = std::cell::Cell::new(false);
+        effect.walk(&mut |node| {
+            if let Node::Condition(Condition::Paid(_)) = node {
+                found.set(true);
+            }
+        });
+        found.get()
+    };
+    let instructions =
+        matches!(ability.body(), vellum_card::Behavior::Data(effect) if asks(effect));
+    let modes = || (ability.modes()).is_some_and(|m| m.modes.iter().any(|mode| asks(mode.effect)));
+    Capabilities::when(
+        ability.kind() == vellum_card::AbilityKind::Triggered && (instructions || modes()),
+        Capability::ReadsDepartedCosts,
+    )
+}

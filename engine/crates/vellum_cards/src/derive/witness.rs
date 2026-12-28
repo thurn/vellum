@@ -697,6 +697,7 @@ fn plays_library_top(def: &CardDef) -> bool {
                     | Governed::CastFromLibraryTopOnceEachTurn { .. }
                     | Governed::CastFromLibraryTopWithParts { .. }
                     | Governed::CastFromLibraryTopWithHaste(_)
+                    | Governed::CastTopWithCounter { .. }
                     | Governed::PlotFromLibraryTop
             )
         })

@@ -444,6 +444,7 @@ impl Capability {
                 found |= Capability::PaysWithObjects.bit();
             }
             found |= body_capabilities(a.body());
+            found |= super::turn_facts::departed_costs(a);
             if let Some(modal) = a.modes() {
                 found |= Capability::ModalSpells.bit();
                 if modal.has_mode_costs() || a.escalation_part().is_some() {

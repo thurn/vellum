@@ -97,7 +97,9 @@ impl Governed {
     /// The cost that this gives spells or cards in a hand, if it gives one, with the
     /// keyword that names it, if one does.
     pub const fn keyed_grant(&self) -> Option<KeyedGrant> {
-        if let Governed::KeyedCost { keyword, cost, .. } = *self {
+        if let Governed::KeyedCost { keyword, cost, .. }
+        | Governed::GraveyardKeyed { keyword, cost, .. } = *self
+        {
             Some(KeyedGrant {
                 keyword: GrantedKeyword::Keyed(keyword),
                 cost,

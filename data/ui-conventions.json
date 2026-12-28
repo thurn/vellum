@@ -6228,7 +6228,7 @@
     {
       "kind": "not-seen",
       "name": "Sneak in the declare blockers step",
-      "rule": "During the declare blockers step, a player casting a spell for its sneak cost picks an unblocked attacker as for ninjutsu. Cancel stays available until Submit 1. The attacker flies to its owner's hand, or disappears if it is a token. The spell waits on the stack for responses. A permanent enters tapped and attacking the same defender."
+      "rule": "During the declare blockers step, a player casting a spell for its sneak cost picks an unblocked attacker as for ninjutsu. Cancel stays available until Submit 1. The attacker flies to its owner's hand, or disappears if it is a token. The spell waits on the stack for responses. A permanent enters tapped and attacking the same defender. A card in a graveyard that has sneak or is given it, and that its player may cast from there, is shown beside the hand and cast the same way, with one face in \"Choose One\" for each sneak cost."
     },
     {
       "kind": "not-seen",

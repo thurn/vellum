@@ -24,6 +24,7 @@ mod permissions;
 mod plays;
 mod shared_modes;
 mod sneak;
+mod sneak_permits;
 mod spell_grants;
 mod storm;
 
@@ -39,6 +40,7 @@ pub use next_turn::NEXT_TURN;
 pub(crate) use permissions::BY_CARD as PERMISSIONS;
 pub(crate) use plays::BY_CARD as PLAYS;
 pub use sneak::SNEAK;
+pub(crate) use sneak_permits::BY_CARD as SNEAK_PERMITS;
 pub(crate) use spell_grants::BY_CARD as SPELL_GRANTS;
 pub use storm::STORM;
 

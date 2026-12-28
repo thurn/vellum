@@ -403,6 +403,13 @@ pub enum RuleKind {
     ///
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     CastFromGraveyard,
+    /// The cards in some players' graveyards have a keyword that names another way to pay for them,
+    /// and those players may cast them from there for that keyword's costs alone
+    /// ([`vellum_card::Governed::GraveyardKeyed`]). Asked only in the keyword's own window, as
+    /// sneak's in its caster's declare blockers step (see [CR 702.190a]).
+    ///
+    /// [CR 702.190a]: https://yawgatog.com/resources/magic-rules/#R702190a
+    GraveyardKeyed,
     /// The creature with the ability saddles Mounts and crews Vehicles with an amount other than
     /// its power (see [CR 702.122a]). Asked of each creature as a saddle or a crew cost counts it.
     ///

@@ -18,6 +18,18 @@ was not found and fixed in the same session. Newest first.
   scenario in each of the three card files, one of them with an opponent's
   creature. No type tells the dead creature from its card, because one reference
   names both.
+- While `Turncoat Kunoichi` and `Karai, Future of the Foot` were being written,
+  Turncoat cast for her mana cost and killed with her enters trigger on the
+  stack still exiled the target for good, as though her sneak cost had been
+  paid. Karai, killed the same way in the turn she was sneaked, returned a card
+  to a hand and not to the battlefield. `Condition::Paid` answered "yes" of any
+  source that had left, which is right only of an intervening "if", since such
+  an ability triggers only where the cost was paid. `Condition::EnteredThisTurn`
+  answered "no" of one. Both now read the source's last-known row, which keeps
+  the costs paid for its spell. Guard: `Capability::ReadsDepartedCosts` is found
+  from any triggered ability whose instructions ask `Condition::Paid`, so each
+  such card keeps the row, and the scenarios `DEPARTED` and `DEPARTED_THIS_TURN`
+  in `vellum_cards/src/library/casting/sneak_permits.rs`.
 
 - With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
   still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army

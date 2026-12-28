@@ -828,10 +828,13 @@ pub(crate) fn queue<L: Layout>(
     s.queue_trigger(pending)
 }
 
-/// Whether a cost of `kind` was paid for a permanent's spell, for an intervening "if" of its
-/// enters ability (CR 603.4). The permanent remembers it from the moment it enters and never
-/// otherwise while it stays; once it has left, the answer is what it was as the ability
-/// triggered, and it triggered only if the cost was paid.
+/// Whether a cost of `kind` was paid for a permanent's spell, for an ability of the permanent. The
+/// permanent remembers it from the moment it enters and never otherwise while it stays. Once it has
+/// left, its last-known row says it, in a game with an ability that asks as it resolves (see
+/// [CR 608.2h]): "the effect uses the object's last known information." Without a row, only an
+/// intervening "if" asks (see CR 603.4), and the ability triggered only if the cost was paid.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 pub(crate) fn entered_with<L: Layout>(
     s: &State<L>,
     tr: &PendingTrigger<L>,
@@ -839,6 +842,7 @@ pub(crate) fn entered_with<L: Layout>(
 ) -> bool {
     match tr.of.source {
         Some(r) if s.is_current(r) => s.paid(r.slot, kind),
-        _ => true,
+        Some(r) => s.last_known(r).is_none_or(|row| row.paid(kind)),
+        None => true,
     }
 }

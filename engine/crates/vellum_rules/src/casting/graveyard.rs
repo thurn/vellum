@@ -60,6 +60,7 @@ use super::steps::top;
 
 mod each_type;
 pub(super) use each_type::{asks, choose, decision};
+pub(super) mod keyed;
 pub(super) mod outside;
 mod shared;
 pub(super) use shared::{lands, play_land};
@@ -114,6 +115,7 @@ pub(super) fn rule<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     face: &Face,
     x: u8,
     own_graveyard: bool,
@@ -126,7 +128,7 @@ pub(super) fn rule<L: Layout>(
         .filter(|&id| {
             (own_graveyard || terms(t, id).any_graveyard)
                 && t.rule(id).what.added_grant().is_none()
-                && accepts(t, id, face, x)
+                && accepts(s, t, id, slot, face, x)
         })
         .map(|id| (id, life_of(t, id)))
         .min_by_key(|&(id, life)| {
@@ -286,10 +288,17 @@ fn terms(t: &GameTable, id: RuleId) -> GraveyardCasts {
     (t.rule(id).what.graveyard_casts()).expect("a rule of kind CastFromGraveyard")
 }
 
-/// Whether the rule change `id`, of kind [`RuleKind::CastFromGraveyard`], lets `face` be cast with
-/// `x` as the value of X.
-fn accepts(t: &GameTable, id: RuleId, face: &Face, x: u8) -> bool {
-    rule_change::accepts(terms(t, id).spells, face, x.into())
+/// Whether the rule change `id`, of kind [`RuleKind::CastFromGraveyard`], lets the card in `slot` be
+/// cast as `face` with `x` as the value of X.
+fn accepts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    id: RuleId,
+    slot: L::Slot,
+    face: &Face,
+    x: u8,
+) -> bool {
+    super::card_stats::accepts(s, t, slot, terms(t, id).spells, face, x.into())
 }
 
 /// The life a spell cast as the rule change `id` allows costs beside its other costs.
@@ -325,10 +334,10 @@ pub(super) fn allows<L: Layout>(
 ) -> bool {
     let own = rule_change::plays_as_held(s, t, player, slot);
     if !own {
-        return rule(s, t, player, face, x, false).is_some();
+        return rule(s, t, player, slot, face, x, false).is_some();
     }
     by_permanent(s, t, player, face, x)
-        || rule(s, t, player, face, x, true).is_some()
+        || rule(s, t, player, slot, face, x, true).is_some()
         || paid_with_objects(s, t, player, face)
 }
 
@@ -348,7 +357,7 @@ pub(super) fn relied_on<L: Layout>(
     x: u8,
 ) -> Option<(RuleId, u8)> {
     let own = rule_change::plays_as_held(s, t, player, slot);
-    rule(s, t, player, face, x, own).filter(|&(id, life)| {
+    rule(s, t, player, slot, face, x, own).filter(|&(id, life)| {
         !own || (life == 0 && !terms(t, id).once) || !by_permanent(s, t, player, face, x)
     })
 }
@@ -545,7 +554,7 @@ pub(super) fn still_permits<L: Layout>(
     let face = t.def(card).face(face);
     s.cast_from_graveyard_by(object).map_or_else(
         || s.graveyard_type_of(object).is_some() || by_permanent(s, t, player, face, x),
-        |id| accepts(t, id, face, x),
+        |id| accepts(s, t, id, object.slot, face, x),
     )
 }
 
@@ -635,6 +644,7 @@ fn permission_to_begin<L: Layout>(
             || super::legal::uses_self_cast_permission(face, option.option_kind())
     });
     if own_cost
+        || keyed::pays(s, t, player, slot, face, costs)
         || super::start::permission(s, t, player, slot, at).is_some()
         || (rule_change::plays_as_held(s, t, player, slot)
             && super::legal::use_self_graveyard_permission(s, t, player, slot, at))

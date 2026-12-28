@@ -3550,7 +3550,10 @@ recordings do not show them.
   player casting a spell for its sneak cost picks an unblocked attacker as for
   ninjutsu. Cancel stays available until Submit 1. The attacker flies to its
   owner's hand, or disappears if it is a token. The spell waits on the stack for
-  responses. A permanent enters tapped and attacking the same defender.
+  responses. A permanent enters tapped and attacking the same defender. A card
+  in a graveyard that has sneak or is given it, and that its player may cast
+  from there, is shown beside the hand and cast the same way, with one face in
+  "Choose One" for each sneak cost.
 - **Snow mana in a pool.** A pool that holds mana from snow sources ends in a
   small {S} and how much of its mana that is, for both players. That mana is in
   the counts of its colors too, so the {S} is drawn smaller than their symbols.
