@@ -5240,5 +5240,10 @@
     "label": "A repair that edits engine code keeps the listing of the `allocations` checks, and one that edits only Rust comments keeps the listing of `script-fixtures`. Their checks still rerun when their inputs change.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Named oracle checks save each card's scenario dump on its own. A request that shares cards with an earlier one, and the run that follows a listing, generate only the cards not yet saved.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

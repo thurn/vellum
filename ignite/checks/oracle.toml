@@ -38,7 +38,8 @@
 # both saved. Rows no
 # listing has used in 14 days are deleted. Before, `list` exported every scenario on each build
 # of `engine-scenario` and kept four whole-pool dumps of 650 MB each, which at 15,000 cards would
-# have been about 10 GB a build. `run` dumps only the scenarios its checks name.
+# have been about 10 GB a build. A listing narrowed to some cards and a `run` keep each card's
+# lines of the dump, and dump only the cards that no earlier one did.
 # Listings and runs save prepared inputs when their scenario data, batch card facts,
 # exporter and engine harness agree. XMage also matches the generated method number.
 #

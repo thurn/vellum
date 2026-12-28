@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import zipfile
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import IO, cast
@@ -136,6 +137,14 @@ def fake_oracles(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, int]]:
         },
     )
     return dumps
+
+
+def fake_named_dump(
+    monkeypatch: pytest.MonkeyPatch, entries: Sequence[Mapping[str, object]]
+) -> None:
+    """The scenarios a run of regression checks dumps."""
+    lines = [json.dumps(entry).encode() for entry in entries]
+    monkeypatch.setattr(adapter.oracle_listing, "named_dump", lambda *_: lines)
 
 
 def test_next_never_yields_a_scenario_it_yielded_before(
@@ -599,7 +608,7 @@ def test_candidate_reports_each_exporter_limit_alongside_real_failures(
     monkeypatch.setenv("IGNITE_RESULTS", str(results))
     monkeypatch.setattr(adapter.oracles, "root", lambda: tmp_path)
     monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
-    monkeypatch.setattr(adapter, "dump", lambda *args: cases)
+    fake_named_dump(monkeypatch, cases)
     monkeypatch.setattr(
         adapter.oracle_exports.Exports, "prepare", lambda *args, **kwargs: None
     )
@@ -682,9 +691,7 @@ def run_with_harness(
     from vellum_tools import oracle_runner
 
     fake_oracles(monkeypatch)
-    monkeypatch.setattr(
-        adapter, "dump", lambda repo, count, seed=None, names=None: ENTRIES
-    )
+    fake_named_dump(monkeypatch, ENTRIES)
     source: Path = tmp_path / "VellumScenarioTest.java"
     runner = tmp_path / "VellumXmageRunner.java"
     runner.write_text("class VellumXmageRunner {}\n")
