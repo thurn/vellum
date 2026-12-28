@@ -350,6 +350,9 @@ impl Client {
         over: Option<Sheet>,
         placement_scene: Option<&PlacementScene>,
     ) -> MountedViews {
+        // A private look opens the elements that wait for the table, and the rest of its script is
+        // still to play. The result would cover the look's Done button.
+        let looking = self.seen_cards_mounted();
         self.with_mounted_inputs(placement_scene, |features, feature_inputs| {
             let sheet = feature_inputs.hud.sheet;
             let sheet_view =
@@ -361,7 +364,7 @@ impl Client {
             let mounted_screen = under_visible
                 .then(|| features.view(Placement::Screen(feature_inputs.screen), feature_inputs))
                 .flatten();
-            let result = (under_visible && feature_inputs.screen == Screen::Game)
+            let result = (under_visible && feature_inputs.screen == Screen::Game && !looking)
                 .then(|| features.view(Placement::GameOver, feature_inputs))
                 .flatten();
             let tools = (under_visible && feature_inputs.screen == Screen::Game)

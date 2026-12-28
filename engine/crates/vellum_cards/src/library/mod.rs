@@ -335,6 +335,7 @@ mod second_draws_and_other_deaths;
 pub mod second_halves;
 mod secrets_and_piles;
 pub mod sectors;
+mod seen_and_stolen;
 pub mod shared;
 pub mod shared_qualities;
 pub mod shields;
@@ -412,8 +413,8 @@ pub mod zones;
 mod zones_colors_and_counters;
 
 /// The modules' scenarios by the card that has the effect, which the oracles play as
-/// that card's. Each module lists its own in its `BY_CARD`, and the keyword modules are
-/// in [`keywords::MODULES`]. A module whose `BY_CARD` is missing here fails the
+/// that card's. Each module lists its own in its `BY_CARD`, and the keyword and keyword action
+/// modules are in [`keywords::MODULES`] and [`actions::MODULES`]. A module whose `BY_CARD` is missing here fails the
 /// `dead_code` lint.
 static MODULES: &[&[(&str, &[Scenario])]] = &[
     abilities_asked_for::BY_CARD,
@@ -430,28 +431,6 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     own_subtypes::BY_CARD,
     again::BY_CARD,
     second_draws_and_other_deaths::BY_CARD,
-    actions::airbend::BY_CARD,
-    actions::assimilate::BY_CARD,
-    actions::blight::BY_CARD,
-    actions::becomes_aura::BY_CARD,
-    actions::bolster::BY_CARD,
-    actions::connive::BY_CARD,
-    actions::counter::BY_CARD,
-    actions::discover::BY_CARD,
-    actions::earthbend::BY_CARD,
-    actions::endure::BY_CARD,
-    actions::explore::BY_CARD,
-    actions::fateseal::BY_CARD,
-    actions::fight::BY_CARD,
-    actions::manifest::BY_CARD,
-    actions::manifest_dread::BY_CARD,
-    actions::monstrosity::BY_CARD,
-    actions::recruit::BY_CARD,
-    actions::sacrifice::BY_CARD,
-    actions::search::BY_CARD,
-    actions::shuffle::BY_CARD,
-    actions::tap::BY_CARD,
-    actions::transform::BY_CARD,
     adventures::BY_CARD,
     aggregates::BY_CARD,
     amount_costs::BY_CARD,
@@ -618,6 +597,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     face_down_looked::BY_CARD,
     face_up_costs::BY_CARD,
     cloaks_and_exiles::BY_CARD,
+    seen_and_stolen::BY_CARD,
     counted_casts_and_face_up_exiles::BY_CARD,
     counted_reductions::BY_CARD,
     first_of_turn::BY_CARD,
@@ -854,6 +834,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
 pub fn by_card() -> impl Iterator<Item = (&'static str, &'static [Scenario])> {
     MODULES
         .iter()
+        .chain(actions::MODULES)
         .chain(keywords::MODULES)
         .flat_map(|module| module.iter().copied())
 }
