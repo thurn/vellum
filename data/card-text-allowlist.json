@@ -17431,5 +17431,40 @@
       "was"
     ],
     "extra": []
+  },
+  "Lyra, Tolarian Archangel": {
+    "reason": "wording",
+    "note": "\"Whenever ... this turn\" and \"Until end of turn, whenever ...\" give the delayed triggered ability the same duration, and \"that creature\" is the Lyra that the ability was activated from.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Rise of the Deathbringer": {
+    "reason": "wording",
+    "note": "\"That much life\" after drawing is life equal to the number of cards drawn this way.",
+    "missing": [
+      "drawn"
+    ],
+    "extra": [
+      "much"
+    ]
+  },
+  "Verdant Kraken": {
+    "reason": "wording",
+    "note": "\"Each upkeep\" is each player's upkeep.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Ob Nixilis, the Ascended": {
+    "reason": "wording",
+    "note": "The creatures destroyed this way are the tapped creatures an opponent controls, which the renderer says again when it counts them.",
+    "missing": [],
+    "extra": [
+      "opponent"
+    ]
   }
 }
