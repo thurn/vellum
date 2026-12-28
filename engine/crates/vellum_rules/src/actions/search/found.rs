@@ -61,6 +61,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::MayEnterElseHand(_)
         | Found::MayEnterTappedIfElseHand(_)
         | Found::MayEnterInsteadOfHandIf(_)
+        | Found::EntersInsteadOfHandIf { .. }
         | Found::RandomDistinctToHand { .. }
         | Found::ExileCounting { .. }
         | Found::ExileFaceDown

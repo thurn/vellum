@@ -15,7 +15,6 @@ use crate::effect::{Amount, Condition, Objects};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::trigger::{DealtTo, Subject, TriggerEvent};
-use crate::words::Words;
 
 /// Loyalty or devotion rule wording ([`Governed::LoyaltyCosts`],
 /// [`Governed::ExtraLoyaltyActivations`], [`Governed::ExtraDevotion`]).
@@ -776,16 +775,6 @@ impl Ctx {
                 )
         })
     }
-}
-
-/// What a cost beholds ([`CostPart::Behold`]) or champion exiles, read through text changes: "a
-/// Dragon".
-pub fn render_beheld(quality: Filter, words: &Words) -> String {
-    let mut ctx = Ctx {
-        words: *words,
-        ..Ctx::bare(AbilityKind::Spell)
-    };
-    ctx.beheld(quality)
 }
 
 /// Which players may activate `ability`, where it is not its controller alone: " Any player may

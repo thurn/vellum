@@ -127,6 +127,63 @@ const fn has_one_target(face: &Face) -> bool {
     targets == 1
 }
 
+/// Why a cost can't have its payer name a creature type.
+const NAMED_TYPE: Malformed = Malformed::NotYet(
+    "a creature type named for a cost by a spell that names two, is modal or chooses one for its \
+     targets",
+);
+
+/// Whether a face that has its caster name a creature type to behold
+/// ([`crate::CostPart::BeholdMany`]) names that one alone, since a spell keeps one chosen type, in
+/// the place of its modes.
+const fn names_one_type(face: &Face) -> Checked {
+    let mut named = types_named(face.additional_cost);
+    let mut i = 0;
+    while i < face.casting.len() {
+        named += types_named(face.casting[i].parts());
+        i += 1;
+    }
+    if named == 0 {
+        return Ok(());
+    }
+    if named > 1 {
+        return Err(NAMED_TYPE);
+    }
+    let mut i = 0;
+    while i < face.abilities.len() {
+        let ability = &face.abilities[i];
+        if matches!(ability.kind(), crate::ability::AbilityKind::Spell) {
+            if ability.modes().is_some() {
+                return Err(NAMED_TYPE);
+            }
+            let targets = ability.targets();
+            let mut j = 0;
+            while j < targets.len() {
+                if targets[j].filter.chosen_values() > 0 {
+                    return Err(NAMED_TYPE);
+                }
+                j += 1;
+            }
+        }
+        i += 1;
+    }
+    Ok(())
+}
+
+/// How many of `parts` have their payer name a creature type.
+const fn types_named(parts: &[crate::CostPart]) -> usize {
+    let (mut named, mut i) = (0, 0);
+    while i < parts.len() {
+        if let Some(beheld) = parts[i].beheld()
+            && beheld.choose_type
+        {
+            named += 1;
+        }
+        i += 1;
+    }
+    named
+}
+
 /// Whether a face's casting options are within the vocabulary's limits: at most
 /// [`crate::Castings::MOST`] of them, which a cast names by a bit each, at most two
 /// [`CastingOption::Kicker`] entries (`Kicker [cost1] and/or [cost2]`), megamorph only on a
@@ -137,6 +194,9 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         return Err(Malformed::TooManyCastingOptions);
     }
     if let Err(error) = check_teamwork(face.casting) {
+        return Err(error);
+    }
+    if let Err(error) = names_one_type(face) {
         return Err(error);
     }
     let mut kickers = 0u8;

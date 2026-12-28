@@ -139,6 +139,38 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                     add(Kind::EffectCondition, name, build(changed));
                 }
             }
+            // A card that goes to the hand, or onto the battlefield, whatever it is and whatever
+            // was paid, one that may enter, and another condition or another kind of card.
+            if let Found::EntersInsteadOfHandIf {
+                condition,
+                filter: kind,
+            } = found
+            {
+                let with = |found| Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found,
+                };
+                for (name, found) in [
+                    ("found into hand", Found::RevealToHand),
+                    ("may enter", Found::MayEnterInsteadOfHandIf(condition)),
+                ] {
+                    add(Kind::SearchFilter, name.to_owned(), with(found));
+                }
+                let build =
+                    |condition, filter| with(Found::EntersInsteadOfHandIf { condition, filter });
+                for (name, changed) in
+                    conditions_matching(*condition, &|c| accepted(build(leak(c), kind)))
+                {
+                    add(Kind::EffectCondition, name, build(leak(changed), kind));
+                }
+                add(
+                    Kind::SearchFilter,
+                    "any card enters".to_owned(),
+                    build(condition, &Filter::Any),
+                );
+            }
             if let Found::ByType(places) = found {
                 by_type(
                     places,

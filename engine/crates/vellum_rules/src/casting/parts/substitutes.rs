@@ -9,10 +9,10 @@ use super::super::for_objects::ForObjects;
 use super::super::{delve, outlets};
 
 use super::{
-    ActivationPayment, Bitboard, Candidates, Casting, Chosen, CostAction, CostPart, DELVE_PART,
-    Full, Funds, GameTable, Layout, Measure, OPTIONS, Opt, Queue, StackEntry, State, Zone,
-    after_free_substitutes, candidates_through, collapse, collapse_in_order, convoke,
-    graveyard_start, itself, mana, part_being_paid, pay_with, step, top, total_cost, waterbend,
+    ActivationPayment, Bitboard, Candidates, Capability, Casting, Chosen, CostAction, CostPart,
+    DELVE_PART, Full, Funds, GameTable, Layout, Measure, OPTIONS, Opt, Queue, StackEntry, State,
+    Zone, candidates_through, collapse, collapse_in_order, convoke, graveyard_start, itself, mana,
+    part_being_paid, pay_with, step, top, total_cost, waterbend,
 };
 
 /// The part of an ability's cost paid rather than mana, with its place among the
@@ -69,6 +69,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::Choose(_)
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)
+        | CostPart::BeholdMany { .. }
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::DiscardAtRandomX
@@ -362,4 +363,56 @@ fn waterbent_rest_pays<L: Layout>(
     let player = entry.controller();
     let spell = entry.object().expect("a spell's card").slot;
     waterbend::pays(s, t, funds, player, spell, face, cost, most, used, paying)
+}
+
+/// Whether `player` can pay `cost`, paying up to `most` of its generic mana with one of
+/// `objects` each rather than with mana (see CR 701.67a), and with none of `exclude`. An object
+/// that makes no mana pays first. A source with an activation price may be worth more
+/// tapped for the cost directly if the player cannot pay its price.
+#[allow(clippy::too_many_arguments)]
+pub(in crate::casting) fn payable_with_substitutes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    funds: &Funds<L>,
+    cost: PaymentCost<L>,
+    most: u8,
+    objects: Bitboard<L::Slot>,
+    exclude: Bitboard<L::Slot>,
+    paying: mana::Paying<L>,
+) -> bool {
+    let Ok(reduced) = after_free_substitutes(s, t, funds, cost, most, objects, exclude, paying)
+    else {
+        // The payment scan will widen the game if it needs more sources.
+        return true;
+    };
+    if funds.pays_for(s, t, reduced, exclude, paying) {
+        return true;
+    }
+    // When every generic symbol may be paid by tapping, try each priced source
+    // both ways, as for improvise. A waterbend tap (see CR 701.67a) comes
+    // after mana abilities are activated (see CR 601.2g), so it cannot pay
+    // another source's activation price.
+    t.can_either(Capability::PricedMana, Capability::ManaChanges)
+        && mana::most_generic(cost) <= u64::from(most)
+        && !(objects & s.in_zone(Zone::Battlefield)).is_empty()
+        && funds.pays_with_objects(s, t, cost, exclude, paying, objects, &|_| 0)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(in crate::casting) fn after_free_substitutes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    funds: &Funds<L>,
+    cost: PaymentCost<L>,
+    most: u8,
+    objects: Bitboard<L::Slot>,
+    exclude: Bitboard<L::Slot>,
+    paying: mana::Paying<L>,
+) -> Result<PaymentCost<L>, Full> {
+    let sources = funds.sources_for(s, t, paying)?;
+    let free = objects & !exclude & !sources;
+    // None of these objects is a mana source. Only how many pay generic mana matters.
+    // Count every token in a stack, matching `Funds::with_free_substitutes` and `pays_with_objects`.
+    let free = u8::try_from(s.count_objects(free)).unwrap_or(u8::MAX);
+    Ok(delve::after_delving::<L>(cost, most.min(free)))
 }

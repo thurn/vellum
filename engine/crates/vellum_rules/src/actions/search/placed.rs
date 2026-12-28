@@ -3,16 +3,17 @@
 //!
 //! Implements: none. Parts of the search of the parent module.
 
-use vellum_card::{ByType, Filter, PutTo, prompt};
+use vellum_card::{ByType, Condition, Filter, PutTo, prompt};
 
 use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop, Words};
+use crate::casting::chosen_type;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, choices};
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Event, Reason};
 use crate::resolution::Resolution;
@@ -125,6 +126,42 @@ pub(super) fn by_type<L: Layout>(
     }
     library::put_to(game, player, fits, places.matching)?;
     library::put_to(game, player, cards & !fits, places.otherwise)
+}
+
+/// [`Found::EntersInsteadOfHandIf`](vellum_card::Found::EntersInsteadOfHandIf): the card found is
+/// revealed (see CR 701.20a), and goes onto the battlefield if the condition holds and it passes the
+/// filter in the library, or else to the hand. The filter reads the creature type chosen as the
+/// spell was cast (see CR 607.2d). A card that something keeps from entering stays in the library,
+/// which is then shuffled.
+#[cold]
+#[inline(never)]
+pub(super) fn enters_instead_of_hand<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    condition: &Condition,
+    filter: &Filter,
+) -> Result<(), Stop> {
+    for slot in cards.sorted(|slot| slot) {
+        reveal::reveal(run.game(), player, slot);
+    }
+    let enters = if !cards.is_empty() && run.scene().try_holds(condition)? {
+        let scene = run.scene();
+        let chosen = chosen_type::of_spell(scene.s, scene.t, scene.source());
+        let words = scene.words();
+        cards.filter(|slot| filter.matches_x(scene.s, scene.t, slot, player, &words, chosen.into()))
+    } else {
+        Bitboard::EMPTY
+    };
+    zones::put_onto_battlefield_by(run.game(), player, enters)?;
+    zones::move_all_by(
+        run.game(),
+        player,
+        cards & !enters,
+        Zone::Hand,
+        Reason::Effect,
+    )?;
+    Ok(())
 }
 
 /// [`Found::ExileCounting`](vellum_card::Found::ExileCounting): the cards found are exiled,

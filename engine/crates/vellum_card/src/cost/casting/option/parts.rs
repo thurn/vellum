@@ -324,7 +324,7 @@ impl CastingOption {
     /// and the replicate step pays them by the count announced.
     ///
     /// [CR 702.56a]: https://yawgatog.com/resources/magic-rules/#R70256a
-    pub fn parts(self) -> &'static [CostPart] {
+    pub const fn parts(self) -> &'static [CostPart] {
         match self {
             CastingOption::Evoke { parts, .. }
             | CastingOption::Alternative { parts, .. }
@@ -350,15 +350,19 @@ impl CastingOption {
             CastingOption::Bargain => &BARGAIN_PARTS,
             CastingOption::Conspire => &CONSPIRE_PARTS,
             CastingOption::Evidence(n) => Cost::collect_evidence(n).parts(),
-            CastingOption::Teamwork(n) | CastingOption::TeamworkFlash(n) => (TEAMWORK_PARTS
-                .get(usize::from(n)))
-            .expect("the card check refuses a larger teamwork cost"),
+            CastingOption::Teamwork(n) | CastingOption::TeamworkFlash(n) => {
+                assert!(
+                    (n as usize) < TEAMWORK_PARTS.len(),
+                    "the card check refuses a larger teamwork cost"
+                );
+                &TEAMWORK_PARTS[n as usize]
+            }
             CastingOption::CasualtyX { .. } => &CASUALTY_X_PARTS,
-            CastingOption::Casualty(n) => usize::from(n)
-                .checked_sub(1)
-                .and_then(|i| CASUALTY_PARTS.get(i))
-                .map_or(&[], |parts| parts.as_slice()),
-            CastingOption::Offspring(_)
+            CastingOption::Casualty(n) if n > 0 && n as usize <= CASUALTY_PARTS.len() => {
+                &CASUALTY_PARTS[n as usize - 1]
+            }
+            CastingOption::Casualty(_)
+            | CastingOption::Offspring(_)
             | CastingOption::Impending { .. }
             | CastingOption::Awaken { .. }
             | CastingOption::AlternativeFrom { .. }

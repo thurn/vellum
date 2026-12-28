@@ -176,11 +176,11 @@ impl From<CastingOption> for CastingName {
             CastingOption::Evidence(_) => CastingName::Evidence,
             CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_) => CastingName::Teamwork,
             CastingOption::Additional {
-                parts: [CostPart::Behold(_)],
+                parts: [CostPart::Behold(_) | CostPart::BeholdMany { .. }],
                 ..
             }
             | CastingOption::AdditionalForFlash {
-                parts: [CostPart::Behold(_)],
+                parts: [CostPart::Behold(_) | CostPart::BeholdMany { .. }],
                 ..
             } => CastingName::Behold,
             CastingOption::Additional { .. }

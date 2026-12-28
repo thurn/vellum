@@ -14,7 +14,7 @@
 use vellum_card::CastNumber;
 use vellum_card_store::STORE;
 use vellum_card_text::{
-    render_ability_of, render_ability_of_read, render_beheld, render_casting_option,
+    render_ability_of, render_ability_of_read, render_beheld_objects, render_casting_option,
     render_chosen_modes, render_face_read, render_granted_ability, render_keywords, render_mode,
 };
 use vellum_engine::card::{
@@ -112,8 +112,8 @@ pub fn mode_label<L: Layout>(t: &GameTable, obs: Observation<'_, L>, index: u8) 
 
 /// What the cost being paid beholds, "a Dragon", while its player chooses it.
 pub(super) fn beheld<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Option<String> {
-    vellum_engine::quality_being_beheld(obs.shown(), t)
-        .map(|(&quality, words)| render_beheld(quality, &words))
+    vellum_engine::beheld_now(obs.shown(), t)
+        .map(|(beheld, words)| render_beheld_objects(beheld, &words))
 }
 
 /// The paragraph of the text of the permanent in `slot` that the anchor word it chose gives it,
@@ -148,13 +148,13 @@ pub(super) fn anchored<L: Layout>(
 pub(super) fn optionally_beheld(option: CastingOption) -> Option<String> {
     match option {
         CastingOption::Additional {
-            parts: &[CostPart::Behold(&quality)],
+            parts: [part @ (CostPart::Behold(_) | CostPart::BeholdMany { .. })],
             ..
         }
         | CastingOption::AdditionalForFlash {
-            parts: &[CostPart::Behold(&quality)],
+            parts: [part @ (CostPart::Behold(_) | CostPart::BeholdMany { .. })],
             ..
-        } => Some(render_beheld(quality, &Words::NONE)),
+        } => Some(render_beheld_objects(part.beheld()?, &Words::NONE)),
         _ => None,
     }
 }

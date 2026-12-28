@@ -3,9 +3,12 @@ mana as an ability resolves (CR 118.12), and to an anchor word (CR 614.12c)."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 
 from . import xmage_classes
+from .additional_costs import BEHOLDS_SEVERAL, beholds_several
+from .oracle_errors import Unsupported
 from .xmage_java import java_string
 
 if TYPE_CHECKING:
@@ -19,7 +22,7 @@ def beholds(option: Json) -> bool:
     player has something to behold."""
     cost = option.get("cost")
     return isinstance(cost, dict) and any(
-        part["action"] == "Behold"
+        part["action"] in ("Behold", *BEHOLDS_SEVERAL)
         for part in cast("list[Json]", cast("Json", cost).get("parts", []))
     )
 
@@ -57,8 +60,49 @@ def reveals_up_to_one(card: str, option: Json) -> bool:
     )
 
 
+@dataclass
+class Together:
+    """How far one cost that beholds several objects has been answered."""
+
+    # How many spells were cast by then, which tells one such cost from the next.
+    casts: int = 0
+    # The permanents offered at the last question that were not picked.
+    permanents: list[str] = field(default_factory=list)
+    # Whether a card in hand was picked, which ends XMage's choice of permanents.
+    in_hand: bool = False
+
+
+def beheld_together(
+    exporter: Exporter, who: str, card: str, position: Position
+) -> None:
+    """Queue one of several objects that a cost beholds. XMage asks for up to that many
+    permanents, and then for the rest among the cards in hand (`BeholdType.doBehold`), so the first
+    pick of a card in hand skips the permanents left."""
+    casts = sum(exporter.casts.values())
+    if exporter.hand_cards.beheld.casts != casts:
+        exporter.hand_cards.beheld = Together(casts)
+    beheld = exporter.hand_cards.beheld
+    if position.purpose == "behold":
+        beheld.permanents = list(position.behold_permanents)
+    if card in beheld.permanents:
+        if beheld.in_hand:
+            raise Unsupported("a permanent beheld after a card in hand")
+        beheld.permanents.remove(card)
+    else:
+        if beheld.permanents and not beheld.in_hand:
+            exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+        beheld.in_hand = True
+    name = java_string(position.object_name(card))
+    exporter.emit(f"setChoice({who}, {name});")
+
+
 def answered(
-    exporter: Exporter, who: str, pick: Json, position: Position, purpose: object
+    exporter: Exporter,
+    who: str,
+    pick: Json,
+    position: Position,
+    purpose: object,
+    source: str | None = None,
 ) -> bool:
     """Queue the answer to a prompt for `purpose`, if it is one of these."""
     if purpose == "anchor" and pick["pick"] == "Named":
@@ -78,6 +122,9 @@ def answered(
         purpose == "behold" or purpose == "choose" and position.behold_hand
     ):
         card = cast(str, pick["card"])
+        if source is not None and beholds_several(exporter.cards, source):
+            beheld_together(exporter, who, card, position)
+            return True
         # XMage first asks "Choose a Dragon you control or reveal one from your hand?"
         # (`BeholdType.beholdOne`), yes for a permanent, only where there is one of each. A cost
         # that says "choose a creature you control or reveal a creature card from your hand" asks

@@ -134,6 +134,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::MayEnterElseHand(_)
         | Found::MayEnterTappedIfElseHand(_)
         | Found::MayEnterInsteadOfHandIf(_)
+        | Found::EntersInsteadOfHandIf { .. }
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
@@ -220,6 +221,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::MayEnterElseHand(_)
         | Found::MayEnterTappedIfElseHand(_)
         | Found::MayEnterInsteadOfHandIf(_)
+        | Found::EntersInsteadOfHandIf { .. }
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),

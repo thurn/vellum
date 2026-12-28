@@ -123,14 +123,14 @@ class Position:
     modes_gone: list[int] = field(default_factory=list)
     hand_picks_remaining: int | None = None
     discards_hand: int | None = None
-    # At a choice of what to behold, the cards in hand offered beside permanents.
+    # At a choice of what to behold, the cards in hand offered beside permanents, and those.
     behold_hand: list[str] = field(default_factory=list)
+    behold_permanents: list[str] = field(default_factory=list)
     # At the untap step's "keep-tapped" question, how many permanents it is about.
     keep_tapped: int | None = None
     offer: Json | None = None  # A door or one-of question: `count`, `doors`.
-    choice_size: int | None = (
-        None  # At a choice of any number of objects, those offered.
-    )
+    # At a choice of any number of objects, those offered.
+    choice_size: int | None = None
     surveil_look: list[str] = field(default_factory=list)
     automatic_takes: list[AutomaticTake] = field(default_factory=list)
     # At a choice of blockers: each creature's `card`, `trample` and `lethal` damage.
@@ -186,9 +186,8 @@ class Position:
 
     def check_simultaneous_emblem_triggers(self) -> None:
         """An emblem's triggers on one event, such as Teferi, Hero of Dominaria's for each card
-        of a multiple draw, go on the stack together: XMage asks their order, which Vellum, with
-        the triggers equivalent (architecture section 7.2), never asks, and an emblem names no
-        card to answer with."""
+        of a multiple draw, go on the stack together: XMage asks their order, which Vellum never
+        asks of equivalent triggers, and an emblem names no card to answer with."""
         names = [cast(str, item["name"]) for item in self.stack if not item["spell"]]
         for name in set(names):
             if name.endswith(" Emblem") and names.count(name) > 1:
@@ -279,6 +278,7 @@ class Position:
             keep_tapped=cast("int | None", t.get("keep_tapped")),
             discards_hand=cast("int | None", t.get("discards_hand")),
             behold_hand=cast("list[str]", t.get("behold_hand", [])),
+            behold_permanents=cast("list[str]", t.get("behold_permanents", [])),
             surveil_look=cast(list[str], t.get("surveil_look", [])),
             automatic_takes=[
                 AutomaticTake.of(record)

@@ -329,6 +329,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         CostPart::Choose(_)
         // "Behold an Elf and exile it", which nothing but an additional cost of a spell says.
         | CostPart::BeholdAndExile(_)
+        | CostPart::BeholdMany { .. }
         // Splice costs alone ask for it (see CR 702.47a).
         | CostPart::OpponentGainsLife(_)
         // "Discard X cards at random" is only a spell's additional cost (see CR 107.3a), and so is
@@ -624,7 +625,8 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
         | CostPart::Behold(_)
-        | CostPart::BeholdAndExile(_) => None,
+        | CostPart::BeholdAndExile(_)
+        | CostPart::BeholdMany { .. } => None,
     });
     let (Some(Some((action, many))), None) = (chosen.next(), chosen.next()) else {
         return false;

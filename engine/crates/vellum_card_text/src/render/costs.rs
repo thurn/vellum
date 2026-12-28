@@ -1,6 +1,8 @@
 //! The template of a cost ([`Cost`]) as it is written before an activated ability's colon
 //! or after "as an additional cost to cast this spell".
 
+mod beheld;
+pub use beheld::{render_beheld, render_beheld_objects};
 mod blight;
 mod counted_mana;
 mod counters;
@@ -486,6 +488,7 @@ impl Ctx {
             CostPart::ItsManaCost | CostPart::PaidCardManaCost => "pay its mana cost".to_owned(),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
             CostPart::BeholdAndExile(&q) => format!("behold {} and exile it", self.beheld(q)),
+            CostPart::BeholdMany { .. } => self.beholds_many(part.beheld()?),
             CostPart::Mill(1) => "mill a card".to_owned(),
             CostPart::Mill(n) => format!("mill {} cards", number(n)),
             CostPart::ExileTop(n) => exiles::top(n),

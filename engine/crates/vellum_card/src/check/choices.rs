@@ -7,10 +7,20 @@ use crate::ability::{Ability, AbilityKind, Behavior, ModePicks};
 use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::definition::CardDef;
-use crate::effect::{Amount, Branches, ChoiceEffect, Effect, Players};
+use crate::effect::{Amount, Branches, ChoiceEffect, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
 use crate::prompt::Shape;
+
+/// Whether the engine can find the objects a [`CostPart::Choose`] names before anything
+/// resolves: those of one zone, or of several.
+pub(super) const fn choosable(objects: &Objects) -> bool {
+    if let Objects::And(one, other) = objects {
+        choosable(one) && choosable(other)
+    } else {
+        matches!(objects, Objects::All { .. })
+    }
+}
 
 /// Whether an [`Effect::ChooseValue`] of `kind` may offer only the values `filter` accepts
 /// ([`Malformed::ChosenAmong`]).

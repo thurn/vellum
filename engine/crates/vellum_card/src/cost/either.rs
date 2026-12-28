@@ -38,7 +38,8 @@ impl CostPart {
             | Self::GenericMana(_)
             | Self::Granter(_)
             | Self::Behold(_)
-            | Self::BeholdAndExile(_) => &[],
+            | Self::BeholdAndExile(_)
+            | Self::BeholdMany { .. } => &[],
         }
     }
 }

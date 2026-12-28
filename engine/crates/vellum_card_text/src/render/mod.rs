@@ -73,6 +73,7 @@ pub use costs::{
     render_cost_spells, render_counters_among, render_counters_taken, render_materials,
     render_tapped_permanents, render_unless_counter, render_untapped_permanents,
 };
+pub use costs::{render_beheld, render_beheld_objects};
 mod dealt;
 mod designations;
 mod devotion;
@@ -182,7 +183,6 @@ pub use filters::{
     render_target_subject,
 };
 pub use mobilize::mobilize_trigger_label;
-pub use paid::render_beheld;
 pub use turn_points::{render_cast_condition, render_flash_permission};
 pub use words::{
     mana_text, render_by_choice_option, render_keyword, render_keywords, with_article,

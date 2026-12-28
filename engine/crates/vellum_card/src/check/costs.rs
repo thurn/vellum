@@ -1,10 +1,11 @@
 //! Whether a cost has no mana, whether its parts and terms go with its mana, whether an optional
 //! payment or ward can ask for it, and whether a rule change is one a definition may hold.
 
+use super::choices::choosable;
 use super::chosen_costs::{discards, takes_several};
 use super::{Checked, Malformed, Scope};
 use crate::cost::{Chosen, CostAction, CostPart, Measure, Removed};
-use crate::effect::{Objects, PermitStatus};
+use crate::effect::PermitStatus;
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::{CastTerms, CastingKind, CastingOption, Cost, Face, ManaCost, Modification, Rider};
@@ -401,16 +402,6 @@ pub(super) const fn offered_up_to_terms(terms: &CastTerms) -> Checked {
     offered_terms(terms, false)
 }
 
-/// Whether the engine can find the objects a [`CostPart::Choose`] names before anything
-/// resolves: those of one zone, or of several.
-const fn choosable(objects: &Objects) -> bool {
-    if let Objects::And(one, other) = objects {
-        choosable(one) && choosable(other)
-    } else {
-        matches!(objects, Objects::All { .. })
-    }
-}
-
 /// Whether every part that pays for {X} ([`Measure::ForGenericX`]) stands beside a mana cost
 /// with {X} ([`Malformed::GenericX`]), and every part that chooses names objects the engine can
 /// find ([`Malformed::Choose`]).
@@ -463,7 +454,8 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_)
-            | CostPart::BeholdAndExile(_) => {}
+            | CostPart::BeholdAndExile(_)
+            | CostPart::BeholdMany { .. } => {}
         }
         i += 1;
     }

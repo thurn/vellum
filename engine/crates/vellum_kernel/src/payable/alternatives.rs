@@ -72,6 +72,7 @@ pub(super) fn one_of_supported(costs: &[Cost], context: CostContext) -> bool {
                         | CostPart::ManaForOthersInGraveyard(_)
                         | CostPart::Choose(_)
                         | CostPart::BeholdAndExile(_)
+                        | CostPart::BeholdMany { .. }
                         | CostPart::Granter(_)
                         | CostPart::Chosen(CostAction::RemoveCounter(_) | CostAction::RemoveCountersFromOne | CostAction::PutXCounters(_) | CostAction::Untap, _)
                         | CostPart::LifeX

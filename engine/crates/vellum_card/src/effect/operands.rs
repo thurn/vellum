@@ -8,6 +8,7 @@ use crate::{KeepEffect, ManaGain, PutOnto, cost::CostPart, effect::Taken, filter
 
 mod attached;
 mod chosen;
+mod search;
 mod separated;
 mod stack;
 
@@ -746,14 +747,7 @@ impl Effect {
                 filter,
                 count,
                 found,
-            } => Operands {
-                condition: found.condition(),
-                size: found.counters(),
-                others: found.attached_to(),
-                ..Operands::of_players(player)
-                    .amount(count)
-                    .filter(Some(filter))
-            },
+            } => search::search(player, filter, count, found),
             Effect::SearchZones {
                 searcher,
                 owner,

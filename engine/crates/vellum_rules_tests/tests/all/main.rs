@@ -59,6 +59,7 @@ mod beam_me_up_grants;
 mod behold_and_anchors;
 mod behold_and_exile;
 mod behold_forms;
+mod behold_many;
 mod bends;
 mod bestow;
 mod blight;

@@ -29,7 +29,6 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 use crate::zones::counters;
 use vellum_kernel::UnsignedNumber as _;
-use vellum_kernel::layout::PaymentCost;
 
 use super::activation_payment::{self, ActivationPayment};
 use super::convoke;
@@ -47,8 +46,8 @@ mod among;
 pub(in crate::casting) use among::{most_x, x_covers as among_counters_x_covers};
 mod beam_up;
 mod behold;
-pub(crate) use behold::payable as behold_payable;
-pub use behold::{exiles_what_is_beheld, quality_being_beheld};
+pub(crate) use behold::part_payable as behold_payable;
+pub use behold::{beheld_now, exiles_what_is_beheld};
 mod choose;
 mod totals;
 pub(crate) use totals::{Total, options as total_options, payable as total_payable};
@@ -77,8 +76,8 @@ pub(in crate::casting) mod paid_card;
 mod random_discard;
 mod substitutes;
 
-pub(super) use substitutes::substitute;
 use substitutes::substitute_options;
+pub(super) use substitutes::{after_free_substitutes, payable_with_substitutes, substitute};
 pub(super) use unspendable::{forbids_mana, hit_spending_prohibition};
 mod player_counters;
 pub(crate) mod process;
@@ -225,7 +224,7 @@ pub(super) fn pays_with_objects<L: Layout>(
     c: &Casting<L>,
 ) -> bool {
     !removal::paying(s, t, entry, c)
-        && behold::quality(s, t, entry, c).is_none()
+        && behold::being_beheld(s, t, entry, c).is_none()
         && opponent::gains(s, t, entry, c).is_none()
 }
 
@@ -358,8 +357,8 @@ fn spell_parts_payable<L: Layout>(
                 has_object_cost = true;
                 payable(s, t, player, slot, *action, chosen)
             }
-            CostPart::Behold(quality) | CostPart::BeholdAndExile(quality) => {
-                behold::payable(s, t, player, slot, quality, s.words_as_spell(slot))
+            CostPart::Behold(_) | CostPart::BeholdAndExile(_) | CostPart::BeholdMany { .. } => {
+                behold::part_payable(s, t, player, slot, part, s.words_as_spell(slot))
             }
             CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
             // X may be 0 (see CR 119.4b): "Players can always pay 0 life, no matter what their
@@ -423,58 +422,6 @@ pub(super) fn alternative_payable<L: Layout>(
 ) -> bool {
     super::cost_choice::parts_payable(s, t, player, slot, cost, s.words_as_spell(slot))
         && moving::parts_share_enough(s, t, player, slot, face, costs, Some(cost))
-}
-
-/// Whether `player` can pay `cost`, paying up to `most` of its generic mana with one of
-/// `objects` each rather than with mana (see CR 701.67a), and with none of `exclude`. An object
-/// that makes no mana pays first. A source with an activation price may be worth more
-/// tapped for the cost directly if the player cannot pay its price.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn payable_with_substitutes<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    funds: &Funds<L>,
-    cost: PaymentCost<L>,
-    most: u8,
-    objects: Bitboard<L::Slot>,
-    exclude: Bitboard<L::Slot>,
-    paying: mana::Paying<L>,
-) -> bool {
-    let Ok(reduced) = after_free_substitutes(s, t, funds, cost, most, objects, exclude, paying)
-    else {
-        // The payment scan will widen the game if it needs more sources.
-        return true;
-    };
-    if funds.pays_for(s, t, reduced, exclude, paying) {
-        return true;
-    }
-    // When every generic symbol may be paid by tapping, try each priced source
-    // both ways, as for improvise. A waterbend tap (see CR 701.67a) comes
-    // after mana abilities are activated (see CR 601.2g), so it cannot pay
-    // another source's activation price.
-    t.can_either(Capability::PricedMana, Capability::ManaChanges)
-        && mana::most_generic(cost) <= u64::from(most)
-        && !(objects & s.in_zone(Zone::Battlefield)).is_empty()
-        && funds.pays_with_objects(s, t, cost, exclude, paying, objects, &|_| 0)
-}
-
-#[allow(clippy::too_many_arguments)]
-pub(super) fn after_free_substitutes<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    funds: &Funds<L>,
-    cost: PaymentCost<L>,
-    most: u8,
-    objects: Bitboard<L::Slot>,
-    exclude: Bitboard<L::Slot>,
-    paying: mana::Paying<L>,
-) -> Result<PaymentCost<L>, Full> {
-    let sources = funds.sources_for(s, t, paying)?;
-    let free = objects & !exclude & !sources;
-    // None of these objects is a mana source. Only how many pay generic mana matters.
-    // Count every token in a stack, matching `Funds::with_free_substitutes` and `pays_with_objects`.
-    let free = u8::try_from(s.count_objects(free)).unwrap_or(u8::MAX);
-    Ok(super::delve::after_delving::<L>(cost, most.min(free)))
 }
 
 /// Whether the ability being activated pays its mana before its other costs. An ability that
@@ -716,9 +663,12 @@ pub(super) fn pay<L: Layout>(
                     return Ok(());
                 }
             },
-            // One object is chosen, and at most exiled ([`choose`], [`behold`]).
-            CostPart::Choose(_) | CostPart::Behold(_) | CostPart::BeholdAndExile(_) => {
-                ask_for_objects(s, c, index, 1);
+            // Objects are chosen, and at most exiled ([`choose`], [`behold`]).
+            CostPart::Choose(_)
+            | CostPart::Behold(_)
+            | CostPart::BeholdAndExile(_)
+            | CostPart::BeholdMany { .. } => {
+                behold::ask(s, c, index, part);
                 return Ok(());
             }
             CostPart::PayCounters(..)
@@ -846,8 +796,8 @@ pub(super) fn perform<L: Layout>(
     if removal::paying(s, t, top(s), &c) {
         return removal::perform(s, t, sink, c, option);
     }
-    if behold::quality(s, t, top(s), &c).is_some() {
-        return behold::perform(s, t, sink, c, object);
+    if let Some(beheld) = behold::being_beheld(s, t, top(s), &c) {
+        return behold::perform(s, t, sink, c, &beheld, (option, object));
     }
     object_picks::pay_with_object(s, t, sink, c, option, object)
 }

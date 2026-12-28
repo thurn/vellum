@@ -44,6 +44,9 @@ impl CostPart {
             CostPart::Choose(objects) => objects.walk(visit),
             CostPart::Behold(quality)
             | CostPart::BeholdAndExile(quality)
+            | CostPart::BeholdMany {
+                filter: quality, ..
+            }
             | CostPart::ManaForOthersInGraveyard(quality) => {
                 quality.walk(visit);
             }

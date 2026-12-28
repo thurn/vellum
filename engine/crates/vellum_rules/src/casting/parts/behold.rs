@@ -1,5 +1,5 @@
 //! Beholding ([`CostPart::Behold`]): one card in the player's hand or permanent they control,
-//! picked from both together. A card is revealed and stays in the hand; a permanent is only
+//! picked from both together, or several of them ([`CostPart::BeholdMany`]). A card is revealed and stays in the hand; a permanent is only
 //! chosen, and nothing happens to it. "Behold an Elf and exile it" ([`CostPart::BeholdAndExile`]) then
 //! exiles that same object, as one payment.
 //!
@@ -14,33 +14,38 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Chosen, CostAction, CostPart, Filter, Measure, Prompt, Purpose, Words};
-use crate::decision::{Candidates, Decision, DecisionKind};
+use crate::decision::{Candidates, Decision, DecisionKind, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::interpret::catalog;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{Event, Sink};
-use crate::state::{CastStep, Casting, Pending, StackEntry, StackItem, State, Zone};
+use crate::state::{CastStep, Casting, Memo, Pending, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
+use vellum_card::{Beheld, ChosenKind};
 use vellum_kernel::UnsignedNumber as _;
+use vellum_kernel::chosen::{self, ChosenValue};
+use vellum_kernel::filter::creature_types;
+use vellum_kernel::subtypes::GameSubtypes;
 
 use super::super::delve::link_exiled;
 use super::eligibility::candidates_through;
 use super::moving::{CostPartRef, Payment, collect_parts, ordered_parts};
 use super::{Paid, itself, part_paid, step, top};
 
-/// The quality the casting `c`, at [`CastStep::Objects`], beholds, if that is the part it pays:
-/// one test of the table in a game whose spells need no permanent to cast
+/// What the casting `c`, at [`CastStep::Objects`], beholds, if that is the part it pays: one test
+/// of the table in a game whose spells need no permanent to cast
 /// ([`CostPart::requires_permanent`]).
 #[inline]
-pub(super) fn quality<L: Layout>(
+pub(super) fn being_beheld<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
-) -> Option<&'static Filter> {
+) -> Option<Beheld> {
     if t.can(Capability::UsesPermanentToCast) {
-        quality_paid(s, t, entry, c)
+        beheld_paid(s, t, entry, c)
     } else {
         None
     }
@@ -48,16 +53,14 @@ pub(super) fn quality<L: Layout>(
 
 #[cold]
 #[inline(never)]
-fn quality_paid<L: Layout>(
+fn beheld_paid<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
-) -> Option<&'static Filter> {
-    if let Some(Paid::Part(CostPart::Behold(quality) | CostPart::BeholdAndExile(quality))) =
-        part_paid(s, t, entry, c, step(c).part)
-    {
-        Some(quality)
+) -> Option<Beheld> {
+    if let Some(Paid::Part(part)) = part_paid(s, t, entry, c, step(c).part) {
+        part.beheld()
     } else {
         None
     }
@@ -78,11 +81,9 @@ pub fn exiles_what_is_beheld<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         if matches!(c.step, CastStep::Objects(_)) && exiles(s, t, top(s), c))
 }
 
-/// The quality the caster is beholding now and the words it is read through, for its prompt.
-pub fn quality_being_beheld<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-) -> Option<(&'static Filter, Words)> {
+/// What the caster is choosing objects to behold for now and the words it is read through, for its
+/// prompt. None while they name the creature type.
+pub fn beheld_now<L: Layout>(s: &State<L>, t: &GameTable) -> Option<(Beheld, Words)> {
     let Pending::Casting(c) = s.pending() else {
         return None;
     };
@@ -90,7 +91,8 @@ pub fn quality_being_beheld<L: Layout>(
         return None;
     }
     let entry = top(s);
-    quality(s, t, entry, c).map(|quality| (quality, s.entry_words(entry)))
+    let beheld = being_beheld(s, t, entry, c)?;
+    (!asks_type(s, entry, &beheld)).then(|| (beheld, s.entry_words(entry)))
 }
 
 /// The objects `player` may behold: the cards in their hand and the permanents they control
@@ -115,27 +117,113 @@ fn candidates<L: Layout>(
     within(Zone::Hand) | within(Zone::Battlefield)
 }
 
-/// Whether `player` has an object to behold (see CR 118.3).
-pub(crate) fn payable<L: Layout>(
+/// Whether `player` has as many objects to behold as `beheld` asks for, and where they name a
+/// creature type, as many that share one (see CR 118.3). Each of a stack of tokens is an object of
+/// its own.
+fn payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     itself: L::Slot,
-    quality: &Filter,
+    beheld: &Beheld,
     words: Words,
 ) -> bool {
-    !candidates(s, t, player, itself, quality, words).is_empty()
+    let able = candidates(s, t, player, itself, beheld.quality, words);
+    if beheld.choose_type {
+        let typed = Typed::of(s, t, able);
+        return chosen::numbers(t, TYPE).any(|n| typed.enough(n, beheld.count));
+    }
+    s.count_objects(able) >= u64::from(beheld.count)
 }
 
-/// The question of which object to behold.
+/// [`payable`] for `part`, one that beholds.
+pub(crate) fn part_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    itself: L::Slot,
+    part: &CostPart,
+    words: Words,
+) -> bool {
+    let beheld = part.beheld().expect("a part that beholds");
+    payable(s, t, player, itself, &beheld, words)
+}
+
+/// The kind of value a payer names before they behold ([`Beheld::choose_type`]).
+const TYPE: ChosenKind = ChosenKind::CreatureType;
+
+/// The subtypes of some objects, and how many objects have each such set.
+struct Typed(Vec<(GameSubtypes, u64)>);
+
+impl Typed {
+    fn of<L: Layout>(s: &State<L>, t: &GameTable, able: Bitboard<L::Slot>) -> Self {
+        let mut typed = Vec::new();
+        for slot in able.sorted(|slot| slot) {
+            typed.push((creature_types(s, t, slot), s.multiplicity(slot)));
+        }
+        Typed(typed)
+    }
+
+    /// Whether `count` of the objects have the creature type numbered `n`. One with changeling has
+    /// each of them (see CR 702.73a).
+    fn enough(&self, n: u8, count: u8) -> bool {
+        let having = (self.0.iter()).filter(|(types, _)| types.has_creature_type(n));
+        having.fold(0u64, |sum, &(_, many)| sum.saturating_add(many)) >= u64::from(count)
+    }
+}
+
+/// Whether the caster of the spell `entry` has yet to name the creature type of what they behold.
+fn asks_type<L: Layout>(s: &State<L>, entry: &StackEntry<L>, beheld: &Beheld) -> bool {
+    beheld.choose_type && s.chosen_of(itself(entry), TYPE).is_none()
+}
+
+/// Which creature type to behold: one that enough of the objects have, in the hand and on the
+/// battlefield together.
+fn type_decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    beheld: &Beheld,
+) -> Result<Decision<L>, Full> {
+    let entry = top(s);
+    let spell = itself(entry);
+    let words = s.entry_words(entry);
+    let typed = Typed::of(
+        s,
+        t,
+        candidates(s, t, c.player, spell, beheld.quality, words),
+    );
+    catalog::decision_among(
+        t,
+        c.player,
+        TYPE,
+        Prompt::new(Purpose::CreatureType),
+        Bitboard::single(spell),
+        |n| typed.enough(n, beheld.count),
+    )
+}
+
+/// The question of which object to behold next, or first of which creature type all are.
 pub(super) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
-    quality: &Filter,
+    beheld: &Beheld,
 ) -> Result<Decision<L>, Full> {
     let entry = top(s);
-    let mut able = candidates(s, t, c.player, itself(entry), quality, s.entry_words(entry));
+    if asks_type(s, entry, beheld) {
+        return type_decision(s, t, c, beheld);
+    }
+    let spell = itself(entry);
+    let paying = step(c);
+    // "You can't behold the same object more than once to pay this cost."
+    let mut able =
+        candidates(s, t, c.player, spell, beheld.quality, s.entry_words(entry)) & !paying.chosen;
+    if beheld.choose_type
+        && let Some(value) = s.chosen_of(spell, TYPE)
+    {
+        able = able.filter(|slot| creature_types(s, t, slot).has_creature_type(value.number()));
+    }
     if exiles(s, t, entry, c) {
         able = leaving_the_rest(s, t, c, able)?;
     }
@@ -144,7 +232,7 @@ pub(super) fn decision<L: Layout>(
         decider: c.player,
         kind: DecisionKind::ChooseObject,
         candidates: Candidates::Objects(collapse(s, able)),
-        prompt: Prompt::new(Purpose::Behold).most(1),
+        prompt: Prompt::new(Purpose::Behold).most(paying.left.into()),
         about: Bitboard::EMPTY,
         filter: None,
     })
@@ -190,16 +278,22 @@ fn leaving_the_rest<L: Layout>(
 }
 
 impl<L: Layout> Payment<'_, L> {
-    /// Whether the player can behold and exile an object with the `quality` and then pay the parts
-    /// of `tail`, which need objects of their own.
+    /// Whether the player has the objects that `beheld` asks for ([`payable`]).
+    pub(super) fn can_behold(&self, s: &State<L>, beheld: &Beheld) -> bool {
+        let words = s.words_as_spell(self.spell);
+        payable(s, self.t, self.player, self.spell, beheld, words)
+    }
+
+    /// Whether the player can behold and exile an object that `beheld` accepts and then pay the
+    /// parts of `tail`, which need objects of their own.
     pub(super) fn can_behold_and_exile(
         &self,
         s: &State<L>,
-        quality: &Filter,
+        beheld: &Beheld,
         tail: &[CostPartRef],
     ) -> Result<bool, Full> {
         let words = s.words_as_spell(self.spell);
-        let able = candidates(s, self.t, self.player, self.spell, quality, words);
+        let able = candidates(s, self.t, self.player, self.spell, beheld.quality, words);
         if tail.is_empty() {
             return Ok(!able.is_empty());
         }
@@ -248,36 +342,78 @@ fn exile<L: Layout>(
     super::pay_with_all(s, t, sink, CostAction::Exile, &chosen, player, object)
 }
 
-/// Beholds the object chosen, exiles it where the part says so, and goes on with the cost's other
-/// parts. No player gets priority between the two. What was exiled is linked to the spell
-/// ([`link_exiled`]), so a copy of the spell, another object, has no such card (see CR 607.2q).
+/// Asks for the first of the objects that `part`, numbered `index`, beholds or chooses.
+pub(super) fn ask<L: Layout>(s: &mut State<L>, c: Casting<L>, index: u8, part: &CostPart) {
+    let count = part.beheld().map_or(1, |beheld| beheld.count);
+    super::ask_for_objects(s, c, index, count);
+}
+
+/// Applies an answer to [`decision`]. The creature type named stays with the spell
+/// ([`Memo::Chosen`]), which reads it as it resolves (see CR 607.2d). An object picked joins the
+/// others, and once the last is picked all of them are beheld together ([`behold`]): no card is
+/// shown before that.
 pub(super) fn perform<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    c: Casting<L>,
-    object: Option<L::Slot>,
+    mut c: Casting<L>,
+    beheld: &Beheld,
+    (option, object): (Option<Opt<L>>, Option<L::Slot>),
 ) -> Result<(), Full> {
+    if asks_type(s, top(s), beheld) {
+        let Some(Opt::Number(number)) = option else {
+            unreachable!("a creature type");
+        };
+        let value =
+            ChosenValue::of_number(TYPE, number.to_u8_saturating()).expect("a type offered");
+        s.remember(itself(top(s)), Memo::Chosen(value))?;
+        s.ask(Pending::Casting(c));
+        return Ok(());
+    }
     let mut slot = object.expect("an object to behold");
-    let exiled = exiles(s, t, top(s), &c);
-    if exiled && s.object(slot).zone() == Zone::Battlefield {
+    if s.object(slot).zone() == Zone::Battlefield && (beheld.count > 1 || exiles(s, t, top(s), &c))
+    {
         // One token of a stack of them.
         slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     }
-    if s.object(slot).zone() == Zone::Hand {
-        s.reveal(sink, c.player, slot);
-    } else if sink.records() {
-        // Nothing happens to a permanent, so only this tells the other player which it was.
-        sink.note(Event::PermanentAffected {
-            object: s.object_ref(slot),
-            controller: c.player,
-            source_controller: c.player,
-            impact: None,
-        });
+    let mut paying = step(&c);
+    paying.chosen.insert(slot);
+    paying.left -= 1;
+    c.step = CastStep::Objects(paying);
+    if paying.left > 0 {
+        s.ask(Pending::Casting(c));
+        return Ok(());
     }
-    if exiled {
+    behold(s, t, sink, c, paying.chosen)
+}
+
+/// Beholds the objects chosen, exiles the one of a part that says so, and goes on with the cost's
+/// other parts. No player gets priority between them. What was exiled is linked to the spell
+/// ([`link_exiled`]), so a copy of the spell, another object, has no such card (see CR 607.2q).
+fn behold<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: Casting<L>,
+    chosen: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    for &slot in s.in_game_order(t, chosen)?.as_slice() {
+        if s.object(slot).zone() == Zone::Hand {
+            s.reveal(sink, c.player, slot);
+        } else if sink.records() {
+            // Nothing happens to a permanent, so only this tells the other players which it was.
+            sink.note(Event::PermanentAffected {
+                object: s.object_ref(slot),
+                controller: c.player,
+                source_controller: c.player,
+                impact: None,
+            });
+        }
+    }
+    if exiles(s, t, top(s), &c) {
+        let slot = chosen.sole().expect("one object beheld and exiled");
         exile(s, t, sink, c.player, slot)?;
-        link_exiled(s, t, sink, Bitboard::single(slot))?;
+        link_exiled(s, t, sink, chosen)?;
     }
     let next = step(&c).part + 1;
     super::pay(s, t, sink, c, next)
