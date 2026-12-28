@@ -566,6 +566,13 @@
         "line_height": 1.0,
         "note": "The current frame rate in the native client’s FPS monitor."
       },
+      "FPS_MONITOR_PHONE_NUMBER": {
+        "font": "OpenSans",
+        "weight": 700,
+        "size": 16,
+        "line_height": 1.0,
+        "note": "The current frame rate fits on one line beside the other phone monitor readings."
+      },
       "FPS_MONITOR_LABEL": {
         "font": "OpenSans",
         "weight": 600,
@@ -1219,15 +1226,19 @@
       },
       "FPS_MONITOR_DIGITS": {
         "value": 45,
-        "note": "The FPS monitor leaves room for three digits."
+        "note": "The desktop FPS monitor leaves room for three digits."
+      },
+      "FPS_MONITOR_PHONE_DIGITS": {
+        "value": 29,
+        "note": "The phone FPS monitor leaves room for three digits at its smaller number size."
       },
       "FPS_MONITOR_INDICATOR": {
         "value": 6,
         "note": "The diameter of the FPS monitor's pacing indicator."
       },
       "FPS_MONITOR_BAND": {
-        "value": 52,
-        "note": "The room for the compact FPS monitor above the table: two lines of labels, for the target and the display link's rate."
+        "value": 48,
+        "note": "The compact FPS monitor needs space above the table for its top inset and two lines of readings."
       },
       "SETTINGS_GEAR_INSET": {
         "value": 14,

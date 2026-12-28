@@ -36,7 +36,7 @@ pub struct FrameRates {
 /// is laid out again for whenever it changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MonitorView {
-    /// Whether the window is compact, where the panel is one row.
+    /// Whether the window uses the smaller phone panel.
     pub compact: bool,
     /// The tier the client draws in.
     pub tier: Tier,
@@ -84,9 +84,22 @@ impl FloatFeature for FpsMonitor {
 fn monitor(rates: FrameRates, view: MonitorView, words: &Words) -> Element {
     let compact = view.compact;
     let accent = pace_color(rates);
+    let (number_style, digits, gap) = if compact {
+        (
+            type_style::FPS_MONITOR_PHONE_NUMBER,
+            size::FPS_MONITOR_PHONE_DIGITS,
+            space::S * 0.5,
+        )
+    } else {
+        (
+            type_style::FPS_MONITOR_NUMBER,
+            size::FPS_MONITOR_DIGITS,
+            space::S,
+        )
+    };
     let current = row()
         .align_items(Align::Center)
-        .gap(space::S)
+        .gap(gap)
         .child(
             holder()
                 .width(size::FPS_MONITOR_INDICATOR)
@@ -96,11 +109,11 @@ fn monitor(rates: FrameRates, view: MonitorView, words: &Words) -> Element {
         )
         .child(
             holder()
-                .min_width(size::FPS_MONITOR_DIGITS)
+                .min_width(digits)
                 .justify_content(Justify::End)
                 .child(
                     text(&number(rates.current))
-                        .style(type_style::FPS_MONITOR_NUMBER)
+                        .style(number_style)
                         .color(accent),
                 ),
         )
@@ -135,23 +148,21 @@ fn monitor(rates: FrameRates, view: MonitorView, words: &Words) -> Element {
         .passes(true);
     if compact {
         let mut panel = panel;
-        panel.style.padding = [space::S, space::M, space::S, space::M];
+        let vertical = space::S * 0.5;
+        let horizontal = space::S * 1.5;
+        panel.style.padding = [vertical, horizontal, vertical, horizontal];
         return panel.child(
             row()
-                .align_items(Align::Center)
-                .gap(space::M)
-                .child(current)
-                // Stacked, as the target and the display link are, so that the band keeps its
-                // two lines.
+                .align_items(Align::Start)
+                .gap(horizontal)
+                .child(column().child(current).child(tier))
                 .child(column().child(low).children(lag))
-                // Stacked, so that the row with the tier word fits a 375-point phone.
                 .child(
                     column()
                         .align_items(Align::End)
                         .child(target)
                         .children(cadence),
-                )
-                .child(tier),
+                ),
         );
     }
     panel
