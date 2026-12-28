@@ -4987,12 +4987,12 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json"]
   again; tip verification's lint family reports one that came out wrong.
 - Each command that `formatting` lists is also remembered on its own for an
   hour, so a retry that changed something else does not run it again. The entry
-  names the files the formatter reads, including its configuration, and a command
-  that prints its version. A pass is reused while those files, the version, the
-  `[express]` section and the tree's path are the same. A failed check is never
-  remembered. The `express` line counts the checks it reused. Before, any change
-  to the tree ID reran every formatting check: one ticket ran six Rust
-  formatting steps for 133 s across retries.
+  names the files the formatter reads, including its configuration, and a
+  command that prints its version. A pass is reused while those files, the
+  version, the `[express]` section and the tree's path are the same. A failed
+  check is never remembered. The `express` line counts the checks it reused.
+  Before, any change to the tree ID reran every formatting check: one ticket ran
+  six Rust formatting steps for 133 s across retries.
 - The two formatting commands come first, because they take a second or so and
   clippy and nextest take 90 to 140 s under load. On 2026-11-19 an Ignite-only
   fix lost a full run of 144 s to a misformatted `docs/ignite.md`, which the
