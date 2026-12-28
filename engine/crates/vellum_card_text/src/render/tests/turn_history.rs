@@ -568,3 +568,32 @@ fn a_counted_limit_on_free_casts_is_named() {
         "{text}"
     );
 }
+
+/// Hemmer, Fixing What Is Broken: "Spacecraft" is its own plural.
+#[test]
+fn spacecraft_is_its_own_plural() {
+    static HEXPROOF: LayerSpec = LayerSpec {
+        affected: permanents(Filter::Subtype(Subtype::Spacecraft)),
+        condition: None,
+        modifications: &[Modification::AddKeywords(Keywords::HEXPROOF)],
+    };
+    assert_eq!(
+        render_ability(&Ability::static_ability(&HEXPROOF)),
+        "All Spacecraft have hexproof."
+    );
+}
+
+/// Gul Dukat, Colonial Prefect: inside an instruction for each opponent, the life is that
+/// player's, not the opponents' total.
+#[test]
+fn life_lost_by_the_player_already_named() {
+    static LOSE: Effect = Effect::LoseLife {
+        player: Players::ThatPlayer,
+        amount: Amount::Tally(Players::ThatPlayer, Tally::LifeLost, Span::ThisTurn),
+    };
+    static DRAIN: Effect = crate::effect::build::for_each_player(Players::EachOpponent, &LOSE);
+    assert_eq!(
+        render(&DRAIN),
+        "Each opponent loses life equal to the life that player lost this turn."
+    );
+}

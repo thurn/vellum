@@ -59,6 +59,7 @@ from .render_order import (
     trail_your_turn,
 )
 from .render_clauses import unify_equivalent_clauses
+from .render_wordings import unify_short_wordings
 from .render_phrases import (
     count_bonus_as_x,
     join_life_and_tokens,
@@ -113,6 +114,10 @@ def context_of(
         # A planeswalker's first name, "Chandra" for "Chandra Nalaar". "The" is no name.
         elif legendary and planeswalker and (first := name.split(" ")[0]) != "The":
             names.add(first)
+        # A title and a surname, "Captain Burnham" for "Captain Michael Burnham".
+        if legendary and re.fullmatch(r"(Captain|Commander) \S+ \S+", name):
+            title, _, surname = name.split(" ")
+            names.add(f"{title} {surname}")
     return Context(tuple(sorted(names, key=len, reverse=True)), spell)
 
 
@@ -549,6 +554,7 @@ NORMALIZATIONS: list[Normalization] = [
     count_bonus_as_x,
     count_mana,
     count_cost_change,
+    unify_short_wordings,
     bonus_before_keyword,
     count_one_side,
     say_the_amount,
