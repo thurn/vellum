@@ -16710,5 +16710,51 @@
       "Zefram Cochrane, Warp Pioneer: once [-during-] each [-of your turns-] {+turn+} , you may cast an artifact spell from the top of your library {+as long as it's your turn+} .",
       "Zefram Cochrane, Warp Pioneer: [-spacecraft-] {+each other Spacecraft+} you control [-enter-] {+enters+} with two additional charge counters on [-them-] {+it+} ."
     ]
+  },
+  "Attuma, Atlantean Warlord": {
+    "reason": "wording",
+    "note": "\"You attack a player with one or more Merfolk\" is one or more Merfolk you control attacking a player, once for each player attacked.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Doctor Doom": {
+    "reason": "wording",
+    "note": "The renderer leaves out the plural tokens' name, but the definition creates the predefined Doombot token, which carries it.",
+    "missing": [
+      "doombot",
+      "named"
+    ],
+    "extra": []
+  },
+  "Doom Reigns Supreme": {
+    "reason": "wording",
+    "note": "\"Them\" is the five cards just exiled, which Oracle calls \"the exiled cards\".",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
+  },
+  "Evil's Thrall": {
+    "reason": "wording",
+    "note": "The renderer says \"instead\" as an otherwise: exactly one of the two control durations applies, chosen by the same Villain mana value test.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Klaw, Sonic Subjugator": {
+    "reason": "wording",
+    "note": "The targeted player chooses that many cards from their own hand and reveals them, you choose one, and they discard it, as Oracle says in one sentence.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
   }
 }

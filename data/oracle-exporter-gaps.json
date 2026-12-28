@@ -14335,5 +14335,11 @@
     "scenario": "the counter of a creature returned to beam it up is lost",
     "failure": "Must be target amount, but found unknown target: Wetland Sambar",
     "gap": "XMage is still waiting for the amounts of the distributed counters when the script gives its next answer, the creature that beam me up returns, so the script's answers do not line up. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Klaw, Sonic Subjugator",
+    "scenario": "generated 12: cast from hand with filter partners",
+    "gap": "XMage asks the targeted player to choose the cards to reveal through a target prompt that the harness does not script, so it stops with a missing TARGET definition for PlayerB."
   }
 ]
