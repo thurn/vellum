@@ -94,9 +94,12 @@ needs = ["rust-tests"]
 # of their own, which no edit to those libraries touches, and a gate builds only the packages a
 # change edits. They are named here so that a change to one of the libraries still builds and runs
 # its unit tests, which cost under a CPU-second together.
+# The test of faces that two cards of one crate share reads the card store, and a store that prints
+# such a face in two ways stops the crate from building once both cards have files. The two files
+# can land apart, each with a passing gate, so the change to the store has to run the test.
 list_needs = ["rust-tests"]
 gate_inputs_direct_nextest = true
-gate_inputs = { "rust:vellum_card_unit_tests::" = ["engine/crates/vellum_card/src/**/*.rs"], "rust:vellum_card_text_unit_tests::" = ["engine/crates/vellum_card_text/src/**/*.rs"], "rust:vellum_rules_unit_tests::" = ["engine/crates/vellum_rules/src/**/*.rs"], "rust:vellum_kernel_tests::kernel_unit::table::tests::layout_contract::" = ["engine/crates/vellum_kernel/src/**/*.rs"] }
+gate_inputs = { "rust:vellum_card_unit_tests::" = ["engine/crates/vellum_card/src/**/*.rs"], "rust:vellum_card_build::tests::complete::cards_of_one_crate_print_a_shared_face_alike" = ["data/card-store.tsv", "data/catalogs.json", "data/set-groups.json", "engine/crates/vellum_card_build/src/**/*.rs"], "rust:vellum_card_text_unit_tests::" = ["engine/crates/vellum_card_text/src/**/*.rs"], "rust:vellum_rules_unit_tests::" = ["engine/crates/vellum_rules/src/**/*.rs"], "rust:vellum_kernel_tests::kernel_unit::table::tests::layout_contract::" = ["engine/crates/vellum_kernel/src/**/*.rs"] }
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
 # (docs/ignite.md, "Observed inputs").

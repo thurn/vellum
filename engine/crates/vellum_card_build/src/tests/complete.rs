@@ -1,11 +1,14 @@
 //! The cards complete from the card store (`complete.rs`): the rule, and the definitions a set
 //! crate's build writes for them.
 
+use std::collections::HashMap;
+
 use super::{Scratch, face, record};
+use crate::catalogs::Catalogs;
 use crate::complete::{Group, Keywords, complete_from_store, face_source, group_sets};
 use crate::files::card_files;
-use crate::names::set_module;
-use crate::printed::faces;
+use crate::names::{constant, set_module};
+use crate::printed::{Subtypes, faces};
 use crate::store::Store;
 use crate::{Printed, set_crate_source};
 
@@ -331,4 +334,45 @@ fn every_card_complete_from_the_store_has_a_crate() {
     }
     println!("cards complete from the store: {complete}, of which {with_files} have files");
     assert!(complete > 0);
+}
+
+/// Two cards of one set crate that print a face of the same name share its `Printed` constant, so
+/// the crate builds only if both print it alike. Two landings can each add one of the cards and
+/// build alone, and `ignite land` does not build them together. This test compares every such pair
+/// in the card store, whether or not either card has a file yet.
+#[test]
+fn cards_of_one_crate_print_a_shared_face_alike() {
+    let store = vellum_test_files::read_to_string("data/card-store.tsv").unwrap();
+    let store = Store::parse(&store).unwrap();
+    let catalogs = vellum_test_files::read_to_string("data/catalogs.json").unwrap();
+    let subtypes = Subtypes::of_catalogs(&Catalogs::parse(&catalogs).unwrap());
+    let groups = vellum_test_files::read_to_string("data/set-groups.json").unwrap();
+    let names: serde_json::Value = serde_json::from_str(&groups).unwrap();
+    let (mut shared, mut differ) = (0, Vec::new());
+    for group in names["groups"].as_array().unwrap() {
+        let group = group["crate"].as_str().unwrap();
+        let sets = group_sets(&groups, group).unwrap();
+        let mut seen: HashMap<String, (&str, String)> = HashMap::new();
+        for name in store.first_printed_in(&sets) {
+            // A card with a face the engine cannot hold cannot have a file.
+            let Ok(faces) = faces(&store.card(name).unwrap(), &subtypes) else {
+                continue;
+            };
+            for (face, source) in faces {
+                let Ok(constant) = constant(&face) else {
+                    continue;
+                };
+                let Some((other, first)) = seen.get(&constant) else {
+                    seen.insert(constant, (name, source));
+                    continue;
+                };
+                shared += 1;
+                if *first != source {
+                    differ.push(format!("{group}: {face} of {other} and of {name}"));
+                }
+            }
+        }
+    }
+    assert!(shared > 0, "no two cards of a crate share a face");
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
 }
