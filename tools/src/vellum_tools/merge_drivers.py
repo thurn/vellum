@@ -40,18 +40,18 @@ DRIVERS: tuple[tuple[str, str, str], ...] = (
 )
 
 
-def install(repo: Path) -> None:
+def install(repo: Path, *, required: bool = False) -> None:
     """Names each driver in `repo`'s git config, which every worktree of it shares, unless
     it is there already."""
     python = "python" if sys.platform == "win32" else "python3"
 
-    def git(*args: str) -> subprocess.CompletedProcess[str]:
+    def git(*args: str, check: bool = False) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            ["git", "config", *args],
+            ["git", "config", "--local", *args],
             cwd=repo,
             capture_output=True,
             text=True,
-            check=False,
+            check=check,
         )
 
     for name, description, script in DRIVERS:
@@ -59,9 +59,12 @@ def install(repo: Path) -> None:
         driver = f"{python} {script} %O %A %B %P"
         if git("--get", key).stdout.strip() == driver:
             continue
-        git(f"merge.{name}.name", description)
-        git(key, driver)
+        git(f"merge.{name}.name", description, check=required)
+        git(key, driver, check=required)
 
 
 if __name__ == "__main__":
-    install(Path(__file__).resolve().parents[3])
+    try:
+        install(Path(__file__).resolve().parents[3], required=True)
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.stderr.strip() or str(error))

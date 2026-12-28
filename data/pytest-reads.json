@@ -373,7 +373,13 @@
     ],
     "tools/tests/test_cloud_setup_codex.py": [
       "ignite.toml",
-      "tools/cloud/setup_codex.sh"
+      "tools/cloud/setup_codex.sh",
+      "tools/src/vellum_tools/__init__.py",
+      "tools/src/vellum_tools/additions_merge.py",
+      "tools/src/vellum_tools/capability_merge.py",
+      "tools/src/vellum_tools/efficiency_merge.py",
+      "tools/src/vellum_tools/merge_drivers.py",
+      "tools/src/vellum_tools/oracle_lists.py"
     ],
     "tools/tests/test_console.py": [
       "tools/src/vellum_tools/bug_receiver.py",

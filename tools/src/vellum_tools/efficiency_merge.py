@@ -8,10 +8,10 @@ rebased by hand and run its whole gate again. On 2026-11-19 three of about twent
 rebases stopped on the first file. On 2026-12-22 three of the first five card batches of
 one set stopped on the allowlist, and one of them ran its landing's checks three times.
 
-The driver merges the three versions as JSON. For an array, the entries of the base version
-stay, then come the entries ours added, then the entries theirs added, leaving out an entry
-that both sides added. A side that edited or removed an entry of the base version is merged
-only when the other side left the base entries alone or made the same edit. For an object,
+The driver merges the three versions as JSON. For an array, added entries stay at their
+position among the base entries. When both sides insert at the same position, ours go first.
+An entry added on both sides is kept once. A side that edited or removed a base entry is
+merged only when the other side left the base entries alone or made the same edit. For an object,
 each key is merged by itself: a side's addition, edit or removal is kept when the other side
 left that key alone or did the same, and keys that all three versions hold in sorted order
 stay sorted. Two different edits are a conflict, which falls back to
@@ -33,6 +33,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from difflib import SequenceMatcher
 from pathlib import Path
 
 if __package__:
@@ -51,17 +52,52 @@ class Conflict(Exception):
     """Both sides changed the entries that were already in the file, in different ways."""
 
 
+def entry_key(entry: object) -> str:
+    return json.dumps(entry, sort_keys=True)
+
+
+def array_changes(
+    base: list[str], side: list[object]
+) -> tuple[dict[int, list[object]], dict[int, list[object]]]:
+    """Base entries replaced or removed, and additions before each base position."""
+    edits: dict[int, list[object]] = {}
+    additions: dict[int, list[object]] = {}
+    matcher = SequenceMatcher(
+        None, base, [entry_key(entry) for entry in side], autojunk=False
+    )
+    for tag, start, stop, first, last in matcher.get_opcodes():
+        if tag == "equal":
+            continue
+        # Pair entries in a changed run. Any excess entries are additions after that run.
+        replacement = side[first:last]
+        for index in range(start, stop):
+            offset = index - start
+            edits[index] = replacement[offset : offset + 1]
+        if stop - start < len(replacement):
+            additions[stop] = replacement[stop - start :]
+    return edits, additions
+
+
 def merge_arrays(
     old: list[object], mine: list[object], other: list[object]
 ) -> list[object]:
-    """The base entries with either side's edits, then what each side appended."""
-    count = len(old)
-    kept_mine, kept_other = mine[:count], other[:count]
-    if kept_mine != old and kept_other != old and kept_mine != kept_other:
+    """Apply compatible edits and keep the additions in base order."""
+    base = [entry_key(entry) for entry in old]
+    my_edits, my_additions = array_changes(base, mine)
+    their_edits, their_additions = array_changes(base, other)
+    if my_edits and their_edits and my_edits != their_edits:
         raise Conflict("an entry that was already in the file")
-    merged = kept_mine if kept_mine != old else kept_other
-    for added in (mine[count:], other[count:]):
-        merged.extend(entry for entry in added if entry not in merged[count:])
+    edits = my_edits or their_edits
+    merged: list[object] = []
+    added: set[str] = set()
+    for index in range(len(old) + 1):
+        for entry in [*my_additions.get(index, []), *their_additions.get(index, [])]:
+            key = entry_key(entry)
+            if key not in added:
+                merged.append(entry)
+                added.add(key)
+        if index < len(old):
+            merged.extend(edits.get(index, [old[index]]))
     return merged
 
 

@@ -38,6 +38,27 @@ def test_one_side_editing_an_entry_keeps_the_edit_and_the_other_append() -> None
     assert merged == text("a2", "c")
 
 
+def test_one_side_editing_the_first_entry_keeps_the_other_prepend() -> None:
+    merged = efficiency_merge.merge(
+        text("a", "b"), text("a2", "b"), text("c", "a", "b")
+    )
+    assert merged == text("c", "a2", "b")
+
+
+def test_insertions_keep_their_positions_and_shared_additions_appear_once() -> None:
+    merged = efficiency_merge.merge(
+        text("a", "b", "c"),
+        text("front", "a", "middle", "b", "c", "tail"),
+        text("a", "b", "middle", "c", "end"),
+    )
+    assert merged == text("front", "a", "middle", "b", "c", "tail", "end")
+
+
+def test_the_same_edit_with_two_appends_keeps_both_appends() -> None:
+    merged = efficiency_merge.merge(text("a"), text("a2", "b"), text("a2", "c"))
+    assert merged == text("a2", "b", "c")
+
+
 def test_different_edits_to_one_entry_conflict() -> None:
     with pytest.raises(efficiency_merge.Conflict):
         efficiency_merge.merge(text("a"), text("a1"), text("a2"))
@@ -101,6 +122,8 @@ def test_a_side_that_is_not_json_conflicts_with_markers(tmp_path: Path) -> None:
     "base, one, two, both",
     [
         (text("a"), text("a", "one"), text("a", "two"), text("a", "two", "one")),
+        (text("a"), text("one", "a"), text("two", "a"), text("two", "one", "a")),
+        (text("a", "b"), text("one", "a", "b1"), text("two", "a", "b2"), None),
         (
             reads(a=["x"]),
             reads(a=["x"], one=["y"]),
@@ -108,13 +131,13 @@ def test_a_side_that_is_not_json_conflicts_with_markers(tmp_path: Path) -> None:
             reads(a=["x"], one=["y"], two=["z"]),
         ),
     ],
-    ids=["list", "reads"],
+    ids=["append", "prepend", "divergent-edit", "reads"],
 )
-def test_two_branches_rebase_with_both_entries(
-    tmp_path: Path, base: str, one: str, two: str, both: str
+@pytest.mark.usefixtures("isolated_git")
+def test_rebase_merges_independent_additions_and_stops_on_divergent_edits(
+    tmp_path: Path, base: str, one: str, two: str, both: str | None
 ) -> None:
-    """Two branches that each add an entry rebase with no conflict, through the driver as git
-    runs it."""
+    """Git runs the driver on two branches that edit the same JSON file."""
     repo = tmp_path
     git(repo, "init", "-q", "-b", "staging")
     git(repo, "config", "user.email", "test@example.com")
@@ -139,5 +162,12 @@ def test_two_branches_rebase_with_both_entries(
     target.write_text(two)
     git(repo, "commit", "-q", "-am", "two")
     git(repo, "checkout", "-q", "one")
+    if both is None:
+        with pytest.raises(subprocess.CalledProcessError) as failed:
+            git(repo, "rebase", "-q", "staging")
+        assert "efficiency-changes: both sides changed" in failed.value.stderr
+        assert git(repo, "diff", "--name-only", "--diff-filter=U") == "log.json\n"
+        assert "<<<<<<<" in target.read_text()
+        return
     git(repo, "rebase", "-q", "staging")
     assert target.read_text() == both

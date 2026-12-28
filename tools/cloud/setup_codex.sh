@@ -110,7 +110,7 @@ need() {
   done
   [ "${#missing[@]}" -eq 0 ] || die "missing required command(s): ${missing[*]}"
 }
-need curl tar git sha256sum awk sed cc pkg-config readlink cmp
+need curl tar git python3 sha256sum awk sed cc pkg-config readlink cmp
 if [ -z "${CODEX_MIRROR:-}" ]; then need gzip; fi
 
 # A folder counts as writable when it exists and can be written, or when the nearest existing
@@ -1035,7 +1035,6 @@ export PKG_CONFIG_PATH="$PKGCONFIG${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 ensure_zstd
 stage_done build-tools
 if [ -f "$REPO/tools/src/vellum_tools/oracle_pack.py" ]; then
-  need python3
   install_oracle_tools
   fetch_oracles
 fi
@@ -1047,9 +1046,9 @@ install_ignite
 stage_done ignite-install
 publish_source
 write_env
-# Name the merge drivers of `.gitattributes` in git's config, so that a landing's rebase uses them.
+# The scratch clone needs its own Git config for the drivers named in `.gitattributes`.
 (cd "$REPO" && PYTHONPATH=tools/src python3 -B -m vellum_tools.merge_drivers) \
-  || log "merge drivers: not registered; a rebase merges every file as text"
+  || die "cannot register Git merge drivers in $REPO"
 # A worker can still run its other checks when its image cannot share the count calibration.
 if [ -f "$REPO/tools/src/vellum_tools/cloud_count_setup.py" ]; then
   (

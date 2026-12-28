@@ -5040,5 +5040,10 @@
     "label": "A cloud build reads a newer build pack's manifest before it waits for its own verb's commands, and does not wait when the pack holds nothing for it, does not fit the disk or would replace newer outputs.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Codex Cloud registers Git merge drivers in the scratch checkout, and concurrent efficiency log insertions survive a landing replay without manual conflict resolution.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

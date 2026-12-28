@@ -337,6 +337,18 @@ class Fixture:
 
     def make_repo(self) -> None:
         (self.repo / "ignite").mkdir(parents=True)
+        modules = Path("tools/src/vellum_tools")
+        (self.repo / modules).mkdir(parents=True)
+        for name in (
+            "__init__",
+            "additions_merge",
+            "capability_merge",
+            "efficiency_merge",
+            "merge_drivers",
+            "oracle_lists",
+        ):
+            path = modules / f"{name}.py"
+            shutil.copy2(SCRIPT.parents[2] / path, self.repo / path)
         (self.repo / "ignite/Cargo.toml").write_text("[workspace]\n")
         (self.repo / "rust-toolchain.toml").write_text(
             '[toolchain]\nchannel = "1.98.1"\ncomponents = ["rustfmt", "clippy"]\n'
@@ -618,12 +630,11 @@ def test_worker_home_can_hold_the_pack_when_host_targets_are_unavailable(
 
 def test_worker_setup_survives_a_count_preflight_mismatch(fixture: Fixture) -> None:
     module = fixture.repo / "tools/src/vellum_tools/cloud_count_setup.py"
-    module.parent.mkdir(parents=True)
     module.touch()
     executable(
         fixture.shims / "python3",
-        """#!/bin/sh
-[ "$*" = "-B -m vellum_tools.cloud_count_setup" ] || exit 2
+        f"""#!/bin/sh
+[ "$*" = "-B -m vellum_tools.cloud_count_setup" ] || exec "{sys.executable}" "$@"
 [ -x "$CARGO_HOME/bin/cargo" ] && command -v ignite >/dev/null || exit 2
 echo 'count preflight: incompatible calibration for debian 13'
 exit 125
@@ -1479,7 +1490,11 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
             _set_tree_writable(fixture.repo, writable=False)
             _set_tree_writable(workspace, writable=False)
 
+        driver = "python3 tools/src/vellum_tools/efficiency_merge.py %O %A %B %P"
+        global_config = scratch / "gitconfig"
+        global_config.write_text(f'[merge "efficiency-changes"]\n\tdriver = {driver}\n')
         env = fixture.env(
+            GIT_CONFIG_GLOBAL=str(global_config),
             VELLUM_CODEX_WORKSPACE=str(workspace),
             VELLUM_CODEX_SCRATCH=str(scratch),
             VELLUM_CODEX_PUBLISHED_ENV=str(published_state / "env.sh"),
@@ -1541,6 +1556,14 @@ def test_worker_setup_recovers_from_incomplete_mount_using_published_source(
         ).stdout.strip()
         assert head == staging_commit
         assert (checkout / "tools/cloud/setup_codex.sh").is_file()
+        local_driver = subprocess.run(
+            ["git", "config", "--local", "--get", "merge.efficiency-changes.driver"],
+            cwd=checkout,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        assert local_driver == driver
         assert os.access(work, os.W_OK)
         assert os.access(checkout, os.W_OK)
         assert os.access(checkout / ".git", os.W_OK)
