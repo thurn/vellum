@@ -14389,5 +14389,11 @@
     "card": "Amarant Coral",
     "scenario": "The opponent who was not dealt the damage is dealt as much, once",
     "gap": "Amarant Coral must attack, so XMage asks which of the two opponents it attacks before it takes the scripted attack, and the script queues no target for that question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thranduil, Sindarin Liege",
+    "scenario": "generated 10: cast back face from hand with filter partners",
+    "gap": "XMage's test player finds no ability to activate for \"Cast Silvan Rally\" when its hybrid mana has to come through the filter-partner lands of this scenario."
   }
 ]

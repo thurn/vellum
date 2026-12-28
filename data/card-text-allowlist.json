@@ -17083,5 +17083,76 @@
     "extra": [
       "when-done"
     ]
+  },
+  "Gandalf, Goblins' Bane // Flameshape": {
+    "reason": "wording",
+    "note": "The renderer splits the trigger's two instructions into sentences and names the face-down exile before the look and the permission; the same cards are exiled face down, seen by you and playable only while you control a Wizard.",
+    "missing": [],
+    "extra": [],
+    "order": "deal, look, exile, play -> deal, exile, look, play"
+  },
+  "Glamdring, Foe-hammer // Gleam of Death": {
+    "reason": "wording",
+    "note": "Returning the milled instant and sorcery cards to their owners' hands is putting them into your hand, since you milled your own library.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Inside Information": {
+    "reason": "wording",
+    "note": "The renderer makes the targeted opponent the subject of the exile and says \"paying\" for \"pay\"; the same cards are exiled.",
+    "missing": [],
+    "extra": [
+      "paying"
+    ]
+  },
+  "Supper for Spiders": {
+    "reason": "wording",
+    "note": "The renderer leaves out the Food subtype and the granted ability of a card that changes several permanents at once; the definition sets both, and a scenario activates the ability.",
+    "missing": [
+      "3",
+      "food",
+      "life",
+      "sacrifice",
+      "you",
+      "{2}",
+      "{t}"
+    ],
+    "extra": [],
+    "order": "food, sacrifice -> "
+  },
+  "Tom, Bert, and William": {
+    "reason": "wording",
+    "note": "The renderer treats the one Troll card as singular and names who controls the returned card: the ability's controller, as CR 110.2a says when the text names nobody.",
+    "missing": [
+      "battlefield",
+      "were"
+    ],
+    "extra": [
+      "control",
+      "was",
+      "your"
+    ]
+  },
+  "Bilbo, Unexpected Adventurer": {
+    "reason": "wording",
+    "note": "The renderer says \"return\" and leaves out \"from a graveyard\"; the target is a card in any graveyard.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": []
+  },
+  "Gandalf, Party Guest": {
+    "reason": "wording",
+    "note": "The renderer puts the \"where X is\" clause in place of X.",
+    "missing": [
+      "less"
+    ],
+    "extra": [
+      "most"
+    ]
   }
 }
