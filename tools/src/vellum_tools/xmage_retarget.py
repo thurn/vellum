@@ -29,21 +29,40 @@ def ability_target(
     """How XMage's test player names `card`, the target of the ability of `source` on the stack.
     Where that ability targets an ability ("copy target activated or triggered ability you
     control"), it names the ability of `card` by its source and its name's prefix, which
-    `VellumTestPlayer` matches; otherwise it names the object."""
+    `VellumTestPlayer` matches; otherwise it names the object. So does a spell with several such
+    targets ("counter up to four target spells and/or abilities"), whose single one would go in
+    the cast command (`Cards.targets_abilities`)."""
     aims_at_abilities = source is not None and any(
         cast(str, target["kind"]).endswith("Ability")
+        and (ability["kind"] != "Spell" or cast(int, target["count"]) > 1)
         for ability in exporter.cards.abilities(source)
-        if ability["kind"] != "Spell"
         for target in cast(list[Json], ability.get("targets", []))
     )
     if not aims_at_abilities or any(i["spell"] and i["name"] == card for i in p.stack):
         return p.object_name(card)
     abilities = sum(1 for i in p.stack if not i["spell"] and i["name"] == card)
+    if not abilities:
+        return p.object_name(card)  # A permanent, for another instance of "target".
     if card == source or abilities > 1:
         raise Unsupported(
             "a target among several abilities on the stack from one source"
         )
     return f"{card}\tstack ability ("
+
+
+def offers_itself(
+    exporter: Exporter, action: Json, p: Position, source: str | None
+) -> bool:
+    """Whether XMage, after `action` picks the last other spell or ability, still offers the
+    spell of `source` being cast: `TargetStackObject` lists every object on the stack, so "up to
+    four target spells and/or abilities" goes on asking."""
+    card = cast(Json, action["pick"]).get("card")
+    return any(i["name"] == card for i in p.stack[:-1]) and any(
+        target["kind"] == "SpellOrAbility" and cast(int, target["count"]) > 1
+        for ability in exporter.cards.abilities(source or "")
+        if ability["kind"] == "Spell"
+        for target in cast(list[Json], ability.get("targets", []))
+    )
 
 
 def retargets(

@@ -144,6 +144,10 @@ impl Ctx {
                 noun.suffix("of an opponent's choice they control".to_owned());
             } else if spec.chosen_by_opponent.is_some() && spec.kind == TargetKind::GraveyardCard {
                 noun.before_graveyard("of an opponent's choice".to_owned());
+            } else if spec.chosen_by_opponent.is_some() {
+                noun.suffix("of an opponent's choice".to_owned());
+            } else if self.beside_opponents_choice(spec) {
+                noun.suffix("of your choice".to_owned());
             }
             if spec.chosen_by_carried == Some(crate::CarriedChoice::ItsController) {
                 noun.suffix("of their choice".to_owned());
@@ -210,6 +214,16 @@ impl Ctx {
             ""
         };
         format!("{count}{other}target {prefix}{named}{beside}{single}")
+    }
+
+    /// Whether an opponent chooses another target like `spec`: "target creature of your choice"
+    /// comes before "target creature of an opponent's choice".
+    fn beside_opponents_choice(&self, spec: TargetSpec) -> bool {
+        let theirs = TargetSpec {
+            chosen_by_opponent: Some(crate::OpponentsChoice::Any),
+            ..spec
+        };
+        self.targets.contains(&theirs)
     }
 
     /// `named` with the words that say whose permanents or cards the targets may be.
@@ -781,7 +795,7 @@ fn beside_the_filter(spec: TargetSpec, several: bool) -> &'static str {
         (TargetKind::PermanentOrPlayer, false) if or_player => " or player",
         (TargetKind::PermanentOrPlayer, true) if or_player => " or players",
         (TargetKind::SpellOrAbility, false) => " or ability",
-        (TargetKind::SpellOrAbility, true) => " or abilities",
+        (TargetKind::SpellOrAbility, true) => " and/or abilities",
         (TargetKind::PermanentOrOpponent, false) => " or opponent",
         (TargetKind::PermanentOrOpponent, true) => " or opponents",
         _ => "",

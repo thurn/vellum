@@ -14,11 +14,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
 
-from . import xmage_java
+from . import xmage_classes, xmage_java
 from .card_facts import Json, Unsupported
 
 if TYPE_CHECKING:
     from .xmage import Exporter
+    from .xmage_trace import Position
 
 PLAYERS = ("playerA", "playerB", "playerC", "playerD", "playerE", "playerF")
 # The life total each player starts a Commander game with (CR 903.7), which XMage's
@@ -190,3 +191,27 @@ def queue_opponent_who_chooses(
     if OPPONENT_CHOOSES_TYPE in exporter.cards.oracle.get(source or "", ""):
         controller = "playerB" if chooser == "playerA" else "playerA"
         exporter.emit(f"addTarget({controller}, {chooser});")
+
+
+def opponent_chooses_target(source: str | None) -> bool:
+    """Whether XMage's class for `source` has a target "of an opponent's choice"."""
+    return source is not None and xmage_classes.uses(
+        source, "new TargetOpponentsChoicePermanent("
+    )
+
+
+def queue_opponent_who_targets(
+    exporter: Exporter, chooser: str, p: Position, source: str | None
+) -> None:
+    """Names the opponent about to choose a target of a spell or ability (Diaochan, Artful Beauty).
+
+    XMage has the controller target that opponent (`TargetOpponentsChoicePermanent`), even when
+    there is only one. Where several could be, Vellum asks the controller, whose answer is
+    queued as `choose-player` and is the last line here.
+    """
+    if not p.stack or not opponent_chooses_target(source):
+        return
+    controller = exporter.player(p.stack[-1]["controller"])
+    line = f"addTarget({controller}, {chooser});"
+    if controller != chooser and exporter.lines[-1:] != [line]:
+        exporter.emit(line)

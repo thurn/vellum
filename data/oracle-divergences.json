@@ -15558,5 +15558,80 @@
       "trigger event or events occurred earlier during the resolution of the ",
       "spell or ability that created them.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Diaochan, Artful Beauty",
+    "scenario": "Diaochan's opponent cannot choose their own hexproof creature",
+    "reason": [
+      "XMage also asks whether the opponent who chooses the target could ",
+      "target the creature themselves, so it refuses the hexproof creature of ",
+      "the ability's controller. That opponent only chooses. The ability ",
+      "stays its controller's."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/target/common/TargetOpponentsChoicePermanent",
+      ".java#canTarget"
+    ],
+    "cr": [
+      "CR 702.11b (https://yawgatog.com/resources/magic-rules/#R70211b): ",
+      "\"'Hexproof' on a permanent means 'This permanent can't be the target ",
+      "of spells or abilities your opponents control.'\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Uncle's Musings",
+    "scenario": "Uncle's Musings may return fewer cards than the colors spent",
+    "reason": [
+      "XMage has the spell target the permanent cards as it is cast. The text ",
+      "never says 'target', so the cards are chosen as the spell resolves."
+    ],
+    "code": "Mage.Sets/src/mage/cards/u/UnclesMusings.java#UnclesMusings",
+    "cr": [
+      "CR 115.10 (https://yawgatog.com/resources/magic-rules/#R11510): ",
+      "\"Spells and abilities can affect objects and players they don't ",
+      "target. In general, those objects and players aren't chosen until the ",
+      "spell or ability resolves. See rule 608, 'Resolving Spells and ",
+      "Abilities.'\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Uncle's Musings",
+    "scenario": [
+      "Uncle's Musings paid with one color returns one permanent card"
+    ],
+    "reason": [
+      "XMage has the spell target the permanent cards as it is cast. The text ",
+      "never says 'target', so the cards are chosen as the spell resolves."
+    ],
+    "code": "Mage.Sets/src/mage/cards/u/UnclesMusings.java#UnclesMusings",
+    "cr": [
+      "CR 115.10 (https://yawgatog.com/resources/magic-rules/#R11510): ",
+      "\"Spells and abilities can affect objects and players they don't ",
+      "target. In general, those objects and players aren't chosen until the ",
+      "spell or ability resolves. See rule 608, 'Resolving Spells and ",
+      "Abilities.'\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Uncle's Musings",
+    "scenario": [
+      "Uncle's Musings paid with two colors returns two permanent cards"
+    ],
+    "reason": [
+      "XMage has the spell target the permanent cards as it is cast. The text ",
+      "never says 'target', so the cards are chosen as the spell resolves."
+    ],
+    "code": "Mage.Sets/src/mage/cards/u/UnclesMusings.java#UnclesMusings",
+    "cr": [
+      "CR 115.10 (https://yawgatog.com/resources/magic-rules/#R11510): ",
+      "\"Spells and abilities can affect objects and players they don't ",
+      "target. In general, those objects and players aren't chosen until the ",
+      "spell or ability resolves. See rule 608, 'Resolving Spells and ",
+      "Abilities.'\""
+    ]
   }
 ]

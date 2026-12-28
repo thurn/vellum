@@ -100,6 +100,21 @@ impl TargetSpec {
         }
     }
 
+    /// "Target creature of an opponent's choice": an opponent chosen by the activator picks any
+    /// legal creature for this target, whoever controls it ([CR 115.1]): "Some spells and
+    /// abilities require their controller to choose one or more targets for them." The text here
+    /// names another player. The ability stays its controller's, so hexproof and protection are
+    /// read for them. Diaochan, Artful Beauty.
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    #[must_use]
+    pub const fn creature_of_opponents_choice() -> TargetSpec {
+        TargetSpec {
+            chosen_by_opponent: Some(OpponentsChoice::Any),
+            ..TargetSpec::creature()
+        }
+    }
+
     /// "Any target of an opponent's choice": as the ability is put on the stack, its controller
     /// chooses an opponent and that player chooses the target ([CR 603.3d]), which may be any
     /// target, their own side included. The ability stays its controller's, so hexproof and

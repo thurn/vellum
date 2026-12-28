@@ -29,6 +29,7 @@ from . import (
     xmage_modes,
     xmage_devour,
     xmage_piles,
+    xmage_retarget,
     xmage_rooms,
     xmage_waterbend,
 )
@@ -564,6 +565,7 @@ def queue_answer(
         else:
             target = copied_target(exporter, source, card)
             name = ability_target(exporter, p, source, target)
+        xmage_commander.queue_opponent_who_targets(exporter, who, p, source)
         exporter.emit(f"addTarget({who}, {java_string(name)});")
         stop_short_of_most(exporter, who, action, p, source)
     elif kind == "Target" and what == "Player":
@@ -617,7 +619,9 @@ def queue_answer(
         color = cast(int, pick["n"])
         color_choice(exporter, who, p, resolving, color)
     elif action.get("purpose", p.purpose) == "choose-player" and what == "Player":
-        if not xmage_classes.targets_chosen_player(resolving):
+        if xmage_commander.opponent_chooses_target(source):
+            exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
+        elif not xmage_classes.targets_chosen_player(resolving):
             choose_player(exporter, who, pick["player"])
         elif "purpose" not in action:
             # The class chooses the player with `chooseTarget`, and only among several.
@@ -757,6 +761,8 @@ def stop_short_of_most(
         # Vellum answered silently because the target was the only one left, so XMage has no
         # candidate to ask about and queues no skip.
         exporter.targets_short = None
+        if xmage_retarget.offers_itself(exporter, action, p, source):
+            exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
     elif exporter.targets_short == 0:
         exporter.targets_short = None
         if not xmage_exile.graveyard_used_up(exporter, action, p, source):

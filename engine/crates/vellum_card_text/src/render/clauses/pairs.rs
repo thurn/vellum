@@ -135,8 +135,9 @@ impl Ctx {
         Some(format!("{who} explores, then it explores again"))
     }
 
-    /// "Then return up to two creature cards from your graveyard to your hand": a choice whose
-    /// cards are only returned is said with the verb of the move.
+    /// "Then return up to two creature cards from your graveyard to your hand", and "return up to X
+    /// permanent cards from your graveyard to your hand": a choice whose cards are only returned is
+    /// said with the verb of the move.
     fn chosen_cards_returned(
         &mut self,
         previous: Option<&Effect>,
@@ -151,34 +152,36 @@ impl Ctx {
                     players: &Players::You,
                     filter,
                 },
-            count: Amount::Fixed(count),
+            count,
             limit: PickLimit::UpTo,
             ..
         } = choose
         else {
             return None;
         };
-        if count == u8::MAX || !matches!(bounce, Effect::ReturnToHand(Objects::Those)) {
+        let counted = match count {
+            Amount::Fixed(n) => n != u8::MAX,
+            _ => self.says_x(count),
+        };
+        if !counted || !matches!(bounce, Effect::ReturnToHand(Objects::Those)) {
             return None;
         }
         self.discarded = None;
         self.those_named = None;
-        self.plural = count != 1;
+        self.plural = count != Amount::Fixed(1);
         let clause = self.clause(Players::You, ("return", "returns"), |ctx| {
             let kind = Kind::Card(None);
             let noun = ctx.noun(filter, kind);
             // Several cards of either of two types are "instant and/or sorcery cards".
-            let cards = if count == 1 {
-                noun.singular(kind)
-            } else {
-                noun.some_of_each(kind)
+            let cards = match count {
+                Amount::Fixed(1) => format!("one {}", noun.singular(kind)),
+                Amount::Fixed(n) => format!("{} {}", number(n), noun.some_of_each(kind)),
+                _ => ctx.count_of(count, &noun.singular(kind), &noun.plural(kind)),
             };
-            format!(
-                "up to {} {cards} from your graveyard to your hand",
-                number(count)
-            )
+            format!("up to {cards} from your graveyard to your hand")
         });
-        Some(if previous.is_some() {
+        // A counted number is said in a sentence of its own.
+        Some(if previous.is_some() && matches!(count, Amount::Fixed(_)) {
             format!("then {clause}")
         } else {
             clause
