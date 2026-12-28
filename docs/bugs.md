@@ -21,6 +21,7 @@ was not found and fixed in the same session. Newest first.
   its name the same way. No type stops this class: guards are the scenarios "A
   Cylian Sunsinger that has left still pumps its namesakes" and "Ripple still
   finds the spell's name after the spell is countered".
+
 - `Merciful Mandate`, cast in the beginning of combat step, offered to end the
   combat phase and then did nothing. The effect asked `combat::in_combat`, which
   is true only once attackers may have been declared. It now asks which phase
