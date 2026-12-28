@@ -13433,5 +13433,103 @@
       "many"
     ],
     "order": "exile, draw, discard -> exile, discard, draw"
+  },
+  "Baleful Stare": {
+    "reason": "wording",
+    "note": "\"A card in it\", the revealed hand, is a card in that player's hand.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Withering Gaze": {
+    "reason": "wording",
+    "note": "\"A card in it\", the revealed hand, is a card in that player's hand.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Spreading Algae": {
+    "reason": "wording",
+    "note": "The enchanted land is the enchanted Swamp, since the Aura can enchant nothing else.",
+    "missing": [
+      "land"
+    ],
+    "extra": [
+      "swamp"
+    ]
+  },
+  "Vernal Bloom": {
+    "reason": "wording",
+    "note": "A Forest is tapped for mana by the player who controls it, so \"a player taps a Forest\" and \"that player\" name the same trigger and the same player as \"a Forest is tapped\" and \"its controller\".",
+    "missing": [
+      "controller",
+      "tapped"
+    ],
+    "extra": [
+      "player",
+      "tap"
+    ],
+    "order": "add -> tap, add"
+  },
+  "Sneaky Homunculus": {
+    "reason": "wording",
+    "note": "The renderer names the creatures in both halves of \"can't block or be blocked by\".",
+    "missing": [],
+    "extra": [
+      "2"
+    ]
+  },
+  "Lovisa Coldeyes": {
+    "reason": "wording",
+    "note": "A creature that an effect changes without naming a zone is a creature on the battlefield.",
+    "missing": [],
+    "extra": [
+      "battlefield"
+    ]
+  },
+  "Phyrexian Etchings": {
+    "reason": "wording",
+    "note": "\"2 life for each age counter\" is life equal to twice the number of age counters.",
+    "missing": [
+      "2"
+    ],
+    "extra": [
+      "twice"
+    ],
+    "order": "lose 2 -> lose"
+  },
+  "Rune Snag": {
+    "reason": "wording",
+    "note": "\"{2} plus an additional {2} for each\" card is {X}, where X is twice the number of those cards plus 2.",
+    "missing": [
+      "additional",
+      "{2}",
+      "{2}"
+    ],
+    "extra": [
+      "2",
+      "twice",
+      "{x}"
+    ]
+  },
+  "Tamanoa": {
+    "reason": "wording",
+    "note": "The trigger matches any noncreature source its controller controls, spells included, as its scenario with Lightning Bolt shows.",
+    "missing": [
+      "source"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Bribery": {
+    "reason": "wording",
+    "note": "The card is found and then put onto the battlefield under the searcher's control, which the renderer says as returning it there.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
   }
 }

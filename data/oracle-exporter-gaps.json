@@ -12487,5 +12487,23 @@
     "card": "Elemental Resonance",
     "scenario": "Elemental Resonance adds two colorless mana for the generic half of a symbol",
     "gap": "Vellum asks for a color or colorless for each monocolored hybrid symbol. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "City of Brass",
+    "scenario": "generated 11: spend White mana on the battlefield",
+    "gap": "XMage stops at \"Can't find ability to activate command: Cast Abu Ja'far\": the script cannot pay for the cast with City of Brass's mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "City of Brass",
+    "scenario": "generated 4: cast Wetland Sambar paying beside Island",
+    "gap": "XMage stops at \"Can't find ability to activate command: Cast Wetland Sambar\": the script cannot pay for the cast with City of Brass's mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Magmatic Core",
+    "scenario": "generated 104: wait for a step twice on the battlefield",
+    "gap": "XMage stops at \"Must be target amount\": the script does not answer the choice of how to divide the damage."
   }
 ]

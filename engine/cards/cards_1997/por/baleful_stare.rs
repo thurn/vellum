@@ -1,0 +1,36 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Baleful Stare {2}{U}
+//! Sorcery
+//!
+//! Target opponent reveals their hand. You draw a card for each Mountain and red card in it.
+// End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::BalefulStare
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::opponent())
+        .effect(&sequence(&[
+            reveal(hand_of(&target_player())),
+            Effect::Draw {
+                player: you(),
+                count: Amount::Count(&cards_in(
+                    Zone::Hand,
+                    &target_player(),
+                    Filter::AnyOf(&[
+                        Filter::Subtype(Subtype::Mountain),
+                        Filter::Colors(Colors::RED),
+                    ]),
+                )),
+            },
+        ]))])
+    .wordings(&[Wording::of(0).says_you().refers(&[(0, Reference::It)])])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}
