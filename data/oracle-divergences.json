@@ -7724,6 +7724,40 @@
   {
     "oracle": "xmage",
     "card": "Generated",
+    "scenario": "Generated 652790406841095",
+    "reason": [
+      "XMage gives Smoky Lounge, with one door unlocked, the colors of both ",
+      "doors. The locked half has no mana cost, so it adds no color. Forge ",
+      "matches Vellum."
+    ],
+    "code": "Mage/src/main/java/mage/cards/RoomCard.java#RoomCard",
+    "cr": [
+      "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"As ",
+      "long as this permanent doesn't have the 'right half unlocked' ",
+      "designation, it doesn't have the name, mana cost, or rules text of ",
+      "this object's right half\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 652790406855760",
+    "reason": [
+      "XMage gives Smoky Lounge, with one door unlocked, the colors of both ",
+      "doors. The locked half has no mana cost, so it adds no color. Forge ",
+      "matches Vellum."
+    ],
+    "code": "Mage/src/main/java/mage/cards/RoomCard.java#RoomCard",
+    "cr": [
+      "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"As ",
+      "long as this permanent doesn't have the 'right half unlocked' ",
+      "designation, it doesn't have the name, mana cost, or rules text of ",
+      "this object's right half\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
     "scenario": "Generated 1456170803965556",
     "reason": [
       "XMage resolves Sunspine Lynx's enters trigger and damages neither ",

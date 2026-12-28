@@ -12709,5 +12709,26 @@
     "card": "Seed Spark",
     "scenario": "generated 11: cast from hand with regeneration shields",
     "gap": "XMage's test player chooses its own mana payment and spends no {G}, which Vellum's scripted payment spent, so it creates no Saprolings."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 652790406840570",
+    "gap": "The exporter's answer to Spelunking's choice of a land to put onto the battlefield does not match XMage's prompt.",
+    "failure": "Found wrong choice command (invalid target or miss skip command):"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 652790406840915",
+    "gap": "The exporter gives the target of an unkicked Fight with Fire a damage share. XMage accepts damage shares only for the kicked spell.",
+    "failure": "PlayerA - Targets list was setup by addTarget with [Knight of Dawn's Light^X=10], but target definition [Knight of Dawn's Light^X=10] is not supported by [^[]] for target class TargetCreaturePermanent"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Generated",
+    "scenario": "Generated 652790406855815",
+    "gap": "The exporter gives the index of Mercurial Transformation's Frog choice. XMage asks a yes-or-no question and makes an Octopus when it receives no answer.",
+    "failure": "subtypes of Lonis, Cryptozoologist expected:<[Frog]> but was:<[Octopus]>"
   }
 ]
