@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- While writing `Turtles Forever`, a player with `Panglacial Wurm` was offered
+  the cast after finding a card, and its costs could mill that card, which still
+  counted as found. The new search offered casts before every pick. It now
+  offers them before the first one alone. Guard: the scenario on
+  `Turtles Forever` in which nothing may be cast once a card is found. No type
+  stops another search from asking `search_pick` after a pick.
+
 - A target limited by "the number of counters among permanents you control"
   (`Dimension X Pizzasaur`) counted a stack of identical tokens once, so the
   limit was too low. The target reader summed one total per slot without the

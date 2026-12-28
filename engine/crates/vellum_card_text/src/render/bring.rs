@@ -24,6 +24,11 @@ impl Ctx {
                     "you put that card into your hand".to_owned(),
                 ]
             }
+            Bring::SearchOutsideSplit {
+                filter,
+                count,
+                keep,
+            } => self.search_outside_split(filter, count, keep),
             Bring::ExileUntilCastOne {
                 player,
                 filter,
@@ -174,6 +179,24 @@ impl Ctx {
         vec![
             search,
             "if you search your library this way, shuffle".to_owned(),
+        ]
+    }
+
+    /// "Search your library and/or outside the game for exactly four legendary creature cards
+    /// you own with different names, then reveal those cards."
+    fn search_outside_split(&mut self, filter: Filter, count: u8, keep: u8) -> Vec<String> {
+        let search = self.clause(Players::You, ("search", "searches"), |c| {
+            let cards = c.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
+            format!(
+                "your library and/or outside the game for exactly {} {cards} you own with \
+                 different names, then reveal those cards",
+                number(count)
+            )
+        });
+        vec![
+            search,
+            format!("an opponent chooses {} of them", number(keep)),
+            "put the chosen cards into your hand and shuffle the rest into your library".to_owned(),
         ]
     }
 

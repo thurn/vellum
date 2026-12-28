@@ -34,6 +34,11 @@ pub(crate) fn instruction<L: Layout>(
         Bring::SearchZonesOrOutside { filter } => zones_or_outside(run, filter),
         Bring::WishOrExile { filter } => outside::wish_or_exile(run, filter),
         Bring::WishTwoDifferentOpponentChooses => outside::wish_two_opponent_chooses(run),
+        Bring::SearchOutsideSplit {
+            filter,
+            count,
+            keep,
+        } => search::outside_split(run, filter, count, keep),
         Bring::ExileUntilCastOne {
             player,
             filter,

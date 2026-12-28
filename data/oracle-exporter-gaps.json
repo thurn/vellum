@@ -14484,5 +14484,52 @@
     "card": "Thriving Moor",
     "scenario": "generated 5: tap ability 2 for mana on the battlefield",
     "gap": "The exporter cannot select the second mana ability of a Thriving land, the one that adds the chosen color, to activate it in Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Turtles Forever",
+    "scenario": "a player who can't search libraries still searches outside the game",
+    "gap": "XMage's test player can't answer a choice of cards outside the game: it stops with \"Unsupported TargetCard zone: OUTSIDE\". Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Turtles Forever",
+    "scenario": "once a card is found, nothing may be cast from the library",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for the cards the search finds through a target prompt that the exporter queues no answer for, so it stops with a missing TARGET definition. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Turtles Forever",
+    "scenario": "the opponent keeps two of four from the library and outside the game",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for the cards the search finds through a target prompt that the exporter queues no answer for, so it stops with a missing TARGET definition. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Turtles Forever",
+    "scenario": "the searcher may fail to find",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for the cards the search finds through a target prompt that the exporter queues no answer for, so it stops with a missing TARGET definition. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Turtles Forever",
+    "scenario": "with an empty sideboard two copies of a name count once",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for the cards the search finds through a target prompt that the exporter queues no answer for, so it stops with a missing TARGET definition. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Turtles Forever",
+    "scenario": "with three players the searcher picks the opponent who chooses",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for the cards the search finds through a target prompt that the exporter queues no answer for, so it stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Turtles Forever",
+    "scenario": "with three players the searcher picks the opponent who chooses",
+    "gap": "The harness finds no question in Forge for which opponent chooses among the revealed cards: Forge is already asking for a card, so the script's answer naming player 2 matches none of its choices."
   }
 ]

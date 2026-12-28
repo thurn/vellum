@@ -26,6 +26,13 @@ pub enum Bring {
     /// sideboard ([CR 400.11b](https://yawgatog.com/resources/magic-rules/#R40011b)), and the card
     /// that is not chosen stays there. Extrapolate the Impossible.
     WishTwoDifferentOpponentChooses,
+    /// "Search your library and/or outside the game for exactly `count` [cards `filter` accepts]
+    /// you own with different names, then reveal those cards. An opponent chooses `keep` of them.
+    /// Put the chosen cards into your hand and shuffle the rest into your library." Outside the
+    /// game is the sideboard ([CR 400.11b](https://yawgatog.com/resources/magic-rules/#R40011b)).
+    /// The searcher finds the whole set or nothing, and a library searched is shuffled either
+    /// way. Turtles Forever.
+    SearchOutsideSplit { filter: Filter, count: u8, keep: u8 },
     /// "Exile cards from the top of your library until you exile `matches` [cards `filter`
     /// accepts]. You may cast one of them without paying its mana cost. Put one of them into
     /// your hand. Then put the other cards exiled this way on the bottom of your library in a
@@ -180,6 +187,7 @@ impl Bring {
             Bring::SearchZonesOrOutside { .. }
             | Bring::WishOrExile { .. }
             | Bring::WishTwoDifferentOpponentChooses
+            | Bring::SearchOutsideSplit { .. }
             | Bring::ExileUntilCastOne { .. }
             | Bring::ExileUntilToHand { .. }
             | Bring::SizedTokensArriving(..)
@@ -195,7 +203,9 @@ impl Bring {
     /// The players, objects, amounts and filter the instruction reads.
     pub(super) const fn operands(&self) -> Operands<'_> {
         match self {
-            Bring::SearchZonesOrOutside { filter } | Bring::WishOrExile { filter } => {
+            Bring::SearchZonesOrOutside { filter }
+            | Bring::WishOrExile { filter }
+            | Bring::SearchOutsideSplit { filter, .. } => {
                 Operands::of_players(&Players::You).filter(Some(filter))
             }
             Bring::ExileUntilCastOne { player, filter, .. } => {

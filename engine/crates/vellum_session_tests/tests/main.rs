@@ -121,6 +121,7 @@ mod sacrifice_at_least;
 mod saves;
 mod script;
 mod script_build;
+mod searched_outside;
 mod shortcuts;
 mod source_words;
 mod spree_and_special_actions;

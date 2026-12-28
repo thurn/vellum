@@ -1,15 +1,17 @@
-//! The revealed cards outside the game that a player is asked to choose among.
+//! The cards outside the game that a player is asked to choose among.
 
-use vellum_engine::Layout;
 use vellum_engine::state::Zone;
+use vellum_engine::{Choice, Layout, Opt};
 use vellum_protocol::protocol::{ObjectId, ObjectView, ZoneName};
 
 use super::Moment;
 use super::drawn::Drawing;
 
 /// The cards outside the game that the open question asks the viewer to choose among, whoever owns
-/// them, as an opponent chooses one of two that another player revealed (see CR 400.11b). `held`
-/// names those already drawn.
+/// them: those that another player revealed for an opponent to choose from, and the searcher's own
+/// in a search of their library "and/or outside the game" (see CR 400.11b). A choice that may end
+/// with nothing chosen offers its cards as options beside that end, and any other as a set of
+/// objects, so both are read. `held` names those already drawn.
 pub(super) fn chosen_outside<L: Layout>(
     drawing: &Drawing<'_, L>,
     moment: Moment<'_, L>,
@@ -18,7 +20,11 @@ pub(super) fn chosen_outside<L: Layout>(
     let Moment::Deciding(_, d, _) = moment else {
         return Vec::new();
     };
-    let outside = d.object_candidates().filter(|&slot| {
+    let options = (0..d.len()).filter_map(|i| match d.candidates.option(Choice::at(i)) {
+        Some(Opt::Object(slot)) => Some(slot),
+        _ => None,
+    });
+    let outside = d.object_candidates().chain(options).filter(|&slot| {
         let object = drawing.obs.object(slot);
         object.zone() == Zone::Outside && !held.contains(&ObjectId::of(slot))
     });

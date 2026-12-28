@@ -314,6 +314,15 @@ impl RolloutPolicy {
                         // Another player's card outside the game, one of which they get: the
                         // least valuable.
                         _ if o.zone() == Zone::Outside && o.owner() != Some(p.me) => -p.value(slot),
+                        // Another player's revealed library cards, those chosen of which go to
+                        // their hand: the least valuable.
+                        Purpose::Choose
+                            if d.prompt.places[0] == vellum_engine::card::Place::Hand
+                                && o.zone() == Zone::Library
+                                && o.owner() != Some(p.me) =>
+                        {
+                            -p.value(slot)
+                        }
                         // The top of an opponent's library after a fateseal: their worst card
                         // is drawn first.
                         Purpose::Scry if !obs.holds(p.me, slot) => -p.in_hand(slot),
