@@ -46,9 +46,9 @@ const CASCADE: Scenario = Scenario::new("a cascade's card is declined")
 fn offered(scenario: &Scenario) -> [String; 4] {
     let offers: Vec<_> = asked_in(std::slice::from_ref(scenario))
         .into_iter()
-        .filter(|(decision, _)| decision.prompt.is(Purpose::CastOffer))
+        .filter(|(decision, ..)| decision.prompt.is(Purpose::CastOffer))
         .collect();
-    let [(decision, _)] = &offers[..] else {
+    let [(decision, ..)] = &offers[..] else {
         panic!("{} casts offered", offers.len());
     };
     let view = &decision.prompt;

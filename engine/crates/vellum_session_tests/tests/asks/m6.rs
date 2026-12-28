@@ -112,7 +112,7 @@ const LANDCYCLING: Scenario = Scenario::new("Generous Ent forestcycles")
 /// What `scenario` asks with `purpose`, each as its title, then its subtitle.
 fn said(scenario: &Scenario, purpose: Purpose) -> Vec<(String, String)> {
     let mut seen = Vec::new();
-    for (decision, _) in asked_in(std::slice::from_ref(scenario)) {
+    for (decision, ..) in asked_in(std::slice::from_ref(scenario)) {
         if decision.prompt.is(purpose) {
             let words = (
                 english(&decision.prompt.title),

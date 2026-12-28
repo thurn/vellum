@@ -8,8 +8,8 @@ use vellum_scenario::prelude::{Action, ME, P0, Resolve, TurnStep, advance_to};
 fn questions(scenario: &Scenario) -> Vec<String> {
     asked_in(std::slice::from_ref(scenario))
         .iter()
-        .filter(|(decision, _)| decision.prompt.is(Purpose::May))
-        .map(|(decision, _)| english(&decision.prompt.title))
+        .filter(|(decision, ..)| decision.prompt.is(Purpose::May))
+        .map(|(decision, ..)| english(&decision.prompt.title))
         .collect()
 }
 

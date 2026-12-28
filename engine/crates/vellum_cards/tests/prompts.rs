@@ -8,7 +8,7 @@ use vellum_engine::card::{Colors, Part, Place, Purpose, Shape};
 use vellum_engine::event::Event;
 use vellum_engine::ids::SlotId;
 use vellum_engine::layout::Queue;
-use vellum_engine::state::Pending;
+use vellum_engine::state::{CastStep, Pending};
 use vellum_engine::{
     Bitboard, Candidates, CardTable, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat,
     State, Zone, ZoneKey, paused_events, view,
@@ -217,14 +217,17 @@ impl CheckPrompt<'_> {
         // ("may") must not be followed directly by a choice that the same ability makes
         // (a search is excluded here because declining to search skips the shuffle, and so is the
         // choice of which zones it looks in, which comes first).
-        // A trigger announces its targets after the resolving ability asked for payment.
+        // A trigger announces its targets after the resolving ability asked for payment. When
+        // an opponent chooses a target, the trigger can first ask which opponent will choose.
         // A spell cast during resolution (madness) also asks for its own targets, and for X if
         // its madness cost has X (declining puts it into the graveyard without casting it, so the
         // yes/no cannot fold into choosing X). A copy can keep the original's target or take a
         // new one once the player has agreed to make it.
         let asks_for_targets = match state.pending() {
             Pending::Casting(c) => {
-                *prev_resolving && c.triggered() && d.prompt.purpose == Purpose::Target
+                *prev_resolving
+                    && c.triggered()
+                    && (d.prompt.purpose == Purpose::Target || c.step == CastStep::TargetChooser)
             }
             Pending::Resolving(_) => {
                 matches!(d.prompt.purpose, Purpose::Target | Purpose::Retarget)

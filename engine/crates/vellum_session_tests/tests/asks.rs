@@ -18,9 +18,12 @@ use scenarios::{
 use vellum_cards::{CARDS, library, names};
 use vellum_engine::card::{ManaCost, Part, Prompt, Purpose, Shape};
 use vellum_engine::state::Pending;
-use vellum_engine::{Decision, GameTable, Layout, Observation, Scratch, State, observe, view};
+use vellum_engine::{
+    Candidates, Decision, GameTable, Layout, Observation, Scratch, State, UnsignedNumber as _,
+    observe, view,
+};
 use vellum_scenario::{DecisionVisitor, Scenario, visit_with_layout};
-use vellum_session::prompt::{Lies, PlaceName, PromptView, shape_name};
+use vellum_session::prompt::{Lies, PlaceName, PromptView, ShapeBody, shape_name};
 use vellum_session::protocol::{CardHandling, DecisionView, Moment, Side, player_view};
 use vellum_session::{DecisionId, SessionId, Status, StopsSetting};
 
@@ -86,12 +89,14 @@ fn name<T: serde::Serialize>(value: &T) -> String {
 fn decisions(scenarios: &[Scenario]) -> Vec<DecisionView> {
     asked_in(scenarios)
         .into_iter()
-        .map(|(view, _)| view)
+        .map(|(view, _, _)| view)
         .collect()
 }
 
-/// Every decision the scenarios reach, with the engine's record of its prompt.
-fn asked_in(scenarios: &[Scenario]) -> Vec<(DecisionView, Prompt)> {
+/// Every decision the scenarios reach, with its engine prompt and inclusive range maximum.
+type Asked = (DecisionView, Prompt, Option<u64>);
+
+fn asked_in(scenarios: &[Scenario]) -> Vec<Asked> {
     let mut seen = Vec::new();
     for scenario in scenarios {
         visit_with_layout(&CARDS, scenario, &mut CollectPrompts(&mut seen))
@@ -100,7 +105,7 @@ fn asked_in(scenarios: &[Scenario]) -> Vec<(DecisionView, Prompt)> {
     seen
 }
 
-struct CollectPrompts<'a>(&'a mut Vec<(DecisionView, Prompt)>);
+struct CollectPrompts<'a>(&'a mut Vec<Asked>);
 
 impl DecisionVisitor for CollectPrompts<'_> {
     fn decision<L: Layout>(&mut self, t: &GameTable, s: &State<L>, d: &Decision<L>) {
@@ -123,7 +128,11 @@ impl DecisionVisitor for CollectPrompts<'_> {
         let Status::Deciding { decision } = v.status else {
             panic!("no decision is open");
         };
-        self.0.push((decision, d.prompt));
+        let range_max = match d.candidates {
+            Candidates::NumberRange(max) => Some(max.to_u64()),
+            _ => None,
+        };
+        self.0.push((decision, d.prompt, range_max));
     }
 }
 
@@ -131,7 +140,7 @@ impl DecisionVisitor for CollectPrompts<'_> {
 /// come, each in one [`line`].
 fn asks(scenarios: &[Scenario], purposes: &[Purpose]) -> Vec<String> {
     let mut seen = Vec::new();
-    for (decision, record) in asked_in(scenarios) {
+    for (decision, record, _) in asked_in(scenarios) {
         let asked = line(&decision, &record);
         if purposes.iter().any(|&p| decision.prompt.is(p)) && !seen.contains(&asked) {
             seen.push(asked);
@@ -423,9 +432,9 @@ fn time_spiral_untaps_up_to_six_lands() {
             Action::cast(P0, names::TIME_SPIRAL),
             Action::answer(P0, DecisionKind::ChooseUpTo, Pick::Done),
         ]);
-    let (decision, record) = asked_in(&[SCENARIO])
+    let (decision, record, _) = asked_in(&[SCENARIO])
         .into_iter()
-        .find(|(decision, _)| decision.prompt.is(Purpose::Untap))
+        .find(|(decision, _, _)| decision.prompt.is(Purpose::Untap))
         .expect("Time Spiral offers to untap lands");
     assert_eq!(
         line(&decision, &record),
@@ -567,7 +576,6 @@ fn abhorrent_oculus_asks_for_graveyard_cards_then_a_card_to_manifest() {
 
 #[test]
 fn energy_payments_offer_each_small_amount_or_the_endpoints_and_the_full_range() {
-    use vellum_session::prompt::ShapeBody;
     use vellum_session::protocol::Candidate;
 
     let offers: Vec<_> = decisions(library::choices::PAY_ANY_COUNTERS)
@@ -659,7 +667,7 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
         .collect();
     let mut reached = BTreeSet::new();
     for &(card, scenarios) in vellum_cards::scenarios() {
-        for decision in decisions(scenarios) {
+        for (decision, _, range_max) in asked_in(scenarios) {
             let prompt = *decision.prompt;
             let purpose = prompt.purpose.name();
             // The session has yet to add the revision, marks and buttons. The rules
@@ -672,6 +680,7 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 "{card}: {purpose}"
             );
             let body_shape = match prompt.purpose {
+                _ if range_max.is_some() => Some(Shape::Number),
                 Purpose::Modes
                 | Purpose::Room
                 | Purpose::Dungeon
@@ -704,6 +713,15 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 _ => None,
             };
             assert_eq!(prompt.body.shape(), body_shape, "{card}: {purpose}");
+            if let Some(max) = range_max {
+                assert!(
+                    matches!(&prompt.body,
+                        ShapeBody::Number { range_max: Some(limit), value: 0, values, .. }
+                        if *limit == max && values.is_empty()),
+                    "{card}: {purpose} should offer 0 through {max}: {:?}",
+                    prompt.body
+                );
+            }
             assert_eq!(
                 Some(&shape_name(prompt.shape())),
                 shapes.get(purpose),
