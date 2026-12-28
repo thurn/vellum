@@ -54,7 +54,7 @@ pub(in crate::mana) fn manual_extra_options<
         extra_used[ei] = 1;
         // Each option is activated now, so none is offered for the price of a later one.
         for act in (extra.activations.iter()).filter(|act| sources.firsts.allows(act.first)) {
-            let after = sources.after(act.toll, act.exhaust, act.first);
+            let after = sources.after(act.takes(), act.exhaust, act.first);
             let sources = after.as_ref().unwrap_or(sources);
             let mut ok = !filtered && super::super::amounts_pay(pool, act.price);
             each_pool_payment(pool, act.price, &mut |_, pool_after_price| {
@@ -377,7 +377,7 @@ fn payment_after_activation<L: Layout, N: vellum_kernel::UnsignedNumber, S: Symb
     extra_used: &Taps<L>,
     remaining: ManaCost<N, S>,
 ) -> Result<(bool, ActivationPayment<L::Mana>), Full> {
-    let after = sources.after(act.toll, act.exhaust, act.first);
+    let after = sources.after(act.takes(), act.exhaust, act.first);
     let sources = after.as_ref().unwrap_or(sources);
     let mut chosen = None;
     // A payment with outlets tries each option and keeps those after which the rest is still

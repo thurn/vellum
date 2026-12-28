@@ -104,7 +104,14 @@ impl<L: Layout> Sources<L> {
         if self.costly.is_none() {
             self.costly = Some(Box::new(LifePrices::of(s, t, player, self.classes())));
         }
-        let mut have = paying.life_for_mana(s, t, player);
+        // Damage alone is dealt however little life there is, so it bounds nothing.
+        let costs_life =
+            (self.extras.iter().flat_map(|e| &e.activations)).any(|a| a.toll.life != 0);
+        let mut have = if costs_life {
+            paying.life_for_mana(s, t, player)
+        } else {
+            u64::MAX
+        };
         let priced =
             |e: &Extra<L>| (e.activations.iter()).any(|a| a.toll.life != 0 && !a.price.is_zero());
         if self.extras.iter().any(priced)

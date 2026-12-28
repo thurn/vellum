@@ -18,7 +18,7 @@ use crate::table::{
     is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_exert_price,
     is_instant_mana, is_life_price, is_outlet_mana, is_planned, is_simple, is_sorcery_mana,
     is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price, removed_counter,
-    reveal_mana,
+    reveal_mana, tap_x_mana,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -360,7 +360,7 @@ fn list_instant_options<L: Layout>(
     let offered = |slot: L::Slot, ability: ObjectAbility, a: &'static Ability| {
         // What the ability is first, which rules out nearly every one, then whether it
         // may be activated now.
-        let is_instant = has_instant && is_instant_mana(a);
+        let is_instant = has_instant && (is_instant_mana(a) || tap_x_mana(a).is_some());
         let is_outlet = has_outlet && is_outlet_mana(a);
         ((is_instant || is_outlet)
             && can_activate_listed(s, t, player, slot, (ability, a), is_instant, funds))
@@ -415,6 +415,7 @@ fn can_activate_listed<L: Layout>(
         && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         && !super::limits::used_up(s, t, slot, ability, a)
         && (is_instant || super::outlet::can_pay(s, t, player, slot, ability, a))
+        && super::tapped_x::can_pay(s, t, player, slot, (ability, a))
 }
 
 /// Activates `ability` of `permanent` on its own at priority. An instant-only ability
@@ -470,7 +471,11 @@ pub(super) fn activate_paid<L: Layout>(
     printed: &'static Ability,
     x: u8,
 ) -> Result<(), Full> {
-    if is_outlet_mana(printed) || is_instant_mana(printed) || reveal_mana(printed).is_some() {
+    if is_outlet_mana(printed)
+        || is_instant_mana(printed)
+        || reveal_mana(printed).is_some()
+        || tap_x_mana(printed).is_some()
+    {
         activate_unpriced(s, t, sink, permanent, ability, printed)
     } else {
         activate_product(s, t, sink, permanent, ability, printed, x)
@@ -493,6 +498,9 @@ fn activate_unpriced<L: Layout>(
     }
     if let Some(reveals) = reveal_mana(printed) {
         return super::reveal::activate(s, t, sink, permanent, (ability, printed), reveals);
+    }
+    if let Some(chosen) = tap_x_mana(printed) {
+        return super::tapped_x::activate(s, t, sink, permanent, (ability, printed), chosen);
     }
     if is_tap_product(printed, true) {
         return activate_product(s, t, sink, permanent, ability, printed, 0);
@@ -545,7 +553,7 @@ pub(crate) fn is_standalone_activate<L: Layout>(
             || (t.can(Capability::SacrificeAlternative) && {
                 let player = s.controller(slot);
                 sacrifice_without_tap(s, t, player, slot).is_some_and(|(id, _)| id == ability)
-                    || (needs_ability_options(s, t, slot)
+                    || ((s.has_mana_changes() || needs_ability_options(s, t, slot))
                         && source(s, t, player, slot, s.derived(slot)).is_none()
                         && tapped_sacrifice(s, t, player, slot) == Some(ability))
             })))
@@ -595,7 +603,10 @@ fn is_priority_mana<L: Layout>(
 ) -> bool {
     (t.can(Capability::InstantMana)
         && s.abilities(t, slot).any(|(a, printed)| {
-            a == ability && (is_instant_mana(printed) || is_sorcery_mana(printed))
+            a == ability
+                && (is_instant_mana(printed)
+                    || is_sorcery_mana(printed)
+                    || tap_x_mana(printed).is_some())
         }))
         || (t.can(Capability::ManaOutlet)
             && s.abilities(t, slot)
@@ -656,8 +667,9 @@ fn is_alternative_source<L: Layout>(
 
 /// The mana ability of the untapped permanent in `slot` that taps and sacrifices it, as a Treasure's
 /// does, for one that [`source`] finds nothing for because another of its abilities is planned in
-/// sequence ([`needs_ability_options`]): a creature that is a Treasure and was given "{T}: Add one
-/// mana of any of this creature's colors. Activate only if ...", for example.
+/// sequence ([`needs_ability_options`]), as in a creature that is a Treasure and was given "{T}: Add one
+/// mana of any of this creature's colors. Activate only if ...", or because an effect changes what a
+/// tap of it makes, as "whenever a player taps a land for mana" does.
 #[cold]
 #[inline(never)]
 fn tapped_sacrifice<L: Layout>(
@@ -797,7 +809,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
         }
         if alternatives
             && plain.is_none()
-            && needs_ability_options(s, t, slot)
+            && (mana_changes || needs_ability_options(s, t, slot))
             && let Some(ability) = tapped_sacrifice(s, t, player, slot)
         {
             out.push(Opt::Activate { slot, ability })?;

@@ -50,7 +50,7 @@ pub struct CardInfo {
     /// ([`Effect::Throw`]). It chooses no target, so what makes it worth using is asked apart.
     pub throws: u8,
     /// Bit `i`: ability `i` of the front face spends a card, sacrifices its source, or
-    /// discards its controller's hand only to add temporary mana.
+    /// discards its controller's hand, or taps X permanents, only to add temporary mana.
     pub one_shot_mana: u8,
     /// Whether a face of it wins instead of losing by drawing from an empty library, as
     /// Jace, Wielder of Mysteries does.
@@ -264,8 +264,8 @@ fn derive(def: &CardDef) -> CardInfo {
     }
 }
 
-/// Whether `a` spends a card (a spell), sacrifices or exiles its source, or discards its controller's
-/// hand only to add temporary mana.
+/// Whether `a` spends a card (a spell), sacrifices or exiles its source, discards its controller's
+/// hand, or taps X permanents only to add temporary mana.
 fn one_shot_mana(a: &Ability, e: &Effect) -> bool {
     if !e.only_adds_mana() {
         return false;
@@ -273,10 +273,21 @@ fn one_shot_mana(a: &Ability, e: &Effect) -> bool {
     match a.kind() {
         AbilityKind::Spell => true,
         AbilityKind::Mana | AbilityKind::Activated => {
-            a.cost().discards_hand() || a.consumes_permanent()
+            a.cost().discards_hand() || a.consumes_permanent() || taps_x_for_mana(a)
         }
         _ => false,
     }
+}
+
+/// Whether `a` is a mana ability that taps X other permanents ("{T}, Pay 2 life, Tap X untapped
+/// tokens you control: Add X mana in any combination of colors"), which only priority offers.
+fn taps_x_for_mana(a: &Ability) -> bool {
+    use vellum_engine::card::{CostAction, CostPart, Measure};
+    a.kind() == AbilityKind::Mana
+        && a.cost().parts().iter().any(|part| {
+            matches!(part, CostPart::Chosen(CostAction::Tap, chosen)
+                if chosen.measure == Measure::ExactlyX)
+        })
 }
 
 /// Whether entering with this face checks the size of the library for a win.

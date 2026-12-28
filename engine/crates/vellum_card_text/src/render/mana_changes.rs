@@ -4,8 +4,32 @@
 use super::Ctx;
 use super::filters::Kind;
 use crate::continuous::{Added, ManaChange, Tapped};
+use crate::{Ability, Behavior};
 
 impl Ctx {
+    /// A permanent's ability that changes the mana another makes, with its "if" after the trigger
+    /// event and what it does after it adds the mana: "whenever a player taps a land for mana, if
+    /// this creature is tapped, that player adds one mana [...]. Then that land deals 1 damage to
+    /// that player."
+    pub(super) fn mana_change_ability(&mut self, ability: &Ability) -> Vec<String> {
+        let change = ability.changes_mana().expect("mana change ability");
+        let mut clause = self.mana_change_clause(change);
+        if let Some(condition) = ability.condition() {
+            let condition = self.condition(*condition);
+            if let Some((event, rest)) = clause.split_once(", ") {
+                clause = format!("{event}, if {condition}, {rest}");
+            }
+        }
+        let mut clauses = vec![clause];
+        if let Some(effect) = ability.after_added_mana() {
+            let after = self.body(Behavior::Data(effect));
+            clauses.extend(after.into_iter().enumerate().map(|(i, said)| {
+                if i == 0 { format!("then {said}") } else { said }
+            }));
+        }
+        clauses
+    }
+
     /// A mana change clause, used by both [`crate::Effect::ChangeMana`] and [`crate::AbilityKind::ManaChange`].
     pub(super) fn mana_change_clause(&mut self, change: &ManaChange) -> String {
         match *change {
@@ -88,10 +112,10 @@ impl Ctx {
                 let what = self
                     .noun(tapped, Kind::Permanent)
                     .indefinite(Kind::Permanent);
-                let quantity = super::words::number(min_amount);
+                let quantity = at_least(min_amount);
                 let mana = super::words::mana_set(replacement);
                 format!(
-                    "if {what} is tapped for {quantity} or more mana, it produces {mana} instead of any other type and amount"
+                    "if {what} is tapped for {quantity}, it produces {mana} instead of any other type and amount"
                 )
             }
             ManaChange::Multiplies { tapped, by } => {
@@ -134,6 +158,16 @@ fn fixed_mana(added: Added) -> String {
         Added::TypeProduced | Added::TypeProducedPerNamesake(_) => {
             unreachable!("said with the permanent whose type of mana it is")
         }
+    }
+}
+
+/// What a land is tapped for where an effect asks for `least` mana or more: "two or more mana", or
+/// "mana" where any amount will do.
+fn at_least(least: u8) -> String {
+    if least <= 1 {
+        "mana".to_owned()
+    } else {
+        format!("{} or more mana", super::words::number(least))
     }
 }
 

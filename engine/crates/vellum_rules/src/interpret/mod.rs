@@ -7,6 +7,8 @@
 //!
 //! Implements: CR 101.4, CR 608.2c
 
+mod after_change;
+pub(crate) use after_change::after_added_mana;
 mod apart;
 pub(crate) mod bring;
 pub(crate) mod catalog;

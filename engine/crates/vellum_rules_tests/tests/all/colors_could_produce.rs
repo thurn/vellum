@@ -52,13 +52,62 @@ static FOREST: CardDef = card(
     ))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &ORCHARD, &POOL, &WASTES, &FOREST]);
+static GROVE: CardDef = card(
+    "Test Grove",
+    &[land(&[Ability::tap_for_mana(ManaSet::of(
+        ManaColor::Green,
+        2,
+    ))])],
+);
+/// An artifact with the orchard's ability, whose own mana no effect about lands replaces.
+static STONE: CardDef = card(
+    "Test Stone",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::mana_of(Cost::TAP, &ORCHARD_TERMS)])],
+);
+
+const fn replacing(change: &'static [Ability]) -> Face {
+    Face::EMPTY.types(Types::ENCHANTMENT).abilities(change)
+}
+
+/// "If a land is tapped for mana, it produces {B} instead of any other type and amount."
+static BLIGHT: CardDef = card(
+    "Test Blight",
+    &[replacing(&[Ability::mana_change(
+        &ManaChange::ReplaceIfAtLeast {
+            tapped: Filter::Types(Types::LAND),
+            min_amount: 1,
+            replacement: ManaSet::one(ManaColor::Black),
+        },
+    )])],
+);
+/// "If a land is tapped for two or more mana, it produces {R} instead of any other type and
+/// amount."
+static LIMIT: CardDef = card(
+    "Test Limit",
+    &[replacing(&[Ability::mana_change(
+        &ManaChange::ReplaceIfAtLeast {
+            tapped: Filter::Types(Types::LAND),
+            min_amount: 2,
+            replacement: ManaSet::one(ManaColor::Red),
+        },
+    )])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &ORCHARD, &POOL, &WASTES, &FOREST, &GROVE, &STONE, &BLIGHT, &LIMIT,
+]);
 const DECK: &Decklist = &[
     (20, "Test Land"),
     (5, "Test Orchard"),
     (5, "Test Pool"),
     (5, "Test Wastes"),
     (5, "Test Green Land"),
+    (5, "Test Grove"),
+    (5, "Test Stone"),
+    (5, "Test Blight"),
+    (5, "Test Limit"),
 ];
 
 /// The symbols, each asked alone, that the player with the lands `mine` can pay for while their
@@ -122,6 +171,19 @@ fn it_never_makes_colorless_mana() {
     );
     // The land that asks for any type does make it.
     assert_eq!(pays(&["Test Pool", "Test Wastes"], &[]), "{C}");
+}
+
+/// CR 106.7: "taking into account any applicable replacement effects in any possible order." Neither
+/// oracle, `XMage` nor Forge, takes them into account, so no scenario that they play says this.
+#[test]
+fn what_a_land_could_produce_is_what_replacement_effects_leave_it() {
+    assert_eq!(pays(&["Test Stone"], &["Test Green Land"]), "{G}");
+    let blighted = ["Test Green Land", "Test Blight"];
+    assert_eq!(pays(&["Test Stone"], &blighted), "{B}");
+    // One mana is below the least amount that this effect replaces.
+    let limited = ["Test Green Land", "Test Limit"];
+    assert_eq!(pays(&["Test Stone"], &limited), "{G}");
+    assert_eq!(pays(&["Test Stone"], &["Test Grove", "Test Limit"]), "{R}");
 }
 
 /// The ruling of February 1, 2009: "Lands that produce mana based only on what other lands “could

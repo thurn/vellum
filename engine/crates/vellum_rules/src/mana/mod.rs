@@ -58,6 +58,8 @@ mod scan;
 mod snow;
 mod solver;
 mod sources;
+mod tapped_x;
+pub(crate) use tapped_x::being_paid as tapping_x_for_mana;
 pub(crate) mod toll;
 mod units;
 mod unspent;

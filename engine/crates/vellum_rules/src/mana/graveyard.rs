@@ -167,7 +167,7 @@ pub(super) fn finish<L: Layout>(
     crate::coverage::hit(printed);
     if let Some(watched) = watched {
         let made = printed.produces();
-        watched.begin_product(s, t, source, made.amount.into(), made.colors)?;
+        watched.begin_product(s, t, sink, source, made.amount.into(), made.colors)?;
     }
     production::add_untapped(s, t, sink, source, player, printed, words)
 }
@@ -201,7 +201,7 @@ pub(super) fn activate_planned<L: Layout>(
         kinds |= 1 << k;
     }
     if let Some(watched) = watched {
-        watched.finish_with_total(s, t, source, total, kinds)?;
+        watched.finish_with_total(s, t, sink, source, total, kinds)?;
     }
     crate::continuous::layers::refresh(s, t, sink)
 }

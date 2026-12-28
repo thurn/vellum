@@ -8,12 +8,13 @@
 //! empties.
 
 use vellum_engine::card::{
-    Ability, AbilityKind, Behavior, CastingOption, Castings, CostAction, Effect, Face, FaceIx,
-    Keywords, ManaCost, ObjectAbility, TargetKind, Timing, Types,
+    Ability, AbilityKind, Behavior, CastingOption, Castings, CostAction, CostPart, Effect, Face,
+    FaceIx, Keywords, ManaCost, ObjectAbility, TargetKind, Timing, Types,
 };
 use vellum_engine::{Layout, Opt, TurnStep, Zone, ZoneKey};
 
 use super::{Policy, index_of};
+use crate::bounded::Quantity as _;
 use crate::values::CardInfo;
 
 impl<L: Layout> Policy<'_, L> {
@@ -75,7 +76,8 @@ impl<L: Layout> Policy<'_, L> {
         info.one_shot_mana(index_of(f, a)) && !self.can_spend_temporary_mana(slot, a, false, false)
     }
 
-    /// Cold check for an activation whose card has [`CardInfo::one_shot_mana`] set for `i`.
+    /// Cold check for an activation whose card has [`CardInfo::one_shot_mana`] set for `i`. One whose
+    /// cost takes the last of the player's life is wasted too.
     #[cold]
     #[inline(never)]
     #[allow(
@@ -84,6 +86,13 @@ impl<L: Layout> Policy<'_, L> {
     )]
     pub(super) fn wastes_activate_mana(&self, slot: L::Slot, card: L::Card, i: u8) -> bool {
         let a = &self.t.def(card).front().abilities[usize::from(i)];
+        // Life paid as a cost leaves its player with none only by choice.
+        let life = self.obs.player(self.me).life().quantity_i64();
+        let is_lethal =
+            |part: &CostPart| matches!(part, CostPart::Life(n) if life <= i64::from(*n));
+        if a.cost().parts().iter().any(is_lethal) {
+            return true;
+        }
         let discards_hand = a.cost().discards_hand();
         let sacrifices_self = a.consumes_permanent();
         !self.can_spend_temporary_mana(slot, a, discards_hand, sacrifices_self)

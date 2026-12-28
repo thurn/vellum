@@ -488,6 +488,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     };
     let tapped = ability.is_none_or(|a| a.cost().does(crate::card::CostAction::Tap));
     let watched = resolved::begin(s, t, player, slot, tapped)?;
+    let watched = watched.map(|w| if act.damage == 0 { w.with_no_more() } else { w });
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
         sink.note_mana_tap_payment(permanent.into(), price_spend);
@@ -573,7 +574,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         let kinds = (0..KINDS)
             .filter(|&k| !made[k].is_zero() || !restricted_made[k].is_zero())
             .fold(0, |kinds, k| kinds | 1 << k);
-        watched.finish_with_total(s, t, source, total.saturating_sub(act.added()), kinds)?;
+        watched.finish_with_total(s, t, sink, source, total.saturating_sub(act.added()), kinds)?;
     }
     if let Some((trigger, ability, words)) = follow_up {
         crate::interpret::after_mana(s, t, sink, trigger, ability, Some(words))

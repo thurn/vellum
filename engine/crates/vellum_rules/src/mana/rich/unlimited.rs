@@ -330,11 +330,13 @@ impl Budget {
         }
     }
 
-    /// What is left after an activation that takes `toll` and may be an exchange, `None`
-    /// where it takes more than there is (see CR 119.4 and see CR 118.3).
-    pub(super) fn less(self, toll: Toll, exchange: bool) -> Option<Self> {
+    /// What is left after an activation whose cost takes `toll`, whose source then deals its player
+    /// `damage` and which may be an exchange, `None` where the cost takes more than there is (see
+    /// CR 119.4 and see CR 118.3). Damage is dealt however little life there is.
+    pub(super) fn less(self, toll: Toll, damage: u16, exchange: bool) -> Option<Self> {
+        let life = self.life.checked_sub(toll.life.into())?;
         Some(Budget {
-            life: self.life.checked_sub(toll.life.into())?,
+            life: life.saturating_sub(damage.into()),
             energy: self.energy.checked_sub(toll.energy.into())?,
             exchanges: self.exchanges.checked_sub(exchange.into())?,
             ..self

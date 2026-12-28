@@ -207,4 +207,56 @@ impl Ability {
             Behavior::Data(_) | Behavior::Custom(_) => &[],
         }
     }
+
+    /// Of a triggered mana ability ([`Ability::mana_change`]), the instruction it carries out after
+    /// it adds its mana, in the same resolution: "Whenever a player taps a land for mana, [...] that
+    /// player adds one mana of any type that land produced. Then that land deals 1 damage to that
+    /// player." In it, [`crate::Objects::TriggeredOn`] is the permanent tapped for mana and
+    /// [`Players::ThatPlayer`] the player who tapped it. The ability resolves without the stack
+    /// ([CR 605.4a]): "A triggered mana ability doesn't go on the stack, so it can't be targeted,
+    /// countered, or otherwise responded to. Rather, it resolves immediately after the mana ability
+    /// that triggered it, without waiting for priority." `None` for any other ability.
+    ///
+    /// [CR 605.4a]: https://yawgatog.com/resources/magic-rules/#R6054a
+    #[inline]
+    pub const fn after_added_mana(&self) -> Option<&'static Effect> {
+        match self.body {
+            Behavior::Data(Effect::Sequence([])) | Behavior::Custom(_) => None,
+            Behavior::Data(effect) => {
+                if matches!(self.kind, AbilityKind::ManaChange) {
+                    Some(effect)
+                } else {
+                    None
+                }
+            }
+        }
+    }
+
+    /// The life that [`Ability::after_added_mana`] takes from the player who tapped the permanent:
+    /// the damage it says the permanent deals them, unless it is prevented. The mana solver counts
+    /// it as the price of the tap.
+    pub const fn damage_after_added_mana(&self) -> u8 {
+        if let Some(Effect::DealDamageFrom {
+            from: crate::Objects::TriggeredOn,
+            to: crate::Recipients::Players(Players::ThatPlayer),
+            amount: Amount::Fixed(n),
+        }) = self.after_added_mana()
+        {
+            *n
+        } else {
+            0
+        }
+    }
+
+    /// Whether it has an effect to carry out ([`Ability::effect`]): it resolves, it replaces an
+    /// event with its effect, it does more after it adds mana to a tap
+    /// ([`Ability::after_added_mana`]), or it acts from an opening hand.
+    pub(super) const fn carries_effect(&self) -> bool {
+        self.resolves()
+            || matches!(
+                self.kind,
+                AbilityKind::Replacement | AbilityKind::ManaChange
+            )
+            || self.acts_from_opening_hand()
+    }
 }

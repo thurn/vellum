@@ -198,6 +198,7 @@ mod keywords_that_give_keywords;
 pub mod kicked_spells;
 pub mod land_copies;
 mod land_entry_and_sacrifice;
+mod land_mana;
 pub mod lasting_counters;
 mod lasting_effects;
 pub mod lasting_replacements;
@@ -502,6 +503,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     copies_for_each::BY_CARD,
     land_copies::BY_CARD,
     land_entry_and_sacrifice::BY_CARD,
+    land_mana::BY_CARD,
     cost_took::BY_CARD,
     preserved_references::BY_CARD,
     costs::BY_CARD,

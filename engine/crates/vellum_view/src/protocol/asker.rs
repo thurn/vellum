@@ -225,10 +225,12 @@ pub(super) fn several_targets_what<L: Layout>(
 }
 
 /// Whether the cost being paid taps any number of permanents
-/// ([`vellum_card::CostPart::tap_any_number`]).
+/// ([`vellum_card::CostPart::tap_any_number`]), or X of them for a mana ability whose X is how many
+/// its controller picks. An X announced first is asked for as [`Purpose::TapX`] instead.
 pub(crate) fn taps_any_number<L: Layout>(s: &vellum_engine::State<L>, t: &GameTable) -> bool {
     vellum_engine::chosen_cost_being_paid(s, t).is_some_and(|(action, chosen, _)| {
-        action == CostAction::Tap && matches!(chosen.measure, Measure::AtLeast(_))
+        action == CostAction::Tap
+            && matches!(chosen.measure, Measure::AtLeast(_) | Measure::ExactlyX)
     })
 }
 
@@ -254,8 +256,10 @@ pub(super) fn tap_cost_what<L: Layout>(
             ));
         }
         Measure::Count(1) => 1,
-        Measure::ExactlyX => u8::try_from(d.prompt.count).unwrap_or(u8::MAX),
-        Measure::AtLeast(_) => {
+        Measure::ExactlyX if d.prompt.purpose == Purpose::TapX => {
+            u8::try_from(d.prompt.count).unwrap_or(u8::MAX)
+        }
+        Measure::AtLeast(_) | Measure::ExactlyX => {
             let tapped = vellum_card::AnyNumber {
                 action: CostAction::Tap,
                 filter: chosen.filter,

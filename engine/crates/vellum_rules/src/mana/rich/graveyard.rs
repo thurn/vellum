@@ -86,6 +86,7 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
             fewer: false,
             x: 0,
             toll: Toll::NONE,
+            damage: 0,
         };
         let key = s.definition(slot).key();
         let same = |e: &&mut Extra<L>| {

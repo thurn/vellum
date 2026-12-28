@@ -109,6 +109,9 @@ pub(in crate::mana) struct RichActivation<M> {
     pub(super) x: u8,
     /// The life and energy its cost takes.
     pub(in crate::mana) toll: Toll,
+    /// The damage its source deals the payer once other effects' mana is added
+    /// ([`MatchingChanges::damage`]), which is no cost.
+    pub(super) damage: u16,
 }
 
 impl<M: UnsignedNumber> RichActivation<M> {
@@ -118,7 +121,7 @@ impl<M: UnsignedNumber> RichActivation<M> {
 
     /// Whether it makes mana that can't pay generic mana, and costs no mana, life or energy.
     pub(in crate::mana) fn is_free_colored(&self) -> bool {
-        self.colored && !self.fewer && self.price.is_zero() && self.toll.is_none()
+        self.colored && !self.fewer && self.price.is_zero() && self.takes().is_none()
     }
 
     pub(super) fn own_terms(&self) -> &[EvaluatedTerm<M>] {
@@ -318,6 +321,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             fewer: false,
             x: 0,
             toll: Toll::NONE.and_life(life_added),
+            damage: 0,
         };
         let prices = firsts.prices(s, t, slot, false, &|begins| {
             let a = &vellum_card::INTRINSIC_MANA[k];
@@ -691,6 +695,7 @@ fn eval_activation<L: Layout>(
             && (a.product().iter())
                 .any(|term| !matches!(term.amount, Amount::Fixed(_) | Amount::X)),
         toll: Toll::of(s, t, slot, a),
+        damage: 0,
     };
     let untapped;
     let changes = if a.cost().does(CostAction::Tap) {
@@ -832,6 +837,7 @@ fn record_activation<M: UnsignedNumber, S>(
         }
     }
     act.own_term_count = u8::try_from(count).expect("fits u8");
+    act.damage = changes.damage;
     act.type_produced = M::try_from_u64(changes.type_produced).ok_or(Full::here())?;
     act.counts_namesakes = changes.counts_namesakes;
     act.replacement = base.map(|base| (base, product));

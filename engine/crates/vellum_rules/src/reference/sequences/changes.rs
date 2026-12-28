@@ -143,6 +143,28 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             let Some(change) = a.changes_mana() else {
                 continue;
             };
+            // "If this creature is tapped", which it is once tapped for its own mana.
+            let met = a.condition().is_none_or(|condition| {
+                let is_tapped = matches!(
+                    condition,
+                    vellum_card::Condition::Is(
+                        vellum_card::Objects::This,
+                        vellum_card::Filter::Tapped
+                    )
+                );
+                is_tapped && (source_slot == slot || s.object(source_slot).is_tapped())
+                    || !is_tapped
+                        && crate::interpret::holds_for_source(
+                            s,
+                            t,
+                            source_slot,
+                            condition,
+                            s.words_of(source_slot),
+                        )
+            });
+            if !met {
+                continue;
+            }
             match *change {
                 ManaChange::Adds {
                     tapped,
@@ -378,10 +400,10 @@ fn product_terms<L: Layout>(
         let kinds = match term.kinds {
             vellum_card::Kinds::Fixed(bits) => bits,
             vellum_card::Kinds::CouldProduce(filter) => {
-                reference_could_produce(s, t, s.controller(slot), filter, words)
+                reference_could_produce(s, t, s.controller(slot), filter, words)?
             }
             vellum_card::Kinds::ColorsCouldProduce(filter) => {
-                reference_could_produce(s, t, s.controller(slot), filter, words) & 0b1_1111
+                reference_could_produce(s, t, s.controller(slot), filter, words)? & 0b1_1111
             }
             vellum_card::Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
             vellum_card::Kinds::ColorsOfThis => s.colors(t, slot).0,
@@ -412,6 +434,37 @@ fn product_terms<L: Layout>(
         }
     }
     Some(terms)
+}
+
+/// The types of mana that a tap making `amount` mana makes in place of its own through the live
+/// replacements, in any order, and whether an order leaves it its own (see CR 106.7).
+pub(super) fn replaced_kinds(changes: &ReferenceChanges, amount: usize) -> (u8, bool) {
+    let mut open = vec![(None, amount, changes.replacements.clone())];
+    let (mut kinds, mut own) = (0, false);
+    while let Some((made, total, unused)) = open.pop() {
+        let mut applied = false;
+        for (i, &effect) in unused.iter().enumerate() {
+            if unused[..i].contains(&effect) || total == 0 {
+                continue;
+            }
+            let next = match effect {
+                ReferenceReplacement::Replace(min, mana) if total >= usize::from(min) => {
+                    (Some(mana.colors), usize::from(mana.amount))
+                }
+                ReferenceReplacement::Replace(..) => continue,
+                ReferenceReplacement::Multiply(by) => (made, total * usize::from(by)),
+            };
+            applied = true;
+            let mut left = unused.clone();
+            left.remove(i);
+            open.push((next.0, next.1, left));
+        }
+        if !applied {
+            kinds |= made.unwrap_or(0);
+            own |= made.is_none();
+        }
+    }
+    (kinds, own)
 }
 
 /// Enumerates the reference products directly by rewriting the list of mana terms.

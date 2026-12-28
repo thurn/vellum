@@ -116,6 +116,8 @@ impl Scope<'_> {
             }
             Players::EachOther(players) => self.players(players),
             Players::ThatPlayer if self.for_a_player => Ok(()),
+            // The player who tapped the permanent for mana.
+            Players::ThatPlayer if self.ability.after_added_mana().is_some() => Ok(()),
             Players::ThatPlayer => match self.ability.trigger() {
                 Some(trigger) if trigger.names_a_player() => Ok(()),
                 // "Whenever a creature enchanted player controls enters, that player loses 1 life"

@@ -453,7 +453,9 @@ impl Ability {
 
     /// A permanent's ability that changes the mana produced when a permanent is tapped for
     /// mana ([`ManaChange`], [CR 605.1b](https://yawgatog.com/resources/magic-rules/#R6051b)).
-    /// Never uses the stack and is never offered as a choice at priority.
+    /// Never uses the stack and is never offered as a choice at priority. "If this creature is
+    /// tapped" is its [`Ability::only_if`], and what it does after it adds its mana is its
+    /// [`Ability::effect`] ([`Ability::after_added_mana`]).
     pub const fn mana_change(change: &'static ManaChange) -> Ability {
         Ability {
             of_kind: OfKind::ManaChange(change),
@@ -596,6 +598,7 @@ impl Ability {
                 AbilityKind::Triggered
                     | AbilityKind::Replacement
                     | AbilityKind::Mana
+                    | AbilityKind::ManaChange
                     | AbilityKind::Activated
             ) || matches!(self.kind, AbilityKind::Static) && self.rule.is_some()
                 || self.is_split_second()

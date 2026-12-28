@@ -76,7 +76,7 @@ pub(super) fn add<L: Layout>(
         changes::ask_any_color(s, source, player, changes.any_color)?;
     }
     if let Some(watched) = watched {
-        watched.finish_with_total(s, t, source, amount, 1 << color.index())?;
+        watched.finish_with_total(s, t, sink, source, amount, 1 << color.index())?;
     }
     if printed.cost().does(CostAction::Tap) && t.listens_anywhere().hears(EventKind::TappedForMana)
     {

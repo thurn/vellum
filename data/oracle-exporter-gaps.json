@@ -14186,5 +14186,17 @@
     "card": "Lost in Thought",
     "scenario": "paying to ignore one Lost in Thought frees only that creature's abilities",
     "gap": "XMage's special action of Lost in Thought is named by its cost and effect, not by the card, so the script's command to activate it finds no ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Contamination",
+    "scenario": "generated 34: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage asks yes or no whether to sacrifice a creature, and the exporter queues an empty pick of a creature for the refusal, which is left unused. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barbflare Gremlin",
+    "scenario": "Barbflare Gremlin triggers as it is tapped for mana itself as a land",
+    "gap": "XMage lists the spells a player can cast from the mana its sources make as they stand, while Barbflare Gremlin is untapped, so the script finds no Grizzly Bears to cast for the two mana the tap would make."
   }
 ]

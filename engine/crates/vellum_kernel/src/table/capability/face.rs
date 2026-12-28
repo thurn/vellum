@@ -524,6 +524,10 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     if a.is_for_chosen_player() || a.product().iter().any(|term| term.asks_color_as_paid()) {
         found |= Capability::ManaReplacementOrder.bit();
     }
+    // Priority alone offers one that taps X permanents, and they are picked as it runs.
+    if crate::table::tap_x_mana(a).is_some() {
+        found |= Capability::InstantMana.bit() | Capability::ManaReplacementOrder.bit();
+    }
     // How many counters to remove is asked as the activation runs too.
     if crate::table::counted_removal(a).is_some() {
         found |= Capability::ManaReplacementOrder.bit();

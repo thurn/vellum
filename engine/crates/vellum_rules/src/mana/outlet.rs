@@ -795,7 +795,7 @@ fn activate_outlet_whole<L: Layout>(
             let total = made.checked_mul(altered.1.multiplier.max(1));
             let kinds = (units.iter().filter(|&&(_, n)| n > 0))
                 .fold(0, |kinds, &(color, _)| kinds | 1 << color.index());
-            watched.begin_product(s, t, source, total.ok_or(Full::here())?, kinds)?;
+            watched.begin_product(s, t, sink, source, total.ok_or(Full::here())?, kinds)?;
         }
         return production::add_fixed(s, t, sink, to, &units, restricted, words, tapped, altered);
     }
@@ -816,7 +816,7 @@ fn activate_outlet_whole<L: Layout>(
         crate::interpret::mana_ability(s, t, sink, activation, printed, color, Some(words))?;
     }
     if let Some(watched) = watched {
-        watched.finish(s, t, source)?;
+        watched.finish(s, t, sink, source)?;
     }
     if tapped && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
         crate::stack::trigger::tapped_for_mana(s, t, source, controller)?;

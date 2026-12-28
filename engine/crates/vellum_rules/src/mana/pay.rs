@@ -738,7 +738,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         super::production::pay_life_added(s, t, sink, permanent)?;
         remembered::add_amount(s, t, sink, permanent, (ability, &words), color, amount)?;
         if let Some(watched) = watched {
-            watched.finish(s, t, permanent.into())?;
+            watched.finish(s, t, sink, permanent.into())?;
         }
         if amount > 0 && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
             crate::stack::trigger::tapped_for_mana(s, t, permanent.into(), controller)?;
@@ -826,7 +826,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         crate::interpret::mana_ability(s, t, sink, activation, ability, color, words)?;
     }
     if let Some(watched) = watched {
-        watched.finish(s, t, source)?;
+        watched.finish(s, t, sink, source)?;
     }
     if tapped && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
         crate::stack::trigger::tapped_for_mana(s, t, source, controller)?;

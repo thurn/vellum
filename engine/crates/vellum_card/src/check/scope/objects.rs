@@ -129,6 +129,8 @@ impl Scope<'_> {
                     Err(Malformed::TriggeredOn)
                 }
                 Some(_) => Ok(()),
+                // "Then that land deals 1 damage to that player": the permanent tapped for mana.
+                None if self.ability.after_added_mana().is_some() => Ok(()),
                 // "And that land gains indestructible": what would have been destroyed.
                 None if self.ability.replaces_destroyed() => Ok(()),
                 // "That shares a card type with the cycled card": the card whose cycling

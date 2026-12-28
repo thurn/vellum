@@ -354,7 +354,8 @@ impl RolloutPolicy {
                 if d.prompt.purpose == Purpose::TapCost
                     && vellum_engine::chosen_cost_being_paid(obs.shown(), t).is_some_and(
                         |(_, chosen, _)| {
-                            matches!(chosen.measure, vellum_engine::card::Measure::AtLeast(_))
+                            use vellum_engine::card::Measure;
+                            matches!(chosen.measure, Measure::AtLeast(_) | Measure::ExactlyX)
                         },
                     ) =>
             {

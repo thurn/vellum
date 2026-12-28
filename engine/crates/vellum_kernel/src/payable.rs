@@ -383,11 +383,11 @@ fn one_choice(parts: &[CostPart]) -> Result<(), Unpayable> {
 }
 
 /// Whether `a` is a mana ability that a module of its own pays: one activated only as an instant,
-/// of a card in a hand or a graveyard, that reveals cards, or that removes as many counters as its controller
-/// says.
+/// of a card in a hand or a graveyard, that reveals cards, that taps X permanents, or that removes as many
+/// counters as its controller says.
 fn is_paid_apart(a: &Ability) -> bool {
-    is_instant_mana(a)
-        || crate::table::is_sorcery_mana(a)
+    (is_instant_mana(a) || crate::table::is_sorcery_mana(a))
+        || crate::table::tap_x_mana(a).is_some()
         || is_hand_mana(a)
         || crate::table::is_graveyard_mana(a)
         || crate::table::reveal_mana(a).is_some()
