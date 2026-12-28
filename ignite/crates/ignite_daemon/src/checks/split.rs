@@ -97,7 +97,7 @@ impl Checks {
         dirs
     }
 
-    /// Cancellation leaves the attempt unanswered. Keep individual nextest passes for
+    /// Cancellation leaves the attempt unanswered. Keep completed passes for
     /// the next attempt, even when a signal stopped the command that reported them.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn run_family(
@@ -152,20 +152,18 @@ impl Checks {
                 return Some(commands);
             }
         }
-        if family.adapter == Adapter::Nextest {
-            let passes = completed_passes(checks, commands, first_tries);
-            if !passes.is_empty() {
-                // Use the usual read lists, input validation and gate snapshot. Keep the
-                // results out of the cancelled gate even if its final test had finished.
-                self.settle(
-                    ctx,
-                    tree,
-                    family,
-                    (passes, BTreeMap::new()),
-                    options,
-                    &mut CheckRun::default(),
-                );
-            }
+        let passes = completed_passes(checks, commands, first_tries);
+        if !passes.is_empty() {
+            // Use the usual read lists, input validation and gate snapshot. Keep the
+            // results out of the cancelled gate even if its final test had finished.
+            self.settle(
+                ctx,
+                tree,
+                family,
+                (passes, BTreeMap::new()),
+                options,
+                &mut CheckRun::default(),
+            );
         }
         None
     }
@@ -252,8 +250,9 @@ impl Checks {
     }
 }
 
-/// A stopped nextest can report a signal as a test failure. Leave failures and missing
-/// reports for a fresh run. A pass after a failure could be flaky and must not enter the cache.
+/// A signal can look like a failure. Leave failures and missing reports for a fresh run.
+/// The JSONL reader already marks unfinished steps incomplete. A pass after a failure
+/// could be flaky and must not enter the cache.
 fn completed_passes(
     checks: &[Keyed],
     commands: Vec<Command>,

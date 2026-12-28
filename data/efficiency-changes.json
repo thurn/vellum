@@ -5010,5 +5010,10 @@
     "label": "A landing whose tip moved reuses the test listing of its last pass when the listed packages and their inputs are unchanged, and a test build no longer expires when only another workspace's Cargo files changed.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Train repairs and adaptations list only the groups containing requested checks and reuse completed passes when another family interrupts a command.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

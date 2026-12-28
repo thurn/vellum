@@ -183,7 +183,13 @@ impl Checks {
         let checks = self;
         let families: std::collections::HashSet<_> = names.iter().map(CheckName::family).collect();
         let only: std::collections::HashSet<CheckName> = names.iter().cloned().collect();
-        let scopes = if options.stage == super::RunStage::Agent && options.verb == "test" {
+        // A repair or adaptation opens the train's inventory to prove exact names.
+        // A change elsewhere in the inventory can invalidate its listing even when
+        // all those checks still have cached passes. Ask only for their groups.
+        let train_gate = options.stage == super::RunStage::Gate
+            && tree.signals.stage() == super::RunStage::TipBefore;
+        let test = options.stage == super::RunStage::Agent && options.verb == "test";
+        let scopes = if train_gate || test {
             group_scopes(
                 checks,
                 &names.iter().map(CheckName::as_str).collect::<Vec<_>>(),

@@ -281,7 +281,9 @@ pub(super) fn jsonl_command_results(
     let explained = reported
         .iter()
         .any(|r| r.outcome == Outcome::Fail || (run.exit.is_some() && r.build_failed()));
-    if run.hung || (run.exit != Some(0) && !explained) {
+    // A failure cannot explain a supervisor stop. The last passing line
+    // might still have more steps to come.
+    if run.hung || (run.exit != Some(0) && (!explained || super::execute::interrupted(run))) {
         return jsonl_results_cut_short(text);
     }
     reported

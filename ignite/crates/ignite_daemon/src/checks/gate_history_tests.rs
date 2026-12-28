@@ -424,3 +424,231 @@ fn different_catches_reapply_without_refetching_history() {
     assert_eq!(pass2["unit"].checks[0].areas[0].failures, 1);
     assert_eq!(history.stats_call_count(), 1);
 }
+
+/// A repair runs two families. One fails. In the second replay the supervisor
+/// interrupts the other command during its last check.
+struct Repair {
+    script: Arc<dyn ignite_core::traits::Launcher>,
+    commands: Mutex<Vec<Vec<String>>>,
+    first: AtomicBool,
+    interrupted: bool,
+    digest: Mutex<String>,
+}
+
+impl Repair {
+    fn new(script: Arc<dyn ignite_core::traits::Launcher>, interrupted: bool) -> Self {
+        Self {
+            script,
+            commands: Mutex::default(),
+            first: AtomicBool::new(true),
+            interrupted,
+            digest: Mutex::new("original".into()),
+        }
+    }
+
+    fn calls(&self) -> Vec<Vec<String>> {
+        std::mem::take(&mut *self.commands.lock().unwrap())
+    }
+}
+
+fn ran(commands: &[Vec<String>]) -> BTreeSet<String> {
+    commands
+        .iter()
+        .filter(|a| a[0] == "runner")
+        .flat_map(|a| a[1..].iter().cloned())
+        .collect()
+}
+
+impl ignite_core::traits::Launcher for Repair {
+    // No other work is waiting for the cores, so both commands can finish
+    // during the gate's diagnostic interval even if the peer reports first.
+    fn cores_wanted(&self) -> bool {
+        false
+    }
+
+    fn run(&self, spec: &ignite_core::traits::CommandSpec) -> ignite_core::traits::RunResult {
+        use std::fs;
+        let mut result = self.script.run(spec);
+        let args = &spec.args;
+        self.commands.lock().unwrap().push(args.clone());
+        if args[0] == "lister" && args[1] == "author" {
+            let text = fs::read_to_string(&result.output).unwrap();
+            fs::write(
+                &result.output,
+                text.replace("original", &self.digest.lock().unwrap()),
+            )
+            .unwrap();
+        }
+        if args[0] != "runner" || !self.first.load(Ordering::SeqCst) {
+            return result;
+        }
+        let (_, path) = spec
+            .env
+            .iter()
+            .find(|(key, _)| key == crate::checks::adapters::RESULTS_ENV)
+            .unwrap();
+        if args[1] == "peer:case" {
+            fs::write(
+                path,
+                r#"{"check":"peer:case","outcome":"fail","recorded":true}"#,
+            )
+            .unwrap();
+        } else if self.interrupted {
+            // A failure before the last line must not make that line final.
+            fs::write(
+                path,
+                r#"{"check":"play:red/stable","outcome":"pass"}
+{"check":"play:red/drawn","outcome":"fail"}
+{"check":"play:blue/export","outcome":"pass"}
+{"check":"play:blue/last","outcome":"pass"}"#,
+            )
+            .unwrap();
+            result.exit = None;
+            let ended = crate::supervise::ResultFile {
+                exit: None,
+                output: result.output.clone(),
+                usage: result.usage,
+                hung: false,
+            };
+            fs::write(
+                result.output.with_file_name("result.json"),
+                serde_json::to_vec(&ended).unwrap(),
+            )
+            .unwrap();
+        }
+        result
+    }
+}
+
+const PLAY_MANIFEST: &str = r#"
+[family.play]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "lister {stage}"
+list_groups = ["groups", '{"groups":["red","blue","green"],"reserved":[]}']
+run = "runner {checks}"
+inputs = ["src/a.py"]
+digest_inputs = ["game_rules/tests/entering.rs", "data/core.json"]
+
+[family.peer]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "lister peer"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+const PLAY_LISTING: &str = r#"{"check":"peer:case"}
+{"check":"play:red/stable","digest":"fixed"}
+{"check":"play:red/drawn","digest":"draw","inputs":["data/core.json"]}
+{"check":"play:blue/export","digest":"original"}
+{"check":"play:blue/last","digest":"last"}"#;
+
+#[test]
+fn a_stopped_train_gate_reuses_completed_checks_and_lists_only_their_groups() {
+    use crate::checks::{RunOptions, tests::tip_test_world};
+    use ignite_core::ids::{Oid, TicketId, TreeId};
+    use ignite_core::protocol::hub::{RunStage, TrainGate};
+    use ignite_core::protocol::{Class, Outcome};
+
+    let tree = TreeId::new("tree-01").unwrap();
+    let ticket = TicketId::new("tk.7").unwrap();
+    let options = RunOptions {
+        verb: "land".into(),
+        stage: RunStage::Gate,
+        class: Class::Land,
+        rerun: false,
+        ticket: Some(ticket.clone()),
+        session: None,
+        reserve: None,
+    };
+    for interrupted in [false, true] {
+        let (mut ctx, checks, git, hub, _) =
+            tip_test_world(PLAY_MANIFEST, &["src/peer.py"], PLAY_LISTING);
+        ctx.config.candidate.enabled = true;
+        ctx.config.train.enabled = true;
+        ctx.config.gate.zero_extra_builds = true;
+        ctx.config.gate.stream_fail_fast = true;
+        let adapter = Arc::new(Repair::new(ctx.launcher.clone(), interrupted));
+        ctx.launcher = adapter.clone();
+        let set =
+            |path: &str, digit: &str| git.set_object(path, Oid::new(digit.repeat(40)).unwrap());
+        set("src/a.py", "a");
+        set("data", "b");
+        set("data/core.json", "b");
+        set("game_rules/tests/entering.rs", "c");
+        git.set_tree_id(&ctx.repo, "before");
+        let failed = [
+            "peer:case",
+            "play:red/stable",
+            "play:red/drawn",
+            "play:blue/export",
+            "play:blue/last",
+        ];
+        hub.set_train_gate(
+            ticket.clone(),
+            TrainGate {
+                failed: failed.iter().map(|n| CheckName::new(*n).unwrap()).collect(),
+                witnesses: vec![],
+                conflicts: vec!["src/peer.py".into()],
+            },
+        );
+        let first = checks.gate(&ctx, &tree, &options);
+        assert_eq!(first.run.count(Outcome::Fail), 1, "{first:?}");
+        assert_eq!(
+            first.run.count(Outcome::Pass),
+            if interrupted { 0 } else { 4 },
+            "{:?}",
+            first.run.failures
+        );
+        adapter.first.store(false, Ordering::SeqCst);
+        if interrupted {
+            std::fs::remove_file(ctx.repo.join("result.json")).unwrap();
+        }
+        let listed = |args: &Vec<String>| args[0] == "lister" && args[1] == "author";
+        let initial = adapter.calls();
+        let list = initial.iter().find(|args| listed(args)).unwrap();
+        assert_eq!(list[2..], ["red", "blue"]);
+        let retry = || {
+            let gate = checks.gate(&ctx, &tree, &options);
+            assert!(gate.run.passed(), "{gate:?}");
+            assert_eq!(gate.run.count(Outcome::Pass), failed.len());
+            adapter.calls()
+        };
+
+        // Repair only the peer. The completed batch needs no list or run.
+        git.set_tree_id(&ctx.repo, "repaired");
+        set("src", "d");
+        let next = retry();
+        assert!(!next.iter().any(listed), "{next:?}");
+        let mut expected = BTreeSet::from(["peer:case".to_owned()]);
+        if interrupted {
+            expected.insert("play:red/drawn".into());
+            expected.insert("play:blue/last".into());
+        }
+        assert_eq!(ran(&next), expected);
+
+        // Rebuilding the scenario generator requires fresh discovery. Only a
+        // changed export or harness digest invalidates its verdict.
+        for (id, digest) in [("1", "scenario"), ("2", "harness")] {
+            git.set_tree_id(&ctx.repo, digest);
+            set("game_rules/tests/entering.rs", id);
+            *adapter.digest.lock().unwrap() = digest.into();
+            let next = retry();
+            assert!(next.contains(list));
+            assert_eq!(ran(&next), BTreeSet::from(["play:blue/export".into()]));
+        }
+        git.set_tree_id(&ctx.repo, "card");
+        set("data", "e");
+        set("data/core.json", "e");
+        assert_eq!(ran(&retry()), BTreeSet::from(["play:red/drawn".into()]));
+        git.set_tree_id(&ctx.repo, "executable");
+        set("src/a.py", "f");
+        set("src", "e");
+        assert_eq!(
+            ran(&retry()),
+            failed.iter().map(|n| (*n).to_owned()).collect()
+        );
+    }
+}
