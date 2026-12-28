@@ -14461,5 +14461,11 @@
     "card": "Epic Fight",
     "scenario": "generated 3: cast and on to the next upkeep from hand",
     "gap": "The script casts Epic Fight with only the doubling mode on the opponent's creature, and the harness reports that Forge did not play the spell. XMage plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Repurposed Enforcer",
+    "scenario": "generated 7: attack on the battlefield with a Jace token",
+    "gap": "The script names the attacked planeswalker token by name, both players control a Jace token, and XMage's test player takes the first permanent with that name, the attacker's own, so no attack is declared and no counters are added."
   }
 ]

@@ -17328,5 +17328,24 @@
       "was"
     ],
     "order": "draw, draw 2, discard -> draw 2, draw, discard"
+  },
+  "Hexhaven Battalion": {
+    "reason": "wording",
+    "note": "The renderer writes a created token by its characteristics and leaves out its name. The card creates the Cadet token.",
+    "missing": [
+      "cadet",
+      "named"
+    ],
+    "extra": []
+  },
+  "Overwrite the Multiverse": {
+    "reason": "wording",
+    "note": "\"That many\" after \"exile all creatures\" is the number of creatures exiled this way.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }
