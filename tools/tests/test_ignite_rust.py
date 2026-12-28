@@ -198,6 +198,58 @@ def test_allocation_binaries_by_package() -> None:
     }
 
 
+def test_an_allocations_run_reads_the_workspace_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    names = ["vellum_bench", "vellum_search"]
+    reads: list[None] = []
+
+    def packages() -> list[rust.Package]:
+        reads.append(None)
+        return [rust.Package(n, f"engine/crates/{n}", []) for n in names]
+
+    listing = json.dumps(
+        {
+            "rust-binaries": {
+                n: {
+                    "binary-id": f"{n}::allocations",
+                    "binary-name": "allocations",
+                    "binary-path": f"/t/{n}",
+                }
+                for n in names
+            }
+        }
+    )
+
+    def run(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(args, 0, listing)
+
+    monkeypatch.setattr(rust, "packages", packages)
+    monkeypatch.setattr(subprocess, "run", run)
+    results = rust.allocations_run([f"allocations:{n}" for n in names])
+    assert [r.outcome for r in results] == ["pass", "pass"]
+    assert len(reads) == 1
+
+
+def test_the_allocations_listing_declares_what_decides_it() -> None:
+    """`list_inputs_complete` holds only while every manifest and every test file that can
+    add an `allocations` target is declared."""
+    manifest = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())
+    family = manifest["family"]["allocations"]
+    assert family["list_inputs_complete"]
+    declared = {
+        file.relative_to(paths.REPO).as_posix()
+        for pattern in family["list_inputs"]
+        for file in paths.REPO.glob(pattern)
+    }
+    packages = rust.packages()
+    chosen = [p for p in packages if rust.has_allocations(p)]
+    assert chosen
+    needed = {f"{p.dir}/Cargo.toml" for p in packages}
+    needed |= {f"{p.dir}/tests/allocations.rs" for p in chosen}
+    assert needed <= declared
+
+
 MATCH = Diff(lines=[], causes=[])
 WORDING = Diff(lines=["Card: draw [-a-] {+one+} card ."], causes=[])
 

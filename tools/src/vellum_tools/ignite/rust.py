@@ -663,6 +663,7 @@ def allocations_run(checks: list[str]) -> list[Result]:
     if listing.returncode != 0:
         return []
     binaries = allocation_binaries(listing.stdout)
+    dirs = {p.name: p.dir for p in packages()}
     results: list[Result] = []
     for name in wanted:
         binary = binaries.get(name)
@@ -670,7 +671,7 @@ def allocations_run(checks: list[str]) -> list[Result]:
             continue
         run = subprocess.run(
             [binary],
-            cwd=paths.REPO / next(p.dir for p in packages() if p.name == name),
+            cwd=paths.REPO / dirs[name],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,

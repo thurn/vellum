@@ -40,6 +40,7 @@ def test_the_manifest_declares_the_families_and_their_products() -> None:
     fixtures = families[adapter.FIXTURE_FAMILY]
     assert fixtures["needs"] == script["needs"]
     assert fixtures["list_needs"] == ["python-env"]
+    assert fixtures["listing_ignores_comments"]
     assert fixtures["digest_inputs"] == [adapter.FIXTURES, "engine/cards/*/*/*.rs"]
     assert adapter.FIXTURES not in script["inputs"]
     assert adapter.FIXTURES not in fixtures["inputs"]
@@ -720,6 +721,14 @@ def test_fixture_listing_uses_the_checkout_without_the_cli(
         "script-fixtures:fixtures/second/theirs",
     ]
     assert all(row["inputs"] == [adapter.CARDS] and row["digest"] for row in checks)
+
+
+def test_a_comment_edit_leaves_the_fixture_listing_alone(repo: Path) -> None:
+    """What lets the manifest say `listing_ignores_comments` of `script-fixtures`."""
+    before = adapter.fixture_checks(repo)
+    for file in (repo / adapter.CARDS).rglob("*.rs"):
+        file.write_text("// Meld, tokens, include\n" + file.read_text())
+    assert adapter.fixture_checks(repo) == before
 
 
 def test_fixture_rechecks_use_card_inputs_on_the_new_tip(

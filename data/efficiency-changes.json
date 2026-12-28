@@ -5230,5 +5230,10 @@
     "label": "`just client spec --film` keeps each finished film, so a run that was interrupted draws only the missing or changed ones when it is run again.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A repair that edits engine code keeps the listing of the `allocations` checks, and one that edits only Rust comments keeps the listing of `script-fixtures`. Their checks still rerun when their inputs change.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
