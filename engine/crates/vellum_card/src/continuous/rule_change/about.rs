@@ -216,6 +216,9 @@ impl Governed {
             | Governed::CrewsWith {
                 creatures: objects, ..
             }
+            | Governed::StationsWithPowerTimes {
+                creatures: objects, ..
+            }
             | Governed::LegendRule(objects)
             | Governed::RemoveDamageInCleanup(objects)
             | Governed::TurnFaceUp(objects)
@@ -284,6 +287,7 @@ impl Governed {
             | Governed::GrantConspire(_)
             | Governed::PayMoreForCounters { .. }
             | Governed::GrantReplicate(_)
+            | Governed::GrantReplicateCost { .. }
             | Governed::Player(_)
             | Governed::PlayerProtection(_)
             | Governed::LoyaltyCosts(_)

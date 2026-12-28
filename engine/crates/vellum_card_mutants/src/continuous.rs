@@ -567,6 +567,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CantTargetWithAbilities(o) => objects_of(o, G::CantTargetWithAbilities),
         G::BeAttacked(o) => objects_of(o, G::BeAttacked),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),
+        G::StationsWithPowerTimes { creatures, factor } => {
+            assigns::times_neighbours(creatures, factor)
+        }
         G::CrewsWith { creatures, by } => assigns::crewing_neighbours(creatures, by),
         G::UntapDuringUntapStepOf { objects, players } => objects_of(objects, |objects| {
             G::UntapDuringUntapStepOf { objects, players }
@@ -690,6 +693,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             filters_of(spells, |spells| G::PayMoreForCounters { spells, counter })
         }
         G::GrantReplicate(spells) => filters_of(spells, G::GrantReplicate),
+        G::GrantReplicateCost { spells, cost } => keyed::written_replicate_neighbours(spells, cost),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
         G::CountedAsNamedBySpell { by_spell, .. } => spells::other_name_neighbours(by_spell),
         G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),

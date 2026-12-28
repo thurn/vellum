@@ -360,6 +360,32 @@ fn a_counter_limited_to_a_type_is_one_the_permanent_enters_with() {
     }
 }
 
+/// A filter that limits a counter is one that the permanent is asked as it enters: types or a subtype.
+#[test]
+fn a_counter_limited_by_a_filter_asks_for_types_or_a_subtype() {
+    use CounterKind::{Charge, PlusOne};
+    static BOTH: PutOnto = returned(&[(PlusOne, Amount::Fixed(1)), (Charge, Amount::Fixed(1))]);
+    const CARD: &[TargetSpec] = &[TargetSpec::graveyard_card(Filter::Any)];
+    const fn spell(only: &'static [(CounterKind, &'static Filter)]) -> Effect {
+        Effect::Bring(crate::Bring::ReturnCountedByFilter { put: &BOTH, only })
+    }
+    const CREATURE: &Filter = &Filter::Types(crate::Types::CREATURE);
+    const SPACECRAFT: &Filter = &Filter::Subtype(crate::Subtype::Spacecraft);
+    static EACH: Effect = spell(&[(PlusOne, CREATURE), (Charge, SPACECRAFT)]);
+    static NONE: Effect = spell(&[]);
+    static TWICE: Effect = spell(&[(PlusOne, CREATURE), (PlusOne, SPACECRAFT)]);
+    static TAPPED: Effect = spell(&[(PlusOne, &Filter::Tapped)]);
+    let check = |effect: &'static Effect| {
+        checked(Box::leak(Box::new([Ability::spell()
+            .targeting(CARD)
+            .effect(effect)])))
+    };
+    assert_eq!(check(&EACH), Ok(()));
+    for refused in [&NONE, &TWICE, &TAPPED] {
+        assert_eq!(check(refused), Err(Malformed::ArrivalCounters));
+    }
+}
+
 /// What follows a shield about one target reads that target alone, so the shield names one, and
 /// life follows the damage it would deal while counters follow the damage it would be dealt.
 #[test]

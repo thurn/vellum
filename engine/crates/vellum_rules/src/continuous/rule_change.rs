@@ -120,7 +120,8 @@ pub(crate) use spelled::Spelled;
 pub(crate) use spend::spends_on_ability;
 pub use spend::{SpendsToActivate, spends_to_activate};
 pub(crate) use spend::{as_paid, spends_for_anything, unpaid};
-pub use stations::stations_with_toughness;
+pub(crate) use stations::stations_by;
+pub use stations::{StationsBy, stations_by_now};
 pub use stays_tapped::stays_tapped_in_untap;
 pub(crate) use stays_tapped::{static_untap_lock, untap_lock_apart};
 pub(crate) use suspicion::cant_become_suspected;
@@ -267,6 +268,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
+        | Governed::StationsWithPowerTimes { .. }
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)
         | Governed::BlockAdditional(..)
@@ -307,6 +309,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::GrantConspire(_)
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)
+        | Governed::GrantReplicateCost { .. }
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards

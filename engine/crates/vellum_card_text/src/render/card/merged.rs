@@ -68,6 +68,11 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         ]));
     }
     if before.rule().is_some() && ability.rule().is_some() {
+        // "When [this] enters and at the beginning of your first main phase, ...": one effect that starts
+        // rule changes, whose trigger the joins below would write twice.
+        if let Some(text) = merged_triggers(ctx, before, ability) {
+            return Some(text);
+        }
         if let (Governed::EnteringCausesNoTriggers(first), Governed::DyingCausesNoTriggers(second)) =
             (before.rule()?.what, ability.rule()?.what)
             && first == second
@@ -76,6 +81,7 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         }
         if let Some(text) = (ctx.combat_only_with(before, ability))
             .or_else(|| ctx.cant_attack_block_or(before, ability))
+            .or_else(|| ctx.stationing_and_crewing(before, ability))
         {
             return Some(text);
         }

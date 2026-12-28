@@ -37,6 +37,7 @@ impl Effect {
             ),
             Effect::Bring(
                 super::Bring::ReturnCountedByType { put, .. }
+                | super::Bring::ReturnCountedByFilter { put, .. }
                 | super::Bring::PutBlocking { put, .. },
             ) => {
                 Effect::PutOntoBattlefield(put).asks()

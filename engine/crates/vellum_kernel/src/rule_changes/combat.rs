@@ -480,6 +480,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::GrantConspire(_)
         | Governed::PayMoreForCounters { .. }
         | Governed::GrantReplicate(_)
+        | Governed::GrantReplicateCost { .. }
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
@@ -551,6 +552,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
+        | Governed::StationsWithPowerTimes { .. }
         | Governed::CrewsWith { .. } => Err(Unchecked::Rule),
     }
 }

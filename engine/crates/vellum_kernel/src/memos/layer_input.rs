@@ -131,6 +131,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
             | Memo::GrantedReplicate(..)
+            | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_) => false,
         }
     }

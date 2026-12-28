@@ -29,6 +29,18 @@
 //! prints: one instance for each such rule in force, paid for separately (see CR 702.78b). For
 //! "you", asked as the cast is offered and again as the spell becomes cast. Wort, the Raidmother.
 //!
+//! # `GrantReplicateCost`
+//!
+//! Each spell that you cast and a filter accepts has replicate with this cost ([CR 702.56a]):
+//! "“Replicate [cost]” means “As an additional cost to cast this spell, you may pay [cost] any
+//! number of times” and “When you cast this spell, if a replicate cost was paid for it, copy it for
+//! each time its replicate cost was paid.”" As [`Governed::GrantReplicate`], but the cost is the
+//! one written, so a spell with no mana cost has it too. One instance for each such rule in force,
+//! each paid for separately (see CR 702.56b). The cost is some mana with no {X} and no Phyrexian
+//! symbol. For "you". Hugh, First of Many.
+//!
+//! [CR 702.56a]: https://yawgatog.com/resources/magic-rules/#R70256a
+//!
 //! # `EchoCostZero`
 //!
 //! The players this is for may pay {0} rather than the echo cost of a permanent they control

@@ -1,9 +1,11 @@
-//! Replicate granted to spells by rule changes ([`Governed::GrantReplicate`]): "Each instant and
-//! sorcery spell you cast has replicate. The replicate cost is equal to its mana cost."
+//! Replicate granted to spells by rule changes: "Each instant and sorcery spell you cast has
+//! replicate. The replicate cost is equal to its mana cost." ([`Governed::GrantReplicate`]) and
+//! "Artifact spells you cast have replicate {2}{U}." ([`Governed::GrantReplicateCost`]).
 //!
 //! Implements: none. Extends replicate, Phyrexian payments and cast triggers for this rule.
 //!
-//! A spell with no mana cost cannot be replicated. Each granted instance is paid separately and
+//! A spell with no mana cost cannot be replicated for its mana cost, but can for a written one. How
+//! many payments are of a written cost is kept apart ([`Memo::GrantedReplicateCost`]). Each granted instance is paid separately and
 //! queues its own copy trigger when the spell becomes cast (see CR 702.56b), using
 //! [`Memo::GrantedReplicate`]. The copies are made even if the granting permanent leaves before the
 //! trigger resolves, but not if it left as the spell was paid for.
@@ -40,13 +42,9 @@ use super::extra_payments;
 use super::steps::top;
 
 /// The step after any printed replicate: paying granted replicate instances when a
-/// [`RuleKind::GrantReplicate`] rule applies to a spell with a mana cost, and otherwise
+/// [`RuleKind::GrantReplicate`] rule applies to the spell, and otherwise
 /// [`super::pay_more_for_counters::after_granted_replicate`].
 #[inline]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads whether the face being cast has a mana cost"
-)]
 pub(super) fn after_printed<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -56,18 +54,11 @@ pub(super) fn after_printed<L: Layout>(
         return super::pay_more_for_counters::after_granted_replicate(s, t, entry);
     }
     let StackItem::Spell {
-        object,
-        controller,
-        card,
-        face,
-        ..
+        object, controller, ..
     } = entry.item
     else {
         return super::pay_more_for_counters::after_granted_replicate(s, t, entry);
     };
-    if !t.def(card).face(face).has_mana_cost {
-        return super::pay_more_for_counters::after_granted_replicate(s, t, entry);
-    }
     let count = instances(s, t, controller, object.slot);
     if count > 0 {
         CastStep::GrantedReplicate {
@@ -88,26 +79,39 @@ pub(super) fn instances<L: Layout>(
     slot: L::Slot,
 ) -> usize {
     let mut count = 0;
-    each_giver(s, t, player, slot, &mut |_| count += 1);
+    each_giver(s, t, player, slot, &mut |_, _| count += 1);
     count
 }
 
 /// Calls `found` for each [`RuleKind::GrantReplicate`] rule instance that applies to the spell in
-/// `slot` cast by `player`: one for each permanent that makes the rule, with that permanent, and one
-/// for each emblem or resolved effect that does, with `None`.
+/// `slot`, the spell on top of the stack, cast by `player`: one for each permanent that makes the
+/// rule, with that permanent, and one for each emblem or resolved effect that does, with `None`. A
+/// rule that has the spell replicated for its mana cost gives nothing to one that has none.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads whether the face being cast has a mana cost"
+)]
 fn each_giver<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-    found: &mut dyn FnMut(Option<L::Slot>),
+    found: &mut dyn FnMut(Option<L::Slot>, RuleId),
 ) {
     let in_force = (s.rules_for(player)).common(t.rules_of(RuleKind::GrantReplicate));
     if in_force.is_empty() {
         return;
     }
     let accepts = |&id: &RuleId, words: &Words| {
-        let Governed::GrantReplicate(spells) = t.rule(id).what else {
+        let spells = if let Governed::GrantReplicate(spells) = t.rule(id).what {
+            let entry = top(s);
+            if !t.def(entry.card()).face(entry.face()).has_mana_cost {
+                return false;
+            }
+            spells
+        } else if let Governed::GrantReplicateCost { spells, .. } = t.rule(id).what {
+            spells
+        } else {
             unreachable!("a rule of kind GrantReplicate");
         };
         spells.matches(s, t, slot, player, words)
@@ -124,12 +128,12 @@ fn each_giver<L: Layout>(
             // Whatever its words accept, this maker accounts for the rule.
             unmade = unmade.without(Rules::NONE.with(id));
             if accepts(&id, &maker.map_or(Words::NONE, |maker| s.words_of(maker))) {
-                found(maker);
+                found(maker, id);
             }
         },
     );
-    for _ in unmade.iter().filter(|id| accepts(id, &Words::NONE)) {
-        found(None);
+    for id in unmade.iter().filter(|id| accepts(id, &Words::NONE)) {
+        found(None, id);
     }
 }
 
@@ -145,19 +149,27 @@ pub(super) fn replicate_cost(face: &Face, x: u64) -> ManaCost<u64> {
     rep
 }
 
-/// Adds `times` copies of `face`'s mana cost (with `x` substituted) to `cost`, without the `life` of
+/// The cost of the granted replicate that the rule change `rule` gives the spell cast as `face`, if
+/// the rule writes it, and otherwise none: the replicate cost is then the mana cost.
+fn written_cost(t: &GameTable, rule: RuleId) -> Option<ManaCost> {
+    if let Governed::GrantReplicateCost { cost, .. } = t.rule(rule).what {
+        Some(cost)
+    } else {
+        None
+    }
+}
+
+/// Adds `times` copies of the replicate cost `rep` to `cost`, without the `life` of
 /// their Phyrexian symbols that are paid with life. Those are never added, since `cost` may have no
 /// room for them.
 #[cold]
 #[inline(never)]
-pub(super) fn add_mana_cost<S: SymbolCount>(
-    face: &Face,
-    x: u64,
+fn add_times<S: SymbolCount>(
+    rep: ManaCost<u64>,
     mut cost: ManaCost<u64, S>,
     times: u64,
     life: u8,
 ) -> Result<ManaCost<u64, S>, Full> {
-    let rep = replicate_cost(face, x);
     if times == 0 {
         return Ok(cost);
     }
@@ -201,6 +213,28 @@ pub(super) fn add_mana_cost<S: SymbolCount>(
     Ok(cost)
 }
 
+/// How many of the granted replicate payments remembered on the spell in `slot` are of its mana cost,
+/// and not of a written one.
+fn of_mana_cost<L: Layout>(s: &State<L>, slot: L::Slot) -> u64 {
+    let written = s.written_replicates(slot);
+    let written = written.fold(0_u64, |sum, (_, times)| sum.saturating_add(times.to_u64()));
+    (s.granted_replicate_total(slot)).saturating_sub(written)
+}
+
+/// Adds the written replicate costs that the spell in `slot` remembers being paid to `cost`.
+fn add_written<L: Layout, S: SymbolCount>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    mut cost: ManaCost<u64, S>,
+) -> Result<ManaCost<u64, S>, Full> {
+    for (rule, times) in s.written_replicates(slot) {
+        let written = written_cost(t, rule).expect("a rule with a replicate cost of its own");
+        cost = add_times(written.map_generic(u64::from), cost, times.to_u64(), 0)?;
+    }
+    Ok(cost)
+}
+
 /// Adds the granted replicate costs already remembered on `spell` to `cost`, less the Phyrexian
 /// symbols of them that are paid with life.
 #[inline]
@@ -215,11 +249,12 @@ pub(super) fn add_cost<L: Layout>(
     if t.rules_of(RuleKind::GrantReplicate).is_empty() {
         return Ok(cost);
     }
-    let total = s.granted_replicate_total(spell);
-    if total == 0 {
+    if s.granted_replicate_total(spell) == 0 {
         return Ok(cost);
     }
-    add_mana_cost::<u8>(face, x, cost, total, s.granted_replicate_life(spell))
+    let cost = add_written(s, t, spell, cost)?;
+    let life = s.granted_replicate_life(spell);
+    add_times::<u8>(replicate_cost(face, x), cost, of_mana_cost(s, spell), life)
 }
 
 /// How many Phyrexian symbols the granted replicate costs remembered on the spell on top of the
@@ -246,7 +281,7 @@ fn repeated_symbols<L: Layout>(s: &State<L>, t: &GameTable) -> u8 {
     if ruled.is_some_and(|ruled| cost.phyrexian_color() == Some(ruled.index())) {
         return 0;
     }
-    let symbols = (s.granted_replicate_total(object.slot)).saturating_mul(cost.phyrexian().into());
+    let symbols = of_mana_cost(s, object.slot).saturating_mul(cost.phyrexian().into());
     u8::try_from(symbols)
         .unwrap_or(u8::MAX)
         .min(Casting::<L>::MOST_LIFE_FOR)
@@ -327,11 +362,20 @@ pub(super) fn settle<L: Layout>(
     c: &mut Casting<L>,
     left: u8,
 ) -> Result<(), Full> {
+    let written = top(s).spell().and_then(|spell| {
+        let (_, rule) = instance(s, t, c.player, spell.slot, left)?;
+        written_cost(t, rule).map(|_| rule)
+    });
     let max = extra_payments::most(
         s,
         t,
         c,
-        State::add_granted_replicate,
+        |trial, slot| {
+            if let Some(rule) = written {
+                trial.add_written_replicate(slot, rule, L::Count::from(1_u8))?;
+            }
+            trial.add_granted_replicate(slot)
+        },
         &mut |trial, chosen| payable_with_life(trial, t, chosen),
     )?;
     if max.is_zero() {
@@ -404,9 +448,9 @@ pub(super) fn life_decision<L: Layout>(
         unreachable!("a spell being cast");
     };
     let cast_face = t.def(card).face(face);
-    let total = s.granted_replicate_total(object.slot);
+    let total = of_mana_cost(s, object.slot);
     let none = <L::Mana as SymbolCount>::from_printed(ManaCost::NONE.map_generic(u64::from));
-    let cost = add_mana_cost(cast_face, entry.x.to_u64(), none, total, 0)?;
+    let cost = add_times(replicate_cost(cast_face, entry.x.to_u64()), none, total, 0)?;
     let color = cast_face.cost.phyrexian_color().or_else(|| {
         let pair = cast_face.cost.hybrid.phyrexian_pair()?;
         // Either color of a hybrid symbol names it.
@@ -443,7 +487,8 @@ pub(super) fn answer_life<L: Layout>(
     super::steps::settle_optional_payment(s, t, c)
 }
 
-/// Builds the number decision for [`CastStep::GrantedReplicate`].
+/// Builds the number decision for [`CastStep::GrantedReplicate`], of the instance asked about when
+/// `left` more are to come.
 #[cold]
 #[inline(never)]
 #[allow(
@@ -455,12 +500,18 @@ pub(super) fn decision<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
     most: L::Count,
+    left: u8,
 ) -> Result<Decision<L>, Full> {
     let entry = top(s);
-    let StackItem::Spell { card, face, .. } = entry.item else {
+    let StackItem::Spell {
+        object, card, face, ..
+    } = entry.item
+    else {
         unreachable!("a spell being cast");
     };
-    let cast_face = t.def(card).face(face);
+    let written =
+        instance(s, t, c.player, object.slot, left).and_then(|(_, rule)| written_cost(t, rule));
+    let cost = written.unwrap_or_else(|| t.def(card).face(face).cost);
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     let max = u16::try_from(most.to_u64()).map_err(|_| Full::here())?;
     for n in 0..=max {
@@ -468,9 +519,7 @@ pub(super) fn decision<L: Layout>(
             L::Count::try_from_u64(u64::from(n)).ok_or_else(Full::here)?,
         ))?;
     }
-    let prompt = Prompt::new(Purpose::Replicate)
-        .cost(cast_face.cost)
-        .most(max);
+    let prompt = Prompt::new(Purpose::Replicate).cost(cost).most(max);
     Ok(Decision::options(c.player, DecisionKind::Mode, out, prompt))
 }
 
@@ -488,7 +537,13 @@ pub(super) fn answer<L: Layout>(
     if !n.is_zero()
         && let Some(spell) = top(s).spell()
     {
-        let giver = giver_of_instance(s, t, c.player, spell.slot, left);
+        let instance = instance(s, t, c.player, spell.slot, left);
+        if let Some((_, rule)) = instance
+            && written_cost(t, rule).is_some()
+        {
+            s.add_written_replicate(spell.slot, rule, n)?;
+        }
+        let giver = instance.and_then(|(giver, _)| giver);
         s.remember(spell.slot, Memo::GrantedReplicate(n, giver))?;
     }
     if left > 0 {
@@ -498,24 +553,24 @@ pub(super) fn answer<L: Layout>(
     }
 }
 
-/// The permanent that gives the instance asked about when `left` more are to come, if one does: the
-/// instances are asked about from the last to the first.
-fn giver_of_instance<L: Layout>(
+/// The rule change that gives the instance asked about when `left` more are to come, with the
+/// permanent that makes it, if one does: the instances are asked about from the last to the first.
+fn instance<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     left: u8,
-) -> Option<L::Slot> {
+) -> Option<(Option<L::Slot>, RuleId)> {
     let mut place = 0;
-    let mut giver = None;
-    each_giver(s, t, player, slot, &mut |maker| {
+    let mut found = None;
+    each_giver(s, t, player, slot, &mut |maker, rule| {
         if place == usize::from(left) {
-            giver = maker;
+            found = Some((maker, rule));
         }
         place += 1;
     });
-    giver
+    found
 }
 
 /// Enqueues one separate replicate copy trigger for each granted replicate instance that was paid
@@ -543,7 +598,7 @@ pub(super) fn trigger_on_cast<L: Layout>(
     crate::continuous::layers::refresh(s, t, sink)?;
     let mut givers: L::Queue<Option<L::Slot>, 16> = Default::default();
     let mut room = Ok(());
-    each_giver(s, t, controller, object.slot, &mut |giver| {
+    each_giver(s, t, controller, object.slot, &mut |giver, _| {
         if room.is_ok() {
             room = givers.push(giver);
         }

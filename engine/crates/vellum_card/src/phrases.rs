@@ -434,11 +434,26 @@ pub const fn stations_with_toughness(creatures: Objects) -> RuleChange {
     }
 }
 
+/// "[Creature] stations Spacecraft as though its power were tripled", with 3: the rule change of
+/// Sulu, Heroic Helmsman, for the player who controls the creature.
+pub const fn stations_with_power_times(factor: u8) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what: Governed::StationsWithPowerTimes {
+            creatures: Objects::This,
+            factor,
+        },
+        when: When::AsUsual,
+    }
+}
+
 /// "[Creature] saddles Mounts and crews Vehicles as though its power were N greater." or "... using
 /// its toughness rather than its power.": the rule change of Cloudspire Captain and Interface Ace,
 /// for the player who controls the creature. With [`CrewPower::PlusToCrew`] it is Hotshot
 /// Mechanic's "[Creature] crews Vehicles as though its power were N greater.", and with
 /// [`CrewPower::ToughnessToCrew`] Giant Ox's "... using its toughness rather than its power."
+/// Sulu, Heroic Helmsman's "... crews Vehicles as though his power were tripled" is
+/// [`CrewPower::Times`], beside [`stations_with_power_times`].
 pub const fn crews_with(creatures: Objects, by: CrewPower) -> RuleChange {
     RuleChange {
         players: Players::You,

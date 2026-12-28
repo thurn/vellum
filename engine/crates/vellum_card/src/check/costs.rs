@@ -560,6 +560,11 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
         // its caster pays for conspire or replicate, or extra mana for counters.
         matches!(rule.when, crate::When::AsUsual) && matches!(rule.players, crate::Players::You)
     } else if let Some(rule) = rule
+        && let crate::Governed::GrantReplicateCost { .. }
+        | crate::Governed::StationsWithPowerTimes { .. } = rule.what
+    {
+        says_its_number(rule)
+    } else if let Some(rule) = rule
         && let crate::Governed::CastFreeOnceEachTurn { from, .. } = rule.what
     {
         // The zones a card is offered in for its own cost: a cast from a graveyard is offered apart.
@@ -817,5 +822,22 @@ impl Scope<'_> {
             || self.ability.cost().exactly_x().is_some()
             || crate::Cost::of_parts(self.face.additional_cost).pays_x_life()
             || self.ability.takes_x_from_cost()
+    }
+}
+
+/// Whether a rule change with a written replicate cost, or one that has a creature station with its
+/// power some number of times, is for "you" and writes a cost or a number that means something.
+const fn says_its_number(rule: &crate::RuleChange) -> bool {
+    if !matches!(rule.when, crate::When::AsUsual) || !matches!(rule.players, crate::Players::You) {
+        return false;
+    }
+    if let crate::Governed::GrantReplicateCost { cost, .. } = rule.what {
+        // Its caster pays it any number of times, so it is some mana, of symbols that ask for no
+        // choice of their own.
+        !cost.is_empty() && cost.x == 0 && cost.hybrid.phyrexian() == 0
+    } else if let crate::Governed::StationsWithPowerTimes { creatures, factor } = rule.what {
+        matches!(creatures, crate::Objects::This) && factor > 1
+    } else {
+        false
     }
 }

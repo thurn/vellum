@@ -628,6 +628,10 @@ pub enum Memo<L: Layout = Small> {
     /// with 2 life each (see CR 107.4f), never 0. Those of its own mana cost are in
     /// [`crate::state::Casting::phyrexian_life`].
     GrantedReplicateLife(u8),
+    /// How many of the payments in [`Memo::GrantedReplicate`] are of the written cost of this rule
+    /// change ([`vellum_card::Governed::GrantReplicateCost`]), those of every permanent that makes it
+    /// together. The rest are of the spell's mana cost.
+    GrantedReplicateCost(crate::rule_changes::RuleId, L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -742,6 +746,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DelvedHexproof(_)
             | Memo::PhyrexianLife(_)
             | Memo::PaidCounters(..)
+            | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,

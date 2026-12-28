@@ -127,7 +127,8 @@ impl RuleKind {
                 | Governed::GrantRebound(cards)
                 | Governed::GrantConspire(cards)
                 | Governed::PayMoreForCounters { spells: cards, .. }
-                | Governed::GrantReplicate(cards),
+                | Governed::GrantReplicate(cards)
+                | Governed::GrantReplicateCost { spells: cards, .. },
                 When::AsUsual,
             ) => {
                 if !of_a_spells_characteristics(cards) {
@@ -271,6 +272,14 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::StationsWith)
             }
+            // "Sulu stations Spacecraft as though his power were tripled": of the creature itself.
+            (
+                Governed::StationsWithPowerTimes {
+                    creatures: Objects::This,
+                    ..
+                },
+                When::AsUsual,
+            ) => for_controller(RuleKind::StationsWith),
             // "This creature saddles Mounts and crews Vehicles as though its power were 2 greater":
             // its controller pays the cost, so the change is asked of the creature itself.
             (
@@ -751,6 +760,7 @@ impl RuleKind {
                 | Governed::GrantConspire(_)
                 | Governed::PayMoreForCounters { .. }
                 | Governed::GrantReplicate(_)
+                | Governed::GrantReplicateCost { .. }
                 | Governed::Player(_)
                 | Governed::PlayerProtection(_)
                 | Governed::LoyaltyCosts(_)
@@ -827,6 +837,7 @@ impl RuleKind {
                 | Governed::BeAttackedWithPlaneswalkers
                 | Governed::PlayerBeAttacked
                 | Governed::StationsWith { .. }
+                | Governed::StationsWithPowerTimes { .. }
                 | Governed::CrewsWith { .. },
                 _,
             ) => Err(Unchecked::Rule),

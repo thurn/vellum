@@ -47,6 +47,21 @@ pub(super) fn stationing_neighbours(creatures: Objects, by: Assigns) -> Neighbou
         .collect()
 }
 
+/// The neighbours of "stations Spacecraft as though its power were tripled": one time more, and one
+/// fewer, down to its power doubled.
+pub(super) fn times_neighbours(creatures: Objects, factor: u8) -> Neighbours<Governed> {
+    [factor.saturating_add(1), factor.saturating_sub(1)]
+        .into_iter()
+        .filter(|&other| other != factor && other > 1)
+        .map(|factor| {
+            (
+                format!("stations as though its power were {factor} times as great"),
+                Governed::StationsWithPowerTimes { creatures, factor },
+            )
+        })
+        .collect()
+}
+
 /// The neighbours of "crews Vehicles as though its power were 2 greater" and "crews Vehicles using
 /// its toughness": one more and one less, and the other way to count. The card table reads the
 /// rule only of the creature with the ability, so the creatures have no neighbour. A bonus to
@@ -62,6 +77,10 @@ pub(super) fn crewing_neighbours(creatures: Objects, by: CrewPower) -> Neighbour
             CrewPower::PlusToCrew(n.saturating_add(1)),
             CrewPower::PlusToCrew(n.saturating_sub(1)),
             CrewPower::Plus(n),
+        ],
+        CrewPower::Times(n) => vec![
+            CrewPower::Times(n.saturating_add(1)),
+            CrewPower::Times(n.saturating_sub(1)),
         ],
         CrewPower::Toughness => vec![CrewPower::Plus(0)],
         CrewPower::ToughnessToCrew => vec![CrewPower::Plus(0), CrewPower::Toughness],

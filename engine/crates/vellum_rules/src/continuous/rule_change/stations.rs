@@ -1,10 +1,10 @@
-//! The creatures that station permanents using their toughness, as "Each creature you control
+//! What creatures station permanents with, where it is not their power: "Each creature you control
 //! with toughness greater than its power stations permanents using its toughness rather than its
-//! power." says.
+//! power." and "Sulu stations Spacecraft ... as though his power were tripled."
 //!
 //! Implements: CR 702.184c
 
-use vellum_card::{Governed, Objects, Players, Stat, StatValue};
+use vellum_card::{Governed, Objects, Players, Stat, StatValue, Subtype};
 use vellum_kernel::Number as _;
 use vellum_kernel::state::LastKnown;
 
@@ -15,28 +15,114 @@ use crate::layout::Layout;
 use crate::state::{ObjectRef, RuleKind, Rules, State};
 use crate::table::GameTable;
 
-/// Whether `creature`, which a station cost tapped, stations with its toughness rather than its
-/// power ([CR 702.184c]): "Static abilities may modify the result of a station ability by causing it
-/// to use a characteristic other than the tapped creature's power to determine the number of
-/// counters placed on the permanent with the station ability."
+/// What a creature stations with: the number of counters a station ability puts for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StationsBy {
+    Power,
+    /// As though its power were this many times as great.
+    PowerTimes(i64),
+    Toughness,
+}
+
+impl StationsBy {
+    /// The number, for a creature with this power and toughness.
+    pub const fn number(self, power: i64, toughness: i64) -> i64 {
+        match self {
+            StationsBy::Power => power,
+            StationsBy::PowerTimes(factor) => power.saturating_mul(factor),
+            StationsBy::Toughness => toughness,
+        }
+    }
+}
+
+/// What the creature in `slot`, which could be tapped for the station ability being activated,
+/// stations with ([`stations_by`]): that ability is the last on the stack while its cost is paid.
+pub fn stations_by_now<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> StationsBy {
+    let onto = || {
+        let source = s.stack().last()?.source()?;
+        s.is_current(source).then_some(source.slot)
+    };
+    stations_by(s, t, s.object_ref(slot), &onto)
+}
+
+/// What `creature`, which a cost tapped to station the permanent `onto` finds, stations with
+/// ([CR 702.184c]): "Static abilities may modify the result of a station ability by causing it to use a characteristic other than the
+/// tapped creature's power to determine the number of counters placed on the permanent with the
+/// station ability."
 ///
-/// Read as the ability resolves, so a permanent that said it when the ability was activated and
-/// has since left says nothing, while a creature that has left is read as it last existed (see CR
-/// 608.2h). One test while no card of the game says it.
+/// Read as the ability resolves, so another permanent that said it when the ability was activated
+/// and has since left says nothing, while a creature that has left is read as it last existed, what
+/// it says of itself included (see CR 608.2h). One test while no card of the game says it.
 ///
 /// [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
 #[inline]
-pub fn stations_with_toughness<L: Layout>(
+pub fn stations_by<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     creature: ObjectRef<L>,
-) -> bool {
+    onto: &dyn Fn() -> Option<L::Slot>,
+) -> StationsBy {
     let of_kind = t.rules_of(RuleKind::StationsWith);
-    !of_kind.is_empty() && says_toughness(s, t, creature, of_kind)
+    if of_kind.is_empty() {
+        StationsBy::Power
+    } else {
+        said_of(s, t, creature, onto(), of_kind)
+    }
 }
 
+/// [`stations_by`] in a game with a card that changes it. A power that is tripled counts for nothing
+/// where the creature uses its toughness instead, and is tripled for a Spacecraft alone ([CR 609.4]):
+/// "This applies only to the stated effect."
+///
+/// [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 #[cold]
 #[inline(never)]
+fn said_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    creature: ObjectRef<L>,
+    onto: Option<L::Slot>,
+    of_kind: Rules,
+) -> StationsBy {
+    if says_toughness(s, t, creature, of_kind) {
+        return StationsBy::Toughness;
+    }
+    // "Stations Spacecraft as though ...": a Planet is stationed with its power (see CR 609.4).
+    let spacecraft = onto
+        .is_some_and(|onto| (s.derived(onto).subtypes).contains(t.subtypes(), Subtype::Spacecraft));
+    if !spacecraft {
+        return StationsBy::Power;
+    }
+    let mut factor = 1_i64;
+    let mut times = |what: Governed| {
+        if let Governed::StationsWithPowerTimes { factor: n, .. } = what {
+            factor = factor.saturating_mul(n.into());
+        }
+    };
+    if s.is_current(creature) {
+        let slot = creature.slot;
+        for id in object_rules(s, t, slot).common(of_kind).iter() {
+            if (!s.abilities_may_be_lost() || maker_of(s, t, slot, id).is_some())
+                && own_condition_holds(s, t, slot, id)
+            {
+                times(t.rule(id).what);
+            }
+        }
+    } else if let Some(row) = s.last_known(creature) {
+        row.each_own_ability(t, &mut |ability| {
+            if let Some(rule) = ability.rule() {
+                times(rule.what);
+            }
+        });
+    }
+    if factor == 1 {
+        StationsBy::Power
+    } else {
+        StationsBy::PowerTimes(factor)
+    }
+}
+
+/// Whether a permanent on the battlefield says that `creature` stations with its toughness.
 fn says_toughness<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -51,7 +137,7 @@ fn says_toughness<L: Layout>(
                 ..
             } = t.rule(id).what
             else {
-                unreachable!("a rule change of the kind that says how creatures station");
+                return false;
             };
             (!lost || maker_of(s, t, maker, id).is_some())
                 && own_condition_holds(s, t, maker, id)

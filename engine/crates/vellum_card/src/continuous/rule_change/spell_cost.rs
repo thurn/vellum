@@ -53,6 +53,16 @@ pub enum SpellCost {
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     NextLessBy(&'static Amount),
+    /// "The next [kind of] spell you cast this turn has undaunted" ([CR 702.125a]): "Undaunted means
+    /// “This spell costs {1} less to cast for each opponent you have.”" Started by a resolving
+    /// effect until end of turn, for the next spell the filter accepts, and ended by that spell as
+    /// [`SpellCost::NextLessBy`] is. The caster's opponents are counted as the total cost is
+    /// determined, not as the effect begins, and one who has left the game is not among them (see
+    /// CR 702.125b). A spell that two such effects are about has two instances, and each applies (see
+    /// CR 702.125c), so no [`crate::Keywords`] bit says it. Võx, Child of the Collective.
+    ///
+    /// [CR 702.125a]: https://yawgatog.com/resources/magic-rules/#R702125a
+    NextUndaunted,
     /// "Cost {W}{U}{B}{R}{G} less to cast": a cost reduction by an amount of mana with colored
     /// or colorless symbols. Each symbol takes away one of its type ([CR 118.7c]): "If a cost is
     /// reduced by an amount of colored mana that exceeds its mana component of that color, the
@@ -212,6 +222,7 @@ impl SpellCost {
             | SpellCost::LessForKind(..)
             | SpellCost::LessBy(_)
             | SpellCost::NextLessBy(_)
+            | SpellCost::NextUndaunted
             | SpellCost::LessPerSharedCardType(_)
             | SpellCost::AtLeast(_)
             | SpellCost::PerExtraTarget(_)
@@ -240,6 +251,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),
         SpellCost::LessPerSharedCardType(_) => {
             format!("paying less for {spells} for each shared card type")
+        }
+        SpellCost::NextUndaunted => {
+            format!("paying less for the next of {spells} for each opponent")
         }
         SpellCost::NextLessBy(_) => format!("paying less for the next of {spells} by a count"),
         SpellCost::LessPerSameNameInGraveyard { .. } => {

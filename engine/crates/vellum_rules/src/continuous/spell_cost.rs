@@ -365,6 +365,7 @@ impl<L: Layout> SpellCosts<L> {
                     | SpellCost::LessColoredMana(_)
                     | SpellCost::PerExtraTarget(_)
                     | SpellCost::LessIfTargetController { .. }
+                    | SpellCost::NextUndaunted
                     | SpellCost::Life(_) => 0,
                 };
                 changes.add(change, by);
@@ -381,6 +382,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessForKind(..)
         | SpellCost::LessBy(_)
         | SpellCost::NextLessBy(_)
+        | SpellCost::NextUndaunted
         | SpellCost::LessMana(_)
         | SpellCost::LessColoredMana(_)
         | SpellCost::LessManaForEach(_)

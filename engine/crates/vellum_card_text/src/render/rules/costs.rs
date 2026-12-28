@@ -6,7 +6,7 @@ use super::super::paid::cost_name;
 use super::super::words::{list, number};
 use crate::CostPart;
 use crate::continuous::{Governed, RuleChange, SpellCost, When};
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -83,7 +83,7 @@ impl Ctx {
             .collect();
         let cast = cast.join(" ");
         if nth.is_some()
-            || matches!(change, SpellCost::NextLessBy(_))
+            || matches!(change, SpellCost::NextLessBy(_) | SpellCost::NextUndaunted)
             || names_a_keyword(spells)
             || spells == Filter::Chosen(crate::ChosenKind::CreatureType)
         {
@@ -95,6 +95,12 @@ impl Ctx {
         }
         if let Some(nth) = nth {
             return self.nth_spell_cost_change(nth, &noun.singular(Kind::Spell), change);
+        }
+        if change == SpellCost::NextUndaunted {
+            return format!(
+                "the next {} this turn has undaunted",
+                noun.singular(Kind::Spell)
+            );
         }
         if let SpellCost::NextLessBy(amount) = change {
             return self.next_spell_costs_less(&noun.singular(Kind::Spell), *amount);
@@ -157,6 +163,7 @@ impl Ctx {
             SpellCost::LessPerSameNameInGraveyard { whose } => {
                 format!("{plural} cost {}", less_per_same_name(whose))
             }
+            SpellCost::NextUndaunted => format!("{plural} have undaunted"),
             SpellCost::AtLeast(n) => {
                 let n = number(n);
                 format!(
@@ -261,6 +268,42 @@ impl Ctx {
         format!("the next {spell} this turn costs {less}{settled}")
     }
 
+    /// "The next artifact creature spell and the next Spacecraft spell you cast this turn have
+    /// undaunted": two instructions in a row that each give the next spell of a kind undaunted.
+    pub(in crate::render) fn both_undaunted(
+        &mut self,
+        effect: &Effect,
+        next: &Effect,
+    ) -> Option<String> {
+        let spells = |effect: &Effect| {
+            if let Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        players: Players::You,
+                        what:
+                            Governed::SpellCosts {
+                                spells,
+                                change: SpellCost::NextUndaunted,
+                                nth: None,
+                            },
+                        ..
+                    },
+                duration: crate::Duration::EndOfTurn,
+            } = *effect
+            {
+                Some(*spells)
+            } else {
+                None
+            }
+        };
+        let (first, second) = (spells(effect)?, spells(next)?);
+        let first = self.noun(first, Kind::Spell).singular(Kind::Spell);
+        let second = self.noun(second, Kind::Spell).singular(Kind::Spell);
+        Some(format!(
+            "the next {first} and the next {second} you cast this turn have undaunted"
+        ))
+    }
+
     /// "{1} less to cast for each card type they share with cards exiled with this creature":
     /// `shares` names the spells and says "share".
     fn less_per_type(&mut self, objects: crate::Objects, shares: &str) -> String {
@@ -289,6 +332,12 @@ impl Ctx {
             SpellCost::MoreBy(amount) => {
                 let amount = self.amount(*amount);
                 format!("{one} {{X}} more to cast, where X is {amount}")
+            }
+            SpellCost::NextUndaunted => {
+                format!(
+                    "the {} {spell} each turn has undaunted",
+                    super::super::words::ordinal(nth)
+                )
             }
             SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount) => {
                 format!("{one} {}", self.less_by(*amount, "cast"))
@@ -539,6 +588,7 @@ impl Ctx {
                 "this spell costs {}",
                 self.less_per_type(*objects, "it shares")
             ),
+            SpellCost::NextUndaunted => "this spell has undaunted".to_owned(),
             SpellCost::AtLeast(n) => {
                 let n = number(n);
                 format!("this spell costs at least {n} mana to cast")

@@ -479,6 +479,14 @@ impl super::Ctx {
         format!("each {spell} you cast has conspire")
     }
 
+    /// "artifact spells you cast have replicate {2}{U}" ([`crate::Governed::GrantReplicateCost`]).
+    pub(super) fn granted_replicate(&mut self, spells: Filter, cost: crate::ManaCost) -> String {
+        let kind = super::filters::Kind::Spell;
+        let spells = self.noun(spells, kind).plural(kind);
+        let cost = super::words::mana_text(cost);
+        format!("{spells} you cast have replicate {cost}")
+    }
+
     /// A rule about paying life for spells and abilities ([`Governed::LifeForMana`],
     /// [`Governed::LifeForLess`], [`Governed::PayLifeToCastOrActivate`] and
     /// [`Governed::ManaAbilitiesCostLife`]).

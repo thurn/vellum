@@ -398,6 +398,16 @@ impl RuleChange {
         }
     }
 
+    /// "[Spells] you cast have replicate [cost]" ([`Governed::GrantReplicateCost`]), as "Artifact
+    /// spells you cast have replicate {2}{U}."
+    pub const fn spells_have_replicate_for(spells: Filter, cost: ManaCost) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantReplicateCost { spells, cost },
+            when: When::AsUsual,
+        }
+    }
+
     /// "[Cards] in your hand have warp [cost]" ([`Governed::GrantWarp`]), as "Artifact cards and
     /// red creature cards in your hand have warp {2}{R}."
     pub const fn hand_has_warp(cards: Filter, cost: ManaCost) -> RuleChange {

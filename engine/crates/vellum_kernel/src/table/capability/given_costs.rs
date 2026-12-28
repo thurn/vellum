@@ -66,8 +66,9 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
             | super::body::body_capabilities(COPY_ON_CAST.body())
             | super::facts::facts_read_by(&COPY_ON_CAST);
     }
-    // Its replicate cost is its mana cost and its copy triggers on the cast (see CR 702.56a).
-    if let Governed::GrantReplicate(_) = rule.what {
+    // Its replicate cost is its mana cost or one of mana, and its copy triggers on the cast (see
+    // CR 702.56a).
+    if let Governed::GrantReplicate(_) | Governed::GrantReplicateCost { .. } = rule.what {
         const REPLICATE: Ability = Ability::replicate();
         found |= Capability::Replicate.bit()
             | Capability::CastResolutionTriggers.bit()

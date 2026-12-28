@@ -18,7 +18,7 @@ use crate::filter::Evaluate;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::objects::one_shot;
-use crate::replacement::event::Reason;
+use crate::replacement::event::{Reason, Wanted};
 use crate::state::{Zone, ZoneKey};
 use crate::zones::{self, library, outside, tokens};
 
@@ -54,7 +54,21 @@ pub(crate) fn instruction<L: Layout>(
         }
         Bring::SizedTokensOfChosen(sized) => tokens::create_sized_of_chosen(run, sized),
         Bring::TokenWithStats { token, from } => tokens::create_with_stats(run, token, from),
-        Bring::ReturnCountedByType { put, only } => zones::put_onto(run, put, None, Some(only)),
+        Bring::ReturnCountedByType { put, only } => {
+            let wanted = |kind| {
+                (only.iter().find(|&&(of, _)| of == kind))
+                    .map_or(Wanted::Anything, |&(_, types)| Wanted::Types(types))
+            };
+            zones::put_onto(run, put, None, Some(&wanted))
+        }
+        Bring::ReturnCountedByFilter { put, only } => {
+            let words = run.scene().words();
+            let wanted = |kind| {
+                (only.iter().find(|&&(of, _)| of == kind))
+                    .map_or(Wanted::Anything, |&(_, filter)| Wanted::by(filter, &words))
+            };
+            zones::put_onto(run, put, None, Some(&wanted))
+        }
         Bring::PutBlocking { put, attacker } => zones::blocking::put(run, put, attacker),
         Bring::ExileUntilLeaves { objects, anchor } => Ok(
             one_shot::exile_until_leaves_instruction(run, objects, anchor)?,

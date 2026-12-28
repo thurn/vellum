@@ -72,7 +72,7 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
         Does::ExileFaceDown,
         Does::TurnFaceDown(vellum_engine::card::FaceDownWay::Cloak),
         Does::TurnFaceDown(vellum_engine::card::FaceDownWay::Manifest),
-        Does::StationWithToughness,
+        Does::StationNotByPower,
     ];
     PARTS.into_iter().flat_map(move |part| {
         PLACES.into_iter().flat_map(move |place| {

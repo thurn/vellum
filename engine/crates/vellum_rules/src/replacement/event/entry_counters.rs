@@ -6,66 +6,96 @@ use vellum_kernel::Number as _;
 use vellum_kernel::reference::Permanent;
 
 use super::Entry;
-use vellum_card::Types;
 use vellum_card::effect::MOST_ARRIVAL_COUNTERS;
+use vellum_card::{Filter, Subtype, Types, Words};
 
 use crate::fixed::Full;
 use crate::layout::Layout;
 
-use crate::state::{CounterKind, State};
+use crate::state::{CounterKind, Derived, State};
+use crate::table::GameTable;
 
 /// The most kinds of counter besides [`Entry::counters`] a permanent enters with: with it, those
 /// an effect gives, its own (loyalty), and one that another permanent's replacement gives.
 pub(super) const ADDITIONAL: usize = MOST_ARRIVAL_COUNTERS + 1;
 
 /// What a permanent must be, as it would exist on the battlefield, to be given each kind of counter
-/// of the effect that puts it there: one of these types, for the kind at the same place in
-/// [`Entry::counters`] and then [`Entry::additional`], or [`Types::NONE`] for whatever it is. An
-/// effect gives [`MOST_ARRIVAL_COUNTERS`] kinds at most. Every entry carries one, so it is small.
+/// of the effect that puts it there, for the kind at the same place in [`Entry::counters`] and then
+/// [`Entry::additional`]. An effect gives [`MOST_ARRIVAL_COUNTERS`] kinds at most. Every entry carries one, so it is small.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct CountersIf([Types; MOST_ARRIVAL_COUNTERS]);
+pub struct CountersIf([Wanted; MOST_ARRIVAL_COUNTERS]);
+
+/// What a permanent must be to be given one kind of counter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Wanted {
+    Anything,
+    /// A permanent of one of these types.
+    Types(Types),
+    Subtype(Subtype),
+}
+
+impl Wanted {
+    /// What `filter` accepts, on an object with `words`. The card table admits these alone
+    /// ([`vellum_card::Bring::ReturnCountedByFilter`]).
+    pub(crate) fn by(filter: &Filter, words: &Words) -> Self {
+        if let Filter::Types(types) = *filter {
+            Wanted::Types(types)
+        } else if let Filter::SubtypeWord(word) = *filter {
+            Wanted::Subtype(word.read(words))
+        } else {
+            unreachable!("the card table admits types or a subtype")
+        }
+    }
+}
 
 impl CountersIf {
     /// The same types for every kind of counter ([`vellum_card::PutOnto`]'s `counters_if`).
     pub(crate) const fn all(types: Types) -> Self {
-        CountersIf([types; MOST_ARRIVAL_COUNTERS])
+        CountersIf([Wanted::Types(types); MOST_ARRIVAL_COUNTERS])
     }
 
-    /// For the counters of each kind `only` lists, the types beside it. A kind that is not listed
-    /// is given whatever the permanent is ([`vellum_card::Bring::ReturnCountedByType`]). `entry`
-    /// holds the counters of the effect and no other.
-    pub(crate) fn each<L: Layout>(entry: &Entry<L>, only: &[(CounterKind, Types)]) -> Self {
-        let mut asked = [Types::NONE; MOST_ARRIVAL_COUNTERS];
+    /// For the counters of each kind, what `wanted` says of it
+    /// ([`vellum_card::Bring::ReturnCountedByType`],
+    /// [`vellum_card::Bring::ReturnCountedByFilter`]). `entry` holds the counters of the effect and
+    /// no other.
+    pub(crate) fn each<L: Layout>(
+        entry: &Entry<L>,
+        wanted: &dyn Fn(CounterKind) -> Wanted,
+    ) -> Self {
+        let mut asked = [Wanted::Anything; MOST_ARRIVAL_COUNTERS];
         let places = std::iter::once(entry.counters).chain(entry.additional);
-        for (types, place) in asked.iter_mut().zip(places) {
-            let limited = place.and_then(|(kind, _)| only.iter().find(|&&(of, _)| of == kind));
-            if let Some(&(_, wanted)) = limited {
-                *types = wanted;
+        for (asked, place) in asked.iter_mut().zip(places) {
+            if let Some((kind, _)) = place {
+                *asked = wanted(kind);
             }
         }
         CountersIf(asked)
     }
 
-    /// Whether a permanent of `types` is given the counters at `place`.
-    fn gives(self, place: usize, types: Types) -> bool {
-        let wanted = self.0.get(place).copied().unwrap_or(Types::NONE);
-        wanted.is_empty() || types.intersects(wanted)
+    /// Whether a permanent with the characteristics `of` is given the counters at `place`.
+    fn gives<L: Layout>(self, t: &GameTable, place: usize, of: &Derived<L>) -> bool {
+        match self.0.get(place) {
+            None | Some(Wanted::Anything) => true,
+            Some(&Wanted::Types(types)) => of.types.intersects(types),
+            Some(&Wanted::Subtype(subtype)) => of.subtypes.contains(t.subtypes(), subtype),
+        }
     }
 }
 
 impl<L: Layout> Entry<L> {
     /// This entry, which has no counters yet, with those of `from` that `asked` gives a permanent
-    /// of `types`.
+    /// with the characteristics `of`.
     pub(in crate::replacement) fn with_counters_of(
         mut self,
+        t: &GameTable,
         from: &Self,
         asked: CountersIf,
-        types: Types,
+        of: &Derived<L>,
     ) -> Result<Self, Full> {
         let places = std::iter::once(from.counters).chain(from.additional);
         for (place, counters) in places.enumerate() {
             if let Some((kind, n)) = counters
-                && asked.gives(place, types)
+                && asked.gives(t, place, of)
             {
                 self.enters_with(kind, n)?;
             }

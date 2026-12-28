@@ -306,7 +306,8 @@ with_first_capabilities! {
     /// [`vellum_card::KeywordEffect::NextSpellMayFlash`],
     /// [`vellum_card::KeywordEffect::NextResolveToHand`],
     /// [`vellum_card::KeywordEffect::NextSpellHas`],
-    /// [`vellum_card::KeywordEffect::NextSpellCostsLess`], [`vellum_card::SpellCost::NextLessBy`]).
+    /// [`vellum_card::KeywordEffect::NextSpellCostsLess`], [`vellum_card::SpellCost::NextLessBy`],
+    /// [`vellum_card::SpellCost::NextUndaunted`]).
     ProtectsNextSpell = 167,
     /// An effect gives a card in a graveyard harmonize
     /// ([`vellum_card::GraveyardKeyword::Harmonize`]).

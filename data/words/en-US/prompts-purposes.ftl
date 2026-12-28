@@ -540,7 +540,7 @@ prompt-put-counter-on =
 # Arena: lD1ugQMKlDo 1:04:15.0, 1:06:08.0. One pick pays, with no Submit.
 prompt-station =
     .title = Tap a creature to add charge counters equal to its power.
-# Composed: as `prompt-station`, where a creature that can be tapped stations with its toughness.
+# Composed: as `prompt-station`, where a creature that can be tapped stations with another number than its power.
 prompt-station-unnumbered = Tap a creature to add charge counters.
 
 # Composed: no recording shows harmonize. The pick of up to one creature to tap for its cost,

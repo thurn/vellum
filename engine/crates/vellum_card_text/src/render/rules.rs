@@ -254,6 +254,9 @@ impl Ctx {
                 return format!("the \"legend rule\" doesn't apply to {objects}");
             }
             Governed::StationsWith { creatures, by } => return self.stationing(creatures, by),
+            Governed::StationsWithPowerTimes { creatures, factor } => {
+                return self.stationing_times(creatures, factor);
+            }
             Governed::CrewsWith { creatures, by } => return self.crewing(creatures, by),
             Governed::UntapDuringUntapStepOf { .. } | Governed::DrawDuringDrawStepOf(_) => {
                 return self.in_others_steps(rule.what);
@@ -630,6 +633,9 @@ impl Ctx {
             Governed::GrantMadness(cards) => return self.granted_madness(cards),
             Governed::GrantRebound(spells) => return self.granted_rebound(spells),
             Governed::GrantConspire(spells) => return self.granted_conspire(spells),
+            Governed::GrantReplicateCost { spells, cost } => {
+                return self.granted_replicate(spells, cost);
+            }
             Governed::PayMoreForCounters { spells, counter } => {
                 let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
                 let kind = counter.name();

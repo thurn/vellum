@@ -559,6 +559,7 @@ impl crate::RuleChange {
             | Governed::GrantConspire(filter)
             | Governed::PayMoreForCounters { spells: filter, .. }
             | Governed::GrantReplicate(filter)
+            | Governed::GrantReplicateCost { spells: filter, .. }
             | Governed::GrantEmerge { spells: filter } => {
                 filter.walk(visit);
             }
@@ -604,6 +605,9 @@ impl crate::RuleChange {
                 creatures: objects, ..
             }
             | Governed::CrewsWith {
+                creatures: objects, ..
+            }
+            | Governed::StationsWithPowerTimes {
                 creatures: objects, ..
             }
             | Governed::BlockAnyNumber(objects)

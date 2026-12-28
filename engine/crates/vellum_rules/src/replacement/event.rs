@@ -66,6 +66,7 @@ use moved_triggers::zone_change;
 pub(crate) use returning::{return_may_ask, return_waiting};
 
 pub use entry_counters::CountersIf;
+pub(crate) use entry_counters::Wanted;
 pub use linked::EntryLink;
 
 /// How a permanent enters, as decided by whatever puts it onto the battlefield, before the
@@ -88,8 +89,7 @@ pub struct Entry<L: Layout = Small> {
     /// are added to [`Entry::counters`] instead. The other kinds an effect gives are here too.
     /// They fill from the front ([`Entry::enters_with`]).
     pub additional: [Option<(CounterKind, L::Count)>; entry_counters::ADDITIONAL],
-    /// The card types of which the permanent must have one, as it would exist on the battlefield,
-    /// to keep the counters above ([`CountersIf`]). `None` once that is
+    /// What the permanent must be, as it would exist on the battlefield, to keep the counters above ([`CountersIf`]). `None` once that is
     /// decided, or when they are given whatever it is.
     pub counters_if: Option<CountersIf>,
     /// The lore counters of a Saga's intrinsic entering replacement (one, unless a replacement

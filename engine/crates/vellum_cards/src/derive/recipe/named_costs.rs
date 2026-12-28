@@ -29,6 +29,7 @@ pub(super) fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe
                 | SpellCost::LessForKind(..)
                 | SpellCost::LessBy(_)
                 | SpellCost::NextLessBy(_)
+                | SpellCost::NextUndaunted
                 | SpellCost::LessMana(_)
                 | SpellCost::LessColoredMana(_)
                 | SpellCost::LessManaForEach(_)

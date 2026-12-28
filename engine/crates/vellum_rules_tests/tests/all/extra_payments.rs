@@ -164,6 +164,45 @@ static SPREE: CardDef = card(
     }],
 );
 
+/// "Artifact spells you cast have replicate {1}{R}."
+static WRITTEN_RULE: CardDef = card(
+    "Test Written Replicate Rule",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        cost: mana("{5}"),
+        has_mana_cost: true,
+        abilities: &[Ability::rule_change(
+            &RuleChange::spells_have_replicate_for(Filter::Types(Types::ARTIFACT), mana("{1}{R}")),
+        )],
+        ..Face::EMPTY
+    }],
+);
+
+static CHEAP_ARTIFACT: CardDef = card(
+    "Test Cheap Artifact",
+    &[Face {
+        types: Types::ARTIFACT,
+        cost: mana("{1}"),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// An artifact that is an instant too, so that both kinds of granted replicate apply to it.
+static ARTIFACT_DRAW: CardDef = card(
+    "Test Artifact Draw",
+    &[Face {
+        types: Types::ARTIFACT.union(Types::INSTANT),
+        colors: Colors::BLUE,
+        cost: mana("{U/P}"),
+        has_mana_cost: true,
+        abilities: &[Ability::spell().effect(&draw(you(), 1))],
+        ..Face::EMPTY
+    }],
+);
+
 static COPY_CREATURE_SPELL: CardDef = card(
     "Test Copy Creature Spell",
     &[Face {
@@ -200,6 +239,9 @@ static CARDS: CardTable = CardTable::new(&[
     &LIFE_TAX,
     &PHYREXIAN_BOLT,
     &HYBRID_PROBE,
+    &WRITTEN_RULE,
+    &CHEAP_ARTIFACT,
+    &ARTIFACT_DRAW,
 ]);
 
 const DECK: &Decklist = &[
@@ -219,6 +261,9 @@ const DECK: &Decklist = &[
     (4, LIFE_TAX.name),
     (4, PHYREXIAN_BOLT.name),
     (4, HYBRID_PROBE.name),
+    (4, WRITTEN_RULE.name),
+    (4, CHEAP_ARTIFACT.name),
+    (4, ARTIFACT_DRAW.name),
 ];
 
 /// The numbers that the question asked now offers.
@@ -515,5 +560,85 @@ fn one_question_asks_the_life_for_two_granted_replicates() {
     // The spell and a trigger for each granted replicate, which its caster puts in order.
     assert_eq!(game.current().kind, DecisionKind::TriggerOrder);
     game.choose(Choice(0));
+    assert_eq!(game.s.stack().len(), 3);
+}
+
+/// A replicate cost that a rule writes is paid for itself, whatever the spell costs, and each copy of
+/// a permanent spell becomes a token (see CR 608.3f).
+#[test]
+fn a_written_replicate_cost_is_paid_for_an_artifact_spell_alone() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    game.give(game.me, WRITTEN_RULE.name, Zone::Battlefield);
+    for _ in 0..6 {
+        game.give(game.me, MOUNTAIN.name, Zone::Battlefield);
+    }
+    let artifact = game.give(game.me, CHEAP_ARTIFACT.name, Zone::Hand);
+    let creature = game.give(game.me, CHEAP_CREATURE.name, Zone::Hand);
+    cast_spell(&mut game, artifact);
+    let asked = game.current();
+    assert_eq!(asked.prompt.purpose, Purpose::Replicate);
+    assert_eq!(asked.prompt.cost, mana("{1}{R}"));
+    assert_eq!(greatest_offered(&mut game), 2);
+    game.pick(Opt::Number(2));
+    let before = game.s.zone(ZoneKey::Of(game.me, Zone::Battlefield)).count();
+    for _ in 0..4 {
+        game.pass_both();
+    }
+    let after = game.s.zone(ZoneKey::Of(game.me, Zone::Battlefield)).count();
+    assert_eq!(after - before, 3);
+    // The last Mountain pays for a creature spell, which has no replicate.
+    cast_spell(&mut game, creature);
+    assert_eq!(game.current().kind, DecisionKind::Priority);
+}
+
+/// Two permanents that write the cost are asked about and copy one by one (see CR 702.56b).
+#[test]
+fn each_written_replicate_cost_is_paid_separately() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    for _ in 0..2 {
+        game.give(game.me, WRITTEN_RULE.name, Zone::Battlefield);
+    }
+    for _ in 0..7 {
+        game.give(game.me, MOUNTAIN.name, Zone::Battlefield);
+    }
+    let artifact = game.give(game.me, CHEAP_ARTIFACT.name, Zone::Hand);
+    cast_spell(&mut game, artifact);
+    assert_eq!(greatest_offered(&mut game), 3);
+    game.pick(Opt::Number(1));
+    assert_eq!(greatest_offered(&mut game), 2);
+    game.pick(Opt::Number(2));
+    // The spell and one trigger for each of the two, which its caster puts in order.
+    assert_eq!(game.current().kind, DecisionKind::TriggerOrder);
+    while game.current().kind == DecisionKind::TriggerOrder {
+        game.choose(Choice(0));
+    }
+    assert_eq!(game.s.stack().len(), 3);
+    assert_eq!(
+        game.s.stack().last().unwrap().source(),
+        Some(game.s.object_ref(artifact))
+    );
+}
+
+/// A written cost beside one equal to the mana cost, whose Phyrexian symbol alone is repeated: 20
+/// life pays for the spell's own symbol and for the one that the second replicate repeats.
+#[test]
+fn a_written_replicate_cost_repeats_no_symbol_of_the_mana_cost() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    game.give(game.me, WRITTEN_RULE.name, Zone::Battlefield);
+    game.give(game.me, DJINN_RULE.name, Zone::Battlefield);
+    for _ in 0..2 {
+        game.give(game.me, MOUNTAIN.name, Zone::Battlefield);
+    }
+    let spell = game.give(game.me, ARTIFACT_DRAW.name, Zone::Hand);
+    cast_spell(&mut game, spell);
+    // The instances are asked about from the last permanent to the first.
+    assert_eq!(game.current().prompt.purpose, Purpose::Replicate);
+    assert_eq!(greatest_offered(&mut game), 9);
+    game.pick(Opt::Number(1));
+    assert_eq!(game.current().prompt.cost, mana("{1}{R}"));
+    assert_eq!(greatest_offered(&mut game), 1);
+    game.pick(Opt::Number(1));
+    assert_eq!(game.current().kind, DecisionKind::Priority);
+    assert_eq!(game.s.player(game.me).life(), 16);
     assert_eq!(game.s.stack().len(), 3);
 }

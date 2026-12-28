@@ -9,13 +9,14 @@ use super::cast::Game;
 use crate::facade::ids::Slot;
 use crate::facade::state::CounterKind;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
-use vellum_card::ObjectAbility;
+use vellum_card::{ObjectAbility, SubtypeWords};
 
 /// An artifact Spacecraft with "Station" and "6+ | Flying" as a 4/3.
 static SHIP: CardDef = card(
     "Test Ship",
     &[Face {
         types: Types::ARTIFACT,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Spacecraft])),
         abilities: &[
             Ability::station(),
             Ability::static_ability(&LayerSpec::stationed::<6>(&[
@@ -53,12 +54,55 @@ static WALL: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SHIP, &OX, &WALL]);
+/// A permanent with "Station" that is no Spacecraft.
+static PLANET: CardDef = card(
+    "Test Planet",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::station()],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A 2/3 with "This creature stations Spacecraft as though its power were tripled."
+static HELM: CardDef = card(
+    "Test Helm",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(3),
+        abilities: &[Ability::rule_change(&stations_with_power_times(3))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Creatures you control station permanents using their toughness rather than their power."
+static KEEL: CardDef = card(
+    "Test Keel",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&stations_with_toughness(
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::All(&[creature(), yours()]),
+            },
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &SHIP, &OX, &WALL, &PLANET, &HELM, &KEEL]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Ship"),
     (4, "Test Ox"),
     (2, "Test Wall"),
+    (2, "Test Planet"),
+    (2, "Test Helm"),
+    (2, "Test Keel"),
 ];
 
 const fn station(slot: Slot) -> Opt {
@@ -182,6 +226,47 @@ fn a_tapped_creature_that_left_is_read_as_it_last_existed() {
         4,
         "its power as it left, with its counter"
     );
+}
+
+/// "Stations Spacecraft as though its power were tripled" says nothing of another permanent with
+/// station, nor of the toughness that another rule has the creature station with.
+#[test]
+fn a_tripled_power_stations_a_spacecraft_alone() {
+    let charged = |onto: &str, keel: bool| {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let me = g.me;
+        let onto = g.give(me, onto, Zone::Battlefield);
+        let helm = g.give(me, HELM.name, Zone::Battlefield);
+        if keel {
+            g.give(me, KEEL.name, Zone::Battlefield);
+        }
+        stations(&mut g, onto, helm);
+        charge(&g, onto)
+    };
+    assert_eq!(charged(SHIP.name, false), 6);
+    assert_eq!(charged(PLANET.name, false), 2);
+    assert_eq!(charged(SHIP.name, true), 3);
+}
+
+/// A creature that says of itself how it stations still does once it has left (see CR 608.2h).
+#[test]
+fn a_creature_that_left_stations_with_its_tripled_power() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let ship = g.give(me, SHIP.name, Zone::Battlefield);
+    let helm = g.give(me, HELM.name, Zone::Battlefield);
+    g.pick(station(ship));
+    crate::facade::replacement::event::move_one(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        helm,
+        Zone::Graveyard,
+        crate::facade::replacement::event::Reason::Effect,
+    )
+    .unwrap();
+    g.pass_both();
+    assert_eq!(charge(&g, ship), 6);
 }
 
 #[test]

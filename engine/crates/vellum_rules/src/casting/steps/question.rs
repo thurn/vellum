@@ -83,8 +83,8 @@ pub(crate) fn decision<L: Layout>(
         CastStep::PayMoreForCounters { most, .. } => {
             super::super::pay_more_for_counters::decision(c, most)?
         }
-        CastStep::GrantedReplicate { most, .. } => {
-            super::super::given_replicate::decision(s, t, c, most)?
+        CastStep::GrantedReplicate { most, left } => {
+            super::super::given_replicate::decision(s, t, c, most, left)?
         }
         CastStep::GrantedReplicateLife => super::super::given_replicate::life_decision(s, t, c)?,
         CastStep::Splice => super::super::splice::decision(s, t, c)?,

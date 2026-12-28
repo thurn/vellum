@@ -9,7 +9,7 @@
 //! "spells you cast have improvise" is, and ends with nothing more to do. A reduction of its cost
 //! ([`NEXT_SPELL_COSTS_LESS`]) is in force in the same way while its total cost is determined, and
 //! two of them both reduce it. One for the next spell of some kind, by an amount read as the effect
-//! began ([`SpellCost::NextLessBy`]), waits for a spell its filter accepts ([`end_reductions`]).
+//! began ([`SpellCost::NextLessBy`]), and undaunted for such a spell ([`SpellCost::NextUndaunted`]), wait for a spell its filter accepts ([`end_reductions`]).
 //! So does a permission to cast the next spell of some kind as though it had flash
 //! ([`NextSpellFlash`]), which keeps with it what else is said of that spell ([`Riders`]).
 //! One that says where the spell goes as it resolves is [`next_resolve`]'s.
@@ -220,8 +220,8 @@ pub(crate) fn protect<L: Layout>(
     s.start_effect(source, change, Duration::Indefinite)
 }
 
-/// Ends each lower cost of `player`'s next spell of some kind ([`SpellCost::NextLessBy`]) whose
-/// filter accepts `spell`, as it becomes cast (see CR 601.2i). Every effect that began one was
+/// Ends each lower cost of `player`'s next spell of some kind ([`SpellCost::NextLessBy`],
+/// [`SpellCost::NextUndaunted`]) whose filter accepts `spell`, as it becomes cast (see CR 601.2i). Every effect that began one was
 /// about this spell, since each began before it was cast (see CR 611.2f), so all of them end. One
 /// whose filter refuses it goes on for a later spell.
 fn end_reductions<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, spell: Spell<L>) {
@@ -229,7 +229,7 @@ fn end_reductions<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, spel
     for id in started.common(t.rules_of(RuleKind::SpellCost)).iter() {
         let Governed::SpellCosts {
             spells,
-            change: SpellCost::NextLessBy(_),
+            change: SpellCost::NextLessBy(_) | SpellCost::NextUndaunted,
             ..
         } = t.rule(id).what
         else {

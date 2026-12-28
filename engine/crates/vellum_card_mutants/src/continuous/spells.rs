@@ -142,6 +142,20 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
+        // {1} or {2} less, however many opponents there are.
+        SpellCost::NextUndaunted => [1, 2]
+            .into_iter()
+            .map(|less| {
+                (
+                    format!("{less} less for any number of opponents"),
+                    Governed::SpellCosts {
+                        spells,
+                        change: SpellCost::NextLessBy(leak(vellum_card::Amount::Fixed(less))),
+                        nth,
+                    },
+                )
+            })
+            .collect(),
         // {1} less, however many cards share its name.
         SpellCost::LessPerSameNameInGraveyard { .. } => vec![(
             "one less for any number of cards".to_owned(),
@@ -222,6 +236,7 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::LessForKind(..)
                 | SpellCost::LessBy(_)
                 | SpellCost::NextLessBy(_)
+                | SpellCost::NextUndaunted
                 | SpellCost::LessMana(_)
                 | SpellCost::LessColoredMana(_)
                 | SpellCost::LessPerSharedCardType(_)

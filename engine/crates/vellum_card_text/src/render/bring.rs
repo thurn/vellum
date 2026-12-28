@@ -5,7 +5,6 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{list, number, with_article};
-use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Bring, Effect, Players, PutOnto};
 use crate::filter::Filter;
@@ -54,13 +53,20 @@ impl Ctx {
                     counters: &[],
                     ..*put
                 });
-                let counters: Vec<String> = (put.counters.iter())
-                    .map(|&(kind, amount)| self.additional_counter(kind, amount, only))
+                let types: Vec<Filter> = only.iter().map(|&(_, t)| Filter::Types(t)).collect();
+                let only: Vec<_> = (only.iter().zip(&types))
+                    .map(|(&(kind, _), filter)| (kind, filter))
                     .collect();
-                vec![
-                    returned,
-                    format!("each of them enters with {}", list(&counters, "and")),
-                ]
+                let counters = self.additional_counters(put, &only);
+                vec![returned, format!("each of them enters with {counters}")]
+            }
+            Bring::ReturnCountedByFilter { put, only } => {
+                let returned = self.put_onto(&PutOnto {
+                    counters: &[],
+                    ..*put
+                });
+                let counters = self.additional_counters(put, only);
+                vec![returned, format!("each of them enters with {counters}")]
             }
             Bring::PutBlocking { put, attacker } => {
                 vec![format!(
@@ -90,13 +96,37 @@ impl Ctx {
         Some(format!("{said} blocking {}", self.objects(attacker)))
     }
 
+    /// "You may put a creature or Spacecraft card from your hand onto the battlefield. It enters with
+    /// X additional +1/+1 counters on it if it's a creature": a hidden pick of a card
+    /// ([`Self::hidden_put`]) and the instruction that puts it there with counters for what it is.
+    pub(super) fn hidden_put_counted(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        let Effect::Bring(Bring::ReturnCountedByFilter { put, only }) = *next else {
+            return None;
+        };
+        let bare: &'static PutOnto = Box::leak(Box::new(PutOnto {
+            counters: &[],
+            ..*put
+        }));
+        let said = self.hidden_put(choose, &Effect::PutOntoBattlefield(bare))?;
+        let counters = self.additional_counters(put, only);
+        Some(format!("{said}. It enters with {counters}"))
+    }
+
+    /// Each kind of counter that `put` gives, and what `only` says it asks of the permanent.
+    fn additional_counters(&mut self, put: &PutOnto, only: &[(CounterKind, &Filter)]) -> String {
+        let counters: Vec<String> = (put.counters.iter())
+            .map(|&(kind, amount)| self.additional_counter(kind, amount, only))
+            .collect();
+        list(&counters, "and")
+    }
+
     /// "An additional +1/+1 counter on it if it's a creature": one kind of counter that a permanent
     /// is given as it enters, and what `only` says it must be.
     fn additional_counter(
         &mut self,
         kind: CounterKind,
         amount: Amount,
-        only: &[(CounterKind, Types)],
+        only: &[(CounterKind, &Filter)],
     ) -> String {
         let counters = self.arrival_counters(&[(kind, amount)]);
         let (number, counters) = counters.split_once(' ').unwrap_or(("", &counters));
@@ -106,8 +136,8 @@ impl Ctx {
             number
         };
         let condition = only.iter().find(|&&(limited, _)| limited == kind);
-        let condition = condition.map_or_else(String::new, |&(_, types)| {
-            let noun = self.noun(Filter::Types(types), Kind::Permanent);
+        let condition = condition.map_or_else(String::new, |&(_, filter)| {
+            let noun = self.noun(*filter, Kind::Permanent);
             format!(" if it's {}", noun.indefinite(Kind::Permanent))
         });
         format!("{number} additional {counters} on it{condition}")

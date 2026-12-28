@@ -186,6 +186,7 @@ impl Effect {
             Effect::Bring(
                 super::Bring::ExileUntilCastOne { .. }
                 | super::Bring::ReturnCountedByType { .. }
+                | super::Bring::ReturnCountedByFilter { .. }
                 | super::Bring::PutBlocking { .. },
             )
             | Effect::ExileUntil { .. }

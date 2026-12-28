@@ -465,6 +465,18 @@
 //! known information if it has left. It does not change which creatures may be tapped. Made with
 //! [`When::AsUsual`], for "you", of the creatures a filter accepts. Tapestry Warden.
 //!
+//! # `StationsWithPowerTimes`
+//!
+//! The creature with the ability stations Spacecraft as though its power were `factor` times as
+//! great: "Sulu stations Spacecraft and crews Vehicles as though his power were tripled."
+//! ([CR 609.4]): "This applies only to the stated effect." A permanent with station that is no
+//! Spacecraft, such as a Planet, gets its real power, which the other rules keep reading too. The number is found as the ability resolves, and the creature is read as it last existed
+//! if it has left (see CR 608.2h). A creature that stations with its toughness
+//! ([`Governed::StationsWith`]) uses that, and its power counts for nothing. Several multiply. Made
+//! with [`When::AsUsual`], for "you", of the creature itself
+//! ([`Objects::This`](crate::Objects::This)). Sulu, Heroic Helmsman.
+//!
+//! [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 //! [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
 
 // The names that the sections link to.
