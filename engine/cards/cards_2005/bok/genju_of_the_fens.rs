@@ -25,7 +25,13 @@ pub static CARD: CardDef = Printed::GenjuOfTheFens
         Ability::spell().target(&TargetSpec::permanent(Filter::Subtype(Subtype::Swamp))),
         Ability::activated(Cost::of(mana("{2}"), &[])).effect(&modify(
             Objects::AttachedTo,
-            &[Modification::AddTypes(Types::CREATURE), Modification::AddSubtype(Subtype::Spirit), Modification::SetColors(Colors::BLACK), Modification::SetBasePt(&Amount::Fixed(2), &Amount::Fixed(2)), Modification::grant(0)],
+            &[
+                Modification::AddTypes(Types::CREATURE),
+                Modification::AddSubtype(Subtype::Spirit),
+                Modification::SetColors(Colors::BLACK),
+                Modification::SetBasePt(&Amount::Fixed(2), &Amount::Fixed(2)),
+                Modification::grant(0),
+            ],
             Duration::EndOfTurn,
         )),
         Ability::triggered(
@@ -38,9 +44,11 @@ pub static CARD: CardDef = Printed::GenjuOfTheFens
         )
         .effect(&return_if_yours()),
     ])
-    .grants(&[Ability::activated(Cost::of(mana("{B}"), &[])).effect(&modify(
-        this(),
-        &[Modification::ModifyPt(1, 1)],
-        Duration::EndOfTurn,
-    ))])
+    .grants(&[
+        Ability::activated(Cost::of(mana("{B}"), &[])).effect(&modify(
+            this(),
+            &[Modification::ModifyPt(1, 1)],
+            Duration::EndOfTurn,
+        )),
+    ])
     .card();

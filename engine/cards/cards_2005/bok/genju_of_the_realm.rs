@@ -25,7 +25,13 @@ pub static CARD: CardDef = Printed::GenjuOfTheRealm
         Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::LAND))),
         Ability::activated(Cost::of(mana("{2}"), &[])).effect(&modify(
             Objects::AttachedTo,
-            &[Modification::AddTypes(Types::CREATURE), Modification::AddSupertypes(Supertypes::LEGENDARY), Modification::AddSubtype(Subtype::Spirit), Modification::SetBasePt(&Amount::Fixed(8), &Amount::Fixed(12)), Modification::AddKeywords(Keywords::TRAMPLE)],
+            &[
+                Modification::AddTypes(Types::CREATURE),
+                Modification::AddSupertypes(Supertypes::LEGENDARY),
+                Modification::AddSubtype(Subtype::Spirit),
+                Modification::SetBasePt(&Amount::Fixed(8), &Amount::Fixed(12)),
+                Modification::AddKeywords(Keywords::TRAMPLE),
+            ],
             Duration::EndOfTurn,
         )),
         Ability::triggered(

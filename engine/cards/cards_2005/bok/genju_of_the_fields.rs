@@ -25,7 +25,13 @@ pub static CARD: CardDef = Printed::GenjuOfTheFields
         Ability::spell().target(&TargetSpec::permanent(Filter::Subtype(Subtype::Plains))),
         Ability::activated(Cost::of(mana("{2}"), &[])).effect(&modify(
             Objects::AttachedTo,
-            &[Modification::AddTypes(Types::CREATURE), Modification::AddSubtype(Subtype::Spirit), Modification::SetColors(Colors::WHITE), Modification::SetBasePt(&Amount::Fixed(2), &Amount::Fixed(5)), Modification::grant(0)],
+            &[
+                Modification::AddTypes(Types::CREATURE),
+                Modification::AddSubtype(Subtype::Spirit),
+                Modification::SetColors(Colors::WHITE),
+                Modification::SetBasePt(&Amount::Fixed(2), &Amount::Fixed(5)),
+                Modification::grant(0),
+            ],
             Duration::EndOfTurn,
         )),
         Ability::triggered(
@@ -38,8 +44,10 @@ pub static CARD: CardDef = Printed::GenjuOfTheFields
         )
         .effect(&return_if_yours()),
     ])
-    .grants(&[Ability::triggered(&Trigger::DEALS_DAMAGE).effect(&Effect::GainLife {
-        player: controller_of(this()),
-        amount: Amount::Carried,
-    })])
+    .grants(&[
+        Ability::triggered(&Trigger::DEALS_DAMAGE).effect(&Effect::GainLife {
+            player: controller_of(this()),
+            amount: Amount::Carried,
+        }),
+    ])
     .card();

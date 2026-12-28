@@ -25,7 +25,13 @@ pub static CARD: CardDef = Printed::GenjuOfTheFalls
         Ability::spell().target(&TargetSpec::permanent(Filter::Subtype(Subtype::Island))),
         Ability::activated(Cost::of(mana("{2}"), &[])).effect(&modify(
             Objects::AttachedTo,
-            &[Modification::AddTypes(Types::CREATURE), Modification::AddSubtype(Subtype::Spirit), Modification::SetColors(Colors::BLUE), Modification::SetBasePt(&Amount::Fixed(3), &Amount::Fixed(2)), Modification::AddKeywords(Keywords::FLYING)],
+            &[
+                Modification::AddTypes(Types::CREATURE),
+                Modification::AddSubtype(Subtype::Spirit),
+                Modification::SetColors(Colors::BLUE),
+                Modification::SetBasePt(&Amount::Fixed(3), &Amount::Fixed(2)),
+                Modification::AddKeywords(Keywords::FLYING),
+            ],
             Duration::EndOfTurn,
         )),
         Ability::triggered(

@@ -24,7 +24,12 @@ pub static CARD: CardDef = Printed::GenjuOfTheSpires
         Ability::spell().target(&TargetSpec::permanent(Filter::Subtype(Subtype::Mountain))),
         Ability::activated(Cost::of(mana("{2}"), &[])).effect(&modify(
             Objects::AttachedTo,
-            &[Modification::AddTypes(Types::CREATURE), Modification::AddSubtype(Subtype::Spirit), Modification::SetColors(Colors::RED), Modification::SetBasePt(&Amount::Fixed(6), &Amount::Fixed(1))],
+            &[
+                Modification::AddTypes(Types::CREATURE),
+                Modification::AddSubtype(Subtype::Spirit),
+                Modification::SetColors(Colors::RED),
+                Modification::SetBasePt(&Amount::Fixed(6), &Amount::Fixed(1)),
+            ],
             Duration::EndOfTurn,
         )),
         Ability::triggered(

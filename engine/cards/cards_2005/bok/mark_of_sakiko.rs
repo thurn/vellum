@@ -20,11 +20,13 @@ pub static CARD: CardDef = Printed::MarkOfSakiko
         }),
     ])
     .grants(&[
-        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::AddManaKept {
-            player: Players::You,
-            color: ManaColor::Green,
-            amount: Amount::Carried,
-            until: Duration::EndOfTurn,
-        }),
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(
+            &Effect::AddManaKept {
+                player: Players::You,
+                color: ManaColor::Green,
+                amount: Amount::Carried,
+                until: Duration::EndOfTurn,
+            },
+        ),
     ])
     .card();

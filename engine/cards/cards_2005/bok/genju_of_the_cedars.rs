@@ -24,7 +24,12 @@ pub static CARD: CardDef = Printed::GenjuOfTheCedars
         Ability::spell().target(&TargetSpec::permanent(Filter::Subtype(Subtype::Forest))),
         Ability::activated(Cost::of(mana("{2}"), &[])).effect(&modify(
             Objects::AttachedTo,
-            &[Modification::AddTypes(Types::CREATURE), Modification::AddSubtype(Subtype::Spirit), Modification::SetColors(Colors::GREEN), Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(4))],
+            &[
+                Modification::AddTypes(Types::CREATURE),
+                Modification::AddSubtype(Subtype::Spirit),
+                Modification::SetColors(Colors::GREEN),
+                Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(4)),
+            ],
             Duration::EndOfTurn,
         )),
         Ability::triggered(
