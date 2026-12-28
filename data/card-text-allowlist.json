@@ -14386,5 +14386,54 @@
       "top",
       "you"
     ]
+  },
+  "Chlorophant": {
+    "reason": "wording",
+    "note": "The granted ability puts one more +1/+1 counter on the creature, which \"a\" and \"another\" both say.",
+    "missing": [
+      "another"
+    ],
+    "extra": []
+  },
+  "Last Laugh": {
+    "reason": "wording",
+    "note": "\"Another permanent\" is the same set as \"a permanent other than this enchantment\", and dying is being put into a graveyard from the battlefield.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "another"
+    ]
+  },
+  "Mesmeric Fiend": {
+    "reason": "wording",
+    "note": "The card exiled is the one chosen from the targeted opponent's revealed hand, and the renderer splits the exile into its own sentence.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Junk Golem": {
+    "reason": "wording",
+    "note": "\"Sacrifice it unless you remove a counter\" offers the same choice as removing one if you want to and sacrificing it if you don't.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ]
+  },
+  "Minotaur Explorer": {
+    "reason": "wording",
+    "note": "\"Sacrifice it unless you discard at random\" offers the same choice as discarding if you want to and sacrificing it if you don't.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not"
+    ],
+    "order": "sacrifice, discard -> discard, sacrifice"
   }
 }

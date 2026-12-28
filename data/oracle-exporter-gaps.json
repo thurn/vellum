@@ -13150,5 +13150,53 @@
     "card": "Thieves' Auction",
     "scenario": "An Aura with nothing to enchant is chosen and stays exiled",
     "gap": "XMage asks each player of Thieves' Auction for the card through a choice that the script's test player has no answer for, so the run stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chlorophant",
+    "scenario": "generated 58: observe the ability on the battlefield with 7 counted cards in the graveyard",
+    "gap": "The printed and the granted upkeep triggers begin with the same words, and the script cannot tell XMage which of the two to put on the stack first."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chlorophant",
+    "scenario": "generated 58: observe the ability on the battlefield with 7 counted cards in the graveyard",
+    "gap": "The printed and the granted upkeep triggers begin with the same words, and the script cannot tell Forge which of the two to put on the stack first."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Decaying Soil",
+    "scenario": "generated 11: to Upkeep of turn 4 on the battlefield with filter partners",
+    "gap": "XMage asks for the card to exile as a target during the upkeep trigger, and the exporter queues no target answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Krosan Reclamation",
+    "scenario": "generated 6: cast with options 1 from the graveyard",
+    "gap": "The script does not give XMage its targets for a spell cast for its own flashback cost, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dwell on the Past",
+    "scenario": "generated 3: cast from hand",
+    "gap": "XMage asks for another of the up to four target cards, and the script does not answer that it is done, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Krosan Restorer",
+    "scenario": "generated 23: observe the ability on the battlefield with 7 counted cards in the graveyard",
+    "gap": "XMage asks for another of the up to three target lands, and the script does not answer that it is done, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mesmeric Fiend",
+    "scenario": "generated 17: choose among two matching cards in opponent's hand from hand",
+    "gap": "XMage asks for the card to exile as a choice while the enters ability resolves, and the exporter queues no answer it accepts."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mesmeric Fiend",
+    "scenario": "generated 5: target the source with removal from hand",
+    "gap": "XMage asks for the card to exile as a choice while the enters ability resolves, and the exporter queues no answer it accepts."
   }
 ]
