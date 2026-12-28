@@ -52,22 +52,19 @@ alt = []
         )
         .unwrap();
         fs::write(pkg.join("helper/src/lib.rs"), "pub fn f() {}").unwrap();
+        let root = ignite_os::paths::canonicalize(root).unwrap();
+        let data = root.join("data");
         fs::write(
             pkg.join("src/lib.rs"),
-            r#"
-pub use helper::f;
-pub const DATA: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../data"));
-"#,
+            format!("pub use helper::f;\npub const DATA: &[u8] = include_bytes!({data:?});\n"),
         )
         .unwrap();
         fs::write(
             pkg.join("build.rs"),
-            r#"
-fn main() { println!("cargo:rerun-if-changed={}/../data", env!("CARGO_MANIFEST_DIR")); }
-"#,
+            format!(r#"fn main() {{ println!("cargo:rerun-if-changed={{}}", {data:?}); }}"#),
         )
         .unwrap();
-        Self(ignite_os::paths::canonicalize(root).unwrap())
+        Self(root)
     }
 
     fn target(&self) -> PathBuf {
