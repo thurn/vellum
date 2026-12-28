@@ -68,6 +68,19 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(BEAR, 1),
             ]),
+        Scenario::new("Autumn's Veil still lets you counter an opponent's spell")
+            .hand(P0, &[VEIL, Prop::Instant])
+            .battlefield(P0, &[Card::Forest, Card::Island, Card::Island])
+            .hand(P1, &[Prop::FlashCreature])
+            .battlefield(P1, &[Card::Swamp; 3])
+            .actions(&[
+                ME.casts(VEIL),
+                Resolve,
+                ME.passes(),
+                THEM.casts(Prop::FlashCreature),
+                ME.casts(Prop::Instant),
+                THEM.has(Zone::Graveyard, Prop::FlashCreature, 1),
+            ]),
         LANDS
             .titled("Autumn's Veil lets a white spell counter your spell")
             .interaction(&[TITHE])

@@ -15,6 +15,12 @@ use crate::{names, props};
 
 const ERUPTION: &str = names::SUNDERING_ERUPTION;
 const CHANT: &str = names::ORIMS_CHANT;
+const KICKED_CHANT: Action = Action::Cast {
+    player: P0,
+    card: CHANT,
+    face: FaceIx::FRONT,
+    costs: Castings::only(0),
+};
 const INCUBATOR: &str = names::URZAS_INCUBATOR;
 const CHANGELING: &str = names::AVIAN_CHANGELING;
 const GROUND: &str = props::VANILLA.card;
@@ -98,6 +104,16 @@ pub const SILENCED: &[Scenario] = &[
             advance_to(2, TurnStep::PrecombatMain),
             can_cast(THEM, BLADE, true),
         ]),
+    Scenario::new("a kicked Orim's Chant stops the caster's creatures from attacking too")
+        .hand(P0, &[CHANT])
+        .battlefield(P0, &[names::PLAINS, names::PLAINS, GROUND])
+        .actions(&[
+            KICKED_CHANT,
+            ME.targets_player(THEM),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(20),
+            ME.tapped(GROUND, 0),
+        ]),
     Scenario::new("a kicked Orim's Chant also keeps every creature from attacking")
         .at(2, P1, TurnStep::Upkeep)
         .hand(P0, &[CHANT])
@@ -107,12 +123,7 @@ pub const SILENCED: &[Scenario] = &[
         .library(P1, &[names::ISLAND])
         .actions(&[
             THEM.passes(),
-            Action::Cast {
-                player: P0,
-                card: CHANT,
-                face: FaceIx::FRONT,
-                costs: Castings::only(0),
-            },
+            KICKED_CHANT,
             ME.targets_player(THEM),
             Resolve,
             advance_to(2, TurnStep::PrecombatMain),

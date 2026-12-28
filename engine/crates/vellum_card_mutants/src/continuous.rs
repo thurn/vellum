@@ -33,6 +33,7 @@ use keyed::{
 };
 use modifications::modifications_of;
 use other_event::other_event;
+pub(super) use same::bans_the_same_attackers;
 use same::{loses_what_it_cant_have, only_adds_noncreatures};
 use small::{
     activate_abilities, lands_from_the_other_zone, permanent_rules, player_rule_neighbours,
@@ -471,6 +472,9 @@ fn rules_in(rule: &RuleChange, is_static: bool) -> Vec<(Kind, String, RuleChange
         operands::players(rule.players)
     };
     for (name, players) in alternatives {
+        if is_static && bans_the_same_attackers(rule, players) {
+            continue;
+        }
         out.push((
             Kind::RulePlayers,
             format!("rule players {name}"),

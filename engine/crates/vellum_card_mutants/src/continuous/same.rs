@@ -1,6 +1,8 @@
-//! Changes to a static ability that leave every game the same, for which no mutant is made.
+//! Changes to a continuous effect that leave every game the same, for which no mutant is made.
 
-use vellum_card::{Filter, Modification, Objects, Types, Zone};
+use vellum_card::{
+    Filter, Governed, Modification, Objects, Players, RuleChange, Types, When, Zone,
+};
 
 /// Whether `modification` takes away only keywords that another of `beside` says the same
 /// objects can't have. "Lose hexproof and can't have or gain hexproof" is the same without its
@@ -55,4 +57,36 @@ pub(super) fn only_adds_noncreatures(
             .next()
             .is_some_and(|(part, new)| *part == creature && parts.contains(new))
         && differing.next().is_none()
+}
+
+/// A static ban or one lasting until end of turn written for "you" stops every creature
+/// matching its filter. Written for each player, it stops each player's matching creatures.
+/// These are the same attackers if the filter is independent of who "you" are ([CR 508.1c]):
+/// "The active player checks each creature they control to see whether it's affected by any
+/// restrictions". A ban on opponents alone still lets the caster's creatures attack.
+///
+/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+pub(crate) fn bans_the_same_attackers(rule: &RuleChange, players: Players) -> bool {
+    let Governed::Attack(Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    }) = rule.what
+    else {
+        return false;
+    };
+    rule.when == When::Never
+        && rule.players == Players::You
+        && players == Players::EachPlayer
+        && reads_no_player(&filter)
+}
+
+/// Whether `filter` asks only about the creature itself. A filter this doesn't know may ask who
+/// "you" are, so its mutant stays.
+fn reads_no_player(filter: &Filter) -> bool {
+    match filter {
+        Filter::Any | Filter::Types(_) | Filter::Keywords(_) => true,
+        Filter::Not(inner) => reads_no_player(inner),
+        Filter::All(parts) => parts.iter().all(reads_no_player),
+        _ => false,
+    }
 }

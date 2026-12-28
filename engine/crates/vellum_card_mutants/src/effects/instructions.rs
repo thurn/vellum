@@ -2,7 +2,7 @@
 
 use vellum_card::{Arrival, Attacking, CardGrant, Effect, Objects, Players, Regeneration};
 
-use super::super::continuous::rules;
+use super::super::continuous::{bans_the_same_attackers, rules};
 use super::super::operands::{
     alternative, amounts, chooser, counters, objects, objects_in, objects_of, player_count,
     players, preparation, recipients, zones,
@@ -716,12 +716,17 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::ChangeRule { rule, duration } => {
-            for (kind, name, rule) in rules(rule) {
+            for (kind, name, changed) in rules(rule) {
+                if duration == vellum_card::Duration::EndOfTurn
+                    && bans_the_same_attackers(rule, changed.players)
+                {
+                    continue;
+                }
                 add(
                     kind,
                     name,
                     Effect::ChangeRule {
-                        rule: leak(rule),
+                        rule: leak(changed),
                         duration,
                     },
                 );

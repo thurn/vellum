@@ -3,8 +3,8 @@
 //! that are the same only on one card.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CastingOption, Condition, Effect, Face, Filter, Governed, Node,
-    Objects, Players, Subject, TriggerEvent, When, Zone, ZoneSet,
+    Ability, AbilityKind, Amount, CastingOption, Condition, Effect, Face, Filter, Node, Objects,
+    Players, Subject, TriggerEvent, ZoneSet,
 };
 
 use super::Kind;
@@ -24,7 +24,6 @@ pub(super) fn same_play(
     match kind {
         Kind::FreeCast => ability.is_miracle() && name == "free: true",
         Kind::TriggerFrequency => limited_batch(ability, changed),
-        Kind::RulePlayers => bans_the_same_attackers(ability, changed),
         Kind::CopyTargets => face.is_some_and(|face| copies_itself(ability) && !ever_targets(face)),
         Kind::TriggerCondition if name == "Objects::This" => {
             ability.trigger().is_some_and(|t| {
@@ -109,43 +108,4 @@ fn ever_targets(face: &Face) -> bool {
             .iter()
             .filter(|a| a.kind() == AbilityKind::Spell)
             .any(|a| !a.targets().is_empty() || a.modes().is_some())
-}
-
-/// Whether two static attack bans that differ only in their players stop the same creatures. "Creatures without flying can't
-/// attack" bans the creatures its filter accepts, whoever controls them, so it is written for
-/// "you". Written for each player, it bans each player's creatures that the filter accepts,
-/// which are the same creatures when the filter asks nothing about who "you" are ([CR 508.1c]):
-/// "The active player checks each creature they control to see whether it's affected by any
-/// restrictions".
-///
-/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-fn bans_the_same_attackers(ability: &Ability, changed: &Ability) -> bool {
-    let (Some(rule), Some(other)) = (ability.rule(), changed.rule()) else {
-        return false;
-    };
-    let Governed::Attack(Objects::All {
-        zone: Zone::Battlefield,
-        filter,
-        ..
-    }) = rule.what
-    else {
-        return false;
-    };
-    ability.kind() == AbilityKind::Static
-        && rule.when == When::Never
-        && other.when == When::Never
-        && rule.players == Players::You
-        && other.players == Players::EachPlayer
-        && reads_no_player(&filter)
-}
-
-/// Whether `filter` asks only about the creature itself. A filter this doesn't know may ask who
-/// "you" are, so its mutant stays.
-fn reads_no_player(filter: &Filter) -> bool {
-    match filter {
-        Filter::Any | Filter::Types(_) | Filter::Keywords(_) => true,
-        Filter::Not(inner) => reads_no_player(inner),
-        Filter::All(parts) => parts.iter().all(reads_no_player),
-        _ => false,
-    }
 }
