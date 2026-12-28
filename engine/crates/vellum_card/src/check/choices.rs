@@ -28,6 +28,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
             }
         }
         ChoiceEffect::ChooseForEachPlayer { prompt, .. }
+        | ChoiceEffect::ChooseOneOfEach { prompt, .. }
         | ChoiceEffect::ChooseOneForEachPlayer { prompt, .. }
         | ChoiceEffect::ChooseCardInEachGraveyard { prompt, .. } => {
             if matches!(prompt.purpose.shape(), Shape::Pick) && prompt.most == 1 {
@@ -73,7 +74,17 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::DealDividedDamage { .. }
         | ChoiceEffect::MayRevealAnyNumberFromHand { .. }
         | ChoiceEffect::RevealHandAndTopChooseBottom { .. }
+        | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
+        | ChoiceEffect::FlipUntilLossOrStop { .. }
         | ChoiceEffect::BalanceToFewest => Ok(()),
+        // One kind has nothing to choose between.
+        ChoiceEffect::PutChosenCounterKind { kinds, .. } => {
+            if kinds.len() > 1 {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
         ChoiceEffect::ChooseUntilUnpaid { cost, .. } => {
             if cost.x == 0 {
                 Ok(())

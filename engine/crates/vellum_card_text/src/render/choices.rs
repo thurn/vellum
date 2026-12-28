@@ -198,6 +198,10 @@ impl Ctx {
     #[allow(clippy::too_many_lines, reason = "one arm per choice")]
     pub(super) fn choice(&mut self, choice: &ChoiceEffect) -> String {
         match choice {
+            c @ (ChoiceEffect::ChooseOneOfEach { .. }
+            | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
+            | ChoiceEffect::FlipUntilLossOrStop { .. }
+            | ChoiceEffect::PutChosenCounterKind { .. }) => self.later_choice(c),
             ChoiceEffect::ChooseColors => "choose one or more colors".to_owned(),
             ChoiceEffect::ChooseSecretly { among, .. } => {
                 let names: Vec<String> = (among.iter()).map(|s| s.name().to_owned()).collect();

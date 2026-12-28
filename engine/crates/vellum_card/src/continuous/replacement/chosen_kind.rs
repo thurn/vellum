@@ -226,6 +226,9 @@ impl ChosenKind {
             | Purpose::Explore
             | Purpose::ChooseLandOrNonland
             | Purpose::GuessTopCardKind
+            | Purpose::GuessCardInHand
+            | Purpose::MayRevealHand
+            | Purpose::FlipAgain
             | Purpose::KeepFlip
             | Purpose::GuessManaValue
             | Purpose::PayCounters

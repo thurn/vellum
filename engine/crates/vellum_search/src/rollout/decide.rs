@@ -130,6 +130,10 @@ impl RolloutPolicy {
                     }),
                     Purpose::Fight => p.fight_worth(d),
                     Purpose::MayExchangeLife => d.prompt.most > d.prompt.count,
+                    // Revealing draws a card only after a wrong guess.
+                    Purpose::MayRevealHand => d.prompt.most == 1,
+                    // Another flip risks everything, so stop once every reward is earned.
+                    Purpose::FlipAgain => d.prompt.most < d.prompt.count,
                     // Heads spares the permanent a coin is flipped for.
                     Purpose::KeepFlip => {
                         (d.about.sole()).is_none_or(|slot| obs.controller(slot) == p.me)

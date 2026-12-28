@@ -74,6 +74,7 @@ mod divide;
 mod forage;
 mod held;
 mod mode;
+mod named_guess;
 mod number;
 mod open;
 mod order;

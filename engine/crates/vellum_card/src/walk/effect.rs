@@ -568,7 +568,11 @@ impl Effect {
         for filter in [operands.filter, operands.also].into_iter().flatten() {
             filter.walk(visit);
         }
-        if let &Effect::Choice(crate::ChoiceEffect::SacrificeInChosenOrder { filters, .. }) = self {
+        if let &Effect::Choice(
+            crate::ChoiceEffect::SacrificeInChosenOrder { filters, .. }
+            | crate::ChoiceEffect::ChooseOneOfEach { among: filters, .. },
+        ) = self
+        {
             for filter in filters {
                 filter.walk(visit);
             }

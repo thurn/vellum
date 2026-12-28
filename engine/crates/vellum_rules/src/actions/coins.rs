@@ -265,6 +265,55 @@ pub(crate) fn flip_until_loss<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Out
     Outcome::of(Bitboard::EMPTY, won)
 }
 
+/// The most flips of [`flip_until_loss_or_stop`]: more than any reward asks for, and few enough
+/// that the answers fit the resolution's record.
+const MOST_FLIPS: u16 = 12;
+
+/// [`ChoiceEffect::FlipUntilLossOrStop`](vellum_card::ChoiceEffect::FlipUntilLossOrStop): the
+/// controller flips (see CR 705.2) until they lose a flip or choose to stop, which they are asked
+/// after each flip won. After a loss nothing is done. Otherwise each reward is carried out whose
+/// place is at most the flips won. The outcome is the flips won, and nothing after a loss.
+#[cold]
+#[inline(never)]
+pub(crate) fn flip_until_loss_or_stop<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rewards: [&'static Effect; 3],
+) -> Result<Outcome<L>, Stop> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut won = 0;
+    loop {
+        if !flip(run.game(), player, source)? {
+            return Ok(Outcome::NOTHING);
+        }
+        won += 1;
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::FlipAgain)
+            .most(won)
+            .count(u16::try_from(rewards.len()).unwrap_or(u16::MAX));
+        if won == MOST_FLIPS
+            || !crate::interpret::choices::yes_no(
+                game,
+                resolution,
+                player,
+                prompt,
+                Bitboard::EMPTY,
+            )?
+        {
+            break;
+        }
+    }
+    let outcome = Outcome::of(Bitboard::EMPTY, u32::from(won))?;
+    for reward in rewards.into_iter().take(usize::from(won)) {
+        run.carry_out_after(outcome, reward)?;
+    }
+    Ok(outcome)
+}
+
 /// [`ChoiceEffect::FlipCoinForEach`](vellum_card::ChoiceEffect::FlipCoinForEach): a coin for
 /// each permanent of `among`, each token of a stack apart. Only heads or tails matters, so no
 /// player wins or loses a flip (see CR 705.2) and nothing triggers on one: the flips are only

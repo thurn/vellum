@@ -181,6 +181,14 @@ impl Holes<'_> {
                 no: Msg::prompt_guess_top_card_no(),
                 ..Said::default()
             },
+            // Composed: the view names the card (`named_guess`).
+            Purpose::GuessCardInHand => Said::may(Msg::prompt_guess_card_in_hand_unnamed()),
+            Purpose::MayRevealHand => Said::may(if most == 1 {
+                Msg::prompt_may_reveal_hand_draw_title()
+            } else {
+                Msg::prompt_may_reveal_hand_title()
+            }),
+            Purpose::FlipAgain => Said::may(Msg::prompt_flip_again_title()),
             // Composed: the two sides of the mana value threshold are the chooser's options.
             Purpose::GuessManaValue => Said {
                 title: Msg::prompt_guess_mana_value_title(),

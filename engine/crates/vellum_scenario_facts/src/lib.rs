@@ -625,6 +625,12 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             walk(both_heads, shape, out);
             walk(both_tails, shape, out);
         }
+        Effect::Choice(ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
+            out.push(instruction("FlipCoins", shape));
+            for reward in rewards {
+                walk(reward, shape, out);
+            }
+        }
         Effect::RollAgain => out.push(instruction("RollAgain", shape)),
         Effect::Repeat {
             body,

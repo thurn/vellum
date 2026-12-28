@@ -20,9 +20,11 @@ mod colors;
 mod destroyed;
 mod divided;
 mod draft_exiled;
+mod each_of;
 mod graveyard;
 mod hand_reveal;
 mod kinds;
+mod named_hand;
 mod own;
 mod piles;
 mod secret_numbers;
@@ -195,6 +197,20 @@ pub(super) fn instruction<L: Layout>(
             crate::actions::coins::flip_until_all_heads(run, with, damage)?,
         ),
         ChoiceEffect::DraftExiled { tapped } => draft_exiled::instruction(run, tapped),
+        ChoiceEffect::ChooseOneOfEach { among, prompt } => {
+            each_of::choose_one_of_each(run, among, prompt)
+        }
+        ChoiceEffect::NameCardOpponentGuessesInHand { guesser } => {
+            named_hand::name_and_guess(run, guesser)
+        }
+        ChoiceEffect::FlipUntilLossOrStop { rewards } => Ok(
+            crate::actions::coins::flip_until_loss_or_stop(run, rewards)?,
+        ),
+        ChoiceEffect::PutChosenCounterKind {
+            objects,
+            kinds,
+            count,
+        } => each_of::put_chosen_counter_kind(run, *objects, kinds, *count),
     }
 }
 

@@ -81,6 +81,9 @@ impl Effect {
                 both_heads,
                 both_tails,
             }) => Branches::Flips([both_heads, both_tails, &Effect::NOTHING]),
+            Effect::Choice(super::ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
+                Branches::Flips(*rewards)
+            }
             Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::KeepByPowerSacrificeRest { .. }

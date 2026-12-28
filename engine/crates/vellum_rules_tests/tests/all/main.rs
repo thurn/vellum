@@ -100,6 +100,7 @@ mod chosen;
 mod chosen_cast_lock;
 mod chosen_color_mana;
 mod chosen_filters;
+mod chosen_lands;
 mod chosen_players;
 mod class_level;
 mod class_protection;

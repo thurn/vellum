@@ -26,7 +26,9 @@ const fn needs_source(effect: &Effect) -> bool {
             | Effect::FlipCoin(_)
             | Effect::Throw(_)
             | Effect::Choice(
-                crate::ChoiceEffect::FlipCoinsRange(_) | crate::ChoiceEffect::FlipPair { .. }
+                crate::ChoiceEffect::FlipCoinsRange(_)
+                    | crate::ChoiceEffect::FlipPair { .. }
+                    | crate::ChoiceEffect::FlipUntilLossOrStop { .. }
             )
             | Effect::ExileLinked(_)
             | Effect::Dig {

@@ -707,6 +707,17 @@ purposes! {
     /// ([`crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses`]). [`Prompt::most`] is 1 when
     /// the kind is land and 0 when it is nonland.
     GuessTopCardKind = "guess-top-card-kind" => YesNo,
+    /// An opponent's guess whether a card with the named name is in the asker's hand
+    /// ([`crate::ChoiceEffect::NameCardOpponentGuessesInHand`]). [`Prompt::most`] is the name's
+    /// number.
+    GuessCardInHand = "guess-card-in-hand" => YesNo,
+    /// Whether to reveal your hand after that guess. [`Prompt::most`] is 1 when the guess was
+    /// wrong, so revealing draws a card.
+    MayRevealHand = "may-reveal-hand" => YesNo,
+    /// Whether to flip another coin, having won [`Prompt::most`] flips
+    /// ([`crate::ChoiceEffect::FlipUntilLossOrStop`]). [`Prompt::count`] is the most wins that
+    /// earn anything.
+    FlipAgain = "flip-again" => YesNo,
     /// An optional removal of counters from an ability's source, as the cost an effect offers
     /// (see CR 118.12), whether a may clause or an unless clause offers it. The prompt's count
     /// is how many, and its most is the kind of counter as an index into [`CounterKind::ALL`].

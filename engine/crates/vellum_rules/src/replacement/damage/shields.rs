@@ -633,6 +633,9 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
             both_heads,
             both_tails,
         }) => find(both_heads).or_else(|| find(both_tails)),
+        Effect::Choice(vellum_card::ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
+            rewards.into_iter().find_map(find)
+        }
         Effect::If {
             then, otherwise, ..
         } => find(then).or_else(|| otherwise.and_then(find)),

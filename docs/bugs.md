@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A choice of one land for each basic land type offered one of two identical dual
+  lands twice over, so the other could not be chosen and only one was destroyed.
+  A pick collapses identical permanents into one answer without knowing that one
+  of them is already chosen. `ChoiceEffect::ChooseOneOfEach` now collapses the
+  chosen and unchosen permanents apart and uses `pick_prepared`. Guard:
+  `an_identical_twin_can_be_chosen_for_the_second_land_type` in
+  `vellum_rules_tests`. Nothing stops the next instruction that picks twice from
+  the same permanents, because `pick` cannot tell that the picks are related.
+
 - The name of a spell cast this turn was forgotten once its caster left the
   game. Each name is now noted on the player who cast the spell, so that a card
   can ask about one player's spells, and every effect on a player ends as they

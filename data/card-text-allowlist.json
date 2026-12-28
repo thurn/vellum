@@ -15108,5 +15108,26 @@
     "extra": [
       "owner"
     ]
+  },
+  "Pulse of the Dross": {
+    "reason": "wording",
+    "note": "The target player chooses three cards from their own hand and reveals them, you choose one, its owner discards it, and the card returns if that player's hand then holds more cards than yours.",
+    "missing": [
+      "more",
+      "you"
+    ],
+    "extra": [
+      "among",
+      "greater",
+      "your"
+    ]
+  },
+  "Scrounge": {
+    "reason": "wording",
+    "note": "Returning the chosen card from the graveyard to the battlefield under your control is putting it there.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
   }
 }

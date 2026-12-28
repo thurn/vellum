@@ -264,6 +264,7 @@ fn word_selection<L: Layout>(
             view.words.yes = Msg::prompt_may_copy_tokens_yes();
         }
         Purpose::MayPrevent => super::prevention::word(view, t, obs, d),
+        Purpose::GuessCardInHand => super::named_guess::word(view, t, d),
         Purpose::Choose if let Some(title) = choice_cost_title(t, obs) => {
             view.title = title;
         }

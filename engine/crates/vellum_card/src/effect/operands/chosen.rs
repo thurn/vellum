@@ -38,6 +38,12 @@ const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
 /// [`ChoiceEffect::RevealForDestroyed`], [`ChoiceEffect::MayRevealAnyNumberFromHand`],
 /// [`ChoiceEffect::RevealHandAndTopChooseBottom`], or [`ChoiceEffect::BalanceToFewest`].
 pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
+    if let ChoiceEffect::PutChosenCounterKind { objects, count, .. } = choice {
+        return Operands::of_objects(objects).amount(count);
+    }
+    if let ChoiceEffect::ChooseOneOfEach { .. } = choice {
+        return Operands::of_players(&Players::You);
+    }
     if let ChoiceEffect::ChooseUntilUnpaid { chooser, among, .. } = choice {
         return Operands::of_players(chooser).objects(among);
     }
@@ -50,6 +56,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     if let ChoiceEffect::RevealHandAndTopChooseBottom { player }
     | ChoiceEffect::ExileOneOfOwn { player, .. }
     | ChoiceEffect::OneOfBy { player, .. }
+    | ChoiceEffect::NameCardOpponentGuessesInHand { guesser: player }
     | ChoiceEffect::GuessChosenManaValue { player, .. } = choice
     {
         return Operands::of_players(player);

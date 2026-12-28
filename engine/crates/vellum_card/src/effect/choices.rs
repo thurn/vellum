@@ -493,6 +493,49 @@ pub enum ChoiceEffect {
     /// way have been chosen." The cards are [`Objects::ExiledThisWay`](super::Objects). A card
     /// that can't enter is chosen all the same. Thieves' Auction.
     DraftExiled { tapped: bool },
+    /// "Choose a land of each basic land type": the ability's controller chooses one permanent
+    /// for each filter of `among` that some permanent passes, as the instruction is reached
+    /// ([CR 608.2d]). One permanent may be chosen for several filters, as a land with two basic
+    /// land types may ([CR 305.6]). The outcome is every permanent chosen, for the next
+    /// instruction to act on at once. Sundering Titan.
+    ///
+    /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ChooseOneOfEach {
+        among: &'static [Filter],
+        prompt: Prompt,
+    },
+    /// "Choose a card name. [Guesser] guesses whether a card with that name is in your hand. You
+    /// may reveal your hand. If you do and your opponent guessed wrong, draw a card." The
+    /// controller names a card ([CR 201.4]), `guesser` answers yes or no without seeing the hand,
+    /// and the controller then chooses whether to reveal it ([CR 701.20a]). The outcome is the
+    /// cards drawn. Liar's Pendulum.
+    ///
+    /// [CR 201.4]: https://yawgatog.com/resources/magic-rules/#R2014
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    NameCardOpponentGuessesInHand { guesser: Players },
+    /// "Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, this has
+    /// no effect. If you win one or more flips, [do this]. If you win two or more, [this]. If you
+    /// win three or more, [this]." The controller chooses after each flip won whether to go on
+    /// ([CR 705.2]). After a lost flip nothing is done. Otherwise each of `rewards` is done whose
+    /// place, counted from one, is at most the flips won. Fiery Gambit.
+    ///
+    /// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
+    FlipUntilLossOrStop {
+        rewards: [&'static super::Effect; 3],
+    },
+    /// "Put [count] +1/+1 counters or charge counters on [a permanent] you control": the
+    /// ability's controller chooses one of `objects` and then one of `kinds` as the instruction is
+    /// reached ([CR 608.2d]), and that permanent gets `count` counters of the kind
+    /// ([CR 122.1]). With a count of zero or no permanent, nothing is asked. Dismantle.
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    PutChosenCounterKind {
+        objects: &'static Objects,
+        kinds: &'static [CounterKind],
+        count: &'static Amount,
+    },
 }
 
 impl ChoiceEffect {

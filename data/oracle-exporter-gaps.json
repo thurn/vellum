@@ -13636,5 +13636,41 @@
     "card": "Well of Lost Dreams",
     "scenario": "generated 6: gain life beside the source on the battlefield",
     "gap": "Forge asks for X as a number to choose, and the harness does not hand it Vellum's \"x\" answer there, so the answer is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Liar's Pendulum",
+    "scenario": "generated 2: activate ability 0 on the battlefield",
+    "gap": "Forge does not put the opponent's guess to a question the harness answers, so Vellum's yes or no is reported as never asked for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pulse of the Dross",
+    "scenario": "generated 10: cast from hand with seven cards in hand",
+    "gap": "XMage asks for a choice through chooseTarget that the script queues no answer for, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sundering Titan",
+    "scenario": "generated 2: cast from hand with regeneration shields",
+    "gap": "XMage asks for a choice through chooseTarget that the script queues no answer for, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sundering Titan",
+    "scenario": "generated 8: target the source with removal on the battlefield",
+    "gap": "XMage asks for a choice through chooseTarget that the script queues no answer for, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sundering Titan",
+    "scenario": "generated 2: cast from hand with regeneration shields",
+    "gap": "Forge asks for the lands of the basic land types in another order than Vellum does, so the script's next land is not among Forge's candidates."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sundering Titan",
+    "scenario": "generated 8: target the source with removal on the battlefield",
+    "gap": "Forge asks for the lands of the basic land types in another order than Vellum does, so the script's next land is not among Forge's candidates."
   }
 ]

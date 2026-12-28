@@ -113,7 +113,8 @@ impl Effect {
                 | ChoiceEffect::ChooseColors
                 | ChoiceEffect::FlipCoinsRange(_)
                 | ChoiceEffect::FlipUntilLoss
-                | ChoiceEffect::FlipPair { .. },
+                | ChoiceEffect::FlipPair { .. }
+                | ChoiceEffect::FlipUntilLossOrStop { .. },
             )
             | Effect::RollAgain
             | Effect::ForLinkedPlayer(_)
@@ -540,6 +541,9 @@ impl Effect {
                 | ChoiceEffect::BalanceToFewest
                 | ChoiceEffect::KeepInGraveyardExileRest { .. }
                 | ChoiceEffect::SacrificeInChosenOrder { .. }
+                | ChoiceEffect::ChooseOneOfEach { .. }
+                | ChoiceEffect::NameCardOpponentGuessesInHand { .. }
+                | ChoiceEffect::PutChosenCounterKind { .. }
                 | ChoiceEffect::ExileOneOfOwn { .. }
                 | ChoiceEffect::GuessChosenManaValue { .. }
                 | ChoiceEffect::OneOfBy { .. }

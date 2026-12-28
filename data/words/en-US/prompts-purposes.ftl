@@ -171,6 +171,20 @@ prompt-guess-top-card =
     .yes = Yes
     .no = No
 
+# Composed: no recording shows a guess about a hand. `.unnamed` stands until the card is named.
+prompt-guess-card-in-hand =
+    .title = Is { $name } in their hand?
+    .unnamed = Is the named card in their hand?
+
+# Composed: `.draw-title` follows a wrong guess, when revealing draws a card.
+prompt-may-reveal-hand =
+    .title = Reveal your hand?
+    .draw-title = Reveal your hand and draw a card?
+
+# Composed: after each flip won, of a spell that may stop there.
+prompt-flip-again =
+    .title = Flip another coin?
+
 # Composed: no recording shows a mana value guess. The two options name the two sides of the
 # threshold `$over` ("Greater than 4" and "4 or less").
 prompt-guess-mana-value =

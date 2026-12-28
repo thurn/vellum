@@ -305,6 +305,21 @@ pub(super) fn effect_neighbours(
             let tails: Rebuild = Rc::new(move |tails| Effect::flip_pair(both_heads, tails));
             visit_child(both_tails, &format!("{at}, both tails"), &tails, out);
         }
+        Effect::Choice(ChoiceEffect::FlipUntilLossOrStop { rewards }) => {
+            for (place, reward) in rewards.iter().enumerate() {
+                let rebuild: Rebuild = Rc::new(move |changed| {
+                    let mut rewards = rewards;
+                    rewards[place] = Box::leak(Box::new(changed));
+                    Effect::Choice(ChoiceEffect::FlipUntilLossOrStop { rewards })
+                });
+                visit_child(
+                    reward,
+                    &format!("{at}, {} or more won", place + 1),
+                    &rebuild,
+                    out,
+                );
+            }
+        }
         _ => {}
     }
 }
@@ -519,6 +534,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             both_heads,
             both_tails,
         }) => vec![both_heads, both_tails],
+        Effect::Choice(ChoiceEffect::FlipUntilLossOrStop { rewards }) => rewards.to_vec(),
         _ => Vec::new(),
     }
 }
