@@ -9,9 +9,11 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MannichiTheFeveredDream
-    .abilities(&[Ability::activated(Cost::mana(mana("{1}{R}"))).effect(&modify(
-        permanents(Filter::Types(Types::CREATURE)),
-        &[Modification::SwitchPt],
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::mana(mana("{1}{R}"))).effect(&modify(
+            permanents(Filter::Types(Types::CREATURE)),
+            &[Modification::SwitchPt],
+            Duration::EndOfTurn,
+        )),
+    ])
     .card();

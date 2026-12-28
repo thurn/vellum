@@ -12,7 +12,10 @@ use crate::prelude::*;
 
 const SMALL_CREATURE_OF_YOURS_DIES: Trigger = Trigger::put_into_graveyard_from(
     ZoneSet::BATTLEFIELD,
-    vellum_card::Subject::A(Filter::All(&[Filter::Types(Types::CREATURE), power_at_most(1)])),
+    vellum_card::Subject::A(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        power_at_most(1),
+    ])),
 )
 .whose(Players::You);
 
