@@ -390,7 +390,10 @@ impl Holes<'_> {
             // button says so (`92KeSu_ByBg` 23:32.5).
             Purpose::CastOffer if self.does == Does::Discover => Said {
                 title: Msg::prompt_cast_offer_title(),
-                subtitle: Msg::prompt_discover_offer_subtitle(),
+                subtitle: self.source.map_or_else(
+                    Msg::prompt_discover_offer_subtitle,
+                    Msg::prompt_discover_offer_named,
+                ),
                 confirm: Msg::prompt_cast_offer_confirm(),
                 decline: Msg::prompt_discover_offer_decline(),
                 ..Said::default()
