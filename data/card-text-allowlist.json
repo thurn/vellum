@@ -14513,5 +14513,40 @@
     "diff": [
       "Merciful Mandate: untap all creatures you control . if it's a combat phase , you may {+have+} end the combat phase ."
     ]
+  },
+  "Disarm": {
+    "reason": "wording",
+    "note": "Unattaching Equipment attached to the target creature is unattaching it from that creature.",
+    "missing": [],
+    "extra": [
+      "attached"
+    ]
+  },
+  "Burden of Greed": {
+    "reason": "wording",
+    "note": "Losing 1 life for each tapped artifact is losing life equal to the number of them.",
+    "missing": [
+      "1"
+    ],
+    "extra": [],
+    "order": "lose 1 -> lose"
+  },
+  "All Suns' Dawn": {
+    "reason": "wording",
+    "note": "\"For each color, up to one target card of that color\" is written out as one optional target for each of the five colors.",
+    "missing": [
+      "color"
+    ],
+    "extra": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "black",
+      "blue",
+      "green",
+      "red",
+      "white"
+    ]
   }
 }

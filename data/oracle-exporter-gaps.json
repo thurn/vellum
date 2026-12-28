@@ -13264,5 +13264,35 @@
     "card": "Sink into Takenuma",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage's SweepEffect asks for the lands to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Second Sight",
+    "scenario": "generated 17: cast with options 1 from hand",
+    "gap": "The XMage exporter's script has no matching choice for the entwined spell's targeted first mode, so XMage stops at the cast with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "forge",
+    "card": "Second Sight",
+    "scenario": "generated 17: cast with options 1 from hand",
+    "gap": "Forge's harness can't answer the target of the entwined spell's first mode, so the game ends before the first step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spectral Shift",
+    "scenario": "generated 20: cast with options 1 from hand",
+    "gap": "Forge's harness can't answer the targets of the entwined spell whose two modes each take a target, so the game ends before the first step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "All Suns' Dawn",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The XMage exporter queues a target_skip for each empty optional target, and XMage's test player does not accept that for this spell's five separate graveyard targets."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spectral Shift",
+    "scenario": "Entwined Spectral Shift targets one permanent with both modes",
+    "gap": "Forge's harness can't answer the targets of the entwined spell whose two modes each take a target, so the game ends before the first step."
   }
 ]
