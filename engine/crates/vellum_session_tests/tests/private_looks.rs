@@ -76,6 +76,21 @@ fn sylvan_librarys_payment_is_about_one_card_put_on_top() {
     );
 }
 
+/// Moonlight Bargain asks about each card it looked at on its own, so each question is about
+/// that one card.
+#[test]
+fn moonlight_bargains_payment_is_about_one_card() {
+    let kept = scenario("Moonlight Bargain: one card kept for 2 life");
+    let mut asked = Vec::new();
+    vellum_scenario::visit(&CARDS, kept, |_, _, d| {
+        if d.prompt.purpose == Purpose::UnlessPaysLife {
+            asked.push(d.about.count());
+        }
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(asked, vec![1; 5], "one question for each card looked at");
+}
+
 /// Both seats' objects at the first time `searcher` is asked to pick from a search in the
 /// card scenario named `name`: the searcher's first, then the other player's.
 fn objects_at_first_search(name: &str, searcher: Seat) -> [Vec<ObjectView>; 2] {

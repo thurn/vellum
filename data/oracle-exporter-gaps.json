@@ -13372,5 +13372,35 @@
     "card": "Fold into Aether",
     "scenario": "generated 3: cast in response to Oust from hand",
     "gap": "XMage asks which creature card to put onto the battlefield through choose, and the script queues the card as a target, so XMage finds a target that nothing asked for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Congregation at Dawn",
+    "scenario": "generated 14: search with 4 distinct matching cards in library from hand",
+    "gap": "XMage orders the found cards by asking for one card at a time to put on the library, last chosen on top, and the exporter queues no answer for that question, so XMage fails with \"Missing CHOICE def\"."
+  },
+  {
+    "oracle": "forge",
+    "card": "Congregation at Dawn",
+    "scenario": "generated 14: search with 4 distinct matching cards in library from hand",
+    "gap": "Forge reorders the found cards inside its own search effect, and the harness finds no question for Vellum's answer that arranges them, so the game ends before that step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aethermage's Touch",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage orders the cards put on the bottom of the library with its own prompts, and the choice commands the exporter queues do not match them, so XMage fails with \"Found wrong choice command\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Congregation at Dawn",
+    "scenario": "Congregation at Dawn: two creature cards stacked in the chosen order",
+    "gap": "XMage orders the found cards by asking for one card at a time to put on the library, last chosen on top, and the exporter queues Vellum's ordering pick as a target, so XMage reports an unused target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Congregation at Dawn",
+    "scenario": "Congregation at Dawn: two creature cards stacked in the chosen order",
+    "gap": "Forge reorders the found cards inside its own search effect, and the harness finds no question for Vellum's answer that arranges them, so the game ends before that step."
   }
 ]

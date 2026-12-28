@@ -43,7 +43,11 @@ impl Ctx {
                 self.this_word()
             );
         }
+        // Its own power needs no X: "deals damage equal to its power divided as you choose".
         let damage = match total {
+            DividedTotal::Of(&crate::Amount::Power(crate::Objects::This)) => {
+                "damage equal to its power".to_owned()
+            }
             DividedTotal::Fixed(n) => format!("{n} damage"),
             DividedTotal::X => "X damage".to_owned(),
             DividedTotal::Of(amount) => {

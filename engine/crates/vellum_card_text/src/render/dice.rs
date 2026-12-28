@@ -29,6 +29,9 @@ impl Ctx {
     pub(super) fn flip_coins(&mut self, flips: &CoinFlips) -> String {
         let CoinFlips { min, max, .. } = *flips;
         let won = self.for_each_flip(flips.per_win);
+        if flips.faces_only && flips.fixed() == Some(1) {
+            return self.one_coin(&won, flips.per_lose);
+        }
         let mut text = match flips.fixed() {
             Some(n) => format!("flip {} coins", super::words::number(n)),
             None => format!("choose a number between {min} and {max}. Flip that many coins"),
@@ -56,6 +59,25 @@ impl Ctx {
             for part in [". If you won ", &n, " flips this way, ", &then] {
                 text.push_str(part);
             }
+        }
+        text
+    }
+
+    /// "Flip a coin. If it comes up heads, ... If it comes up tails, ...": one coin counted by
+    /// its face, which has neither a winner nor a loser (CR 705.2).
+    fn one_coin(&mut self, heads: &str, tails: &Effect) -> String {
+        let mut text = format!("flip a coin. If it comes up heads, {heads}");
+        if !matches!(tails, Effect::Sequence([])) {
+            let mut tails = self.for_each_flip(tails).replace(
+                ". you may choose new targets",
+                " and you may choose new targets",
+            );
+            // The heads side names the spell, which the tails side must name again.
+            if heads.contains(" spell") {
+                tails = tails.replacen("copy it ", "copy that spell ", 1);
+            }
+            text.push_str(". If it comes up tails, ");
+            text.push_str(&tails);
         }
         text
     }

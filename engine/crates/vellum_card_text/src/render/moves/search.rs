@@ -372,7 +372,8 @@ impl Ctx {
                     let that = if several { "those cards" } else { "that card" };
                     return if own {
                         let shuffle = c.verb("shuffle", "shuffles");
-                        format!("{search}, then {shuffle} and {put} {that} on top")
+                        let order = in_any_order(several);
+                        format!("{search}, then {shuffle} and {put} {that} on top{order}")
                     } else {
                         format!(
                             "{search}, then {whose} library is shuffled and {that} placed on top"
@@ -413,6 +414,11 @@ impl Ctx {
         }
         clauses
     }
+}
+
+/// Several cards put on top of a library go there in the order their owner likes (CR 401.4).
+pub(super) const fn in_any_order(several: bool) -> &'static str {
+    if several { " in any order" } else { "" }
 }
 
 /// The names of a filter that accepts a card by any of several names, and by nothing else.

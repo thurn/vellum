@@ -11,8 +11,9 @@ use crate::cost::CostPart;
 use crate::effect::build::onto_battlefield_under;
 use crate::effect::{
     Amount, CastFace, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, PickLimit,
-    Players, Recipients, Regeneration,
+    Players, Recipients, Regeneration, Taken,
 };
+use crate::effect::{LibraryOrder, LibraryRest};
 use crate::filter::{Filter, StatValue};
 use crate::trigger::{Dealing, Trigger, TriggerEvent};
 use crate::{Behavior, ChosenKind, Duration, Modification, Subtype, TurnStep, Types, Zone};
@@ -82,6 +83,108 @@ impl Ctx {
             .or_else(|| self.hands_revealed_for_discards(effects))
             .or_else(|| self.owner_lost_it(effects))
             .or_else(|| self.attacking_player_loses(effects))
+            .or_else(|| self.pays_for_each_looked_at(effects))
+            .or_else(|| self.divided_then_struck_back(effects))
+            .or_else(|| self.dug_card_gains_first(effects))
+    }
+
+    /// "Look at the top five cards of your library. For each card, put that card into your
+    /// graveyard unless you pay 2 life. Then put the rest into your hand." The cards still
+    /// being looked at after the payments are the rest.
+    fn pays_for_each_looked_at(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::LookAt {
+                player: Players::You,
+                cards:
+                    Objects::LibraryTop {
+                        players: &Players::You,
+                        ..
+                    },
+            },
+            Effect::ForEachObject {
+                objects: Objects::LookedAt,
+                effect:
+                    &Effect::Unless {
+                        effect: &Effect::PutIntoGraveyard(Objects::Each),
+                        player: Players::You,
+                        cost,
+                    },
+            },
+            Effect::ReturnToHand(Objects::LookedAt),
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(&effects[0]);
+        let pay = self.unless(Players::You, "you", cost);
+        clauses.push(format!(
+            "for each card, put that card into your graveyard unless {pay}"
+        ));
+        clauses.push("then put the rest into your hand".to_owned());
+        Some(clauses)
+    }
+
+    /// "... deals damage divided as you choose among any number of target creatures. Each of
+    /// those creatures deals damage equal to its power to this creature."
+    fn divided_then_struck_back(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            divided @ Effect::DealDamage {
+                to: Recipients::Permanents(among @ Objects::Target(_)),
+                amount: Amount::Divided { .. },
+            },
+            Effect::DealDamageFrom {
+                from,
+                to,
+                amount: Amount::Power(struck),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if from != among || struck != from {
+            return None;
+        }
+        let mut clauses = self.effect(divided);
+        let (each, _) = self.for_each_named(*from);
+        let to = self.recipients(**to);
+        clauses.push(format!(
+            "each {each} deals damage equal to its power to {to}"
+        ));
+        Some(clauses)
+    }
+
+    /// "Put a creature card from among them onto the battlefield. It gains '...'. Then put the
+    /// rest of the revealed cards on the bottom of your library in any order": the card gains
+    /// its ability before the rest are moved.
+    fn dug_card_gains_first(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            dig @ Effect::Dig {
+                player: Players::You,
+                library: None,
+                take: Taken::ChooseRevealed(_),
+                top: 0,
+                rest: LibraryRest::Bottom(LibraryOrder::Any),
+                ..
+            },
+            gains @ Effect::Modify {
+                objects: Objects::Those,
+                modifications: [Modification::Grant(_)],
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(dig);
+        // The last clause of the look says where the rest go, so it is said again at the end.
+        clauses.pop();
+        clauses.extend(self.effect(gains));
+        clauses.push(
+            "then put the rest of the cards revealed this way on the bottom of your library in \
+             any order"
+                .to_owned(),
+        );
+        Some(clauses)
     }
 
     /// "Choose a card type, then reveal the top four cards of your library. Put all cards of the
