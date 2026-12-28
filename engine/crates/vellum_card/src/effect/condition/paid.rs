@@ -78,6 +78,7 @@ impl Condition {
             | Condition::EnteredThisTurnUnder { players, .. }
             | Condition::EnteredLastTurnUnder { players, .. }
             | Condition::SacrificedThisTurn(players, _) => players.names_paid(),
+            Condition::UnattachedFrom(filter) => filter_names_paid(Some(filter)),
             Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
             Condition::PutCounterThisTurn(players, objects, _) => {
                 players.names_paid() || objects.names_paid()

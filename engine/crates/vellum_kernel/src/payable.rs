@@ -55,7 +55,8 @@ pub enum Unpayable {
     /// sacrificed, discarded, revealed from hand or exiled from a graveyard, and nothing a mana
     /// ability's or a triggered
     /// ability's cost took. Or an ability reads the mana spent to activate it where its stack entry
-    /// has no room for that ([`activation::keeps_mana`]).
+    /// has no room for that ([`activation::keeps_mana`]), or asks what its cost unattached from
+    /// where the engine does not keep the answer ([`paid_power::loses_unattached_from`]).
     Named,
     /// A face with improvise and another keyword that pays for mana with objects. The
     /// casting steps only combine delve and convoke when sharing out the total cost.
@@ -430,6 +431,9 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     }
     if a.kind() == AbilityKind::Mana && !is_paid_by_the_solver(a) {
         return Err(Unpayable::ManaAbility);
+    }
+    if paid_power::loses_unattached_from(a) {
+        return Err(Unpayable::Named);
     }
     let cost = a.cost();
     // "Exile this card from your graveyard", as encore says (see CR 702.141a), "Exile this card from

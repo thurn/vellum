@@ -578,6 +578,14 @@ impl Scope<'_> {
             | Condition::IsExtraTurn
             | Condition::FirstOfTurn(crate::TurnStep::BeginningOfCombat | crate::TurnStep::End)
             | Condition::During { turn: None, .. } => Ok(()),
+            Condition::UnattachedFrom(filter)
+                if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
+            {
+                self.filter(filter)
+            }
+            Condition::UnattachedFrom(_) => Err(Malformed::NotYet(
+                "Condition::UnattachedFrom outside an activated ability",
+            )),
             Condition::ActivationSpentFrom(_)
                 if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
             {

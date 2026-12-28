@@ -16088,14 +16088,13 @@
   },
   "Shuriken": {
     "reason": "wording",
-    "note": "The cost unattaches Shuriken from the creature that has the ability, so \"unless it was unattached from a Ninja\" is \"if this creature isn't a Ninja\".",
+    "note": "\"If it wasn't unattached from a Ninja\" is \"unless it was unattached from a Ninja\".",
     "missing": [
-      "unattached",
       "unless",
       "was"
     ],
     "extra": [
-      "not"
+      "wasn't"
     ]
   },
   "Rites of Initiation": {

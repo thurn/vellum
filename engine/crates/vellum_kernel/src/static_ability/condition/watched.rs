@@ -24,6 +24,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::UnattachedFrom(_)
         | Condition::ActivationCostHasX
         | Condition::ExploitedByThis
         | Condition::AbilityNotUsedThisTurn

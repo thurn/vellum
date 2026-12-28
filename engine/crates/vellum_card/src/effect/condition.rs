@@ -49,6 +49,16 @@ pub enum Condition {
     /// [`Objects::This`] left its power at exactly this number, and it was another before.
     /// Inferno of the Star Mounts.
     PowerBecameThisWay(u8),
+    /// "Unless it was unattached from a Ninja" (Shuriken): whether the permanent that the cost
+    /// of this activated ability unattached an Equipment from passed the filter as that cost was
+    /// paid, whatever it has become since ([CR 602.2b]): "The remainder of the process for
+    /// activating an ability is identical to the process for casting a spell listed in rules
+    /// 601.2b-i." Those costs are paid then. The answer is kept on the ability's stack entry as
+    /// its X, so only an activated ability whose cost unattaches, and that puts no other number
+    /// there, asks it.
+    ///
+    /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+    UnattachedFrom(&'static Filter),
     /// "If it was kicked", "if its evoke cost was paid": the spell was cast with this kind of
     /// alternative or additional cost, or the permanent's spell was ([CR 702.33d]): "If a spell's
     /// controller declares the intention to pay any of that spell's kicker costs, that spell has
@@ -781,7 +791,9 @@ impl Condition {
             | Condition::EnteredThisTurnUnder { players, .. }
             | Condition::EnteredLastTurnUnder { players, .. }
             | Condition::SacrificedThisTurn(players, _) => players.needs_a_resolution(),
-            Condition::CrewedThisTurnBy(filter) => filter.needs_a_resolution(),
+            Condition::CrewedThisTurnBy(filter) | Condition::UnattachedFrom(filter) => {
+                filter.needs_a_resolution()
+            }
             Condition::Compare(left, _, right) => {
                 left.needs_a_resolution() || right.needs_a_resolution()
             }

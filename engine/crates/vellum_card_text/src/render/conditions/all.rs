@@ -1,0 +1,45 @@
+//! "You control a Forest and a Plains": several conditions that must all hold, said as one.
+
+use super::super::Ctx;
+use super::super::filters::Kind;
+use super::super::words::list;
+use super::controls;
+use crate::effect::{Condition, Objects};
+
+impl Ctx {
+    pub(super) fn all_conditions(&mut self, conditions: &[Condition]) -> String {
+        if let Some(clause) = self.same_graveyard(conditions) {
+            return clause;
+        }
+        if let Some(clause) = self.both_cast(conditions) {
+            return clause;
+        }
+        // "If a nonland permanent is sacrificed this way": something was, and it was one.
+        if let &[Condition::Did, Condition::Is(Objects::Sacrificed, filter)] = conditions {
+            let kind = Kind::Permanent;
+            let noun = self.noun(filter, kind).indefinite(kind);
+            return format!("{noun} is sacrificed this way");
+        }
+        if let Some(clause) = self.attached_undamaging(conditions) {
+            return clause;
+        }
+        if let Some(clause) = self.owns_in_each_zone(conditions) {
+            return clause;
+        }
+        let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();
+        if let Some(rest) = each
+            .iter()
+            .map(|s| s.strip_prefix("you control "))
+            .collect::<Option<Vec<_>>>()
+            && rest.len() >= 2
+        {
+            if let Some(clause) = controls::named_together(&rest) {
+                return clause;
+            }
+            let owned: Vec<String> = rest.into_iter().map(str::to_owned).collect();
+            format!("you control {}", list(&owned, "and"))
+        } else {
+            list(&each, "and")
+        }
+    }
+}

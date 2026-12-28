@@ -560,7 +560,9 @@ impl Condition {
                 players.walk(visit);
                 filter.walk(visit);
             }
-            Condition::CrewedThisTurnBy(filter) | Condition::CastAnother(filter) => {
+            Condition::CrewedThisTurnBy(filter)
+            | Condition::CastAnother(filter)
+            | Condition::UnattachedFrom(filter) => {
                 filter.walk(visit);
             }
             Condition::FirstCastThisTurn { filters, .. } => {

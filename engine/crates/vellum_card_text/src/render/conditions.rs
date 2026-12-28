@@ -17,6 +17,7 @@ const ECHO_DUE: &str =
     "this permanent came under your control since the beginning of your last upkeep";
 
 mod activation;
+mod all;
 pub(in crate::render) mod controls;
 mod counters;
 mod designations;
@@ -107,6 +108,7 @@ impl Ctx {
                 "{S} of any of that spell's colors was spent to cast it".to_owned()
             }
             Condition::ActivationCostHasX => format!("{} contains {{X}}", self.triggering_costs()),
+            Condition::UnattachedFrom(filter) => self.unattached_from(*filter, "was"),
             Condition::CameUnderControlThisTurn => self.came_under_control(true),
             Condition::ExploitedByThis => "it exploited that creature".to_owned(),
             Condition::Compare(Amount::ActivationColorsSpent, comparison, right) => {
@@ -380,42 +382,6 @@ impl Ctx {
         }
     }
 
-    fn all_conditions(&mut self, conditions: &[Condition]) -> String {
-        if let Some(clause) = self.same_graveyard(conditions) {
-            return clause;
-        }
-        if let Some(clause) = self.both_cast(conditions) {
-            return clause;
-        }
-        // "If a nonland permanent is sacrificed this way": something was, and it was one.
-        if let &[Condition::Did, Condition::Is(Objects::Sacrificed, filter)] = conditions {
-            let kind = super::filters::Kind::Permanent;
-            let noun = self.noun(filter, kind).indefinite(kind);
-            return format!("{noun} is sacrificed this way");
-        }
-        if let Some(clause) = self.attached_undamaging(conditions) {
-            return clause;
-        }
-        if let Some(clause) = self.owns_in_each_zone(conditions) {
-            return clause;
-        }
-        let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();
-        if let Some(rest) = each
-            .iter()
-            .map(|s| s.strip_prefix("you control "))
-            .collect::<Option<Vec<_>>>()
-            && rest.len() >= 2
-        {
-            if let Some(clause) = controls::named_together(&rest) {
-                return clause;
-            }
-            let owned: Vec<String> = rest.into_iter().map(str::to_owned).collect();
-            format!("you control {}", list(&owned, "and"))
-        } else {
-            list(&each, "and")
-        }
-    }
-
     /// What a condition about whether objects are somewhere is about: "it" for the object the
     /// ability is on, as the trigger has named it already ("When this Aura enters, if it's on
     /// the battlefield").
@@ -518,6 +484,7 @@ impl Ctx {
             Condition::SpentSnowManaOfSpellsColor => {
                 "{S} of any of that spell's colors wasn't spent to cast it".to_owned()
             }
+            Condition::UnattachedFrom(filter) => self.unattached_from(*filter, "wasn't"),
             Condition::ActivationCostHasX => {
                 format!("{} doesn't contain {{X}}", self.triggering_costs())
             }

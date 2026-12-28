@@ -135,6 +135,8 @@ impl<L: Layout> Scene<'_, L> {
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(),
             Condition::CastAnother(filter) => self.cast_another(filter),
             Condition::RolledAtLeast(n) => self.subject.info.amount.to_i64() >= i64::from(n),
+            // Answered as the cost was paid (`casting::parts::source`).
+            Condition::UnattachedFrom(_) => self.x != L::Count::ZERO,
             Condition::ActivationCostHasX => self.triggering_cost_has_x(),
             // The exploit ability noted it on the trigger (`State::note_exploited`).
             Condition::ExploitedByThis => self.subject.info.by_own_exploit(),
