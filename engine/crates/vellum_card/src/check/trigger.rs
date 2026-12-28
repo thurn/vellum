@@ -787,10 +787,14 @@ impl super::Scope<'_> {
     /// A repeated damage watch is a delay with a stated duration and one carried subject.
     pub(super) const fn check_keyword(self, keyword: &crate::KeywordEffect) -> Checked {
         if let crate::KeywordEffect::NextSpellMayFlash(next) = keyword {
-            return if next.spells().is_some() {
-                self.rule(next.flash)
+            let Some(spells) = next.spells() else {
+                return Err(Malformed::Rules);
+            };
+            // A mark that permits nothing names the spells alone.
+            return if matches!(next.flash.when, crate::When::AsUsual) {
+                self.filter(spells)
             } else {
-                Err(Malformed::Rules)
+                self.rule(next.flash)
             };
         }
         if let crate::KeywordEffect::DelayForCountersPut(index) = keyword {

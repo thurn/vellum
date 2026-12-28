@@ -198,6 +198,7 @@ impl Ctx {
             (Some(Duration::EndOfTurn), _) => "until end of turn".to_owned(),
             (Some(Duration::UntilYourNextTurn), _) => "until your next turn".to_owned(),
             (Some(Duration::UntilYourNextEndStep), _) => "until your next end step".to_owned(),
+            (Some(Duration::UntilYourNextUpkeep), _) => "until your next upkeep".to_owned(),
             (Some(Duration::UntilNextEndStep), _) => "until the next end step".to_owned(),
             (Some(Duration::EndOfYourNextTurn), _) => "until the end of your next turn".to_owned(),
             (Some(Duration::EndOfTheirNextTurn), _) => {

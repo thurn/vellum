@@ -211,6 +211,7 @@ impl<L: Layout> SpellCosts<L> {
                     && !matches!(
                         change,
                         SpellCost::LessForKind(..)
+                            | SpellCost::MoreForKind(..)
                             | SpellCost::LessBy(_)
                             | SpellCost::NextLessBy(_)
                             | SpellCost::MoreBy(_)
@@ -363,6 +364,7 @@ impl<L: Layout> SpellCosts<L> {
                     SpellCost::More(_)
                     | SpellCost::Less(_)
                     | SpellCost::LessForKind(..)
+                    | SpellCost::MoreForKind(..)
                     | SpellCost::AtLeast(_)
                     | SpellCost::LessMana(_)
                     | SpellCost::LessColoredMana(_)
@@ -396,6 +398,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessPerSameNameInGraveyard { .. }
         | SpellCost::LessPerSharedCardType(_) => !before && after,
         SpellCost::More(_)
+        | SpellCost::MoreForKind(..)
         | SpellCost::MoreOffTurn(_)
         | SpellCost::MoreBy(_)
         | SpellCost::AtLeast(_)

@@ -729,6 +729,9 @@ pub enum RuleKind {
     /// Some players untap only the permanents of a card type they choose during each of their untap
     /// steps (see CR 502.3). Asked of the permanents that say it as an untap step begins.
     UntapsOneType,
+    /// The kind of spell that a mark on a player is about, which permits nothing: "The next
+    /// creature spell you cast this turn can't be countered."
+    CastMarked,
 }
 
 impl RuleKind {
@@ -736,5 +739,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::UntapsOneType as usize + 1;
+    pub(super) const COUNT: usize = Self::CastMarked as usize + 1;
 }

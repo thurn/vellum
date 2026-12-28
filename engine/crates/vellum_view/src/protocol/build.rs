@@ -837,7 +837,10 @@ pub(super) fn paragraphs_before(
     let shares = list
         .get(index)
         .is_some_and(|a| of_kind(a) && a.shares_paragraph());
-    u8::try_from(before - usize::from(shares)).expect("a face has fewer than 256 abilities")
+    // None is counted where the paragraph before is another kind's, as a special action's after a
+    // static ability is.
+    u8::try_from(before.saturating_sub(usize::from(shares)))
+        .expect("a face has fewer than 256 abilities")
 }
 
 /// Whether the view says it is day or night: nothing until a card makes it either.

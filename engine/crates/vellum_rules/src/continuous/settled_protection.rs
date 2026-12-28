@@ -22,6 +22,7 @@ pub(super) const fn is_settled(from: Protection) -> bool {
             | Protection::ColorlessOrChosenColor
             | Protection::ArtifactOrChosenColor
             | Protection::ColorsOf(_)
+            | Protection::SourceChosenColor
             | Protection::From(Filter::Chosen(ChosenKind::CardType))
     )
 }
@@ -43,6 +44,9 @@ pub(super) fn colors<L: Layout>(
 ) -> Result<Protections, Stop> {
     if let Protection::ColorsOf(&objects) = from {
         return Ok(Protections::from_colors(run.scene().colors_of(objects)));
+    }
+    if from == Protection::SourceChosenColor {
+        return Ok(Protections::from_colors(run.scene().source_chosen_color()));
     }
     let chosen = run.chosen_value();
     let you = run.resolution().entry.controller();
@@ -122,6 +126,21 @@ pub(super) fn of_players<L: Layout>(run: &mut Run<'_, '_, L>, from: Protection) 
 }
 
 impl<L: Layout> crate::interpret::Scene<'_, L> {
+    /// The color the source chose as it entered, or none, read even once it has left
+    /// (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last
+    /// known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    pub(crate) fn source_chosen_color(&self) -> Colors {
+        let chosen =
+            (self.subject.of.source).and_then(|source| self.s.chosen_by(source, ChosenKind::Color));
+        if let Some(ChosenValue::Color(color)) = chosen {
+            color
+        } else {
+            Colors::NONE
+        }
+    }
+
     /// The colors that one of `objects` has, or had as it was moved.
     pub(crate) fn colors_of(&self, objects: vellum_card::Objects) -> Colors {
         let here = self.objects(objects).fold(Colors::NONE, |colors, slot| {

@@ -102,6 +102,8 @@ fn settled<L: Layout>(
         // reader took the third off.
         Protection::ColorlessOrChosenColor
         | Protection::ArtifactOrChosenColor
+        // A resolving effect alone says it, and settles it to colors.
+        | Protection::SourceChosenColor
         | Protection::Sparing(..) => return Err(None),
     };
     Ok(Protections::from_colors(colors.minus(reader.except)))

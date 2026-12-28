@@ -39,6 +39,7 @@ impl crate::Protection {
             crate::Protection::ColorWords(_)
             | crate::Protection::ChosenColor
             | crate::Protection::ChosenName
+            | crate::Protection::SourceChosenColor
             | crate::Protection::ColorlessOrChosenColor
             | crate::Protection::ArtifactOrChosenColor
             | crate::Protection::PermanentsCastThisTurn => {}

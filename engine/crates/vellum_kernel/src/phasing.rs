@@ -145,6 +145,7 @@ impl<L: Layout> State<L> {
         for seat in Seat::ALL.into_iter().filter(|&seat| passed.contains(seat)) {
             self.expire(Duration::until_your_next_turn(seat));
             self.expire(Duration::until_your_next_end_step(seat));
+            self.expire(Duration::until_your_next_upkeep(seat));
             self.expire(Duration::end_of_your_next_turn(seat));
             self.expire(Duration::during_next_turn(seat));
         }

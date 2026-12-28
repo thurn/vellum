@@ -21,7 +21,8 @@ pub struct NextSpellFlash {
     /// Whose next spell it is.
     pub players: Players,
     /// The permission: [`Governed::CastSpells`] of the kind of spell for "you", any time an
-    /// instant could be cast.
+    /// instant could be cast. [`When::AsUsual`] gives no permission and only names the kind of
+    /// spell: "The next creature spell you cast this turn can't be countered." (Insist).
     pub flash: &'static RuleChange,
     /// "That spell can't be countered."
     pub cant_be_countered: bool,
@@ -35,7 +36,7 @@ impl NextSpellFlash {
         if let RuleChange {
             players: Players::You,
             what: Governed::CastSpells(spells),
-            when: When::AsInstant,
+            when: When::AsInstant | When::AsUsual,
         } = self.flash
         {
             Some(spells)

@@ -218,6 +218,16 @@ pub fn begin_step<L: Layout>(
         }
         layers::refresh(s, t, sink)?;
     }
+    // See CR 611.2a: an effect lasting "until your next upkeep" ends as that player's next
+    // upkeep begins, before what triggers then.
+    if step == TurnStep::Upkeep && t.can(Capability::UntilYourNextUpkeep) {
+        let ended = Duration::until_your_next_upkeep(s.turn().active());
+        s.expire(ended);
+        if !s.delayed().is_empty() {
+            crate::stack::delayed_triggers::expire(s, t, ended);
+        }
+        layers::refresh(s, t, sink)?;
+    }
     let began = s.begin_step(step);
     event::settle(s, t, sink, began)?;
     step_actions(s, t, sink)

@@ -144,6 +144,7 @@ fn blockers(def: &'static CardDef, from: Protection) -> Vec<&'static str> {
         | Protection::ChosenName
         | Protection::ColorlessOrChosenColor
         | Protection::ArtifactOrChosenColor
+        | Protection::SourceChosenColor
         | Protection::PermanentsCastThisTurn
         // No card is exiled with it as the game opens.
         | Protection::CardTypesOf(_)
@@ -254,6 +255,7 @@ fn quality(from: Protection) -> Option<&'static Filter> {
         | Protection::ChosenName
         | Protection::ColorlessOrChosenColor
         | Protection::ArtifactOrChosenColor
+        | Protection::SourceChosenColor
         | Protection::PermanentsCastThisTurn
         | Protection::ColorsOf(_)
         | Protection::CardTypesOf(_)

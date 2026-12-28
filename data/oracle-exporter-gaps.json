@@ -14180,5 +14180,11 @@
     "card": "Charmed Pendant",
     "scenario": "Charmed Pendant adds one mana for a hybrid symbol",
     "gap": "XMage asks for every hybrid symbol's color as one choice among the combinations, where Vellum asks one color for each symbol, so the script's first color is not among its choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lost in Thought",
+    "scenario": "paying to ignore one Lost in Thought frees only that creature's abilities",
+    "gap": "XMage's special action of Lost in Thought is named by its cost and effect, not by the card, so the script's command to activate it finds no ability."
   }
 ]

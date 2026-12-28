@@ -52,7 +52,8 @@ pub(super) fn bound_source<L: Layout>(
                 SeatBoundKind::NextTurn
                 | SeatBoundKind::NextEndStep
                 | SeatBoundKind::EndOfNextTurn
-                | SeatBoundKind::DuringNextTurn => false,
+                | SeatBoundKind::DuringNextTurn
+                | SeatBoundKind::NextUpkeep => false,
             }
         }
         Duration::EndOfTurn

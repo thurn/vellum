@@ -274,7 +274,9 @@ fn take_flash<L: Layout>(
     spell: Spell<L>,
 ) -> Result<(), Full> {
     let started = s.started_rules_for(player);
-    for id in started.common(t.rules_of(RuleKind::CastAsInstant)).iter() {
+    let marks =
+        (t.rules_of(RuleKind::CastAsInstant).iter()).chain(t.rules_of(RuleKind::CastMarked).iter());
+    for id in marks.filter(|&id| started.contains(id)) {
         let Governed::CastSpells(spells) = t.rule(id).what else {
             continue;
         };

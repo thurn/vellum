@@ -226,6 +226,8 @@ fn attached_ban_in_force<L: Layout>(
             (object_rules(s, t, permanent).common(about_attached).iter()).any(|id| {
                 (!s.abilities_may_be_lost() || maker_of(s, t, permanent, id).is_some())
                     && own_condition_holds(s, t, permanent, id)
+                    // Its controller may have paid to ignore it (see CR 116.2d).
+                    && !crate::game::ignoring::ignores(s, t, permanent, s.controller(slot))
             })
         })
 }

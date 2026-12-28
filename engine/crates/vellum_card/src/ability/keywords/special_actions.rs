@@ -73,6 +73,10 @@ static FORETELL_FOR_LESS_EFFECT: Effect = sequence(&[
 /// What paying to ignore the effect of a permanent does.
 static IGNORE_THIS_EFFECT: Effect = Effect::Keyword(&KeywordEffect::IgnoreThis);
 
+/// What paying to ignore the effect of an Aura on your creature does: a static of its own, so
+/// that the ability is told from [`IGNORE_THIS_EFFECT`]'s.
+static IGNORE_AS_ENCHANTED_EFFECT: Effect = Effect::Keyword(&KeywordEffect::IgnoreThis);
+
 /// What foretelling costs ([CR 116.2h]): "A player who has a card with foretell in their hand
 /// may pay {2} and exile that card face down."
 ///
@@ -269,6 +273,22 @@ impl Ability {
     /// [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
     pub const fn pay_to_ignore(cost: ManaCost) -> Ability {
         Self::special_action(Zone::Battlefield, Cost::mana(cost), &IGNORE_THIS_EFFECT)
+    }
+
+    /// "Its controller may [cost] for that player to ignore this effect until end of turn."
+    /// ([CR 116.2d]), of an Aura: only the controller of the enchanted creature may take it. A
+    /// player who has ignores the bans of the Aura on attacking, blocking and activating. Lost
+    /// in Thought.
+    ///
+    /// [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
+    pub const fn pay_to_ignore_as_enchanted(cost: Cost) -> Ability {
+        Self::special_action(Zone::Battlefield, cost, &IGNORE_AS_ENCHANTED_EFFECT)
+    }
+
+    /// Whether this ability is [`Ability::pay_to_ignore_as_enchanted`].
+    pub fn is_pay_to_ignore_as_enchanted(&self) -> bool {
+        self.is_special_action()
+            && matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const IGNORE_AS_ENCHANTED_EFFECT))
     }
 
     const fn special_action(zone: Zone, cost: Cost, effect: &'static Effect) -> Ability {

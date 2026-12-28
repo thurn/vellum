@@ -140,6 +140,13 @@ impl Duration {
         Duration::Seated(SeatBound::new(SeatBoundKind::NextEndStep, seat))
     }
 
+    /// "Until your next upkeep", of the player in `seat`.
+    #[inline]
+    #[must_use]
+    pub const fn until_your_next_upkeep(seat: Seat) -> Duration {
+        Duration::Seated(SeatBound::new(SeatBoundKind::NextUpkeep, seat))
+    }
+
     /// "Until the end of your next turn", of the player in `seat`, before that turn begins.
     #[inline]
     #[must_use]
@@ -266,6 +273,7 @@ impl Duration {
                 match bound.kind() {
                     SeatBoundKind::NextTurn => format!("until player {p}'s next turn"),
                     SeatBoundKind::NextEndStep => format!("until player {p}'s next end step"),
+                    SeatBoundKind::NextUpkeep => format!("until player {p}'s next upkeep"),
                     SeatBoundKind::EndOfNextTurn => {
                         format!("until the end of player {p}'s next turn")
                     }

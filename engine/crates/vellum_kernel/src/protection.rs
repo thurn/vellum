@@ -487,6 +487,7 @@ pub fn borrowed<L: Layout>(
                 | Protection::ChosenName
                 | Protection::ColorlessOrChosenColor
                 | Protection::ArtifactOrChosenColor
+                | Protection::SourceChosenColor
                 | Protection::From(_)
                 | Protection::PermanentsCastThisTurn
                 | Protection::ColorsOf(_)
@@ -505,7 +506,8 @@ pub(crate) fn needs_a_row(from: Protection) -> bool {
         Protection::ColorWords(_)
         | Protection::ChosenColor
         | Protection::ColorlessOrChosenColor
-        | Protection::ArtifactOrChosenColor => false,
+        | Protection::ArtifactOrChosenColor
+        | Protection::SourceChosenColor => false,
         Protection::From(filter) => Protections::from_filter(filter).is_none(),
         Protection::ChosenName
         | Protection::PermanentsCastThisTurn
@@ -535,6 +537,7 @@ impl<L: Layout> LayerChange<L> {
             | Protection::ChosenColor
             | Protection::ColorlessOrChosenColor
             | Protection::ArtifactOrChosenColor
+            | Protection::SourceChosenColor
             | Protection::PermanentsCastThisTurn
             | Protection::ColorsOf(_)
             | Protection::CardTypesOf(_)

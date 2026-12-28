@@ -101,6 +101,7 @@ mod mobilize;
 mod modify;
 mod moves;
 mod named;
+mod next_spell;
 mod noted;
 mod one_color;
 mod opening;

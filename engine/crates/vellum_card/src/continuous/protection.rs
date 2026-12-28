@@ -104,6 +104,12 @@ pub enum Protection {
     ///
     /// [CR 702.16n]: https://yawgatog.com/resources/magic-rules/#R70216n
     Sparing(&'static Protection, SparedAuras),
+    /// "Target creature gains protection from the chosen color", of a resolving ability: the
+    /// color the ability's source chose as it entered, read as it last was once the source has
+    /// left ([CR 608.2h]). No color is chosen anew. Floating Shield.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    SourceChosenColor,
 }
 
 /// The Auras that an effect that gives protection doesn't remove ([`Protection::Sparing`]).
@@ -162,7 +168,8 @@ impl Protection {
             | Protection::ColorlessOrChosenColor
             | Protection::ArtifactOrChosenColor
             | Protection::CardTypesOf(_)
-            | Protection::ColorsOf(_) => true,
+            | Protection::ColorsOf(_)
+            | Protection::SourceChosenColor => true,
             Protection::From(filter) => filter.reads_chosen(),
             Protection::Sparing(from, _) => from.is_read_from_the_game(),
             Protection::ColorWords(_) | Protection::PermanentsCastThisTurn => false,
@@ -181,7 +188,8 @@ impl Protection {
             | Protection::From(_)
             | Protection::PermanentsCastThisTurn
             | Protection::CardTypesOf(_)
-            | Protection::ColorsOf(_) => (self, None),
+            | Protection::ColorsOf(_)
+            | Protection::SourceChosenColor => (self, None),
         }
     }
 }

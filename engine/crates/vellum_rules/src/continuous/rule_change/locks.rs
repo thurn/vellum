@@ -412,7 +412,11 @@ fn locked_by_makers<L: Layout>(
             };
             let applies = matches!(rule.players, Players::EachPlayer)
                 || filter::is_for(&rule.players, player, d.controller);
-            if applies && (!lost || maker_of(s, t, maker, id).is_some()) {
+            // A player may have paid to ignore it (see CR 116.2d).
+            if applies
+                && (!lost || maker_of(s, t, maker, id).is_some())
+                && !crate::game::ignoring::ignores(s, t, maker, player)
+            {
                 match sources {
                     AbilitySources::Matching(sources) => {
                         out |= matching(s, t, sources, d.controller, &s.words_of(maker));

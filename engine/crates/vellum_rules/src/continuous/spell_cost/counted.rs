@@ -72,6 +72,7 @@ pub(super) fn count_of<L: Layout>(
         | SpellCost::LessForKind(..)
         // Counted as it is added (`started`).
         | SpellCost::NextUndaunted
+        | SpellCost::MoreForKind(..)
         | SpellCost::AtLeast(_)
         | SpellCost::LessMana(_)
         | SpellCost::LessColoredMana(_)
