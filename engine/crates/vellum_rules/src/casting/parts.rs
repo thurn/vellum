@@ -701,6 +701,7 @@ pub(super) fn pay<L: Layout>(
                 | Measure::TotalPower(n)
                 | Measure::CardTypes(n)
                 | Measure::TotalManaValue(n)
+                | Measure::ManaSymbols(n, _)
                 | Measure::AtLeast(n)
                 | Measure::DifferentNames(n)
                 | Measure::SameName(n)

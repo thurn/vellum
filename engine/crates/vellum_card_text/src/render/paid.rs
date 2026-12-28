@@ -321,6 +321,10 @@ impl super::Ctx {
     /// part, or one that takes any permanent or a choice between several kinds of permanent
     /// ("sacrifice another creature or artifact"), says "the sacrificed permanent".
     pub(super) fn paid_noun(&mut self, action: CostAction) -> String {
+        // "Exile any number of black cards ...: Copy those exiled cards."
+        if (self.ability).is_some_and(|ability| ability.cost().exiles_by_symbols()) {
+            return "those exiled cards".to_owned();
+        }
         // "Exile a creature you control: ... the exiled creature's mana value." A card exiled from
         // another zone is "the exiled card".
         let base = if action == CostAction::Exile
@@ -410,8 +414,7 @@ impl super::Ctx {
                 {
                     return format!("the {noun} tapped to pay this spell's additional cost");
                 }
-                if action == CostAction::Tap && self.ability.is_some_and(|a| a.reads_each_tapped())
-                {
+                if action == CostAction::Tap && self.ability.is_some_and(|a| a.reads_each_paid()) {
                     return format!("each {noun} tapped this way");
                 }
                 format!("{verb} {noun}")

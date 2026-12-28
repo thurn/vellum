@@ -244,6 +244,7 @@ impl<L: Layout> MatchSubject<'_, L> {
         &self,
         spell: ObjectRef<L>,
         caster: Seat,
+        source: Option<ObjectRef<L>>,
         words: impl FnOnce() -> Words,
     ) -> Result<bool, Full> {
         let filter = match self.subject {
@@ -273,6 +274,16 @@ impl<L: Layout> MatchSubject<'_, L> {
             // The value the source chose as it entered (see CR 607.2d), which `check` lets
             // no filter read beside an amount.
             (Some(source), _) if chosen => self.state.chosen_x(self.table, source, filter),
+            // "Loki's power" once Loki has left is read from the row kept as it did (see CR
+            // 608.2h).
+            (Some(_), Some(vellum_card::Amount::Power(Objects::This)))
+                if source.is_some_and(|source| !self.state.is_current(source)) =>
+            {
+                let row = source.and_then(|source| self.state.last_known(source));
+                row.map_or(0, |row| {
+                    u32::try_from(row.derived.power.to_i64()).unwrap_or(0)
+                })
+            }
             (Some(source), Some(amount)) => {
                 let count = crate::interpret::counted_amount_through(
                     self.state, self.table, source, *amount, words,

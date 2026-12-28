@@ -439,6 +439,22 @@ pub const fn may_cast_copies_free_up_to_total(
     }
 }
 
+/// [`may_cast_copies_free_up_to_total`] limited by number: "copy [cards]. [Player] may cast up
+/// to [max] of the copies without paying their mana costs". Baron Helmut Zemo.
+pub const fn may_cast_copies_free_up_to(player: Players, cards: Objects, max: u8) -> Effect {
+    Effect::MayCastUpTo {
+        player,
+        cards,
+        terms: &CastTerms::FREE,
+        max: CastBudget {
+            spells: max,
+            total_mana_value: None,
+            copy: true,
+            if_able: false,
+        },
+    }
+}
+
 /// [`Effect::MayCastUpTo`] with [`CastBudget::if_able`]: "copy [cards]. [Player] casts the copies
 /// if able without paying their mana costs". Every copy that can be cast is, one after another
 /// in the order the player picks

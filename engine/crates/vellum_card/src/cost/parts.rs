@@ -4,7 +4,7 @@ mod granter;
 mod reveal;
 
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
-use crate::characteristics::{Subtype, Types};
+use crate::characteristics::{Colors, Subtype, Types};
 use crate::counter::CounterKind;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -540,6 +540,21 @@ impl CostPart {
                 filter,
                 other: true,
                 measure: Measure::Count(count),
+            },
+        )
+    }
+
+    /// "Exile any number of [filter] cards from your graveyard with N or more [colors] mana
+    /// symbols among their mana costs" ([`Measure::ManaSymbols`]). Only an activated ability's
+    /// cost has it. Baron Helmut Zemo.
+    pub const fn exile_with_mana_symbols(symbols: u8, colors: Colors, filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Exile,
+            Chosen {
+                zone: Zone::Graveyard,
+                filter,
+                other: false,
+                measure: Measure::ManaSymbols(symbols, colors),
             },
         )
     }

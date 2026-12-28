@@ -318,6 +318,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
+            | TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility
             | TriggerEvent::BecomesTargetOfAbilityOf(_)
             | TriggerEvent::BecomeTargetOfActivatedAbility
             | TriggerEvent::Mutates

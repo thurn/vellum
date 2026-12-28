@@ -102,7 +102,11 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Exile,
             Chosen {
                 zone: Zone::Graveyard,
-                measure: Measure::Count(_) | Measure::ExactlyX | Measure::TotalManaValue(_),
+                measure:
+                    Measure::Count(_)
+                    | Measure::ExactlyX
+                    | Measure::TotalManaValue(_)
+                    | Measure::ManaSymbols(..),
                 ..
             }
             // "Exile a creature you control": permanents, which go to exile together.
@@ -547,7 +551,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     if let Some(part) = refused_for_mana(a, cost) {
         return Err(Unpayable::Part(part));
     }
-    if a.names_paid() && !keeps_paid_object(a) && !paid_power::keeps_each_tapped(a) {
+    if a.names_paid() && !keeps_paid_object(a) && !paid_power::keeps_each_paid(a) {
         return Err(Unpayable::Named);
     }
     // No payment plans the mana of a player its controller chooses, which only an outlet's can be.

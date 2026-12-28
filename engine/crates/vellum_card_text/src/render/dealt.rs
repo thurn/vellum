@@ -32,10 +32,19 @@ impl Ctx {
         terms: CastTerms,
         most: CastBudget,
     ) -> Option<Vec<String>> {
-        if !most.copy || most.spells != CastBudget::ANY_NUMBER || !terms.free {
+        if !most.copy || !terms.free {
             return None;
         }
-        let total = most.total_mana_value?;
+        // "Any number of spells with total mana value N or less", or "up to three of the copies".
+        let which = match most.total_mana_value {
+            Some(total) if most.spells == CastBudget::ANY_NUMBER => {
+                format!("any number of spells with total mana value {total} or less from among the")
+            }
+            None if most.spells != CastBudget::ANY_NUMBER => {
+                format!("up to {} of the", super::words::number(most.spells))
+            }
+            _ => return None,
+        };
         let what = if cards == Objects::Those {
             "those cards".to_owned()
         } else {
@@ -43,10 +52,7 @@ impl Ctx {
         };
         self.may = true;
         let cast = self.clause(player, ("cast", "casts"), |_| {
-            format!(
-                "any number of spells with total mana value {total} or less from among the copies \
-                 without paying their mana costs"
-            )
+            format!("{which} copies without paying their mana costs")
         });
         Some(vec![format!("copy {what}"), cast])
     }

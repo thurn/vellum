@@ -195,7 +195,8 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 Measure::ForGenericX => out.for_generic_x = true,
                 // No printed cost has ForMana: convoke's part is the rules', not a face's.
                 // "Sacrifice all creatures you control": nothing is chosen.
-                Measure::ForMana | Measure::All => {}
+                // The generated scenarios stock no graveyard for mana symbols: the card's own do.
+                Measure::ForMana | Measure::All | Measure::ManaSymbols(..) => {}
                 Measure::ExactlyX => out.exactly_x = true,
                 Measure::TotalManaValueX => out.total_mana_value_x = true,
             }

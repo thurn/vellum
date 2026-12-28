@@ -8,12 +8,13 @@ use crate::{
 };
 
 impl Ability {
-    /// Whether it is an activated ability whose effect reads each of several permanents that its
-    /// cost tapped ([`crate::Objects::Paid`]): "Tap two untapped creatures you control", and then
-    /// "shares a creature type with each creature tapped this way".
-    pub const fn reads_each_tapped(&self) -> bool {
+    /// Whether it is an activated ability whose effect reads each of several objects that its
+    /// cost took ([`crate::Objects::Paid`]): "Tap two untapped creatures you control", and then
+    /// "shares a creature type with each creature tapped this way", or Baron Helmut Zemo's
+    /// "Copy those exiled cards".
+    pub const fn reads_each_paid(&self) -> bool {
         matches!(self.kind(), AbilityKind::Activated)
-            && self.cost().taps_several()
+            && (self.cost().taps_several() || self.cost().exiles_by_symbols())
             && self.names_paid()
     }
 
@@ -88,6 +89,33 @@ impl Ability {
 }
 
 impl crate::Cost {
+    /// Whether a part of this cost exiles cards until their mana symbols reach a total
+    /// ([`Measure::ManaSymbols`]).
+    const fn exiles_by_symbols_part(part: &CostPart) -> bool {
+        matches!(
+            part,
+            CostPart::Chosen(
+                CostAction::Exile,
+                Chosen {
+                    measure: Measure::ManaSymbols(..),
+                    ..
+                },
+            )
+        )
+    }
+
+    /// Whether any part does ([`crate::Cost::exiles_by_symbols_part`]).
+    pub const fn exiles_by_symbols(&self) -> bool {
+        let mut parts = self.parts();
+        while let [part, rest @ ..] = parts {
+            if Self::exiles_by_symbols_part(part) {
+                return true;
+            }
+            parts = rest;
+        }
+        false
+    }
+
     /// Whether it has a part that taps a printed number of permanents, more than one, which its
     /// player chooses ([`CostPart::tap_n`]).
     const fn taps_several(&self) -> bool {

@@ -15291,5 +15291,74 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Baron Helmut Zemo",
+    "scenario": [
+      "Zemo's boast exiles fifteen black symbols and casts three copies"
+    ],
+    "reason": [
+      "Forge writes the boast cost as ExileFromGrave<1+/...>, reads '1+' as ",
+      "an undefined SVar, and so neither exiles the chosen cards nor asks for ",
+      "fifteen black mana symbols: it offers the boast with too few, and no ",
+      "copy is offered to cast."
+    ],
+    "code": "forge-gui/res/cardsfolder/b/baron_helmut_zemo.txt#A:AB",
+    "cr": [
+      "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The ",
+      "remainder of the process for activating an ability is identical to the ",
+      "process for casting a spell listed in rules 601.2b-i.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Baron Helmut Zemo",
+    "scenario": "fourteen black symbols do not pay Zemo's boast",
+    "reason": [
+      "Forge writes the boast cost as ExileFromGrave<1+/...>, reads '1+' as ",
+      "an undefined SVar, and so neither exiles the chosen cards nor asks for ",
+      "fifteen black mana symbols: it offers the boast with too few, and no ",
+      "copy is offered to cast."
+    ],
+    "code": "forge-gui/res/cardsfolder/b/baron_helmut_zemo.txt#A:AB",
+    "cr": [
+      "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The ",
+      "remainder of the process for activating an ability is identical to the ",
+      "process for casting a spell listed in rules 601.2b-i.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Baron Helmut Zemo",
+    "scenario": "twelve black symbols do not pay Zemo's boast",
+    "reason": [
+      "Forge writes the boast cost as ExileFromGrave<1+/...>, reads '1+' as ",
+      "an undefined SVar, and so neither exiles the chosen cards nor asks for ",
+      "fifteen black mana symbols: it offers the boast with too few, and no ",
+      "copy is offered to cast."
+    ],
+    "code": "forge-gui/res/cardsfolder/b/baron_helmut_zemo.txt#A:AB",
+    "cr": [
+      "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The ",
+      "remainder of the process for activating an ability is identical to the ",
+      "process for casting a spell listed in rules 601.2b-i.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Loki Laufeyson",
+    "scenario": "Loki's last known power is read once it has left",
+    "reason": [
+      "XMage clears last known information once the stack is empty, so a ",
+      "spell cast after Loki has left finds no power to compare its mana ",
+      "value with and is not copied."
+    ],
+    "code": "Mage/src/main/java/mage/game/GameImpl.java#resetLKI",
+    "cr": [
+      "CR 113.7a (https://yawgatog.com/resources/magic-rules/#R1137a): \"Once ",
+      "activated or triggered, an ability exists on the stack independently ",
+      "of its source.\""
+    ]
   }
 ]

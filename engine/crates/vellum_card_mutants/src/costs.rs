@@ -434,6 +434,8 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         // The X announced is no number of the card's. No printed cost has the others: convoke's
         // part is the rules', not a face's, and harmonize's "up to one" is its keyword's.
         Measure::ForGenericX
+        // Its colors make it no `fn(u8) -> Measure`: below.
+        | Measure::ManaSymbols(..)
         // The rules pair a card with one other, so no other number is a cost.
         | Measure::SameName(_)
         | Measure::SharedCreatureType(_)
@@ -447,6 +449,13 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         // Fixed evidence instead: none, and one more than none.
         Measure::TargetsManaValue => Some((1, Measure::TotalManaValue)),
     };
+    if let Measure::ManaSymbols(symbols, colors) = chosen.measure {
+        out.extend(unsigned(symbols).map(|n| {
+            let measure = Measure::ManaSymbols(n, colors);
+            let other = vellum_card::Chosen { measure, ..chosen };
+            (n.to_string(), CostPart::Chosen(action, other))
+        }));
+    }
     if let Some((count, measure)) = measure_count {
         out.extend(unsigned(count).map(|n| {
             (

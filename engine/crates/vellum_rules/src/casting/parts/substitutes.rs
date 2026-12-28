@@ -36,6 +36,7 @@ pub(in crate::casting) fn substitute(
             | Measure::TotalPower(_)
             | Measure::CardTypes(_)
             | Measure::TotalManaValue(_)
+            | Measure::ManaSymbols(..)
             | Measure::TotalManaValueX
             | Measure::AtLeast(_)
             | Measure::DifferentNames(_)

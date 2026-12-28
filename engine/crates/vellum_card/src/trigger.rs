@@ -187,8 +187,7 @@ pub enum TriggerEvent {
     /// trigger anything." Each recipient of each event of damage is an occurrence, so a creature
     /// blocked by two creatures that deals combat damage to both triggers "deals combat damage
     /// to a creature" twice, and one with double strike triggers in both combat damage steps.
-    /// Hypnotic Specter, Abyssal Specter, Stigma Lasher, Voracious Cobra and Kashi-Tribe
-    /// Warriors.
+    /// Hypnotic Specter, Abyssal Specter, Stigma Lasher, Voracious Cobra and Kashi-Tribe Warriors.
     ///
     /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
     /// [CR 603.2g]: https://yawgatog.com/resources/magic-rules/#R6032g
@@ -224,11 +223,10 @@ pub enum TriggerEvent {
     /// one that dealt no damage. Once for each creature, and once for one that fights itself. The
     /// object is the creature. Foe-Razer Regent.
     Fights,
-    /// "When this card becomes plotted" ([CR 702.170c]): "In addition to the plot special action,
-    /// some spells and abilities cause a card in exile to become plotted." It triggers from exile
-    /// however the card became plotted, so its ability says `.in_zones(ZoneSet::EXILE)`.
-    ///
-    /// [CR 702.170c]: https://yawgatog.com/resources/magic-rules/#R702170c
+    /// "When this card becomes plotted"
+    /// ([CR 702.170c](https://yawgatog.com/resources/magic-rules/#R702170c)): "In addition to the
+    /// plot special action, some spells and abilities cause a card in exile to become plotted." It
+    /// triggers from exile however it became plotted, so its ability says `.in_zones(ZoneSet::EXILE)`.
     BecomesPlotted,
     /// A single chapter threshold or a consecutive range of thresholds for the same effect.
     /// Each threshold crossed upward by putting lore counters on the source triggers separately.
@@ -510,6 +508,9 @@ pub enum TriggerEvent {
     /// "Whenever [subject] becomes the target of a backup ability"
     /// ([`Trigger::becomes_target_of_backup`]).
     BecomesTargetOfBackupAbility,
+    /// "Whenever a player or permanent becomes the target of an ability [whose] control[s]": once
+    /// for each target of each ability, never of a spell (see CR 603.2e).
+    PlayerOrPermanentBecomesTargetOfAbility,
     /// "When [subject] exploits a creature" (see CR 702.110b): the controller of an exploit
     /// ability sacrifices a creature as it resolves. The object is the creature sacrificed
     /// ("the exploited creature") and the player the exploit ability's controller. No game
@@ -617,8 +618,7 @@ pub enum TriggerEvent {
     /// ability an opponent controls; and/or at least one card in an opponent's graveyard."
     /// Once for each spell or ability, however many such targets it has; a copy is never cast
     /// and commits none. The player is the criminal; the trigger has no object, since the
-    /// crime event names only the player. No subject. Blood Hustler's and Magda, the
-    /// Hoardmaster's.
+    /// crime event names only the player. No subject. Blood Hustler's and Magda, the Hoardmaster's.
     ///
     /// [CR 700.13]: https://yawgatog.com/resources/magic-rules/#R70013
     CommitsCrime,

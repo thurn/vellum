@@ -33,7 +33,7 @@ pub(super) fn pay_with_object<L: Layout>(
     let mut paying = step(&c);
     match chosen.measure {
         Measure::All => unreachable!("every one is taken without a choice"),
-        Measure::CardTypes(_) | Measure::TotalManaValue(_) => {
+        Measure::CardTypes(_) | Measure::TotalManaValue(_) | Measure::ManaSymbols(..) => {
             return totals::perform(s, t, sink, c, option);
         }
         Measure::TotalManaValueX => {

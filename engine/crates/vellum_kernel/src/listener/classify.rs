@@ -113,6 +113,8 @@ pub enum TargetedTrigger {
     BecomeTargetOfActivatedAbility,
     BecomesTargetOfSpellOrAbility,
     BecomesTargetOfBackupAbility,
+    /// Also matched when a player becomes a target, which no other entry here is.
+    PlayerOrPermanentOfAbility,
 }
 
 /// The [`TriggerEvent`] variants indexed under [`EventKind::Blocked`]. `by` is the filter the
@@ -533,6 +535,9 @@ impl ClassifiedTrigger {
             TriggerEvent::PutOntoStack => Self::PutOntoStack,
             TriggerEvent::BecomesTargetOfBackupAbility => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfBackupAbility)
+            }
+            TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility => {
+                Self::Targeted(TargetedTrigger::PlayerOrPermanentOfAbility)
             }
             TriggerEvent::ClassLevel(level) => Self::ClassLevel(level),
             TriggerEvent::BecomesMonstrous => Self::BecomesMonstrous,

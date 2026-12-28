@@ -305,6 +305,7 @@ impl Ctx {
     pub(super) fn becomes_target(&mut self, trigger: &Trigger) -> String {
         let what = match trigger.event {
             TriggerEvent::BecomesTargetOfBackupAbility => "a backup ability".to_owned(),
+            TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility => "an ability".to_owned(),
             TriggerEvent::BecomesTargetOfAbilityOf(filter) => {
                 let source = self
                     .noun(*filter, Kind::Permanent)

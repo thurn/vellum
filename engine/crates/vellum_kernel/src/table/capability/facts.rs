@@ -150,7 +150,7 @@ fn cost_facts(ability: &Ability) -> Capabilities {
     // Each of several permanents a cost tapped is carried as an entrant is, so its last known
     // information is kept too.
     Capabilities::when(reduced, Capability::AbilityCostReduction)
-        | Capabilities::when(ability.reads_each_tapped(), Capability::CarriesEntrants)
+        | Capabilities::when(ability.reads_each_paid(), Capability::CarriesEntrants)
 }
 
 /// "Target player dealt damage by this" reads the record of the damage each source dealt.

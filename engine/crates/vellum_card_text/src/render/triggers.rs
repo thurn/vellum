@@ -404,6 +404,12 @@ impl Ctx {
             TriggerEvent::ReturnedByThis => self.returned_by_this_text(trigger),
             TriggerEvent::YouBecomeTargetOfSpellOrAbility
             | TriggerEvent::YouBecomeTargetOfSpell => self.you_become_target(trigger),
+            TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility => {
+                format!(
+                    "whenever a player or permanent {}",
+                    self.becomes_target(trigger)
+                )
+            }
             TriggerEvent::PutOntoStack => {
                 "whenever a spell or ability is put onto the stack".to_owned()
             }
@@ -623,6 +629,7 @@ impl Ctx {
             TriggerEvent::Trains
             | TriggerEvent::Evolves
             | TriggerEvent::BecomesTargetOfAbilityOf(_)
+            | TriggerEvent::PlayerOrPermanentBecomesTargetOfAbility
             | TriggerEvent::BecomeTargetOfActivatedAbility
             | TriggerEvent::Enters
             | TriggerEvent::EntersFrom(_)

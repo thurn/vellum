@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
-use vellum_kernel::listener::ClassifiedTrigger;
+use vellum_kernel::listener::{ClassifiedTrigger, TargetedTrigger};
 
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
@@ -29,10 +29,16 @@ pub(super) fn fires<L: Layout>(
     else {
         return None;
     };
-    let &ClassifiedTrigger::YouTargeted { spell_only } = classified else {
-        return None;
+    let fires = if let ClassifiedTrigger::YouTargeted { spell_only } = *classified {
+        player == you && !(spell_only && spell.is_none())
+    } else {
+        // "A player or permanent", whichever player, of an ability and never a spell.
+        matches!(
+            classified,
+            ClassifiedTrigger::Targeted(TargetedTrigger::PlayerOrPermanentOfAbility)
+        ) && spell.is_none()
     };
-    if player != you || (spell_only && spell.is_none()) {
+    if !fires {
         return None;
     }
     Some(recorded(spell, controller, place))
