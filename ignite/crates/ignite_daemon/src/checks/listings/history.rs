@@ -11,7 +11,7 @@ use std::{
     fs,
     io::Write,
     path::PathBuf,
-    sync::{Arc, Mutex, atomic::Ordering},
+    sync::{Arc, Mutex, OnceLock, atomic::Ordering},
 };
 
 struct File {
@@ -29,6 +29,7 @@ pub(in crate::checks) struct Signals {
     stage: RunStage,
     pub(in crate::checks) required: BTreeSet<CheckName>,
     files: Mutex<BTreeMap<String, Option<File>>>,
+    regressions: OnceLock<BTreeSet<CheckName>>,
     pub(in crate::checks) history: Option<Arc<crate::checks::GateHistory>>,
 }
 
@@ -38,6 +39,7 @@ impl Signals {
             stage,
             required: BTreeSet::new(),
             files: Mutex::default(),
+            regressions: OnceLock::new(),
             history: None,
         }
     }
@@ -88,11 +90,19 @@ impl Signals {
                 .changed_paths
                 .extend(verbs::worktree_changes(checks, ctx, tree).ok()?.paths);
         }
-        let regressions = ctx.hub.open_regressions().unwrap_or_default();
+        // The families on this pass share one current answer. The next pass opens its
+        // own tree, and a failed request can be retried by the next family on this pass.
+        let regressions = self.regressions.get().or_else(|| {
+            let open = ctx.hub.open_regressions().ok()?;
+            Some(
+                self.regressions
+                    .get_or_init(|| open.into_iter().map(|r| r.check).collect()),
+            )
+        });
         history.required.extend(
             self.required
                 .iter()
-                .chain(regressions.iter().map(|r| &r.check))
+                .chain(regressions.into_iter().flatten())
                 .filter(|check| check.family() == name)
                 .map(ToString::to_string),
         );

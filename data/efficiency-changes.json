@@ -4910,5 +4910,10 @@
     "label": "A Codex Cloud fallback setup on December 27, 2026 took 40 minutes and 13 seconds and missed the code exchange deadline. It fetched crates with the mounted checkout's older toolchain and built Ignite after a mirror miss. Cargo now fetches from the scratch checkout, and a compatible published Ignite exchanges the code before checking for upgrades. In the setup fixture, retrying after a failed uv download succeeds with the staging ref and the already installed just archive removed from their sources.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing replay reads Cargo metadata only for families it still has to check, and publishing a passing verdict skips the Cargo graph. In the replay regression a carried check opens no graph, down from one opening, and a subsequent input change still produces a new verdict. Two stage-aware families read current regressions once per replay instead of twice, and the next replay sees changed requirements. Express commands have their own elapsed records, and output waits retain their actual intervals.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

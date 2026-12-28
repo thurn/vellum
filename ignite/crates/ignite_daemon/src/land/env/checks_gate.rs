@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit, Handle};
-use ignite_core::protocol::hub::{CheckFix, IncompleteReason, Verdict, VerdictKey};
+use ignite_core::protocol::hub::{CheckFix, IncompleteReason, RunStage, Verdict, VerdictKey};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 
@@ -101,20 +101,39 @@ impl ChecksGate {
         options: &RunOptions,
         reads: Option<&ReadPaths>,
     ) -> Vec<CheckVerdict> {
+        let checks: Vec<CheckName> = checks
+            .iter()
+            .filter(|check| !skip.contains(*check))
+            .cloned()
+            .collect();
+        let requested: HashSet<&str> = checks
+            .iter()
+            .map(CheckName::family)
+            .chain(whole.iter().map(String::as_str))
+            .collect();
+        if requested.is_empty() {
+            return Vec::new();
+        }
         let started = Stopwatch::start(ctx);
-        let (runner, open) = match self.checks.open(ctx, &tree.tree) {
-            Ok(opened) => opened,
-            Err(error) => {
-                // A tree whose crate graph cannot be read, such as one whose replay left a
-                // `Cargo.toml` with a duplicate key, gives every check this reason, so the
-                // refusal says what to fix instead of only that the check did not complete.
-                let reason = format!("tree {} could not be read: {error}", tree.tree);
-                return checks
-                    .iter()
-                    .map(|check| unfinished(check, reason.clone()))
-                    .collect();
-            }
-        };
+        // Only the families rechecked on this pass need Cargo metadata. The tree still
+        // supplies its current manifests and inputs, including when staging has moved.
+        let (runner, open) =
+            match self
+                .checks
+                .open_scoped(ctx, &tree.tree, RunStage::TipBefore, Some(&requested))
+            {
+                Ok(opened) => opened,
+                Err(error) => {
+                    // A tree whose crate graph cannot be read, such as one whose replay left a
+                    // `Cargo.toml` with a duplicate key, gives every check this reason, so the
+                    // refusal says what to fix instead of only that the check did not complete.
+                    let reason = format!("tree {} could not be read: {error}", tree.tree);
+                    return checks
+                        .iter()
+                        .map(|check| unfinished(check, reason.clone()))
+                        .collect();
+                }
+            };
         // A family the tree's manifests do not declare for this machine is left out, as
         // `run_family` leaves it.
         let whole: Vec<&str> = whole
@@ -126,12 +145,12 @@ impl ChecksGate {
         families.extend(&whole);
         families.sort_unstable();
         families.dedup();
-        let scopes = runner.named_scopes(&open, checks, &whole);
+        let scopes = runner.named_scopes(&open, &checks, &whole);
         // Families that share no build go from their listing to their results on their own.
         let ran = runner.apart(&families, |families, run| {
             let mut prepared = runner.prepare_scoped(ctx, &open, families, &scopes, options, run);
             if let Some(sides) = both {
-                narrow(&runner, ctx, &open, sides, &mut prepared, checks, &whole);
+                narrow(&runner, ctx, &open, sides, &mut prepared, &checks, &whole);
             }
             for listed in &mut prepared {
                 listed.keep(
@@ -193,7 +212,7 @@ impl ChecksGate {
                 }
             })
             .collect();
-        for check in checks {
+        for check in &checks {
             if verdicts.iter().any(|verdict| verdict.check == *check) {
                 continue;
             }
@@ -331,8 +350,10 @@ impl LandGate for ChecksGate {
         head: Commit,
         gated: &GateRun,
     ) -> Result<()> {
-        let (runner, open) = self.checks.open(ctx, &tree.tree)?;
-        crate::checks::store_verdict(ctx, &runner, &open, gated, key, head)
+        let (runner, path) = self
+            .checks
+            .open_settings(ctx, &tree.tree, RunStage::TipBefore)?;
+        crate::checks::store_verdict(ctx, &runner, &path, gated, key, head)
     }
 
     fn run_checks(
@@ -423,7 +444,13 @@ impl LandGate for ChecksGate {
     ) -> CheckRun {
         self.apart(ctx, tree, options, "release", || {
             let mut run = CheckRun::default();
-            let (runner, mut open) = match self.checks.open(ctx, &tree.tree) {
+            let requested = HashSet::from([family]);
+            let (runner, mut open) = match self.checks.open_scoped(
+                ctx,
+                &tree.tree,
+                RunStage::TipBefore,
+                Some(&requested),
+            ) {
                 Ok(opened) => opened,
                 Err(error) => {
                     run.incomplete_families

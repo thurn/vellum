@@ -1,13 +1,14 @@
 //! Wait intervals and the longest reasons for each cause.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use ignite_core::time::Timestamp;
 use ignite_store::local::rows::VerbWait;
 
-use super::{Activity, Handle, OTHER, STEP, Tally, current, lock};
+use super::{Activity, BUILDING_PREFIX, Handle, OTHER, Tally, Wait, current, lock};
 use crate::steps::Waiting;
-use crate::steps::uncovered::SHORTEST_S;
+use crate::steps::uncovered::{EXPRESS_COMMAND, STEP, step_cause};
 
 pub(crate) type Intervals = BTreeMap<&'static str, Vec<WaitInterval>>;
 
@@ -59,9 +60,11 @@ fn timed(cause: &str) -> Option<&'static str> {
         "shared-build",
         "build-outputs",
         "build-slot",
+        "outputs-in-use",
         "tree-copy",
         "tree-cleanup",
         "listing",
+        EXPRESS_COMMAND,
         STEP,
     ];
     let mut causes = CAUSES.iter().chain(BETWEEN_PASSES).copied();
@@ -77,10 +80,36 @@ pub(crate) struct WaitInterval {
 }
 
 impl Tally {
-    /// A status update or a checkpoint can split a wait. Join only touching intervals
-    /// with the same reason, excluding work and daemon downtime. A wait [`between_passes`] ends
-    /// for a moment while the landing looks again, and a step of under [`SHORTEST_S`] has no
-    /// record of its own, so such a wait is joined over a gap that short.
+    /// Charges the time since the last change to the innermost non-building wait in `waits`,
+    /// which are about to change, or with no wait at all to the uncovered `step`. A gate lists its
+    /// families while it builds what they need, and that build has a record of its own, so its
+    /// time is not charged to the listing around it.
+    pub(in crate::steps) fn charge(&mut self, waits: &[Wait], step: Option<&str>, now: Timestamp) {
+        let builds = |wait: &Wait| wait.mirrored && wait.what.starts_with(BUILDING_PREFIX);
+        let building = waits.iter().any(builds);
+        if let (Some(since), Some(innermost)) = (
+            self.since,
+            waits
+                .iter()
+                .rev()
+                .find(|wait| !(builds(wait) || building && wait.cause == "listing")),
+        ) {
+            let seconds = now.seconds_since(since).max(0.0);
+            *self.by.entry(innermost.cause.clone()).or_default() += seconds;
+            let reason = innermost.detail.as_deref().unwrap_or(&innermost.what);
+            self.charge_interval(&innermost.cause, reason, since, now);
+            self.details.charge(&innermost.cause, reason, seconds);
+        } else if let (Some(since), Some(step), true) = (self.since, step, waits.is_empty()) {
+            let seconds = now.seconds_since(since).max(0.0);
+            let cause = step_cause(step);
+            *self.by.entry(Cow::Borrowed(cause)).or_default() += seconds;
+            self.charge_interval(cause, step, since, now);
+        }
+        self.since = Some(now);
+    }
+
+    /// A status update or a checkpoint can split a wait. Join touching intervals
+    /// with the same reason. The time between polls can belong to another operation.
     pub(super) fn charge_interval(
         &mut self,
         cause: &str,
@@ -93,10 +122,8 @@ impl Tally {
         if at <= started {
             return;
         }
-        let looks_again =
-            |ended: Timestamp| between_passes(cause) && started.seconds_since(ended) < SHORTEST_S;
         if let Some(last) = intervals.last_mut()
-            && (last.at == started || looks_again(last.at))
+            && last.at == started
             && last.what == what
         {
             last.at = at;
@@ -471,7 +498,15 @@ mod tests {
         };
         assert_eq!(spans("hub"), [(0, 1_000)]);
         assert_eq!(spans("protected-landing"), [(1_000, 301_000)]);
-        assert_eq!(spans("landing-tree"), [(301_000, 361_300)]);
+        assert_eq!(
+            spans("landing-tree"),
+            [
+                (301_000, 316_000),
+                (316_100, 331_100),
+                (331_200, 346_200),
+                (346_300, 361_300)
+            ]
+        );
     }
 
     /// A landing whose every pass compiles for minutes while it lists its families. The compile

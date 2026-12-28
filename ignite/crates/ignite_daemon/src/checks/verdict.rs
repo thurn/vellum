@@ -6,7 +6,7 @@ use ignite_core::protocol::hub::{Verdict, VerdictKey};
 use ignite_core::traits::{Error, Result};
 
 use super::gate::GateRun;
-use super::verbs::changed_paths;
+use super::verbs::worktree_changes_at;
 use super::{Checks, OpenTree};
 use crate::server::Context;
 use crate::verdicts;
@@ -52,7 +52,7 @@ fn store(
             "the tree or its base changed during the gate".to_owned(),
         ));
     }
-    store_keyed(ctx, checks, tree, gated, key, head)
+    store_keyed(ctx, checks, &tree.path, gated, key, head)
 }
 
 /// Stores the verdict that `gated`, a gate that passed in `tree` at `head`, earned under `key`,
@@ -60,7 +60,7 @@ fn store(
 pub(crate) fn store_keyed(
     ctx: &Context,
     checks: &Checks,
-    tree: &OpenTree,
+    path: &std::path::Path,
     gated: &GateRun,
     key: VerdictKey,
     head: Commit,
@@ -74,15 +74,21 @@ pub(crate) fn store_keyed(
         deferred_builds: gated.deferred_builds.clone(),
         left_to_tip: u32::try_from(gated.left).unwrap_or(u32::MAX),
         displaced_catches: gated.displaced_catches.clone(),
-        always_not_run: always_not_run(ctx, checks, tree, gated),
+        always_not_run: always_not_run(ctx, checks, path, gated),
     };
     verdicts::remember(ctx, &checks.cache.conn(), &verdict)
 }
 
 /// The families in the gate's scope that are in the always set for this change but gave no
 /// check an outcome, such as a family no machine here can run.
-fn always_not_run(ctx: &Context, checks: &Checks, tree: &OpenTree, gated: &GateRun) -> Vec<String> {
-    let changed = changed_paths(checks, ctx, tree).unwrap_or_default();
+fn always_not_run(
+    ctx: &Context,
+    checks: &Checks,
+    path: &std::path::Path,
+    gated: &GateRun,
+) -> Vec<String> {
+    let changed =
+        worktree_changes_at(checks, ctx, path).map_or_else(|_| Vec::new(), |diff| diff.paths);
     let families = &checks.settings.manifest.families;
     gated
         .scoped

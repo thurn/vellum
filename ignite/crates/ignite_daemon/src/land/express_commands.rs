@@ -29,6 +29,7 @@ impl MachineExpress {
         }
         let target = Path::new(dir).join("target");
         for (index, command) in commands.iter().enumerate() {
+            let _step = steps::during(format!("preparing and recording outputs for `{command}`"));
             if let Some(builds) = &self.builds
                 && let Err(error) = builds.express_build(tree, &target, ExpressBuildStage::Prepare)
             {
@@ -87,7 +88,7 @@ impl MachineExpress {
             lender: self.lender.clone().expect("a loan came from a lender"),
             loan,
         });
-        steps::step(format!("running `{command}` on {cores} cores"));
+        let _command = steps::uncovered::express_command(command, cores);
         let began = Instant::now();
         let result = Self::run_one(command, &dir, &log, cores);
         run.ran

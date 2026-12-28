@@ -1,7 +1,7 @@
 //! The wait and disk records attached to a finished command.
 
 use super::{Record, ResultCache};
-use crate::steps::uncovered::{SHORTEST_S, STEP};
+use crate::steps::uncovered::{EXPRESS_COMMAND, SHORTEST_S, STEP};
 use crate::steps::waited::between_passes;
 
 impl ResultCache {
@@ -110,7 +110,7 @@ impl ResultCache {
                 continue;
             }
             remaining -= wall_s;
-            records.push(Record {
+            let mut row = Record {
                 family: Some(format!("{verb}:{cause}")),
                 at: wait.at,
                 wall_s,
@@ -120,7 +120,11 @@ impl ResultCache {
                     format!("{wall_s:.0} s: {}", wait.what)
                 }),
                 ..record.clone()
-            });
+            };
+            if cause == EXPRESS_COMMAND {
+                EXPRESS_COMMAND.clone_into(&mut row.verb);
+            }
+            records.push(row);
         }
         // An older daemon saved only the total before restarting. Keep that cost
         // separate and identify it as undated.

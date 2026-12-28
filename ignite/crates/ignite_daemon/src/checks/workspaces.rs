@@ -47,37 +47,16 @@ impl Checks {
         self.trees.toolchain(path)
     }
 
-    pub(super) fn open_scoped(
+    pub(crate) fn open_scoped(
         &self,
         ctx: &Context,
         tree: &TreeId,
         stage: RunStage,
         only: Option<&HashSet<&str>>,
     ) -> Result<(Checks, OpenTree)> {
-        let path = self
-            .trees
-            .path(tree)
-            .ok_or_else(|| Error::NotFound(format!("tree {tree}")))?;
-        let own = crate::manifests::in_tree(&path, &ctx.config.repository.checks)
-            .map_err(|e| Error::Invalid(format!("the manifests of tree {tree}: {e}")))?;
+        let _reading = crate::steps::during("reading the check manifests and Cargo metadata");
+        let (checks, path) = self.open_settings(ctx, tree, stage)?;
         let tracked = self.trees.tracked(&path)?;
-        let mut settings = self.settings.clone();
-        // Updating the main checkout during a train used to change every check key even
-        // though the train still built with the compiler pinned in its own checkout.
-        if let Some(version) = self.trees.toolchain(&path)? {
-            settings.toolchain = version;
-        }
-        // Trees with different compilers would share every key.
-        if settings.toolchain.is_empty() {
-            return Err(Error::Invalid(format!("no compiler is known for {tree}")));
-        }
-        if let Some(own) = own {
-            settings.declared = own.families.keys().cloned().collect();
-            settings.manifest = own;
-        }
-        settings.manifest.select_stage(&ctx.config, stage);
-        self.apply_machine_table(ctx, &path, tree, &mut settings);
-        let checks = self.with_settings(settings);
         let scope = checks.cargo_scope(ctx, only);
         let graph = self.trees.crate_graph(&path, &tracked, &scope)?;
         let tree = OpenTree {
@@ -94,6 +73,39 @@ impl Checks {
             files: std::sync::OnceLock::new(),
         };
         Ok((checks, tree))
+    }
+
+    /// Reads the checkout's settings without scanning its files or asking Cargo for a graph.
+    /// Publishing a verdict after the gate only needs the current manifest and changed paths.
+    pub(crate) fn open_settings(
+        &self,
+        ctx: &Context,
+        tree: &TreeId,
+        stage: RunStage,
+    ) -> Result<(Checks, std::path::PathBuf)> {
+        let path = self
+            .trees
+            .path(tree)
+            .ok_or_else(|| Error::NotFound(format!("tree {tree}")))?;
+        let own = crate::manifests::in_tree(&path, &ctx.config.repository.checks)
+            .map_err(|e| Error::Invalid(format!("the manifests of tree {tree}: {e}")))?;
+        let mut settings = self.settings.clone();
+        // Updating the main checkout during a train used to change every check key even
+        // though the train still built with the compiler pinned in its own checkout.
+        if let Some(version) = self.trees.toolchain(&path)? {
+            settings.toolchain = version;
+        }
+        // Trees with different compilers would share every key.
+        if settings.toolchain.is_empty() {
+            return Err(Error::Invalid(format!("no compiler is known for {tree}")));
+        }
+        if let Some(own) = own {
+            settings.declared = own.families.keys().cloned().collect();
+            settings.manifest = own;
+        }
+        settings.manifest.select_stage(&ctx.config, stage);
+        self.apply_machine_table(ctx, &path, tree, &mut settings);
+        Ok((self.with_settings(settings), path))
     }
 
     /// Read the workspaces the candidate families declare. An open-ended crate closure

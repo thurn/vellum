@@ -235,3 +235,66 @@ fn status_shows_derived_capacity_and_the_current_fleet_state() {
     assert!(reply.text.contains(capacity));
     assert!(reply.text.contains(fleet));
 }
+
+#[test]
+fn an_express_command_and_the_waits_between_passes_are_recorded_once() {
+    use ignite_core::fakes::FakeHub;
+
+    let (clock, steps) = registry();
+    let hub = Arc::new(FakeHub::default());
+    let cache = crate::cache::ResultCache::new(
+        ignite_store::local::open_in_memory().unwrap(),
+        hub.clone(),
+        "m-1".parse().unwrap(),
+        clock.clone(),
+    );
+    let land = steps.begin(Kind::Verb("land".into()), Work::default());
+    let _entered = land.enter();
+    let began = clock.now();
+    step("preparing express outputs");
+    clock.advance(3.0);
+    {
+        let _command = uncovered::express_command("cargo nextest run", 4);
+        clock.advance(100.0);
+    }
+    {
+        let _wait = waiting("published products in use in tree-04");
+        clock.advance(6.0);
+    }
+    {
+        let _wait = waiting("a free landing tree");
+        clock.advance(10.0);
+    }
+    {
+        let _wait = waiting("published products in use in tree-04");
+        clock.advance(0.5);
+    }
+    {
+        let _wait = waiting("a free landing tree");
+        clock.advance(10.0);
+    }
+    cache.record_waits_and_disk(&land.test_snapshot(), "version");
+    let mut spans: Vec<_> = hub
+        .stored_records()
+        .into_iter()
+        .map(|row| {
+            let end = row.at.seconds_since(began);
+            (end - row.wall_s, end, row.verb, row.family.unwrap())
+        })
+        .collect();
+    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for ((start, end, verb, family), (from, to, kind, cause)) in spans.iter().zip([
+        (0.0, 3.0, "wait", "land:step"),
+        (3.0, 103.0, "express-command", "land:express-command"),
+        (103.0, 109.0, "wait", "land:outputs-in-use"),
+        (109.0, 119.0, "wait", "land:landing-tree"),
+        (119.0, 119.5, "wait", "land:outputs-in-use"),
+        (119.5, 129.5, "wait", "land:landing-tree"),
+    ]) {
+        assert_eq!(
+            (*start, *end, verb.as_str(), family.as_str()),
+            (from, to, kind, cause)
+        );
+    }
+    assert_eq!(spans.len(), 6);
+}

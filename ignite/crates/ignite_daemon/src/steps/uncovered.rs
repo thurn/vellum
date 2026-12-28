@@ -16,6 +16,24 @@ use super::{Activity, Kind, State, current, lock};
 /// The cause of time charged to a landing's step instead of a wait.
 pub(crate) const STEP: &str = "step";
 
+/// The cause used for time spent running an express command.
+pub(crate) const EXPRESS_COMMAND: &str = "express-command";
+const EXPRESS_PREFIX: &str = "running express command ";
+
+/// Shows the command only while it runs. Admission, locking and output publication
+/// happen outside this step.
+pub(crate) fn express_command(command: &str, cores: u32) -> super::During {
+    super::during(format!("{EXPRESS_PREFIX}`{command}` on {cores} cores"))
+}
+
+pub(super) fn step_cause(step: &str) -> &'static str {
+    if step.starts_with(EXPRESS_PREFIX) {
+        EXPRESS_COMMAND
+    } else {
+        STEP
+    }
+}
+
 /// The shortest interval of a step that is recorded or shown, in seconds.
 pub(crate) const SHORTEST_S: f64 = 1.0;
 

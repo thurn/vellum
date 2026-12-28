@@ -4,6 +4,8 @@ use super::*;
 use crate::checks::GateHistory;
 use crate::land::env::GateTree;
 use crate::steps::{Kind, Steps, Work};
+use ignite_core::ids::TicketId;
+use ignite_core::protocol::hub::VerdictKey;
 use ignite_core::traits::Clock as _;
 
 /// A history that notes each ledger of confirmed deletions it is asked for.
@@ -117,4 +119,202 @@ fn the_release_familys_checks_are_not_time_that_no_record_explains() {
     assert!(run.passed(), "{run:?}");
     assert_eq!(clock.now(), Timestamp::EPOCH.plus_seconds(103.0));
     assert_eq!(land.waited_for("step"), Some(3.0));
+}
+
+struct CountedTrees {
+    trees: FakeTrees,
+    reads: Arc<Mutex<Vec<CargoScope>>>,
+}
+
+impl TreeSource for CountedTrees {
+    fn tree_of(&self, cwd: &Path) -> Option<TreeId> {
+        self.trees.tree_of(cwd)
+    }
+
+    fn path(&self, tree: &TreeId) -> Option<PathBuf> {
+        self.trees.path(tree)
+    }
+
+    fn toolchain(&self, path: &Path) -> Result<Option<String>> {
+        self.trees.toolchain(path)
+    }
+
+    fn tracked(&self, path: &Path) -> Result<Vec<String>> {
+        self.trees.tracked(path)
+    }
+
+    fn crate_graph(
+        &self,
+        path: &Path,
+        tracked: &[String],
+        scope: &CargoScope,
+    ) -> Result<CrateGraph> {
+        self.reads.lock().unwrap().push(scope.clone());
+        self.trees.crate_graph(path, tracked, scope)
+    }
+
+    fn head(&self, path: &Path) -> Result<Commit> {
+        self.trees.head(path)
+    }
+
+    fn changes(&self, path: &Path, base: &str) -> Result<ignite_git::changed::WorktreeChanges> {
+        self.trees.changes(path, base)
+    }
+}
+
+/// A replay that owes one family opens only that family's Cargo workspaces. An unchanged
+/// check already carried by the replay needs no preparation. When an input changes, the
+/// replay hashes it again and gets the new answer.
+#[test]
+fn replay_prepares_only_the_families_that_still_owe_a_verdict() {
+    use crate::land::{both_sides::Sides, stale::ReadPaths};
+    use std::collections::HashSet;
+
+    let world = world(MANIFEST, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:a"}"#.to_owned();
+    let reads = Arc::new(Mutex::new(Vec::new()));
+    let trees = CountedTrees {
+        trees: FakeTrees::new(&world.dir, &["src/a.py"]),
+        reads: reads.clone(),
+    };
+    let checks = Arc::new(Checks::new(
+        world.checks.settings.clone(),
+        ResultCache::new(
+            ignite_store::local::open_in_memory().unwrap(),
+            world.hub.clone(),
+            world.ctx.machine.clone(),
+            world.ctx.clock.clone(),
+        ),
+        Box::new(trees),
+        Box::<FakeHistory>::default(),
+    ));
+    let unit = checks.cargo_scope(&world.ctx, Some(&HashSet::from(["unit"])));
+    assert_ne!(unit, checks.cargo_scope(&world.ctx, None));
+    let gate = ChecksGate { checks };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let check = name("unit:a");
+    let replay = |skip: &HashSet<CheckName>| {
+        gate.run_replay(
+            &world.ctx,
+            &tree,
+            std::slice::from_ref(&check),
+            &[],
+            &Sides::default(),
+            skip,
+            &ticket_options("replay"),
+            &ReadPaths::default(),
+        )
+    };
+
+    assert_eq!(replay(&HashSet::new())[0].outcome, Outcome::Pass);
+    assert!(replay(&HashSet::from([check.clone()])).is_empty());
+    assert_eq!(
+        reads.lock().unwrap().as_slice(),
+        std::slice::from_ref(&unit)
+    );
+
+    let head = Commit::new("abc1234").unwrap();
+    let key = VerdictKey {
+        tree: "replayed-tree".into(),
+        base: Commit::new("ba5e123").unwrap(),
+        settings: "settings".into(),
+    };
+    let gated = GateRun {
+        scoped: vec!["unit".into()],
+        ..GateRun::default()
+    };
+    gate.remember(&world.ctx, &tree, key.clone(), head, &gated)
+        .unwrap();
+    assert_eq!(gate.verdict(&world.ctx, &key).unwrap().families, ["unit"]);
+    assert_eq!(
+        reads.lock().unwrap().as_slice(),
+        std::slice::from_ref(&unit)
+    );
+
+    world
+        .git
+        .set_object("src", Oid::new("b".repeat(40)).unwrap());
+    world
+        .launcher
+        .script("unit:a", &[Some("fail"), Some("fail")]);
+    assert_eq!(replay(&HashSet::new())[0].outcome, Outcome::Fail);
+    assert_eq!(*reads.lock().unwrap(), [unit.clone(), unit]);
+}
+
+#[test]
+fn replay_families_share_current_regressions_but_the_next_pass_reads_again() {
+    use crate::land::{both_sides::Sides, stale::ReadPaths};
+    use crate::testhub::SpyHub;
+    use ignite_core::protocol::hub::OpenRegression;
+
+    let family = r#"
+[family.unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "lister --{stage}"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+    let mut world = world(
+        &format!("{family}{}", family.replace("family.unit", "family.other")),
+        &["src/a.py"],
+        FakeHistory::default(),
+    );
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.family_shares = true;
+    world.hub.set_open_regressions(vec![]);
+    let requests = Arc::new(AtomicU64::default());
+    let counted = requests.clone();
+    world.ctx.hub = Arc::new(SpyHub::new(world.hub.clone()).spying(move |method| {
+        if method == "open_regressions" {
+            counted.fetch_add(1, Ordering::Relaxed);
+        }
+    }));
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"unit:a\"}\n{\"check\":\"other:a\"}".to_owned();
+    let gate = ChecksGate {
+        checks: world.checks.clone(),
+    };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let pass = || {
+        let verdicts = gate.run_replay(
+            &world.ctx,
+            &tree,
+            &[name("unit:a"), name("other:a")],
+            &[],
+            &Sides::default(),
+            &std::collections::HashSet::new(),
+            &ticket_options("replay"),
+            &ReadPaths::default(),
+        );
+        assert_eq!(verdicts.len(), 2, "{verdicts:?}");
+        assert!(
+            verdicts
+                .iter()
+                .all(|verdict| verdict.outcome == Outcome::Pass)
+        );
+    };
+    pass();
+    assert_eq!(requests.load(Ordering::Relaxed), 1);
+    assert_eq!(world.launcher.histories.lock().unwrap().len(), 2);
+
+    world.hub.set_open_regressions(vec![OpenRegression {
+        check: name("unit:a"),
+        ticket: TicketId::new("tk.7").unwrap(),
+        off: true,
+        retiring: false,
+    }]);
+    pass();
+    assert_eq!(requests.load(Ordering::Relaxed), 2);
+    let histories = world.launcher.histories.lock().unwrap();
+    assert_eq!(histories.len(), 3, "{histories:?}");
+    assert_eq!(histories[2]["required"], serde_json::json!(["unit:a"]));
 }

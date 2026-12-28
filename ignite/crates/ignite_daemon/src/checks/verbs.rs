@@ -392,11 +392,19 @@ pub(super) fn worktree_changes(
     ctx: &Context,
     tree: &OpenTree,
 ) -> ignite_core::traits::Result<WorktreeChanges> {
+    worktree_changes_at(checks, ctx, &tree.path)
+}
+
+pub(super) fn worktree_changes_at(
+    checks: &Checks,
+    ctx: &Context,
+    path: &std::path::Path,
+) -> ignite_core::traits::Result<WorktreeChanges> {
     let base = ignite_core::refname::tracking_ref(
         &ctx.config.repository.remote,
         &ctx.config.repository.staging,
     );
-    checks.trees.changes(&tree.path, &base)
+    checks.trees.changes(path, &base)
 }
 
 /// [`gate_view`] using changed paths and deletion evidence collected by the caller, for a gate

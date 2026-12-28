@@ -18,7 +18,6 @@ use ignite_core::protocol::host::RefuseStopReply;
 use ignite_core::protocol::hub::{DiskAdmission, DiskObservation, PackTaken};
 use ignite_core::time::Timestamp;
 
-use super::uncovered::STEP;
 use super::{Activity, Kind, State, Stop, Wait, Work, current, lock};
 use crate::build::BuildProgress;
 
@@ -87,35 +86,6 @@ impl State {
         if let Some(timing) = &mut self.timing {
             timing.charge(&self.waits, now);
         }
-    }
-}
-
-impl Tally {
-    /// Charges the time since the last change to the innermost non-building wait in `waits`,
-    /// which are about to change, or with no wait at all to the uncovered `step`. A gate lists its
-    /// families while it builds what they need, and that build has a record of its own, so its
-    /// time is not charged to the listing around it.
-    pub(super) fn charge(&mut self, waits: &[Wait], step: Option<&str>, now: Timestamp) {
-        let builds = |wait: &Wait| wait.mirrored && wait.what.starts_with(BUILDING_PREFIX);
-        let building = waits.iter().any(builds);
-        if let (Some(since), Some(innermost)) = (
-            self.since,
-            waits
-                .iter()
-                .rev()
-                .find(|wait| !(builds(wait) || building && wait.cause == "listing")),
-        ) {
-            let seconds = now.seconds_since(since).max(0.0);
-            *self.by.entry(innermost.cause.clone()).or_default() += seconds;
-            let reason = innermost.detail.as_deref().unwrap_or(&innermost.what);
-            self.charge_interval(&innermost.cause, reason, since, now);
-            self.details.charge(&innermost.cause, reason, seconds);
-        } else if let (Some(since), Some(step), true) = (self.since, step, waits.is_empty()) {
-            let seconds = now.seconds_since(since).max(0.0);
-            *self.by.entry(Cow::Borrowed(STEP)).or_default() += seconds;
-            self.charge_interval(STEP, step, since, now);
-        }
-        self.since = Some(now);
     }
 }
 
