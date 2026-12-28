@@ -340,6 +340,7 @@ impl Ability {
                 | Rewrite::PreventAndAddCounters(kind)
                 | Rewrite::PreventAndAddCountersToDamaged(kind)
                 | Rewrite::PreventAndPutCounter(kind)
+                | Rewrite::CountersOnThisAndDamagedPlayerMills(kind)
                 | Rewrite::AsCounters(kind)
                 | Rewrite::AsCountersOnThis(kind) => {
                     visit(Node::PlacedCounter(*kind));
@@ -411,6 +412,7 @@ impl Ability {
                 | Rewrite::RedirectNextToController
                 | Rewrite::SetDamage(_)
                 | Rewrite::MultiplyNext { .. }
+                | Rewrite::DestroyInsteadOnce
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventAndSourceControllerDraws

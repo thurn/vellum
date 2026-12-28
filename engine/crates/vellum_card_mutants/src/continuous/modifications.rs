@@ -311,6 +311,9 @@ pub(super) fn counter_rewrites(
         }
         Rewrite::AsCounters(kind) => change_kind(kind, &Rewrite::AsCounters),
         Rewrite::AsCountersOnThis(kind) => change_kind(kind, &Rewrite::AsCountersOnThis),
+        Rewrite::CountersOnThisAndDamagedPlayerMills(kind) => {
+            change_kind(kind, &Rewrite::CountersOnThisAndDamagedPlayerMills);
+        }
         Rewrite::PreventAndRemoveOneCounter(kind) => {
             change_kind(kind, &Rewrite::PreventAndRemoveOneCounter);
         }
@@ -568,6 +571,10 @@ pub(super) fn other_rewrites(
         // The damage is gone, and nobody mills for it.
         Rewrite::PreventAndMill(_) | Rewrite::InsteadDamagedPlayerMills => {
             ("milling nothing", Rewrite::PreventAll)
+        }
+        // Nothing is put on the source.
+        Rewrite::CountersOnThisAndDamagedPlayerMills(_) => {
+            ("no counters", Rewrite::InsteadDamagedPlayerMills)
         }
         // As many cards as there was damage.
         Rewrite::PreventAndMillTimes { players, .. } => {

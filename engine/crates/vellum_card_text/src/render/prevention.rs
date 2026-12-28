@@ -450,6 +450,7 @@ impl Ctx {
             | Prevention::AllFrom(_)
             | Prevention::AllFromSources
             | Prevention::AllFromAnySource
+            | Prevention::AllThen(_)
             | Prevention::AllFromOthersToYouAndYours => {
                 format!("prevent all {damage} that {event} this turn")
             }
@@ -726,6 +727,8 @@ pub(super) enum Dealt {
     Exactly(u8),
     /// "Double (triple, N times) that damage."
     Times(u8),
+    /// "Half that damage, rounded down."
+    Half,
     /// "Prevent N of that damage."
     Prevented(u8),
     /// "Prevent X of that damage, where X is" the amount, after "you may " or nothing.
@@ -816,6 +819,7 @@ impl Ctx {
                 self.amount(amount)
             ),
             Dealt::Plus(n) => format!("that much damage plus {n}"),
+            Dealt::Half => "half that damage, rounded down,".to_owned(),
             Dealt::Times(2) => "double that damage".to_owned(),
             Dealt::Times(3) => "triple that damage".to_owned(),
             Dealt::Times(n) => format!("{} times that damage", number(n)),

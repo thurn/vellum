@@ -376,7 +376,8 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                 | vellum_card::Rewrite::RedirectNext { .. }
                 | vellum_card::Rewrite::RedirectNextEvent { .. }
                 | vellum_card::Rewrite::RedirectAllFrom { .. }
-                | vellum_card::Rewrite::RedirectNextToController,
+                | vellum_card::Rewrite::RedirectNextToController
+                | vellum_card::Rewrite::DestroyInsteadOnce,
             ..
         } = instruction
         {
@@ -446,6 +447,14 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         {
             // The shield ends as the combat phase does.
             walked.set(walked.get() | Capability::BoundDurations.bit());
+        } else if let Effect::PreventDamage {
+            prevention: vellum_card::Prevention::AllThen(_),
+            ..
+        } = instruction
+        {
+            // See CR 616.1. What follows makes the order matter beside another prevention, even
+            // with no static replacement in the game.
+            walked.set(walked.get() | Capability::GrantsDamageReplacement.bit());
         } else if keeps_mana(instruction) {
             // The markers of kept mana are entries of the pool's
             // mana that remembers (`crate::mana_memory`).

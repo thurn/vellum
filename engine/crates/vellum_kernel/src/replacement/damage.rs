@@ -18,11 +18,58 @@ pub(super) fn damage_match(matching: &DamageMatch) -> Result<(), Unreplaced> {
     damage_recipients(matching.to)
 }
 
+/// Whether the rules have code for `rewrite` of the damage `matching` is about, but for a rewrite
+/// that names players of its own.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "the caller refuses every rewrite that is none of these"
+)]
+pub(super) fn is_replaced(matching: &DamageMatch, rewrite: Rewrite) -> bool {
+    match rewrite {
+        Rewrite::Multiply(2..)
+        | Rewrite::Plus(1..)
+        | Rewrite::Prevent(1..)
+        | Rewrite::PreventAllBut(1..)
+        | Rewrite::PlusAmount(_)
+        | Rewrite::PreventCounted(_)
+        | Rewrite::PreventCountedPerSource(_)
+        | Rewrite::MayPreventCounted(_)
+        | Rewrite::AtLeast(_)
+        | Rewrite::PreventAll
+        | Rewrite::PreventHalfRoundedUp
+        | Rewrite::HalveRoundedDown
+        | Rewrite::PreventAndExileTop
+        | Rewrite::ExileGraveyardOrLose
+        | Rewrite::PreventAndExileFromGraveyard
+        | Rewrite::PreventAndGainLife
+        | Rewrite::PreventAndCreateTokens(_)
+        | Rewrite::PreventAndPutCounter(_)
+        | Rewrite::AsCountersOnThis(_)
+        | Rewrite::DealtTo(Objects::AttachedTo | Objects::This) => true,
+        // Counters go on a permanent the damage would be dealt to, and only a player mills.
+        Rewrite::AsCounters(_)
+        | Rewrite::PreventAndAddCountersToDamaged(_)
+        | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
+        | Rewrite::InsteadDamagedPlayerMills => given_to_recipient(matching, rewrite),
+        // "This creature's controller and that player": the damage is the permanent's own, to a
+        // player.
+        Rewrite::PreventAndBothDrawHalf => {
+            matching.source == Filter::OneOf(&Objects::This)
+                && matches!(matching.to, Some(Recipients::Players(_)))
+        }
+        _ => false,
+    }
+}
+
 /// Whether each recipient of the damage `matching` is about can be given what `rewrite` puts in
 /// place of it: counters are put on a permanent, and a player mills cards.
-pub(super) fn given_to_recipient(matching: &DamageMatch, rewrite: Rewrite) -> bool {
+fn given_to_recipient(matching: &DamageMatch, rewrite: Rewrite) -> bool {
     if rewrite == Rewrite::InsteadDamagedPlayerMills {
         matches!(matching.to, Some(Recipients::Players(_)))
+    } else if let Rewrite::CountersOnThisAndDamagedPlayerMills(_) = rewrite {
+        // The counters go on the permanent with the ability, which would deal the damage.
+        matching.source == Filter::OneOf(&Objects::This)
+            && matches!(matching.to, Some(Recipients::Players(_)))
     } else {
         matches!(matching.to, Some(Recipients::Permanents(_)))
     }

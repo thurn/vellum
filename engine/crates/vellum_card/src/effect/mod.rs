@@ -117,8 +117,9 @@ pub use terms::CastSubstitute;
 pub(crate) use terms::INTO_HAND;
 pub use terms::{
     Arrival, Attacking, CastFace, CastTerms, CopyChange, CopyException, CounteredTokens, Defenders,
-    ExileMatch, LibraryOrder, LibraryPosition, LibraryRest, MOST_ARRIVAL_COUNTERS, PermitStatus,
-    PreventSide, Prevention, PutOnto, Regeneration, SizedTokens, Stop, Taken, TimeOfDay,
+    ExileMatch, Follow, LibraryOrder, LibraryPosition, LibraryRest, MOST_ARRIVAL_COUNTERS,
+    PermitStatus, PreventSide, Prevention, PutOnto, Regeneration, SizedTokens, Stop, Taken,
+    TimeOfDay,
 };
 pub use terms::{Choose, ChooseTotal, PutTo, Revealed};
 pub use throw::Throw;

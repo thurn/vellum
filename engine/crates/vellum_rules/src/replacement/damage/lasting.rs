@@ -12,8 +12,8 @@ use vellum_kernel::filter::Evaluate as _;
 
 use super::modifiers::redirected_to;
 use super::{
-    Candidate, Change, Damage, Key, ability_of, accepts_source, redirect_all, redirect_event,
-    redirect_next, shown,
+    Candidate, Change, Damage, Key, ability_of, accepts_source, destroy_next, redirect_all,
+    redirect_event, redirect_next, shown,
 };
 use crate::card::Stop;
 use crate::fixed::Full;
@@ -60,6 +60,9 @@ pub(crate) fn instruction<L: Layout>(
     }
     if let Rewrite::MultiplyNext { by, .. } = rewrite {
         return Ok(of_next_damage(run, matching, by, duration)?);
+    }
+    if let Rewrite::DestroyInsteadOnce = rewrite {
+        return destroy_next::instruction(run, matching, duration);
     }
     let players = match matching.to {
         _ if matching.players_and_kind().is_some() => Players::You,
@@ -236,6 +239,12 @@ pub(super) fn candidates<L: Layout>(
             }
             Rewrite::RedirectNextEvent { .. } => {
                 if let Some(candidate) = redirect_event::candidate(s, t, &at, matching, p)? {
+                    add(candidate)?;
+                }
+                continue;
+            }
+            Rewrite::DestroyInsteadOnce => {
+                if let Some(candidate) = destroy_next::candidate(s, t, &at, matching, p)? {
                     add(candidate)?;
                 }
                 continue;

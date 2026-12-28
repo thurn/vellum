@@ -1,5 +1,6 @@
 //! Damage prevention terms for [`crate::Effect::PreventDamage`].
 
+use crate::counter::CounterKind;
 use crate::effect::operands::Operands;
 use crate::effect::{Amount, Objects, Recipients};
 
@@ -53,6 +54,23 @@ pub enum Prevention {
     /// ([`crate::effect::build::prevent_from_to`]). Both source and recipient identities are
     /// captured when the shield is created (see CR 615.1a).
     AllFrom(Objects),
+    /// As [`Prevention::All`], and this follows each time the shield prevents some of the damage
+    /// ([`crate::effect::build::prevent_all_damage_for_counters`],
+    /// [`crate::effect::build::prevent_all_damage_by_and_gain_life`]).
+    AllThen(Follow),
+}
+
+/// What a shield does for each 1 damage "prevented this way", immediately after the damage would
+/// have been dealt (see CR 615.5) and once for all the damage dealt at that time. Damage that can't
+/// be prevented gives nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Follow {
+    /// "You gain life equal to the damage prevented this way", "you" being the player whose spell or
+    /// ability made the shield.
+    GainLife,
+    /// "For each 1 damage prevented this way, put a [kind] counter on that creature": on the
+    /// permanent the shield is on. The player whose spell or ability made the shield puts them.
+    Counters(CounterKind),
 }
 
 impl Prevention {
@@ -74,6 +92,7 @@ impl Prevention {
             | Prevention::AllFromSources
             | Prevention::AllFromAnySource
             | Prevention::AllFromOthersToYouAndYours
+            | Prevention::AllThen(_)
             | Prevention::AllUntilYourNextTurn => to.operands(),
         }
     }

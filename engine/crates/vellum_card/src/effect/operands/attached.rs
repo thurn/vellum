@@ -31,7 +31,8 @@ const fn either_target(spec: u8) -> (Players, Objects) {
 /// whose damage is to "you" or the permanent with the ability or dealt by that permanent, and the
 /// filter of its sources, or the permanents whose next damage a [`Rewrite::MultiplyNext`]
 /// multiplies. The permanents of the former are the same player's, or of a kind that
-/// asks only what they are, as the definition check requires, so no filter of theirs is listed.
+/// asks only what they are, as the definition check requires, so no filter of theirs is listed. The
+/// permanent that a [`Rewrite::DestroyInsteadOnce`] destroys is listed.
 pub(super) const fn replaced_damage<'a>(
     matching: &'a DamageMatch,
     rewrite: &'a Rewrite,
@@ -51,6 +52,10 @@ pub(super) const fn replaced_damage<'a>(
             }
         } else if let Rewrite::MultiplyNext { by, .. } = rewrite {
             Operands::of_objects(by)
+        } else if let (Rewrite::DestroyInsteadOnce, Some(Recipients::Permanents(destroyed))) =
+            (rewrite, &matching.to)
+        {
+            Operands::of_objects(destroyed)
         } else if let Some(
             Recipients::Players(players)
             | Recipients::Both(players, _)

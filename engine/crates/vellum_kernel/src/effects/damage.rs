@@ -5,7 +5,8 @@
 //! deals only the next few damage instead ([`vellum_card::Rewrite::RedirectNext`]) keeps how
 //! much is left of it and ends once nothing is ([`State::redirect_with`]). One that deals the damage of
 //! the next event instead ([`vellum_card::Rewrite::RedirectNextEvent`]) ends once the damage has been
-//! dealt ([`State::end_damage_effect`]).
+//! dealt ([`State::end_damage_effect`]). One that destroys a permanent instead of the next damage to
+//! it ([`vellum_card::Rewrite::DestroyInsteadOnce`]) is on that permanent, and ends as it applies.
 //!
 //! [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
 //!
@@ -211,9 +212,11 @@ pub struct DamageEffectAt<L: Layout = Small> {
     /// about damage to any permanent or player. For a [`vellum_card::Rewrite::RedirectNext`] to a
     /// player, the one who is dealt the damage instead.
     pub player: Seat,
-    /// The permanent chosen to be dealt the damage instead, if the effect redirects it, or whose own
-    /// next damage it changes ([`vellum_card::Rewrite::MultiplyNext`]). Then `player` is the
-    /// controller of the spell or ability.
+    /// The permanent the effect is on, whose rewrite says why: the one chosen to be dealt the
+    /// damage instead, if the effect redirects it, or the one that is destroyed instead of being
+    /// dealt it ([`vellum_card::Rewrite::DestroyInsteadOnce`]), or the one whose own next damage it
+    /// changes ([`vellum_card::Rewrite::MultiplyNext`]). Then `player` is the controller of the spell
+    /// or ability.
     pub to: Option<ObjectRef<L>>,
     pub effect: DamageEffect<L>,
 }

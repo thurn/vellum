@@ -52,6 +52,8 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndGainLife
                     | Rewrite::PreventAndAddCountersToDamaged(_),
                 ) => -2,
+                // It destroys the permanent, unless something before it leaves no damage.
+                Some(Rewrite::DestroyInsteadOnce) => -5,
                 Some(Rewrite::AtLeast(_)) => -1,
                 Some(Rewrite::PreventAllBut(_) | Rewrite::SetDamage(_)) => -3,
                 None if leaves_some => -4,
@@ -62,6 +64,7 @@ impl<L: Layout> Policy<'_, L> {
                     Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::InsteadDamagedPlayerMills
+                    | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
                     | Rewrite::PreventAndPutCounter(_)
                     | Rewrite::PreventAndRemoveOneCounter(_)
                     | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
@@ -74,6 +77,7 @@ impl<L: Layout> Policy<'_, L> {
                     // Or it leaves half of what is there, so a multiplier after it has less to
                     // multiply, or exiles cards as one that mills does.
                     | Rewrite::PreventHalfRoundedUp
+                    | Rewrite::HalveRoundedDown
                     | Rewrite::PreventAndExileTop
                     | Rewrite::ExileGraveyardOrLose
                     | Rewrite::PreventAndExileFromGraveyard
@@ -134,8 +138,10 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::InsteadDamagedPlayerMills
+                    | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
                     | Rewrite::PreventAndBothDrawHalf
                     | Rewrite::PreventHalfRoundedUp
+                    | Rewrite::HalveRoundedDown
                     | Rewrite::PreventAndExileTop
                     | Rewrite::ExileGraveyardOrLose
                     | Rewrite::PreventAndExileFromGraveyard

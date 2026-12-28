@@ -16,12 +16,13 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
 use crate::object::ObjectRef;
 use crate::reference::Permanent;
-use crate::relayout::{Relayout, number, slot};
+use crate::relayout::{number, slot};
 use crate::state::{DelayedTrigger, StackEntry, State};
-use vellum_card::{AbilityIx, ColorChanges, Colors, FaceAbility, FaceIx};
+use vellum_card::{AbilityIx, ColorChanges, Colors, CounterKind, FaceAbility, FaceIx};
 
 use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 
+mod payload;
 mod scope;
 mod source_rider;
 
@@ -116,6 +117,20 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// permanent spell becomes a permanent (see CR 400.7c), and a creature may be sacrificed to deal
     /// its damage.
     ByObject(LinkedRider<L>),
+    /// What the shield does for each 1 damage "prevented this way", and which damage it is about
+    /// ([`vellum_card::Prevention::AllThen`]).
+    Follows(ShieldFollow),
+}
+
+/// What a shield that is not used up does right after it prevents damage (see CR 615.5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ShieldFollow {
+    /// Damage from any source to the permanent it is on, as [`ShieldFilter::Any`]: the player `by`,
+    /// whose spell made the shield, puts as many of these counters on that permanent.
+    Counters { kind: CounterKind, by: Seat },
+    /// Damage by the permanents a filter accepts, as [`ShieldFilter::Permanents`]: the player it is
+    /// on, who made it, gains as much life.
+    GainLife(FilterAt),
 }
 
 impl<L: Layout> ShieldFilter<L> {
@@ -125,7 +140,10 @@ impl<L: Layout> ShieldFilter<L> {
     pub fn is_of_a_group(self) -> bool {
         matches!(
             self,
-            Self::Permanents(_) | Self::OtherPermanents(_) | Self::ByObject(_)
+            Self::Permanents(_)
+                | Self::OtherPermanents(_)
+                | Self::Follows(ShieldFollow::GainLife(_))
+                | Self::ByObject(_)
         )
     }
 
@@ -145,6 +163,7 @@ impl<L: Layout> ShieldFilter<L> {
             | Self::OtherPermanents(_)
             | Self::Sources(_)
             | Self::OfColor(_)
+            | Self::Follows(_)
             | Self::OfCreatureType(_)
             | Self::ByObject(_)
             | Self::Then(_) => None,
@@ -163,6 +182,7 @@ impl<L: Layout> ShieldFilter<L> {
             ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
             ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
             ShieldFilter::OfColor(color) => ShieldFilter::OfColor(color),
+            ShieldFilter::Follows(follow) => ShieldFilter::Follows(follow),
             ShieldFilter::OfCreatureType(kind) => ShieldFilter::OfCreatureType(kind),
             ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
             ShieldFilter::ByObject(rider) => ShieldFilter::ByObject(rider.relayout()),
@@ -330,81 +350,6 @@ impl<L: Layout> std::hash::Hash for ChosenSource<L> {
     }
 }
 
-impl<L: Layout> Relayout for Payload<L> {
-    type In<M: Layout> = Payload<M>;
-
-    fn relayout<M: Layout>(&self) -> Payload<M> {
-        match *self {
-            Payload::Layer(change) => Payload::Layer(change.relayout()),
-            Payload::Move(replacement) => Payload::Move(replacement),
-            Payload::Rule(rule) => Payload::Rule(rule),
-            Payload::RuleBy(rule, by) => Payload::RuleBy(rule, by),
-            Payload::Cast(terms) => Payload::Cast(terms),
-            Payload::Cost(change) => Payload::Cost(change),
-            Payload::Regeneration => Payload::Regeneration,
-            Payload::Copy(values) => Payload::Copy(values.relayout()),
-            Payload::EntryChoice(values) => Payload::EntryChoice(values.relayout()),
-            Payload::SpellCast(values) => Payload::SpellCast(values.relayout()),
-            Payload::Text(change) => Payload::Text(change),
-            Payload::Control(controller, when) => Payload::Control(controller, when),
-            Payload::InPhase(rule, step) => Payload::InPhase(rule, step),
-            Payload::RuleWith(rule, other) => Payload::RuleWith(
-                rule,
-                ObjectRef {
-                    slot: slot(other.slot),
-                    incarnation: other.incarnation,
-                },
-            ),
-            Payload::ExtraTurn(trigger, rule) => {
-                Payload::ExtraTurn(trigger.map(|of| of.relayout()), rule)
-            }
-            Payload::Mana(effect) => Payload::Mana(effect),
-            Payload::Damage(effect) => Payload::Damage(effect.relayout()),
-            Payload::Replacing(effect) => Payload::Replacing(effect),
-            Payload::ReplacingAbout(effect, about, x) => Payload::ReplacingAbout(
-                effect,
-                ObjectRef {
-                    slot: slot(about.slot),
-                    incarnation: about.incarnation,
-                },
-                number(x),
-            ),
-            Payload::NextDraw(next) => Payload::NextDraw(next.relayout()),
-            Payload::OneTime(next) => Payload::OneTime(next),
-            Payload::EntersWith(kind, count) => Payload::EntersWith(kind, number(count)),
-            Payload::DamageSource(source) => Payload::DamageSource(ObjectRef {
-                slot: slot(source.slot),
-                incarnation: source.incarnation,
-            }),
-            Payload::DamageToPlayer(source, amount, creatures) => Payload::DamageToPlayer(
-                ObjectRef {
-                    slot: slot(source.slot),
-                    incarnation: source.incarnation,
-                },
-                number(amount),
-                number(creatures),
-            ),
-            Payload::DamageBy(source, amount) => Payload::DamageBy(
-                ObjectRef {
-                    slot: slot(source.slot),
-                    incarnation: source.incarnation,
-                },
-                number(amount),
-            ),
-            Payload::CardAbility(grant) => Payload::CardAbility(grant),
-            Payload::Prevent(Shield {
-                limit,
-                scope,
-                filter,
-            }) => Payload::Prevent(Shield {
-                limit: limit.relayout(),
-                scope,
-                filter: filter.relayout(),
-            }),
-        }
-    }
-}
-
 /// A shield on a player or a permanent as the rules read it: where it is in the store, the
 /// card whose spell or ability made it, and the shield.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -552,6 +497,7 @@ impl<L: Layout> State<L> {
                 | ShieldFilter::Linked(_)
                 | ShieldFilter::DealsTo(_)
                 | ShieldFilter::DealsToPlayer(_)
+                | ShieldFilter::Follows(_)
                 | ShieldFilter::OfColor(_)
                 | ShieldFilter::OfCreatureType(_) => continue,
             };
@@ -606,6 +552,7 @@ impl<L: Layout> State<L> {
                             ShieldFilter::Permanents(_)
                             | ShieldFilter::OtherPermanents(_)
                             | ShieldFilter::ByObject(_)
+                            | ShieldFilter::Follows(ShieldFollow::GainLife(_))
                             | ShieldFilter::Linked(_) => shield.scope.matches(true, true, combat),
                             ShieldFilter::Any
                             | ShieldFilter::Source(_)
@@ -618,6 +565,7 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::DealsBack(_)
                             | ShieldFilter::SourceDealsTo(_)
                             | ShieldFilter::SourceDealsToPlayer(_)
+                            | ShieldFilter::Follows(ShieldFollow::Counters { .. })
                             | ShieldFilter::Then(_) => shield.scope.matches(
                                 e.affected == recipient,
                                 e.affected == source,
@@ -745,6 +693,7 @@ impl<L: Layout> ContinuousEffect<L> {
             | ShieldFilter::OtherPermanents(_)
             | ShieldFilter::Sources(_)
             | ShieldFilter::OfColor(_)
+            | ShieldFilter::Follows(_)
             | ShieldFilter::OfCreatureType(_)
             | ShieldFilter::Then(_)
             | ShieldFilter::Linked(_)

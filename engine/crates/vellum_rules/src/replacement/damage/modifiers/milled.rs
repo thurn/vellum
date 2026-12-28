@@ -1,7 +1,8 @@
 //! Who mills cards for damage that a static ability replaces, and how many for each damage:
 //! players an ability names that prevents the damage ([`Rewrite::PreventAndMill`],
 //! [`Rewrite::PreventAndMillTimes`]), or the player who would be dealt it
-//! ([`Rewrite::InsteadDamagedPlayerMills`]). The controller may exile that many cards from the top
+//! ([`Rewrite::InsteadDamagedPlayerMills`]), with as many counters for the permanent that would deal
+//! it ([`Rewrite::CountersOnThisAndDamagedPlayerMills`]). The controller may exile that many cards from the top
 //! of their library instead ([`Rewrite::PreventAndExileTop`]), or that many of their choice from
 //! their graveyard ([`Rewrite::PreventAndExileFromGraveyard`]), and may lose the game where it holds
 //! fewer ([`Rewrite::ExileGraveyardOrLose`]).
@@ -9,10 +10,11 @@
 //! Implements: none. Reads the rewrites that its parent module gathers.
 
 use super::super::{Candidate, Change, Damage, Taken};
-use super::followed::gives_tokens;
+use super::followed::gives_another;
 use crate::PlayerSet;
 use crate::card::Rewrite;
 use crate::filter::is_for;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Recipient;
 use crate::state::State;
@@ -54,6 +56,11 @@ pub(super) fn change<L: Layout>(
         (Rewrite::InsteadDamagedPlayerMills, Recipient::Player(player)) => {
             ((PlayerSet::only(player), 1), true, Taken::Mill)
         }
+        (Rewrite::CountersOnThisAndDamagedPlayerMills(kind), Recipient::Player(player)) => (
+            (PlayerSet::only(player), 1),
+            true,
+            Taken::MillForCounters(kind),
+        ),
         _ => return None,
     };
     Some(Change::PreventForMill {
@@ -64,17 +71,20 @@ pub(super) fn change<L: Layout>(
 }
 
 /// The first effect of `found` that has players mill for the damage, or gives another player tokens
-/// for it ([`super::followed::gives_tokens`]), and the first that has others
+/// or life for it ([`super::followed::gives_another`]), and the first that has others
 /// mill, or another number of cards, where the order of the two matters: one of them takes the
 /// damage away from the other. Two that leave the damage meet it in either order alike.
 pub(super) fn offered<S: Copy>(
     found: &(impl Iterator<Item = Candidate<S>> + Clone),
+    affected: Seat,
 ) -> [Option<Candidate<S>>; 2] {
     let takes_away = |change| {
-        matches!(change, Change::PreventForMill { prevents: true, .. }) || gives_tokens(change)
+        matches!(change, Change::PreventForMill { prevents: true, .. })
+            || gives_another(change, affected)
     };
-    let mut mills = (found.clone())
-        .filter(|c| matches!(c.change, Change::PreventForMill { .. }) || gives_tokens(c.change));
+    let mut mills = (found.clone()).filter(|c| {
+        matches!(c.change, Change::PreventForMill { .. }) || gives_another(c.change, affected)
+    });
     let first = mills.next();
     let other = first.and_then(|first| {
         mills.find(|c| {

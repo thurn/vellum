@@ -2,7 +2,8 @@
 //! have this deal that much damage to target creature".
 
 use super::super::words;
-use super::{Amount, Ctx, Objects, Prevention, Recipients};
+use super::{Amount, Ctx, Filter, Kind, Objects, PreventSide, Prevention, Recipients};
+use crate::effect::Follow;
 use crate::index::AbilityIx;
 
 impl Ctx {
@@ -19,7 +20,41 @@ impl Ctx {
                 self.this_word()
             )];
         }
+        match prevention {
+            Prevention::AllThen(Follow::GainLife) => {
+                return vec!["you gain life equal to the damage prevented this way".to_owned()];
+            }
+            Prevention::AllThen(Follow::Counters(kind)) => {
+                let counter = words::with_article(&format!("{} counter", kind.name()));
+                return vec![format!(
+                    "for each 1 damage prevented this way, put {counter} on that creature"
+                )];
+            }
+            _ => {}
+        }
         then.map_or_else(Vec::new, |then| self.when_prevented(then))
+    }
+
+    /// The clause of an [`crate::Effect::PreventDamage`] but for what follows it. "Prevent all damage
+    /// that would be dealt by creatures this turn" names a group with the turn after it, where the
+    /// life gained is for that damage ([`Prevention::AllThen`]).
+    pub(in crate::render) fn prevented_before(
+        &mut self,
+        to: Recipients,
+        prevention: Prevention,
+        from: Option<&'static Filter>,
+        side: PreventSide,
+        combat_only: bool,
+    ) -> String {
+        let Prevention::AllThen(_) = prevention else {
+            return self.prevention(to, prevention, from, side, combat_only);
+        };
+        if let (Recipients::Permanents(Objects::All { filter, .. }), PreventSide::By) = (to, side) {
+            let dealers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+            let damage = super::damage_kind(combat_only.then_some(true));
+            return format!("prevent all {damage} that would be dealt by {dealers} this turn");
+        }
+        self.prevention(to, Prevention::All, from, side, combat_only)
     }
 
     /// "When damage is prevented this way, this deals that much damage to that source's

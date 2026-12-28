@@ -26,7 +26,7 @@ pub use costs::Lowers;
 pub use arrival::Arrival;
 pub use library::{LibraryOrder, LibraryRest};
 pub use permit::PermitStatus;
-pub use prevention::{PreventSide, Prevention};
+pub use prevention::{Follow, PreventSide, Prevention};
 
 pub use copy_change::CopyChange;
 

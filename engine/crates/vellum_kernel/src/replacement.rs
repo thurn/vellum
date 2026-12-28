@@ -13,8 +13,8 @@
 //! Implements: none. Checks whether the engine supports a replacement effect definition.
 
 use vellum_card::{
-    Ability, Behavior, CardDef, ChosenKind, Draws, Effect, Filter, Objects, Players, Recipients,
-    Replaced, Replacement, Rewrite, Types, Zone, ZoneSet,
+    Ability, Behavior, CardDef, ChosenKind, Draws, Effect, Objects, Players, Replaced, Replacement,
+    Rewrite, Types, Zone, ZoneSet,
 };
 
 use crate::event::{ReplacementKind, Replaces};
@@ -484,31 +484,7 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::BeginTurn;
             }
-            (Replaced::Damage(matching), Rewrite::Multiply(n)) if n > 1 => {
-                damage_match(matching)?;
-                mask = mask | ReplacementKind::Damage;
-            }
-            (
-                Replaced::Damage(matching),
-                Rewrite::Plus(1..)
-                | Rewrite::Prevent(1..)
-                | Rewrite::PreventAllBut(1..)
-                | Rewrite::PlusAmount(_)
-                | Rewrite::PreventCounted(_)
-                | Rewrite::PreventCountedPerSource(_)
-                | Rewrite::MayPreventCounted(_)
-                | Rewrite::AtLeast(_)
-                | Rewrite::PreventAll
-                | Rewrite::PreventHalfRoundedUp
-                | Rewrite::PreventAndExileTop
-                | Rewrite::ExileGraveyardOrLose
-                | Rewrite::PreventAndExileFromGraveyard
-                | Rewrite::PreventAndGainLife
-                | Rewrite::PreventAndCreateTokens(_)
-                | Rewrite::PreventAndPutCounter(_)
-                | Rewrite::AsCountersOnThis(_)
-                | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
-            ) => {
+            (Replaced::Damage(matching), _) if damage::is_replaced(matching, rewrite) => {
                 damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
@@ -522,26 +498,6 @@ fn kinds(
             ) => {
                 damage_match(matching)?;
                 reads_players(players)?;
-                mask = mask | ReplacementKind::Damage;
-            }
-            // Counters go on a permanent the damage would be dealt to, and only a player mills.
-            (
-                Replaced::Damage(matching),
-                Rewrite::AsCounters(_)
-                | Rewrite::PreventAndAddCountersToDamaged(_)
-                | Rewrite::InsteadDamagedPlayerMills,
-            ) if damage::given_to_recipient(matching, rewrite) =>
-            {
-                damage_match(matching)?;
-                mask = mask | ReplacementKind::Damage;
-            }
-            // "This creature's controller and that player": the damage is the permanent's own,
-            // to a player.
-            (Replaced::Damage(matching), Rewrite::PreventAndBothDrawHalf)
-                if matching.source == Filter::OneOf(&Objects::This)
-                    && matches!(matching.to, Some(Recipients::Players(_))) =>
-            {
-                damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
             // It changes the life lost to damage, so nothing that rewrites the damage itself reads it.
@@ -796,6 +752,8 @@ fn kinds(
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::InsteadDamagedPlayerMills
+                | Rewrite::CountersOnThisAndDamagedPlayerMills(_)
+                | Rewrite::DestroyInsteadOnce
                 | Rewrite::InsteadSacrificePermanents
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)

@@ -49,6 +49,7 @@ use crate::zones::counters;
 
 mod follow_ups;
 mod one_choice;
+mod shield;
 use follow_ups::{follow_up, sacrifices, sources_draw, spread_counters};
 pub(super) use one_choice::others_on_this;
 
@@ -63,7 +64,8 @@ const MOST: usize = 8;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct Row<L: Layout> {
     on: ObjectRef<L>,
-    ability: ObjectAbility,
+    /// None for a shield, whose counters are one total with those of another shield like it.
+    ability: Option<ObjectAbility>,
     /// The player who puts counters instead of the damage ([`Rewrite::AsCounters`]) or for what was
     /// prevented of it ([`Follows::Counters`]), whose permanent has the ability. None where the ability is one of the permanent `on`.
     instead: Option<Seat>,
@@ -178,6 +180,8 @@ pub(crate) struct Prevented<L: Layout> {
     /// When each shield, redirection or other change of damage for the next time began that applied to
     /// some of this damage. It applies to all of it, and ends once that is done.
     used_up: Vec<u16>,
+    /// The permanents destroyed instead of being dealt damage, once for each effect that says so.
+    destroyed: Vec<ObjectRef<L>>,
     /// The tokens of the stack that is dealing the damage now, each of which would deal the
     /// amount being replaced, or 1.
     tokens: u64,
@@ -197,6 +201,7 @@ impl<L: Layout> Prevented<L> {
             shielded: Bitboard::EMPTY,
             parted: Vec::new(),
             used_up: Vec::new(),
+            destroyed: Vec::new(),
             tokens: 1,
             together: 1,
             per_source: super::per_source::Tally::NONE,
@@ -284,7 +289,7 @@ impl<L: Layout> Prevented<L> {
     ) -> Result<(), Full> {
         self.row(Row {
             on,
-            ability,
+            ability: Some(ability),
             instead: None,
             kind,
             change: CounterChange::Add,
@@ -302,7 +307,7 @@ impl<L: Layout> Prevented<L> {
         kind: CounterKind,
         amount: L::Count,
     ) -> Result<(), Full> {
-        self.put_by(on, (by, ability), kind, CounterChange::Add, amount)
+        self.put_by(on, (by, Some(ability)), kind, CounterChange::Add, amount)
     }
 
     /// Adds a row of `amount` counters of `kind`, for each token of the stack that would deal the
@@ -310,7 +315,7 @@ impl<L: Layout> Prevented<L> {
     fn put_by(
         &mut self,
         on: ObjectRef<L>,
-        (by, ability): (Seat, ObjectAbility),
+        (by, ability): (Seat, Option<ObjectAbility>),
         kind: CounterKind,
         change: CounterChange<L>,
         amount: L::Count,
@@ -340,21 +345,7 @@ impl<L: Layout> Prevented<L> {
             Follows::GainLife => Then::GainLife,
             Follows::Tokens(token) => Then::Create(token),
             Follows::Counters(kind) => {
-                let Recipient::Permanent(on) = p.to else {
-                    return Ok(());
-                };
-                let change = if p.combat && s.is_current(on) && s.multiplicity(on.slot) > 1 {
-                    let keywords =
-                        crate::combat::damage::source_abilities(s, game.table(), p.source).0;
-                    let deathtouch = keywords.contains(vellum_card::Keywords::DEATHTOUCH);
-                    let (t, slot) = (game.table(), on.slot);
-                    CounterChange::Spread(crate::combat::stacks::lethal_per_token(
-                        s, t, slot, deathtouch,
-                    ))
-                } else {
-                    CounterChange::Add
-                };
-                return self.put_by(on, (you, ability), kind, change, p.amount);
+                return self.counters_on_damaged(game, (you, Some(ability)), kind, p);
             }
         };
         self.then((by, you), ability, then, p.amount)
@@ -391,7 +382,7 @@ impl<L: Layout> Prevented<L> {
         };
         self.row(Row {
             on: game.state().object_ref(by),
-            ability,
+            ability: Some(ability),
             instead: None,
             kind,
             change,
@@ -429,6 +420,13 @@ impl<L: Layout> Prevented<L> {
         let amount = amount.checked_mul(times.into()).ok_or_else(Full::here)?;
         let then = match cards {
             super::Taken::Mill => Then::Mill(players),
+            super::Taken::MillForCounters(kind) => {
+                // Each token of a stack puts as many on itself as the damage it would deal.
+                let each = L::Count::try_from_u64(amount.to_u64() / self.together.max(1));
+                let each = each.ok_or_else(Full::here)?;
+                self.add(game.state().object_ref(by), ability, kind, each)?;
+                Then::Mill(players)
+            }
             super::Taken::ExileTop => Then::ExileTop(players),
             super::Taken::ExileFromGraveyard => Then::ExileFromGraveyard(players),
             super::Taken::ExileFromGraveyardOrLose => {
@@ -590,6 +588,7 @@ impl<L: Layout> Prevented<L> {
             | ShieldFilter::Linked(_)
             | ShieldFilter::SourceDealsTo(_)
             | ShieldFilter::SourceDealsToPlayer(_)
+            | ShieldFilter::Follows(_)
             | ShieldFilter::OfColor(_)
             | ShieldFilter::OfCreatureType(_) => return Ok(()),
         };
@@ -718,6 +717,7 @@ impl<L: Layout> Prevented<L> {
         for part in &self.parted {
             crate::combat::damage::deal_replaced(game, part)?;
         }
+        shield::destroy(game, &self.destroyed)?;
         for row in self.rows.iter().flatten() {
             let Some(permanent) = game.state.permanent(row.on) else {
                 continue;
@@ -757,7 +757,7 @@ impl<L: Layout> Prevented<L> {
             let cards = Cards {
                 by: Some(row.on),
                 you,
-                ability: Some(row.ability),
+                ability: row.ability,
                 then: Then::Trigger(on, times),
                 amount: removed,
             };

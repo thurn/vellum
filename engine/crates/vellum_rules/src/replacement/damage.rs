@@ -23,6 +23,7 @@ use vellum_card::AbilityIx;
 use vellum_kernel::UnsignedNumber as _;
 
 mod alike;
+mod destroy_next;
 pub(crate) mod lasting;
 mod may_prevent;
 mod modifiers;
@@ -32,6 +33,7 @@ mod redirect_all;
 mod redirect_event;
 mod redirect_next;
 mod remaining;
+mod shield_follows;
 mod shields;
 pub(crate) use shields::but_one;
 
@@ -242,8 +244,9 @@ enum Change {
     PreventOfSource(u32),
     /// Prevents all but N of it, or of what each token of a stack deals of it.
     PreventAllBut(u8),
-    /// Prevents half of it, rounded up, or half of what each token of a stack deals of it.
-    PreventHalf,
+    /// Halves it, rounded down, or what each token of a stack deals of it: by preventing half of it,
+    /// rounded up, or by having its source deal half as much instead.
+    Half,
     /// Multiplies it by N.
     Multiply(u8),
     /// [`Change::Multiply`] of all the damage one permanent deals at one time, which uses the effect
@@ -309,6 +312,9 @@ enum Change {
     /// Prevents all of it, and then does this for the damage prevented ([`prevented`]). It applies
     /// only to damage that can be prevented, as it counts only what was "prevented this way".
     PreventAndThen(Follows),
+    /// [`Change::PreventAndThen`] by a shield that is not used up, which the player `you` made
+    /// ([`shield_follows`]).
+    PreventByShieldAndThen { follows: Follows, you: Seat },
     /// Prevents or replaces all of it, and these players each mill that many cards
     /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and the cards are
     /// milled all the same (see CR 615.12). `cards` says whether they exile the cards instead.
@@ -329,6 +335,9 @@ enum Change {
     /// The controller of the permanent it would be dealt to sacrifices that many permanents instead
     /// ([`prevented`]). No prevention, so it replaces damage that can't be prevented too.
     InsteadSacrifice,
+    /// Uses up the effect, which destroys the permanent it would be dealt to instead
+    /// ([`destroy_next`]). No prevention, so it replaces damage that can't be prevented too.
+    DestroyInstead,
 }
 
 impl Change {
@@ -346,6 +355,8 @@ impl Change {
 enum Taken {
     /// Milled.
     Mill,
+    /// Milled, and as many of these counters go on the permanent with the ability.
+    MillForCounters(CounterKind),
     /// Exiled from the top of the library.
     ExileTop,
     /// Exiled from the graveyard, of the player's choice.
@@ -463,7 +474,7 @@ fn rewritten<L: Layout>(
             }
             Change::PreventOfSource(n) => per_source::prevent(counters, c.key, &p, n)?,
             Change::PreventAllBut(n) => remaining::all_but::<L>(p.amount, n, sources)?,
-            Change::PreventHalf => remaining::half::<L>(p.amount, sources)?,
+            Change::Half => remaining::half::<L>(p.amount, sources)?,
             Change::Multiply(n) | Change::MultiplyNext(n) => {
                 if let (Change::MultiplyNext(_), Key::Shield(timestamp)) = (c.change, c.key) {
                     counters.used_up(timestamp);
@@ -528,6 +539,16 @@ fn rewritten<L: Layout>(
                     counters.follow(game, (by, ability), follows, &p)?;
                 }
                 L::Count::default()
+            }
+            Change::PreventByShieldAndThen { follows, you } => {
+                counters.follow_shield(game, you, follows, &p)?;
+                L::Count::default()
+            }
+            Change::DestroyInstead => {
+                let Key::Shield(timestamp) = c.key else {
+                    unreachable!("an effect of the store is known by when it began")
+                };
+                destroy_next::apply(game.state, &p, timestamp, counters)?
             }
             Change::PreventForMill {
                 mills,

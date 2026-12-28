@@ -498,6 +498,10 @@ pub enum Rewrite {
     /// The player who would be dealt the damage ([`Replaced::Damage`]) mills that many cards
     /// instead. It prevents nothing, so it applies to damage that can't be prevented too.
     InsteadDamagedPlayerMills,
+    /// [`Rewrite::InsteadDamagedPlayerMills`], and that many of these counters go on the permanent
+    /// with the ability, which would deal the damage
+    /// ([`Replacement::damage_to_player_for_counters_and_mill`]).
+    CountersOnThisAndDamagedPlayerMills(CounterKind),
     /// The controller of the permanent that would be dealt the damage ([`Replaced::DamageToThis`])
     /// sacrifices that many permanents instead ([`Replacement::damage_to_this_sacrifices`]).
     InsteadSacrificePermanents,
@@ -527,6 +531,8 @@ pub enum Rewrite {
     PreventHalfRoundedUp,
     /// Halves the replaced number of counters ([`Replaced::Counters`]), rounded down: "half that
     /// many of each of those kinds of counters ... rounded down". One counter becomes none.
+    /// Of damage ([`Replacement::halves_damage_matching`]), 1 becomes none too. That prevents
+    /// nothing, so it halves damage that can't be prevented.
     HalveRoundedDown,
     /// They enter as copies of the permanent these name ([`Replacement::next_enter_as_copies_of`]),
     /// the one the Aura with the ability enchants ([`Replacement::enter_as_copies_of_host`]), or the
@@ -597,6 +603,10 @@ pub enum Rewrite {
     /// each permanent of `by` deals at one time, to however many recipients, and is then used up
     /// ([`crate::effect::build::multiply_next_combat_damage`]). Impulsive Maneuvers.
     MultiplyNext { times: u8, by: Objects },
+    /// Destroys the permanent that would be dealt the damage instead, the first time it would be
+    /// dealt some, of a resolved [`crate::Effect::ReplaceDamage`] about one target
+    /// ([`crate::effect::build::destroy_instead_of_next_damage`]).
+    DestroyInsteadOnce,
     /// Madness's discard ([`Replaced::Discarded`]): the card is discarded but put into exile
     /// rather than its owner's graveyard, and madness's triggered ability triggers
     /// ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "that player

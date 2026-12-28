@@ -7,8 +7,8 @@
 
 use vellum_card::prompt::Purpose;
 use vellum_card::{
-    AbilityIx, ChosenKind, Filter, Objects, Players, PreventSide, Prevention, Prompt, Recipients,
-    SpecIx, Zone,
+    AbilityIx, ChosenKind, Filter, Follow, Objects, Players, PreventSide, Prevention, Prompt,
+    Recipients, SpecIx, Zone,
 };
 
 use crate::Resolution;
@@ -24,8 +24,8 @@ use crate::replacement::damage::{accepts_source, but_one};
 use crate::stack::delayed_triggers::wait_for_prevention;
 use crate::state::{
     ChosenSource, Continuous, Duration, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider,
-    Shield, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, SourcePlayerRider, SourceRider,
-    Subject, ZoneKey,
+    Shield, ShieldFilter, ShieldFollow, ShieldLimit, ShieldRider, ShieldScope, SourcePlayerRider,
+    SourceRider, Subject, ZoneKey,
 };
 use crate::table::GameTable;
 use crate::{continuous, interpret::choices};
@@ -43,7 +43,8 @@ use super::parts;
 /// All damage to the permanents of a filter is prevented by one shield on the controller
 /// ([`ShieldFilter::Permanents`], [`ShieldFilter::OtherPermanents`]), which covers those that arrive later too. All damage to or by
 /// "creatures target opponent controls" is prevented by one shield on each player named, whose
-/// permanents it covers. "By creatures"
+/// permanents it covers. One that puts counters or gains life for what it prevents keeps that too
+/// ([`ShieldFilter::Follows`]). "By creatures"
 /// ([`Prevention::AllFromSources`]) and "that black and/or red sources would deal"
 /// ([`Prevention::AllFromAnySource`]) choose no source: each shield reads the filter as damage
 /// would be dealt, or keeps the color of its controller's choice ([`each_source`]). The outcome is
@@ -178,6 +179,10 @@ pub(crate) fn prevent_instruction<L: Layout>(
                 Some(filter) => filter,
                 None => return Ok(Outcome::NOTHING),
             },
+            None if let Prevention::AllThen(Follow::Counters(kind)) = prevention => {
+                let by = run.resolution().controller();
+                ShieldFilter::Follows(ShieldFollow::Counters { kind, by })
+            }
             None => kept(run, rider, then, to, limit),
         },
     };
@@ -206,6 +211,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
         let filter = match (objects, source) {
             (Objects::Other(_), Some(object)) => {
                 ShieldFilter::OtherPermanents(ChosenSource::new(object, written))
+            }
+            _ if prevention == Prevention::AllThen(Follow::GainLife) => {
+                ShieldFilter::Follows(ShieldFollow::GainLife(written))
             }
             _ => ShieldFilter::Permanents(written),
         };
@@ -471,6 +479,7 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
         | Prevention::AllFromSources
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
+        | Prevention::AllThen(_)
         | Prevention::NextTime
         | Prevention::NextTimeDealtBack
         | Prevention::NextTimeFromSources
@@ -681,6 +690,7 @@ fn limit_of<L: Layout>(
         | Prevention::AllFromSources
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
+        | Prevention::AllThen(_)
         | Prevention::AllUntilYourNextTurn => ShieldLimit::All,
         Prevention::NextTime
         | Prevention::NextTimeDealtBack

@@ -5,7 +5,9 @@ use super::{Checked, Malformed};
 use crate::ability::Behavior;
 use crate::continuous::{Replaced, Replacement, Rewrite};
 use crate::definition::{CardDef, Face};
-use crate::effect::{Amount, Effect, Objects, Players, PreventSide, Prevention, Recipients};
+use crate::effect::{
+    Amount, Effect, Follow, Objects, Players, PreventSide, Prevention, Recipients,
+};
 use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::prompt::Purpose;
@@ -85,7 +87,7 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
     let face = scope.face;
     match effect {
         Effect::PreventDamage {
-            prevention: Prevention::AllFrom(_),
+            prevention: Prevention::AllFrom(_) | Prevention::AllThen(_),
             ..
         } => all_from(effect),
         Effect::PreventDamage {
@@ -230,7 +232,15 @@ const fn next_to_anything(effect: &Effect) -> Checked {
 
 /// [`Prevention::AllFrom`] prevents all damage from named objects to permanents with no filter or
 /// rider.
+/// One with a rider of its own is checked by [`all_then`].
 const fn all_from(effect: &Effect) -> Checked {
+    if let Effect::PreventDamage {
+        prevention: Prevention::AllThen(_),
+        ..
+    } = effect
+    {
+        return all_then(effect);
+    }
     if matches!(
         effect,
         Effect::PreventDamage {
@@ -246,6 +256,38 @@ const fn all_from(effect: &Effect) -> Checked {
     } else {
         Err(Malformed::NotYet(
             "`Prevention::AllFrom` must prevent all damage to permanents with no `from` filter or rider",
+        ))
+    }
+}
+
+/// [`Prevention::AllThen`] puts counters on the one target it shields, or gives you life for the
+/// damage that permanents of a filter would deal. Its shield keeps no source and no other rider.
+const fn all_then(effect: &Effect) -> Checked {
+    if matches!(
+        effect,
+        Effect::PreventDamage {
+            to: Recipients::Permanents(Objects::Target(_)),
+            prevention: Prevention::AllThen(Follow::Counters(_)),
+            from: None,
+            side: PreventSide::To,
+            then: None,
+            ..
+        } | Effect::PreventDamage {
+            to: Recipients::Permanents(Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            }),
+            prevention: Prevention::AllThen(Follow::GainLife),
+            from: None,
+            side: PreventSide::By,
+            then: None,
+            ..
+        }
+    ) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "`Prevention::AllThen` but for counters on the target it shields, or life for the damage that the permanents of a filter would deal",
         ))
     }
 }

@@ -20,12 +20,13 @@ pub(super) fn less_each<L: Layout>(
 }
 
 /// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once
-/// half of what each of them deals, rounded up, is prevented.
+/// half of what each of them deals, rounded up, is prevented or not dealt. Where a shield took some of
+/// what the first tokens deal, some of them deal 1 more than the others.
 pub(super) fn half<L: Layout>(amount: L::Count, sources: u64) -> Result<L::Count, Full> {
-    let amount = amount.to_u64();
-    let each = amount / sources.max(1);
-    let prevented = each.div_ceil(2).saturating_mul(sources.max(1));
-    <L::Count as Number>::try_from_u64(amount.saturating_sub(prevented)).ok_or_else(Full::here)
+    let (amount, sources) = (amount.to_u64(), sources.max(1));
+    let (each, one_more) = (amount / sources, amount % sources);
+    let left = one_more * (each.div_ceil(2)) + (sources - one_more) * (each / 2);
+    <L::Count as Number>::try_from_u64(left).ok_or_else(Full::here)
 }
 
 /// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once
@@ -33,4 +34,18 @@ pub(super) fn half<L: Layout>(amount: L::Count, sources: u64) -> Result<L::Count
 pub(super) fn all_but<L: Layout>(amount: L::Count, n: u8, sources: u64) -> Result<L::Count, Full> {
     let kept = u64::from(n).saturating_mul(sources);
     <L::Count as Number>::try_from_u64(amount.to_u64().min(kept)).ok_or_else(Full::here)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::half;
+    use crate::layout::Large;
+
+    /// A shield took 1 of what three tokens deal together, so one of them deals 1 less.
+    #[test]
+    fn each_token_of_a_stack_halves_what_it_still_deals() {
+        for (amount, left) in [(2, 0), (8, 3), (9, 3), (6, 3)] {
+            assert_eq!(half::<Large>(amount, 3).unwrap(), left);
+        }
+    }
 }
