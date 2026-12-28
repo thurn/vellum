@@ -277,7 +277,7 @@ fn paradox_from_both_seats() {
                             assert_eq!(*controller, caster);
                             source
                         }
-                        _ => panic!("unexpected stack item {item:?}"),
+                        StackItem::Ability { .. } => panic!("unexpected ability {item:?}"),
                     };
                     let object = view.objects.iter().find(|o| o.slot == *slot).unwrap();
                     assert_eq!(object.controller, caster);
