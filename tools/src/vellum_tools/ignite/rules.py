@@ -195,12 +195,20 @@ def conflict_markers_in(root: Path, files: Sequence[str]) -> list[str]:
     return found
 
 
-def landing_changes(root: Path, *shared: str) -> list[str] | None:
+def landing_changes(
+    root: Path, *shared: str, exact_base: str | None = None
+) -> list[str] | None:
     """The paths the tree's changes since it left `IGNITE_BASE` touch, for a check that judges
     each file by itself: the base passed it, so only these can fail. None, to scan every file,
     without a base, in a tree with no change of its own (tip verification), when git cannot
     say what changed, and when a shared input, this module or its manifest decides how every
-    file is judged."""
+    file is judged.
+
+    A whole-diff classifier passes an exact gate base to bypass those fallbacks and
+    get every changed path, with Git failures propagated to the caller.
+    """
+    if exact_base is not None:
+        return list(draft_scope.changed_paths(root, exact_base))
     base = os.environ.get("IGNITE_BASE")
     if not base:
         return None
