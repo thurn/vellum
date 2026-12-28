@@ -152,18 +152,23 @@ impl Checks {
                 return Some(commands);
             }
         }
-        let passes = completed_passes(checks, commands, first_tries);
-        if !passes.is_empty() {
-            // Use the usual read lists, input validation and gate snapshot. Keep the
-            // results out of the cancelled gate even if its final test had finished.
-            self.settle(
-                ctx,
-                tree,
-                family,
-                (passes, BTreeMap::new()),
-                options,
-                &mut CheckRun::default(),
-            );
+        // A streaming train gate verifies both families against one final source
+        // snapshot. Other JSONL runs, including preempted native sweeps, must
+        // discard the command in flight and retry it as a whole.
+        if family.adapter == Adapter::Nextest || tree.train_grace().is_some() {
+            let passes = completed_passes(checks, commands, first_tries);
+            if !passes.is_empty() {
+                // Use the usual read lists, input validation and gate snapshot. Keep the
+                // results out of the cancelled gate even if its final test had finished.
+                self.settle(
+                    ctx,
+                    tree,
+                    family,
+                    (passes, BTreeMap::new()),
+                    options,
+                    &mut CheckRun::default(),
+                );
+            }
         }
         None
     }
