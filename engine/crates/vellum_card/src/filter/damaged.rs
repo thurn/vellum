@@ -61,7 +61,8 @@ impl Filter {
     /// [`crate::effect::build::delay_with`]. The damage counts when the creature that dealt it has
     /// left since. A creature that left and returned is a new object ([CR 400.7]): "An object that
     /// moves from one zone to another becomes a new object with no memory of, or relation to, its
-    /// previous existence." Touch of Moonglove.
+    /// previous existence." Touch of Moonglove. A spell that carries itself
+    /// ([`crate::Objects::This`]) says "dealt damage this way". Reckless Blaze.
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     pub const DEALT_DAMAGE_BY_CARRIED: Filter =

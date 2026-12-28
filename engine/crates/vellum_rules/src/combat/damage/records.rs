@@ -233,7 +233,8 @@ fn note_damaged_by_kinds<L: Layout>(
 /// A delayed ability that asks what one creature dealt damage to
 /// ([`vellum_card::Filter::DEALT_DAMAGE_BY_CARRIED`]) triggers whether or not that creature is
 /// still there, so in a game with one the permanent also remembers a source that left before its
-/// ability dealt the damage.
+/// ability dealt the damage. It remembers a spell too, which the delayed ability it makes may
+/// carry: "whenever a creature you control dealt damage this way dies this turn".
 #[cold]
 #[inline(never)]
 fn note_damaged_by<L: Layout>(
@@ -242,11 +243,8 @@ fn note_damaged_by<L: Layout>(
     source: ObjectRef<L>,
     slot: L::Slot,
 ) -> Result<(), Full> {
-    let remembered = if s.is_current(source) {
-        s.object(source.slot).on_battlefield()
-    } else {
-        t.can(Capability::DamagedByCarried)
-    };
+    let remembered = s.is_current(source) && s.object(source.slot).on_battlefield()
+        || t.can(Capability::DamagedByCarried);
     if remembered {
         s.remember_damaged_by(slot, source)?;
     }

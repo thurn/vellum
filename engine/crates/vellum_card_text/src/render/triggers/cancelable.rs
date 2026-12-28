@@ -40,6 +40,26 @@ impl Ctx {
         clauses
     }
 
+    /// Whether the face is a spell whose delayed ability carries the spell itself, so that what
+    /// the carried object dealt damage to was "dealt damage this way".
+    pub(in crate::render) fn delays_over_this_spell(&self) -> bool {
+        self.face.is_some_and(|face| {
+            face.types
+                .intersects(crate::Types::INSTANT.union(crate::Types::SORCERY))
+                && face.abilities.iter().any(|ability| {
+                    matches!(ability.body(), Behavior::Data(effect) if effect.any(&|e| {
+                        matches!(
+                            e,
+                            Effect::Delay {
+                                object: Some(crate::Objects::This),
+                                ..
+                            }
+                        )
+                    }))
+                })
+        })
+    }
+
     /// Whether the ability of the face that makes a delayed one deals damage itself.
     fn follows_damage(&self) -> bool {
         self.face.is_some_and(|face| {

@@ -15185,5 +15185,26 @@
       "declare blockers step. A creature is blocking alone if it's blocking ",
       "but no other creatures are.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Reckless Blaze",
+    "scenario": [
+      "a creature that left and returned was not dealt damage by Reckless ",
+      "Blaze"
+    ],
+    "reason": [
+      "Forge adds {R} for the Meandering Towershell that Cloudshift exiled ",
+      "and returned. The effect remembers the damaged card with no ",
+      "ForgetOnMoved, so the new object still counts as one that was dealt ",
+      "damage."
+    ],
+    "code": "forge-gui/res/cardsfolder/r/reckless_blaze.txt#SVar:DBEffect",
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

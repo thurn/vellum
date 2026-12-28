@@ -393,6 +393,7 @@ mod vehicle_history;
 pub mod villainous_choices;
 mod votes;
 pub mod watch_clauses;
+mod watched_events;
 pub mod watched_player;
 mod winning_and_losing;
 pub mod x_costs;
@@ -672,6 +673,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     met_this_turn::BY_CARD,
     damage_recipients::BY_CARD,
     damaged_by_carried::BY_CARD,
+    watched_events::BY_CARD,
     carried_deaths_and_attacks::BY_CARD,
     excess_and_next_copies::BY_CARD,
     mana::BY_CARD,
