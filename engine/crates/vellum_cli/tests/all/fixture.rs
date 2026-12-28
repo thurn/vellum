@@ -214,3 +214,93 @@ fn a_stop_no_seed_reaches_names_the_seeds_tried() {
     let error = record_game(&TEST, &def, false).unwrap_err();
     assert!(error.contains("at seeds 4 to 12"), "{error}");
 }
+
+/// From either side the copy sits above the hand spell, and only the exile cast
+/// has Iraxxa's trigger above it. Both spells and both abilities belong to the caster.
+#[test]
+fn paradox_from_both_seats() {
+    use vellum_card_names::names::{
+        DOUBLE_VISION, IRAXXA_EMPRESS_OF_MARS, ORNITHOPTER, WRENNS_RESOLVE,
+    };
+    use vellum_session::protocol::{GameEvent, Side, StackItem, ZoneName};
+
+    let def: Definition = serde_json::from_value(serde_json::json!({
+        "name": "paradox",
+        "board": "paradox",
+        "until": "first priority decision for seat 1",
+        "where": ["step postcombatMain"],
+    }))
+    .unwrap();
+    for seat in def.seats().unwrap() {
+        let caster = if seat == def.seat().unwrap() {
+            Side::OPPONENT
+        } else {
+            Side::YOU
+        };
+        let game = views(&record_from(&TEST, &def, seat).unwrap());
+        let mut pairs = Vec::new();
+        let mut origins = Vec::new();
+        let mut casts = 0;
+        let mut tokens = 0;
+        for view in &game {
+            for event in &view.events {
+                match event {
+                    GameEvent::ZoneChange {
+                        from,
+                        to: ZoneName::Stack,
+                        ..
+                    } => origins.push(*from),
+                    GameEvent::Cast { controller, .. } => {
+                        assert_eq!(*controller, caster);
+                        casts += 1;
+                    }
+                    GameEvent::TokensCreated {
+                        controller, count, ..
+                    } => {
+                        assert_eq!(*controller, caster);
+                        tokens += count;
+                    }
+                    _ => {}
+                }
+            }
+            assert!(view.stack.len() <= 2);
+            if let [bottom, top] = view.stack.as_slice() {
+                let name = |item: &StackItem| {
+                    let slot = match item {
+                        StackItem::Spell { slot, .. } => slot,
+                        StackItem::Ability {
+                            source: Some(source),
+                            controller,
+                            triggered: true,
+                            ..
+                        } => {
+                            assert_eq!(*controller, caster);
+                            source
+                        }
+                        _ => panic!("unexpected stack item {item:?}"),
+                    };
+                    let object = view.objects.iter().find(|o| o.slot == *slot).unwrap();
+                    assert_eq!(object.controller, caster);
+                    object.name.as_deref().unwrap()
+                };
+                pairs.push((name(bottom), name(top)));
+            }
+        }
+        pairs.dedup();
+        assert_eq!(
+            pairs,
+            [
+                (WRENNS_RESOLVE, DOUBLE_VISION),
+                (WRENNS_RESOLVE, WRENNS_RESOLVE),
+                (ORNITHOPTER, IRAXXA_EMPRESS_OF_MARS),
+            ]
+        );
+        // The copy enters the stack without moving from a zone or being cast.
+        assert_eq!(
+            origins,
+            [ZoneName::Hand, ZoneName::Nowhere, ZoneName::Exile]
+        );
+        assert_eq!(casts, 2);
+        assert_eq!(tokens, 1);
+    }
+}

@@ -1413,6 +1413,18 @@
       "where": ["prompt copy-target-order"]
     },
     {
+      "name": "paradox",
+      "board": "paradox",
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain"]
+    },
+    {
+      "name": "paradox-theirs",
+      "board": "paradox",
+      "until": "first priority decision for seat 1",
+      "where": ["step postcombatMain"]
+    },
+    {
       "name": "choice-copy-player-order",
       "board": "choice-copy-player-order",
       "until": "first chooseObject decision for seat 0",
