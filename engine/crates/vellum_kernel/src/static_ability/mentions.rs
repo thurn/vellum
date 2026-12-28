@@ -3,9 +3,39 @@
 //!
 //! Implements: none. Classifies filters for the layers' inputs.
 
-use vellum_card::Filter;
+use vellum_card::{Filter, LayerSpec, LentFrom, Modification, Objects};
 
 use super::attached_to_a;
+
+/// Whether the filter of what `spec` affects satisfies `mentions`, or that of the permanents whose
+/// abilities it lends: "all activated abilities of each other creature with a +1/+1 counter on it".
+pub(super) fn affected_mentions(spec: &LayerSpec, mentions: fn(Filter) -> bool) -> bool {
+    matches!(
+        spec.affected,
+        Objects::All { filter, .. } | Objects::Everywhere(filter) if mentions(filter)
+    ) || matches!(
+        spec.affected,
+        Objects::Other(&Objects::All { filter, .. }) if mentions(filter)
+    ) || (spec.modifications.iter()).any(|m| {
+        matches!(
+            m,
+            Modification::Lend(lent)
+                if matches!(lent.from, LentFrom::Battlefield(filter) if mentions(filter))
+        )
+    })
+}
+
+/// Whether `filter` compares colors with the top card of a library.
+pub(super) fn mentions_library_top(filter: Filter) -> bool {
+    let mut found = false;
+    filter.walk(&mut |node| {
+        found |= matches!(
+            node,
+            vellum_card::Node::Filter(Filter::SharesColorWithLibraryTop)
+        );
+    });
+    found
+}
 
 /// Whether `filter` asks if a permanent is tapped.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
@@ -43,6 +73,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -84,6 +115,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesColorWithLibraryTop
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -120,6 +152,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::ColorCount(_)
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic
@@ -179,6 +212,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -218,6 +252,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesColorWithLibraryTop
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -256,6 +291,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic
@@ -343,6 +379,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -381,6 +418,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesColorWithLibraryTop
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -400,6 +438,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic

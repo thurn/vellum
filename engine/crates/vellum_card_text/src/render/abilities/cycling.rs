@@ -71,6 +71,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -128,6 +129,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesColorWithLibraryTop
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -169,6 +171,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic

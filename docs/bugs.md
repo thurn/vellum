@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A static ability that lends the abilities of permanents with a counter kept what
+  it lent when the counters changed. A Forest that is a creature, for example,
+  gave the borrower no mana ability when it got its first +1/+1 counter. The
+  layers list what an effect reads, so that a change in it marks their results
+  stale, and that list left out the filter of the permanents that lend
+  (`Modification::Lend`). `affected_mentions` now reads that filter as well as
+  the one of the permanents an effect applies to. Guard:
+  `a_forest_lends_its_mana_ability_while_it_has_a_counter` in
+  `vellum_rules_tests`. No type ties a filter to the inputs it reads.
+
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers
   now distinguish cards from spells, and the Null Profusion scenarios cover both

@@ -183,6 +183,7 @@ impl Filter {
             | Filter::Supertypes(_)
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasTapAbility
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic
@@ -200,6 +201,7 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::RepresentedByCard
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
@@ -264,6 +266,7 @@ impl Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesColorWithLibraryTop
             | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
@@ -519,6 +522,7 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::RepresentedByCard
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
@@ -572,6 +576,7 @@ impl Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesColorWithLibraryTop
             | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
@@ -609,6 +614,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasTapAbility
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic

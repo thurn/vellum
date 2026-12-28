@@ -510,7 +510,11 @@ pub(in crate::derive) fn printed(
 ) -> Option<bool> {
     Some(match filter {
         // A permanent a position starts with is paired with nothing and owned by its controller.
-        Filter::Any | Filter::Unpaired | Filter::OwnedByController => true,
+        // A card that a player starts with is one, on the stack as well.
+        Filter::Any
+        | Filter::Unpaired
+        | Filter::OwnedByController
+        | Filter::RepresentedByCard => true,
         Filter::Types(types) => face.types.intersects(types),
         Filter::Supertypes(types) => face.supertypes.intersects(types),
         Filter::Historic => Filter::is_historic(face.types, face.supertypes, || {
@@ -646,6 +650,7 @@ pub(in crate::derive) fn printed(
         Filter::HasNonManaActivatedAbility => {
             vellum_kernel::filter::prints_non_mana_activated_ability(face)
         }
+        Filter::HasTapAbility => vellum_kernel::filter::prints_tap_ability(face),
         Filter::HasManaAbility => vellum_kernel::filter::prints_mana_ability(face),
         Filter::CouldProduceColorless => vellum_kernel::filter::prints_colorless_mana(face),
         Filter::HasDisturb => face.has_disturb(),
@@ -667,6 +672,7 @@ pub(in crate::derive) fn printed(
         | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesColorWithLibraryTop
             | Filter::SharesLandTypeWith(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)

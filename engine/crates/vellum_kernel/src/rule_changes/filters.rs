@@ -43,6 +43,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         Filter::Any
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic
@@ -88,6 +89,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesColorWithLibraryTop
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -124,6 +126,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -210,7 +213,8 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
         | Filter::ProtectedBy(_)
-        | Filter::EnchantedByYou => true,
+        | Filter::EnchantedByYou
+        | Filter::SharesColorWithLibraryTop => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => reads_block_rule_source(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().copied().any(reads_block_rule_source)
@@ -236,6 +240,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -306,6 +311,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic

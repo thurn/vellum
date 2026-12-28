@@ -22,6 +22,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         // of the reader's.
         Filter::Targets { .. }
         | Filter::EnchantedByYou
+        | Filter::SharesColorWithLibraryTop
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
@@ -53,6 +54,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -120,6 +122,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic

@@ -575,6 +575,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -617,6 +618,8 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::OwnedByController
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
+        | Filter::HasTapAbility
+        | Filter::SharesColorWithLibraryTop
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::WithToxic

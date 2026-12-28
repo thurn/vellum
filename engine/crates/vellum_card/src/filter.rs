@@ -89,6 +89,8 @@ pub enum Filter {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     WasCast,
+    /// Is a spell on the stack that is a card and no copy ([`represented_by_card`]).
+    RepresentedByCard,
     /// Has dealt damage, combat damage or any other, since it became the object it is
     /// ([CR 120.1]): "Objects can deal damage to battles, creatures, planeswalkers, and
     /// players." Its negation is Karakyk Guardian's "it hasn't dealt damage yet". Damage that
@@ -199,14 +201,14 @@ pub enum Filter {
     /// Shares a creature type with some permanent the inner filter accepts, read for the same
     /// "you": Radagast the Brown's "a creature card that doesn't share a creature type with a
     /// creature you control", under [`Filter::Not`]. Creatures and kindreds share their creature
-    /// types (see CR 205.3m), and one in common is enough; a changeling has every creature type
-    /// (see CR 702.73a). The layers don't read it, so a static ability can't have it.
+    /// types (see CR 205.3m): one is enough, and a changeling has all. The layers don't read it.
     SharesCreatureTypeWith(&'static Filter),
     /// Shares at least one color with some permanent the inner filter accepts, read for the same
-    /// "you": Ringsight's "a card that shares a color with a legendary creature you control". There
-    /// are five colors (see CR 105.1), and colorless is none of them, so a colorless object shares
-    /// a color with nothing. The layers don't read it, so a static ability can't have it.
+    /// "you": Ringsight's "a card that shares a color with a legendary creature you control". A
+    /// colorless object shares none (see CR 105.1). The layers don't read it.
     SharesColorWith(&'static Filter),
+    /// Shares a color with the top card of "your" library ([`shares_color_with_library_top`]).
+    SharesColorWithLibraryTop,
     /// Shares a land type with some permanent the inner filter accepts, read for the same "you":
     /// Hiveheart Shaman's "a basic land card that doesn't share a land type with a land you
     /// control", under [`Filter::Not`]. Every subtype correlated with lands counts, not the basic
@@ -704,6 +706,8 @@ pub enum Filter {
     ///
     /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
     HasNonManaActivatedAbility,
+    /// Has an activated ability with {T} in its cost ([`has_tap_ability`]).
+    HasTapAbility,
     /// Has a mana ability: "an artifact card with a mana ability". An activated mana ability counts
     /// ([CR 605.1a]), a basic land type's among them, and so does a triggered one ([CR 605.1b]),
     /// such as Mana Flare's. An effect that replaces the mana a permanent produces, as Mana

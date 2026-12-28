@@ -100,6 +100,35 @@ pub const fn enchantable_by_all(auras: &'static crate::Objects) -> Filter {
     Filter::EnchantableByAll(auras)
 }
 
+/// [`Filter::HasTapAbility`]: "that has an activated ability with {T} in its cost" ([CR 107.5]):
+/// "The tap symbol is {T}." Mana abilities count, and so do that of a basic land type and an
+/// ability that an effect gave. An ability whose cost has {Q}, or taps some other permanent, is
+/// none. The layers don't read it, so a static ability can't have it. Magewright's Stone.
+///
+/// [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
+pub const fn has_tap_ability() -> Filter {
+    Filter::HasTapAbility
+}
+
+/// [`Filter::SharesColorWithLibraryTop`]: "creatures you control that share a color with that
+/// card", beside an "as long as" that names the top card of your library. No player need know the
+/// card. A colorless object or card shares a color with nothing (see CR 105.2c), and an empty
+/// library has no top card. A static ability may ask it only of the permanents it affects, which
+/// the layers find again when the top card changes. Crown of Convergence.
+pub const fn shares_color_with_library_top() -> Filter {
+    Filter::SharesColorWithLibraryTop
+}
+
+/// [`Filter::RepresentedByCard`]: "an instant or sorcery card", of what a player casts. A copy of a
+/// card that an effect says to cast was cast ([CR 707.12]): "the copy is created in the same zone
+/// the object is in and then cast while another spell or ability is resolving." It is a spell
+/// still, and no card. Nothing off the stack passes. Eye of the Storm.
+///
+/// [CR 707.12]: https://yawgatog.com/resources/magic-rules/#R70712
+pub const fn represented_by_card() -> Filter {
+    Filter::RepresentedByCard
+}
+
 /// [`Filter::ColorCount`] of 2: "that's exactly two colors", as Niv-Mizzet, Supreme says.
 pub const fn two_colors() -> Filter {
     Filter::ColorCount(2)

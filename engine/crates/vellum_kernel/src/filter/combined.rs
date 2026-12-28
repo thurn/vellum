@@ -126,6 +126,9 @@ pub(super) fn combined<L: Layout>(
         Filter::SharesCreatureTypeWith(other) => compared(s, t, other, (you, words, wide), |p| {
             share_creature_type(s, t, slot, p)
         }),
+        Filter::SharesColorWithLibraryTop => {
+            s.shares_color_with_library_top(t, s.colors(t, slot), you)
+        }
         Filter::SharesColorWith(other) => compared(s, t, other, (you, words, wide), |p| {
             s.colors(t, slot).0 & s.colors(t, p).0 != 0
         }),
@@ -294,6 +297,10 @@ pub(super) fn combined<L: Layout>(
         Filter::NoAbilities => s.has_no_abilities(t, slot),
         Filter::HasActivatedAbility => s.has_activated_ability(t, slot),
         Filter::HasNonManaActivatedAbility => s.has_non_mana_activated_ability(t, slot),
+        Filter::HasTapAbility => s.has_tap_ability(t, slot),
+        Filter::RepresentedByCard => {
+            s.object(slot).zone == Zone::Stack && !s.object(slot).is_token()
+        }
         Filter::HasManaAbility => s.has_mana_ability(t, slot),
         Filter::CouldProduceColorless => s.could_produce_colorless(t, slot),
         // X is the slot of the ability's source plus one, which a trigger's matcher passes.
@@ -598,6 +605,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::NoAbilities => s.has_no_abilities_so_far(t, slot, so_far),
         Filter::HasActivatedAbility => s.has_activated_ability_so_far(t, slot),
         Filter::HasNonManaActivatedAbility => s.has_non_mana_activated_ability(t, slot),
+        Filter::HasTapAbility => s.has_tap_ability_so_far(t, slot),
         Filter::HasManaAbility => s.has_mana_ability_so_far(t, slot),
         // Only a permanent could produce mana (see CR 106.7).
         Filter::CouldProduceColorless => false,
@@ -624,6 +632,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -665,6 +674,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
+        | Filter::SharesColorWithLibraryTop
         | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)

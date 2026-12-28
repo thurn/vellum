@@ -63,6 +63,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::RepresentedByCard
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
@@ -105,6 +106,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesColorWithLibraryTop
             | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
@@ -144,6 +146,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasTapAbility
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic

@@ -729,7 +729,9 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // The layers have no resolution X input and do not watch attack history. Reading power in earlier layers requires dependency ordering because
         // layer 7 writes power.
         | Filter::Stat { .. }
-        | Filter::HasDisguise | Filter::HasMorph
+        | Filter::HasDisguise | Filter::HasMorph | Filter::HasTapAbility | Filter::RepresentedByCard
+        // Read only of what an ability affects (`affected::read_beside_this`).
+        | Filter::SharesColorWithLibraryTop
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasDisturb
@@ -737,9 +739,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
-        | Filter::HasUnearth
-        | Filter::HasLevelUp
-        | Filter::HasModular
+        | Filter::HasUnearth | Filter::HasLevelUp | Filter::HasModular
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility

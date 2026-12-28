@@ -86,7 +86,8 @@ pub type LentIdentity<L> = (<L as Layout>::Card, FaceIx, FaceAbility, &'static A
 
 /// Whether a lending effect of `lender` takes abilities from `donor`, a permanent on the
 /// battlefield, under `filter`. Two permanents share a name only if both have one: a face-down
-/// creature "has no name" (see CR 708.2a).
+/// creature "has no name" (see CR 708.2a). "This" is the lender, which "each other creature" leaves
+/// out.
 fn lends<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -98,6 +99,8 @@ fn lends<L: Layout>(
     if let Filter::SameNameAs(Objects::This) = filter {
         let name = s.permanent_name(t, donor);
         !name.is_empty() && s.has_name(t, lender, name)
+    } else if let Filter::OneOf(Objects::This) = filter {
+        donor == lender
     } else if let Filter::Not(filter) = filter {
         !lends(s, t, filter, donor, lender, words)
     } else if let Filter::All(filters) = filter {

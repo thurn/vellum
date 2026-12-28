@@ -94,6 +94,7 @@ pub(super) fn not_parts(
                 | Filter::DealtDamageThisTurn
                 | Filter::DealtNoncombatDamageThisTurn
                 | Filter::WasCast
+                | Filter::RepresentedByCard
                 | Filter::SpellCastOrdinalThisTurn(_)
                 | Filter::HasDealtDamage
                 | Filter::DealtDamageAsSourceThisTurn
@@ -136,6 +137,7 @@ pub(super) fn not_parts(
                 | Filter::SharesNameWithAnother(_)
                 | Filter::SharesCreatureTypeWith(_)
                 | Filter::SharesColorWith(_)
+                | Filter::SharesColorWithLibraryTop
                 | Filter::SharesLandTypeWith(_)
                 | Filter::Unpaired
                 | Filter::Commander

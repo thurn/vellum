@@ -38,6 +38,7 @@ use vellum_card::{
 pub use self::activated::is_mana as is_mana_ability;
 pub use self::activated::prints_one as prints_activated_ability;
 pub use self::activated::prints_one_beyond_mana as prints_non_mana_activated_ability;
+pub use self::activated::prints_one_with_tap as prints_tap_ability;
 pub use self::activated::{prints_colorless_mana, prints_mana as prints_mana_ability};
 pub use self::aimed::ability_targets;
 pub(crate) use self::amounts::reads_mana_value_of;
@@ -317,6 +318,7 @@ impl Evaluate for Filter {
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesColorWithLibraryTop
             | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::HasWarp
@@ -378,6 +380,8 @@ impl Evaluate for Filter {
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
+            | Filter::HasTapAbility
+            | Filter::RepresentedByCard
             | Filter::HasManaAbility
             | Filter::CouldProduceColorless
             | Filter::WithToxic
@@ -591,6 +595,7 @@ fn matches_printed(
         Filter::HasNonManaActivatedAbility => {
             on_either(front, back, activated::prints_one_beyond_mana)
         }
+        Filter::HasTapAbility => on_either(front, back, activated::prints_one_with_tap),
         Filter::HasManaAbility => on_either(front, back, activated::prints_mana),
         Filter::Historic => on_either(front, back, combined::prints_historic),
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),
@@ -612,6 +617,7 @@ fn matches_printed(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -654,6 +660,7 @@ fn matches_printed(
         | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
+            | Filter::SharesColorWithLibraryTop
             | Filter::SharesLandTypeWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)

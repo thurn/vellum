@@ -276,7 +276,8 @@ fn is_lent(which: Lends, a: &Ability) -> bool {
 
 /// Appends each ability that the permanents on the battlefield lend to `from`: the abilities of
 /// its own and the granted ones that each has, and those `loans` says it was lent. `None` for a
-/// filter that compares anything but the lender's name, in a list of filters, with another object.
+/// filter that compares anything but the lender or its name, in a list of filters, with another
+/// object.
 fn lent_by_permanents<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -287,6 +288,7 @@ fn lent_by_permanents<L: Layout>(
     out: &mut Vec<Loan>,
 ) -> Option<()> {
     const NOT_ITS_NAME: Filter = Filter::Not(&Filter::SameNameAs(&Objects::This));
+    const OTHER: Filter = Filter::Not(&Filter::OneOf(&Objects::This));
     let you = s.controller(from);
     let parts = match spec.from {
         LentFrom::Battlefield(Filter::All(parts)) => parts,
@@ -310,6 +312,8 @@ fn lent_by_permanents<L: Layout>(
             if *part == NOT_ITS_NAME {
                 s.permanent_name(t, donor).is_empty()
                     || s.permanent_name(t, donor) != s.permanent_name(t, from)
+            } else if *part == OTHER {
+                donor != from
             } else {
                 part.matches(s, t, donor, you, words)
             }
