@@ -284,9 +284,10 @@ impl Effects {
             // the one it targets.
             Effect::Counter(_)
             | Effect::CounterInto { .. }
-            | Effect::OnStack(StackEffect::CounterThenMayCopy { .. })
+            | Effect::OnStack(
+                StackEffect::CounterThenMayCopy { .. } | StackEffect::CounterToLibraryEnd(_),
+            )
             | Effect::Keyword(KeywordEffect::EndCombatPhase)
-            | Effect::OnStack(StackEffect::CounterToLibraryEnd(_))
             | Effect::EndTurn => e.counters = 1,
             Effect::ExtraTurn(Players::You, _) => e.turns = 2,
             Effect::Keyword(KeywordEffect::ExtraTurn(extra))

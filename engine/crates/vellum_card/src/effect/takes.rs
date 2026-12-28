@@ -29,8 +29,10 @@ impl Effect {
                 matches!(how, Takes::Removal) && is_target(objects, target)
             }
             Effect::Counter(objects)
-            | Effect::OnStack(super::StackEffect::CounterThenMayCopy { spell: objects, .. })
-            | Effect::OnStack(super::StackEffect::CounterToLibraryEnd(objects))
+            | Effect::OnStack(
+                super::StackEffect::CounterThenMayCopy { spell: objects, .. }
+                | super::StackEffect::CounterToLibraryEnd(objects),
+            )
             | Effect::CounterInto {
                 spells: objects, ..
             } => matches!(how, Takes::Counter) && is_target(objects, target),

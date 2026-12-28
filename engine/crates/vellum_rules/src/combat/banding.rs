@@ -309,14 +309,14 @@ pub(super) fn with_band_members<L: Layout>(
     attackers: Bitboard<L::Slot>,
 ) -> Bitboard<L::Slot> {
     let mut all = attackers;
-    for &attacker in s.battlefield().iter() {
+    for &attacker in s.battlefield() {
         let Some(band) = s
             .combat_band(attacker)
             .filter(|_| attackers.contains(attacker))
         else {
             continue;
         };
-        for &member in s.battlefield().iter() {
+        for &member in s.battlefield() {
             if s.combat_band(member) == Some(band) {
                 all.insert(member);
             }

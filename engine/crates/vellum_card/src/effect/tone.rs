@@ -46,8 +46,10 @@ impl Effect {
             | Effect::SkipNextUntap(objects)
             | Effect::Goad(objects)
             | Effect::Counter(objects)
-            | Effect::OnStack(super::StackEffect::CounterThenMayCopy { spell: objects, .. })
-            | Effect::OnStack(super::StackEffect::CounterToLibraryEnd(objects))
+            | Effect::OnStack(
+                super::StackEffect::CounterThenMayCopy { spell: objects, .. }
+                | super::StackEffect::CounterToLibraryEnd(objects),
+            )
             | Effect::CounterInto {
                 spells: objects, ..
             } => tone_if(is_target_obj(objects, target), TargetTone::Harmful),

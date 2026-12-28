@@ -52,8 +52,10 @@ pub(super) const fn hidden_choice(objects: Objects, optional: bool) -> bool {
 const fn moved_by(effect: &Effect) -> Option<&Objects> {
     match effect {
         Effect::Counter(objects)
-        | Effect::OnStack(crate::StackEffect::CounterThenMayCopy { spell: objects, .. })
-        | Effect::OnStack(crate::StackEffect::CounterToLibraryEnd(objects))
+        | Effect::OnStack(
+            crate::StackEffect::CounterThenMayCopy { spell: objects, .. }
+            | crate::StackEffect::CounterToLibraryEnd(objects),
+        )
         | Effect::CounterInto {
             spells: objects, ..
         }
