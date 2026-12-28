@@ -13,8 +13,14 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DreamsGrip
     .abilities(&[Ability::modal(&Modal::choose_one(&[
-        Mode::new(&Effect::Tap(target()), &[TargetSpec::permanent(Filter::Any)]),
-        Mode::new(&Effect::Untap(target()), &[TargetSpec::permanent(Filter::Any)]),
+        Mode::new(
+            &Effect::Tap(target()),
+            &[TargetSpec::permanent(Filter::Any)],
+        ),
+        Mode::new(
+            &Effect::Untap(target()),
+            &[TargetSpec::permanent(Filter::Any)],
+        ),
     ]))])
     .casting(&[CastingOption::Entwine {
         cost: mana("{1}"),
