@@ -3,19 +3,21 @@
 //!
 //! Implements: none. The trigger module declares the rules of occurrences and additional times.
 
+mod caused;
+
+pub(super) use caused::Caused;
+
 use super::draw;
-use crate::bitboard::Bitboard;
 use crate::card::{Subject, Trigger, TriggerEvent};
 use crate::continuous::rule_change::makers;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
-use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Recipient};
-use crate::state::{AbilityRef, LastKnown, PendingTrigger, RuleKind, TriggeredAbility, Zone};
+use crate::state::{AbilityRef, PendingTrigger, RuleKind, TriggeredAbility, Zone};
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
-use vellum_card::{DamageTaker, DealtTo, Filter, Governed, TriggerCause, TriggerSources, Types};
+use vellum_card::{DamageTaker, DealtTo, Governed, TriggerSources};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 /// How many times a trigger that fires on `e` triggers: for a draw event, as many as the cards it
@@ -108,180 +110,6 @@ fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
         s.multiplicity(object.slot)
     } else {
         1
-    }
-}
-
-/// What made an ability trigger, as far as an effect that has it trigger again may ask
-/// ([`TriggerCause`]).
-#[derive(Clone, Copy, Debug)]
-pub(super) enum Caused<L: Layout> {
-    /// None of the others.
-    Otherwise,
-    /// These permanents entered the battlefield at once: one, or for "one or more" all that the
-    /// ability is about.
-    Entering(Bitboard<L::Slot>),
-    /// These permanents, still on the battlefield, are about to leave it at once: one, or for "one
-    /// or more" all that the ability is about. Those in `dying` go to a graveyard.
-    Leaving {
-        dying: Bitboard<L::Slot>,
-        away: Bitboard<L::Slot>,
-    },
-    /// These objects went from the battlefield to a graveyard at once, where they are now.
-    Died(Bitboard<L::Slot>),
-    /// Creatures were declared as attackers.
-    Attacking,
-    /// A player moved their venture marker into a room of their dungeon (see CR 309.4c).
-    Room,
-}
-
-impl<L: Layout> Caused<L> {
-    /// What caused `trigger` to trigger on `e`. A land played enters too, but "whenever a player
-    /// plays a land" is caused by the playing.
-    #[inline]
-    pub(super) fn by(s: &State<L>, trigger: &Trigger, e: &MatchedEvent<L>) -> Self {
-        if let MatchedEvent::Enters { object, .. } = *e
-            && trigger.event != TriggerEvent::PlaysLand
-            && s.is_current(object)
-        {
-            Caused::Entering(Bitboard::single(object.slot))
-        } else if let MatchedEvent::PutIntoGraveyard { object, from, .. } = *e {
-            Caused::arrived(object.slot, from)
-        } else if let MatchedEvent::Attack { .. } = *e {
-            // Only a declaration is this event (see CR 508.4), and only creatures are declared.
-            Caused::Attacking
-        } else {
-            Caused::Otherwise
-        }
-    }
-
-    /// What caused `trigger`, one that looks back in time, to trigger on the permanent `left`
-    /// going to `to`. "Whenever you sacrifice a creature" is caused by the sacrifice and not by
-    /// the creature dying (The Masamune's ruling).
-    #[inline]
-    pub(super) fn leaving(trigger: &Trigger, left: ObjectRef<L>, to: Zone) -> Self {
-        Caused::leaving_together(trigger, std::iter::once((left.slot, to)))
-    }
-
-    /// The permanent in `slot`, still on the battlefield, going to a graveyard.
-    pub(super) fn dying(slot: L::Slot) -> Self {
-        Caused::Leaving {
-            dying: Bitboard::single(slot),
-            away: Bitboard::EMPTY,
-        }
-    }
-
-    /// [`Caused::leaving`] for all the permanents `trigger` is about that leave at once, each with
-    /// the zone it goes to.
-    pub(super) fn leaving_together(
-        trigger: &Trigger,
-        left: impl Iterator<Item = (L::Slot, Zone)>,
-    ) -> Self {
-        if trigger.event.is_sacrifice() {
-            return Caused::Otherwise;
-        }
-        let (mut dying, mut away) = (Bitboard::EMPTY, Bitboard::EMPTY);
-        for (slot, to) in left {
-            if to == Zone::Graveyard {
-                dying.insert(slot);
-            } else {
-                away.insert(slot);
-            }
-        }
-        Caused::Leaving { dying, away }
-    }
-
-    /// What the object in `slot`, which came to its graveyard from `from`, has caused.
-    #[inline]
-    pub(super) fn arrived(slot: L::Slot, from: Zone) -> Self {
-        if from == Zone::Battlefield {
-            Caused::Died(Bitboard::single(slot))
-        } else {
-            Caused::Otherwise
-        }
-    }
-
-    /// What the permanent whose card is in `slot` was just before it went to the graveyard, which is
-    /// kept in a game that asks ([`super::look_back::match_look_back`]).
-    fn as_it_died(s: &State<L>, slot: L::Slot) -> Option<&LastKnown<L>> {
-        let object = s.object_ref(slot);
-        s.last_known_rows().iter().find(|row| {
-            row.object().slot == object.slot
-                && row.object().incarnation.wrapping_add(1) == object.incarnation
-        })
-    }
-
-    /// Whether it is a creature dying, by what the permanent is just before it leaves or was
-    /// then.
-    fn is_a_creature_dying(self, s: &State<L>) -> bool {
-        match self {
-            Caused::Leaving { dying, .. } => {
-                dying.any(|slot| s.derived(slot).types.contains(Types::CREATURE))
-            }
-            Caused::Died(cards) => cards.any(|slot| {
-                Caused::as_it_died(s, slot)
-                    .is_some_and(|row| row.derived.types.contains(Types::CREATURE))
-            }),
-            Caused::Entering(_) | Caused::Attacking | Caused::Room | Caused::Otherwise => false,
-        }
-    }
-
-    /// Whether it is a permanent that `filter` accepts entering or leaving the battlefield, as
-    /// said by the permanent `maker` that `you` control: the one that enters as it is now, and the
-    /// one that leaves as it is or was just before (see CR 603.10a).
-    fn moves_a(
-        self,
-        s: &State<L>,
-        t: &GameTable,
-        filter: &'static Filter,
-        maker: L::Slot,
-        you: Seat,
-    ) -> bool {
-        let words = s.words_of(maker);
-        let now = |slot| filter.matches(s, t, slot, you, &words);
-        match self {
-            Caused::Entering(entered) => entered.any(now),
-            Caused::Leaving { dying, away } => (dying | away).any(now),
-            Caused::Died(cards) => cards.any(|slot| {
-                Caused::as_it_died(s, slot).is_some_and(|row| {
-                    let source = (slot, row);
-                    crate::departed::departed_matches(s, t, *filter, source, you, &words)
-                })
-            }),
-            Caused::Attacking | Caused::Room | Caused::Otherwise => false,
-        }
-    }
-
-    /// Whether some effect in force has an ability trigger again because of a permanent leaving
-    /// the battlefield as this one does ([`Governed::asks_of_leaving`]), whoever's ability it is.
-    pub(super) fn is_asked_about(self, s: &State<L>, t: &GameTable) -> bool {
-        makers(s, t, RuleKind::TriggersAgain).any(|(maker, id, you)| {
-            let what = t.rule(id).what;
-            what.asks_of_leaving()
-                && matches!(what, Governed::TriggersAgain { cause, .. }
-                    if self.is(s, t, cause, maker, you))
-        })
-    }
-
-    /// Whether `cause` accepts it, as said by the permanent `maker` that `you` control.
-    fn is(
-        self,
-        s: &State<L>,
-        t: &GameTable,
-        cause: TriggerCause,
-        maker: L::Slot,
-        you: Seat,
-    ) -> bool {
-        match (cause, self) {
-            (TriggerCause::Any, _) | (TriggerCause::CreatureAttacking, Caused::Attacking) => true,
-            (TriggerCause::PermanentEntering(filter), Caused::Entering(entered)) => {
-                entered.any(|slot| filter.matches(s, t, slot, you, &s.words_of(maker)))
-            }
-            (TriggerCause::PermanentEnteringOrLeaving(filter), caused) => {
-                caused.moves_a(s, t, filter, maker, you)
-            }
-            (TriggerCause::CreatureDying, caused) => caused.is_a_creature_dying(s),
-            (TriggerCause::PermanentEntering(_) | TriggerCause::CreatureAttacking, _) => false,
-        }
     }
 }
 
@@ -567,7 +395,9 @@ fn said_to_trigger_again<L: Layout>(
             (TriggerSources::ThisOrYourEmblem, None) => {
                 of.controller.seat() == you && s.player(you).emblems().contains(&of.card)
             }
-            (TriggerSources::Permanents(_) | TriggerSources::ThisOrAttached(_), None) => false,
+            // Started by an effect on the permanent it names, and counted below.
+            (TriggerSources::Object(_), _)
+            | (TriggerSources::Permanents(_) | TriggerSources::ThisOrAttached(_), None) => false,
         };
         if of_these && caused.is(s, t, cause, maker, you) {
             // Two Equipment may each give the one creature this ability.
@@ -584,6 +414,14 @@ fn said_to_trigger_again<L: Layout>(
             };
             again = again.saturating_add(makers.saturating_mul(said));
         }
+    }
+    // "For as long as [this] remains tapped, if a triggered ability of that creature triggers":
+    // each effect in force on the permanent adds one, whoever controls it now.
+    if let Some(source) = source
+        && !is_spell
+    {
+        let named = s.object_rules_each(s.object_ref(source), t.rules_of(RuleKind::TriggersAgain));
+        again = again.saturating_add(u64::try_from(named.count()).unwrap_or(u64::MAX));
     }
     again
 }

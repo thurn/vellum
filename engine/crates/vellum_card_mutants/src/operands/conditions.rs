@@ -223,6 +223,12 @@ fn parts_with(
         Condition::ShareCardType(which) => {
             object_condition(which, Condition::ShareCardType, rebuild, valid)
         }
+        // "Two of them share a card type" is its neighbour, as is the same of other objects.
+        Condition::AllShareCardType(which) => {
+            let mut near = object_condition(which, Condition::AllShareCardType, rebuild, valid);
+            near.push(("two share".to_owned(), Condition::ShareCardType(which)));
+            near
+        }
         Condition::ShareColor(which) => {
             object_condition(which, Condition::ShareColor, rebuild, valid)
         }
@@ -400,6 +406,9 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        Condition::BegunExtraTurnThisGame(who) => {
+            player_condition(who, Condition::BegunExtraTurnThisGame, rebuild, valid)
+        }
         Condition::CompletedDungeon(who) => {
             player_condition(who, Condition::CompletedDungeon, rebuild, valid)
         }

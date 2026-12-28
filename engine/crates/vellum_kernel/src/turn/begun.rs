@@ -6,6 +6,10 @@
 //! set up at a later turn, and is written only in a game with a card that asks
 //! ([`Capability::TurnsBegun`]).
 //!
+//! It also keeps which players have begun an extra turn, which the count cannot say: a player
+//! who skips one turn and takes an extra one has begun as many as the turn order gives. That is
+//! written only in a game with a card that asks it ([`Capability::BegunExtraTurn`]).
+//!
 //! Implements: none. Counts the turns that [`State::begin_turn`] begins.
 
 use std::hash::{Hash, Hasher};
@@ -13,6 +17,7 @@ use std::hash::{Hash, Hasher};
 use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Table};
+use crate::player_set::PlayerSet;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 use crate::trackers::TurnFlag;
@@ -22,6 +27,8 @@ use crate::trackers::TurnFlag;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct TurnsBegun<L: Layout> {
     beyond: L::PerPlayer<i8>,
+    /// Who has begun an extra turn this game.
+    extra: PlayerSet,
 }
 
 impl Copy for TurnsBegun<crate::layout::Small> {}
@@ -30,6 +37,7 @@ impl<L: Layout> Default for TurnsBegun<L> {
     fn default() -> Self {
         TurnsBegun {
             beyond: Table::filled(0),
+            extra: PlayerSet::NOBODY,
         }
     }
 }
@@ -42,6 +50,9 @@ impl<L: Layout> Hash for TurnsBegun<L> {
             4u8.hash(h);
             self.beyond.iter().for_each(|n| n.hash(h));
         }
+        if !self.extra.is_empty() {
+            (5u8, self.extra).hash(h);
+        }
     }
 }
 
@@ -50,9 +61,18 @@ impl<L: Layout> TurnsBegun<L> {
         self.beyond.iter().all(|&n| n == 0)
     }
 
+    /// Notes that `player` began an extra turn. Out of line: only a game with a card that asks
+    /// calls it.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn note_extra(&mut self, player: Seat) {
+        self.extra.insert(player);
+    }
+
     pub(crate) fn relayout<M: Layout>(&self) -> TurnsBegun<M> {
         TurnsBegun {
             beyond: crate::relayout::per_player(&self.beyond, |&n| n, || 0),
+            extra: self.extra,
         }
     }
 
@@ -61,6 +81,11 @@ impl<L: Layout> TurnsBegun<L> {
         check(
             self.is_empty() || t.can(Capability::TurnsBegun),
             "turns counted in a game with no card that asks how many a player began",
+            None,
+        )?;
+        check(
+            self.extra.is_empty() || t.can(Capability::BegunExtraTurn),
+            "an extra turn noted in a game with no card that asks who began one",
             None,
         )
     }
@@ -90,6 +115,12 @@ impl<L: Layout> State<L> {
         let by_order = i64::try_from(by_order).unwrap_or(i64::MAX);
         let begun = by_order.saturating_add(i64::from(self.turns_begun.beyond[player.index()]));
         u16::try_from(begun.max(0)).unwrap_or(u16::MAX)
+    }
+
+    /// Whether `player` has begun an extra turn this game (see CR 500.7). Right only in a game
+    /// with [`Capability::BegunExtraTurn`].
+    pub fn has_begun_extra_turn(&self, player: Seat) -> bool {
+        self.turns_begun.extra.contains(player)
     }
 
     /// Notes the turn that just began, if it is another player's than the turn order alone

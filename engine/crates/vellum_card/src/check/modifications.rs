@@ -68,31 +68,6 @@ impl Scope<'_> {
         }
     }
 
-    /// Whether the filters of "that ability triggers an additional time" can be read.
-    const fn triggers_again(self, what: Governed) -> Checked {
-        let Governed::TriggersAgain {
-            sources,
-            cause,
-            spells,
-            another,
-        } = what
-        else {
-            return Ok(());
-        };
-        if !sources.takes(cause, spells || another) {
-            return Err(Malformed::Rules);
-        }
-        if let Some(filter) = sources.filter()
-            && let Err(malformed) = self.filter(filter)
-        {
-            return Err(malformed);
-        }
-        if let Some(filter) = cause.filter() {
-            return self.filter(filter);
-        }
-        Ok(())
-    }
-
     /// A maximum hand size is changed as usual, never forbidden. "Seven minus [amount]"
     /// ([`HandSize::SevenMinus`]) and "equal to [amount]" ([`HandSize::SetTo`]) are read each
     /// time the size is asked for, so they need the
@@ -697,6 +672,7 @@ impl Scope<'_> {
 
 mod damage;
 mod loans;
+mod triggers_again;
 mod words;
 pub(super) use words::reads_words_as_chosen;
 

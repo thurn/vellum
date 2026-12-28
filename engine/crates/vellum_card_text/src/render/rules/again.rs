@@ -104,6 +104,7 @@ impl Ctx {
                 format!("{} or {attached} attached to it", self.this)
             }
             TriggerSources::ThisOrYourEmblem => format!("{} or an emblem you own", self.this),
+            TriggerSources::Object(objects) => self.objects(objects),
             TriggerSources::DungeonRoomsYouOwn => {
                 return "room abilities of dungeons you own trigger an additional time".to_owned();
             }
@@ -129,6 +130,7 @@ impl Ctx {
             }
             TriggerCause::CreatureDying => "a creature dying".to_owned(),
             TriggerCause::CreatureAttacking => "a creature attacking".to_owned(),
+            TriggerCause::YouGainLife => "you gaining life".to_owned(),
         };
         format!(
             "if {cause} causes a triggered ability of {source} to trigger, that ability triggers \

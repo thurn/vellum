@@ -812,4 +812,8 @@ with_first_capabilities! {
     /// ([`vellum_card::designations::RADIATION`]), which is matched as the active player's
     /// where those of the designations are ([`Capability::PlayerMarks`]).
     Radiation = 335,
+    /// A card asks whether a player has begun an extra turn this game
+    /// ([`Condition::BegunExtraTurnThisGame`]), so each extra turn that begins is noted for the player
+    /// who takes it ([`crate::turn::begun`]).
+    BegunExtraTurn = 336,
 }

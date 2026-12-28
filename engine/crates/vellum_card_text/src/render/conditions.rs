@@ -286,8 +286,8 @@ impl Ctx {
                 let who = self.player(players);
                 format!("the Ring has tempted {who} {at_least} or more times this game")
             }
-            Condition::TurnsBegun(players, comparison, n) => {
-                self.turns_begun(players, comparison, n, true)
+            Condition::TurnsBegun(..) | Condition::BegunExtraTurnThisGame(_) => {
+                self.turns_taken(condition, true)
             }
             Condition::CompletedDungeon(players) => {
                 self.completed_dungeon(players, "a dungeon", false)
@@ -338,8 +338,9 @@ impl Ctx {
                 );
                 format!("{group} with the same name as one another")
             }
-            Condition::ShareCardType(objects) => self.share_card_type(objects, true),
-            Condition::ShareColor(objects) => self.share_color(objects, true),
+            Condition::ShareCardType(_)
+            | Condition::AllShareCardType(_)
+            | Condition::ShareColor(_) => self.sharing(condition, true),
             Condition::FirstCastThisTurn {
                 filters,
                 besides_this,
@@ -591,8 +592,8 @@ impl Ctx {
                 let who = self.player(players);
                 format!("the Ring hasn't tempted {who} {at_least} or more times this game")
             }
-            Condition::TurnsBegun(players, comparison, n) => {
-                self.turns_begun(players, comparison, n, false)
+            Condition::TurnsBegun(..) | Condition::BegunExtraTurnThisGame(_) => {
+                self.turns_taken(condition, false)
             }
             Condition::CompletedDungeon(players) => {
                 self.completed_dungeon(players, "a dungeon", true)
@@ -635,8 +636,9 @@ impl Ctx {
                 "this ability has been activated fewer than {} times this turn",
                 number(n)
             ),
-            Condition::ShareCardType(objects) => self.share_card_type(objects, false),
-            Condition::ShareColor(objects) => self.share_color(objects, false),
+            Condition::ShareCardType(_)
+            | Condition::AllShareCardType(_)
+            | Condition::ShareColor(_) => self.sharing(condition, false),
             Condition::FirstCastThisTurn {
                 filters,
                 besides_this,

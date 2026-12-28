@@ -1,6 +1,6 @@
 //! Which objects a rule change names ([`Governed::about`]).
 
-use super::{Governed, PermanentRule};
+use super::{Governed, PermanentRule, TriggerSources};
 use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -155,6 +155,10 @@ impl Governed {
         match *self {
             Governed::ActivateLoyaltyAbilities(objects)
             | Governed::ActivateAbilitiesOf(objects)
+            | Governed::TriggersAgain {
+                sources: TriggerSources::Object(objects),
+                ..
+            }
             | Governed::Block(objects)
             | Governed::UntapInUntapStep(objects)
             | Governed::UntapDuringUntapStepOf { objects, .. }

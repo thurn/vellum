@@ -23,6 +23,7 @@ use crate::state::{AbilityTarget, AttackTarget, Count, State, Tracker};
 
 use super::Scene;
 
+mod as_cast;
 mod cast_another;
 mod clash;
 mod past_controllers;
@@ -634,6 +635,9 @@ impl<L: Layout> Scene<'_, L> {
             Condition::TurnsBegun(players, comparison, n) => self.every(players, |s, p| {
                 comparison.holds_wide(i64::from(s.turns_begun(p)), i64::from(n))
             }),
+            Condition::BegunExtraTurnThisGame(players) => {
+                self.every(players, State::has_begun_extra_turn)
+            }
             // See CR 309.7: whether each of the players has completed a dungeon.
             Condition::CompletedDungeon(players) => {
                 crate::game::dungeon::completed(self.s, self.players(players))
@@ -709,6 +713,7 @@ impl<L: Layout> Scene<'_, L> {
             }
             Condition::ShareNameAtLeast { among, count } => self.share_name_at_least(*among, count),
             Condition::ShareCardType(objects) => self.share_card_type(objects),
+            Condition::AllShareCardType(objects) => self.all_share_card_type(objects),
             Condition::ShareColor(objects) => self.share_color(objects),
             Condition::FirstCastThisTurn {
                 filters,
@@ -737,29 +742,6 @@ impl<L: Layout> Scene<'_, L> {
                 false
             }
         })
-    }
-
-    /// Whether `condition` held as the resolving spell became cast, or the spell that became the
-    /// permanent whose enters ability this is. A copy of a spell remembers nothing, since it was
-    /// not cast (see CR 707.10). The answer never changes, and an ability with it as its
-    /// intervening "if" triggered only because it held, so it still does once the permanent has
-    /// left (see CR 603.4).
-    #[cold]
-    #[inline(never)]
-    fn held_as_cast(&self, condition: &Condition) -> bool {
-        let of = &self.subject.of;
-        let Some(source) = self.source() else {
-            let ability = crate::stack::trigger::ability(self.t, of);
-            return ability.kind() == crate::card::AbilityKind::Triggered
-                && match ability.condition() {
-                    Some(Condition::AsCast(asked)) => *asked == condition,
-                    Some(Condition::Any(parts)) => parts.iter().any(
-                        |part| matches!(part, Condition::AsCast(asked) if *asked == condition),
-                    ),
-                    _ => false,
-                };
-        };
-        (self.s).held_as_cast(self.t, source.slot, of.card, of.face, condition)
     }
 
     /// Whether the object the cost took was what `filter` asks for as it last existed where the cost

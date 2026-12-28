@@ -527,6 +527,7 @@ mod stack_creation;
 mod stack_sources;
 mod stacks;
 mod stall;
+mod started_again;
 mod stat_filters;
 mod static_abilities;
 mod statics_elsewhere;

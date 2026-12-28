@@ -523,6 +523,9 @@ impl crate::RuleChange {
                 if let Some(filter) = sources.filter() {
                     filter.walk(visit);
                 }
+                if let crate::TriggerSources::Object(objects) = sources {
+                    objects.walk(visit);
+                }
                 if let Some(filter) = cause.filter() {
                     filter.walk(visit);
                 }

@@ -202,6 +202,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::AbilityNotUsedThisTurn) => Capability::AbilityUsedThisTurn.bit(),
         Node::Condition(Condition::CameUnderControlThisTurn) => Capability::ReadsControlTurn.bit(),
         Node::Condition(Condition::TurnsBegun(..)) => Capability::TurnsBegun.bit(),
+        Node::Condition(Condition::BegunExtraTurnThisGame(_)) => Capability::BegunExtraTurn.bit(),
         Node::Condition(Condition::EchoDue) => Capability::Echo.bit(),
         Node::Condition(Condition::ExploitedByThis) => Capability::AsksExploited.bit(),
         Node::Condition(Condition::EnteredThisTurn(_)) | Node::Filter(Filter::EnteredThisTurn) => {

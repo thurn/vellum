@@ -344,6 +344,9 @@ impl<L: Layout> State<L> {
                 self.turn.after_extra = Some(regular);
                 self.turn.extra = true;
                 self.turn.active = extra.player;
+                if t.can(Capability::BegunExtraTurn) {
+                    self.turns_begun.note_extra(extra.player);
+                }
                 if let Some((source, rule)) = extra.rule {
                     self.change_rule_this_turn(source, rule)?;
                 }

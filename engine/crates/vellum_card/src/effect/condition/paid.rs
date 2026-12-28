@@ -66,6 +66,7 @@ impl Condition {
             | Condition::Holds(players, _)
             | Condition::RingTempted { players, .. }
             | Condition::TurnsBegun(players, ..)
+            | Condition::BegunExtraTurnThisGame(players)
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _)
@@ -89,6 +90,7 @@ impl Condition {
                 objects.names_paid() || filter_names_paid(Some(filter))
             }
             Condition::ShareCardType(objects)
+            | Condition::AllShareCardType(objects)
             | Condition::ShareColor(objects)
             | Condition::EnteredThisTurn(objects)
             | Condition::FirstTimeTappedThisTurn(objects)

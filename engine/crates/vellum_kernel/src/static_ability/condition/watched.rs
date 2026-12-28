@@ -14,6 +14,7 @@ use super::counted::{Counted, counted};
 /// (`vellum_rules`' `match_states`): a comparison of amounts as a static ability's "as long
 /// as" reads them (`counted`), whose inputs the layers watch ([`super::Inputs::of`]), or a
 /// combination of such comparisons. Each variant is placed here, so a new one must be.
+#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 pub fn watched(condition: &Condition) -> bool {
     match condition {
         Condition::Compare(left, _, right) => counted(left).is_some() && counted(right).is_some(),
@@ -84,6 +85,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::Holds(..)
         | Condition::RingTempted { .. }
         | Condition::TurnsBegun(..)
+        | Condition::BegunExtraTurnThisGame(_)
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
@@ -109,6 +111,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
+        | Condition::AllShareCardType(_)
         | Condition::ShareColor(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
