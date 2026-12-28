@@ -4,6 +4,7 @@
 //!
 //! When this creature dies, each player puts a card from their hand on top of their library.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
