@@ -174,6 +174,10 @@ def entry_choices(
     elif "cast a creature spell of the chosen type" in oracle:
         # Vellum's setup chooses no type, which pays as a type no card names does: changelings.
         lines.append(f'setChoice({who}, "Kithkin");')  # As `creature_type` does.
+    elif re.search(r"enters, choose (?:[A-Z][a-z]+, ){2,}or [A-Z][a-z]+\.", oracle):
+        # A printed list of creature types, as "choose Elf, Faerie, or Giant" says. Vellum's setup
+        # chooses none of them.
+        lines.append(f'setChoice({who}, "[choice_skip]");')
     elif OPPONENT_CHOOSES_TYPE in oracle:
         # Vellum's setup chooses no type, so no creature is of it. They name Homarid, which no
         # creature of a scenario is, to match.

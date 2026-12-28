@@ -2681,6 +2681,7 @@ def test_a_copys_new_target_answers_xmages_change_question(
         ("Painter's Servant", "[choice_skip]"),
         ("Cavern of Souls", "Kithkin"),
         ("Banner of Kinship", "Brushwagg"),
+        ("Eclipsed Realms", "[choice_skip]"),
     ],
 )
 def test_setup_answers_as_enters_choices_without_changing_the_game(

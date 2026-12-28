@@ -300,7 +300,8 @@ pub enum Rewrite {
     /// Its controller chooses a value of this kind as it enters, which the permanent
     /// remembers ([`Replacement::choose_as_enters`]). With a filter, the kind is a card name
     /// and only the names of cards the filter accepts are offered
-    /// ([`Replacement::choose_name_as_enters_among`]).
+    /// ([`Replacement::choose_name_as_enters_among`]), or the kind is a card type or a creature
+    /// type and only those the filter names are ([`Replacement::creature_type_from`]).
     Choose(ChosenKind, Option<&'static Filter>),
     /// An opponent its controller picks chooses a value of this kind as it enters, which the
     /// permanent remembers as for [`Rewrite::Choose`]

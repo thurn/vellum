@@ -281,7 +281,9 @@ impl Ability {
                     players.walk(visit);
                     among.walk(visit);
                 }
-                Rewrite::EnterAsCopy { of: filter, .. }
+                // The creature types offered are among those the game numbers.
+                Rewrite::Choose(crate::ChosenKind::CreatureType, Some(filter))
+                | Rewrite::EnterAsCopy { of: filter, .. }
                 | Rewrite::EnterAsCopyWithCopiedCounters { of: filter, .. }
                 | Rewrite::ChoosePermanent { among: filter, .. }
                 | Rewrite::EntersAttachedToChosen(filter)

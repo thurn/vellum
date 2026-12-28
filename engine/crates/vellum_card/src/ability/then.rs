@@ -4,6 +4,7 @@
 use super::{Ability, AbilityKind, Behavior};
 use crate::ChosenKind;
 use crate::ManaGain;
+use crate::continuous::Modification;
 use crate::cost::Cost;
 use crate::effect::{Amount, Effect, OneColorTerms, Players};
 use crate::mana::{Kinds, ManaSet, Term};
@@ -210,6 +211,27 @@ impl Ability {
             )) => rest,
             Behavior::Data(_) | Behavior::Custom(_) => &[],
         }
+    }
+
+    /// Whether an instruction after the mana gives an object the mana's color
+    /// ([`Modification::ColorOfManaProduced`]), so the player names the color of mana that leaves it
+    /// to them before that instruction rather than after it.
+    pub const fn reads_color_of_mana(&self) -> bool {
+        let rest = self.after_mana();
+        let mut i = 0;
+        while i < rest.len() {
+            if let Effect::Modify { modifications, .. } = &rest[i] {
+                let mut j = 0;
+                while j < modifications.len() {
+                    if matches!(modifications[j], Modification::ColorOfManaProduced) {
+                        return true;
+                    }
+                    j += 1;
+                }
+            }
+            i += 1;
+        }
+        false
     }
 
     /// Of a triggered mana ability ([`Ability::mana_change`]), the instruction it carries out after

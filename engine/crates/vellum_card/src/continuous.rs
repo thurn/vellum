@@ -9,6 +9,7 @@ use crate::words::{ColorWords, LandTypeWords, SubtypeWord, Words};
 mod ability_cost;
 mod affected;
 mod amounts;
+mod asks;
 mod duration;
 mod lent;
 mod mana_change;
@@ -338,6 +339,16 @@ pub enum Modification {
     ///
     /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
     HexproofFromChosenColor,
+    /// Layer 5: "becomes that color", of the mana that the resolving mana ability added
+    /// ([CR 105.3]): "If an effect gives an object a new color, the new color replaces all
+    /// previous colors the object had". Only an instruction after the mana of a mana ability
+    /// ([`crate::Ability::mana_then`]) says it. It asks nothing: the player named the color as they
+    /// chose the mana. Colorless mana has no color ([CR 105.2c]), so when an effect has the ability
+    /// make that instead, nothing changes. Foraging Wickermaw.
+    ///
+    /// [CR 105.2c]: https://yawgatog.com/resources/magic-rules/#R1052c
+    /// [CR 105.3]: https://yawgatog.com/resources/magic-rules/#R1053
+    ColorOfManaProduced,
     /// Layer 6: "has escape. The escape cost is equal to the card's mana cost plus exile
     /// three other cards from your graveyard." ([CR 702.138a]): "Escape represents a static
     /// ability that functions while the card with escape is in a player's graveyard." Of a
@@ -638,6 +649,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::HexproofFromChosenColor
+            | Modification::ColorOfManaProduced
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
@@ -702,6 +714,7 @@ impl Modification {
             | Modification::SetBasePt(..)
             | Modification::SwitchPt
             | Modification::AddProtection(_)
+            | Modification::ColorOfManaProduced
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
@@ -725,29 +738,6 @@ impl Modification {
             | Modification::ReadColorWordsAsChosen
             | Modification::Lend(_) => false,
         }
-    }
-
-    /// Whether one of `modifications` can ask a player to choose as its effect begins
-    /// ([`Protection::ChosenColor`], [`Protection::ColorlessOrChosenColor`],
-    /// [`Modification::Chosen`]), when a resolving spell or ability says it. The same words of a
-    /// static ability read what its permanent chose as it entered.
-    pub const fn any_asks(modifications: &[Modification]) -> bool {
-        let mut i = 0;
-        while i < modifications.len() {
-            if let Modification::AddProtection(
-                Protection::ChosenColor
-                | Protection::ColorlessOrChosenColor
-                | Protection::ArtifactOrChosenColor
-                | Protection::From(crate::Filter::Chosen(ChosenKind::CardType)),
-            )
-            | Modification::HexproofFromChosenColor
-            | Modification::Chosen { .. } = modifications[i]
-            {
-                return true;
-            }
-            i += 1;
-        }
-        false
     }
 }
 

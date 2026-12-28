@@ -523,7 +523,10 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
         found |= Capability::ManaReplacementOrder.bit() | Capability::HandMana.bit();
     }
     // So is a color that each plan of the term chose for itself, and the player who gets the mana.
-    if a.is_for_chosen_player() || a.product().iter().any(|term| term.asks_color_as_paid()) {
+    if a.is_for_chosen_player()
+        || a.reads_color_of_mana()
+        || a.product().iter().any(|term| term.asks_color_as_paid())
+    {
         found |= Capability::ManaReplacementOrder.bit();
     }
     // Priority alone offers one that taps X permanents, and they are picked as it runs.

@@ -336,6 +336,8 @@ impl<L: Layout> LayerChange<L> {
             // ([`crate::State::settle_entry_copies`]).
             Modification::ControlBy(_)
             | Modification::CopyEntryChoice
+            // The resolving mana ability knows what color its mana was.
+            | Modification::ColorOfManaProduced
             // Every word is read through the change that [`crate::State::settle_words_of_all`] keeps.
             | Modification::ReadColorWordsAsChosen => {
                 return Ok(Resolved::Skip);
@@ -706,6 +708,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::AddProtection(_)
         | Modification::GrantEscape
         | Modification::HexproofFromChosenColor
+        | Modification::ColorOfManaProduced
         | Modification::GrantRetrace
         | Modification::GrantJumpStart
         | Modification::GrantBeamMeUp { .. }

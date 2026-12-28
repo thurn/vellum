@@ -323,6 +323,18 @@ impl Scope<'_> {
         Ok(())
     }
 
+    /// "Becomes that color": after the mana of a mana ability whose player names one kind for all of
+    /// it.
+    const fn color_of_mana(self) -> Checked {
+        if self.ability.reads_color_of_mana() && self.ability.product().len() == 1 {
+            Ok(())
+        } else {
+            Err(Malformed::NotYet(
+                "the color of the mana produced, except after the mana of a mana ability",
+            ))
+        }
+    }
+
     /// The parts of a resolving effect: at least one, each checked.
     pub(super) const fn resolved_modifications(
         self,
@@ -347,6 +359,7 @@ impl Scope<'_> {
                 }
                 | Modification::HexproofFromChosenColor => Ok(()),
                 Modification::Chosen { .. } => Err(Malformed::ChosenColor),
+                Modification::ColorOfManaProduced => self.color_of_mana(),
                 // "This card's other abilities" are the face's grants, all but its last
                 // ability, and its keywords. Each is a part of the effect.
                 Modification::GrantOthers
@@ -366,15 +379,13 @@ impl Scope<'_> {
                 } if power || toughness => Ok(()),
                 Modification::MultiplyPt { .. } => Err(Malformed::MultiplyPt),
                 // "It loses [an ability of its own]": of the face of the permanent it is on.
-                Modification::LoseAbility(ability) => {
+                Modification::LoseAbility(ability)
                     if matches!(objects, Objects::This)
-                        && ability.index() < self.face.abilities.len()
-                    {
-                        Ok(())
-                    } else {
-                        Err(Malformed::Lost)
-                    }
+                        && ability.index() < self.face.abilities.len() =>
+                {
+                    Ok(())
                 }
+                Modification::LoseAbility(_) => Err(Malformed::Lost),
                 // The player who gains control is named as the effect begins.
                 Modification::ControlBy(player) => self.players(player),
                 // An object has a name to set, never none.
@@ -633,6 +644,9 @@ impl Scope<'_> {
                 }
             }
             Modification::Chosen { .. } => Err(Malformed::ChosenColor),
+            Modification::ColorOfManaProduced => Err(Malformed::NotYet(
+                "a static ability that reads the color of the mana an ability produced",
+            )),
             Modification::HexproofFromChosenColor => Err(Malformed::NotYet(
                 "a static ability that gives hexproof from the color chosen as its permanent entered",
             )),

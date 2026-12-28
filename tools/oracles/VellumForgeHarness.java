@@ -4941,6 +4941,11 @@ public final class VellumForgeHarness {
             }
             JsonObject pick = run.takeFollowingFor(player, "color");
             if (pick == null) {
+                // A mana ability that Forge writes as a choice of a color and then mana of it, as
+                // "Add one mana of any color. This creature becomes that color" is.
+                pick = run.takeFollowingFor(player, "mana-color");
+            }
+            if (pick == null) {
                 return super.chooseColors(message, sa, min, max, options);
             }
             List<String> names = new ArrayList<>(List.of(COLORS[pick.get("n").getAsInt()]));

@@ -208,6 +208,7 @@ impl Ctx {
                 | Modification::AddProtection(_)
                 | Modification::GrantEscape
                 | Modification::HexproofFromChosenColor
+                | Modification::ColorOfManaProduced
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
                 | Modification::GrantBeamMeUp { .. }

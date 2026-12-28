@@ -148,7 +148,7 @@ pub(in crate::mana) fn resolve_changed<L: Layout>(
         let added = s.add_mana(player, source, color, amount)?;
         sink.note_from(source, added);
         crate::mana::mark(s, t, player, source, color, amount)?;
-        crate::interpret::after_mana(s, t, sink, activation, ability, words)?;
+        crate::interpret::after_mana(s, t, sink, activation, ability, Some(color), words)?;
         color
     } else {
         if product.multiplier > 1 {

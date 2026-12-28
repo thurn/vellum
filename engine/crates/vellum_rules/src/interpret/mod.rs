@@ -376,7 +376,7 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
             sink.note_from(source, added);
             crate::mana::mark(s, t, player, source, kind, scaled)?;
         }
-        return after_mana(s, t, sink, activation, ability, words);
+        return after_mana(s, t, sink, activation, ability, Some(color), words);
     }
     let activation = activation();
     let (player, source) = (activation.of.controller.seat(), activation.of.source);

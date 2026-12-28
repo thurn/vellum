@@ -405,6 +405,21 @@ pub(super) fn card_type_among(among: &Filter) -> String {
     }
 }
 
+/// "Elemental, Elf, or Goblin": the creature types a permanent is offered as it enters
+/// ([`vellum_card::Replacement::creature_type_from`]).
+pub(super) fn creature_type_among(among: &Filter) -> String {
+    let (Filter::AnyOf(words) | Filter::All(words)) = *among else {
+        return "a creature type".to_owned();
+    };
+    let names: Vec<String> = (words.iter())
+        .filter_map(|word| match word {
+            Filter::SubtypeWord(word) => Some(word.printed().name().to_owned()),
+            _ => None,
+        })
+        .collect();
+    super::super::words::list(&names, "or")
+}
+
 /// "Until end of turn, if one or more tokens would be created under your control, twice that many
 /// of those tokens are created instead", or "each token that would be created under an opponent's
 /// control this turn is created under your control instead" ([`Rewrite::CreateUnder`]).

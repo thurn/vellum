@@ -6,7 +6,7 @@
 use vellum_card::Words;
 
 use super::{Run, resolve_mana};
-use crate::card::Ability;
+use crate::card::{Ability, ManaColor};
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::layout::Layout;
@@ -42,7 +42,8 @@ pub(crate) fn after_added_mana<L: Layout>(
     )
 }
 
-/// Resolves the remaining instructions after the caller adds the ability's mana.
+/// Resolves the remaining instructions after the caller adds the ability's mana, which was of the
+/// kind `made`, or of several kinds for `None`: "This creature becomes that color" reads it.
 #[cold]
 #[inline(never)]
 pub(crate) fn after_mana<L: Layout>(
@@ -51,6 +52,7 @@ pub(crate) fn after_mana<L: Layout>(
     sink: &mut Sink<L>,
     activation: PendingTrigger<L>,
     ability: &'static Ability,
+    made: Option<ManaColor>,
     words: Option<Words>,
 ) -> Result<(), Full> {
     if ability.after_mana().is_empty() {
@@ -63,7 +65,7 @@ pub(crate) fn after_mana<L: Layout>(
         activation,
         ability,
         words,
-        None,
+        made,
         |game, resolution| {
             let mut run = Run::new(game, resolution);
             ability
