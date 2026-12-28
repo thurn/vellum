@@ -28,6 +28,7 @@ mod marks;
 mod objects;
 pub(super) mod players;
 
+mod chosen_outside;
 use drawn::Drawing;
 pub use drawn::Drawn;
 use marks::finish_objects;
@@ -274,11 +275,14 @@ pub fn player_view_after<L: Layout>(
 
 /// The objects of the view that no list of a zone holds: a copy the viewer is asked to cast
 /// ([`offered_copy`]), the emblems they are asked to choose among ([`offered_emblems`]) and the
-/// cards they may play from outside the game ([`playable_from_outside`]).
+/// cards they may play from outside the game ([`playable_from_outside`]), with the revealed cards
+/// outside the game that they are asked to choose among ([`chosen_outside`]).
 fn outside_the_game<L: Layout>(drawing: &Drawing<'_, L>, moment: Moment<'_, L>) -> Vec<ObjectView> {
     let mut objects = offered_copy(drawing, moment);
     objects.extend(offered_emblems(drawing, moment));
     objects.extend(playable_from_outside(drawing));
+    let held: Vec<_> = objects.iter().map(|object| object.slot).collect();
+    objects.extend(chosen_outside::chosen_outside(drawing, moment, &held));
     objects
 }
 

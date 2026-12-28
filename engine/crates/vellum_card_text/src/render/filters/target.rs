@@ -701,7 +701,8 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
             | Quality::Color
             | Quality::CounterKind
             | Quality::ColorPair
-            | Quality::ManaCost,
+            | Quality::ManaCost
+            | Quality::PlaneswalkerType,
         )
         | None => {}
     }

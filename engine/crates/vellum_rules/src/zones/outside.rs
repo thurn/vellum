@@ -2,14 +2,14 @@
 //!
 //! Implements: none. Resolves wishes using the kernel’s sideboard store.
 
-use vellum_card::{CastTerms, Filter, Prompt, Purpose};
+use vellum_card::{CastTerms, Filter, Players, Prompt, Purpose};
 
 use crate::actions::reveal;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::filter::Evaluate;
-use crate::interpret::{Outcome, Run};
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Reason};
 use crate::state::Zone;
@@ -190,6 +190,97 @@ fn bring_in<L: Layout>(
             Reason::Effect,
         )?;
     }
+    Ok(Outcome::acted_on(
+        game.state,
+        std::iter::once(slot).collect(),
+    ))
+}
+
+/// [`Bring::WishTwoDifferentOpponentChooses`](vellum_card::Bring::WishTwoDifferentOpponentChooses):
+/// the controller may name two cards of different names that they own outside the game (see
+/// [CR 400.11b]), or none. Both are revealed, an opponent the controller picks chooses one, and that
+/// one is put into its owner's hand. The other stays outside the game. A player with fewer than two
+/// names there reveals nothing, since the instruction asks for exactly two.
+///
+/// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
+#[cold]
+#[inline(never)]
+pub(crate) fn wish_two_opponent_chooses<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+) -> Result<Outcome<L>, Stop> {
+    let player = run.you();
+    let (game, resolution) = run.resolving();
+    // The controller of the player sees no card outside the game, so can't choose one
+    // ([`bring_in`], see CR 724.4).
+    if game.state.decider(player) != player {
+        return Ok(Outcome::NOTHING);
+    }
+    // One sideboard index for each name.
+    let mut names: Vec<(u8, L::Card)> = Vec::new();
+    for (index, card) in game.state.sideboard(game.table, player) {
+        if !names.iter().any(|&(_, other)| other == card) {
+            names.push((vellum_kernel::UnsignedNumber::to_u8_saturating(index), card));
+        }
+    }
+    if names.len() < 2 {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut picked: Vec<(u8, L::Card)> = Vec::with_capacity(2);
+    for kind in [DecisionKind::ChooseUpTo, DecisionKind::ChooseObject] {
+        let mut options: L::Queue<Opt<L>, { crate::decision::OPTIONS }> = Default::default();
+        let offered = (names.iter()).filter(|&&(_, card)| picked.iter().all(|p| p.1 != card));
+        for &(index, _) in offered {
+            options.push(Opt::Number(L::Count::from(index)))?;
+        }
+        // Only the first choice can be declined: it is two cards or none.
+        if picked.is_empty() {
+            options.push(Opt::Done)?;
+        }
+        let decision = Decision::options(player, kind, options, Prompt::new(Purpose::Wish).most(1));
+        let answer = resolution.answer(game, &decision)?;
+        let Some(Opt::Number(index)) = decision.candidates.option(answer) else {
+            return Ok(Outcome::NOTHING);
+        };
+        let index = vellum_kernel::UnsignedNumber::to_u8_saturating(index);
+        picked.extend(names.iter().copied().find(|&(other, _)| other == index));
+    }
+    // Both are objects outside the game while the opponent chooses between them. Every copy of a
+    // name gets one, the first is shown, and all of them are withdrawn after the choice.
+    let mut shown: Bitboard<L::Slot> = Bitboard::EMPTY;
+    let mut objects: Vec<(u8, L::Slot)> = Vec::with_capacity(2);
+    for &(index, card) in &picked {
+        let offered = game
+            .state
+            .offer_from_sideboard(game.table, player, &|c| c == card)?;
+        if let Some(&slot) = offered.sorted(|slot| slot).first() {
+            reveal::reveal(game, player, slot);
+            shown.insert(slot);
+            objects.push((index, slot));
+        }
+    }
+    let Some(chooser) = choices::choose_opponent(run, player, Players::EachOpponent)? else {
+        run.game().state.withdraw_offered()?;
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let chosen = choices::pick_up_to(game, resolution, chooser, shown, 1, 1, prompt)?;
+    game.state.withdraw_offered()?;
+    let Some(&(index, _)) = objects.iter().find(|&&(_, slot)| chosen.contains(slot)) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(slot) = (game.state).prepare_sideboard_card(game.table, player, index)? else {
+        return Ok(Outcome::NOTHING);
+    };
+    reveal::reveal(game, player, slot);
+    event::move_one(
+        game.state,
+        game.table,
+        game.sink,
+        slot,
+        Zone::Hand,
+        Reason::Effect,
+    )?;
     Ok(Outcome::acted_on(
         game.state,
         std::iter::once(slot).collect(),

@@ -131,7 +131,8 @@ pub(in crate::check) const fn unsayable_search(effect: &Effect) -> bool {
                         | Quality::Controller
                         | Quality::ManaValue
                         | Quality::ColorPair
-                        | Quality::ManaCost,
+                        | Quality::ManaCost
+                        | Quality::PlaneswalkerType,
                     ..
                 },
             ..

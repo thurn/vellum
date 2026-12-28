@@ -154,6 +154,7 @@ impl<L: Layout> Scene<'_, L> {
     /// objects are read.
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_lines, reason = "one arm for each quality")]
     pub(super) fn distinct(&self, quality: Quality, objects: Objects) -> i64 {
         let slots = self.objects(objects);
         match quality {
@@ -205,6 +206,15 @@ impl<L: Layout> Scene<'_, L> {
                         .filter(|&(n, _)| types.iter().any(|types| types.has_creature_type(n)));
                     had.count().try_into().unwrap_or(i64::MAX)
                 }
+            }
+            // See CR 205.3j. A changeling has creature types alone, so it adds none. Only the
+            // types that the game's cards name can be on a permanent.
+            Quality::PlaneswalkerType => {
+                let slots = slots.sorted(|slot| slot);
+                let had = (self.t.subtypes().planeswalker_types()).filter(|&(_, subtype)| {
+                    (slots.iter()).any(|&slot| self.s.has_subtype(self.t, slot, subtype))
+                });
+                had.count().try_into().unwrap_or(i64::MAX)
             }
             // See CR 105.1: the five colors; colorless is none.
             Quality::Color => {

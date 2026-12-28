@@ -33,6 +33,7 @@ pub(crate) fn instruction<L: Layout>(
     match bring {
         Bring::SearchZonesOrOutside { filter } => zones_or_outside(run, filter),
         Bring::WishOrExile { filter } => outside::wish_or_exile(run, filter),
+        Bring::WishTwoDifferentOpponentChooses => outside::wish_two_opponent_chooses(run),
         Bring::ExileUntilCastOne {
             player,
             filter,

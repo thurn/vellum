@@ -371,7 +371,8 @@ const fn together(spec: &TargetSpec) -> bool {
             | Quality::CounterKind
             | Quality::ColorPair
             | Quality::ManaValue
-            | Quality::ManaCost,
+            | Quality::ManaCost
+            | Quality::PlaneswalkerType,
         ) => false,
     };
     let differs = !spec.no_shared_type

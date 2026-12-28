@@ -511,6 +511,7 @@ const fn brings_a_card(bring: Bring) -> bool {
         bring,
         Bring::SearchZonesOrOutside { .. }
             | Bring::WishOrExile { .. }
+            | Bring::WishTwoDifferentOpponentChooses
             | Bring::ExileUntilCastOne { .. }
             | Bring::ExileUntilToHand { .. }
             | Bring::PlayFromOutsideThisTurn

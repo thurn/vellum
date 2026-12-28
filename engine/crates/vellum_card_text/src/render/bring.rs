@@ -14,6 +14,16 @@ impl Ctx {
         match *bring {
             Bring::SearchZonesOrOutside { filter } => self.search_or_outside(filter),
             Bring::WishOrExile { filter } => self.wish_or_exile(filter),
+            Bring::WishTwoDifferentOpponentChooses => {
+                self.may = true;
+                vec![
+                    "you may reveal exactly two cards you own with different names from outside \
+                     the game"
+                        .to_owned(),
+                    "an opponent chooses one of them".to_owned(),
+                    "you put that card into your hand".to_owned(),
+                ]
+            }
             Bring::ExileUntilCastOne {
                 player,
                 filter,
