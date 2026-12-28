@@ -18,7 +18,11 @@ const GAIN_THAT_MUCH: Effect = Effect::GainLife {
 pub static CARD: CardDef = Printed::PaladinOfPrahv
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_DAMAGE).effect(&GAIN_THAT_MUCH),
-        Ability::forecast(mana("{1}{W}"), &TargetSpec::creature(), &delay_with(2, target())),
+        Ability::forecast(
+            mana("{1}{W}"),
+            &TargetSpec::creature(),
+            &delay_with(2, target()),
+        ),
         // The delayed ability that forecast creates (ability 2).
         Ability::triggered(
             &const {
