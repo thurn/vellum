@@ -317,6 +317,11 @@ pub enum Effect {
         player: Players,
         count: Amount,
     },
+    /// "[Player] draws up to [max] cards": each chooses how many, then draws them (`draw_up_to`).
+    DrawUpTo {
+        player: Players,
+        max: u8,
+    },
     /// "[Player] discards [count] cards" (see CR 701.9b). Several players all choose before any card
     /// moves (see CR 101.4). Each of a group is "that player" in its count ([`Players::is_each`]).
     Discard {

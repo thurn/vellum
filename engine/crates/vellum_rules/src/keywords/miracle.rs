@@ -161,6 +161,8 @@ fn reveal<L: Layout>(
 ///   see CR 121.1, see CR 603.2, see CR 701.20a): grouped by source so a permanent with
 ///   several branches (such as land and nonland) reveals the card once publicly and queues
 ///   only the matching branch.
+/// - Compulsory on every turn (`TriggerEvent::RevealFirstDrawEachTurn`), in the same groups.
+///   Each permanent that reveals the card names the one card revealed.
 /// - Optional on each turn (`TriggerEvent::RevealFirstDraw`): offers each reveal even for
 ///   a card that cannot trigger the ability, checks the filter after the choice, and queues
 ///   one trigger for every matching reveal (see CR 603.2: "Whenever a game event or game
@@ -188,8 +190,8 @@ fn reveal_for_permanents<L: Layout>(
             let Some(trigger) = ability.trigger() else {
                 continue;
             };
-            let is_compulsory =
-                on_your_turn && trigger.event == TriggerEvent::RevealFirstDrawOnYourTurn;
+            let is_compulsory = trigger.event == TriggerEvent::RevealFirstDrawEachTurn
+                || (on_your_turn && trigger.event == TriggerEvent::RevealFirstDrawOnYourTurn);
             if !is_compulsory && trigger.event != TriggerEvent::RevealFirstDraw {
                 continue;
             }

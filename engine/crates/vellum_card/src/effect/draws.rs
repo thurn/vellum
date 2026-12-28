@@ -37,6 +37,9 @@ impl Effect {
                 Effect::Draw {
                     player: Players::You,
                     ..
+                } | Effect::DrawUpTo {
+                    player: Players::You,
+                    ..
                 }
             );
             let drawers = if yours {
@@ -61,6 +64,7 @@ impl Effect {
         match *self {
             Effect::Keyword(keyword) => keyword.draws_itself(),
             Effect::Draw { .. }
+            | Effect::DrawUpTo { .. }
             // A subgame or a restarted game plays out whatever its cards do.
             | Effect::Subgame
             | Effect::RestartGame { .. } => true,

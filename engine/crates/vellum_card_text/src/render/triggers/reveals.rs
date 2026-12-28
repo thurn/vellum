@@ -4,7 +4,7 @@
 use super::super::Ctx;
 use super::super::filters::{Kind, need_not_be_creature};
 use super::objects::creature_or_planeswalker;
-use crate::trigger::{Subject, Trigger};
+use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// "You may reveal the first card you draw each turn as you draw it. Whenever you reveal an
@@ -29,10 +29,12 @@ impl Ctx {
         };
         let kind = Kind::Card(None);
         let card = self.noun(filter, kind).indefinite(kind);
-        format!(
-            "reveal the first card you draw on each of your turns. Whenever you reveal {card} \
-             this way"
-        )
+        let turns = if trigger.event == TriggerEvent::RevealFirstDrawEachTurn {
+            "each turn"
+        } else {
+            "on each of your turns"
+        };
+        format!("reveal the first card you draw {turns}. Whenever you reveal {card} this way")
     }
 
     /// "Dies or is put into exile", with "from the battlefield" where the ability itself has no

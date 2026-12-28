@@ -126,6 +126,12 @@ was not found and fixed in the same session. Newest first.
   `the_dearer_alternative_is_offered_where_only_it_can_be_paid` in
   `vellum_rules_tests`.
 
+- A lasting replacement of a player's next draw can deal damage from the
+  permanent that made it, but the game threw away the last known information of
+  that permanent once it left, so the damage had no lifelink and no controller
+  (CR 608.2h). The state now keeps it while the replacement is in force. Guard:
+  the scenario "it deals the damage after it has left" of `Words of War`.
+
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with
   such a question pending. They are now at the end of the list. Guard: the test

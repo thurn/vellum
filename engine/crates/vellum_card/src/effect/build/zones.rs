@@ -672,6 +672,11 @@ pub const fn discard_cards(cards: Objects) -> Effect {
     Effect::DiscardCards(cards)
 }
 
+/// [`Effect::DrawUpTo`]: "[player] draws up to [max] cards".
+pub const fn draw_up_to(player: Players, max: u8) -> Effect {
+    Effect::DrawUpTo { player, max }
+}
+
 /// [`Effect::DiscardUpTo`]: "[player] may discard up to [count] cards".
 pub const fn discard_up_to(player: Players, count: u8) -> Effect {
     Effect::DiscardUpTo {

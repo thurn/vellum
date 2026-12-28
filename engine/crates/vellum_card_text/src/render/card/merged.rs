@@ -57,6 +57,7 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         let second = ctx.paragraph(ability);
         let second = second
             .strip_prefix("Reveal the first card you draw on each of your turns. ")
+            .or_else(|| second.strip_prefix("Reveal the first card you draw each turn. "))
             .unwrap_or(&second);
         return Some(format!("{first} {second}"));
     }
@@ -167,8 +168,12 @@ fn same_reveal_first_draw_on_your_turn(before: &Ability, ability: &Ability) -> b
     matches!(
         (before.trigger(), ability.trigger()),
         (Some(first), Some(second))
-            if first.event == TriggerEvent::RevealFirstDrawOnYourTurn
-                && second.event == TriggerEvent::RevealFirstDrawOnYourTurn
+            if first.event == second.event
+                && matches!(
+                    first.event,
+                    TriggerEvent::RevealFirstDrawOnYourTurn
+                        | TriggerEvent::RevealFirstDrawEachTurn
+                )
     )
 }
 

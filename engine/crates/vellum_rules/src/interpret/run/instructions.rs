@@ -367,6 +367,7 @@ impl<L: Layout> Run<'_, '_, L> {
             )?,
             Effect::Wish { filter } => zones::outside::wish(self, filter)?,
             Effect::Draw { player, count } => drawing::instruction(self, player, count)?,
+            Effect::DrawUpTo { player, max } => drawing::up_to_instruction(self, player, max)?,
             Effect::Discard { player, count } => discard::instruction(self, player, count)?,
             Effect::DiscardCards(cards) => discard::named_instruction(self, cards)?,
             Effect::DiscardUpTo { player, count } => {

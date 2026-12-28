@@ -277,6 +277,19 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 &mut add,
             );
         }
+        Effect::DrawUpTo { player, max } => {
+            let fewer = Effect::DrawUpTo {
+                player,
+                max: max.saturating_sub(1),
+            };
+            add(Kind::Amount, "up to one fewer".to_owned(), fewer);
+            let count = vellum_card::Amount::Fixed(max);
+            add(
+                Kind::Amount,
+                "exactly that many".to_owned(),
+                Effect::Draw { player, count },
+            );
+        }
         Effect::DiscardUpTo { player, count } => {
             player_count(
                 player,

@@ -14186,5 +14186,11 @@
     "card": "Lost in Thought",
     "scenario": "paying to ignore one Lost in Thought frees only that creature's abilities",
     "gap": "XMage's special action of Lost in Thought is named by its cost and effect, not by the card, so the script's command to activate it finds no ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Trade Secrets",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge's script has the opponent name once how many times the process repeats, so it never asks whether to repeat it again, which Vellum asks after each pass."
   }
 ]

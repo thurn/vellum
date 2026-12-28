@@ -148,6 +148,7 @@ impl Effect {
                 | Effect::Discard { .. }
                 | Effect::DiscardCards(_)
                 | Effect::DiscardUpTo { .. }
+                | Effect::DrawUpTo { .. }
                 | Effect::DiscardAtRandom { .. }
                 | Effect::DiscardAnyNumberAtRandom { .. }
                 | Effect::Mill { .. }
@@ -444,7 +445,9 @@ impl Effect {
             | Effect::Discard { .. }
             | Effect::DiscardCards(_)
             | Effect::DiscardUpTo { .. }
-            | Effect::DiscardAtRandom { .. } | Effect::DiscardAnyNumberAtRandom { .. }
+            | Effect::DrawUpTo { .. }
+            | Effect::DiscardAtRandom { .. }
+            | Effect::DiscardAnyNumberAtRandom { .. }
             | Effect::Mill { .. }
             | Effect::Manifest(_)
             | Effect::Scry { .. }

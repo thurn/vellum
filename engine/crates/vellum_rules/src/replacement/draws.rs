@@ -26,7 +26,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::replacement::event::{LossCause, Reason, ReplacementKind};
 use crate::state::{
-    Continuous, Count, NextDraw, NextDrawAt, ObjectRef, State, TurnStep, Zone, ZoneKey,
+    Affects, Continuous, Count, NextDraw, NextDrawAt, ObjectRef, State, TurnStep, Zone, ZoneKey,
 };
 use crate::table::GameTable;
 use crate::{actions, zones};
@@ -136,7 +136,15 @@ impl<L: Layout> DrawnInstead<L> {
             (DrawnInstead::Next(a), DrawnInstead::Next(b)) => {
                 let of = |r: &NextDrawAt<L>| {
                     let i = r.instead;
-                    (r.source, i.you, i.face, i.ability, i.part, i.each_draw)
+                    (
+                        r.source,
+                        i.you,
+                        i.face,
+                        i.ability,
+                        i.part,
+                        i.each_draw,
+                        i.target,
+                    )
                 };
                 of(a) == of(b)
             }
@@ -176,6 +184,15 @@ pub(crate) fn next_instruction<L: Layout>(
     let entry = &run.resolution().entry;
     let (by, you) = (entry.object(), entry.controller());
     let (card, face, ability) = run.resolution().text();
+    // Only the first is kept: no instruction of a replaced draw names a second.
+    let target = entry.targets.as_slice().first().and_then(|target| {
+        (target.as_player().map(Affects::Player)).or_else(|| {
+            (target.as_object()).map(|object| Affects::Object {
+                slot: object.slot,
+                incarnation: object.incarnation,
+            })
+        })
+    });
     let part = super::damage::ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.next_draw_part(instead))
         .expect("the instruction is in the ability it came from");
@@ -189,6 +206,7 @@ pub(crate) fn next_instruction<L: Layout>(
             ability,
             part,
             each_draw: lasting.is_some(),
+            target,
         };
         crate::continuous::start(
             game,

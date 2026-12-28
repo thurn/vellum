@@ -112,7 +112,7 @@ pub(super) fn carry_out<L: Layout>(
         effect,
     } = instead;
     let outer = std::mem::replace(&mut game.sink.left_behind, left_behind);
-    let done = crate::zones::drawing::instructions(game, player, of, ability, effect, None);
+    let done = crate::zones::drawing::instructions(game, player, of, ability, effect, None, None);
     game.sink.left_behind = outer;
     done
 }

@@ -116,6 +116,7 @@ pub(super) fn trigger_player(trigger: &Trigger, zones: ZoneSet) -> Option<Player
             | Event::Miracle
             | Event::RevealFirstDraw
             | Event::RevealFirstDrawOnYourTurn
+            | Event::RevealFirstDrawEachTurn
             | Event::Room(_)
             | Event::Reflexive => return None,
             // attack_trigger checks only MostLife, which a delayed listener cannot name.

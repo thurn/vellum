@@ -42,6 +42,16 @@ impl Ctx {
         vec![clause]
     }
 
+    /// "You draw up to four cards".
+    pub(in crate::render) fn draw_up_to(&mut self, player: Players, max: u8) -> Vec<String> {
+        let clause = self.stated(player, ("draw", "draws"), |c| {
+            format!("up to {}", c.count_of(Amount::Fixed(max), "card", "cards"))
+        });
+        self.plural = max != 1;
+        self.those_named = None;
+        vec![clause]
+    }
+
     /// "You may discard up to two cards".
     pub(in crate::render) fn discard_up_to(
         &mut self,

@@ -231,6 +231,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         },
         Event::Miracle => Event::PutIntoGraveyard { from: Some(vellum_card::Zone::Hand) },
         Event::RevealFirstDrawOnYourTurn => Event::RevealFirstDraw,
+        Event::RevealFirstDrawEachTurn => Event::RevealFirstDrawOnYourTurn,
         // Cycling discards the card: any discard, cycling or not. Discarding is also something
         // else that a player does to one or more of what is theirs, as untapping is.
         Event::Casts
@@ -449,6 +450,7 @@ pub(super) fn fires_directly(event: TriggerEvent) -> bool {
             | TriggerEvent::PutIntoGraveyardByResolving
             | TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
+            | TriggerEvent::RevealFirstDrawEachTurn
             | TriggerEvent::Room(_)
     )
 }

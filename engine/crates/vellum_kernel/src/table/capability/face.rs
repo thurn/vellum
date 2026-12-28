@@ -125,6 +125,7 @@ impl Capability {
                     tr.event,
                     vellum_card::TriggerEvent::RevealFirstDraw
                         | vellum_card::TriggerEvent::RevealFirstDrawOnYourTurn
+                        | vellum_card::TriggerEvent::RevealFirstDrawEachTurn
                 )
             })
         }) {
