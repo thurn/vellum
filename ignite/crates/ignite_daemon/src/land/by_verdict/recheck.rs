@@ -64,11 +64,7 @@ impl Landing {
         more: bool,
     ) -> Result<Result<(Vec<CheckVerdict>, CheckRun), String>, Stop> {
         let head = &candidate.head;
-        let skip: HashSet<CheckName> = reused
-            .keys()
-            .chain(recheck.known.iter())
-            .cloned()
-            .collect();
+        let skip: HashSet<CheckName> = reused.keys().chain(recheck.known.iter()).cloned().collect();
         let ran = self.verdicts_at(ctx, holder, candidate, head, recheck, &skip, options, turns)?;
         Ok(ran.map(|mut ran| {
             let before_s = *replay_s;

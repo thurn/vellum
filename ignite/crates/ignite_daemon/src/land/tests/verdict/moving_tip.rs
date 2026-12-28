@@ -409,7 +409,10 @@ fn a_build_family_check_failing_on_staging_is_filed_and_skipped_on_replay() {
     let mut world = in_verdict_mode(world());
     world.ctx.config.land.recheck_builds = true;
     world.gate.builds.lock().unwrap().push("unit");
-    world.hub.hub.insert_ticket(ticket_titled("t.1", "Edit a.txt"));
+    world
+        .hub
+        .hub
+        .insert_ticket(ticket_titled("t.1", "Edit a.txt"));
     {
         let mut rules = world.gate.broken_by.lock().unwrap();
         rules.extend(BROKEN.map(|text| ("unit:both", "b.txt", text)));
