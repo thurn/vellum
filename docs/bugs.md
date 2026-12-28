@@ -21,6 +21,7 @@ was not found and fixed in the same session. Newest first.
   `an_identical_twin_can_be_chosen_for_the_second_land_type` in
   `vellum_rules_tests`. Nothing stops the next instruction that picks twice from
   the same permanents, because `pick` cannot tell that the picks are related.
+
 - With `Master Warcraft` cast by another player, its caster was offered the
   picks that put the chosen creatures in attacking bands, and the active player,
   who declares the attack and so its bands (CR 702.22c), was never asked. The
@@ -125,6 +126,7 @@ was not found and fixed in the same session. Newest first.
   "another target" choices that trade places. It now stops at the first complete
   change and ignores what a later target names, since that changes too. No guard
   stops this class.
+
 - A search for up to four cards of any kind with different names, which an
   opponent splits, made the player find as many as they could. The search read
   "any kind" as a search that can't fail to find, though different names are a
