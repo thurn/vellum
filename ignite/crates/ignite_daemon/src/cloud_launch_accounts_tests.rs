@@ -86,3 +86,47 @@ fn every_configured_account_has_a_launcher_and_a_loop_of_its_own() {
         "ignite-cloud-launch-claude-b"
     );
 }
+
+#[test]
+fn a_quota_refusal_starts_one_grace_period_and_progress_resets_it() {
+    let rig = Rig::new("limited-wake").account("claude-b");
+    reserve_second(&rig);
+    rig.script(
+        1,
+        r#"{"type":"result","subtype":"success","result":"trig_01AbCdEfGhIjKlMnOpQrStUv"}"#,
+        0,
+    );
+    rig.script(2, LAUNCH_OUTPUT, 0);
+    rig.launcher.round().unwrap();
+    rig.open(Some(30.0), None);
+    rig.clock.advance(1830.0);
+    rig.script(4, "Usage limit reached", 1);
+    rig.launcher.round().unwrap();
+    assert_eq!(
+        rig.launcher.followed()[0].wake_outcome,
+        Some(WakeOutcome::Limited)
+    );
+    let rig = rig.restart();
+    for _ in 0..14 {
+        rig.clock.advance(300.0);
+        lock(&rig.hub.status).sessions[0].last_progress = Some(rig.clock.now());
+        rig.launcher.round().unwrap();
+    }
+    assert!(rig.released().is_empty());
+    assert_eq!(rig.invocations(), 4);
+    rig.clock.advance(1800.0);
+    rig.script(5, "Usage limit reached", 1);
+    rig.launcher.round().unwrap();
+    let rig = rig.restart();
+    rig.clock.advance(1799.0);
+    rig.launcher.round().unwrap();
+    assert!(rig.released().is_empty());
+    rig.clock.advance(1.0);
+    rig.launcher.round().unwrap();
+    rig.launcher.round().unwrap();
+    let releases = rig.released();
+    assert_eq!(releases.len(), 1);
+    assert!(releases[0].reason.contains("claude-b"));
+    assert!(releases[0].reason.contains("usage limit"));
+    assert_eq!(rig.invocations(), 5);
+}

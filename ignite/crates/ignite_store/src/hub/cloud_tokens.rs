@@ -397,17 +397,17 @@ pub fn bundle_pushed(conn: &Connection, grant_hash: &str) -> Result<bool> {
     )?)
 }
 
-/// Whether `session` pushed a bundle of `ticket`'s saved work with any work token it was given
+/// When `session` last pushed a bundle of `ticket`'s saved work with any work token it was given
 /// for the ticket, revoked or not (see [`mark_bundle_pushed`]). The launcher's give-back of a
 /// silent session asks this to name the saved work in its note.
-pub fn session_bundle_pushed(
+pub fn session_bundle_at(
     conn: &Connection,
     ticket: &TicketId,
     session: &CloudSessionId,
-) -> Result<bool> {
+) -> Result<Option<String>> {
     Ok(conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM cloud_tokens
-          WHERE ticket = ?1 AND session = ?2 AND scope = 'work' AND used_at IS NOT NULL)",
+        "SELECT max(used_at) FROM cloud_tokens
+          WHERE ticket = ?1 AND session = ?2 AND scope = 'work'",
         params![ticket.as_str(), session.as_str()],
         |row| row.get(0),
     )?)

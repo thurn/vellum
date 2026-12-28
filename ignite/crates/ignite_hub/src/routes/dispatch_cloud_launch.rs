@@ -24,6 +24,8 @@
 //! - `GET` and `PUT /cloud/routines/<tier>` read and record the routine a tier's sessions start
 //!   from, kept in the hub setting `cloud.routines.<tier>` with the model it was made for.
 
+use std::fmt::Write as _;
+
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::json;
 
@@ -330,38 +332,116 @@ fn release_claim(
     conn: &mut Connection,
     session: Option<&CloudSessionId>,
     saved: Option<String>,
-    mut release: Release,
+    release: Release,
     observed: Option<&OpenCloudSession>,
     now: Timestamp,
 ) -> Result<bool, Response> {
-    if let (Some(session), Some(saved)) = (session, saved)
-        && cloud_tokens::session_bundle_pushed(conn, &release.ticket, session)
-            .map_err(|e| store_failure(&e))?
-    {
-        release.reason = format!(
-            "{} Its last committed work, sent after an `ignite check` or a refused landing, is \
-             saved in {saved}, and `ignite start` resumes from it.",
-            release.reason.trim_end()
-        );
-        release.branch = Some(saved);
-    }
-    super::releasing::release_when(conn, &release, now, |tx| {
-        let Some(seen) = observed else {
-            return Ok(true);
-        };
-        // Match the launcher's silence rules. Until a tree is leased, only contact and
-        // progress from an attached command count, even if the worker answers a wake.
-        let open = super::machines::cloud::open_sessions(tx, now).map_err(|e| store_failure(&e))?;
-        Ok(open.iter().any(|current| {
-            current.ticket == release.ticket
-                && current.since == seen.since
-                && current.session == seen.session
-                && current.contacted_at == seen.contacted_at
-                && current.last_progress == seen.last_progress
-                && (current.session.is_none() || current.last_post == seen.last_post)
-        }))
+    super::releasing::release_when(conn, release, now, |tx, release| {
+        if let Some(seen) = observed {
+            // Before checkout only contact and attached command progress count.
+            let open =
+                super::machines::cloud::open_sessions(tx, now).map_err(|e| store_failure(&e))?;
+            let Some(current) = open.iter().find(|current| {
+                current.ticket == release.ticket
+                    && current.since == seen.since
+                    && current.session == seen.session
+                    && current.contacted_at == seen.contacted_at
+                    && current.last_progress == seen.last_progress
+                    && (current.session.is_none() || current.last_post == seen.last_post)
+            }) else {
+                return Ok(false);
+            };
+            if let Some(account) = &current.account {
+                let holds = super::usage::holds(tx, now).map_err(|e| store_failure(&e))?;
+                if let Some(hold) = holds
+                    .get(account)
+                    .and_then(|windows| windows.iter().find(|h| h.family.is_none()))
+                {
+                    let _ = write!(
+                        release.reason,
+                        " The {account} account has a usage hold ({}).",
+                        hold.describe()
+                    );
+                }
+            }
+            if let Some(at) = current.last_progress {
+                let _ = write!(
+                    release.reason,
+                    " The last attached command reported progress at {at}."
+                );
+            }
+        }
+        if let Some(session) = session {
+            record_handoff(tx, release, session, saved, observed.is_some())?;
+        }
+        Ok(true)
     })
     .map(|reply| reply.is_some())
+}
+
+/// Read the bundle marker under the release lock so a push recorded after the
+/// launcher's status read is included in the same handoff as the release note.
+fn record_handoff(
+    conn: &Connection,
+    release: &mut Release,
+    session: &CloudSessionId,
+    saved: Option<String>,
+    timeout: bool,
+) -> Result<(), Response> {
+    let ticket = &release.ticket;
+    if timeout {
+        let last: Option<u32> = conn
+            .query_row(
+                "SELECT max(n) FROM comments WHERE ticket = ?1 AND author = ?2",
+                params![ticket.as_str(), session.as_str()],
+                |row| row.get(0),
+            )
+            .map_err(sql_failure)?;
+        if let Some(n) = last {
+            let _ = write!(
+                release.reason,
+                " See ticket comment #{n} for the worker's last update."
+            );
+        }
+    }
+    if let Some(at) =
+        cloud_tokens::session_bundle_at(conn, ticket, session).map_err(|e| store_failure(&e))?
+    {
+        let branch = saved_prefix(conn)?
+            .map(|prefix| format!("{prefix}{ticket}"))
+            .or(saved);
+        if let Some(branch) = branch {
+            let _ = write!(
+                release.reason,
+                " The last bundle from {session} was saved in {branch} at {at}. `ignite start` resumes from it. Verify any later edits."
+            );
+            release.branch = Some(branch);
+        } else {
+            let _ = write!(
+                release.reason,
+                " The hub saved a bundle from {session} at {at} but has no ref recorded. Check the ticket history before restarting."
+            );
+        }
+    } else if timeout {
+        let _ = write!(
+            release.reason,
+            " The hub recorded no bundle from {session}."
+        );
+        let previous = super::load(conn, ticket.as_str())?;
+        if let Some(branch) = previous
+            .metadata
+            .get(super::SAVED_BRANCH)
+            .and_then(|v| v.as_str())
+        {
+            let _ = write!(
+                release.reason,
+                " `ignite start` resumes the earlier handoff in {branch}. Review the ticket history for later work."
+            );
+        } else {
+            release.reason.push_str(" No earlier ref is recorded. Review the ticket history and staging before redoing the work.");
+        }
+    }
+    Ok(())
 }
 
 /// A claim a cloud session holds that is to be stopped.
@@ -567,7 +647,7 @@ pub(crate) fn release_expired_launch(
         session.clone(),
         format!("The cloud session {session} did not trade its one-time code before it expired."),
     );
-    super::releasing::release_when(conn, &release, now, |tx| expired(tx).map_err(sql_failure))
+    super::releasing::release_when(conn, release, now, |tx, _| expired(tx).map_err(sql_failure))
         .map(|reply| reply.is_some())
         .map_err(|response| {
             ignite_store::StoreError::Invalid(format!(

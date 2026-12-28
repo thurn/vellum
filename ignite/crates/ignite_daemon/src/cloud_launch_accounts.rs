@@ -7,7 +7,7 @@ use ignite_core::config::{CloudPool, Config};
 use ignite_core::protocol::cloud::DEFAULT_TIER;
 use ignite_core::traits::{Error, Result};
 
-use super::{CloudLauncher, LOOP, PROVIDER, STATE_FILE, lock};
+use super::{CloudLauncher, LOOP, PROVIDER, STATE_FILE, WakeOutcome, lock};
 
 /// The settings of `provider`'s sessions, or `None` when it is not a configured account.
 pub(super) fn settings(config: &Config, provider: &str) -> Option<CloudPool> {
@@ -30,6 +30,33 @@ pub(super) fn state_file(provider: &str) -> String {
 }
 
 impl CloudLauncher {
+    /// Keep the account separate from the provider shared by all Claude launchers.
+    pub(super) fn silence_reason(&self, session: &super::Followed, reason: String) -> String {
+        let Some(wake) = session.woken_at else {
+            return reason;
+        };
+        let account = if session.session.is_codex_thread() {
+            session.provider()
+        } else {
+            &self.provider
+        };
+        if session.wake_outcome == Some(WakeOutcome::Limited) {
+            return format!(
+                "After 30 silent minutes the {account} account refused the wake at {wake} because its usage limit was reached. No progress followed for another 30 minutes."
+            );
+        }
+        if session.wake_outcome == Some(WakeOutcome::Running) {
+            return format!(
+                "The running {account} turn declined the wake at {wake} after 30 silent minutes. No progress followed for another 30 minutes."
+            );
+        }
+        let action = match session.wake_outcome {
+            Some(WakeOutcome::Delivered) => "sent",
+            _ => "attempted",
+        };
+        format!("{reason}. The launcher {action} the wake on {account} at {wake}.")
+    }
+
     /// The providers whose accounts cloud sessions start in: `claude`, then each of
     /// `[pool.cloud.accounts]`.
     pub fn providers(config: &Config) -> Vec<String> {

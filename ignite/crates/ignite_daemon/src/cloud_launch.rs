@@ -164,6 +164,14 @@ pub type Costs = dyn Fn(&TicketId, &TurnEvents) + Send + Sync;
 /// Reports a plan limit observed during a launch or create turn so the hub holds the provider.
 pub type PlanLimitHook = dyn Fn(&str, Option<&str>, &[UsageSample]) + Send + Sync;
 
+/// Why the launcher began waiting for progress after a wake attempt.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WakeOutcome {
+    Delivered,
+    Running,
+    Limited,
+}
+
 /// A session the launcher started and still follows.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Followed {
@@ -174,6 +182,9 @@ pub struct Followed {
     /// When the wake message was sent, if it was.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub woken_at: Option<Timestamp>,
+    /// Older launcher state only records the time of the attempt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wake_outcome: Option<WakeOutcome>,
     /// The number of the last `ignite tell` comment looked at; a higher one is sent.
     #[serde(default)]
     pub tell: u64,
@@ -560,6 +571,7 @@ impl CloudLauncher {
             prompted_at: self.now(),
             code_expires_at: launch.code_expires_at,
             woken_at: None,
+            wake_outcome: None,
             tell: 0,
             running_seen_at: None,
             claimed: false,
@@ -718,7 +730,7 @@ impl CloudLauncher {
         }
         match cloud::watch(&watched, now) {
             Watch::Release(reason) => {
-                let reason = note(reason);
+                let reason = note(self.silence_reason(session, reason));
                 // A failed write leaves the session under watch. Read its progress again
                 // next round before deciding whether it is still silent.
                 let id = Some(&session.session);

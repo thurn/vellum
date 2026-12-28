@@ -106,24 +106,26 @@ pub(super) fn route(conn: &mut Connection, request: &super::Request, now: Timest
 /// reservation it has not claimed yet. A ticket released by different sessions is held back
 /// for a justiciar (see `dispatch_releases.rs`).
 pub(super) fn release(conn: &mut Connection, release: &Release, now: Timestamp) -> Answer {
-    release_when(conn, release, now, |_| Ok(true)).map(|reply| reply.unwrap_or_else(done))
+    release_when(conn, release.clone(), now, |_, _| Ok(true))
+        .map(|reply| reply.unwrap_or_else(done))
 }
 
 /// Checks the condition under the same write lock that gives the ticket back. A cloud
 /// worker may have reported progress since the launcher decided to release its claim.
 pub(super) fn release_when(
     conn: &mut Connection,
-    release: &Release,
+    mut release: Release,
     now: Timestamp,
-    condition: impl FnOnce(&Connection) -> Result<bool, Response>,
+    condition: impl FnOnce(&Connection, &mut Release) -> Result<bool, Response>,
 ) -> Result<Option<Response>, Response> {
-    let id = release.ticket.as_str();
     let mut tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(sql_failure)?;
-    if !condition(&tx)? {
+    if !condition(&tx, &mut release)? {
         return Ok(None);
     }
+    let release = &release;
+    let id = release.ticket.as_str();
     let ticket = load(&tx, id)?;
     verify_recovery(&ticket, release)?;
     let awaiting_tip = release.cause == ReleaseCause::AwaitTip;

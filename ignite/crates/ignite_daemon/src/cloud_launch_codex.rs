@@ -334,6 +334,7 @@ impl CloudLauncher {
             prompted_at: now,
             code_expires_at: expires,
             woken_at: None,
+            wake_outcome: None,
             tell: 0,
             running_seen_at: None,
             claimed: false,
