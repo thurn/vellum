@@ -31,6 +31,7 @@ mod own;
 mod raises;
 pub(super) mod started;
 use casters::is_for_caster;
+pub(crate) use changes::Less;
 use changes::{CostChanges, chosen};
 use chosen::{accepts_with_maker, reads_maker};
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
@@ -60,12 +61,23 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     if of_kind.is_empty() {
         Ok(cost)
     } else {
-        changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, 0)
+        changed_cost(
+            s,
+            t,
+            of_kind,
+            player,
+            spell,
+            face,
+            costs,
+            x,
+            cost,
+            &Less::NONE,
+        )
     }
 }
 
-/// [`spell_cost`] with `less` generic mana taken off as well, which the caster chose a reduction
-/// for as they cast it: an emerge or harmonize cost, or permanents sacrificed. It is one of
+/// [`spell_cost`] with `less` taken off as well, which the caster chose a reduction
+/// for as they cast it: an emerge, harmonize or offering cost, or permanents sacrificed. It is one of
 /// the cost reductions, so it also pays for cost increases and comes before a minimum (see
 /// [CR 601.2f]): "The total cost is the mana cost or alternative cost (as determined in rule
 /// 601.2b), plus all additional costs and cost increases, and minus all cost reductions."
@@ -83,16 +95,24 @@ pub(crate) fn reduced_spell_cost<L: Layout, S: SymbolCount>(
     costs: Castings,
     x: u64,
     mut cost: ManaCost<u64, S>,
-    less: u64,
+    less: &Less,
 ) -> Result<ManaCost<u64, S>, Full> {
     let of_kind = t.rules_of(RuleKind::SpellCost);
     if !of_kind.is_empty() {
         return changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, less);
     }
+    if less.mana.is_some() {
+        return Ok(CostChanges::of(less, &cost).apply(cost));
+    }
     if cost.hybrid.has_monocolored() {
-        Ok(crate::mana::reduced_cost(cost, cost.generic, less, 0))
+        Ok(crate::mana::reduced_cost(
+            cost,
+            cost.generic,
+            less.generic,
+            0,
+        ))
     } else {
-        cost.generic = cost.generic.saturating_sub(less);
+        cost.generic = cost.generic.saturating_sub(less.generic);
         Ok(cost)
     }
 }
@@ -266,7 +286,18 @@ impl<L: Layout> SpellCosts<L> {
     ) -> Result<ManaCost<u64>, Full> {
         if self.overflow {
             let rules = t.rules_of(RuleKind::SpellCost);
-            return changed_cost(s, t, rules, player, spell, face, costs, x, cost, 0);
+            return changed_cost(
+                s,
+                t,
+                rules,
+                player,
+                spell,
+                face,
+                costs,
+                x,
+                cost,
+                &Less::NONE,
+            );
         }
         let mut changes = self.any;
         let own = t.can(Capability::SelfCostReduction);
@@ -654,10 +685,9 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     costs: Castings,
     x: u64,
     cost: ManaCost<u64, S>,
-    less: u64,
+    less: &Less,
 ) -> Result<ManaCost<u64, S>, Full> {
-    let mut changes = CostChanges::default();
-    changes.less = less;
+    let mut changes = CostChanges::of(less, &cost);
     let spelled = Spelled::of(s, t, player, spell, face, costs);
     let spelled = spelled.as_ref();
     if t.can(Capability::SelfCostReduction) {

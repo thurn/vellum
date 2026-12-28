@@ -66,12 +66,14 @@ was not found and fixed in the same session. Newest first.
   own permanent is now offered. Guard:
   `one_of_three_enchantments_takes_all_the_damage`. A new kind of replacement
   whose copies differ needs a test with three copies.
+
 - In a combat with banding, an attacker with trample blocked by a stack of
   identical tokens could send all but one damage past them. The exact division
   of damage counted lethal damage to the stack as that to one token. It now
   counts each token, as the ordinary division does. No type stops this class: a
   slot that stands for several creatures looks like one that stands for a single
   creature, so a sum over combatants has to ask for its multiplicity.
+
 - While `Chorus of the Conclave` and `Djinn Illuminatus` were being written, the
   prompt for how much to pay offered the wrong greatest number. After a
   Phyrexian payment that needed no question it offered only 0, it ignored cost
@@ -11736,3 +11738,13 @@ was not found and fixed in the same session. Newest first.
   Guard:
   `rust:vellum_cards::cards::dump::scoped_dump_preserves_witnesses_and_generated_seeds_in_order`
   runs all hand-written card scenarios including `New Way Forward`.
+
+- **Emerge sacrificed every token of a stack.** In a game in the `Large` layout,
+  which keeps like tokens in one slot, choosing one token of a stack for a
+  spell's emerge cost remembered the whole slot, and paying the cost sacrificed
+  them all. Harmonize takes the same step, so it tapped them all.
+  `casting::reduced::choose` now splits one token off the stack, as the choice
+  of any number of objects already did. Guard:
+  `one_token_of_a_stack_is_sacrificed` in
+  `vellum_rules_tests/tests/all/reducing_costs/offering.rs`, for emerge and
+  offering.

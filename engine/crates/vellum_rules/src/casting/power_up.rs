@@ -29,10 +29,6 @@ use crate::table::GameTable;
 /// turn. Read only in a game with `Capability::AbilityCostReduction`.
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "whether the permanent has a mana cost at all is its face up's"
-)]
 pub(super) fn powered_up<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -43,9 +39,21 @@ pub(super) fn powered_up<L: Layout>(
     if ability.limit() != Limit::PowerUp || !s.tracked(Tracker::EnteredThisTurn, slot) {
         return printed;
     }
-    // A face-down permanent has no mana cost (see CR 708.2a).
-    if !s.definition(slot).face(t).has_mana_cost {
-        return printed;
+    printed.reduced_by(&mana_cost_of(s, t, slot))
+}
+
+/// The mana cost of the permanent in `slot`, by which another cost is reduced: none for a
+/// face-down permanent (see CR 708.2a) or any other with no mana cost.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "whether the permanent has a mana cost at all is its face up's"
+)]
+pub(super) fn mana_cost_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> ManaCost {
+    if s.definition(slot).face(t).has_mana_cost {
+        s.copiable(slot).mana_cost(t)
+    } else {
+        ManaCost::NONE
     }
-    printed.reduced_by(&s.copiable(slot).mana_cost(t))
 }

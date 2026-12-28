@@ -348,8 +348,9 @@ impl Face {
 }
 
 /// A keyword whose cost is reduced by an object chosen as it is proposed: emerge's sacrifice
-/// reduces it by the permanent's mana value, harmonize's tap by the creature's power. One
-/// [`CastingOption::Reduced`] serves both, through the table below.
+/// reduces it by the permanent's mana value, harmonize's tap by the creature's power, and
+/// offering's sacrifice by the permanent's mana cost. One [`CastingOption::Reduced`] serves
+/// them all, through the table below.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ReducingKeyword {
     /// Emerge ([CR 702.119a](https://yawgatog.com/resources/magic-rules/#R702119a)):
@@ -368,38 +369,62 @@ pub enum ReducingKeyword {
     /// mana alone, never the cost's colored symbols, and a power of 0 or less reduces nothing.
     /// The card keeps its timing: a sorcery is cast this way only when a sorcery could be.
     Harmonize,
+    /// Offering ([CR 702.48a](https://yawgatog.com/resources/magic-rules/#R70248a)): "“[Quality]
+    /// offering” means “As an additional cost to cast this spell, you may sacrifice a [quality]
+    /// permanent. If you chose to pay the additional cost, this spell’s total cost is reduced by
+    /// the sacrificed permanent’s mana cost, and you may cast this spell any time you could cast
+    /// an instant.”" The mana cost is still paid, so it is the one keyword here that is no
+    /// alternative cost. Patron of the Moon has it.
+    Offering,
 }
 
 /// Harmonize's tap: "tapping up to one untapped creature you control".
 static HARMONIZE_PARTS: [CostPart; 1] = [CostPart::tap_up_to_one(Filter::Types(Types::CREATURE))];
 
 impl ReducingKeyword {
-    /// What its cost does to the chosen object: emerge sacrifices it, harmonize taps it.
+    /// What its cost does to the chosen object: emerge and offering sacrifice it, harmonize taps
+    /// it.
     pub const fn action(self) -> CostAction {
         match self {
-            ReducingKeyword::Emerge => CostAction::Sacrifice,
+            ReducingKeyword::Emerge | ReducingKeyword::Offering => CostAction::Sacrifice,
             ReducingKeyword::Harmonize => CostAction::Tap,
         }
     }
 
-    /// What of the chosen object reduces the cost: emerge's mana value, harmonize's power.
+    /// What of the chosen object reduces the cost: emerge's mana value, harmonize's power,
+    /// offering's mana cost.
     pub const fn measure(self) -> ReducedBy {
         match self {
             ReducingKeyword::Emerge => ReducedBy::ManaValue,
             ReducingKeyword::Harmonize => ReducedBy::Power,
+            ReducingKeyword::Offering => ReducedBy::ManaCost,
         }
     }
 
-    /// The zone its card is cast from: the hand for emerge, the graveyard for harmonize.
+    /// Whether its cost is paid rather than the mana cost, as emerge's and harmonize's are.
+    /// Offering's sacrifice is paid in addition to the mana cost, which it reduces.
+    pub const fn alternative(self) -> bool {
+        !matches!(self, ReducingKeyword::Offering)
+    }
+
+    /// Whether a spell cast with it may be cast any time its caster could cast an instant:
+    /// offering's.
+    pub const fn as_instant(self) -> bool {
+        matches!(self, ReducingKeyword::Offering)
+    }
+
+    /// The zone its card is cast from: the hand for emerge and offering, the graveyard for
+    /// harmonize.
     pub const fn zone(self) -> Zone {
         match self {
-            ReducingKeyword::Emerge => Zone::Hand,
+            ReducingKeyword::Emerge | ReducingKeyword::Offering => Zone::Hand,
             ReducingKeyword::Harmonize => Zone::Graveyard,
         }
     }
 
     /// Whether the object may be left unchosen: harmonize taps "up to one" creature, while
-    /// emerge must sacrifice one ([CR 702.119a](https://yawgatog.com/resources/magic-rules/#R702119a)).
+    /// emerge must sacrifice one ([CR 702.119a](https://yawgatog.com/resources/magic-rules/#R702119a)),
+    /// and so must a spell cast with offering.
     pub const fn up_to(self) -> bool {
         matches!(self, ReducingKeyword::Harmonize)
     }
@@ -410,9 +435,10 @@ impl ReducingKeyword {
     }
 
     /// The keyword's name and, for harmonize, its reminder text as the card store prints it.
-    /// Emerge's line prints no reminder text.
+    /// Emerge's and offering's lines print no reminder text.
     pub const fn words(self) -> (&'static str, Option<&'static str>) {
         match self {
+            ReducingKeyword::Offering => ("offering", None),
             ReducingKeyword::Emerge => ("Emerge", None),
             ReducingKeyword::Harmonize => (
                 "Harmonize",
@@ -433,6 +459,12 @@ pub enum ReducedBy {
     ManaValue,
     /// Its power, harmonize's. A power of 0 or less reduces nothing.
     Power,
+    /// Its mana cost, offering's
+    /// ([CR 702.48c](https://yawgatog.com/resources/magic-rules/#R70248c)): "Generic mana in the
+    /// sacrificed permanent’s mana cost reduces generic mana in the spell’s total cost. Colored
+    /// and colorless mana in the sacrificed permanent’s mana cost reduces mana of the same type in
+    /// spell’s total cost, and any excess reduces that much generic mana in spell’s total cost." A permanent with no mana cost, as most tokens are, reduces nothing.
+    ManaCost,
 }
 
 impl CastingOption {
@@ -444,6 +476,17 @@ impl CastingOption {
         CastingOption::Reduced {
             keyword: ReducingKeyword::Emerge,
             cost,
+            parts,
+        }
+    }
+
+    /// "[Quality] offering", whose `parts` is the one sacrifice, of a permanent of that quality
+    /// ([`ReducingKeyword::Offering`]). It adds no mana: the spell costs its own mana cost, which
+    /// the sacrificed permanent's mana cost reduces.
+    pub const fn offering(parts: &'static [CostPart]) -> CastingOption {
+        CastingOption::Reduced {
+            keyword: ReducingKeyword::Offering,
+            cost: ManaCost::NONE,
             parts,
         }
     }

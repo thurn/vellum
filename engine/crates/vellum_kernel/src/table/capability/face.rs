@@ -798,14 +798,9 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::Replicate { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_) => Capability::Replicate.bit(),
-                // Emerge sacrifices a permanent as part of the spell's cost, and harmonize taps
-                // one, chosen as the cost is; harmonize casts its card from a graveyard.
-                CastingOption::Reduced { keyword, .. } if keyword.zone() == Zone::Graveyard => {
-                    Capability::UsesPermanentToCast.bit() | Capability::GraveyardCasts.bit()
-                }
+                CastingOption::Reduced { keyword, .. } => super::given_costs::reduced(*keyword),
                 // A spell whose cast may sacrifice permanents chooses them as it is cast.
-                CastingOption::Reduced { .. }
-                | CastingOption::ReducingSacrifice { .. }
+                CastingOption::ReducingSacrifice { .. }
                 | CastingOption::OptionalSacrificeMany { .. }
                 | CastingOption::ReducingExileFromHand { .. }
                 | CastingOption::ReducingTap { .. } => Capability::UsesPermanentToCast.bit(),

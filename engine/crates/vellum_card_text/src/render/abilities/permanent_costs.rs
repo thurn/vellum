@@ -156,6 +156,7 @@ const fn keyword(option: OptionKind) -> &'static str {
         OptionKind::Reduced(keyword) => match keyword {
             ReducingKeyword::Emerge => "emerge",
             ReducingKeyword::Harmonize => "harmonize",
+            ReducingKeyword::Offering => "offering",
         },
         OptionKind::Bestow => "bestow",
         OptionKind::Disturb => "disturb",

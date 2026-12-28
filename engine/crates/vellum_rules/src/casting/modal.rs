@@ -463,7 +463,7 @@ fn payable_on_stack<L: Layout>(
             costs,
             x,
             cost,
-            less,
+            &crate::continuous::rule_change::Less::generic(less),
         )?;
         let symbols = fit_cost::<L>(cost)?;
         Ok::<_, Full>((symbols, as_mana_pays(s, t, object, c, symbols)?))

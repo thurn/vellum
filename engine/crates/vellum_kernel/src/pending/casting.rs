@@ -6,8 +6,10 @@
 use vellum_card::{ManaColor, SpecIx, Zone};
 
 use super::CastStep;
+use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Number, Small};
+use crate::ids::SlotId as _;
+use crate::layout::{Layout, Number, Small, UnsignedNumber as _};
 
 /// What a [`Casting`] puts on the stack, which decides the steps it takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -115,7 +117,10 @@ pub struct Casting<L: Layout = Small> {
     /// `Pending::Casting` has no room for another field: read it through that method.
     pub replicates: L::Count,
     /// The generic mana reduction determined before any activation costs are paid, and a
-    /// spell's emerge or harmonize reduction (see CR 702.119a and see CR 702.180a).
+    /// spell's emerge or harmonize reduction (see CR 702.119a and see CR 702.180a). For a spell
+    /// cast with offering, whose reduction is a mana cost, it holds
+    /// [`Casting::reduced_by_mana_cost_of`] instead, as `Pending::Casting` has no room for
+    /// another field: read it through that method.
     pub activation_reduction: L::Mana,
 }
 
@@ -208,6 +213,27 @@ impl<L: Layout> Casting<L> {
     pub fn set_activation_increase(&mut self, more: L::Count) {
         debug_assert!(matches!(self.kind, CastKind::Activation));
         self.replicates = more;
+    }
+
+    /// The slot kept by [`Casting::reduce_by_mana_cost_of`], for a spell cast with offering. Once
+    /// the permanent is chosen for good, [`crate::memos::Memo::ReducedWith`] on it says so, and is
+    /// what to read first: another storage layout can number the slot differently.
+    pub fn reduced_by_mana_cost_of(&self) -> Option<L::Slot> {
+        debug_assert!(matches!(self.kind, CastKind::Spell(_)));
+        let after = usize::try_from(self.activation_reduction.to_u64()).ok()?;
+        L::Slot::try_from_index(after.checked_sub(1)?)
+    }
+
+    /// Keeps the permanent in `slot` as the one whose mana cost reduces the cost of the spell
+    /// (see CR 702.48a): one more than its index, so that 0 is none.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the layout's count of mana can't hold the slot's number.
+    pub fn reduce_by_mana_cost_of(&mut self, slot: L::Slot) -> Result<(), Full> {
+        let after = u64::try_from(slot.index() + 1).map_err(|_| Full::here())?;
+        self.activation_reduction = L::Mana::try_from_u64(after).ok_or(Full::here())?;
+        Ok(())
     }
 
     const GRAVEYARD_PERMISSION: u8 = 1 << 7;

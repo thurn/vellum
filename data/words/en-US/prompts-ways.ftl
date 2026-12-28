@@ -175,6 +175,8 @@ prompt-way-squad = Squad
 # Composed: as `prompt-way-spectacle`.
 prompt-way-harmonize = Harmonize
 # Composed: as `prompt-way-spectacle`.
+prompt-way-offering = Offering
+# Composed: as `prompt-way-spectacle`.
 prompt-way-conspire = Conspire
 # Composed: as `prompt-way-spectacle`, for a card with more ways to cast it than whether to behold.
 prompt-way-behold = Behold

@@ -351,6 +351,47 @@ pub const EMERGE: &[Scenario] = &[Scenario::new(
     THEM.has(Zone::Exile, names::ISLAND, 1),
 ])];
 
+/// Offering ([CR 702.48](https://yawgatog.com/resources/magic-rules/#R70248)): a sacrificed Goblin's
+/// mana cost comes off Patron of the Akki's {4}{R}{R}, and lets it be cast on another player's turn.
+/// Black mana that the cost lacks reduces its generic mana.
+pub const OFFERING: &[Scenario] = &[
+    Scenario::new("Offering: Patron of the Akki is cast on the opponent's turn for a Goblin less")
+        .interaction(&[names::GOBLIN_COHORT])
+        .battlefield(P0, &[names::MOUNTAIN; 5])
+        .permanents(P0, &[Permanent::new(names::GOBLIN_COHORT)])
+        .hand(P0, &[names::PATRON_OF_THE_AKKI])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            Action::Cast {
+                player: P0,
+                card: names::PATRON_OF_THE_AKKI,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            ME.has(Zone::Graveyard, names::GOBLIN_COHORT, 1),
+            ME.tapped(names::MOUNTAIN, 5),
+            Resolve,
+            ME.controls(names::PATRON_OF_THE_AKKI, 1),
+        ]),
+    Scenario::new("Offering: a black permanent's mana cost reduces only generic mana")
+        .interaction(&[names::GHOSTLY_CHANGELING])
+        .battlefield(P0, &[names::MOUNTAIN; 3])
+        .permanents(P0, &[Permanent::new(names::GHOSTLY_CHANGELING)])
+        .hand(P0, &[names::PATRON_OF_THE_AKKI])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: names::PATRON_OF_THE_AKKI,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            ME.has(Zone::Graveyard, names::GHOSTLY_CHANGELING, 1),
+            ME.tapped(names::MOUNTAIN, 3),
+            Resolve,
+            ME.controls(names::PATRON_OF_THE_AKKI, 1),
+        ]),
+];
+
 /// Buyback ([CR 702.27](https://yawgatog.com/resources/magic-rules/#R70227)): paying an
 /// additional {3} puts Capsize into its owner's hand instead of the graveyard as it resolves.
 pub const BUYBACK: &[Scenario] =
@@ -503,6 +544,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::ICE_OUT, COUNTERED_FOR_LESS),
     (names::JOHANNS_STOPGAP, RETURNED_FOR_LESS),
     (names::CRABOMINATION, EMERGE),
+    (names::PATRON_OF_THE_AKKI, OFFERING),
     (names::CAPSIZE, BUYBACK),
     (names::TOOTH_AND_NAIL, ENTWINE),
     (names::EVERFLOWING_CHALICE, MULTIKICKER),

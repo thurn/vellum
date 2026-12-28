@@ -1,6 +1,6 @@
 //! A cost reduced by another cost's mana, as power-up's is by its permanent's mana cost.
 
-use super::{Hybrid, ManaCost};
+use super::{Hybrid, HybridCounts as _, ManaCost, SymbolCount};
 
 impl ManaCost {
     /// This cost reduced by the mana of `by`, as a power-up ability's cost is by its
@@ -53,6 +53,56 @@ impl ManaCost {
         }
         cost.generic = u8::try_from(u32::from(cost.generic).saturating_sub(excess)).unwrap_or(0);
         cost.with_phyrexian_among(phyrexian)
+    }
+
+    /// This mana, which reduces `cost`, as plain symbols and generic mana: each {S} as one generic
+    /// mana ([CR 118.7g]), and each hybrid symbol as the half that the player who pays would choose
+    /// ([CR 118.7e]): "If a cost is reduced by an amount of mana represented by a hybrid mana
+    /// symbol, the player paying that cost chooses one half of that symbol at the time the cost
+    /// reduction is applied". That is a color `cost` still has a symbol of, which is harder to pay
+    /// than generic mana. A monocolored one, such as {2/W}, is two generic mana where `cost` has
+    /// that many left, as [`ManaCost::reduced_by`] reads it. Its X counts as nothing.
+    ///
+    /// [CR 118.7e]: https://yawgatog.com/resources/magic-rules/#R1187e
+    /// [CR 118.7g]: https://yawgatog.com/resources/magic-rules/#R1187g
+    #[must_use]
+    pub fn halves_reducing<S: SymbolCount>(self, cost: &ManaCost<u64, S>) -> ManaCost {
+        let generic = self.generic.saturating_add(self.snow());
+        let mut plain = ManaCost::new(generic, self.symbols);
+        let left = |plain: &ManaCost, color: usize| {
+            let has: u64 = cost.symbols[color].into();
+            has.saturating_sub(plain.symbols[color].into())
+        };
+        for (pair, n) in self.hybrid.pairs() {
+            let halves = || (0..5).filter(move |&color| pair & (1 << color) != 0);
+            for _ in 0..n {
+                let half = (halves().find(|&color| left(&plain, color) > 0))
+                    .or_else(|| halves().find(|&color| cost.hybrid.colors() & (1 << color) != 0))
+                    .or_else(|| halves().next());
+                if let Some(color) = half {
+                    plain.symbols[color] = plain.symbols[color].saturating_add(1);
+                }
+            }
+        }
+        if self.hybrid.has_monocolored() {
+            // What is more than `cost` has of a type comes off its generic mana.
+            let excess = |plain: &ManaCost| {
+                let over = |color: usize| {
+                    u64::from(plain.symbols[color]).saturating_sub(cost.symbols[color].into())
+                };
+                u64::from(plain.generic) + (0..6).map(over).sum::<u64>()
+            };
+            for color in 0..5 {
+                for _ in 0..self.hybrid.monocolored().count(color) {
+                    if cost.generic < excess(&plain) + 2 && left(&plain, color) > 0 {
+                        plain.symbols[color] = plain.symbols[color].saturating_add(1);
+                    } else {
+                        plain.generic = plain.generic.saturating_add(2);
+                    }
+                }
+            }
+        }
+        plain
     }
 
     /// The rest of [`ManaCost::reduced_by`] where either cost has monocolored hybrid symbols:
@@ -116,6 +166,16 @@ mod tests {
             mana("{1}{S}")
         );
         assert_eq!(mana("{S}{S}").reduced_by(&mana("{3}{S}")), mana("{S}{S}"));
+    }
+
+    #[test]
+    fn a_hybrid_symbol_reduces_as_the_half_that_the_cost_has() {
+        let halves = |by, cost| mana(by).halves_reducing(&mana(cost).map_generic(u64::from));
+        assert_eq!(halves("{3}{R/G}", "{4}{R}{R}"), mana("{3}{R}"));
+        assert_eq!(halves("{R}{B/R}", "{4}{R}"), mana("{R}{B}"));
+        assert_eq!(halves("{1}{S}{S}", "{5}{B}"), mana("{3}"));
+        assert_eq!(halves("{2/W}{2/W}", "{3}{W}"), mana("{2}{W}"));
+        assert_eq!(halves("{X}{U}", "{5}{U}{U}"), mana("{U}"));
     }
 
     #[test]

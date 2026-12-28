@@ -13439,5 +13439,13 @@
     "diff": [
       "Stormscale Anarch: {2} {R} , Discard a card at random : [-~ deals 2 damage to any target .-] if the discarded card was multicolored , ~ deals 4 damage [-instead-] {+to any target+} . {+otherwise , ~ deals 2 damage to it .+}"
     ]
+  },
+  "Patron of the Nezumi": {
+    "reason": "wording",
+    "note": "A permanent exists only on the battlefield (CR 110.1), so one put into a graveyard always comes from there.",
+    "missing": [],
+    "extra": [
+      "battlefield"
+    ]
   }
 }

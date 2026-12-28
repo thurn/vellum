@@ -298,7 +298,7 @@ pub(super) fn casting_options(
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
                 | CastingOption::Reduced {
-                    keyword: ReducingKeyword::Emerge,
+                    keyword: ReducingKeyword::Emerge | ReducingKeyword::Offering,
                     ..
                 }
                 | CastingOption::Bestow { .. }

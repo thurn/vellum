@@ -48,6 +48,8 @@ pub(in crate::casting) fn only_sets<'a>(
                 | CastingOption::Entwine { .. }
                 | CastingOption::Buyback(_)
                 | CastingOption::BuybackParts { .. } => {}
+                // Offering is an additional cost too (see CR 702.48a).
+                CastingOption::Reduced { keyword, .. } if !keyword.alternative() => {}
                 CastingOption::Miracle(_)
                 | CastingOption::Impending { .. }
                 | CastingOption::Awaken { .. }

@@ -3750,8 +3750,8 @@ recordings do not show them.
   the sacrifice when the last counter goes are the existing trigger and
   sacrifice motion. No recording shows vanishing.
 - **Ways to cast with a keyword Arena's recordings do not show.** Disturb,
-  retrace, foretell, madness, multikicker, buyback, entwine, freerunning and
-  prowl each open the way chooser ("Choose options." over the options, or
+  retrace, foretell, madness, multikicker, buyback, entwine, freerunning, prowl
+  and offering each open the way chooser ("Choose options." over the options, or
   "Choose One" where they are alternatives) with the option captioned "Cast
   With" and the keyword's name, in the shape Arena shows for bestow, emerge,
   bargain, blitz and casualty. A retrace cast asks "Discard a land card." as

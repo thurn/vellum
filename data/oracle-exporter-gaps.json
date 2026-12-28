@@ -12427,5 +12427,11 @@
     "card": "Bound // Determined",
     "scenario": "generated 11: cast from hand with two extra creatures",
     "gap": "XMage's Bound asks the player to choose a creature to sacrifice and graveyard cards to return through target prompts that the harness does not script, so it stops with a missing TARGET definition. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Patron of the Moon",
+    "scenario": "generated 11: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks for the land cards to put onto the battlefield through a target prompt that the harness does not script, so it stops with a missing TARGET definition. Forge plays it."
   }
 ]
