@@ -20,7 +20,10 @@ pub static CARD: CardDef = Printed::GravenDominator
             .in_zones(ZoneSet::BATTLEFIELD.union(ZoneSet::EXILE))
             .effect(&modify(
                 Objects::Other(&permanents(Filter::Types(Types::CREATURE))),
-                &[Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(1))],
+                &[Modification::SetBasePt(
+                    &Amount::Fixed(1),
+                    &Amount::Fixed(1),
+                )],
                 Duration::EndOfTurn,
             )),
     ])

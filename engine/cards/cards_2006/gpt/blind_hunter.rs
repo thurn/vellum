@@ -19,6 +19,9 @@ pub static CARD: CardDef = Printed::BlindHunter
         Ability::triggered(&ENTERS_OR_HAUNTED_DIES)
             .in_zones(ZoneSet::BATTLEFIELD.union(ZoneSet::EXILE))
             .target(&TargetSpec::player())
-            .effect(&sequence(&[lose_life(target_player(), 2), gain_life(you(), 2)])),
+            .effect(&sequence(&[
+                lose_life(target_player(), 2),
+                gain_life(you(), 2),
+            ])),
     ])
     .card();
