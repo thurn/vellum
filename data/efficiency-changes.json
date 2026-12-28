@@ -1,5 +1,10 @@
 [
   {
+    "label": "Focused Rust test builds, listings and runs select Cargo test targets without compiling examples that have no tests. A Cargo replay of two overlapping requests compiled 6 units instead of 10 and ran the same five tests. Repeating the second request after editing a shared dependency compiled 5 units instead of 8 and ran all three requested tests.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "A gate that needs only check states and costs asks for up to 16,384 rows per page, so the replay reads 8,193 checks in one hub request instead of two.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
@@ -4962,13 +4967,13 @@
     "expect": "down"
   },
   {
-    "label": "Finished commands wake the CLI worker loop as soon as their replies are available, saving up to one polling interval before a ready continuation. The resume wait begins after the last blocking command, and a retry retains the elapsed time from its first gate while reporting the preceding refusal separately.",
-    "metric": "ignite.cycle-minutes",
+    "label": "Cloud pack startup keeps Clippy fingerprints and metadata on short disks by limiting simultaneous part downloads and using the freed space for build outputs.",
+    "metric": "ignite.gate-build-seconds",
     "expect": "down"
   },
   {
-    "label": "Cloud pack startup keeps Clippy fingerprints and metadata on short disks by limiting simultaneous part downloads and using the freed space for build outputs.",
-    "metric": "ignite.gate-build-seconds",
+    "label": "Finished commands wake the CLI worker loop as soon as their replies are available, saving up to one polling interval before a ready continuation. The resume wait begins after the last blocking command, and a retry retains the elapsed time from its first gate while reporting the preceding refusal separately.",
+    "metric": "ignite.cycle-minutes",
     "expect": "down"
   }
 ]

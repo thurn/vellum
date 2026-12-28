@@ -4,11 +4,16 @@ use super::*;
 
 /// Starts a build of `a`, asks for each of `waiting` while it runs, edits `edited`, and lets
 /// every build end. Returns the package arguments of each build and how many callers built.
-fn replay(name: &str, waiting: &[&[&str]], edited: Option<&str>) -> (Vec<Vec<String>>, usize) {
+fn replay(
+    name: &str,
+    product: &'static str,
+    waiting: &[&[&str]],
+    edited: Option<&str>,
+) -> (Vec<Vec<String>>, usize) {
     let f = with_two_packages(fixture(name, true));
     let ask = |packages: &[&str]| {
         let (manager, packages) = (Arc::clone(&f.manager), names(packages));
-        thread::spawn(move || manager.ensure(&tree(), "tests", &packages))
+        thread::spawn(move || manager.ensure(&tree(), product, &packages))
     };
     let mut callers = vec![ask(&["a"])];
     f.launcher.wait_for(|s| s.active == 1);
@@ -39,7 +44,7 @@ fn a_mixed_request_that_waited_builds_only_the_packages_still_missing() {
         ("overlap-union", &[&["a", "b"], &["b"]]),
     ] {
         assert_eq!(
-            replay(name, waiting, None),
+            replay(name, "tests", waiting, None),
             (vec![a.clone(), b.clone()], 2),
             "{name}"
         );
@@ -50,7 +55,27 @@ fn a_mixed_request_that_waited_builds_only_the_packages_still_missing() {
 #[test]
 fn a_dependency_edited_during_the_wait_is_built_again() {
     assert_eq!(
-        replay("overlap-edited", &[&["a", "b"]], Some("a")),
+        replay("overlap-edited", "tests", &[&["a", "b"]], Some("a")),
         (vec![names(&["-p", "a"]), names(&["-p", "a", "-p", "b"])], 2)
+    );
+}
+
+/// The focused test target selector survives narrowing and also applies when a dependency edit
+/// requires the original selection to build again.
+#[test]
+fn overlapping_focused_requests_build_only_test_targets() {
+    let a = names(&["-p", "a", "--tests"]);
+    assert_eq!(
+        replay("focused-overlap", "test-targets", &[&["a", "b"]], None),
+        (vec![a.clone(), names(&["-p", "b", "--tests"])], 2)
+    );
+    assert_eq!(
+        replay(
+            "focused-overlap-edited",
+            "test-targets",
+            &[&["a", "b"]],
+            Some("a")
+        ),
+        (vec![a, names(&["-p", "a", "-p", "b", "--tests"])], 2)
     );
 }

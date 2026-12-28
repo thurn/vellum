@@ -41,10 +41,13 @@
 # itself is the one JSON line cargo-nextest prints, which the other lines do not disturb.
 #
 # `{packages}` selects packages as in the `rust-tests` build: the packages of the tests a run
-# runs, or the whole engine side of the workspace. cargo-nextest compiles every test
-# binary of the packages it selects before it lists or runs, so on 2026-11-19 `ignite test fork`
-# after a one-line change to a card file recompiled 35 crates (33 s alone, 77 s beside the other
-# builds) to run one test in vellum_cards. `ignite test` now lists this family for the packages
+# runs, or the whole engine side of the workspace. `--tests` keeps all three commands on
+# Cargo's test targets, including examples marked `test = true` and binaries required by
+# integration tests. The standalone `lucca-corpus` example used to link alongside the
+# benchmark library's tests.
+# Nextest compiles every selected test binary before it lists or runs. On 2026-11-19,
+# `ignite test fork` after a one-line change to a card file recompiled 35 crates (33 s alone,
+# 77 s beside the other builds) to run one test in vellum_cards. `ignite test` now lists this family for the packages
 # of the tests it names, and every run selects only its tests' packages (docs/ignite.md,
 # "Declaring a family").
 #
@@ -97,13 +100,13 @@ gate_inputs = { "rust:vellum_card_unit_tests::" = ["engine/crates/vellum_card/sr
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
 # (docs/ignite.md, "Observed inputs").
-list = "cargo nextest list --locked {packages} --cargo-message-format json-render-diagnostics --message-format json -E !binary(allocations)"
+list = "cargo nextest list --locked {packages} --tests --cargo-message-format json-render-diagnostics --message-format json -E !binary(allocations)"
 # Test names do not depend on comments, so a change that edits only comments keeps the
 # listing and builds nothing to list (docs/ignite.md, "Declaring a family").
 listing_ignores_comments = true
 # Runtime fixtures can change test results without changing discovery.
 listing_uses_compile_inputs = true
-run = "cargo nextest run --locked --cargo-quiet {packages} --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
+run = "cargo nextest run --locked --cargo-quiet {packages} --tests --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
 inputs = ["crate-closure", "Cargo.toml", ".config/nextest.toml"]
 
 # What `vellum_cli`'s tests read at run time beyond the inputs above, hashed into that package's
@@ -471,7 +474,7 @@ inputs = [
 # Both products use the same features and test profile (tools/tests/test_cli_build.py).
 # A targeted test of another package never adds a package or links either program.
 test_programs = { engine-scenario = "vellum_cards", engine-cli = "vellum_cli_main" }
-build = "cargo nextest run --no-run --locked --cargo-quiet {packages}"
+build = "cargo nextest run --no-run --locked --cargo-quiet {packages} --tests"
 dir = "engine"
 # Nextest invokes Cargo, which follows the growing grant through its jobserver, so the build
 # starts on available cores instead of waiting for a full grant and takes every core of a cloud
