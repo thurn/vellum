@@ -23,11 +23,6 @@ pub static CARD: CardDef = Printed::LightningSurge
             &deal_unpreventable_damage_to_any_target(6),
             &deal_damage_to_any_target(4),
         ))])
-    .wordings(&[Wording::of(0).refers(&[
-        (1, Reference::Name),
-        (2, Reference::It),
-        (3, Reference::That(ReferenceNoun::Permanent)),
-    ])])
     .flavor_words(&[FlavorWord::new(0, "Threshold")])
     .casting(&[CastingOption::Flashback {
         cost: mana("{5}{R}{R}"),

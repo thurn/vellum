@@ -14991,5 +14991,16 @@
     "extra": [
       "up"
     ]
+  },
+  "Lightning Surge": {
+    "reason": "wording",
+    "note": "The renderer prints the threshold case first and the ordinary 4 damage as \"otherwise\", so exactly one of the two damage amounts is dealt to the same target, as the Oracle text's \"instead\" says.",
+    "missing": [
+      "instead",
+      "threshold"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }
