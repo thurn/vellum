@@ -128,7 +128,9 @@ class Position:
     # At the untap step's "keep-tapped" question, how many permanents it is about.
     keep_tapped: int | None = None
     offer: Json | None = None  # A door or one-of question: `count`, `doors`.
-    choice_size: int | None = None  # At a choice of any number of objects, those offered.
+    choice_size: int | None = (
+        None  # At a choice of any number of objects, those offered.
+    )
     surveil_look: list[str] = field(default_factory=list)
     automatic_takes: list[AutomaticTake] = field(default_factory=list)
     # At a choice of blockers: each creature's `card`, `trample` and `lethal` damage.

@@ -272,7 +272,8 @@ impl<L: Layout> Runner<L> {
             offer: self.offer(step),
             choice_size: match step {
                 Step::Decide(d)
-                    if d.kind == DecisionKind::ChooseUpTo && d.prompt.purpose == Purpose::Choose =>
+                    if d.kind == DecisionKind::ChooseUpTo
+                        && d.prompt.purpose == Purpose::Choose =>
                 {
                     u16::try_from(d.object_candidates().count()).ok()
                 }
