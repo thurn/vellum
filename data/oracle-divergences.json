@@ -14480,5 +14480,21 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Null Profusion",
+    "scenario": "Null Profusion does not draw when you cast a copy of a card",
+    "reason": [
+      "Forge draws a card when Null Profusion's controller casts a copy of a ",
+      "card. Its trigger counts every spell cast, and a copy is not a card, ",
+      "so casting one is not playing a card."
+    ],
+    "code": "forge-gui/res/cardsfolder/n/null_profusion.txt#T:Mode$ SpellCast",
+    "cr": [
+      "CR 108.2 (https://yawgatog.com/resources/magic-rules/#R1082): \"When a ",
+      "rule or text on a card refers to a “card,” it means only a Magic card ",
+      "or an object represented by a Magic card.\""
+    ]
   }
 ]

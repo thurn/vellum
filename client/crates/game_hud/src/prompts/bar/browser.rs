@@ -1,5 +1,6 @@
 //! The prompt bar while its card browser is put aside.
 
+use game_table::table::tray_boxes;
 use glam::{Vec2, Vec3};
 use kit_base::data::profiles::{PlayerSlot, SlotName};
 use kit_base::tokens::{color, shadow, size, space, type_style};
@@ -13,7 +14,7 @@ use vellum_protocol::script::Subject;
 
 use super::Message;
 use crate::hud::HudIn;
-use crate::prompts::has_browser;
+use crate::prompts::{Piles, has_browser};
 
 pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
     if !has_browser(prompt) {
@@ -113,7 +114,23 @@ pub(super) fn place(prompt: &PromptView, input: &HudIn<'_>) -> Option<Rect> {
     }
     let mut area = Rect { y, height, ..slot };
     area.y = clear_of_marked(prompt, input, area);
-    Some(area)
+    Some(clear_of_owner_boxes(prompt, input, area))
+}
+
+/// A pick that says whose each card is draws a box round each player's cards, which reaches
+/// past the card tray. The toggle starts right of the boxes in its row.
+fn clear_of_owner_boxes(prompt: &PromptView, input: &HudIn<'_>, mut area: Rect) -> Rect {
+    if let Some(held) = Piles::of(prompt).filter(|_| !prompt.tray_groups.is_empty()) {
+        let size = input.window.size;
+        for owned in tray_boxes(&held.held(None), input.profile.tray(), size) {
+            if kit_scene::hit::intersection(owned, area).is_some() {
+                let right = area.right();
+                area.x = owned.right() + space::S;
+                area.width = right - area.x;
+            }
+        }
+    }
+    area
 }
 
 /// `widget` sized `width` by `height`, its label kept readable in the narrow phone slot.

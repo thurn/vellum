@@ -167,6 +167,14 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 ) and not xmage_classes.uses(card, "chooseUse"):
                     # A direct choice of up to one permanent combines the two prompts.
                     return (False, "setChoice")
+                if (
+                    xmage_classes.uses(card, "new TargetPermanent(0, 1,")
+                    and xmage_classes.uses(card, ".chooseTarget(")
+                    and not xmage_classes.uses(card, "chooseUse")
+                ):
+                    # A class of its own (Kaito, Dancing Shadow) asks once, for up to
+                    # one permanent from the target queue, with no yes or no first.
+                    return (False, "addTarget")
                 # XMage asks whether to return a permanent. A return it pays as a cost,
                 # as in "sacrifice it unless you return" (CR 118.12), comes from the
                 # choice queue; any other comes from the target queue, without being a
