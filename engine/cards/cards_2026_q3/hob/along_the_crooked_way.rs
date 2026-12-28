@@ -11,12 +11,13 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AlongTheCrookedWay
-    .abilities(&[Ability::triggered(&Trigger::ENTERS)
-        .target(&TargetSpec::one(
-            TargetKind::GraveyardCard,
-            Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
-        ))
-        .effect(&return_to_hand(target())),
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS)
+            .target(&TargetSpec::one(
+                TargetKind::GraveyardCard,
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+            ))
+            .effect(&return_to_hand(target())),
         Ability::triggered(&Trigger::leaves_graveyard(
             Players::You,
             Filter::Types(Types::CREATURE),

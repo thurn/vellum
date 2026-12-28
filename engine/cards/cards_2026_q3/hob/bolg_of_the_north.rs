@@ -14,14 +14,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BolgOfTheNorth
     .abilities(&[
-        Ability::triggered(&Trigger::ENTERS)
-            .effect(&sequence(&[
-                may(
-                    you(),
-                    &sacrifice_another(you(), Filter::Types(Types::CREATURE)),
-                ),
-                reflexive_carrying(Condition::Did, 1, &Amount::Power(Objects::Sacrificed)),
-            ])),
+        Ability::triggered(&Trigger::ENTERS).effect(&sequence(&[
+            may(
+                you(),
+                &sacrifice_another(you(), Filter::Types(Types::CREATURE)),
+            ),
+            reflexive_carrying(Condition::Did, 1, &Amount::Power(Objects::Sacrificed)),
+        ])),
         Ability::triggered(&Trigger::REFLEXIVE)
             .target(&TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::CREATURE)).other())
             .effect(&sequence(&[
