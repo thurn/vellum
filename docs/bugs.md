@@ -38,8 +38,8 @@ was not found and fixed in the same session. Newest first.
 
 - Seven tokens dealt 56 damage instead of 14 after a spell triggered all seven
   of their abilities and then had them each deal damage again. Each trigger's
-  power read multiplied the power of its own source by the stack size.
-  An amount now reads one token when it refers to the ability's own source.
+  power read multiplied the power of its own source by the stack size. An amount
+  now reads one token when it refers to the ability's own source.
   `a_token_of_a_stack_that_deals_damage_itself_deals_it_once` checks the total
   from both the individual triggers and the spell.
 
