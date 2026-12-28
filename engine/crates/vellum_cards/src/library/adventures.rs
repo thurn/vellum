@@ -20,6 +20,12 @@ const HEARTH: &str = names::HEARTH_ELEMENTAL;
 const SENTINEL: &str = names::SENTINEL_OF_LOST_LORE;
 const GALEFANG: &str = names::HOWLING_GALEFANG;
 const DREADKNIGHT: &str = names::MOSSWOOD_DREADKNIGHT;
+/// A {1}{B} creature with a {R} sorcery Adventure.
+const SELL_SWORD: &str = names::CALLOUS_SELL_SWORD;
+/// First strike, protection from red.
+const SILVER_KNIGHT: &str = names::SILVER_KNIGHT;
+/// First strike, protection from black.
+const WHITE_KNIGHT: &str = names::WHITE_KNIGHT;
 
 /// A {1}{G} creature with a sorcery Adventure.
 const FAMILIAR: &str = names::BRAMBLE_FAMILIAR;
@@ -358,6 +364,29 @@ const ONLY_AS_AN_ADVENTURE: &[Scenario] = &[
         ]),
 ];
 
+/// Burn Together is red, the color of its own mana cost ([CR 715.3b]), so the creature with
+/// protection from black is its target and the one with protection from red is not. The creature
+/// that deals the damage is still black.
+///
+/// [CR 715.3b]: https://yawgatog.com/resources/magic-rules/#R7153b
+const OWN_COLOR: &[Scenario] = &[Scenario::new(
+    "Burn Together can't target protection from red, though its creature is black",
+)
+.interaction(&[SILVER_KNIGHT, WHITE_KNIGHT])
+.battlefield(P0, &[SELL_SWORD, MOUNTAIN])
+.hand(P0, &[SELL_SWORD])
+.battlefield(P1, &[SILVER_KNIGHT, WHITE_KNIGHT])
+.actions(&[
+    ME.casts_face(SELL_SWORD, FaceIx::BACK),
+    // Either player or White Knight.
+    ME.deciding(DecisionKind::Target, 3),
+    ME.targets(WHITE_KNIGHT),
+    Resolve,
+    // The black creature's damage is prevented.
+    THEM.controls(WHITE_KNIGHT, 1),
+    ME.has(Zone::Graveyard, SELL_SWORD, 1),
+])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as that card's
 /// ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -368,4 +397,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SENTINEL, OUT_OF_EXILE),
     (GALEFANG, OWNED_IN_EXILE),
     (DREADKNIGHT, ONLY_AS_AN_ADVENTURE),
+    (SELL_SWORD, OWN_COLOR),
 ];
