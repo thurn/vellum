@@ -1,7 +1,8 @@
 //! The next few damage that is dealt to something else ([`Rewrite::RedirectNext`]): "The next 2
 //! damage that a source of your choice would deal to you and/or permanents you control this turn is
 //! dealt to any target instead", or "The next 1 damage that would be dealt to this creature this
-//! turn is dealt to target creature instead."
+//! turn is dealt to target creature instead", or the same of the damage to one target creature,
+//! dealt to another.
 //!
 //! Implements: none. The damage module declares the rule of redirection effects.
 //!
@@ -28,8 +29,8 @@ use crate::table::{Capability, GameTable};
 /// damage first (see [CR 609.7a]): "The source is chosen when the effect is created." What `to` names
 /// is not checked again (see CR 608.2b), and only whether damage can be dealt to it matters as the
 /// source would deal its damage ([`candidate`]). When `matching` is about the damage to the source of
-/// the ability, the effect keeps that permanent as the object it is, and nothing starts once it has
-/// left the battlefield.
+/// the ability or to a target, the effect keeps that permanent as the object it is, and nothing
+/// starts once it has left the battlefield or is an illegal target.
 ///
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
 pub(super) fn instruction<L: Layout>(
@@ -38,15 +39,17 @@ pub(super) fn instruction<L: Layout>(
     (amount, to, choose_source): (u8, Recipients, bool),
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Stop> {
-    let protected = if let Some(Recipients::Permanents(this @ Objects::This)) = matching.to {
-        let this = run.permanents(this).slots().sole();
-        let Some(this) = this else {
-            return Ok(Outcome::NOTHING);
+    let protected =
+        if let Some(Recipients::Permanents(from @ (Objects::This | Objects::Target(_)))) =
+            matching.to
+        {
+            let Some(from) = run.permanents(from).slots().sole() else {
+                return Ok(Outcome::NOTHING);
+            };
+            Some(run.state().object_ref(from))
+        } else {
+            None
         };
-        Some(run.state().object_ref(this))
-    } else {
-        None
-    };
     let Some(to) = named(run, to) else {
         return Ok(Outcome::NOTHING);
     };

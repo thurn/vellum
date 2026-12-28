@@ -67,6 +67,13 @@ impl Noun {
         }
     }
 
+    /// Adds `text` before the words that say whose graveyard it is in: "creature card of an
+    /// opponent's choice from your graveyard".
+    pub(super) fn before_graveyard(&mut self, text: String) {
+        let at = self.suffixes.len() - usize::from(self.names_graveyard());
+        self.suffixes.insert(at, super::Suffix::Fixed(text));
+    }
+
     /// Whether it ends by saying whose graveyard it is in.
     pub(super) fn names_graveyard(&self) -> bool {
         (self.suffixes.last()).is_some_and(|suffix| names_a_graveyard(suffix.text(false)))

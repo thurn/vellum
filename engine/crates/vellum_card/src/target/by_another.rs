@@ -1,6 +1,7 @@
 //! Targets that a player other than the ability's controller chooses.
 
 use super::TargetSpec;
+use crate::{Filter, Players, Types};
 
 /// What an opponent who chooses a target "of an opponent's choice" may choose among.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -68,6 +69,23 @@ impl TargetSpec {
         TargetSpec {
             chosen_by_opponent: Some(OpponentsChoice::Any),
             ..TargetSpec::any_target()
+        }
+    }
+
+    /// "Target creature card of an opponent's choice from your graveyard": a creature card in the
+    /// graveyard of the ability's controller, chosen as
+    /// [`TargetSpec::any_target_of_opponents_choice`] is. It is a target of the ability
+    /// ([CR 115.1]). Mausoleum Turnkey.
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    #[must_use]
+    pub const fn creature_card_of_opponents_choice_in_your_graveyard() -> TargetSpec {
+        TargetSpec {
+            chosen_by_opponent: Some(OpponentsChoice::Any),
+            ..TargetSpec::graveyard_card(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+            ]))
         }
     }
 }

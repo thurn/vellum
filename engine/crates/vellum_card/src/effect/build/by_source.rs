@@ -1,10 +1,11 @@
 //! Builders for what a resolved effect does this turn to the damage that some source would deal: it is
-//! prevented, multiplied, made one amount or dealt to that source's controller.
+//! prevented, multiplied, made one amount, or dealt to that source's controller or to a target.
 
 use super::{prevent_all_damage_from, prevent_damage};
 use crate::continuous::{DamageMatch, Duration, Rewrite};
 use crate::effect::{Effect, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
+use crate::index::SpecIx;
 
 /// "The next time an instant or sorcery spell would deal damage to you this turn, that spell deals
 /// that damage to its controller instead" ([`Rewrite::RedirectNextToController`]), as Aegis of Honor
@@ -96,3 +97,24 @@ const EVERYTHING: Recipients = Recipients::Both(
         filter: Filter::Any,
     },
 );
+
+/// "The next [amount] damage that would be dealt to target creature this turn is dealt to another
+/// target creature instead" ([`Rewrite::RedirectNext`]), as Carom says: damage from any source,
+/// combat or not, that would be dealt to the first target is dealt to the second. It prevents
+/// nothing. Declare the second target with [`crate::TargetSpec::distinct`].
+pub const fn redirect_next_between_targets(amount: u8) -> Effect {
+    const TO_FIRST: &DamageMatch = &DamageMatch {
+        source: Filter::Any,
+        to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(0)))),
+        combat: None,
+    };
+    Effect::ReplaceDamage {
+        matching: TO_FIRST,
+        rewrite: Rewrite::RedirectNext {
+            amount,
+            to: Recipients::Permanents(Objects::Target(SpecIx::new(1))),
+            choose_source: false,
+        },
+        duration: Duration::EndOfTurn,
+    }
+}
