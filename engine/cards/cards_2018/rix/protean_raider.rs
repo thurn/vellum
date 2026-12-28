@@ -30,7 +30,6 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Protean Raider cast without an attack this turn enters as itself")
-            .interaction(&[BEARS])
             .hand(P0, &[RAIDER])
             .battlefield(P0, &[Card::Island, Card::Island, Card::Mountain, BEARS])
             .actions(&[
@@ -42,7 +41,6 @@ pub mod scenarios {
                 ME.controls(BEARS, 1),
             ]),
         Scenario::new("Protean Raider cast after an attack enters as a copy of the attacker")
-            .interaction(&[BEARS])
             .hand(P0, &[RAIDER])
             .battlefield(P0, &[Card::Island, Card::Island, Card::Mountain, BEARS])
             .actions(&[
