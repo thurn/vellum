@@ -579,6 +579,12 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "draw a card if you discarded a card this turn.",
         ),
         (
+            "~ costs {x} less to cast , where x is the greatest number of artifacts an "
+            "opponent controls .",
+            "~ costs {x} less to cast , where x is the greatest the number of artifacts "
+            "you control among each opponent .",
+        ),
+        (
             "draw a card if an opponent controls no basic lands .",
             "draw a card if the least the number of basic lands you control among each "
             "opponent is equal to 0 .",
