@@ -76,6 +76,7 @@ was not found and fixed in the same session. Newest first.
   which records the card. Guard: none. A pick does not say whether its
   candidates are hidden from other players, so no type or assertion tells which
   call is wrong.
+
 - A cost that put several graveyard cards on the bottom of a library moved them
   one at a time, so "whenever one or more cards leave your graveyard" triggered
   once for each. It now moves them in one batch. Guard: the scenario on
