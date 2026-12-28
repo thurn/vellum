@@ -105,6 +105,19 @@ static HYDRA: CardDef = card(
         ..creature(0, 0)
     }],
 );
+static SPIRIT: CardDef = card("Test Spirit", &[creature(1, 1)]);
+/// "If damage would be dealt to this creature, prevent that damage, remove that many +1/+1 counters
+/// from it, and create that many 1/1 Test Spirit creature tokens."
+static SHEDDER: CardDef = card(
+    "Test Shedder",
+    &[Face {
+        abilities: &[Ability::replacing(
+            &Replacement::prevents_damage_for_removal_and_tokens(CounterKind::PlusOne, &SPIRIT),
+        )],
+        ..creature(0, 0)
+    }],
+)
+.creating(&[&SPIRIT]);
 /// "Creatures you control get +0/+2."
 static ANTHEM: CardDef = card(
     "Test Anthem",
@@ -136,6 +149,7 @@ static CARDS: CardTable = CardTable::new(&[
     &HYDRA,
     &ANTHEM,
     &TRAMPLER,
+    &SHEDDER,
 ]);
 const DECK: &Decklist = &[
     (16, LAND.name),
@@ -148,6 +162,7 @@ const DECK: &Decklist = &[
     (2, HYDRA.name),
     (1, ANTHEM.name),
     (1, TRAMPLER.name),
+    (2, SHEDDER.name),
 ];
 
 /// A Test Absorber of the starting player's attacks and a Test Bear and a Test Ogre block it,
@@ -374,4 +389,67 @@ fn up_to_trample_assigns_as_usual() {
         17,
         "2 lethal assigned to Hydra, 3 tramples to defending player"
     );
+}
+
+/// Deals `amount` noncombat damage to a Test Shedder with `counters` +1/+1 counters, beside
+/// `others`. Returns the game, the Test Shedder, how much was dealt and how many Test Spirits its
+/// controller then has.
+fn shed(others: &[&'static str], counters: u8, amount: u8) -> (Game, Slot, u8, u64) {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    for name in others {
+        g.give(g.me, name, Zone::Battlefield);
+    }
+    let shedder = g.give(g.me, SHEDDER.name, Zone::Battlefield);
+    let object = g.s.current(g.s.object_ref(shedder)).unwrap();
+    g.s.add_counters(object, CounterKind::PlusOne, counters, false)
+        .unwrap();
+    let ogre = g.give(g.them, OGRE.name, Zone::Battlefield);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let (source, to) = (g.s.object_ref(ogre), g.s.object_ref(shedder));
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    let to = Recipient::Permanent(to);
+    let dealt = crate::facade::combat::damage::deal(&mut game, source, to, amount, false).unwrap();
+    let spirits = spirits(&g);
+    (g, shedder, dealt, spirits)
+}
+
+/// How many Test Spirits the starting player controls, each token of a stack being one.
+fn spirits(g: &Game) -> u64 {
+    let spirits = (g.s.in_zone(Zone::Battlefield))
+        .filter(|slot| g.s.controller(slot) == g.me && g.s.name(&g.t, slot) == SPIRIT.name);
+    g.s.count_objects(spirits)
+}
+
+#[test]
+fn removal_and_tokens_count_the_damage() {
+    let (g, shedder, dealt, spirits) = shed(&[], 5, 3);
+    assert_eq!((dealt, spirits), (0, 3));
+    assert_eq!(plus_ones(&g, shedder), 2);
+}
+
+/// There are fewer counters than damage, and the tokens still count the damage.
+#[test]
+fn tokens_are_created_for_damage_beyond_the_counters() {
+    let (g, shedder, dealt, spirits) = shed(&[], 1, 4);
+    assert_eq!((dealt, spirits), (0, 4));
+    assert_eq!(plus_ones(&g, shedder), 0);
+    let (_, _, dealt, spirits) = shed(&[ANTHEM.name], 0, 2);
+    assert_eq!((dealt, spirits), (0, 2));
+}
+
+/// See CR 615.12.
+#[test]
+fn unpreventable_damage_still_removes_counters_and_creates_tokens() {
+    let (g, shedder, dealt, spirits) = shed(&[UNPREVENTABLE.name], 5, 2);
+    assert_eq!((dealt, spirits), (2, 2));
+    assert_eq!(g.s.object(shedder).damage(), 2);
+    assert_eq!(plus_ones(&g, shedder), 3);
+}
+
+/// With no counters, the Test Anthem alone keeps the Test Shedder alive through combat.
+#[test]
+fn the_damage_of_two_blockers_creates_one_total_of_tokens() {
+    let (g, shedder) = attacks_into_two(SHEDDER.name, &[ANTHEM.name]);
+    assert_eq!(g.s.object(shedder).zone(), Zone::Battlefield);
+    assert_eq!(spirits(&g), 5, "2 + 3");
 }

@@ -5,6 +5,8 @@ use super::super::filters::{Kind, zone_of};
 use super::super::words::{number, with_article};
 use super::damage_kind;
 use crate::continuous::{DamageMatch, Rewrite};
+use crate::counter::CounterKind;
+use crate::definition::CardDef;
 use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -94,6 +96,29 @@ impl Ctx {
             |to| self.one_recipient(to),
         );
         format!("if {source} would deal {damage} to {to}, prevent half that damage, rounded up")
+    }
+
+    /// "If damage would be dealt to this creature, prevent that damage and remove that many +1/+1
+    /// counters from it" ([`crate::Rewrite::PreventAndRemoveUpTo`]), or with a token "prevent that
+    /// damage, remove that many +1/+1 counters from this creature, and create that many [tokens]"
+    /// ([`crate::Rewrite::PreventRemoveAndCreateTokens`]).
+    pub(in crate::render) fn prevented_to_remove(
+        &mut self,
+        kind: CounterKind,
+        token: Option<&'static CardDef>,
+    ) -> String {
+        let (this, name) = (self.this.clone(), kind.name());
+        let Some(token) = token else {
+            return format!(
+                "if damage would be dealt to {this}, prevent that damage and remove that many \
+                 {name} counters from it"
+            );
+        };
+        let tokens = self.tokens(token, Amount::ThatMany);
+        format!(
+            "if damage would be dealt to {this}, prevent that damage, remove that many {name} \
+             counters from {this}, and create {tokens}"
+        )
     }
 
     /// "If combat damage would be dealt to this creature, prevent that damage and exile that many

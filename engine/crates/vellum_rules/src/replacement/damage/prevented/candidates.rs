@@ -33,6 +33,7 @@ pub(super) fn of<'a, L: Layout>(
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
+                | Rewrite::PreventRemoveAndCreateTokens(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndSourceControllerDraws
                 | Rewrite::InsteadSacrificePermanents),
@@ -86,6 +87,11 @@ pub(in super::super) fn candidates<L: Layout>(
         } else if let Rewrite::PreventAndRemoveUpTo(kind) = rewrite {
             Change::PreventForRemoval {
                 removes: (kind, Removal::ThatMany(None)),
+                prevents,
+            }
+        } else if let Rewrite::PreventRemoveAndCreateTokens(kind, token) = rewrite {
+            Change::PreventForRemoval {
+                removes: (kind, Removal::ThatManyForTokens(token)),
                 prevents,
             }
         } else if let Rewrite::PreventAndRemoveOneCounter(kind)

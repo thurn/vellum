@@ -295,6 +295,24 @@
   },
   {
     "oracle": "forge",
+    "card": "Yosei, the Morning Star",
+    "scenario": "a copy moves to a player with a permanent for each target",
+    "gap": "Forge asks for each new permanent of the copy, where Vellum asks nothing because the two Islands are alike, so the script never moves the permanents and no Island is tapped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Yosei, the Morning Star",
+    "scenario": "a copy moves to a player with a permanent for each target",
+    "gap": "XMage asks for each new permanent of the copy, where Vellum asks nothing because the two Islands are alike, so the script never moves the permanents and no Island is tapped."
+  },
+  {
+    "oracle": "forge",
+    "card": "Yosei, the Morning Star",
+    "scenario": "a copy can't move to a player with too few permanents",
+    "gap": "Forge asks which player the copy targets and offers one who controls too few permanents, where Vellum asks nothing because only the first player is legal, so the script gives the answer for a permanent to the question about a player."
+  },
+  {
+    "oracle": "forge",
     "card": "Serra Avenger",
     "scenario": "Serra Avenger waits for your fourth turn",
     "gap": "Forge still offers no cast on turn 7, the caster's fourth turn. Its restriction reads the count of turns the caster has begun, which the replay appears to leave short."

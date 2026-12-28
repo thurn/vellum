@@ -147,6 +147,24 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to this creature, prevent that damage, remove that many [kind]
+    /// counters from it, and create that many [tokens]"
+    /// ([`Rewrite::PreventRemoveAndCreateTokens`]). As many tokens are created as there was damage,
+    /// even with fewer counters to remove, and also for damage that can't be prevented, which is
+    /// dealt ([CR 615.12]): "any additional effects they have will take place". The card must
+    /// list the token among those it creates. (Sekki, Seasons' Guide)
+    ///
+    /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
+    pub const fn prevents_damage_for_removal_and_tokens(
+        kind: CounterKind,
+        token: &'static crate::CardDef,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventRemoveAndCreateTokens(kind, AddedToken(token)),
+        }
+    }
+
     /// "If damage would be dealt to [this permanent], prevent that damage. When damage is prevented
     /// this way, [effect]" ([`Rewrite::PreventAndTrigger`]), `then` being the place on the face of
     /// the [`crate::Trigger::REFLEXIVE`] ability with that effect. (Phyrexian Vindicator)

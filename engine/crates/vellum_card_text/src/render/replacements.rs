@@ -558,11 +558,10 @@ impl Ctx {
                 clauses
             }
             (Replaced::DamageToThis, Rewrite::PreventAndRemoveUpTo(kind)) => {
-                let name = kind.name();
-                vec![format!(
-                    "if damage would be dealt to {this}, prevent that damage and remove that many \
-                     {name} counters from it"
-                )]
+                vec![self.prevented_to_remove(kind, None)]
+            }
+            (Replaced::DamageToThis, Rewrite::PreventRemoveAndCreateTokens(kind, token)) => {
+                vec![self.prevented_to_remove(kind, Some(token.0))]
             }
             (Replaced::DamageToThis, Rewrite::PreventAndSourceControllerDraws) => {
                 super::prevention::source_controller_draws(&this)
@@ -707,6 +706,7 @@ impl Ctx {
                 | Rewrite::InsteadSacrificePermanents
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
+                | Rewrite::PreventRemoveAndCreateTokens(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::MayCreateInstead(_)

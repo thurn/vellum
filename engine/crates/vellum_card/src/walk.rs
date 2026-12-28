@@ -170,6 +170,7 @@ impl CardDef {
                             | crate::Rewrite::PlusTokenTo(_, token)
                             | crate::Rewrite::PlusTokenEach(token)
                             | crate::Rewrite::PreventAndCreateTokens(token)
+                            | crate::Rewrite::PreventRemoveAndCreateTokens(_, token)
                             | crate::Rewrite::CreateInstead(token),
                         ..
                     }) = ability.replacement()

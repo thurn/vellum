@@ -104,6 +104,7 @@ impl Count {
             | Rewrite::InsteadSacrificePermanents
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
+            | Rewrite::PreventRemoveAndCreateTokens(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::MayCreateInstead(_)

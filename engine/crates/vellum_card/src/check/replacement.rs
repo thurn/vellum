@@ -305,7 +305,9 @@ impl Scope<'_> {
                         Err(Malformed::PreventionRider)
                     }
                 }
-                Rewrite::PreventAndRemoveCounters(_, None) | Rewrite::PreventAndRemoveUpTo(_) => {
+                Rewrite::PreventAndRemoveCounters(_, None)
+                | Rewrite::PreventAndRemoveUpTo(_)
+                | Rewrite::PreventRemoveAndCreateTokens(..) => {
                     if matches!(replacement.replaces, Replaced::DamageToThis) {
                         Ok(())
                     } else {

@@ -781,4 +781,7 @@ pub enum Rewrite {
         kinds: &'static [CounterKind],
         count: u8,
     },
+    /// [`Rewrite::PreventAndRemoveUpTo`], and the controller of the permanent creates that many of
+    /// this token, however few counters there were ([`Replacement::prevents_damage_for_removal_and_tokens`]).
+    PreventRemoveAndCreateTokens(CounterKind, AddedToken),
 }

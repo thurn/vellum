@@ -328,6 +328,11 @@ pub(super) fn counter_rewrites(
         Rewrite::PreventAndRemoveUpTo(kind) => {
             change_kind(kind, &Rewrite::PreventAndRemoveUpTo);
         }
+        Rewrite::PreventRemoveAndCreateTokens(kind, token) => {
+            change_kind(kind, &|kind| {
+                Rewrite::PreventRemoveAndCreateTokens(kind, token)
+            });
+        }
         Rewrite::RemoveCounterToUntap(kind) => change_kind(kind, &Rewrite::RemoveCounterToUntap),
         Rewrite::PutCounterOnControlled { among, kind } => {
             change_kind(kind, &|kind| Rewrite::PutCounterOnControlled {
@@ -597,6 +602,9 @@ pub(super) fn other_rewrites(
         }
         Rewrite::PreventAndGainLife => ("gaining nothing", Rewrite::PreventAll),
         Rewrite::PreventAndCreateTokens(_) => ("creating nothing", Rewrite::PreventAll),
+        Rewrite::PreventRemoveAndCreateTokens(kind, _) => {
+            ("creating nothing", Rewrite::PreventAndRemoveUpTo(kind))
+        }
         Rewrite::ExileAndTakeTurn => ("no extra turn", Rewrite::ToZone(Zone::Exile)),
         Rewrite::HalveRoundedDown => ("twice as many", Rewrite::Multiply(2)),
         Rewrite::PreventAllBut(n) => (

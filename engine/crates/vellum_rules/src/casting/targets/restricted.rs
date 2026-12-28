@@ -177,6 +177,16 @@ fn controls<L: Layout>(s: &State<L>, others: Bitboard<L::Slot>, player: Seat) ->
         .is_empty()
 }
 
+/// Whether `player` controls at least `needed` of `others`, each token of a stack being one.
+fn controls_all<L: Layout>(
+    s: &State<L>,
+    others: Bitboard<L::Slot>,
+    player: Seat,
+    needed: u64,
+) -> bool {
+    s.count_objects(others.filter(|other| s.controller(other) == player)) >= needed
+}
+
 /// Whether `others`, the options of `spec`, has a permanent that `spec` can choose once the
 /// spec it follows ([`TargetSpec::follows`]) has chosen `slot`: one with the same controller,
 /// one that shares a card type with it or one with at most its mana value, and a different one where it says "another target".
@@ -259,41 +269,47 @@ pub(super) fn narrow_host<L: Layout>(
         // What "that player controls" chose stays theirs, unless it is still to be changed,
         // when the new first permanent's controller need only have one to offer it.
         if spec.follows().map(usize::from) == Some(ix.index()) {
-            let follower =
-                placed(entry.targets.as_slice()).find(|(_, target)| target.spec().index() == i);
-            match follower {
-                Some((at, target)) if at.index() < decided => {
-                    let current = target.as_object().filter(|&o| s.is_current(o));
-                    if let Some(object) = current
-                        && spec.shares_card_type_with.is_some()
-                    {
-                        let types: Types = s.types(t, object.slot);
-                        set.objects = set
-                            .objects
-                            .filter(|slot| s.types(t, slot).intersects(types));
-                    } else if let Some(object) = current
-                        && spec.mana_value_at_most_target.is_some()
-                    {
-                        let least = s.mana_value(t, object.slot);
-                        set.objects = set.objects.filter(|slot| s.mana_value(t, slot) >= least);
-                    } else if let Some(object) = current {
-                        let theirs = s.controller(object.slot);
-                        set.objects = set.objects.filter(|slot| s.controller(slot) == theirs);
-                        set.players = set.players.filter(|player| player == theirs);
-                    }
+            // One that has left is illegal already, whoever the first target becomes (see
+            // CR 115.7d), so it holds nobody back.
+            let followers = || {
+                placed(entry.targets.as_slice())
+                    .filter(|(_, target)| target.spec().index() == i)
+                    .filter_map(|(at, target)| {
+                        let object = target.as_object().filter(|&o| s.is_current(o))?;
+                        Some((at, object))
+                    })
+            };
+            let chosen = followers().find(|(at, _)| at.index() < decided);
+            if let Some((_, object)) = chosen {
+                if spec.shares_card_type_with.is_some() {
+                    let types: Types = s.types(t, object.slot);
+                    set.objects = set
+                        .objects
+                        .filter(|slot| s.types(t, slot).intersects(types));
+                } else if spec.mana_value_at_most_target.is_some() {
+                    let least = s.mana_value(t, object.slot);
+                    set.objects = set.objects.filter(|slot| s.mana_value(t, slot) >= least);
+                } else {
+                    let theirs = s.controller(object.slot);
+                    set.objects = set.objects.filter(|slot| s.controller(slot) == theirs);
+                    set.players = set.players.filter(|player| player == theirs);
                 }
-                // One that has left is illegal already, whoever the first target becomes (see
-                // CR 115.7d), so it holds nobody back.
-                Some((_, target))
-                    if target
-                        .as_object()
-                        .is_some_and(|object| s.is_current(object)) =>
-                {
-                    let others = candidates(spec).objects;
-                    set.objects = set.objects.filter(|slot| pairs(s, t, spec, others, slot));
-                    set.players = set.players.filter(|player| controls(s, others, player));
-                }
-                Some(_) | None => {}
+            } else if followers().next().is_some() {
+                // Each of several is still to be changed, so the new player needs one for each,
+                // but for those that are illegal already, which may stay so (see CR 115.7d).
+                let legal = followers().filter(|&(_, object)| {
+                    (spec.controlled_by_target)
+                        .is_none_or(|of| controlled_as_chosen(s, entry, of, object.slot))
+                });
+                let needed = u64::try_from(legal.count()).unwrap_or(u64::MAX).max(1);
+                let others = candidates(spec).objects;
+                set.objects = set.objects.filter(|slot| {
+                    pairs(s, t, spec, others, slot)
+                        && (needed == 1 || controls_all(s, others, s.controller(slot), needed))
+                });
+                set.players = set
+                    .players
+                    .filter(|player| controls_all(s, others, player, needed));
             }
         }
         if spec.attached_to_target.map(usize::from) != Some(ix.index())
@@ -647,7 +663,8 @@ pub(in crate::casting) fn most<L: Layout>(
         || spec.attached_to_target.is_some()
         || spec.follows().is_some()
     {
-        return set.objects.count().into();
+        // Each token of a stack is a target of its own.
+        return s.count_objects(set.objects);
     }
     if spec.same_owner {
         let most = (set.objects.sorted(|slot| slot).into_iter())

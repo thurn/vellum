@@ -84,6 +84,18 @@ static BESIDE_ITSELF: [Ability; 1] = [Ability::spell()
 static BESIDE_NONE: [Ability; 1] = [Ability::spell()
     .targeting(&[UP_TO_ONE, UP_TO_ONE.controlled_with_target(0)])
     .effect(&TAP_SECOND)];
+static SEVERAL: [Ability; 1] = [Ability::spell()
+    .targeting(&[
+        TargetSpec::player(),
+        TargetSpec::up_to(5, TargetKind::Permanent, C.filter).controlled_with_target(0),
+    ])
+    .effect(&TAP_SECOND)];
+static EXACTLY_SEVERAL: [Ability; 1] = [Ability::spell()
+    .targeting(&[
+        TargetSpec::player(),
+        TargetSpec::exactly(2, TargetKind::Permanent, C.filter).controlled_with_target(0),
+    ])
+    .effect(&TAP_SECOND)];
 static REQUIRED: [Ability; 1] = [Ability::spell()
     .targeting(&[PLANESWALKER, C.controlled_with_target(0)])
     .effect(&TAP_SECOND)];
@@ -96,6 +108,14 @@ fn an_optional_spec_may_follow_a_player_or_planeswalker() {
     assert_eq!(checked(&BESIDE_ITSELF), Err(Malformed::TargetsTogether));
     assert_eq!(checked(&BESIDE_NONE), Err(Malformed::TargetsTogether));
     assert_eq!(checked(&REQUIRED), Ok(()));
+}
+
+/// "Up to five target permanents that player controls": a fixed number would have to leave out the
+/// players who control fewer, which the earlier target's options don't.
+#[test]
+fn up_to_several_may_follow_a_player() {
+    assert_eq!(checked(&SEVERAL), Ok(()));
+    assert_eq!(checked(&EXACTLY_SEVERAL), Err(Malformed::TargetsTogether));
 }
 
 static SHARES_WITH: [Ability; 1] = [Ability::spell()

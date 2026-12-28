@@ -8,7 +8,7 @@ use crate::ability::{Ability, AbilityKind};
 use crate::definition::Face;
 use crate::effect::{Amount, Quality};
 use crate::filter::Filter;
-use crate::target::{TargetKind, TargetSpec};
+use crate::target::{PerPlayer, TargetKind, TargetSpec};
 use crate::trigger::{Subject, TriggerEvent};
 use crate::{CastingOption, ChosenKind};
 
@@ -45,6 +45,11 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
                 if spec.controlled_by_target.is_some() && !spec.distinct && !spec.optional {
                     return Err(Malformed::NotYet(
                         "a required target of that player's in a mode",
+                    ));
+                }
+                if spec.controlled_by_target.is_some() && up_to_several_permanents(spec) {
+                    return Err(Malformed::NotYet(
+                        "several targets of that player's in a mode",
                     ));
                 }
                 // The specs of all the chosen modes are numbered in one list, and this names a
@@ -236,11 +241,13 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
             return Err(Malformed::TargetsTogether);
         }
         // "That player controls" names the one player an earlier target chose, or the
-        // controller of the one permanent it chose, for one permanent or for up to one. A
-        // required one that is not "another" may be the earlier target's permanent again.
+        // controller of the one permanent it chose, for one permanent or for up to some number of
+        // them. A required one that is not "another" may be the earlier target's permanent again.
         if let Some(of) = targets[i].controlled_by_target
             && !((of as usize) < i
-                && (one_permanent(&targets[i]) || up_to_one_permanent(&targets[i]))
+                && (one_permanent(&targets[i])
+                    || up_to_one_permanent(&targets[i])
+                    || up_to_several_permanents(&targets[i]))
                 && names_one_player(&targets[of as usize]))
         {
             return Err(Malformed::TargetsTogether);
@@ -311,6 +318,23 @@ const fn one_permanent(spec: &TargetSpec) -> bool {
 /// Whether `spec` asks for up to one target permanent.
 const fn up_to_one_permanent(spec: &TargetSpec) -> bool {
     matches!(spec.kind, TargetKind::Permanent) && spec.count == 1 && spec.required() == 0
+}
+
+/// Whether `spec` asks for up to several target permanents that are compared with no other
+/// target but the one that says whose they are.
+const fn up_to_several_permanents(spec: &TargetSpec) -> bool {
+    matches!(spec.kind, TargetKind::Permanent)
+        && spec.count > 1
+        && spec.optional
+        && spec.required() == 0
+        && !spec.distinct
+        && !spec.exactly_x
+        && !spec.same_owner
+        && matches!(spec.per, PerPlayer::No)
+        && spec.attached_to_target.is_none()
+        && spec.different.is_none()
+        && spec.sharing.is_none()
+        && spec.total.is_none()
 }
 
 /// Whether `spec` asks for exactly one target that is a player or a permanent, whose controller

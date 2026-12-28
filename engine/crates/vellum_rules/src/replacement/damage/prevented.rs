@@ -83,6 +83,9 @@ pub(crate) enum Removal {
     /// One for each damage. The reflexive ability at this place of the same face, if there is one,
     /// triggers for the number removed ([`Rewrite::PreventAndRemoveCounters`]).
     ThatMany(Option<AbilityIx>),
+    /// One for each damage, and its controller creates this token for each
+    /// ([`Rewrite::PreventRemoveAndCreateTokens`]).
+    ThatManyForTokens(vellum_card::AddedToken),
 }
 
 /// Each ability removes one counter or counts damage across simultaneous sources (see CR 510.2).
@@ -378,6 +381,10 @@ impl<L: Layout> Prevented<L> {
             Removal::ThatMany(then) => CounterChange::RemoveThatMany(
                 then.map(|then| reflexive(game, (by, ability), then, combat)),
             ),
+            Removal::ThatManyForTokens(token) => {
+                self.for_each_dealt(game, (by, ability), Then::Create(token), (amount, combat))?;
+                CounterChange::RemoveThatMany(None)
+            }
             Removal::One => CounterChange::RemoveOne,
         };
         self.row(Row {
@@ -482,22 +489,14 @@ impl<L: Layout> Prevented<L> {
     }
 
     /// Adds `amount` damage that `ability` of the permanent `by` replaced, for its controller to
-    /// sacrifice that many permanents. Damage other than combat damage is dealt to each token of a
-    /// stack, each of which replaces its own, as in [`reflexive`].
+    /// sacrifice that many permanents.
     pub(super) fn sacrifice(
         &mut self,
         game: &Game<'_, L>,
         (by, ability): (L::Slot, ObjectAbility),
         (amount, combat): (L::Count, bool),
     ) -> Result<(), Full> {
-        let s = game.state();
-        let dealt = if combat { 1 } else { s.multiplicity(by) };
-        let amount = amount.to_u64().checked_mul(dealt);
-        let amount = amount
-            .and_then(L::Count::try_from_u64)
-            .ok_or_else(Full::here)?;
-        let by = (s.object_ref(by), s.controller(by));
-        self.then(by, ability, Then::Sacrifice, amount)
+        self.for_each_dealt(game, (by, ability), Then::Sacrifice, (amount, combat))
     }
 
     /// Adds `amount` damage that `ability` of the permanent `by` prevented, for the reflexive
