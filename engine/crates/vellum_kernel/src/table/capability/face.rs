@@ -255,6 +255,11 @@ impl Capability {
         if (0..face.grants.len()).any(|i| crate::elsewhere::given_to_spells(face, i)) {
             found |= Capability::GivesItsSpellTriggers.bit();
         }
+        let activated_in_exile = (0..face.grants.len()).any(|i| {
+            face.grants[i].kind() == AbilityKind::Activated
+                && crate::listener::given_in_exile(face, i)
+        });
+        found |= Capabilities::when(activated_in_exile, Capability::GivesCardAbilities);
         for a in face.abilities.iter().chain(face.grants) {
             found |= super::targets::amounts(a);
             // The permanent remembers the colors spent on its spell, and so does one that enters
@@ -394,8 +399,10 @@ impl Capability {
                 found |=
                     Capability::CastsFromGraveyard.bit() | super::given_costs::beside(terms.parts);
             }
-            found |=
-                Capabilities::when(a.exiles_graveyard_cast(), Capability::ExilesGraveyardCasts);
+            found |= Capabilities::when(a.marks_graveyard_cast(), Capability::MarksGraveyardCasts);
+            if a.plays_from_outside() {
+                found |= Capability::OffersSideboard.bit() | Capability::OffersEachTurn.bit();
+            }
             if a.graveyard_cast().is_some() || a.grants_each_type_from_graveyard() {
                 found |= Capability::CastsFromGraveyard.bit();
             }

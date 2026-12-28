@@ -15483,5 +15483,12 @@
     "diff": [
       "Lightning Coils: at the beginning of your upkeep , if ~ has five or more charge counters on it , remove all [-of them-] {+charge counters+} from [-it and-] {+~ .+} create that many 3/1 red Elemental creature tokens with haste . exile them at the beginning of the next end step ."
     ]
+  },
+  "Q, Stacking the Deck": {
+    "reason": "wording",
+    "note": "\"Shuffle\" with no owner named is the shuffle of the player whose ability it is, \"it\" is the nonland card that the instruction before it exiled, and the two instructions happen in the same order.",
+    "diff": [
+      "Q, Stacking the Deck: whenever ~ enters , shuffle [-your library , then-] {+.+} exile cards from the top of your library until you exile a nonland card . [-that nonland card-] {+it+} gains \" exile a card from your hand : create a copy of ~ . you may cast the copy . activate only if ~ is exiled and only during your turn . \""
+    ]
   }
 }

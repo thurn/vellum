@@ -71,6 +71,16 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
     if let Some(terms) = ability.graveyard_cast_terms() {
         out.extend(graveyard::each_turn_paying(terms));
     }
+    if let (Some(&spells), Some(counter)) =
+        (ability.graveyard_cast(), ability.graveyard_cast_counter())
+    {
+        out.extend(graveyard::each_turn_entering(spells, counter));
+    }
+    if ability.plays_from_outside()
+        && let Some(play) = ability.graveyard_play()
+    {
+        out.extend(graveyard::from_outside_too(play));
+    }
     out
 }
 

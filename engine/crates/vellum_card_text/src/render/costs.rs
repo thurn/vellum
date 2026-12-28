@@ -29,7 +29,7 @@ use crate::ability::{Ability, Limit, Timing};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::ids::Zone;
-use crate::{AbilityKind, CounterKind, Objects, Words};
+use crate::{AbilityKind, CounterKind, Objects, Words, ZoneSet};
 
 impl Ctx {
     /// "Eight cards from your graveyard", as the object of "exile".
@@ -96,6 +96,14 @@ impl Ctx {
                 text.push_str(" Activate only as a sorcery and only once each turn.");
             }
             Timing::Sorcery => text.push_str(" Activate only as a sorcery."),
+            // Said of an ability that a card gains as it is exiled.
+            Timing::YourTurn if ability.zones() == ZoneSet::EXILE => {
+                let _ = write!(
+                    text,
+                    " Activate only during your turn and only if {} is exiled.",
+                    self.this
+                );
+            }
             Timing::YourTurn => text.push_str(" Activate only during your turn."),
             Timing::YourUpkeep => text.push_str(" Activate only during your upkeep."),
             // Suspend's special action says its timing in the keyword's own words.

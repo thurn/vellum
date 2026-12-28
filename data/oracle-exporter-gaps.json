@@ -13870,5 +13870,17 @@
     "card": "Jinxed Choker",
     "scenario": "generated 38: count three counters on the source on the battlefield",
     "gap": "Vellum answers a one-of choice between putting and removing a counter that the Forge harness never matches to Forge's AddOrRemoveCounter question."
+  },
+  {
+    "oracle": "forge",
+    "card": "Q, Stacking the Deck",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge's AI, which plays the harness's side, turns down every triggered ability whose first instruction is to shuffle (ShuffleAi.doTriggerNoCost), so the enters ability never goes on the stack and the harness stops with 'Resolve with an empty stack at step 2'."
+  },
+  {
+    "oracle": "forge",
+    "card": "Q, Stacking the Deck",
+    "scenario": "the exiled card is copied for its mana cost and keeps the ability",
+    "gap": "Forge's AI, which plays the harness's side, turns down every triggered ability whose first instruction is to shuffle (ShuffleAi.doTriggerNoCost), so the enters ability never goes on the stack and the harness stops with 'Resolve with an empty stack at step 2'."
   }
 ]

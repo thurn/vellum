@@ -483,8 +483,19 @@ fn graveyard_ways<L: Layout>(
     slot: L::Slot,
     needs_permission: bool,
 ) -> (bool, bool) {
-    if s.object(slot).zone() != Zone::Graveyard {
-        return (false, false);
+    match s.object(slot).zone() {
+        Zone::Graveyard => {}
+        // Only a permanent's permission lets a card be cast from there without an effect's.
+        Zone::Outside => return (needs_permission, false),
+        Zone::Library
+        | Zone::Hand
+        | Zone::Battlefield
+        | Zone::Exile
+        | Zone::Stack
+        | Zone::Nowhere
+        | Zone::Merged
+        | Zone::Command
+        | Zone::Ante => return (false, false),
     }
     let permanent = needs_permission && t.can(Capability::CastsFromGraveyard);
     if !rule_change::plays_as_held(s, t, player, slot) || !t.can(Capability::GraveyardCasts) {
@@ -513,6 +524,9 @@ fn graveyard_permits<L: Layout>(
     // [`library_top::life_options`] lists.
     if s.object(slot).zone() == Zone::Exile {
         return super::super::exiled::permits(s, t, player, slot, face, costs);
+    }
+    if s.object(slot).zone() == Zone::Outside {
+        return graveyard::outside::permits(s, t, player, face);
     }
     (t.can(Capability::GraveyardCasts)
         && rule_change::plays_as_held(s, t, player, slot)
@@ -610,13 +624,14 @@ const ELSEWHERE: Capabilities = Capabilities::any_of([
 /// The cards in `player`'s graveyard that could be cast for their printed escape or
 /// flashback cost, their own static ability, or a permanent's permission, the top card of
 /// their library if a rule change lets them cast it, the cards of an opponent's hand that an effect
-/// lets them cast, and the cards a permanent that exiled them lets the player cast.
+/// lets them cast, the cards outside the game that a permanent lets them cast, and the cards a
+/// permanent that exiled them lets the player cast.
 #[cold]
 #[inline(never)]
 fn graveyard_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
     let mut cards = Bitboard::EMPTY;
     if t.can(Capability::CastsFromGraveyard) {
-        cards |= graveyard::sources(s, t, player);
+        cards |= graveyard::sources(s, t, player) | graveyard::outside::sources(s, t, player);
     }
     if t.can(Capability::GraveyardCasts) {
         cards |= printed_graveyard_sources(s, t, player);
@@ -704,7 +719,7 @@ pub fn castable_from_graveyard<L: Layout>(
         cards |= land::rule_lands(s, t, player, None) & graveyard;
     }
     if t.changes_land_plays() {
-        cards |= land::self_permitted_lands(s, t, player);
+        cards |= land::self_permitted_lands(s, t, player) & graveyard;
     }
     cards
 }

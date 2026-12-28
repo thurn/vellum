@@ -11,7 +11,7 @@ use crate::index::GrantIx;
 /// begins. After that point, the set won't change." So it ends as the card changes zones (see
 /// CR 400.7), or as the turn ends. Cursecloth Wrappings has it.
 ///
-/// Cards in exile gain a triggered ability in the same way, for as long as they stay there
+/// Cards in exile gain a triggered or an activated ability in the same way, for as long as they stay there
 /// ([`KeywordEffect::GainInExile`]).
 ///
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c

@@ -187,10 +187,10 @@ impl Ability {
             | OfKind::StartYourEngines
             | OfKind::Exert(_)
             | OfKind::Firebending
-            | OfKind::CastFromGraveyard(_)
+            | OfKind::CastFromGraveyard(..)
             | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
-            | OfKind::PlayFromGraveyard(_)
+            | OfKind::PlayFromGraveyard(..)
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)

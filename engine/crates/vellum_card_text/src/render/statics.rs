@@ -240,18 +240,15 @@ impl Ctx {
             };
             self.rule_condition(ability.condition().copied(), rule, text)
         } else if let Some(play) = ability.graveyard_play() {
-            (None, self.graveyard_play(play))
+            (
+                None,
+                self.graveyard_play(play, ability.plays_from_outside()),
+            )
         } else if let Some(terms) = ability.graveyard_cast_terms() {
             (None, self.cast_from_graveyard_each_turn_paying(terms))
         } else if let Some(spells) = ability.graveyard_cast() {
-            let noun = self.noun(*spells, Kind::Spell).singular(Kind::Spell);
-            (
-                None,
-                format!(
-                    "once during each of your turns, you may cast {} from your graveyard",
-                    with_article(&noun)
-                ),
-            )
+            let counter = ability.graveyard_cast_counter();
+            (None, self.cast_from_graveyard_each_turn(*spells, counter))
         } else if ability.grants_each_type_from_graveyard() {
             (
                 None,

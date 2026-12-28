@@ -101,6 +101,7 @@ pub use exiled::castable_from_exile;
 pub(crate) use exiled::{lands as exiled_lands, snow_as_any_color_from_exile, spells_in_exile};
 pub(crate) use graveyard::counter_entering;
 pub use graveyard::graveyard_life_cost;
+pub(crate) use graveyard::outside::offer as offer_outside;
 pub(crate) use graveyard::types_to_come;
 pub(crate) use legal::their_hand::opponents_lands;
 pub use legal::their_hand::{cost_from_their_hand, playable_from_their_hand};

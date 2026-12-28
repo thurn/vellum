@@ -197,6 +197,9 @@ pub(crate) fn begin_cast<L: Layout>(
         }
     });
     if from == Zone::Outside {
+        if standing {
+            graveyard::outside::use_permission(s, t, player, slot, face)?;
+        }
         s.admit_offered(t, slot);
     }
     // The player who casts a card from a shared library or graveyard takes it.

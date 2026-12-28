@@ -1,7 +1,9 @@
 //! Neighbours of a permission to cast spells from a graveyard
 //! ([`Governed::CastFromGraveyard`], [`Governed::CastOnceFromGraveyard`]).
 
-use vellum_card::{Ability, CostPart, CounterKind, EachTurnCast, Filter, Governed, Modification};
+use vellum_card::{
+    Ability, CostPart, CounterKind, EachTurnCast, Filter, Governed, GraveyardPlay, Modification,
+};
 
 use super::{Kind, Neighbours, filters, leak, leak_slice};
 
@@ -212,5 +214,50 @@ pub(super) fn each_turn_paying(terms: &EachTurnCast) -> Vec<(&'static str, Kind,
         let name = "put into the graveyard afterwards".to_owned();
         out.push(("graveyard cast", Kind::RuleGoverned, name, ability));
     }
+    out
+}
+
+/// A permanent's permission for one spell each turn that enters with a counter
+/// ([`Ability::cast_from_graveyard_each_turn_entering`]): for other spells, and with no counter.
+pub(super) fn each_turn_entering(
+    spells: Filter,
+    counter: CounterKind,
+) -> Vec<(&'static str, Kind, String, Ability)> {
+    let mut out: Vec<_> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| {
+            let ability = Ability::cast_from_graveyard_each_turn_entering(leak(spells), counter);
+            ("graveyard cast", Kind::RuleGoverned, name, ability)
+        })
+        .collect();
+    out.push((
+        "graveyard cast",
+        Kind::RuleGoverned,
+        "entering with no counter".to_owned(),
+        Ability::cast_from_graveyard_each_turn(leak(spells)),
+    ));
+    out
+}
+
+/// A permanent's permission to play one card each turn from a graveyard or outside the game
+/// ([`Ability::play_from_graveyard_or_outside_each_turn`]): for other spells, and from the graveyard
+/// alone.
+pub(super) fn from_outside_too(
+    play: &'static GraveyardPlay,
+) -> Vec<(&'static str, Kind, String, Ability)> {
+    let mut out: Vec<_> = filters(play.spells)
+        .into_iter()
+        .map(|(name, spells)| {
+            let play = leak(GraveyardPlay { spells, ..*play });
+            let ability = Ability::play_from_graveyard_or_outside_each_turn(play);
+            ("graveyard play", Kind::RuleGoverned, name, ability)
+        })
+        .collect();
+    out.push((
+        "graveyard play",
+        Kind::RuleGoverned,
+        "from the graveyard alone".to_owned(),
+        Ability::play_from_graveyard_each_turn(play),
+    ));
     out
 }

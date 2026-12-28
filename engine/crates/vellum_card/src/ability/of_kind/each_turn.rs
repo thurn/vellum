@@ -1,6 +1,7 @@
 //! A permanent's permission to cast one spell from a graveyard on each of its controller's turns
 //! for a cost beside the spell's other costs, or with the spell exiled afterwards ([`EachTurnCast`]).
 
+use crate::CounterKind;
 use crate::ability::{Ability, AbilityKind};
 use crate::cost::{AddedBy, AddedGrant, CostPart};
 use crate::filter::Filter;
@@ -37,6 +38,40 @@ impl EachTurnCast {
 }
 
 impl Ability {
+    /// "Once during each of your turns, you may cast an artifact creature spell from your graveyard.
+    /// If you cast a spell this way, that artifact creature enters with a finality counter on it.":
+    /// [`Ability::cast_from_graveyard_each_turn`] whose spell becomes a permanent that enters with a
+    /// counter of kind `enters_with`. The use counts from when the spell begins to be cast, so
+    /// nothing in `spells` may turn on the value of X. Overflow Submatrix.
+    pub const fn cast_from_graveyard_each_turn_entering(
+        spells: &'static Filter,
+        enters_with: CounterKind,
+    ) -> Ability {
+        Ability {
+            of_kind: OfKind::CastFromGraveyard(spells, Some(enters_with)),
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// The counter that the permanent a spell cast under this permission becomes enters with
+    /// ([`Ability::cast_from_graveyard_each_turn_entering`]).
+    #[inline]
+    pub const fn graveyard_cast_counter(&self) -> Option<CounterKind> {
+        if let OfKind::CastFromGraveyard(_, counter) = self.of_kind {
+            counter
+        } else {
+            None
+        }
+    }
+
+    /// Whether this is a permission for a spell's own costs that says something of the spell cast
+    /// under it: that it is exiled afterwards ([`Ability::exiles_graveyard_cast`]), or that its
+    /// permanent enters with a counter ([`Ability::graveyard_cast_counter`]).
+    #[inline]
+    pub const fn marks_graveyard_cast(&self) -> bool {
+        self.exiles_graveyard_cast() || self.graveyard_cast_counter().is_some()
+    }
+
     /// "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard
     /// by sacrificing a creature in addition to paying its other costs. If a spell cast this way
     /// would be put into your graveyard, exile it instead." It is

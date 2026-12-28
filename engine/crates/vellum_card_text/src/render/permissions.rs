@@ -773,7 +773,13 @@ impl Ctx {
             }
             // A new sentence names a card an instruction before moved as "that card".
             let copied = if is_it(&named) { "that card" } else { &named };
-            clauses.insert(0, format!("copy {copied}"));
+            // An ability of the card itself, which it gained: "Create a copy of this card."
+            let made = if card == Objects::This {
+                format!("create a copy of {copied}")
+            } else {
+                format!("copy {copied}")
+            };
+            clauses.insert(0, made);
         }
         clauses
     }

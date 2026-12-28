@@ -1,9 +1,10 @@
-//! Giving cards in exile a triggered ability that the face of the resolving ability grants.
+//! Giving cards in exile a triggered or activated ability that the face of the resolving ability grants.
 //!
 //! The grant is an entry of the Effects store on the card, as an activated ability that a card in a
 //! graveyard gains is (`continuous::grants`). It lasts until the card leaves exile, for the card is
 //! then a new object (see CR 400.7). While it lasts, the trigger matcher finds the ability on the
-//! card (`stack::trigger`).
+//! card (`stack::trigger`), and the card's owner is offered an activated one
+//! (`casting::legal::card_grants`).
 //!
 //! Implements: none. The trigger matcher and the ability's data carry out what it says.
 

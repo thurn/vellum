@@ -349,7 +349,7 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
     GainSuspend(Objects),
-    /// "[Cards] gain [the face's granted ability]", of cards in exile: each has the triggered
+    /// "[Cards] gain [the face's granted ability]", of cards in exile: each has the triggered or activated
     /// ability, one of the face's [`crate::Face::grants`], for as long as it stays in exile
     /// ([CR 113.6b]): "An ability that states which zones it functions in functions only from
     /// those zones." So "you" in it is the card's owner. A card gains two abilities by two of

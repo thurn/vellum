@@ -92,8 +92,18 @@ impl Ctx {
 
     /// "Once during each of your turns, you may play a land from your graveyard or cast a [spell]
     /// from your graveyard. If you do, it gains [abilities]"
-    /// ([`Ability::play_from_graveyard_each_turn`]).
-    pub(super) fn graveyard_play(&mut self, play: &crate::GraveyardPlay) -> String {
+    /// ([`Ability::play_from_graveyard_each_turn`]). With `outside`, "you may play a [card] you own from
+    /// outside the game or from your graveyard"
+    /// ([`Ability::play_from_graveyard_or_outside_each_turn`]).
+    pub(super) fn graveyard_play(&mut self, play: &crate::GraveyardPlay, outside: bool) -> String {
+        if outside {
+            let kind = Kind::Card(None);
+            let card = with_article(&self.noun(play.spells, kind).singular(kind));
+            return format!(
+                "once during each of your turns, you may play {card} you own from outside the game \
+                 or from your graveyard"
+            );
+        }
         let noun = self.noun(play.spells, Kind::Spell).singular(Kind::Spell);
         let line = format!(
             "once during each of your turns, you may play a land from your graveyard or cast {} \
@@ -150,6 +160,29 @@ impl Ctx {
         } else {
             unreachable!("a graveyard-casting rule change")
         }
+    }
+
+    /// "Once during each of your turns, you may cast an artifact creature spell from your graveyard. If
+    /// you cast a spell this way, that artifact creature enters with a finality counter on it"
+    /// ([`Ability::cast_from_graveyard_each_turn_entering`]), or its first sentence alone
+    /// ([`Ability::cast_from_graveyard_each_turn`]).
+    pub(super) fn cast_from_graveyard_each_turn(
+        &mut self,
+        spells: Filter,
+        enters_with: Option<CounterKind>,
+    ) -> String {
+        let spell = with_article(&self.noun(spells, Kind::Spell).singular(Kind::Spell));
+        let text =
+            format!("once during each of your turns, you may cast {spell} from your graveyard");
+        let Some(kind) = enters_with else {
+            return text;
+        };
+        let permanent = self.noun(spells, Kind::Permanent).singular(Kind::Permanent);
+        let counter = with_article(kind.name());
+        format!(
+            "{text}. If you cast a spell this way, that {permanent} enters with {counter} counter \
+             on it"
+        )
     }
 
     /// "You may cast artifact spells from your graveyard", with what a cast this way costs beside
