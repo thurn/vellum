@@ -1,5 +1,6 @@
 """Normalizations of `render_diff` for a whole clause that Oracle text and the renderer word
-differently. Each pattern is bounded by the words around it that make the two mean the same."""
+differently. Each pattern is bounded by the words around it that make the two mean the same.
+"""
 
 from __future__ import annotations
 
@@ -69,7 +70,9 @@ def unify_equivalent_clauses(text: str, context: Context) -> str:
     text = RETURN_EXILED.sub(r"\1the exiled cards\2their owners' control", text)
     text = IS_NOT.sub(r"\1 isn't", text)
     text = EMPTY_GRAVEYARD.sub(r"\1 there are no cards in your graveyard", text)
-    text = LIFE_PER_CARD.sub(r"\1 1 life for each \2card in each player's graveyard", text)
+    text = LIFE_PER_CARD.sub(
+        r"\1 1 life for each \2card in each player's graveyard", text
+    )
     text = LIFE_PER_PERMANENT.sub(r"\1 1 life for each \2 they control", text)
     text = ONE_PLUS.sub(r"\1 one plus", text)
     text = PAY_PER_DISCARD.sub(r"\1pays {\2} for each card discarded this way", text)
