@@ -13943,5 +13943,11 @@
     "card": "Promise of Loyalty",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage's PromiseOfLoyaltyEffect looks for the creatures to sacrifice with the spell's ID where Battlefield.getActivePermanents takes a player's. The test games have a range of influence of one, in which that names no player and finds nothing, so nobody sacrifices. A game with an unlimited range ignores the ID and plays the card right."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rites of Spring",
+    "scenario": "generated 22: cast from hand with filter partners",
+    "gap": "XMage asks PlayerA for a choice while Rites of Spring resolves, and the script has queued no answer for it, so XMage stops with a missing choice definition."
   }
 ]

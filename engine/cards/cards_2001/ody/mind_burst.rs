@@ -5,6 +5,7 @@
 //! Target player discards X cards, where X is one plus the number of cards named Mind Burst in all
 //! graveyards.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
