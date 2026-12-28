@@ -247,12 +247,15 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::WereAttached(_) | Amount::WerePermanents(_)) => {
             Capability::CountsFormerAttachments.bit()
         }
+        Node::Amount(Amount::PermanentAndSpellColorsThisTurn) => Capability::SpellColorsCast.bit(),
         Node::Amount(Amount::TimesReplicated) => Capability::Replicate.bit(),
         Node::Amount(Amount::ManaValue(Objects::This)) if works_on_stack => {
             Capability::ReadsDepartedSpell.bit()
         }
         // "That spell's colors", "if it is a Lesson": kept as it leaves the stack (see CR 608.2h).
-        Node::Amount(Amount::ColorsOf(Objects::TriggeredOn) | Amount::TimesKickedOf(_))
+        Node::Amount(
+            Amount::ColorsOf(Objects::TriggeredOn) | Amount::TimesKickedOf(_) | Amount::TriggeringX,
+        )
         | Node::Condition(Condition::Is(
             Objects::TriggeredOn,
             Filter::SubtypeWord(_) | Filter::HasMutate,
@@ -763,6 +766,9 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             Node::Amount(&Amount::Tally(_, Tally::SacrificedMatching(filter), _)) => {
                 add(&mut found.sacrificed, filter);
             }
+            Node::Amount(&Amount::Tally(_, Tally::GreatestCastManaValue(filter), _)) => {
+                add(&mut found.greatest_casts, filter);
+            }
             Node::Amount(&Amount::Tally(_, Tally::CountersRemoved(kind), _))
                 if !found.removed.contains(&kind) =>
             {
@@ -796,6 +802,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             || found.removed.len() > crate::trackers::REMOVED_KIND_PLACES
             || found.met_counts.len() > crate::trackers::MET_PLACES
             || found.sacrificed.len() > crate::trackers::SACRIFICED_FILTER_PLACES
+            || found.greatest_casts.len() > crate::trackers::GREATEST_CAST_PLACES
         {
             return Err(TableError::Rule {
                 card: def.name,

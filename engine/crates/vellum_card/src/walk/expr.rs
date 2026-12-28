@@ -362,6 +362,8 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::TriggeringX
+            | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
@@ -435,6 +437,7 @@ impl Amount {
                 players.walk(visit);
                 if let Tally::EnteredMatching(filter)
                 | Tally::SpellsCastMatching(filter)
+                | Tally::GreatestCastManaValue(filter)
                 | Tally::SacrificedMatching(filter)
                 | Tally::ZoneMoves(crate::ZoneMoves { filter, .. }) = tally
                 {

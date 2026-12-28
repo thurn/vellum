@@ -777,6 +777,8 @@ impl Ctx {
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
+            | Amount::TriggeringX
+            | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked

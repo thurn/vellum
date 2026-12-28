@@ -477,6 +477,7 @@ impl Ctx {
             | Tally::ZoneMoves(_)
             | Tally::CardsPutIntoExile
             | Tally::SacrificedMatching(_)
+            | Tally::GreatestCastManaValue(_)
             | Tally::SpellsCastMatching(_) => return None,
         })
     }
@@ -604,7 +605,7 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         Tally::Crimes => format!("{who} committed a crime {when}"),
         Tally::DilemmasFaced => format!("{who} faced a dilemma {when}"),
         Tally::TokensCreated => format!("{who} created a token {when}"),
-        Tally::SpellsCastManaValue => format!(
+        Tally::SpellsCastManaValue | Tally::GreatestCastManaValue(_) => format!(
             "{who}{} a spell with mana value 1 or greater {when}",
             has_done(you, span, "cast", "cast")
         ),
@@ -795,6 +796,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::CreatureSpellCounteredByOpponent
         | Tally::DistinctCreaturesDealtDamageTo
         | Tally::SacrificedMatching(_)
+        | Tally::GreatestCastManaValue(_)
         | Tally::SpellsCastMatching(_) => return None,
     })
 }

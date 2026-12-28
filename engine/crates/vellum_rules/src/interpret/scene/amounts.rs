@@ -355,6 +355,8 @@ impl<L: Layout> Scene<'_, L> {
                 self.departed_triggered_on_mana_spent()
             }
             Amount::TimesKickedOf(_) => self.triggering_spells_kicks(),
+            Amount::TriggeringX => self.triggering_spells_x(),
+            Amount::PermanentAndSpellColorsThisTurn => self.permanent_and_spell_colors(),
             Amount::ManaSpent(objects) => self.total(
                 objects,
                 |scene, slot| i64::from(scene.s.mana_spent(slot)),

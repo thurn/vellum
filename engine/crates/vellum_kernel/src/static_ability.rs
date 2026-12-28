@@ -594,6 +594,8 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore
         | Amount::ModesChosen
+        | Amount::TriggeringX
+        | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::TimesKicked

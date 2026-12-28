@@ -152,3 +152,19 @@ fn only_a_cast_trigger_that_chooses_up_to_it_reads_the_modes_of_the_spell() {
     assert!(checked(&ENTERS).is_err());
     assert!(checked(&DRAWS).is_err());
 }
+
+const TRIGGERING_X: Effect = Effect::Draw {
+    player: Players::You,
+    count: Amount::TriggeringX,
+};
+static X_OF_A_SPELL_CAST: [Ability; 1] =
+    [Ability::triggered(&Trigger::casts(you(), Filter::ManaCostHasX)).effect(&TRIGGERING_X)];
+static X_OF_NO_SPELL: [Ability; 1] = [Ability::triggered(&Trigger::ENTERS).effect(&TRIGGERING_X)];
+static X_AS_IT_RESOLVES: [Ability; 1] = [Ability::spell().effect(&TRIGGERING_X)];
+
+#[test]
+fn only_a_cast_trigger_reads_the_x_of_the_spell_it_triggered_on() {
+    assert_eq!(checked(&X_OF_A_SPELL_CAST), Ok(()));
+    assert!(checked(&X_OF_NO_SPELL).is_err());
+    assert!(checked(&X_AS_IT_RESOLVES).is_err());
+}

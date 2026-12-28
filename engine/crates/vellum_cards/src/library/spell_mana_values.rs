@@ -1,5 +1,7 @@
 //! "The total mana value of other spells you've cast this turn" (`vellum_card`'s
-//! `Amount::OTHER_SPELLS_CAST_MANA_VALUE`).
+//! `Amount::OTHER_SPELLS_CAST_MANA_VALUE`), and other numbers of the spells cast ([`numbers`]).
+
+mod numbers;
 
 use vellum_engine::DecisionKind;
 use vellum_scenario::{P0, P1, Pick, Scenario};
@@ -123,4 +125,10 @@ const TEMPESTS: &[Scenario] = &[
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(TEMPEST, TEMPESTS)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (TEMPEST, TEMPESTS),
+    (numbers::NEV, numbers::NEVS),
+    (numbers::INFINISCOPE, numbers::INFINISCOPES),
+    (numbers::ROOTHA, numbers::ROOTHAS),
+    (numbers::FAMILY, numbers::FAMILIES),
+];

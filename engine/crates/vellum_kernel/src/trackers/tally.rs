@@ -16,7 +16,8 @@ use crate::table::GameTable;
 impl Count {
     /// The count that keeps `tally`, or `None` for a tally kept as a flag
     /// ([`TurnFlag::of_tally`]) or by its filter ([`State::entered_matching`],
-    /// [`State::casts_matching`], [`State::sacrificed_matching`], [`State::moves_matching`]) or its kind of counter
+    /// [`State::casts_matching`], [`State::sacrificed_matching`], [`State::moves_matching`],
+    /// [`State::greatest_cast`]) or its kind of counter
     /// ([`State::counters_removed`]).
     #[inline]
     pub const fn of_tally(tally: Tally) -> Option<Count> {
@@ -81,6 +82,7 @@ impl Count {
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)
+            | Tally::GreatestCastManaValue(_)
             | Tally::SacrificedMatching(_) => None,
         }
     }
@@ -164,6 +166,7 @@ impl TurnFlag {
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)
+            | Tally::GreatestCastManaValue(_)
             | Tally::SacrificedMatching(_) => None,
         }
     }
@@ -185,6 +188,13 @@ impl<L: Layout> State<L> {
         if let Tally::SacrificedMatching(filter) = tally {
             return if span == Span::ThisTurn {
                 self.sacrificed_matching(t, filter, player).to_i64()
+            } else {
+                0
+            };
+        }
+        if let Tally::GreatestCastManaValue(filter) = tally {
+            return if span == Span::ThisTurn {
+                self.greatest_cast(t, filter, player).to_i64()
             } else {
                 0
             };

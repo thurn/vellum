@@ -437,6 +437,7 @@ impl Ctx {
             } => n.to_string(),
             Amount::DividedEvenly { .. } => unreachable!("read as `Divided` above"),
             Amount::X
+            | Amount::TriggeringX
             | Amount::Divided {
                 total: crate::DividedTotal::X,
                 ..
@@ -502,6 +503,10 @@ impl Ctx {
                     .to_owned()
             }
             Amount::ModesChosen => "the number of times you chose a mode for that spell".to_owned(),
+            Amount::PermanentAndSpellColorsThisTurn => {
+                "the number of colors among permanents you control and spells you've cast this turn"
+                    .to_owned()
+            }
             Amount::ChosenNumber => "the chosen number".to_owned(),
             Amount::TimesReplicated => "the number of times its replicate cost was paid".to_owned(),
             Amount::CrewersThisTurn => {
