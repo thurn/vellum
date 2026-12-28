@@ -660,7 +660,7 @@ impl Prices {
             }
         }
         let mut skipped = BTreeSet::new();
-        let grace = Arc::new(Grace::new(&self.ctx));
+        let grace = Grace::for_gate(&self.ctx, tree);
         for (rank, mut families) in groups {
             if rank >= 3 {
                 self.meter.sealed.store(true, Ordering::Relaxed);

@@ -435,7 +435,7 @@ impl Checks {
             self.commit_listing(ctx, tree, name)?
         } else {
             let listed = self.list_family(ctx, tree, work, options, run);
-            Self::listed_or_noted(name, listed, run)?
+            Self::listed_or_noted(tree, name, listed, run)?
         };
         let keying = Stopwatch::start(ctx);
         let (mut keyed, mut broken, mut sources) =
@@ -468,7 +468,7 @@ impl Checks {
             }
             let retry = self.relist_work(ctx, tree, name, family, key, scope);
             let listed = self.list_family(ctx, tree, retry, options, run);
-            listing = Self::listed_or_noted(name, listed, run)?;
+            listing = Self::listed_or_noted(tree, name, listed, run)?;
             let keying = Stopwatch::start(ctx);
             (keyed, broken, sources) = self.key_listing(ctx, tree, (name, family), &listing, only);
             run.slow(ctx, format!("keying {name}"), keying);
@@ -677,7 +677,7 @@ impl Checks {
             .map(|(keyed, _)| (keyed.listed.check.clone(), keyed.key.hash.clone()))
             .collect();
         let _pending = self.stage_execution_builds(ctx, tree, &families, options);
-        let stop = stop.map(super::execute::Stop::external);
+        let stop = stop.map(|flag| super::execute::Stop::beside(tree, flag));
         let ran = on_threads(families, |(name, items), own| {
             self.execute(ctx, tree, &name, items, options, own, stop);
         });
@@ -711,6 +711,7 @@ impl Checks {
 
     /// The listing, or `None` after recording in `run` why there is none.
     fn listed_or_noted(
+        tree: &OpenTree,
         name: &str,
         listed: std::result::Result<Listing, ListError>,
         run: &mut CheckRun,
@@ -727,6 +728,7 @@ impl Checks {
                 None
             }
             Err(ListError::Output(output)) => {
+                super::gate::drain::listing_failed(tree, name, &output);
                 run.incomplete_families.push((name.to_owned(), output));
                 None
             }

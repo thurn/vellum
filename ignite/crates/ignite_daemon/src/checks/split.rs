@@ -309,6 +309,8 @@ fn native_batch(family: &Family) -> usize {
     }
 }
 
+/// Train gates use the same bound as native sweeps so a failed test
+/// gets its confirmation before the next batch starts.
 pub(super) fn native_batches(
     family: &Family,
     pending: Vec<Keyed>,

@@ -31,6 +31,8 @@ const ASK_EVERY_S: f64 = 1.0;
 pub(in crate::checks) struct Grace {
     /// Raised once the time is over.
     stop: AtomicBool,
+    /// Train gates stop waiting for builds as soon as either side fails.
+    builds: crate::steps::leave::Leave,
     began: Mutex<Option<Timestamp>>,
     /// When the launcher last said that no command waits for cores.
     asked: Mutex<Option<Timestamp>>,
@@ -44,12 +46,17 @@ impl Grace {
     pub(in crate::checks) fn new(ctx: &Context) -> Self {
         Self {
             stop: AtomicBool::new(false),
+            builds: Arc::default(),
             began: Mutex::new(None),
             asked: Mutex::new(None),
             alone: crate::land::publish::is_cloud(ctx),
             clock: ctx.clock.clone(),
             launcher: ctx.launcher.clone(),
         }
+    }
+
+    pub(super) fn watch_builds(&self) -> crate::steps::leave::Entered {
+        crate::steps::leave::enter(std::slice::from_ref(&self.builds))
     }
 
     pub(in crate::checks) fn flag(&self) -> &AtomicBool {
@@ -67,6 +74,7 @@ impl Grace {
         let mut began = self.began.lock().unwrap_or_else(PoisonError::into_inner);
         let first = began.is_none();
         began.get_or_insert_with(|| self.clock.now());
+        self.builds.store(true, Ordering::SeqCst);
         first
     }
 

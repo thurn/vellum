@@ -281,3 +281,207 @@ fn an_interrupted_nextest_gate_keeps_only_passes_on_unchanged_inputs() {
         .collect();
     assert_eq!(runs, [423, 157, 1], "only the failure needs confirmation");
 }
+
+/// A train lists two families in parallel. The listing fails only once
+/// nextest has started, and nextest stays open until the worker sees why.
+struct ListingPanic {
+    script: Arc<ScriptLauncher>,
+    started: Gate,
+    release: Gate,
+}
+
+impl Launcher for ListingPanic {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        self.script.run(spec)
+    }
+
+    fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
+        let mut result = self.script.run(spec);
+        if spec.args[0] == "lister" {
+            self.started.pass();
+            fs::write(&result.output, "listing panicked at src/list.rs:17").unwrap();
+            result.exit = Some(1);
+        } else if spec.args[0] == "cargo" && spec.args[2] == "run" {
+            self.started.open();
+            self.release.pass();
+            assert!(cancelled(), "the gate left the peer running");
+            let ended = crate::supervise::ResultFile {
+                exit: None,
+                output: result.output.clone(),
+                usage: Usage::default(),
+                hung: false,
+            };
+            fs::write(
+                self.script.dir.join("result.json"),
+                serde_json::to_vec(&ended).unwrap(),
+            )
+            .unwrap();
+            result.exit = None;
+        }
+        result
+    }
+}
+
+fn train_world(failed: Vec<CheckName>, conflicts: Vec<String>) -> (World, RunOptions) {
+    let manifest = MANIFEST.replacen("needs = [\"deps\"]", "needs = []", 1);
+    let mut w = world(&manifest, &["src/a.py"], FakeHistory::default());
+    w.ctx.config.candidate.enabled = true;
+    w.ctx.config.train.enabled = true;
+    w.ctx.config.gate.zero_extra_builds = true;
+    w.ctx.config.gate.stream_fail_fast = true;
+    w.git.set_tree_id(&w.dir, "original");
+    let ticket = "tk.7".parse::<ignite_core::ids::TicketId>().unwrap();
+    w.hub.set_train_gate(
+        ticket.clone(),
+        ignite_core::protocol::hub::TrainGate {
+            failed,
+            witnesses: Vec::new(),
+            conflicts,
+        },
+    );
+    let landing = RunOptions {
+        verb: "land".into(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        ticket: Some(ticket),
+        ..options(false)
+    };
+    (w, landing)
+}
+
+#[test]
+fn a_train_listing_reports_its_panic_before_nextest_ends_and_retries_only_unproved_checks() {
+    use crate::steps::{Kind, Work};
+    let (mut w, landing) = train_world(
+        vec![name("unit:a"), name("rs:core::a"), name("rs:core::b")],
+        vec!["src/a.py".into()],
+    );
+    let mut list: serde_json::Value = serde_json::from_str(NEXTEST_LISTING).unwrap();
+    let cases = &mut list["rust-suites"]["core"]["testcases"];
+    cases["b"] = cases["a"].clone();
+    *w.launcher.listing.lock().unwrap() = list.to_string();
+    let tree = TreeId::new("tree-01").unwrap();
+    *w.launcher.nextest_run.lock().unwrap() = r#"{"type":"test","event":"ok","name":"core::core$a"}
+{"type":"test","event":"failed","name":"core::core$b"}"#
+        .into();
+    let peer = Arc::new(ListingPanic {
+        script: w.launcher.clone(),
+        started: Gate::default(),
+        release: Gate::default(),
+    });
+    w.ctx.launcher = peer.clone();
+    let activity = crate::steps::global().begin(Kind::Verb("land".into()), Work::default());
+    let heard = activity.subscribe();
+    let first = std::thread::scope(|scope| {
+        let runner = scope.spawn(|| {
+            let _entered = activity.enter();
+            w.checks.gate(&w.ctx, &tree, &landing)
+        });
+        let detail = loop {
+            let Ok(line) = heard.recv_timeout(std::time::Duration::from_secs(120)) else {
+                peer.started.open();
+                peer.release.open();
+                panic!("missing listing failure");
+            };
+            if line.starts_with("First confirmed failure · ") {
+                break line;
+            }
+        };
+        let pending = !runner.is_finished();
+        let failed = activity.view().failed;
+        peer.release.open();
+        assert!(pending);
+        assert_eq!(failed, ["unit:*"]);
+        assert!(
+            detail.contains("listing panicked at src/list.rs:17"),
+            "{detail}"
+        );
+        runner.join().unwrap()
+    });
+    assert!(!first.run.passed());
+    assert_eq!(first.run.incomplete_families[0].0, "unit");
+    let saved = w.hub.stored_results();
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].key.check, name("rs:core::a"));
+    assert_eq!(saved[0].outcome, Outcome::Pass);
+
+    w.ctx.launcher = w.launcher.clone();
+    fs::remove_file(w.dir.join("result.json")).unwrap();
+    // The fake lister and nextest share one listing file. The Rust
+    // listing is already kept under its original inputs.
+    *w.launcher.listing.lock().unwrap() = r#"{"check":"unit:a"}"#.into();
+    *w.launcher.nextest_run.lock().unwrap() =
+        r#"{"type":"test","event":"ok","name":"core::core$b"}"#.into();
+    let retry = w.checks.gate(&w.ctx, &tree, &landing);
+    assert!(retry.run.passed(), "{retry:?}");
+    assert_eq!(retry.run.from_cache, 1);
+    assert_eq!(retry.run.count(Outcome::Pass), 3);
+}
+
+#[test]
+fn a_train_confirms_a_nextest_failure_before_starting_another_batch() {
+    use crate::steps::{Kind, Work};
+    let batch = crate::checks::split::NATIVE_BATCH;
+    let names = (0..=batch)
+        .map(|i| name(&format!("rs:core::t{i:04}")))
+        .collect();
+    let (w, landing) = train_world(names, Vec::new());
+    let mut list: serde_json::Value = serde_json::from_str(NEXTEST_LISTING).unwrap();
+    let cases = &mut list["rust-suites"]["core"]["testcases"];
+    let case = cases.as_object_mut().unwrap().remove("a").unwrap();
+    let failure = r#"{"type":"test","event":"failed","name":"core::core$t0000","stdout":"panicked at src/check.rs:42:1:\nwrong value"}"#;
+    let mut output = format!("{failure}\n");
+    for i in 0..=batch {
+        cases[format!("t{i:04}")] = case.clone();
+        if i > 0 && i < batch {
+            let _ = writeln!(
+                output,
+                r#"{{"type":"test","event":"ok","name":"core::core$t{i:04}"}}"#
+            );
+        }
+    }
+    *w.launcher.listing.lock().unwrap() = list.to_string();
+    w.launcher
+        .nextest_failures
+        .lock()
+        .unwrap()
+        .extend([output, failure.into()]);
+    let activity = crate::steps::global().begin(Kind::Verb("land".into()), Work::default());
+    let _entered = activity.enter();
+    let gated = w
+        .checks
+        .gate(&w.ctx, &TreeId::new("tree-01").unwrap(), &landing);
+    assert!(!gated.run.passed());
+    assert_eq!(activity.view().failed, ["rs:core::t0000"]);
+    assert_eq!(outcome(&gated.run, "rs:core::t0000"), Outcome::Fail);
+    assert_eq!(gated.run.skipped, 1);
+    let runs: Vec<_> = w
+        .launcher
+        .commands("cargo")
+        .into_iter()
+        .filter(|args| args[2] == "run")
+        .map(|args| args.join(" ").matches("binary_id(").count())
+        .collect();
+    assert_eq!(runs, [batch, 1]);
+
+    // A forced retry must still run the whole set, including the test
+    // the failed gate never started.
+    let mut passes = String::new();
+    for i in 0..=batch {
+        let _ = writeln!(
+            passes,
+            r#"{{"type":"test","event":"ok","name":"core::core$t{i:04}"}}"#
+        );
+    }
+    *w.launcher.nextest_run.lock().unwrap() = passes;
+    let rerun = RunOptions {
+        rerun: true,
+        ..landing
+    };
+    let retry = w
+        .checks
+        .gate(&w.ctx, &TreeId::new("tree-01").unwrap(), &rerun);
+    assert!(retry.run.passed(), "{retry:?}");
+    assert_eq!(retry.run.from_cache, 0);
+    assert_eq!(retry.run.count(Outcome::Pass), batch + 1);
+}

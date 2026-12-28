@@ -5,7 +5,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead as _, Read as _};
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
 
 use ignite_core::budget::billions_text;
 use ignite_core::family_budget::Place;
@@ -15,7 +14,6 @@ use ignite_core::manifest::Family;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::CachedResult;
 
-use grace::Grace;
 use notes::{
     budget_line, carried_line, deferred_line, known_line, over_budget_line, unmeasured_line,
 };
@@ -482,49 +480,6 @@ impl Checks {
         let key = |family: &str| order.get(family).copied().unwrap_or(0.0);
         families.sort_by(|a, b| key(&a.0).total_cmp(&key(&b.0)));
         families
-    }
-
-    /// Runs every family at once, each on a thread of its own, started in the order given,
-    /// which ranks them by the failures they are likely to find first. Once a failure is
-    /// confirmed during a landing, only checks that need no build start, for the time that
-    /// [`Grace`] gives, and what already passed stays in the cache. A legacy `check` runs every selected check. What each family
-    /// found is added to `run` in that order. On 2026-11-19 the gate of a one-card comment change ran its families one after
-    /// another for 123 s, though no single family took more than 41 s.
-    pub(super) fn run_families(
-        &self,
-        ctx: &Context,
-        tree: &OpenTree,
-        families: Vec<(String, Vec<Item>)>,
-        options: &RunOptions,
-        run: &mut CheckRun,
-    ) {
-        let grace = Arc::new(Grace::new(ctx));
-        self.run_families_within(ctx, tree, families, options, run, &grace);
-    }
-
-    /// [`Checks::run_families`], as one of several calls that share `grace`: the time the gate
-    /// goes on for after its first confirmed failure.
-    fn run_families_within(
-        &self,
-        ctx: &Context,
-        tree: &OpenTree,
-        families: Vec<(String, Vec<Item>)>,
-        options: &RunOptions,
-        run: &mut CheckRun,
-        grace: &Arc<Grace>,
-    ) {
-        if ctx.config.gate.streaming() {
-            return drain::queue(self, ctx, tree, families, options, run, grace);
-        }
-        let _pending = self.stage_execution_builds(ctx, tree, &families, options);
-        let stop = AtomicBool::new(false);
-        let stop = (options.verb != "check").then(|| super::execute::Stop::fail_fast(&stop));
-        let ran = super::prepare::on_threads(families, |(family, items), own| {
-            self.execute(ctx, tree, &family, items, options, own, stop);
-        });
-        for ((), own) in ran {
-            run.absorb(own);
-        }
     }
 
     /// Remembers what `gate_plan` chose by score, before any of it runs, so the change's next

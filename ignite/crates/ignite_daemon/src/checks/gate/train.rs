@@ -65,8 +65,6 @@ pub(in crate::checks) struct Narrowed {
     own: BTreeSet<String>,
     /// The checks of `named` that run beside the gate's own, which the gate leaves out.
     beside: BTreeSet<CheckName>,
-    /// What the checks of `beside` found.
-    found: Option<CheckRun>,
     /// Starts the checks of `beside`.
     begin: Option<Sender<()>>,
 }
@@ -124,7 +122,6 @@ impl Checks {
             left: Vec::new(),
             own: BTreeSet::new(),
             beside: BTreeSet::new(),
-            found: None,
             begin: None,
         })
     }
@@ -254,6 +251,13 @@ impl Checks {
         excused: &Excused,
         scope: GateScope<'_>,
     ) -> GateRun {
+        // A repair and its adaptation run two sets of checks. The first fault
+        // on either side ends outstanding build requests and starts one shared
+        // limit for the commands still gathering diagnostics.
+        let grace = tree.train_grace().cloned();
+        let _builds = grace.as_ref().map(|g| g.watch_builds());
+        let limited = grace.map(|g| drain::ending_when(ctx, Arc::new(move || g.over())));
+        let ctx = limited.as_ref().unwrap_or(ctx);
         let mut names = Vec::new();
         let mut generation = None;
         let (begin, lints_passed) = channel();
@@ -276,6 +280,7 @@ impl Checks {
         };
         // The family lists a name outside its stage's sample when the name is required.
         opened.signals.required.extend(names.iter().cloned());
+        opened.pending = tree.pending.as_ref().map(drain::Pending::beside);
         let stop = Arc::new(AtomicBool::new(false));
         let parts = vec![
             Part::Gate(&mut *tree, Box::new(scope)),
@@ -299,13 +304,20 @@ impl Checks {
             }
         });
         let found = ran.pop().map(|(_, found)| found);
-        if let Some(narrowed) = &mut tree.train {
-            narrowed.found = found;
-        }
         let (mut gated, waiting) = ran
             .pop()
             .and_then(|(gated, _)| gated)
             .expect("the gate's part returns what it ran");
+        // Include the named verdicts before the gate validates inputs and
+        // releases cached results. A cancelled listing cannot excuse a real
+        // listing error that stopped the other side.
+        if let Some(found) = found {
+            if gated.run.passed() || opened.train_refused() {
+                gated.run.absorb(without_unlisted(found));
+            } else {
+                gated.run.absorb(only_failures(found));
+            }
+        }
         gated.run.stage(ctx, "proving the repair", waiting);
         gated
     }
@@ -371,19 +383,8 @@ impl Checks {
         let Some(narrowed) = tree.train.take() else {
             return;
         };
-        if crate::steps::stop_requested() {
+        if crate::steps::stop_requested() || !gated.run.passed() {
             return;
-        }
-        if !gated.run.passed() {
-            // The gate's fault ended the named checks. A failure confirmed before that is
-            // reported with it, so that the worker fixes both before the next landing.
-            if let Some(found) = narrowed.found {
-                gated.run.absorb(only_failures(found));
-            }
-            return;
-        }
-        if let Some(found) = narrowed.found {
-            gated.run.absorb(without_unlisted(found));
         }
         let answered: BTreeSet<_> = gated.run.outcomes.iter().map(|(c, _)| c.clone()).collect();
         let names: Vec<CheckName> = narrowed

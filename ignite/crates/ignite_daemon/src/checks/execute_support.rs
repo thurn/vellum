@@ -59,6 +59,18 @@ impl<'a> Stop<'a> {
         }
     }
 
+    /// A named train check can refuse the gate while its peers still run.
+    /// A tip batch only observes its caller's cancellation flag.
+    pub(in crate::checks) fn beside(tree: &'a super::OpenTree, flag: &'a AtomicBool) -> Self {
+        match tree.train_grace() {
+            Some(grace) => Self {
+                flag,
+                on_failure: OnFailure::Grace(grace),
+            },
+            None => Self::external(flag),
+        }
+    }
+
     pub(crate) fn external(flag: &'a AtomicBool) -> Self {
         Self {
             flag,

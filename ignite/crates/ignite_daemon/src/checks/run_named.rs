@@ -202,6 +202,12 @@ impl Checks {
             .collect::<Vec<_>>();
         let mut prepared =
             checks.prepare_families(ctx, tree, &among, options, run, None, &scopes, Some(&only));
+        if tree.train_refused() {
+            // A peer can refuse a train gate while this group is listing.
+            // These checks still need a verdict on the next attempt.
+            run.skipped += u32::try_from(names.len()).unwrap_or(u32::MAX);
+            return;
+        }
         for name in names {
             let listed = prepared.iter().any(|p| {
                 p.keyed.iter().any(|k| k.listed.check == *name)

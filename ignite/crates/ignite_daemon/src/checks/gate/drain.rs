@@ -14,19 +14,65 @@ use std::sync::{Mutex, PoisonError};
 
 /// Do not release a result from one family before all the other families
 /// have drained and the whole source snapshot has been checked again.
-#[derive(Default)]
 pub(in crate::checks) struct Pending {
+    pub(super) forced: Option<Forced>,
+    shared: Arc<Shared>,
+}
+
+/// The gate and the checks listed at the train stage judge the same files.
+/// Both wait for one final snapshot before publishing their results.
+#[derive(Default)]
+struct Shared {
+    train: Option<Arc<Grace>>,
     results: Mutex<(Vec<NewResult>, Vec<FlakyReport>)>,
     /// The checks whose inputs changed while they ran, each with those inputs.
     moved: Mutex<BTreeMap<CheckName, Vec<String>>>,
-    pub(super) forced: Option<Forced>,
     /// The checks the landing left to its replay or knows to fail (see `super::Excused`).
     excused: BTreeSet<CheckName>,
 }
 
+impl OpenTree {
+    /// Both parts of a streaming train gate share one deadline for diagnostics.
+    pub(in crate::checks) fn train_grace(&self) -> Option<&Arc<Grace>> {
+        self.pending.as_ref()?.shared.train.as_ref()
+    }
+
+    pub(in crate::checks) fn train_refused(&self) -> bool {
+        self.train_grace().is_some_and(|g| g.began())
+    }
+
+    /// No more listing is needed once the gate will refuse the landing.
+    /// Optional train discovery also has its own deadline.
+    pub(in crate::checks) fn listing_expired(&self, ctx: &Context) -> bool {
+        self.train_refused()
+            || self
+                .list_until
+                .is_some_and(|until| ctx.clock.now() >= until)
+    }
+}
+
+impl Grace {
+    pub(super) fn for_gate(ctx: &Context, tree: &OpenTree) -> Arc<Self> {
+        tree.train_grace()
+            .cloned()
+            .unwrap_or_else(|| Arc::new(Self::new(ctx)))
+    }
+}
+
 impl Pending {
+    pub(super) fn beside(&self) -> Self {
+        Self {
+            forced: None,
+            shared: self.shared.clone(),
+        }
+    }
+
     pub(in crate::checks) fn hold(&self, results: Vec<NewResult>, flaky: Vec<FlakyReport>) {
-        let mut kept = self.results.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut kept = self
+            .shared
+            .results
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         kept.0.extend(results);
         kept.1.extend(flaky);
     }
@@ -34,7 +80,7 @@ impl Pending {
     /// Drops from `broken`, listed checks that cannot be keyed, those this gate leaves out
     /// anyway: a check whose manifest entry is invalid on an old base is run on the replay.
     pub(in crate::checks) fn drop_excused(&self, broken: &mut Vec<Failure>) {
-        broken.retain(|failure| !self.excused.contains(&failure.check));
+        broken.retain(|failure| !self.shared.excused.contains(&failure.check));
     }
 
     /// Notes each check of `finals` that has an input in `moved`, the paths that changed while
@@ -43,7 +89,11 @@ impl Pending {
         if moved.is_empty() {
             return;
         }
-        let mut noted = self.moved.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut noted = self
+            .shared
+            .moved
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         for (keyed, ..) in finals {
             let inputs = keyed.inputs.iter().map(|(path, _)| path);
             let paths: Vec<String> = inputs.filter(|p| moved.contains(*p)).cloned().collect();
@@ -156,8 +206,12 @@ pub(super) fn begin(
         return None;
     }
     tree.pending = Some(Pending {
-        excused: excused.keys().cloned().collect(),
-        ..Pending::default()
+        forced: None,
+        shared: Arc::new(Shared {
+            train: tree.train.as_ref().map(|_| Arc::new(Grace::new(ctx))),
+            excused: excused.keys().cloned().collect(),
+            ..Shared::default()
+        }),
     });
     let key = snapshot(checks, ctx, tree)?;
     if let Ok(Some(text)) = gate_memory::failures(&checks.cache.conn(), &memory_key(&key)?) {
@@ -197,7 +251,11 @@ pub(super) fn finish(
     let after = snapshot(checks, ctx, tree);
     let unchanged = before.is_some() && after.as_ref() == before;
     if let Some(pending) = pending.as_ref().filter(|_| unchanged) {
-        let moved = pending.moved.lock().unwrap_or_else(PoisonError::into_inner);
+        let moved = pending
+            .shared
+            .moved
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         distrust(run, &moved);
     }
     let mut groups = BTreeMap::new();
@@ -238,7 +296,8 @@ pub(super) fn finish(
     let Some(before) = before.and_then(memory_key) else {
         return;
     };
-    let (results, flaky) = pending
+    let (results, flaky) = Arc::into_inner(pending.shared)
+        .expect("all gate threads have joined")
         .results
         .into_inner()
         .unwrap_or_else(PoisonError::into_inner);
@@ -270,14 +329,36 @@ pub(in crate::checks) fn first(ctx: &Context, stop: Option<Stop<'_>>, failure: &
         && let Some(stop) = stop
         && stop.raise()
     {
-        crate::steps::note_failed(failure.check.as_str());
-        let mut notice = format!("First confirmed failure · {}", diagnostic(failure));
-        if let Some(text) = failure.output.as_deref().and_then(excerpt) {
-            notice.push('\n');
-            notice.push_str(&text);
-        }
-        emit(&notice);
+        announce(
+            failure.check.as_str(),
+            &diagnostic(failure),
+            failure.output.as_deref(),
+        );
     }
+}
+
+/// Only the final listing error refuses the gate. A failed attempt can still
+/// recover on retry. No individual test has a verdict when its listing fails.
+pub(in crate::checks) fn listing_failed(tree: &OpenTree, family: &str, output: &std::path::Path) {
+    if let Some(grace) = tree.train_grace()
+        && !crate::steps::leave::left()
+        && !crate::steps::stop_requested()
+        && grace.begin()
+    {
+        let check = format!("{family}:*");
+        let detail = format!("{check} · listing failed · {}", output.display());
+        announce(&check, &detail, output.to_str());
+    }
+}
+
+fn announce(check: &str, detail: &str, output: Option<&str>) {
+    crate::steps::note_failed(check);
+    let mut notice = format!("First confirmed failure · {detail}");
+    if let Some(text) = output.and_then(excerpt) {
+        notice.push('\n');
+        notice.push_str(&text);
+    }
+    emit(&notice);
 }
 
 /// Read only a bounded tail. The full log stays available at its path.
@@ -341,7 +422,7 @@ pub(in crate::checks) fn ending(ctx: &Context, stop: &Arc<AtomicBool>) -> Contex
 }
 
 /// `ctx` with a launcher that ends each command once `ended` returns true.
-fn ending_when(ctx: &Context, ended: Arc<dyn Fn() -> bool + Send + Sync>) -> Context {
+pub(super) fn ending_when(ctx: &Context, ended: Arc<dyn Fn() -> bool + Send + Sync>) -> Context {
     let mut ctx = ctx.clone();
     ctx.launcher = Arc::new(PeerCommands {
         launcher: ctx.launcher.clone(),
@@ -370,7 +451,7 @@ fn verdicts_only(run: &mut CheckRun) {
 /// failure. Checks with no build run concurrently. A release train waits for its repair, so the
 /// gate of a repair starts all its builds at once too. After the first confirmed failure, the
 /// families whose products are already built run for as long as `grace` allows.
-pub(super) fn queue(
+fn queue(
     checks: &Checks,
     ctx: &Context,
     tree: &OpenTree,
@@ -436,5 +517,46 @@ pub(super) fn queue(
         run.skipped = run
             .skipped
             .saturating_add(u32::try_from(items.len()).unwrap_or(u32::MAX));
+    }
+}
+
+impl Checks {
+    /// Run the selected families in priority order. A streaming gate gives
+    /// checks that need no build a short time to report additional failures.
+    pub(in crate::checks) fn run_families(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        families: Vec<(String, Vec<Item>)>,
+        options: &RunOptions,
+        run: &mut CheckRun,
+    ) {
+        let grace = Grace::for_gate(ctx, tree);
+        self.run_families_within(ctx, tree, families, options, run, &grace);
+    }
+
+    /// [`Checks::run_families`], as one of several calls that share `grace`: the time the gate
+    /// goes on for after its first confirmed failure.
+    pub(super) fn run_families_within(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        families: Vec<(String, Vec<Item>)>,
+        options: &RunOptions,
+        run: &mut CheckRun,
+        grace: &Arc<Grace>,
+    ) {
+        if ctx.config.gate.streaming() {
+            return queue(self, ctx, tree, families, options, run, grace);
+        }
+        let _pending = self.stage_execution_builds(ctx, tree, &families, options);
+        let stop = AtomicBool::new(false);
+        let stop = (options.verb != "check").then(|| Stop::fail_fast(&stop));
+        let ran = crate::checks::prepare::on_threads(families, |(family, items), own| {
+            self.execute(ctx, tree, &family, items, options, own, stop);
+        });
+        for ((), own) in ran {
+            run.absorb(own);
+        }
     }
 }

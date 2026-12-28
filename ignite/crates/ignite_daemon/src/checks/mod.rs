@@ -436,11 +436,6 @@ impl OpenTree {
             .get_or_init(|| ctx.git.tree_id(&self.path).ok())
             .clone()
     }
-
-    fn listing_expired(&self, ctx: &Context) -> bool {
-        self.list_until
-            .is_some_and(|until| ctx.clock.now() >= until)
-    }
 }
 
 /// The message of a check that a build it needs kept from running.

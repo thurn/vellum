@@ -140,7 +140,8 @@ impl Checks {
             }
         };
         run.ran += u32::try_from(pending.len()).unwrap_or(u32::MAX);
-        // Native sweeps save each batch before starting the next. Only the remaining
+        // Native sweeps and train gates settle each batch before starting the next.
+        // A failure in an early batch gets its confirmation immediately. Only the remaining
         // commands need the products, even if a stop cut the sweep short.
         let mut run_batch = |batch, last: bool| {
             let mut repairs = super::holds::Repairs {
@@ -159,12 +160,20 @@ impl Checks {
             self.close_journals(name, run.skipped == 0);
             !done && run.skipped == 0 && !stopped(stop)
         };
-        if options.verb == "native" {
+        let train_tests = family.adapter == Adapter::Nextest && tree.train_grace().is_some();
+        if options.verb == "native" || train_tests {
+            let mut left = pending.len();
             let mut batches = super::split::native_batches(family, pending).peekable();
-            while let Some(batch) = batches.next() {
+            while !tree.train_refused()
+                && let Some(batch) = batches.next()
+            {
+                left -= batch.len();
                 if !run_batch(batch, batches.peek().is_none()) {
                     break;
                 }
+            }
+            if train_tests {
+                run.skipped += u32::try_from(left).unwrap_or(u32::MAX);
             }
         } else {
             run_batch(pending, true);
