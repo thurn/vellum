@@ -108,4 +108,13 @@ pub enum CopyChange {
         counter: CounterKind,
         count: u8,
     },
+    /// "If [it] isn't a creature, it becomes [a creature] in addition to its other types": the
+    /// exception at this index of the face's list, which says what it becomes, applies only if
+    /// the copy isn't a creature by its copiable values with the exceptions before it, and is
+    /// then a copiable value too ([CR 707.9b]): "The final set of values for that
+    /// characteristic becomes part of the copiable values of the copy." Ultron, Artificial
+    /// Malevolence.
+    ///
+    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+    IfNotCreature(ExceptIx),
 }

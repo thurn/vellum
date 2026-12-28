@@ -39,6 +39,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::StartingLoyalty(_)
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::IfCreature { .. }
+                | CopyChange::IfNotCreature(_)
                 | CopyChange::AddKeywords(_) => supertypes,
             })
     }

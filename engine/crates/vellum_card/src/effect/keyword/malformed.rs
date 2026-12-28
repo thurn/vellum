@@ -70,6 +70,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::MoveAllCounters { .. }
+            | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             // The check reads more of these three (`check::Scope::{check_keyword, turn_with_rule}`).

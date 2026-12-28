@@ -139,6 +139,7 @@ impl Ctx {
             | CopyChange::Has(_)
             | CopyChange::WithoutManaCost
             | CopyChange::IfCreature { .. }
+            | CopyChange::IfNotCreature(_)
             | CopyChange::AddKeywords(_) => None,
         });
         let without = changes
@@ -160,6 +161,7 @@ impl Ctx {
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::IfCreature { .. }
+                | CopyChange::IfNotCreature(_)
                 | CopyChange::AddKeywords(_) => all,
             });
         // "Copy any number of target ... spells. You may choose new targets for the copies."

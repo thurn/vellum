@@ -125,6 +125,9 @@ pub(crate) fn keyword<L: Layout>(
             Ok(destroy_then_damage::instruction(run, objects, player)?)
         }
         KeywordEffect::Detain(objects) => Ok(detain::instruction(run, objects)?),
+        KeywordEffect::CopyKeywordCounters { from, to, keywords } => Ok(
+            crate::zones::counters::copied_keywords::instruction(run, from, to, keywords)?,
+        ),
         KeywordEffect::IgnoreThis => Ok(ignore::instruction(run)?),
         KeywordEffect::ReturnFaceDown(objects) => {
             crate::actions::return_face_down::instruction(run, objects)

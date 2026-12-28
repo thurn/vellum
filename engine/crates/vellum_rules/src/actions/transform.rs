@@ -4,7 +4,7 @@
 //! Implements: CR 701.27a, CR 701.27c, CR 701.27d, CR 701.27e, CR 701.27g, CR 712.11a, CR 712.11b
 
 use vellum_card::definition::Shape;
-use vellum_card::{Objects, Players};
+use vellum_card::{Objects, Players, Prompt, Purpose};
 
 use crate::bitboard::Bitboard;
 use crate::card::{FaceIx, Stop, Types};
@@ -12,7 +12,7 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run};
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Entry, EntryLink, EventKind, Reason};
 use crate::state::{CounterKind, ObjectRef, State, Zone};
@@ -153,8 +153,39 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Stop> {
-    let mut affected = Bitboard::EMPTY;
     let objects = run.scene().objects(objects);
+    turn_over(run, objects)
+}
+
+/// "If it's a double-faced card, you may transform it", of the permanents in `entered`: `player`
+/// is asked once about those that would turn over, and not at all if none would (see CR 608.2d).
+#[cold]
+#[inline(never)]
+pub(crate) fn may_turn<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    entered: Bitboard<L::Slot>,
+) -> Result<(), Stop> {
+    let (game, resolution) = run.resolving();
+    let turning = free_to_transform(game.state, game.table, entered).filter(|slot| {
+        (game.state.permanent_at(slot)).is_some_and(|it| other_face(game, it).is_some())
+    });
+    if turning.is_empty() {
+        return Ok(());
+    }
+    let prompt = Prompt::new(Purpose::May);
+    if choices::yes_no(game, resolution, player, prompt, turning)? {
+        turn_over(run, turning)?;
+    }
+    Ok(())
+}
+
+/// Transforms `objects` at once ([`instruction`]).
+fn turn_over<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Bitboard<L::Slot>,
+) -> Result<Outcome<L>, Stop> {
+    let mut affected = Bitboard::EMPTY;
     // Read before the first of them turns over, because they all transform at once.
     let game = run.game();
     let objects = free_to_transform(game.state, game.table, objects);

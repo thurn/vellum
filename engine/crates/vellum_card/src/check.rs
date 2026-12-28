@@ -187,8 +187,25 @@ impl CardDef {
     }
 }
 
+/// Whether `face` lists an exception at `ix` that has no condition of its own.
+const fn unconditional_exception(face: &Face, ix: crate::index::ExceptIx) -> bool {
+    if !replacement::plain_exception(face, ix) {
+        return false;
+    }
+    let changes = face.excepts[ix.index()].0;
+    let mut i = 0;
+    while i < changes.len() {
+        if matches!(changes[i], CopyChange::IfNotCreature(_)) {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
 /// Whether each copy exception of `face` that gives an ability names one the face lists in
-/// [`Face::grants`] ([`CopyChange::Has`]).
+/// [`Face::grants`] ([`CopyChange::Has`]), and whether each condition names another plain
+/// exception of the face ([`CopyChange::IfNotCreature`]).
 const fn check_excepts(face: &Face) -> Checked {
     let mut i = 0;
     while i < face.excepts.len() {
@@ -197,6 +214,11 @@ const fn check_excepts(face: &Face) -> Checked {
         while j < changes.len() {
             if let CopyChange::Has(ix) = changes[j]
                 && ix.index() >= face.grants.len()
+            {
+                return Err(Malformed::Copy);
+            }
+            if let CopyChange::IfNotCreature(then) = changes[j]
+                && !unconditional_exception(face, then)
             {
                 return Err(Malformed::Copy);
             }

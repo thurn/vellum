@@ -196,6 +196,7 @@ pub(crate) fn until_instruction<L: Layout>(
             }
             PutTo::Hand { .. }
             | PutTo::Battlefield { .. }
+            | PutTo::BattlefieldMayTransform
             | PutTo::BattlefieldWithCounter(_)
             | PutTo::BattlefieldFaceDown(_)
             | PutTo::Graveyard

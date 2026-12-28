@@ -52,7 +52,10 @@ pub(crate) fn put_to<L: Layout>(
             }
             zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)
         }
-        PutTo::Battlefield { tapped: false } => zones::put_onto_battlefield_by(game, player, cards),
+        // A look offers the transform once the card is there (`choose_from_look`).
+        PutTo::Battlefield { tapped: false } | PutTo::BattlefieldMayTransform => {
+            zones::put_onto_battlefield_by(game, player, cards)
+        }
         // Only a reveal-until has a card enter attacking, and it moves the card itself.
         PutTo::Battlefield { tapped: true } | PutTo::BattlefieldAttacking => {
             zones::put_onto_battlefield_tapped(game, player, cards)
@@ -137,6 +140,7 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
         | PutTo::BattlefieldOrHandIf { .. }
         | PutTo::MayEnterMatchingElseHand(_) => prompt::Place::Hand,
         PutTo::Battlefield { .. }
+        | PutTo::BattlefieldMayTransform
         | PutTo::BattlefieldLandsTapped
         | PutTo::BattlefieldUnderYours { .. }
         | PutTo::BattlefieldAttacking
@@ -240,9 +244,13 @@ pub(super) fn choose_from_look<L: Layout>(
             }
         })?
     };
-    place_chosen_from_look(
+    let placed = place_chosen_from_look(
         game, resolution, player, taken, rest_place, choose, may_enter,
-    )
+    )?;
+    if choose.to == PutTo::BattlefieldMayTransform {
+        crate::actions::transform::may_turn(run, player, placed)?;
+    }
+    Ok(placed)
 }
 
 /// Puts the cards chosen in [`choose_from_look`] into their destination and returns the ones
@@ -293,6 +301,7 @@ fn place_chosen_from_look<L: Layout>(
         if matches!(
             choose.to,
             PutTo::Battlefield { .. }
+                | PutTo::BattlefieldMayTransform
                 | PutTo::BattlefieldLandsTapped
                 | PutTo::BattlefieldUnderYours { .. }
                 | PutTo::BattlefieldWithCounter(_)

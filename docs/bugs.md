@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- While `Ultron, Artificial Malevolence` was being written, review found that
+  its copy of a Food that `Shelob, Child of Ungoliant` had made from Ultron's
+  own token would have stayed a noncreature. The copied values already carried
+  "if it isn't a creature", and a copy exception that would change nothing made
+  again is skipped, so the condition was not asked again after Shelob's
+  exception had taken the creature type away. `Copiable::with_addition_read` now
+  asks it every time. Guard: the test
+  `a_copy_that_stopped_being_a_creature_becomes_one_again`. No type tells a
+  conditional exception from one whose second application changes nothing.
 - While `Seifer, Balamb Rival` was being written, review found that attacking
   two players with `Bitter Work` would have asked for the order of two identical
   draws. A trigger that fires once for each attacked player had begun to record

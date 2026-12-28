@@ -173,6 +173,10 @@ PUT_ONE_WITH_CHOOSE = (
         "new TargetCard(0, 1, Zone.LIBRARY, filter)",
         "choose(Outcome.PutCardInPlay, cards, target1,",
     ),
+    (
+        "new TargetCardInLibrary(0, 1, filter)",
+        "player.choose(outcome, cards, targetCard,",
+    ),
 )
 
 

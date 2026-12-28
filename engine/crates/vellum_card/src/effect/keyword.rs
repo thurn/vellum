@@ -117,6 +117,18 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.35a]: https://yawgatog.com/resources/magic-rules/#R70135a
     Detain(Objects),
+    /// "If [from] has [keyword] and [to] doesn't, put a [keyword] counter on [to]. Do the same
+    /// for [the other keywords]": each keyword of `keywords` that has a keyword counter is
+    /// compared, and the counters are put together ([CR 122.1b]): "A keyword counter on a
+    /// permanent or on a card in a zone other than the battlefield causes that object to gain
+    /// that keyword." Super-Adaptoid.
+    ///
+    /// [CR 122.1b]: https://yawgatog.com/resources/magic-rules/#R1221b
+    CopyKeywordCounters {
+        from: Objects,
+        to: Objects,
+        keywords: Keywords,
+    },
     /// "[That player] ignores this effect until end of turn" ([CR 116.2d]): "Some effects from
     /// static abilities allow a player to take an action to ignore the effect from that ability for
     /// a duration." The player is the one who took the action, the effect's controller, and the
@@ -669,7 +681,10 @@ impl KeywordEffect {
                 ..Operands::NONE
             },
             KeywordEffect::LinkExiled { cards, to }
-            | KeywordEffect::MoveAllCounters { from: cards, to } => Operands {
+            | KeywordEffect::MoveAllCounters { from: cards, to }
+            | KeywordEffect::CopyKeywordCounters {
+                from: cards, to, ..
+            } => Operands {
                 objects: Some(cards),
                 to: Some(to),
                 ..Operands::NONE

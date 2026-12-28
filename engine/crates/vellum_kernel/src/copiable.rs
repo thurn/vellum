@@ -10,6 +10,7 @@ use vellum_card::{
 
 pub mod additions;
 mod colors;
+mod conditional;
 mod flip;
 mod loyalty;
 mod mana_cost;
@@ -270,18 +271,23 @@ impl<L: Layout> Copiable<L> {
                 reading::subtypes_of(addition, t, words),
             )
         };
-        if self.repeats(addition, read, &subtypes, t) {
-            return Ok(self);
+        let mut values = self;
+        if !self.repeats(addition, read, &subtypes, t) {
+            let place = self.additions.len();
+            values = self.with_addition(addition)?;
+            if let Some(colors) = read {
+                // A layout holds far fewer than 255 additions.
+                let after = u8::try_from(place + 1).unwrap_or(u8::MAX);
+                values.read = ReadColors { after, colors };
+            }
+            for subtype in subtypes {
+                values = values.with_addition(Addition::read_subtype(subtype))?;
+            }
         }
-        let place = self.additions.len();
-        let mut values = self.with_addition(addition)?;
-        if let Some(colors) = read {
-            // A layout holds far fewer than 255 additions.
-            let after = u8::try_from(place + 1).unwrap_or(u8::MAX);
-            values.read = ReadColors { after, colors };
-        }
-        for subtype in subtypes {
-            values = values.with_addition(Addition::read_subtype(subtype))?;
+        // Asked again even where the values carry the condition: a later exception may have
+        // made the copy no creature since.
+        if let Some(then) = conditional::unless_creature::<L>(addition, t) {
+            return conditional::apply(values, addition, then, t, words);
         }
         Ok(values)
     }
@@ -335,6 +341,7 @@ impl<L: Layout> Copiable<L> {
             | CopyChange::AddCardTypes(_)
             | CopyChange::WithoutManaCost
             | CopyChange::IfCreature { .. }
+            | CopyChange::IfNotCreature(_)
             | CopyChange::AddKeywords(_) => true,
             CopyChange::StartingLoyalty(_)
             | CopyChange::StartingLoyaltyOfSacrificed
@@ -465,6 +472,7 @@ impl<L: Layout> Copiable<L> {
                             | CopyChange::Name(_)
                             | CopyChange::WithoutManaCost
                             | CopyChange::IfCreature { .. }
+                            | CopyChange::IfNotCreature(_)
                             | CopyChange::AddKeywords(_) => None,
                         })
                 }),
@@ -741,6 +749,7 @@ impl<L: Layout> Copiable<L> {
                     | CopyChange::Has(_)
                     | CopyChange::WithoutManaCost
                     | CopyChange::IfCreature { .. }
+                    | CopyChange::IfNotCreature(_)
                     | CopyChange::AddKeywords(_) => pt,
                 })
             })

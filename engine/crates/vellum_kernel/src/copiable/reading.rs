@@ -66,7 +66,8 @@ fn subtype_in(change: &CopyChange) -> Option<Subtype> {
         | CopyChange::WithoutManaCost
         | CopyChange::StartingLoyalty(_)
         | CopyChange::StartingLoyaltyOfSacrificed
-        | CopyChange::IfCreature { .. } => None,
+        | CopyChange::IfCreature { .. }
+        | CopyChange::IfNotCreature(_) => None,
     }
 }
 

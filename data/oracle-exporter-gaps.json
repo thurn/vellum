@@ -14497,5 +14497,11 @@
     "card": "Theorist's Sanctum",
     "scenario": "generated 11: play from hand with filter partners",
     "gap": "XMage asks whether to behold a Jace even when its controller already controls one. Vellum asks nothing then, so the script has no answer, XMage declines and the land enters tapped."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nick Fury, Agent of S.H.I.E.L.D.",
+    "scenario": "Nick Fury's controller may transform the double-faced card he puts onto the battlefield",
+    "gap": "Forge asks to confirm the transform, and the harness does not give that question Vellum's answer, so Forge's AI answers it and the card stays on its front face."
   }
 ]
