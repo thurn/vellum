@@ -89,7 +89,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     }
     if let ChoiceEffect::BalanceToFewest
     | ChoiceEffect::BidLife
-    | ChoiceEffect::RedistributeLifeTotals = choice
+    | ChoiceEffect::RedistributeLifeTotals
+    | ChoiceEffect::EachPlayerSecretlyChoosesNumber = choice
     {
         return Operands::of_players(&Players::EachPlayer);
     }
@@ -98,9 +99,6 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     }
     if let ChoiceEffect::ReturnOneOf { player, among } = choice {
         return Operands::of_players(player).objects(among);
-    }
-    if let ChoiceEffect::EachPlayerSecretlyChoosesNumber = choice {
-        return Operands::of_players(&Players::EachPlayer);
     }
     if let ChoiceEffect::EachPlayerChoosesCreatureType { among }
     | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { among } = choice
