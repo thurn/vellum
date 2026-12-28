@@ -799,6 +799,9 @@ mod discard;
 #[path = "room_cause_tests.rs"]
 mod cause;
 
+#[path = "room_defer_tests.rs"]
+mod defer;
+
 fn reserve_held(f: &Fixture, bytes: u64, start_free: u64) {
     let mut state = lock(&f.manager.state);
     let key = state.flights.keys().next().unwrap().clone();

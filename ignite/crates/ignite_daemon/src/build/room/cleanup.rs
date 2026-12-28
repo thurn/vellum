@@ -7,10 +7,12 @@ use std::path::Path;
 use ignite_core::ids::TreeId;
 use ignite_core::protocol::cloud::is_cloud_gate;
 use ignite_core::protocol::hub::{DiskAdmission, DiskObservation};
+use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Result};
 
 use super::super::growth::{FlightKey, gb};
 use super::super::{BuildManager, DISK_ADMISSION_PREFIX, lock};
+use super::Refusal;
 use crate::trees::{OutsideCleanup, RoomReclaim, Trees, room_candidate_bytes};
 
 /// A mixed cloud gate can be running a check as a different family asks to build. Give that
@@ -25,6 +27,8 @@ pub(super) struct Cleanup {
     pub(super) attempt: Option<CleanupAttempt>,
     pub(super) idle: IdleCleanup,
     retries: u8,
+    /// Whether the build waits for readers of the checkout at all.
+    waits: bool,
     /// The bytes that attempts before `attempt` freed, so a refusal reports all of them.
     earlier: u64,
 }
@@ -35,6 +39,7 @@ impl Cleanup {
             attempt: None,
             idle: IdleCleanup::default(),
             retries,
+            waits: retries > 0,
             earlier: 0,
         }
     }
@@ -57,9 +62,16 @@ impl Cleanup {
         volume: &Path,
         (free, reserved): (u64, u64),
         growth: (u64, u64),
-    ) -> Error {
+    ) -> Refusal {
+        let busy = self.waits && matches!(&self.attempt, Some(attempt) if attempt.has_reader());
         let cleanup = self.attempt.take().map(|attempt| (attempt, self.earlier));
-        shortfall(tree, product, volume, free, reserved, growth, cleanup)
+        let (error, shortage) = shortfall(tree, product, volume, free, reserved, growth, cleanup);
+        if busy {
+            let shortage = Some(Box::new(shortage));
+            return Refusal::Busy { error, shortage };
+        }
+        crate::steps::waited::disk_refusal(shortage);
+        Refusal::Failed(error)
     }
 }
 
@@ -109,6 +121,11 @@ impl CleanupAttempt {
             ) => Some(format!("{blocked} before cleaning build outputs in {tree}")),
             _ => None,
         }
+    }
+
+    /// Whether a command that uses the checkout kept its outputs from being cleaned.
+    fn has_reader(&self) -> bool {
+        matches!(self.result, Ok(RoomReclaim::Blocked(_)))
     }
 
     fn reclaimed(&self) -> u64 {
@@ -161,7 +178,7 @@ fn shortfall(
     reserved: u64,
     (predicted, measured): (u64, u64),
     cleanup: Option<(CleanupAttempt, u64)>,
-) -> Error {
+) -> (Error, DiskObservation) {
     let (reclaimed, reclaimable, reason) = cleanup.map_or_else(
         || (0, Some(0), "no tree cleanup is available".to_owned()),
         |(attempt, earlier)| {
@@ -169,7 +186,8 @@ fn shortfall(
             (reclaimed.saturating_add(earlier), reclaimable, reason)
         },
     );
-    crate::steps::waited::disk_refusal(|at| DiskObservation::Refused {
+    let at = crate::steps::current().map_or(Timestamp::EPOCH, |activity| activity.now());
+    let shortage = DiskObservation::Refused {
         admission: DiskAdmission {
             at,
             product: product.to_owned(),
@@ -181,14 +199,14 @@ fn shortfall(
         reclaimable_bytes: reclaimable,
         reclaimed_bytes: reclaimed,
         reason: reason.clone(),
-    });
+    };
     let reclaimable = reclaimable.map_or_else(|| "unknown".to_owned(), |bytes| bytes.to_string());
     let detail = format!(
         "{DISK_ADMISSION_PREFIX}{free} free bytes, {predicted} estimated bytes ({measured} measured), \
          {reserved} reserved bytes, {reclaimable} reclaimable bytes in configured outputs, \
          {reclaimed} bytes reclaimed; {reason}",
     );
-    Error::Conflict(format!(
+    let error = Error::Conflict(format!(
         "{product} in {tree} needs {} GB free, the most its recent builds on \
          this machine added to the volume at {}, but only {} GB is free and no \
          other build here could free space: free {} GB more on that volume or \
@@ -197,7 +215,8 @@ fn shortfall(
         volume.display(),
         gb(free),
         gb(measured - free),
-    ))
+    ));
+    (error, shortage)
 }
 
 impl BuildManager {

@@ -93,7 +93,8 @@
 //! turn that has checks to run and no kept tree ends before they begin, and the pass goes on
 //! without the lease ([`Turns::needs_kept_tree`]).
 //!
-//! The turn ends, and the lease is free again, at its limit, when a check fails, when
+//! The turn ends, and the lease is free again, at its limit, when a check fails, when a build is
+//! deferred until a reader of the checkout ends, when
 //! no landing tree is free within [`TREE_WAIT_S`], and whenever the landing ends. A landing whose
 //! turn ended without a push goes on as before it. It has another turn after losing as many
 //! passes again, unless the turn was cut off at its limit (see above).

@@ -26,6 +26,7 @@ outputs = ["target/clippy"]
 struct MeasuredScratch {
     outside: PathBuf,
     clippy: PathBuf,
+    clock: Arc<FakeClock>,
 }
 
 impl DiskRoom for MeasuredScratch {
@@ -45,7 +46,8 @@ impl DiskRoom for MeasuredScratch {
         )
     }
 
-    fn pause(&self, _: Duration) {
+    fn pause(&self, how_long: Duration) {
+        self.clock.advance(how_long.as_secs_f64());
         std::thread::yield_now();
     }
 }
@@ -131,6 +133,7 @@ fn a_mixed_cloud_gate_recovers_the_idle_outside_cache_and_runs_both_builds() {
     let room = Arc::new(MeasuredScratch {
         outside: home.join("targets/bench"),
         clippy: path.join("target/clippy"),
+        clock: fixture.clock.clone(),
     });
     let tests = path.join("target/debug/kept-test");
     for file in [

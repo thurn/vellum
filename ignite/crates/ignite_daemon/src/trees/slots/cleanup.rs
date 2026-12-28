@@ -10,7 +10,9 @@ use ignite_core::ids::TreeId;
 use ignite_core::traits::{Error, Result};
 use ignite_store::local::{builds, rows, trees as store};
 
-use crate::build::{DiskRoom, NativeRoom, Use, outputs_overlap, try_outputs};
+use crate::build::{
+    DiskRoom, NativeRoom, Refusal, Use, deferred_wait, outputs_overlap, try_outputs,
+};
 
 use super::super::seed::tree_locks;
 use super::super::{Kind, Seeding, Trees, disk, head, store_error};
@@ -27,7 +29,7 @@ use super::{command_lock, describe_occupant, invalidate_artifacts, try_exclusive
 /// At 15 GB, each check therefore deleted most of the caches that its next builds needed.
 pub(crate) const CLOUD_HEADROOM_BYTES: u64 = 10 * BYTES_PER_GB;
 /// Let short commands finish before refusing a build that needs the only checkout cleaned.
-const CHECKOUT_CLEANUP_WAIT_SECONDS: u64 = 30;
+const CHECKOUT_CLEANUP_WAIT_S: f64 = 30.0;
 
 impl Trees {
     /// Clean only when the recorded build exceeded the ceiling, or when a single-tree checkout
@@ -41,7 +43,7 @@ impl Trees {
         growth: u64,
         probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
-    ) -> Result<()> {
+    ) -> std::result::Result<(), Refusal> {
         if self.inner.config.checkout_only {
             return self.prepare_checkout_build(
                 tree,
@@ -81,7 +83,8 @@ impl Trees {
     /// A cleanup that waited for the tree to be idle held the next build of a cloud gate for as
     /// long as its interface checks ran, four to five minutes, with 7.8 to 9.1 GB free.
     /// Below half the headroom, the build refuses to start if the checkout stays busy for
-    /// 30 seconds. Starting with too little room can fill the disk during the build.
+    /// 30 seconds, and says that a reader was in the way ([`Refusal::Busy`]). Starting with too
+    /// little room can fill the disk during the build.
     pub(in crate::trees) fn prepare_checkout_build(
         &self,
         tree: &TreeId,
@@ -90,7 +93,7 @@ impl Trees {
         (headroom, growth): (u64, u64),
         probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
-    ) -> Result<()> {
+    ) -> std::result::Result<(), Refusal> {
         let Some(free) = available else {
             return self.prepare_build_for_mode(
                 tree,
@@ -136,7 +139,7 @@ impl Trees {
         has_headroom: bool,
         size: disk::Size,
         stopped: &dyn Fn() -> bool,
-    ) -> Result<()> {
+    ) -> std::result::Result<(), Refusal> {
         let mode = if has_headroom {
             disk::CleanupMode::Routine
         } else {
@@ -165,7 +168,7 @@ impl Trees {
         room: Option<CheckoutRoom>,
         probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
-    ) -> Result<()> {
+    ) -> std::result::Result<(), Refusal> {
         let (row, dirs) = {
             let locked = self.lock();
             let row = store::get(&locked.db, tree.as_str())
@@ -183,9 +186,9 @@ impl Trees {
                     break std::sync::Arc::new(disk::Measurement::read(&dirs, None)?);
                 }
                 None if stopped() => {
-                    return Err(Error::Conflict(format!(
+                    return Err(Refusal::Failed(Error::Conflict(format!(
                         "stopped waiting for the size of {tree}'s build outputs"
-                    )));
+                    ))));
                 }
                 None => (),
             }
@@ -348,7 +351,7 @@ impl Trees {
         room: Option<CheckoutRoom>,
         probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
-    ) -> Result<Option<File>> {
+    ) -> std::result::Result<Option<File>, Refusal> {
         if may_defer || room.is_some() {
             if let CleanupLock::Acquired(guard) = self.probe_cleanup_lock(tree, row, "")? {
                 return Ok(Some(guard));
@@ -364,7 +367,13 @@ impl Trees {
                 return Ok(None);
             }
         }
-        self.lock_for_cleanup(tree, row, probe, stopped).map(Some)
+        let limit = self
+            .inner
+            .config
+            .checkout_only
+            .then_some(CHECKOUT_CLEANUP_WAIT_S);
+        self.lock_for_cleanup(tree, row, (limit, false), probe, stopped)
+            .map(Some)
     }
 
     /// Deletes up to `needed` bytes of incremental caches that no build is using, without
@@ -528,14 +537,31 @@ impl Trees {
         })
     }
 
-    /// Waits until an over-ceiling tree is safe to clean, naming the command in its way.
+    /// Waits until no command uses `tree`, for at most `limit` seconds, for a deferred build that
+    /// needs outputs there deleted. Holds nothing afterwards.
+    pub(crate) fn wait_for_readers(
+        &self,
+        tree: &TreeId,
+        limit: f64,
+        probe: &dyn DiskRoom,
+        stopped: &dyn Fn() -> bool,
+    ) -> std::result::Result<(), Refusal> {
+        let row = self.row(tree)?;
+        self.lock_for_cleanup(tree, &row, (Some(limit), true), probe, stopped)
+            .map(drop)
+    }
+
+    /// Waits until an over-ceiling tree is safe to clean, naming the command in its way. Refuses
+    /// after `limit` seconds, if there is one. The wait's text says whether the build is
+    /// `deferred`.
     fn lock_for_cleanup(
         &self,
         tree: &TreeId,
         row: &rows::Tree,
+        (limit, deferred): (Option<f64>, bool),
         probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
-    ) -> Result<File> {
+    ) -> std::result::Result<File, Refusal> {
         let mut waiting: Option<crate::steps::Waiting> = None;
         let mut blocked_since = None;
         let lease_owner = row
@@ -544,22 +570,28 @@ impl Trees {
             .map_or_else(String::new, |owner| format!(", leased to {owner}"));
         loop {
             if stopped() {
-                return Err(Error::Conflict(format!(
+                return Err(Refusal::Failed(Error::Conflict(format!(
                     "stopped waiting to clean the build outputs in {tree}"
-                )));
+                ))));
             }
             match self.probe_cleanup_lock(tree, row, &lease_owner)? {
                 CleanupLock::Acquired(guard) => return Ok(guard),
                 CleanupLock::Busy { reason, progress } => {
-                    if self.inner.config.checkout_only {
+                    if let Some(limit) = limit {
                         let now = self.inner.clock.now();
                         let since = *blocked_since.get_or_insert(now);
-                        if now.seconds_since(since) >= CHECKOUT_CLEANUP_WAIT_SECONDS as f64 {
-                            return Err(Error::Conflict(format!(
-                                "waited {CHECKOUT_CLEANUP_WAIT_SECONDS} seconds for {reason}"
-                            )));
+                        if now.seconds_since(since) >= limit {
+                            let error =
+                                Error::Conflict(format!("waited {limit:.0} seconds for {reason}"));
+                            let shortage = None;
+                            return Err(Refusal::Busy { error, shortage });
                         }
                     }
+                    let reason = if deferred {
+                        deferred_wait(&reason)
+                    } else {
+                        reason
+                    };
                     if let Some(waiting) = &waiting {
                         waiting.update(&reason, progress.as_ref(), None);
                     } else {

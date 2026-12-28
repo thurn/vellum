@@ -359,12 +359,9 @@ pub(crate) fn disk_admission(
     }
 }
 
-pub(crate) fn disk_refusal(observation: impl FnOnce(Timestamp) -> DiskObservation) {
+pub(crate) fn disk_refusal(refused: DiskObservation) {
     if let Some(activity) = current().filter(|activity| activity.disk_probe.is_some()) {
-        lock(&activity.state)
-            .waited
-            .disk_refusals
-            .push(observation(activity.clock.now()));
+        lock(&activity.state).waited.disk_refusals.push(refused);
     }
 }
 

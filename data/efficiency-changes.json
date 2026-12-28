@@ -5245,5 +5245,10 @@
     "label": "The `client-phone-clippy` checks reuse their clippy diagnostics across commits that leave the phone build's inputs alone, such as the other candidates of a release train, and keep those a cold check run compiled.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A build in a cloud checkout that is short of disk space waits up to four minutes for the check that reads the checkout and then tries once more. Before, it was refused after 30 seconds, and the landing lost its whole pass.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

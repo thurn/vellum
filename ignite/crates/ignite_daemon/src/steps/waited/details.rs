@@ -690,6 +690,10 @@ mod tests {
                 "tail (PID 4) before cleaning build outputs in tree-04, leased to s",
                 "tree-cleanup",
             ),
+            (
+                "a deferred build waits for test L-1 (unit) before cleaning build outputs in tree-04",
+                "tree-cleanup",
+            ),
             ("checkout or disk cleanup in tree-04 to end", "tree-cleanup"),
             ("a build slot for tree-04", "build-slot"),
             (

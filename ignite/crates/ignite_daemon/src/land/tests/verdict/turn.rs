@@ -358,6 +358,38 @@ fn a_turn_ends_at_its_limit_and_the_landing_goes_on_and_takes_another() {
     assert_eq!(world.hub.holder("staging"), None);
 }
 
+/// Other landings need not wait for a command that reads this landing's checkout.
+#[test]
+fn a_build_deferred_for_a_reader_ends_the_turn_and_the_recheck_goes_on() {
+    let world = gated();
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let count = AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        if count.fetch_add(1, Ordering::SeqCst) == 0 {
+            other_lands(&hub, &git, 1);
+            clock.advance(SHORT_S);
+            return;
+        }
+        assert_eq!(hub.holder("staging").as_deref(), Some("m-1:t.1"));
+        let reader = "test L-1 (unit) before cleaning build outputs in landing-1";
+        let _wait = steps::waiting(crate::build::deferred_wait(reader));
+        while hub.holder("staging").is_some() {
+            std::thread::yield_now();
+        }
+        // The limit of the turn no longer applies.
+        clock.advance(SHORT_S);
+        let activity = steps::current().expect("the landing's activity");
+        assert!(!activity.stop_requested());
+    });
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 1);
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
 #[test]
 fn a_failed_recheck_ends_the_turn_before_the_comparison_with_staging() {
     let world = gated();

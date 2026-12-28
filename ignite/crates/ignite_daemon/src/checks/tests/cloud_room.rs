@@ -69,7 +69,8 @@ struct ScratchRoom {
     /// Free once the lint cache is gone, which a test moves as other files come and go.
     remaining: AtomicU64,
     reader: Mutex<Option<File>>,
-    finish_reader_on_wait: bool,
+    /// How long the builds wait before the reader ends, if it does.
+    reader_ends_after: Option<Duration>,
     paused: Mutex<Duration>,
     /// Each reading takes a second, and pauses advance by their requested duration.
     clock: Arc<FakeClock>,
@@ -89,11 +90,11 @@ impl DiskRoom for ScratchRoom {
         let mut paused = self.paused.lock().unwrap();
         *paused += how_long;
         assert!(
-            *paused <= Duration::from_secs(30),
-            "cleanup kept waiting after 30 seconds"
+            *paused <= Duration::from_secs(30 + 240),
+            "cleanup kept waiting after a deferral of four minutes"
         );
         self.clock.advance(how_long.as_secs_f64());
-        if self.finish_reader_on_wait
+        if self.reader_ends_after.is_some_and(|after| *paused >= after)
             && let Some(reader) = self.reader.lock().unwrap().take()
         {
             assert!(self.lint_cache.is_file());
@@ -111,13 +112,14 @@ struct RebasingGate {
 
 impl RebasingGate {
     fn new(remaining: u64, held: bool, finish_reader_on_wait: bool) -> Self {
-        Self::with_headroom(remaining, held, finish_reader_on_wait, 0)
+        let ends = finish_reader_on_wait.then_some(Duration::ZERO);
+        Self::with_headroom(remaining, held, ends, 0)
     }
 
     fn with_headroom(
         remaining: u64,
         held: bool,
-        finish_reader_on_wait: bool,
+        reader_ends_after: Option<Duration>,
         headroom: u64,
     ) -> Self {
         let world = world(MIXED_GATE, &["src/a.py"], FakeHistory::default());
@@ -145,7 +147,7 @@ impl RebasingGate {
             lint_cache,
             remaining: remaining.into(),
             reader: Mutex::new(reader),
-            finish_reader_on_wait,
+            reader_ends_after,
             paused: Mutex::default(),
             clock: build_tree.clock.clone(),
         });
@@ -235,16 +237,17 @@ impl RebasingGate {
         gate
     }
 
-    /// The verb's recorded waits: cause, seconds and reasons.
+    /// The verb's recorded waits: cause, all its seconds and the last reasons.
     fn waits(&self) -> BTreeMap<String, (f64, String)> {
-        let records = self.world.hub.stored_records().into_iter();
-        records
-            .filter(|record| record.verb == "wait")
-            .map(|record| {
-                let why = record.waiting_for.unwrap_or_default();
-                (record.family.unwrap(), (record.wall_s, why))
-            })
-            .collect()
+        let mut waits = BTreeMap::<_, (f64, String)>::new();
+        for record in self.world.hub.stored_records() {
+            if record.verb == "wait" {
+                let (seconds, why) = waits.entry(record.family.unwrap()).or_default();
+                *seconds += record.wall_s;
+                *why = record.waiting_for.unwrap_or_default();
+            }
+        }
+        waits
     }
 
     fn refusal(&self) -> DiskObservation {
@@ -264,7 +267,7 @@ impl RebasingGate {
 
 #[test]
 fn a_cloud_test_reports_a_busy_checkout_after_a_bounded_cleanup_wait() {
-    let f = RebasingGate::with_headroom(6 * GB, true, false, 10 * GB);
+    let f = RebasingGate::with_headroom(6 * GB, true, None, 10 * GB);
     let _outputs = crate::build::hold_outputs(
         &f.build_tree.repo,
         &["target/clippy".to_owned()],
@@ -278,12 +281,13 @@ fn a_cloud_test_reports_a_busy_checkout_after_a_bounded_cleanup_wait() {
     assert_eq!(outcome(&run, "rust:tests"), Outcome::Incomplete);
     let output = fs::read_to_string(&run.build_failures[0].1).unwrap();
     assert!(
-        output.contains("waited 30 seconds for the shared tree command lock"),
+        output.contains("waited 30 seconds for the shared tree command lock")
+            && output.contains("waited 240 seconds for the shared tree command lock"),
         "{output}"
     );
     let waits = f.waits();
     assert!(
-        (waits["test:tree-cleanup"].0 - 30.0).abs() < 0.01,
+        (waits["test:tree-cleanup"].0 - 270.0).abs() < 0.01,
         "{waits:?}"
     );
     assert!(f.room.reader.lock().unwrap().is_some());
@@ -291,9 +295,26 @@ fn a_cloud_test_reports_a_busy_checkout_after_a_bounded_cleanup_wait() {
     assert!(f.world.launcher.commands("make").is_empty());
 }
 
+/// The check that needs the build passes, and the builds before and after the wait are one.
+#[test]
+fn a_gate_waits_for_a_reader_that_outlasts_the_first_cleanup_wait() {
+    let ends = Some(Duration::from_secs(90));
+    let f = RebasingGate::with_headroom(4_800_000_000, true, ends, 0);
+    let gate = f.run();
+    assert!(gate.run.passed(), "{gate:?}");
+    assert!(gate.run.build_failures.is_empty());
+    assert_eq!(f.world.launcher.commands("make").len(), 1);
+    assert!(!f.room.lint_cache.exists());
+    // The build that was tried again is no refusal.
+    let records = f.world.hub.stored_records();
+    assert!(records.iter().all(|record| record.verb != "disk-refusal"));
+    let waits = f.waits();
+    assert!(waits["land:tree-cleanup"].0 >= 90.0, "{waits:?}");
+}
+
 #[test]
 fn a_cloud_build_reclaims_an_idle_target_beside_an_unrelated_checkout_reader() {
-    let f = RebasingGate::with_headroom(6 * GB, true, false, 10 * GB);
+    let f = RebasingGate::with_headroom(6 * GB, true, None, 10 * GB);
     let run = f.run_checks(&options(false), |checks, ctx, options| {
         checks.run(ctx, &f.tree, &[name("rust:tests")], options)
     });

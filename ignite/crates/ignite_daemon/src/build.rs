@@ -89,7 +89,7 @@ use flight::Flight;
 pub(crate) use growth::gb;
 pub use rejoin::BUILD_KEY_ENV;
 pub use room::DiskRoom;
-pub(crate) use room::NativeRoom;
+pub(crate) use room::{NativeRoom, Refusal, awaits_reader, deferred_wait};
 pub use workspaces::CargoScope;
 pub(crate) use workspaces::literal_prefix;
 

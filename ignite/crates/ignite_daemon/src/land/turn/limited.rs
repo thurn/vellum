@@ -43,7 +43,8 @@ impl Turns {
     /// Runs `work`, part of a landing's checks, stopping its commands when the turn reaches its
     /// limit, or freeing only the lease then, as `at_limit` says. `Ok(None)` when it was stopped
     /// so; the turn has then ended. Without a turn, or on a thread no activity runs, which cannot
-    /// be stopped, `work` just runs. Work that ends the turn itself (see [`Turns::end`]) is not
+    /// be stopped, `work` just runs. The turn also ends, and `work` goes on, when a build is
+    /// deferred until a reader of the checkout ends (see `crate::build`). Work that ends the turn itself (see [`Turns::end`]) is not
     /// stopped after that.
     pub(in crate::land) fn limited<T, E>(
         &self,
@@ -61,6 +62,15 @@ impl Turns {
             scope.spawn(move || {
                 while matches!(ended.recv_timeout(POLL), Err(RecvTimeoutError::Timeout)) {
                     if watched.stop_requested() {
+                        return;
+                    }
+                    // No other landing should wait for a reader in this landing's checkout.
+                    if watched
+                        .waits()
+                        .iter()
+                        .any(|what| crate::build::awaits_reader(what))
+                    {
+                        self.end();
                         return;
                     }
                     let turn = self.turn();

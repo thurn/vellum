@@ -1686,14 +1686,18 @@ Rules for trees:
   on an idle tree cleans it immediately. Above 150% of the ceiling or under low
   disk headroom, the build waits for the tree to clear before cleaning. A cloud
   container waits only when less than 5 GB would be free (see
-  [Cloud workers](#cloud-workers)). A process that only waits on Ignite does not
-  count as using it: an `ignite` client inside the tree, its ancestors, the
-  other processes of its command line (its process group), and the same for the
-  caller of the command that needs the cleanup. A process running an executable
-  from inside the tree always counts. On 2026-11-28 a landing waited ten minutes
-  to clean a tree because the agent waited on it with
-  `cd <tree> && ignite wait <handle> | tail`, and the cleanup went ahead only
-  when the agent's shell timed out.
+  [Cloud workers](#cloud-workers)). If the tree is still busy there after 30
+  seconds, the build gives up its slot, room and outputs, waits up to four more
+  minutes for the commands to end, and asks for room once more. A landing that
+  holds the `staging` lease meanwhile frees it. The build is refused if the
+  commands outlast that wait or the disk is still too full. A process that only
+  waits on Ignite does not count as using it: an `ignite` client inside the
+  tree, its ancestors, the other processes of its command line (its process
+  group), and the same for the caller of the command that needs the cleanup. A
+  process running an executable from inside the tree always counts. On
+  2026-11-28 a landing waited ten minutes to clean a tree because the agent
+  waited on it with `cd <tree> && ignite wait <handle> | tail`, and the cleanup
+  went ahead only when the agent's shell timed out.
 - The hub receives a `tree-create` record when Ignite creates or adopts a tree,
   a `seed` record when it installs a clone or a build pack (family `clone` or
   `pack`), and a `clean` record when it enforces a tree's build ceiling. The

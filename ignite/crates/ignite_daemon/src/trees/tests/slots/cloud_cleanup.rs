@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use super::*;
-use crate::build::DiskRoom;
+use crate::build::{DiskRoom, Refusal};
 use crate::trees::RoomReclaim;
 use crate::trees::slots::CLOUD_HEADROOM_BYTES;
 
@@ -342,4 +342,65 @@ fn a_build_beside_a_running_check_waits_when_trimming_leaves_too_little_room() {
         .unwrap_err();
     assert!(error.to_string().contains("stopped waiting to clean"));
     assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
+}
+
+/// A room whose waits take the time they ask for, beside a check that ends after `reads_for`.
+struct WaitingRoom {
+    clock: Arc<FakeClock>,
+    reads_for: f64,
+    waited: Mutex<f64>,
+    check: Mutex<Option<fs::File>>,
+}
+
+impl DiskRoom for WaitingRoom {
+    fn available(&self, _: &Path) -> Option<u64> {
+        Some(40)
+    }
+
+    fn pause(&self, how_long: std::time::Duration) {
+        self.clock.advance(how_long.as_secs_f64());
+        let mut waited = self.waited.lock().unwrap();
+        *waited += how_long.as_secs_f64();
+        if *waited >= self.reads_for {
+            self.check.lock().unwrap().take();
+        }
+    }
+}
+
+/// The build manager defers a build that a reader kept from its room, and refuses any other.
+#[test]
+fn a_busy_checkout_is_told_from_a_failed_cleanup_and_can_be_waited_for() {
+    let f = Fixture::checkout_only(1);
+    let (lease, profile) = populate_checkout(&f);
+    let room = |reads_for| WaitingRoom {
+        clock: f.clock.clone(),
+        reads_for,
+        waited: Mutex::default(),
+        check: Mutex::new(Some(running_check(&lease))),
+    };
+    let prepare = |room: &WaitingRoom, stopped: bool| {
+        f.trees
+            .prepare_checkout_build(&lease.tree, 400, Some(40), (400, 0), room, &|| stopped)
+    };
+
+    let busy = room(100.0);
+    let refused = prepare(&busy, false).unwrap_err();
+    assert!(matches!(refused, Refusal::Busy { .. }), "{refused}");
+    assert!((*busy.waited.lock().unwrap() - 30.0).abs() < 1.0);
+    assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
+    let stopped = prepare(&busy, true).unwrap_err();
+    assert!(matches!(stopped, Refusal::Failed(_)), "{stopped}");
+
+    let wait = |room: &WaitingRoom| {
+        f.trees
+            .wait_for_readers(&lease.tree, 240.0, room, &|| false)
+    };
+    wait(&busy).unwrap();
+    assert!((*busy.waited.lock().unwrap() - 100.0).abs() < 1.0);
+    prepare(&busy, false).unwrap();
+
+    let endless = room(f64::INFINITY);
+    let outlasted = wait(&endless).unwrap_err();
+    assert!(outlasted.to_string().contains("waited 240 seconds for"));
+    assert!((*endless.waited.lock().unwrap() - 240.0).abs() < 1.0);
 }

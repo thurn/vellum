@@ -429,7 +429,7 @@ impl BuildManager {
             guard.stand_aside();
             self.wait_for_turn(plan, guard, stopped)?;
         }
-        *prepared = self.prepare_space(plan, guard, stopped)?;
+        *prepared = self.prepare_or_defer(plan, guard, stopped)?;
         self.writer(plan, guard, prepared, stopped)
     }
 
@@ -465,7 +465,7 @@ impl BuildManager {
             *prepared = None;
             guard.stand_aside();
             self.wait_for_turn(plan, guard, stopped)?;
-            *prepared = self.prepare_space(plan, guard, stopped)?;
+            *prepared = self.prepare_or_defer(plan, guard, stopped)?;
         }
     }
 

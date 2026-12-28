@@ -89,7 +89,7 @@ impl<'a, 'g> Queued<'a, 'g> {
         **prepared = None;
         self.guard.stand_aside();
         manager.wait_for_turn(plan, self.guard, self.stopped)?;
-        **prepared = manager.prepare_space(plan, self.guard, self.stopped)?;
+        **prepared = manager.prepare_or_defer(plan, self.guard, self.stopped)?;
         let locks = manager.writer(plan, self.guard, &mut prepared, self.stopped)?;
         **self.outputs.borrow_mut() = locks;
         self.make_ready()

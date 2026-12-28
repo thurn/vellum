@@ -21,7 +21,9 @@ use crate::trees::{
 };
 
 mod cleanup;
+mod defer;
 use cleanup::Cleanup;
+pub(crate) use defer::{Refusal, awaits_reader, deferred_wait};
 
 const DISK_WAIT: &str = "disk space:";
 pub(super) const RECHECK: Duration = Duration::from_secs(10);
@@ -36,6 +38,14 @@ pub trait DiskRoom: Send + Sync {
 pub(super) struct PreparedBuild {
     _slot: BuildSlot,
     _command_lock: SharedCommandLock,
+}
+
+/// What came of asking for a build's slot and room.
+enum Space {
+    /// The build may start. A product that compiles nothing holds no slot.
+    Ready(Option<PreparedBuild>),
+    /// Another build made the product meanwhile.
+    Made,
 }
 
 pub(crate) struct NativeRoom;
@@ -165,13 +175,40 @@ impl BuildManager {
         flight: &FlightGuard<'_>,
         stopped: &dyn Fn() -> bool,
     ) -> std::result::Result<Option<PreparedBuild>, BuildResult> {
+        self.admitted(plan, self.try_space(plan, flight, stopped))
+    }
+
+    /// The answer to a build whose [`Self::try_space`] ended with `result`.
+    fn admitted(
+        &self,
+        plan: &Plan,
+        result: std::result::Result<Space, Refusal>,
+    ) -> std::result::Result<Option<PreparedBuild>, BuildResult> {
+        match result {
+            Ok(Space::Ready(prepared)) => Ok(prepared),
+            Ok(Space::Made) => Err(BuildResult::Current),
+            Err(refusal) => {
+                let error = Error::from(refusal);
+                Err(self.failure(&plan.request.product, &format!("{NOT_STARTED}{error}")))
+            }
+        }
+    }
+
+    /// Takes the slot and room that a build needs.
+    fn try_space(
+        &self,
+        plan: &Plan,
+        flight: &FlightGuard<'_>,
+        stopped: &dyn Fn() -> bool,
+    ) -> std::result::Result<Space, Refusal> {
         let trees = self
             .tree_control
             .get()
             .and_then(crate::trees::TreeBuildControl::trees);
         let key = flight.key();
         let made = || self.made_while_waiting(plan, flight);
-        let result = match trees.as_ref() {
+        // `made` answers yes only once, so the wait that asked passes the answer on.
+        match trees.as_ref() {
             Some(trees) if self.tracks_compiled_outputs(plan) => self
                 .prepare_compiled(
                     trees,
@@ -181,7 +218,9 @@ impl BuildManager {
                     Some(&key),
                     (stopped, &made),
                 )
-                .map(|prepared| prepared.map(Some)),
+                .map(|prepared| {
+                    prepared.map_or(Space::Made, |prepared| Space::Ready(Some(prepared)))
+                }),
             _ if self.room.is_some() => self
                 .wait_for_room(
                     None,
@@ -195,14 +234,15 @@ impl BuildManager {
                     },
                     (stopped, &made),
                 )
-                .map(|admitted| admitted.then_some(None)),
-            _ => Ok(Some(None)),
-        };
-        // `None` once another build made the product. `made` answers that only once, so the
-        // wait that asked passes the answer on.
-        result
-            .map_err(|error| self.failure(&plan.request.product, &format!("{NOT_STARTED}{error}")))?
-            .ok_or(BuildResult::Current)
+                .map(|admitted| {
+                    if admitted {
+                        Space::Ready(None)
+                    } else {
+                        Space::Made
+                    }
+                }),
+            _ => Ok(Space::Ready(None)),
+        }
     }
 
     /// Whether another build made the product of `plan` while its flight stood aside, so that
@@ -220,7 +260,7 @@ impl BuildManager {
         owner: Option<CommandOwner>,
         own: Option<&FlightKey>,
         (stopped, made): (&dyn Fn() -> bool, &dyn Fn() -> bool),
-    ) -> Result<Option<PreparedBuild>> {
+    ) -> std::result::Result<Option<PreparedBuild>, Refusal> {
         let product = own.map_or("the express build", |(request, _)| request.product.as_str());
         let Some(slot) = Self::wait_for_slot(trees, tree, outputs, product, (stopped, made))?
         else {
@@ -365,7 +405,7 @@ impl BuildManager {
         own: Option<&FlightKey>,
         volume: impl Fn() -> (std::path::PathBuf, u64),
         (stopped, made): (&dyn Fn() -> bool, &dyn Fn() -> bool),
-    ) -> Result<bool> {
+    ) -> std::result::Result<bool, Refusal> {
         let probe = self.probe();
         let product = own.map_or("the express build", |(request, _)| request.product.as_str());
         let (present, most) = self.build_basis(own);
@@ -376,9 +416,9 @@ impl BuildManager {
         let mut cleaned = Cleanup::new(self.cleanup_retries(product, cleanup.map(|(t, _)| t)));
         let result = loop {
             if stopped() {
-                break Err(Error::Conflict(format!(
+                break Err(Refusal::Failed(Error::Conflict(format!(
                     "stopped waiting for disk space to build in {tree}"
-                )));
+                ))));
             }
             let epoch = super::lock(&self.state).room_epoch;
             if made() {
@@ -553,7 +593,7 @@ pub(super) fn pause_for_room(
 enum ShortOutcome {
     Retry,
     Admit,
-    Fail(Error),
+    Fail(Refusal),
 }
 
 fn estimate_source(estimate: Estimate, product: &str, warm: bool) -> String {
