@@ -512,6 +512,9 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, mounts: bool, grant
                 parts.push(rules_text(paid));
             }
             CostPart::Granter(action) => parts.push(match action {
+                CostAction::RemoveCounters(Some(kind), Removed::All) => {
+                    Msg::prompt_candidate_remove_all_granter(kind.name(), granter)
+                }
                 CostAction::Tap => Msg::prompt_candidate_tap_granter(granter),
                 CostAction::Sacrifice => Msg::prompt_candidate_sacrifice_granter(granter),
                 CostAction::Unattach => Msg::prompt_candidate_unattach_granter(granter),

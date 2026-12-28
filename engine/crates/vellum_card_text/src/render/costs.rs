@@ -26,7 +26,7 @@ use super::filters::{Kind, zone_name};
 use super::words::{capitalized, counted, list, mana_text, number, with_article};
 use crate::Filter;
 use crate::ability::{Ability, Limit, Timing};
-use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure};
+use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::ids::Zone;
 use crate::{AbilityKind, CounterKind, Objects, Words};
@@ -401,6 +401,20 @@ impl Ctx {
         self.cost_actions(cost).into_iter().map(gerund).collect()
     }
 
+    /// What a cost does to the permanent that granted its ability ([`CostPart::Granter`]).
+    fn granter_part(&self, action: CostAction) -> String {
+        let name = &self.name;
+        match action {
+            CostAction::Tap => format!("tap {name}"),
+            CostAction::Sacrifice => format!("sacrifice {name}"),
+            CostAction::Unattach => format!("unattach {name}"),
+            CostAction::RemoveCounters(Some(kind), Removed::All) => {
+                format!("remove all {} counters from {name}", kind.name())
+            }
+            _ => format!("exile {name}"),
+        }
+    }
+
     /// One part of a cost as an instruction. Parts printed elsewhere, such as a loyalty
     /// change or a restriction on spending mana for X, return `None`.
     #[allow(clippy::too_many_lines, reason = "one arm per kind of cost part")]
@@ -476,10 +490,7 @@ impl Ctx {
             CostPart::RevealHand => "reveal your hand".to_owned(),
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
-            CostPart::Granter(CostAction::Tap) => format!("tap {}", self.name),
-            CostPart::Granter(CostAction::Sacrifice) => format!("sacrifice {}", self.name),
-            CostPart::Granter(CostAction::Unattach) => format!("unattach {}", self.name),
-            CostPart::Granter(_) => format!("exile {}", self.name),
+            CostPart::Granter(action) => self.granter_part(action),
             CostPart::SpendOnlyOnX(_) => return None,
             // What X is follows the effect (`Ctx::paragraph_here`).
             CostPart::GenericMana(_) if self.mana_totaled => return None,
@@ -813,4 +824,23 @@ pub fn render_tapped_permanents(filter: Filter, n: u8, words: &Words) -> String 
         other: false,
         measure: Measure::Count(n),
     })
+}
+
+/// "A counter from a permanent you control", what an ability that resolves asks its player to
+/// remove one of "unless" something happens.
+pub fn render_unless_counter(ability: &'static crate::Ability, words: &Words) -> Option<String> {
+    let found = std::cell::Cell::new(None);
+    for effect in ability.data_effects() {
+        effect.any(&|instruction| {
+            if let crate::Effect::Unless { cost, .. } = instruction
+                && let [CostPart::Chosen(CostAction::RemoveCounter(kind), chosen)] = cost.parts()
+            {
+                found.set(Some((*kind, *chosen)));
+                return true;
+            }
+            false
+        });
+    }
+    let (kind, chosen) = found.get()?;
+    render_counters_among(kind, chosen, words)
 }

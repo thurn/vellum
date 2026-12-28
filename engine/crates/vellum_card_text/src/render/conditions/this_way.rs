@@ -16,6 +16,11 @@ impl Ctx {
         comparison: Comparison,
         right: Amount,
     ) -> Option<String> {
+        if left == crate::Amount::PlayersWho(Players::EachPlayer, &crate::phrases::HOLDS_MOST_CARDS)
+            && (comparison, right) == (crate::Comparison::AtLeast, crate::Amount::Fixed(1))
+        {
+            return Some("a player has more cards in hand than each other player".to_owned());
+        }
         if comparison != Comparison::AtLeast {
             return None;
         }

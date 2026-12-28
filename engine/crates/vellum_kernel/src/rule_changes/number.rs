@@ -27,7 +27,7 @@ pub(crate) fn number(def: &CardDef, rules: &mut RuleChanges) -> Result<Replaces,
             rules.changes_land_plays |= ability.self_play_zone().is_some()
                 || ability.grants_each_type_from_graveyard()
                 || ability.graveyard_play().is_some();
-            if let Some(vellum_card::Rider::Rule(rule)) = ability.spend().and_then(|r| r.rider) {
+            if let Some(rule) = ability.spend().and_then(|r| r.rider?.rule()) {
                 number_rider(rule, rules)?;
             }
         }

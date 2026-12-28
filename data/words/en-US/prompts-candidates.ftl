@@ -187,6 +187,8 @@ prompt-candidate-remove-x-counters = Remove X { $counter } counters
 prompt-candidate-remove-number-counters = Remove any number of { $counter } counters
 # Composed: a cost that removes every counter of one kind, as Oracle text writes it.
 prompt-candidate-remove-all-counters = Remove all { $counter } counters
+# Composed: as `prompt-candidate-remove-all-counters`, of the permanent that granted the ability.
+prompt-candidate-remove-all-granter = Remove all { $counter } counters from { $card }
 
 # Composed: a mana ability that taps its permanent, with the mana it makes.
 prompt-candidate-tap-for = Tap { $card } for { $mana }

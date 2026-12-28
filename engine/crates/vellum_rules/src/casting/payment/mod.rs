@@ -40,6 +40,7 @@ pub(crate) use counter_unless::counter_unless_paid;
 mod discards;
 mod either;
 mod optional;
+mod remove_counter;
 use discards::discards_of;
 mod together;
 mod unless_amounts;
@@ -432,6 +433,12 @@ fn offer_unless<L: Layout>(
         // "Unless you tap an untapped permanent you control".
         (Some(player), [CostPart::Chosen(CostAction::Tap, chosen)]) if cost.mana.is_zero() => {
             optional::may_tap(run, player, chosen)?.did
+        }
+        // "Unless you remove a counter from a permanent you control."
+        (Some(player), [CostPart::Chosen(CostAction::RemoveCounter(None), chosen)])
+            if cost.mana.is_zero() =>
+        {
+            remove_counter::may_remove_one(run, player, chosen)?
         }
         // "Unless that player sacrifices a creature of their choice or pays 3 life."
         (Some(player), _) if let Some((ways, _)) = cost.sacrifice_or_life() => {

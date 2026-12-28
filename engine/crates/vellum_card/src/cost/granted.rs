@@ -1,8 +1,9 @@
 //! What a cost asks that few abilities' costs do: mana that the text works out, and what a granted
 //! ability's cost asks.
 
-use super::{Cost, CostPart, kinds};
+use super::{Cost, CostAction, CostPart, Removed, kinds};
 use crate::Amount;
+use crate::counter::CounterKind;
 
 impl Cost {
     /// Whether its mana is the mana cost of the card with the ability ([`CostPart::ItsManaCost`]).
@@ -30,6 +31,18 @@ impl Cost {
         parts.iter().filter_map(|part| {
             if let CostPart::GenericMana(amount) = part {
                 Some(*amount)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// The kind of the counters that a part removes all of from the permanent that granted the
+    /// ability ([`CostPart::remove_all_from_granter`]).
+    pub fn removes_all_from_granter(&self) -> Option<CounterKind> {
+        self.parts.iter().find_map(|part| {
+            if let CostPart::Granter(CostAction::RemoveCounters(Some(kind), Removed::All)) = part {
+                Some(*kind)
             } else {
                 None
             }

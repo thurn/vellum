@@ -141,6 +141,17 @@ pub(super) fn any_number_what<L: Layout>(
     d: &Decision<L>,
     resolving: Option<&StackEntry<L>>,
 ) -> Option<String> {
+    // "Unless you remove a counter from a permanent you control": it pays no cost, so no cost
+    // being paid says it.
+    if d.prompt.purpose == Purpose::RemoveCountersAmong
+        && d.prompt.count == 1
+        && let Some(entry) = resolving
+        && let Some(ability) = entry.ability_in(t)
+        && let Some(what) =
+            vellum_card_text::render_unless_counter(ability, &obs.shown().entry_words(entry))
+    {
+        return Some(what);
+    }
     if let Some((given, words)) = vellum_engine::giving_up_any_number(obs.shown(), t) {
         return vellum_card_text::render_given_up(given, &words);
     }

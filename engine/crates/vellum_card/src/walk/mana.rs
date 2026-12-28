@@ -13,6 +13,10 @@ impl ManaRestriction {
         }
         match self.rider {
             Some(Rider::Rule(rule)) => rule.players.walk(visit),
+            Some(Rider::RuleFor { spells, rule }) => {
+                spells.walk(visit);
+                rule.players.walk(visit);
+            }
             Some(Rider::Gains {
                 spells,
                 modifications,

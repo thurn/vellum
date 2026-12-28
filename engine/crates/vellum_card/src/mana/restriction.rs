@@ -71,6 +71,13 @@ pub enum Rider {
     /// A rule change on that spell, for as long as it is on the stack: "and that spell can't be
     /// countered" (Cavern of Souls).
     Rule(&'static RuleChange),
+    /// [`Rider::Rule`] for the spells `spells` accepts as the mana is spent, of mana that pays for
+    /// other things too: "If that mana is spent on an instant or sorcery spell, that spell can't be
+    /// countered." (Boseiju, Who Shelters All).
+    RuleFor {
+        spells: Filter,
+        rule: &'static RuleChange,
+    },
     /// A continuous effect on that spell and on the permanent it becomes, if `spells` accepts the
     /// spell as the mana is spent: "If that mana is spent on a Dragon creature spell, it gains
     /// haste until end of turn." (Carnelian Orb of Dragonkind).
@@ -112,11 +119,23 @@ pub enum Rider {
 }
 
 impl Rider {
+    /// The rule change it starts on the spell, for a rider that changes a rule.
+    pub const fn rule(self) -> Option<&'static RuleChange> {
+        match self {
+            Rider::Rule(rule) | Rider::RuleFor { rule, .. } => Some(rule),
+            Rider::Gains { .. }
+            | Rider::Triggers { .. }
+            | Rider::WheneverCast { .. }
+            | Rider::EntersWithCounters { .. } => None,
+        }
+    }
+
     /// The spells it does something to, for a rider that names them.
     pub const fn spells(self) -> Option<Filter> {
         match self {
             Rider::Rule(_) => None,
-            Rider::Gains { spells, .. }
+            Rider::RuleFor { spells, .. }
+            | Rider::Gains { spells, .. }
             | Rider::Triggers { spells, .. }
             | Rider::WheneverCast { spells, .. }
             | Rider::EntersWithCounters { spells, .. } => Some(spells),

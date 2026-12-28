@@ -284,16 +284,18 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
-        // The activation's total cost includes its own mana, generic mana for an amount and any
-        // restriction on X.
+        // The total cost: its own mana, generic mana for an amount and any restriction on X.
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
-        // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction Hammer" and
-        // "Unattach Toralf's Hammer", of an ability that permanent grants.
+        // "Sacrifice Deconstruction Hammer", "Remove all aim counters from Hankyu": the granter.
         | CostPart::Granter(
-            CostAction::Exile | CostAction::Tap | CostAction::Sacrifice | CostAction::Unattach,
+            CostAction::Exile
+            | CostAction::Tap
+            | CostAction::Sacrifice
+            | CostAction::Unattach
+            | CostAction::RemoveCounters(Some(_), Removed::All),
         ) => context != CostContext::Spell,
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)

@@ -24,6 +24,8 @@ mod damage;
 pub use damage::{damage_at_least, damage_plus, damage_times};
 mod deaths;
 pub use deaths::another_owned_creature_dies;
+mod most_cards;
+pub use most_cards::{A_PLAYER_HAS_MOST_CARDS, HOLDS_MOST_CARDS, THE_PLAYER_WITH_MOST_CARDS};
 mod spell_mastery;
 pub use spell_mastery::spell_mastery;
 
