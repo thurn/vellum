@@ -107,9 +107,9 @@ const OBJECT_PAYMENT_KEYWORDS: Keywords = Keywords::DELVE
 /// builder that rollouts run, which cost the rollout benchmark about 0.3%.
 pub(super) struct Situation<L: Layout = Small, const TARGETS: bool = true> {
     player: Seat,
-    /// None once found if more classes of sources than [`Funds`] holds: a stall for whatever
+    /// `Full` once found if more classes of sources than [`Funds`] holds: a stall for whatever
     /// needed them.
-    funds: OnceCell<Option<Funds<L>>>,
+    funds: mana::FundsCell<L>,
     rich_sources: mana::CastingSources<L>,
     restricted: OnceCell<Option<L::Queue<mana::Restricted<L>, { mana::RESTRICTED }>>>,
     spell_costs: OnceCell<rule_change::SpellCosts<L>>,
@@ -147,8 +147,9 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
     fn funds(&self, s: &State<L>, t: &GameTable) -> Option<&Funds<L>> {
         let funds = self
             .funds
-            .get_or_init(|| Funds::of(s, t, self.player).ok())
-            .as_ref();
+            .get_or_init(|| Funds::of(s, t, self.player))
+            .as_ref()
+            .ok();
         if funds.is_none() {
             self.probe.mark_incomplete();
         }

@@ -25,7 +25,7 @@ use vellum_kernel::reference::Permanent;
 
 use super::KINDS;
 use super::pay::activate_consuming;
-use super::pool::Funds;
+use super::pool::{Funds, FundsCell};
 use super::production::activate_product;
 use super::raised::{
     can_activate, is_counter_mana_now, is_raised_mana, is_toll_mana_now, outlet_has_price,
@@ -208,7 +208,7 @@ fn is_mana_priced_now<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
     words: &crate::card::Words,
-    funds: &std::cell::OnceCell<Option<Funds<L>>>,
+    funds: &FundsCell<L>,
 ) -> bool {
     if !is_mana_priced(a)
         || !super::counted::source_pays(s, t, player, slot, a)
@@ -221,9 +221,9 @@ fn is_mana_priced_now<L: Layout>(
     let price =
         crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, 0, Begins::Now);
     funds
-        .get_or_init(|| Funds::of(s, t, player).ok())
+        .get_or_init(|| Funds::of(s, t, player))
         .as_ref()
-        .is_some_and(|f| {
+        .is_ok_and(|f| {
             super::price::pays(
                 s,
                 t,
@@ -242,7 +242,7 @@ fn has_mana_priced<L: Layout>(
     player: Seat,
     slot: L::Slot,
     d: &crate::state::Derived<L>,
-    funds: &std::cell::OnceCell<Option<Funds<L>>>,
+    funds: &FundsCell<L>,
 ) -> bool {
     let tap = can_tap(s, t, player, slot, d);
     let untap = !tap && super::sources::can_untap(s, t, player, slot, d);
@@ -351,15 +351,9 @@ fn list_instant_options<L: Layout>(
     let funds = std::cell::OnceCell::new();
     let funds = &funds;
     // Each of a permanent's abilities: its own, a merged card's, and one granted or lent to it.
-    // In a game with no instant-only mana ability, only an outlet is offered, which few faces
-    // have.
-    let abilities = |slot: L::Slot| {
-        if has_instant {
-            s.abilities(t, slot)
-        } else {
-            super::sources::abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap)
-        }
-    };
+    // Few faces have an ability that is offered here, and a fact of the face says which.
+    let abilities =
+        |slot: L::Slot| super::sources::abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap);
     let offered = |slot: L::Slot, ability: ObjectAbility, a: &'static Ability| {
         // What the ability is first, which rules out nearly every one, then whether it
         // may be activated now.
@@ -374,9 +368,7 @@ fn list_instant_options<L: Layout>(
     // The loops are written out: through `filter`, whether the compiler inlined the iterator
     // changed with unrelated code, and cost the champion benchmark 0.3% of its instructions.
     let objects = unlocked(s, t, player, |slot, _| {
-        if !has_instant
-            && !super::sources::has_abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap)
-        {
+        if !super::sources::has_abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap) {
             return false;
         }
         for (ability, a) in abilities(slot) {
@@ -407,7 +399,7 @@ fn can_activate_listed<L: Layout>(
     slot: L::Slot,
     (ability, a): (ObjectAbility, &Ability),
     is_instant: bool,
-    funds: &std::cell::OnceCell<Option<Funds<L>>>,
+    funds: &FundsCell<L>,
 ) -> bool {
     if (!is_instant && has_price(a)) || is_raised(s, t, player, slot, a) {
         return can_activate(s, t, player, slot, (ability, a), funds);

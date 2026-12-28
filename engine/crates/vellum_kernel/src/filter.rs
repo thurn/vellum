@@ -10,6 +10,7 @@ mod amounts;
 mod attached;
 mod bushido;
 mod combined;
+mod common;
 mod cycling;
 mod double_faced;
 mod foretell;
@@ -49,6 +50,7 @@ pub use self::combined::{
 };
 use self::combined::{combined, on_either};
 pub(crate) use self::combined::{passes_so_far, printed_flashback};
+use self::common::{controlled_by, derived_of, needs_layers, types_of};
 pub(crate) use self::cycling::has_own_cycling;
 pub use self::cycling::prints_cycling;
 pub use self::foretell::{foretold_you_own, prints_foretell};
@@ -63,14 +65,14 @@ pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
 pub use self::own_abilities::{prints_level_up, prints_modular};
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, names_as_x, reads};
-use self::players::{is_for_x, owned, owned_by_all, owned_by_controller};
+use self::players::{is_for_x, owned, owned_by_controller};
 pub use self::shared::shares_one_of;
 pub use self::toxic::prints_toxic;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
-use crate::state::{Derived, Flag, State};
-use crate::table::{Capability, GameTable};
+use crate::state::{Flag, State};
+use crate::table::GameTable;
 
 /// What a [`Filter`] accepts in a game. Evaluating one is a pass over a candidate set; the
 /// hot ones become ANDs over per-slot attribute bitboards as the cards that need them arrive.
@@ -144,22 +146,6 @@ pub trait Evaluate {
     }
 }
 
-/// The layers' results for the object in `slot`, if it is a permanent. Always inline: nearly
-/// every filter test asks it, and the compiler leaves it out of line as the filters grow, which
-/// cost the champion benchmark 1% of its instructions.
-#[allow(clippy::inline_always)]
-#[inline(always)]
-fn derived_of<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<&Derived<L>> {
-    s.object(slot).on_battlefield().then(|| s.derived(slot))
-}
-
-/// Outside the battlefield, read the face directly unless another zone can have layer effects.
-/// Test this only in the filters that need characteristics, after checking for a permanent.
-#[inline]
-fn needs_layers<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    s.reaches_elsewhere() || t.can(Capability::OtherZoneCharacteristics)
-}
-
 impl Evaluate for Filter {
     #[inline]
     fn matches_x<L: Layout>(
@@ -189,12 +175,7 @@ impl Evaluate for Filter {
         let o = s.object(slot);
         match *self {
             Filter::Any => true,
-            Filter::Types(types) => match derived_of(s, slot) {
-                Some(d) => d.types,
-                None if needs_layers(s, t) => s.elsewhere(t, slot).types,
-                None => s.definition(slot).face(t).types,
-            }
-            .intersects(types),
+            Filter::Types(types) => types_of(s, t, slot).intersects(types),
             Filter::Supertypes(supertypes) => match derived_of(s, slot) {
                 Some(d) => d.supertypes,
                 None if needs_layers(s, t) => s.elsewhere(t, slot).supertypes,
@@ -231,17 +212,7 @@ impl Evaluate for Filter {
             Filter::Multicolored => s.colors(t, slot).is_multicolored(),
             // See CR 105.2a, see CR 105.2b: exact count of colors.
             Filter::ColorCount(n) => s.colors(t, slot).0.count_ones() == u32::from(n),
-            // See CR 108.4a: a card that is no permanent or spell has no controller, and "its
-            // owner" is used instead, which is what the query answers ([`State::controller`]).
-            // A card in a shared library or graveyard has no owner and is each player's, as
-            // for `Owned`. A permanent is in neither, so it is not asked.
-            Filter::Whose(players) => match derived_of(s, slot) {
-                Some(d) => is_for_x(players, d.controller, you, x),
-                None => {
-                    is_for_x(players, o.base_controller, you, x)
-                        || (s.zones.mask == 0 && owned_by_all(s, slot, players, you, x))
-                }
-            },
+            Filter::Whose(players) => controlled_by(s, slot, players, you, x),
             // A card in a shared library or graveyard is each player's (the shared-deck
             // format: "Anything referring to 'your' graveyard or library is referencing the
             // shared zone").

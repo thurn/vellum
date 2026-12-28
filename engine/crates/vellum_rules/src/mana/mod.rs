@@ -107,7 +107,8 @@ pub(crate) use pool::FreeSubstitutes;
 pub use pool::Funds;
 pub use pool::payable;
 pub(crate) use pool::{
-    CastingSources, life_symbols, life_symbols_of_action, pay_unit, payable_without_outlets, payers,
+    CastingSources, FundsCell, life_symbols, life_symbols_of_action, pay_unit,
+    payable_without_outlets, payers,
 };
 pub(crate) use price::{mana_price_decision, pay_mana_price, pay_price, payer, price_terms};
 pub use printed::{FixedPayment, FixedSource, FixedTap, fixed_payment};

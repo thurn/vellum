@@ -135,8 +135,9 @@ impl FaceFacts {
 
     /// Whether the face has a mana ability whose cost, its mana aside, is more than {T} alone:
     /// one that sacrifices its source ([`super::is_consumed`]), one without {T}, which a tapped
-    /// permanent may still activate, or an outlet ([`crate::table::outlet_part`]). The mana
-    /// solver reads a permanent's abilities for one of those only where this, or an ability
+    /// permanent may still activate, or an outlet ([`crate::table::outlet_part`]). One activated
+    /// only as an instant ([`super::is_instant_mana`]) counts whatever its cost, so this says of
+    /// every ability that priority offers apart from the solver's plans. The mana solver reads a permanent's abilities for one of those only where this, or an ability
     /// from elsewhere than its face, says it may have one.
     #[inline]
     pub fn has_mana_beyond_tap(self) -> bool {
@@ -254,7 +255,9 @@ impl FaceFacts {
                 facts.mana_flags |= STARTS_ENGINES;
             }
             if a.kind() == AbilityKind::Mana
-                && (a.cost().parts() != [vellum_card::CostPart::TAP] || a.is_for_chosen_player())
+                && (a.cost().parts() != [vellum_card::CostPart::TAP]
+                    || a.is_for_chosen_player()
+                    || super::is_instant_mana(a))
             {
                 facts.mana_flags |= MANA_BEYOND_TAP;
             }

@@ -22,7 +22,7 @@ use crate::table::{
 
 use super::limits::used_up;
 use super::outlet::{can_pay, ways};
-use super::pool::Funds;
+use super::pool::{Funds, FundsCell};
 use super::sources::{allowed, can_tap, can_untap};
 
 /// Whether the outlet `a` of the permanent in `slot` has mana in its cost, printed there or added by
@@ -50,7 +50,7 @@ pub(super) fn can_activate<L: Layout>(
     player: Seat,
     slot: L::Slot,
     (ability, a): (ObjectAbility, &Ability),
-    funds: &std::cell::OnceCell<Option<Funds<L>>>,
+    funds: &FundsCell<L>,
 ) -> bool {
     let d = s.derived(slot);
     if a.kind() != AbilityKind::Mana
@@ -71,8 +71,8 @@ pub(super) fn can_activate<L: Layout>(
     }
     let price = reduced_mana_at(s, t, player, slot, a, 0, Begins::Now);
     let exclude = kept_from_price(s, t, player, slot, ability, a);
-    (funds.get_or_init(|| Funds::of(s, t, player).ok()).as_ref())
-        .is_some_and(|f| super::price::pays(s, t, f, player, price, exclude, (slot, ability, a)))
+    (funds.get_or_init(|| Funds::of(s, t, player)).as_ref())
+        .is_ok_and(|f| super::price::pays(s, t, f, player, price, exclude, (slot, ability, a)))
 }
 
 /// Offers each mana ability of the permanent in `slot` whose cost is raised and which `player` can
@@ -85,7 +85,7 @@ pub(super) fn options<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-    funds: &std::cell::OnceCell<Option<Funds<L>>>,
+    funds: &FundsCell<L>,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     for (ability, a) in s.abilities(t, slot) {

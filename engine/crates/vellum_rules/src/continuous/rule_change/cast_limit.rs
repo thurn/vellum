@@ -87,7 +87,14 @@ fn accepts_free_through<L: Layout>(
     if let Filter::All(filters) = spells {
         // At each priority the game can check every card in hand. Use the simple type checks
         // in `accepts` to reject a spell before reading its mana cost.
-        (filters.iter()).all(|&filter| accepts_through(filter, face, None, 0, words))
+        // Test the types here, before the call for any other filter: they reject most cards.
+        (filters.iter()).all(|&filter| {
+            if let Filter::Types(types) = filter {
+                face.types.intersects(types)
+            } else {
+                accepts_through(filter, face, None, 0, words)
+            }
+        })
     } else if let Some(types) = spells.mana_value_at_most_casters() {
         within_count(s, player, types, face)
     } else {
