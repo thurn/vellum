@@ -24,10 +24,10 @@ was not found and fixed in the same session. Newest first.
   discard them. Guard: the `counter_unless_hand` rules tests assert the prompt's
   destination and count. No type stops this class: both places are a `Place`.
 - With `Djinn Illuminatus` and no blue mana, `Gitaxian Probe` was offered no
-  replicate, and with blue mana its caster could not pay life for the replicates.
-  The granted cost repeated a Phyrexian symbol as a plain one of its color. The
-  caster is now asked how many of the repeated symbols are paid with life, and
-  `owed` counts that life. Guard:
+  replicate, and with blue mana its caster could not pay life for the
+  replicates. The granted cost repeated a Phyrexian symbol as a plain one of its
+  color. The caster is now asked how many of the repeated symbols are paid with
+  life, and `owed` counts that life. Guard:
   `granted_replicate_is_paid_with_life_where_no_mana_pays_for_its_phyrexian_symbol`
   in `vellum_rules_tests`. No type stops this class: a cost is a count of
   symbols, and adding two costs does not say that a choice is still open.
