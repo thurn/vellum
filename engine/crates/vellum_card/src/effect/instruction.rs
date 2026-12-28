@@ -726,8 +726,7 @@ pub enum Effect {
         carrying: Option<Amount>,
         object: Option<Objects>,
     },
-    /// "Until [duration], whenever [event], [effect]": a delayed triggered ability with a stated
-    /// duration. `build::grant_trigger` and `build::grant_trigger_about` say its rules.
+    /// "Until [duration], whenever [event], [effect]"; `build::grant_trigger` says its rules.
     GrantTrigger {
         ability: AbilityIx,
         player: Option<Players>,
@@ -769,8 +768,7 @@ pub enum Effect {
     AdditionalStep(crate::TurnStep),
     /// "You get [amount] additional [step]s after this phase" (`build::additional_step_phases`).
     AdditionalStepPhases(crate::TurnStep, &'static Amount),
-    /// Adds these phases after the current one if it matches `after` (see CR 500.8). `only`
-    /// restricts attacking in the first, a combat phase: "Only land creatures can attack".
+    /// Adds these phases after a current one matching `after` (CR 500.8); `only` limits attackers.
     AdditionalPhases {
         after: TurnPhase,
         phases: &'static [TurnPhase],
@@ -846,12 +844,8 @@ pub enum Effect {
         player: Players,
         count: Amount,
     },
-    /// "Discard any number of cards at random" (see CR 701.9b): [player] chooses how many, from
-    /// none to their hand's size, and that many are picked at random. The outcome is the
-    /// discarded cards, which [`Amount::ThatMany`] counts.
-    DiscardAnyNumberAtRandom {
-        player: Players,
-    },
+    /// "Discard any number of cards at random" (see CR 701.9b); [`Amount::ThatMany`] counts them.
+    DiscardAnyNumberAtRandom { player: Players },
     /// "[Player] shuffles their library" (see CR 701.24a).
     Shuffle {
         player: Players,

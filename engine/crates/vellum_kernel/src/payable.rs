@@ -16,6 +16,7 @@ use vellum_card::{
 
 mod activation;
 mod alternatives;
+mod cast_parts;
 #[cfg(test)]
 mod echo_tests;
 mod modes;
@@ -29,6 +30,7 @@ use crate::table::{
     is_hand_mana, is_life_price, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
     removed_counter,
 };
+use cast_parts::{evidence_of_targets, optional_waterbend, turns_up_by_reveal, x_objects};
 use modes::check_modes;
 use outlets::is_outlet_mana;
 use paid_object::{names_only, names_only_how_many};
@@ -688,29 +690,6 @@ fn substitutes(face: &vellum_card::Face) -> Result<(), Unpayable> {
     Ok(())
 }
 
-/// Whether `part` of `option` is the waterbend cost of an optional additional cost, "you may
-/// waterbend {N}" ([`vellum_card::CastingOption::Additional`]): the option's mana is that
-/// generic mana alone, and the part is its only one.
-fn optional_waterbend(option: &vellum_card::CastingOption, part: &CostPart) -> bool {
-    let vellum_card::CastingOption::Additional { cost, parts } = *option else {
-        return false;
-    };
-    let colorless = cost.symbols.iter().all(|&n| n == 0) && cost.hybrid.is_empty();
-    matches!(
-        parts,
-        [CostPart::Chosen(CostAction::Tap, Chosen { measure: Measure::ForGeneric(n), .. })]
-            if *n == cost.generic && cost.x == 0 && colorless && part.is_waterbend()
-    )
-}
-
-/// Whether `part` is a morph cost's "Reveal a white card in your hand", of one card. Only the
-/// special action of turning a permanent face up pays it (see CR 702.37e).
-fn turns_up_by_reveal(option: &vellum_card::CastingOption, part: &CostPart) -> bool {
-    option.face_down_cast().is_some()
-        && matches!(part, CostPart::Chosen(CostAction::Reveal, chosen)
-            if chosen.zone == Zone::Hand && chosen.measure == Measure::Count(1))
-}
-
 /// The first cost of a card's faces the engine cannot pay, among the abilities each face has
 /// and grants and the costs it is cast with.
 pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
@@ -787,45 +766,6 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
         }
     }
     Ok(())
-}
-
-/// Whether a part of `face` that takes the announced X of its caster's cards or
-/// permanents ([`CostPart::moves_x_objects`]) is the sole non-mana part paid for the spell:
-/// either the whole additional cost with no option parts beside it, or the sole part of one
-/// casting option when `face` has no additional cost. X is bounded by the objects that could
-/// pay that part alone, so no other part may take some of them.
-fn x_objects(face: &vellum_card::Face) -> Result<(), Unpayable> {
-    let moves_x = |part: &&CostPart| part.moves_x_objects();
-    for option in face.casting {
-        if let Some(part) = option.parts().iter().find(moves_x)
-            && (option.parts().len() > 1 || !face.additional_cost.is_empty())
-        {
-            return Err(Unpayable::Part(*part));
-        }
-    }
-    let mut options = face.casting.iter().flat_map(|option| option.parts());
-    match face.additional_cost.iter().find(moves_x) {
-        Some(part) if face.additional_cost.len() > 1 || options.next().is_some() => {
-            Err(Unpayable::Part(*part))
-        }
-        _ => Ok(()),
-    }
-}
-
-/// Whether nothing else of `face` announces an X beside evidence of its targets' mana value
-/// ([`Measure::TargetsManaValue`]), which the spell keeps as its X, and only its additional cost
-/// asks for it, once.
-fn evidence_of_targets(face: &vellum_card::Face) -> Result<(), Unpayable> {
-    let mut parts = (face.additional_cost.iter()).filter(|part| part.is_evidence_of_targets());
-    let optional = (face.casting.iter())
-        .flat_map(|option| option.parts())
-        .find(|part| part.is_evidence_of_targets());
-    let announced = face.cost.x > 0 || face.casting.iter().any(|option| option.cost().x > 0);
-    match (parts.next(), parts.next(), optional) {
-        (None, _, None) => Ok(()),
-        (Some(_), None, None) if !announced => Ok(()),
-        (Some(part), ..) | (_, _, Some(part)) => Err(Unpayable::Part(*part)),
-    }
 }
 
 /// The part of an activation cost that taps a creature for each mana, where the engine can't pay
