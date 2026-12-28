@@ -18,6 +18,23 @@ pub struct FleetRecord {
     pub machine_cores: Option<i64>,
 }
 
+/// The JSON text of a record's column, decoded for the export.
+fn decoded<T: serde::de::DeserializeOwned>(
+    row: &rusqlite::Row<'_>,
+    column: usize,
+) -> rusqlite::Result<Option<T>> {
+    row.get::<_, Option<String>>(column)?
+        .map(|value| serde_json::from_str(&value))
+        .transpose()
+        .map_err(|error| {
+            rusqlite::Error::FromSqlConversionFailure(
+                column,
+                rusqlite::types::Type::Text,
+                Box::new(error),
+            )
+        })
+}
+
 /// Command records in hub ID order, including records whose machine has no fleet row.
 pub fn records(conn: &Connection, after: i64, limit: i64) -> Result<Vec<FleetRecord>> {
     let prefixed = |column: &'static str| -> Result<String> {
@@ -31,26 +48,18 @@ pub fn records(conn: &Connection, after: i64, limit: i64) -> Result<Vec<FleetRec
     let build_for = prefixed("build_for")?;
     let base = prefixed("base_sha")?;
     let waiting_for = prefixed("waiting_for")?;
+    let refusal = prefixed("refusal")?;
     let mut statement = conn.prepare(&format!(
         "SELECT r.id, r.machine, r.ticket, r.session, r.tree, r.verb, r.class, r.family,
                 r.queued_s, r.wall_s, r.cpu_s, r.instructions, r.peak_mb, r.outcome,
                 r.commit_sha, r.ignite, r.at, m.name, m.cores, r.bytes_freed, r.disk,
-                r.operation_id, r.build_reason, {build_for}, {base}, {waiting_for}
+                r.operation_id, r.build_reason, {build_for}, {base}, {waiting_for}, {refusal}
          FROM records r LEFT JOIN machines m ON m.id = r.machine
          WHERE r.id > ?1 ORDER BY r.id LIMIT ?2",
     ))?;
     let rows = statement.query_map(params![after, limit], |row| {
-        let disk = row
-            .get::<_, Option<String>>(20)?
-            .map(|value| serde_json::from_str(&value))
-            .transpose()
-            .map_err(|error| {
-                rusqlite::Error::FromSqlConversionFailure(
-                    20,
-                    rusqlite::types::Type::Text,
-                    Box::new(error),
-                )
-            })?;
+        let disk = decoded(row, 20)?;
+        let refusal = decoded(row, 26)?;
         Ok(FleetRecord {
             record: Record {
                 id: row.get(0)?,
@@ -77,6 +86,7 @@ pub fn records(conn: &Connection, after: i64, limit: i64) -> Result<Vec<FleetRec
                 build_for: row.get(23)?,
                 base_sha: row.get(24)?,
                 waiting_for: row.get(25)?,
+                refusal,
             },
             machine_name: row.get(17)?,
             machine_cores: row.get(18)?,

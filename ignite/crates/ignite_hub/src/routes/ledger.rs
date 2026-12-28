@@ -28,11 +28,13 @@
 //! The ledger reads ticket and promotion evidence without a write lock or a scan
 //! of the large per-command, per-check or transcript tables.
 //!
-//! `GET /ledger?hours=<n>&part=cloud` answers with one part instead, `cloud`: each landing a
-//! cloud session made, with its gate's time, disk, memory and build pack (see [`cloud`]).
+//! `GET /ledger?hours=<n>&part=cloud` answers with two parts instead: `cloud`, each landing a
+//! cloud session made, with its gate's time, disk, memory and build pack (see [`cloud`]), and
+//! `refusals`, why landings on every machine ended without landing (see [`refusals`]).
 
 mod cloud;
 mod progress;
+mod refusals;
 mod tokens;
 
 use std::collections::{HashMap, HashSet};
@@ -185,14 +187,18 @@ pub fn ledger(conn: &Connection, hours: f64, prices: Option<&Path>, now: Timesta
     json!({ "hours": hours, "parts": parts })
 }
 
-/// The `cloud` part alone, for the last `hours` hours before `now`.
+/// The `cloud` and `refusals` parts alone, for the last `hours` hours before `now`.
 pub fn cloud_ledger(conn: &Connection, hours: f64, now: Timestamp) -> Value {
     let period = Period {
         now: now.to_string(),
         since: format!("-{hours} hours"),
     };
     let title = format!("cloud landings, last {hours} h, times in Pacific");
-    let parts = [part("cloud", &title, cloud::report(conn, &period))];
+    let refused = format!("landings that ended without landing on any machine, last {hours} h");
+    let parts = [
+        part("cloud", &title, cloud::report(conn, &period)),
+        part("refusals", &refused, refusals::report(conn, &period)),
+    ];
     json!({ "hours": hours, "parts": parts })
 }
 

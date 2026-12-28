@@ -14,6 +14,7 @@ use ignite_core::config::Express;
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::Reply;
+use ignite_core::protocol::hub::LandRefusal;
 
 use super::base::file_confirmed_failures;
 use super::comparison::Question;
@@ -35,6 +36,8 @@ struct AtTip {
     lines: Vec<(String, String)>,
     /// What to do next, when none of the failures is the change's.
     next: Option<String>,
+    /// The failed tests that fail at the tip too.
+    failing: Vec<String>,
 }
 
 impl Landing {
@@ -50,11 +53,20 @@ impl Landing {
     ) -> Reply {
         let output = run.failure.as_ref().map_or("", |(_, output)| output);
         let failed = failed_tests(express, output);
+        let mut refusal = LandRefusal {
+            checks: failed.iter().map(ToString::to_string).collect(),
+            fails_at_base: Vec::new(),
+        };
+        // The command failed before its tests ran, or runs none.
+        if failed.is_empty() {
+            refusal.checks.push("express".to_owned());
+        }
         if failed.is_empty() || failed.len() > MOST_COMPARED {
-            return failed_express(&express.dir, run, Vec::new(), None);
+            return failed_express(&express.dir, run, Vec::new(), None, &refusal);
         }
         let at_tip = self.failed_at_tip(ctx, rebased, &failed, options);
-        failed_express(&express.dir, run, at_tip.lines, at_tip.next)
+        refusal.fails_at_base = at_tip.failing;
+        failed_express(&express.dir, run, at_tip.lines, at_tip.next, &refusal)
     }
 
     fn failed_at_tip(
@@ -92,6 +104,7 @@ impl Landing {
                 return AtTip {
                     lines: vec![line("tip", text)],
                     next: None,
+                    failing: Vec::new(),
                 };
             }
         };
@@ -145,7 +158,12 @@ impl Landing {
             };
             lines.push(line("tip", text));
         }
+        let fails = |check: &&CheckName| {
+            held.contains_key(*check) || broken.iter().any(|verdict| verdict.check == **check)
+        };
+        let failing = failed.iter().filter(fails).map(ToString::to_string);
         AtTip {
+            failing: failing.collect(),
             lines,
             next: all_older.then(|| next_for(staging, &held)),
         }

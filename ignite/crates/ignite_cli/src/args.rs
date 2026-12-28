@@ -367,7 +367,8 @@ pub enum Command {
         hours: f64,
         /// Instead, list each landing a cloud session made: its gate's time split into
         /// building, testing and queueing for cores, its peak disk and memory, the build packs
-        /// it took and the checks that failed only in the container, then the median gate.
+        /// it took and the checks that failed only in the container, then the median gate. Then
+        /// list why landings on any machine were refused and the families that refused most.
         #[arg(long)]
         cloud: bool,
     },

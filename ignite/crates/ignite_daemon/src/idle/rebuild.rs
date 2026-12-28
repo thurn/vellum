@@ -381,6 +381,7 @@ impl Idle {
             base: None,
             disk: None,
             waiting_for: None,
+            refusal: None,
             compile_units: units,
         }
     }

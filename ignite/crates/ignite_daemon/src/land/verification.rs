@@ -210,6 +210,7 @@ impl Landing {
             if let ControlFlow::Break(reply) = self.after_fleet(ctx, reply, &mut waits) {
                 let now = ctx.clock.now();
                 self.records.note_refusal(&reply, now);
+                self.records.report_end(ctx, &reply);
                 return super::timeline::with_waits(reply, now);
             }
         }

@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use ignite_core::manifest::Family;
 use ignite_core::protocol::hub::CompileUnit;
-use ignite_core::protocol::{Class, Usage};
+use ignite_core::protocol::{Class, Outcome, Usage};
 use ignite_core::traits::{BuildFor, BuildResult, Error};
 use ignite_store::local::builds;
 
@@ -290,15 +290,24 @@ impl Checks {
                         _ if self.repeats_build(tree, product, packages) => "repeated-inputs",
                         changed => changed,
                     };
-                    self.record_build(ctx, tree, product, &who.who, &usage, units, reason);
+                    let passed = (who.who.class == Class::Tip).then_some(Outcome::Pass);
+                    self.record_build(ctx, tree, product, &who.who, &usage, units, reason, passed);
                 }
                 BuildResult::Failed { output, usage } => {
                     run.build_ran(ctx, &usage);
                     // Every family that needs a product gets its remembered failure, which
                     // the run reports once. A build cancelled by a stop did not fail.
-                    if !crate::steps::current().is_some_and(|activity| activity.cancelled())
-                        && !crate::steps::leave::left()
-                    {
+                    if !super::time_lines::ended_early() {
+                        // A remembered failure, or one that another family's request already
+                        // reported, ran nothing for this request and has no time.
+                        if who.who.class == Class::Land && usage.wall_s > 0.0 {
+                            let reason = self.build_reason(ctx, tree, product, packages, who);
+                            let failed = Some(Outcome::Fail);
+                            let units = Vec::new();
+                            self.record_build(
+                                ctx, tree, product, &who.who, &usage, units, reason, failed,
+                            );
+                        }
                         if !run.build_failures.iter().any(|(p, _)| p == product) {
                             run.build_failures.push((product.clone(), output.clone()));
                         }
@@ -368,6 +377,7 @@ impl Checks {
         usage: &Usage,
         compile_units: Vec<CompileUnit>,
         reason: &str,
+        outcome: Option<Outcome>,
     ) {
         let options = RunOptions {
             verb: "build".to_owned(),
@@ -387,7 +397,7 @@ impl Checks {
             "build",
             false,
             Some((reason, who.family.as_deref())),
-            (who.class == Class::Tip).then_some(ignite_core::protocol::Outcome::Pass),
+            outcome,
             compile_units,
         );
     }

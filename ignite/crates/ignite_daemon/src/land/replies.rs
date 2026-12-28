@@ -6,7 +6,9 @@ use std::path::Path;
 use serde_json::json;
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
+use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::{Exit, Reply};
+use ignite_core::protocol::hub::LandRefusal;
 
 use super::express::ExpressRun;
 use super::format::Formatted;
@@ -15,7 +17,7 @@ use super::timeline::Timeline;
 use super::verification::{FLEET_CHECKS, hold_next, questions};
 use super::{Landing, Rebased, Stop, line, short, stop};
 use crate::checks::verbs::{built_lines, gate_lines, render};
-use crate::checks::{GateRun, UnfiledRegression};
+use crate::checks::{Failure, GateRun, UnfiledRegression};
 use crate::server::Context;
 
 const RETRY_REGRESSION_FILING: &str = "run `ignite land` again to retry filing the staging regressions. \
@@ -182,9 +184,59 @@ pub(super) fn failed_gate(
             })).collect::<Vec<_>>(),
             "base": gated.base,
             "next": next,
+            (REFUSED_FOR): refused_for(gated),
         })),
         handle: None,
     }
+}
+
+/// The key of the failed checks ([`LandRefusal`]) in the JSON of a refused landing's reply.
+pub(super) const REFUSED_FOR: &str = "refused_for";
+
+/// The checks that failed `gated` and the products that did not build. When there are neither,
+/// the checks and families that gave no verdict.
+fn refused_for(gated: &GateRun) -> LandRefusal {
+    let run = &gated.run;
+    let failed = |failure: &&Failure| failure.outcome == Outcome::Fail;
+    let named = |failure: &Failure| failure.check.to_string();
+    let mut checks: Vec<String> = run.failures.iter().filter(failed).map(named).collect();
+    checks.extend(
+        run.build_failures
+            .iter()
+            .map(|(product, _)| product.clone()),
+    );
+    if checks.is_empty() {
+        checks.extend(run.failures.iter().map(named));
+        checks.extend(run.incomplete_families.iter().map(|(name, _)| name.clone()));
+    }
+    let at_base = gated.unfiled_regressions.keys().chain(&gated.fleet_only);
+    LandRefusal {
+        checks,
+        fails_at_base: at_base.map(ToString::to_string).collect(),
+    }
+}
+
+/// The reply of a landing refused with `lines` because of `checks`.
+#[allow(clippy::unnecessary_box_returns)]
+pub(super) fn refused_by(lines: &[(String, String)], checks: &[CheckName]) -> Stop {
+    let mut reply = stop(Exit::CheckFailed, lines);
+    let refusal = LandRefusal {
+        checks: checks.iter().map(ToString::to_string).collect(),
+        fails_at_base: Vec::new(),
+    };
+    reply.json = Some(json!({ "text": reply.text, REFUSED_FOR: refusal }));
+    reply
+}
+
+/// The key in the JSON of the reply of a landing that [`gave_up`].
+pub(super) const TIP_MOVED: &str = "tip_moved";
+
+/// The reply, with `lines`, of a landing that gave up because its tip kept moving.
+#[allow(clippy::unnecessary_box_returns)]
+pub(super) fn gave_up(lines: &[(String, String)]) -> Stop {
+    let mut reply = stop(Exit::Conflict, lines);
+    reply.json = Some(json!({ "text": reply.text, TIP_MOVED: true }));
+    reply
 }
 
 /// The reply of a landing that stopped because someone asked it to (see `crate::stop`); the

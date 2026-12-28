@@ -514,6 +514,9 @@ crate::tables! {
         base_sha: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         waiting_for: Option<String>,
+        /// JSON text in SQLite, decoded for the exported record.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        refusal: Option<ignite_core::protocol::hub::LandRefusal>,
     }
 
     CompileUnit = "compile_units" {

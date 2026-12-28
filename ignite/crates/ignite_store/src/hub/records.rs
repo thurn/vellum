@@ -41,6 +41,12 @@ pub fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
         .map(serde_json::to_string)
         .transpose()
         .map_err(|e| StoreError::Invalid(e.to_string()))?;
+    let refusal = record
+        .refusal
+        .as_ref()
+        .map(serde_json::to_string)
+        .transpose()
+        .map_err(|e| StoreError::Invalid(e.to_string()))?;
     let values = params![
         record.machine.as_str(),
         at,
@@ -65,6 +71,7 @@ pub fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
         record.build_for,
         record.base.as_ref().map(ToString::to_string),
         record.waiting_for,
+        refusal,
     ];
     let existing: Option<i64> = tx
         .query_row(
@@ -75,7 +82,7 @@ pub fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
                AND peak_mb = ?13 AND outcome IS ?14 AND commit_sha IS ?15 AND ignite = ?16
                AND bytes_freed IS ?17 AND disk IS ?18
                AND operation_id IS ?19 AND build_reason IS ?20 AND build_for IS ?21
-               AND base_sha IS ?22 AND waiting_for IS ?23",
+               AND base_sha IS ?22 AND waiting_for IS ?23 AND refusal IS ?24",
             values,
             |row| row.get(0),
         )
@@ -87,9 +94,9 @@ pub fn insert_one(tx: &Transaction, record: &Record) -> Result<RecordId> {
         "INSERT INTO records (machine, at, verb, class, ticket, session, tree, family, queued_s,
                               wall_s, cpu_s, instructions, peak_mb, outcome, commit_sha, ignite,
                               bytes_freed, disk, operation_id, build_reason, build_for,
-                              base_sha, waiting_for)
+                              base_sha, waiting_for, refusal)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                 ?17, ?18, ?19, ?20, ?21, ?22, ?23)",
+                 ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)",
         values,
     )?;
     let id = tx.last_insert_rowid();
@@ -127,10 +134,11 @@ pub fn of_ticket(conn: &Connection, ticket: &str) -> Result<Vec<Record>> {
     let build_for = column_or_null(conn, "build_for")?;
     let base = column_or_null(conn, "base_sha")?;
     let waiting_for = column_or_null(conn, "waiting_for")?;
+    let refusal = column_or_null(conn, "refusal")?;
     let mut statement = conn.prepare(&format!(
         "SELECT id, machine, ticket, session, tree, verb, class, family, queued_s, wall_s, cpu_s,
                 instructions, peak_mb, outcome, commit_sha, ignite, at, bytes_freed, disk,
-                operation_id, build_reason, {build_for}, {base}, {waiting_for}
+                operation_id, build_reason, {build_for}, {base}, {waiting_for}, {refusal}
          FROM records WHERE ticket = ?1 ORDER BY id",
     ))?;
     let rows = statement
@@ -196,6 +204,7 @@ struct RawRecord {
     build_for: Option<String>,
     base: Option<String>,
     waiting_for: Option<String>,
+    refusal: Option<String>,
 }
 
 impl RawRecord {
@@ -224,6 +233,7 @@ impl RawRecord {
             build_for: row.get(21)?,
             base: row.get(22)?,
             waiting_for: row.get(23)?,
+            refusal: row.get(24)?,
         })
     }
 
@@ -251,6 +261,12 @@ impl RawRecord {
             build_for: self.build_for,
             base: self.base.as_deref().map(id).transpose()?,
             waiting_for: self.waiting_for,
+            refusal: self
+                .refusal
+                .as_deref()
+                .map(serde_json::from_str)
+                .transpose()
+                .map_err(|e| StoreError::Invalid(e.to_string()))?,
             disk: self
                 .disk
                 .as_deref()
@@ -315,6 +331,10 @@ mod tests {
             build_for: None,
             base: Some("7d02e4b".parse().unwrap()),
             waiting_for: Some("80 s: something new".into()),
+            refusal: Some(ignite_core::protocol::hub::LandRefusal {
+                checks: vec!["unit:a".into()],
+                fails_at_base: Vec::new(),
+            }),
             disk: Some(ignite_core::protocol::hub::DiskObservation::Progress {
                 min_free_bytes: Some(17_000_000_000),
                 total_bytes: None,

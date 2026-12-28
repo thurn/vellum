@@ -16,6 +16,7 @@ mod publish;
 mod queue;
 mod races;
 mod recheck;
+mod refusals;
 mod release;
 mod repo;
 mod resumed;

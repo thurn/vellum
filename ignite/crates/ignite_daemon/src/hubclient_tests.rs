@@ -163,6 +163,7 @@ pub(crate) fn record(verb: &str) -> Record {
         base: None,
         disk: None,
         waiting_for: None,
+        refusal: None,
         compile_units: Vec::new(),
     }
 }

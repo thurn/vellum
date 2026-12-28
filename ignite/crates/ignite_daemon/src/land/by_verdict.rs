@@ -63,7 +63,7 @@ use super::passes::Passed;
 use super::possibly_fixed::Doubted;
 use super::progress::SavedGate;
 use super::records::{LandingRecord, RecordState};
-use super::replies::{nothing_to_land, stopped};
+use super::replies::{gave_up, nothing_to_land, stopped};
 use super::staging_tip::Stage;
 use super::timeline::{Mode, Timeline};
 use super::{Landing, Rebased, Stop, line, older_base, short, stop, turn};
@@ -437,19 +437,16 @@ impl Landing {
                         }
                     };
                     if gate_rebases >= MAX_GATE_REBASES {
-                        return Err(stop(
-                            Exit::Conflict,
-                            &[
-                                line(
-                                    "failed",
-                                    format!(
-                                        "gave up after {MAX_GATE_REBASES} rebases, each followed \
+                        return Err(gave_up(&[
+                            line(
+                                "failed",
+                                format!(
+                                    "gave up after {MAX_GATE_REBASES} rebases, each followed \
                                          by the whole gate (last: {why})"
-                                    ),
                                 ),
-                                line("next", "run ignite land again"),
-                            ],
-                        ));
+                            ),
+                            line("next", "run ignite land again"),
+                        ]));
                     }
                     gate_rebases += 1;
                     gate_cause = format!("{why}; rebasing onto {staging} {}", short(&tip));

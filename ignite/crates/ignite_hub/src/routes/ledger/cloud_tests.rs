@@ -5,11 +5,12 @@ use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 
 use ignite_core::protocol::Class;
-use ignite_core::protocol::hub::{DiskObservation, PackTaken, Record};
+use ignite_core::protocol::hub::{DiskObservation, LAND_REFUSAL, LandRefusal, PackTaken, Record};
 use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{self, batch, container_failures, records, tickets};
 
+use super::super::refusals::REFUSALS_SQL;
 use super::{LANDED_SQL, RECORDS_SQL};
 use crate::auth::Writer;
 use crate::routes::{Request, dispatch};
@@ -141,6 +142,7 @@ fn record(machine: &str, ticket: &str, verb: &str, family: &str, at: f64) -> Rec
         base: None,
         disk: None,
         waiting_for: None,
+        refusal: None,
         compile_units: Vec::new(),
     }
 }
@@ -172,8 +174,65 @@ fn old_disk() -> DiskObservation {
 
 fn cloud(conn: &Connection, hours: f64) -> Value {
     let reply = super::super::cloud_ledger(conn, hours, Timestamp::parse(NOW).unwrap());
-    assert_eq!(reply["parts"].as_array().unwrap().len(), 1);
+    assert_eq!(reply["parts"].as_array().unwrap().len(), 2);
     reply["parts"][0].clone()
+}
+
+fn refusal(reason: &str, at: f64, checks: &[&str], fails_at_base: &[&str]) -> Record {
+    let names = |checks: &[&str]| checks.iter().map(|&check| check.to_owned()).collect();
+    Record {
+        refusal: Some(LandRefusal {
+            checks: names(checks),
+            fails_at_base: names(fails_at_base),
+        }),
+        ..record("m-1", "T1", LAND_REFUSAL, reason, at)
+    }
+}
+
+#[test]
+fn refusals_are_counted_by_reason_and_by_the_family_that_refused() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let refused = vec![
+        refusal("failed-checks", 10.0, &["unit:a", "unit:b", "engine"], &[]),
+        refusal("failed-checks", 20.0, &["unit:a", "ui:x"], &["ui:x"]),
+        refusal("broken-base", 30.0, &["unit:a"], &["unit:a"]),
+        refusal("cut-off", 40.0, &[], &[]),
+        // Before the period, and a command that is not a refusal.
+        refusal("conflict", -1500.0, &["unit:a"], &[]),
+        command("T1", "land", 50.0, 1.0, 0.0),
+    ];
+    records::insert(&mut conn, &refused).unwrap();
+
+    let reply = super::super::cloud_ledger(&conn, 24.0, Timestamp::parse(NOW).unwrap());
+    let part = &reply["parts"][1];
+
+    assert_eq!(part["name"], "refusals");
+    assert_eq!(
+        part["lines"],
+        json!([
+            "4 refusals",
+            "    2  failed-checks",
+            "    1  broken-base",
+            "    1  cut-off",
+            "families that refused the most landings:",
+            "    3  unit, 1 of them only for checks that also fail at the base",
+            "    1  engine, 0 of them only for checks that also fail at the base",
+            "    1  ui, 1 of them only for checks that also fail at the base",
+        ])
+    );
+}
+
+#[test]
+fn the_refusals_query_uses_the_index_of_refusals() {
+    let conn = hub::open_in_memory().unwrap();
+    let plan: String = conn
+        .query_row(
+            &format!("EXPLAIN QUERY PLAN {REFUSALS_SQL}"),
+            params![NOW, "-24 hours"],
+            |row| row.get(3),
+        )
+        .unwrap();
+    assert!(plan.contains("records_land_refusals"), "{plan}");
 }
 
 #[test]

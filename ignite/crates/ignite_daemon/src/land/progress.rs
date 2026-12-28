@@ -61,6 +61,11 @@ struct Progress {
     /// Carried through restarts of the next command, never into a third command.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     retry: Option<Refusal>,
+    /// Whether the landing reached its end, which reports a refusal to the hub (see
+    /// [`super::records::Records::report_end`]). `false` in the file of an earlier command means
+    /// that it was cut off. `None` in a file from before this field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    ended: Option<bool>,
 }
 
 /// Successful formatting of the exact source the next run will see.
@@ -242,6 +247,9 @@ impl Records {
                     first_gate,
                 );
             }
+            if earlier.ended == Some(false) && now.seconds_since(earlier.began) <= KEEP_SECONDS {
+                self.report_cut_off(ticket, &earlier.handle, now);
+            }
             let unfinished = Refusal {
                 handle: earlier.handle,
                 at: earlier.began,
@@ -274,6 +282,7 @@ impl Records {
                 formatting: None,
                 refusal: None,
                 retry: retry.clone(),
+                ended: Some(false),
             },
         );
         (None, retry, first_gate)
@@ -375,6 +384,17 @@ impl Records {
             checks,
         });
         self.write_progress(&ticket, &progress);
+    }
+
+    /// Notes that the landing `handle` reached its end, so that the ticket's next one does not
+    /// report it as cut off.
+    pub(super) fn note_end(&self, ticket: &TicketId, handle: &Handle) {
+        if let Some(mut progress) =
+            read(&self.progress_path(ticket)).filter(|p| p.handle == *handle)
+        {
+            progress.ended = Some(true);
+            self.write_progress(ticket, &progress);
+        }
     }
 
     /// Saves `gate`, which passed, for a run again of the landing running now. A landing with no

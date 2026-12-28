@@ -806,6 +806,14 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "ALTER TABLE cloud_tokens ADD COLUMN landed_at TEXT;",
         code: None,
     },
+    Migration {
+        version: 142,
+        // The landings that ended without landing. A few hundred of a day's 200,000 records are
+        // theirs, so the ledger finds them through an index of their own.
+        sql: "ALTER TABLE records ADD COLUMN refusal TEXT;
+              CREATE INDEX records_land_refusals ON records(at) WHERE verb = 'land-refusal';",
+        code: None,
+    },
 ];
 
 mod opening;

@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use super::args::LandArgs;
 use super::by_verdict::Judged;
 use super::env::{CheckVerdict, GateTree};
+use super::replies::refused_by;
 use super::{Landing, Rebase, Rebased, Stop, TicketTree, conflict, line, stop};
 use crate::checks::{GateRun, RunOptions};
 use crate::claim::off_checks::Held;
@@ -104,14 +105,14 @@ pub(super) fn require_passes(names: &[CheckName], results: &[CheckVerdict]) -> R
             .iter()
             .any(|r| r.check == *name && r.outcome == Outcome::Pass && !r.build_failed)
         {
-            return Err(stop(
-                Exit::CheckFailed,
+            return Err(refused_by(
                 &[line(
                     "failed",
                     format!(
                         "{name} caused the revert and must pass before this ticket can land again"
                     ),
                 )],
+                std::slice::from_ref(name),
             ));
         }
     }

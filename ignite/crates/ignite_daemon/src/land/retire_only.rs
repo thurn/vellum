@@ -19,7 +19,7 @@ use ignite_core::traits::Error;
 
 use super::args::LandArgs;
 use super::env::{GateTree, TicketTree};
-use super::replies::{failed_gate, nothing_to_land};
+use super::replies::{failed_gate, gave_up, nothing_to_land, refused_by};
 use super::{Landing, MAX_PASSES, Stop, line, short, stop};
 use crate::checks::verbs::render;
 use crate::checks::{CheckRun, GateRun, RunOptions};
@@ -71,12 +71,12 @@ impl Landing {
             off.note_fresh(&run);
             let settled = off.settle(&ticket)?;
             if !settled.still_failing.is_empty() {
-                return Err(stop(
-                    Exit::CheckFailed,
+                return Err(refused_by(
                     &[line(
                         "failed",
                         "held checks still fail on staging. Fix them and run ignite land again",
                     )],
+                    &settled.still_failing,
                 ));
             }
             match finish_staging(ctx, args, &ticket, &session, &tip, &settled, &run) {
@@ -85,16 +85,13 @@ impl Landing {
                 Err(FinishError::Stop(stop)) => return Err(stop),
             }
         }
-        Err(stop(
-            Exit::Conflict,
-            &[
-                line(
-                    "failed",
-                    format!("{staging} kept moving after {MAX_PASSES} passes"),
-                ),
-                line("next", "run ignite land again"),
-            ],
-        ))
+        Err(gave_up(&[
+            line(
+                "failed",
+                format!("{staging} kept moving after {MAX_PASSES} passes"),
+            ),
+            line("next", "run ignite land again"),
+        ]))
     }
 
     /// Lists whole each family of a check the landing retires that its gate did not list whole.

@@ -6,6 +6,10 @@ use ignite_core::ids::{CheckName, SessionId, TicketId};
 use ignite_store::local::operation::{self, Operation};
 
 impl ResultCache {
+    pub(crate) fn machine(&self) -> &ignite_core::ids::MachineId {
+        &self.machine
+    }
+
     pub(crate) fn operation(
         &self,
         ticket: Option<&TicketId>,

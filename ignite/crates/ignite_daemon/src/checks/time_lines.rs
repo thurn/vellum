@@ -14,8 +14,9 @@ use std::collections::BTreeMap;
 
 use ignite_core::ids::{Commit, RecordId, TreeId};
 use ignite_core::protocol::hub::{CompileUnit, Record};
-use ignite_core::protocol::{Outcome, Usage};
+use ignite_core::protocol::{Class, Outcome, Usage};
 use ignite_core::time::Timestamp;
+use ignite_core::traits::RunResult;
 use serde_json::json;
 
 use super::{Built, CheckRun, Checks, ListingTime, OpenTree, RunOptions, plan};
@@ -36,6 +37,12 @@ const SHOWN_S: f64 = 5.0;
 fn base_of(ctx: &Context, tree: &OpenTree, head: &Commit) -> Option<Commit> {
     let tip = ctx.git.known_tip(&ctx.config.repository.staging).ok()?;
     ctx.git.merge_base(&tree.path, head, &tip).ok()
+}
+
+/// Whether the work was asked to stop or its caller left, so a command that ended says nothing.
+pub(super) fn ended_early() -> bool {
+    crate::steps::current().is_some_and(|activity| activity.cancelled())
+        || crate::steps::leave::left()
 }
 
 /// When a step started, read from the context's clock.
@@ -131,9 +138,25 @@ impl Checks {
             build_for: build.and_then(|(_, family)| family.map(str::to_owned)),
             disk: None,
             waiting_for: None,
+            refusal: None,
             compile_units,
         };
         self.cache.record(&record)
+    }
+
+    /// Whether a check command of `class` that did not succeed is recorded as failed. Only tip
+    /// rounds and landings say so. One that hung or that a signal ended gave no verdict, and
+    /// neither did a landing's command that ended because the landing was stopped or the disk was
+    /// full.
+    pub(super) fn command_failed(&self, class: Class, result: &RunResult) -> bool {
+        if result.hung || result.exit.is_none_or(|code| code == 0) {
+            return false;
+        }
+        match class {
+            Class::Tip => true,
+            Class::Land => !ended_early() && !self.ended_by_full_disk(result),
+            Class::Agent | Class::Idle | Class::Batch => false,
+        }
     }
 
     /// Records the gate's wall time separately from its stages and their child commands.

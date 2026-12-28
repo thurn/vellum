@@ -133,7 +133,7 @@ use format::{Formatted, Formatter};
 use passes::{GateHome, Passed};
 use progress::SavedGate;
 use records::{LandingRecord, RecordState, Records};
-use replies::{Settled, Summary, conflict, failed_gate, nothing_to_land, stopped};
+use replies::{Settled, Summary, conflict, failed_gate, gave_up, nothing_to_land, stopped};
 use set_aside::{Judged, SetAside};
 use staging_tip::Stage;
 use timeline::{Mode, Timeline};
@@ -311,19 +311,16 @@ impl Landing {
         loop {
             timeline.next_pass(ctx, &last_cause);
             if turns.counted(passes) >= MAX_PASSES {
-                return Err(stop(
-                    Exit::Conflict,
-                    &[
-                        line(
-                            "failed",
-                            format!(
-                                "gave up after {MAX_PASSES} passes: {staging} moved or refused the \
+                return Err(gave_up(&[
+                    line(
+                        "failed",
+                        format!(
+                            "gave up after {MAX_PASSES} passes: {staging} moved or refused the \
                                  push every time (last: {last_cause})"
-                            ),
                         ),
-                        line("next", "wait a minute, then run ignite land again"),
-                    ],
-                ));
+                    ),
+                    line("next", "wait a minute, then run ignite land again"),
+                ]));
             }
             // A pass that must run the whole gate would hold the lease too long for a turn.
             let limit = match (&last_passed, self.exact_tip_families(ctx)) {

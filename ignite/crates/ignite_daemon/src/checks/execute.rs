@@ -748,11 +748,8 @@ impl Checks {
             command == RUN,
             None,
             outcome.or_else(|| {
-                (options.class == Class::Tip
-                    && command == RUN
-                    && !result.hung
-                    && result.exit.is_some())
-                .then_some(Outcome::Fail)
+                (command == RUN && self.command_failed(options.class, &result))
+                    .then_some(Outcome::Fail)
             }),
             units,
         );

@@ -444,6 +444,7 @@ fn the_cloud_ledger_lists_a_cloud_landing_with_its_peaks() {
             packs: Some(Vec::<PackTaken>::new()),
         }),
         waiting_for: None,
+        refusal: None,
         compile_units: Vec::new(),
     };
     hub::records::insert(&mut conn, &[gate_end]).unwrap();
@@ -462,7 +463,9 @@ fn the_cloud_ledger_lists_a_cloud_landing_with_its_peaks() {
     );
     assert!(
         text.ends_with(
-            "1 cloud landings, median gate 40.0 min over the 1 with gate time recorded\n"
+            "1 cloud landings, median gate 40.0 min over the 1 with gate time recorded\n\
+             refusals: landings that ended without landing on any machine, last 24 h\n\
+             0 refusals\n"
         ),
         "{text}"
     );

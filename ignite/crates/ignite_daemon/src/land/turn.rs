@@ -104,7 +104,6 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
-use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::{PROTECTED_S, ResultKey};
 use ignite_core::protocol::leases::TURN_LIMIT_S;
 use ignite_core::time::Timestamp;
@@ -115,9 +114,10 @@ use super::kept_tree::Kept;
 use super::lease::{HeldLease, Pass, Want};
 use super::possibly_fixed::Doubted;
 use super::protection::Seen;
+use super::replies::gave_up;
 use super::stale::{Heeds, Stale};
 use super::turn_cores::Marked;
-use super::{Landing, Stop, line, stop};
+use super::{Landing, Stop, line};
 use crate::checks::GateRun;
 use crate::server::Context;
 
@@ -482,10 +482,7 @@ impl Turns {
                  time (last: {last_cause})"
             );
             let next = "wait a minute, then run ignite land again";
-            return Some(stop(
-                Exit::Conflict,
-                &[line("failed", why), line("next", next)],
-            ));
+            return Some(gave_up(&[line("failed", why), line("next", next)]));
         }
         if self.forgone < MAX_FORGONE {
             return None;
@@ -511,7 +508,7 @@ impl Turns {
             "run ignite land again: it keeps what has passed. If it gives up again, release with \
              these lines",
         ));
-        Some(stop(Exit::Conflict, &lines))
+        Some(gave_up(&lines))
     }
 
     /// Whether the next pass of a landing by verdict may be a turn, by what its recheck needs. The

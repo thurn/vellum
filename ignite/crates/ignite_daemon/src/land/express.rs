@@ -55,6 +55,7 @@ use serde_json::json;
 use ignite_core::config::Config;
 use ignite_core::ids::{Commit, TreeId};
 use ignite_core::protocol::client::{Exit, Reply};
+use ignite_core::protocol::hub::LandRefusal;
 use ignite_core::traits::{Builds, Clock, Git};
 use ignite_git::{committed, worktree};
 use ignite_store::local::express_passes;
@@ -457,6 +458,7 @@ pub(super) fn failed_express(
     run: &ExpressRun,
     at_tip: Vec<(String, String)>,
     next: Option<String>,
+    refusal: &LandRefusal,
 ) -> Reply {
     let (command, output) = run.failure.clone().unwrap_or_default();
     let rerun = rerun_command(&command, &output);
@@ -474,7 +476,8 @@ pub(super) fn failed_express(
     Reply {
         exit: Exit::CheckFailed,
         text: render(&lines),
-        json: Some(json!({ "express": { "command": command, "output": output } })),
+        json: Some(json!({ "express": { "command": command, "output": output },
+            (super::replies::REFUSED_FOR): refusal })),
         handle: None,
     }
 }

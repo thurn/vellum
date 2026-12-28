@@ -49,6 +49,9 @@ pub struct Record {
     /// The longest blockers for a `wait` record with cause `cores` or `other`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waiting_for: Option<String>,
+    /// What refused a landing, on the [`LAND_REFUSAL`] record of one that ended without landing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refusal: Option<LandRefusal>,
     /// Per-crate compile costs measured by the compiler wrapper.
     #[serde(default)]
     pub compile_units: Vec<CompileUnit>,
@@ -81,6 +84,7 @@ impl Record {
             base: None,
             disk: None,
             waiting_for: None,
+            refusal: None,
             compile_units: Vec::new(),
         }
     }
@@ -101,6 +105,28 @@ impl Record {
         self.disk = Some(disk);
         self
     }
+}
+
+/// The verb of the record a landing leaves when it ends without landing. Its class is `land`, its
+/// family is the reason, such as `failed-checks`, and it carries no outcome, time or cost: the
+/// landing's commands have records of their own.
+pub const LAND_REFUSAL: &str = "land-refusal";
+
+/// The checks that refused a landing.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LandRefusal {
+    /// Up to [`LandRefusal::MOST`] failed checks. A product that did not build is listed by its
+    /// name, which has no colon.
+    #[serde(default)]
+    pub checks: Vec<String>,
+    /// Those of `checks` that also fail at the landing's base, without its change.
+    #[serde(default)]
+    pub fails_at_base: Vec<String>,
+}
+
+impl LandRefusal {
+    /// The most checks a record names.
+    pub const MOST: usize = 10;
 }
 
 /// Disk admission inputs or the lowest free space observed during a verb.

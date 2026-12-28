@@ -20,8 +20,8 @@ use crate::cache::ResultCache;
 
 #[derive(Clone)]
 pub(super) struct RetryRecords {
-    cache: Arc<ResultCache>,
-    ignite: String,
+    pub(super) cache: Arc<ResultCache>,
+    pub(super) ignite: String,
 }
 
 #[derive(Debug, Serialize)]

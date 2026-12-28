@@ -22,6 +22,7 @@ use std::fs;
 use std::io::Write as _;
 use std::path::PathBuf;
 
+mod refusal;
 mod retry;
 pub(crate) use retry::RetryGap;
 
