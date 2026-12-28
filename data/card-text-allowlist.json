@@ -13580,5 +13580,74 @@
       "additional",
       "owner"
     ]
+  },
+  "Vexing Arcanix": {
+    "reason": "wording",
+    "note": "The target player names the card and reveals the top of their own library, so \"it\" goes to that player's hand, who is its owner; the renderer leaves out who carries out the instruction.",
+    "missing": [],
+    "extra": [
+      "owner",
+      "you"
+    ]
+  },
+  "Call of the Wild": {
+    "reason": "wording",
+    "note": "The revealed card is in your library, so returning it under your control is putting it onto the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Imaginary Pet": {
+    "reason": "wording",
+    "note": "\"If you have a card in hand\" holds with one card or more.",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
+  },
+  "Persecute": {
+    "reason": "wording",
+    "note": "\"That color\" is the color chosen by the sentence before.",
+    "missing": [],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "Natural Affinity": {
+    "reason": "wording",
+    "note": "Lands that become 2/2 creatures and are still lands get base power and toughness 2/2 and add the creature type, which the renderer names.",
+    "missing": [
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Warped Devotion": {
+    "reason": "wording",
+    "note": "A permanent is returned only to its owner's hand, so \"that player\" is its owner.",
+    "missing": [
+      "player"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Weird Harvest": {
+    "reason": "wording",
+    "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for X cards and for up to X are the same.",
+    "missing": [
+      "up"
+    ],
+    "extra": []
   }
 }
