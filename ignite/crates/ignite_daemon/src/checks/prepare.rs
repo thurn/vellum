@@ -376,6 +376,7 @@ impl Checks {
             .collect();
         let found = on_threads(jobs, |job, own| match job {
             Job::Build((product, family)) => {
+                let _listing = crate::steps::listing_family(family);
                 let who = super::execute::build_for(options, Some(family));
                 // A failure is recorded in `own`, which the gate reads as a fault.
                 let _ =

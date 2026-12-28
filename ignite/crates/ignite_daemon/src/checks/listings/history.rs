@@ -86,9 +86,13 @@ impl Signals {
         let available = response.is_some();
         let mut history = response.unwrap_or_default();
         if self.stage == RunStage::Gate {
-            history
-                .changed_paths
-                .extend(verbs::worktree_changes(checks, ctx, tree).ok()?.paths);
+            history.changed_paths.extend(
+                verbs::worktree_changes(checks, ctx, tree)
+                    .ok()?
+                    .paths
+                    .iter()
+                    .cloned(),
+            );
         }
         // The families on this pass share one current answer. The next pass opens its
         // own tree, and a failed request can be retried by the next family on this pass.

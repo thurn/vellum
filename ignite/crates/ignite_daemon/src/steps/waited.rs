@@ -292,6 +292,20 @@ pub(crate) fn waiting_with_progress(
     }
 }
 
+/// The family this thread is listing when it asks the scheduler for cores.
+pub(crate) fn listing_on_thread() -> Option<String> {
+    let activity = current()?;
+    let thread = std::thread::current().id();
+    lock(&activity.state)
+        .waits
+        .iter()
+        .rev()
+        .find(|wait| {
+            wait.thread == Some(thread) && wait.cause == "listing" && wait.detail.is_some()
+        })
+        .and_then(|wait| wait.detail.clone())
+}
+
 /// Set the recorded reason at the same instant as the live wait.
 pub(crate) fn waiting_for_cores_with_reason(what: &str, reason: Option<String>) -> Waiting {
     waiting_with_detail(what, true, reason)

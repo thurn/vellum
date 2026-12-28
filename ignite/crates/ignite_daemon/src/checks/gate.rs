@@ -23,7 +23,7 @@ use super::plan;
 use super::rule_sample::Forced;
 use super::scope::GateChanges;
 use super::time_lines::{Stopwatch, listed_line, slow_line, took_line};
-use super::verbs::{counts, failure_lines, gate_view_of, unbuilt, worktree_changes};
+use super::verbs::{counts, failure_lines, gate_view_of, unbuilt, worktree_changes_at};
 use super::{
     CheckRun, Checks, GatePreparation, Keyed, OpenTree, Prepared, RunOptions, UnfiledRegression,
 };
@@ -261,8 +261,9 @@ impl Checks {
         let scoping = Stopwatch::start(ctx);
         // Without the changed paths the gate cannot tell which checks the change edited, and
         // would drop them silently, so it fails instead.
-        let changes = match worktree_changes(self, ctx, tree) {
-            Ok(changed) => changed,
+        tree.gate_changes = None;
+        let changes = match worktree_changes_at(self, ctx, &tree.path) {
+            Ok(changed) => Arc::new(changed),
             Err(error) => {
                 run.incomplete_families.push((
                     format!("the changed files of the tree cannot be read: {error}"),
@@ -274,7 +275,8 @@ impl Checks {
                 };
             }
         };
-        let mut changes = GateChanges::from(&changes);
+        tree.gate_changes = Some(Arc::clone(&changes));
+        let mut changes = GateChanges::from(changes.as_ref());
         changes.remove_deleted_paths(tree);
         changes.rules = self.changed_rules(ctx, tree, changes.paths, options.ticket.as_ref());
         let catches = plan::GateCatches::read_with_history(

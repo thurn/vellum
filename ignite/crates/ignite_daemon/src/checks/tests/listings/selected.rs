@@ -188,3 +188,147 @@ own_inputs_run_in_gate = {own}
         }
     }
 }
+
+struct CountedChanges {
+    tree: FakeTrees,
+    reads: Arc<AtomicU64>,
+}
+
+impl TreeSource for CountedChanges {
+    fn tree_of(&self, cwd: &Path) -> Option<TreeId> {
+        self.tree.tree_of(cwd)
+    }
+
+    fn path(&self, tree: &TreeId) -> Option<PathBuf> {
+        self.tree.path(tree)
+    }
+
+    fn toolchain(&self, path: &Path) -> Result<Option<String>> {
+        self.tree.toolchain(path)
+    }
+
+    fn tracked(&self, path: &Path) -> Result<Vec<String>> {
+        self.tree.tracked(path)
+    }
+
+    fn crate_graph(
+        &self,
+        path: &Path,
+        tracked: &[String],
+        scope: &CargoScope,
+    ) -> Result<CrateGraph> {
+        self.tree.crate_graph(path, tracked, scope)
+    }
+
+    fn head(&self, path: &Path) -> Result<Commit> {
+        self.tree.head(path)
+    }
+
+    fn changes(&self, path: &Path, base: &str) -> Result<ignite_git::changed::WorktreeChanges> {
+        self.reads.fetch_add(1, Ordering::Relaxed);
+        self.tree.changes(path, base)
+    }
+}
+
+/// The names-only listing can reuse the gate's diff while a lint runs beside it. A fresh
+/// candidate changes which checks are discovered, and the family's kept listing still answers
+/// a pass whose listing inputs did not change.
+#[test]
+fn names_only_discovery_beside_a_lint_reuses_the_gates_diff() {
+    use ignite_core::traits::Reserve;
+
+    let manifest = r#"
+[family.lint]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+early = true
+compiles_in_adapter = true
+inputs = ["lint"]
+list = "lister lint"
+run = "runner {checks}"
+
+[family.unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+compiles_in_adapter = true
+inputs = ["src"]
+digest_inputs = ["cases/*.rs"]
+list = "lister full"
+list_names = "lister names"
+run = "runner {checks}"
+"#;
+    let changed = ["lint/a.py", "src/a.py"];
+    let mut w = world(manifest, &changed, FakeHistory::default());
+    let mut trees = FakeTrees::new(&w.dir, &changed);
+    trees.tracked = ["lint/a.py", "src/a.py", "cases/a.rs"]
+        .map(str::to_owned)
+        .to_vec();
+    w.git
+        .set_object("cases/a.rs", Oid::new("a".repeat(40)).unwrap());
+    let change_reads = Arc::new(AtomicU64::new(0));
+    w.checks = Arc::new(Checks::new(
+        w.checks.settings.clone(),
+        ResultCache::new(
+            open_local(&local_file(&w)),
+            w.hub.clone(),
+            w.ctx.machine.clone(),
+            w.ctx.clock.clone(),
+        ),
+        Box::new(CountedChanges {
+            tree: trees,
+            reads: change_reads.clone(),
+        }),
+        Box::new(FakeHistory::default()),
+    ));
+    w.ctx.config.gate.zero_extra_builds = true;
+    w.ctx.config.gate.stream_fail_fast = true;
+    let tree = TreeId::new("tree-01").unwrap();
+    let land = RunOptions {
+        verb: "land".to_owned(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        ..options(false)
+    };
+    let listing = "{\"check\":\"lint:all\"}\n{\"check\":\"unit:a\"}\n";
+    *w.launcher.listing.lock().unwrap() = listing.to_owned();
+    for (index, digit) in ["a", "b", "c"].into_iter().enumerate() {
+        let changed_listing = index == 2;
+        let oid = Oid::new(digit.repeat(40)).unwrap();
+        w.git.set_tree_id(&w.dir, digit);
+        w.git.set_object("lint", oid.clone());
+        if changed_listing {
+            w.git.set_object("src", oid);
+            *w.launcher.listing.lock().unwrap() = format!("{listing}{{\"check\":\"unit:new\"}}\n");
+        }
+        let before = w.launcher.runs.lock().unwrap().len();
+        let gated = w.checks.gate(&w.ctx, &tree, &land);
+        assert!(gated.run.passed(), "{:?}", gated.run);
+        assert_eq!(change_reads.load(Ordering::Relaxed), index as u64 + 1);
+        let runs = w.launcher.runs.lock().unwrap();
+        assert!(runs[before..].iter().any(|spec| {
+            spec.args == ["runner", "lint:all"] && spec.reserve == Some(Reserve::LandingLint)
+        }));
+        assert_eq!(
+            runs[before..].iter().any(|spec| {
+                spec.args == ["lister", "names"] && spec.reserve == Some(Reserve::LandingListing)
+            }),
+            index == 0 || changed_listing,
+        );
+        assert_eq!(
+            gated
+                .run
+                .listings
+                .iter()
+                .filter(|time| time.family == "unit")
+                .count(),
+            usize::from(index == 0 || changed_listing),
+        );
+        if changed_listing {
+            assert_eq!(outcome(&gated.run, "unit:new"), Outcome::Pass);
+        }
+    }
+}

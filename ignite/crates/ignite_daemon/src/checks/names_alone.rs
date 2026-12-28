@@ -50,7 +50,7 @@ impl Checks {
         let Ok(changes) = verbs::worktree_changes(self, ctx, tree) else {
             return BTreeMap::new();
         };
-        let changes = GateChanges::from(&changes);
+        let changes = GateChanges::from(changes.as_ref());
         declared
             .into_iter()
             .filter(|(_, family, _)| self.every_key_is_new(tree, family, &changes))

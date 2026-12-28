@@ -71,6 +71,7 @@ impl Checks {
             signals: listings::Signals::new(stage),
             list_until: None,
             files: std::sync::OnceLock::new(),
+            gate_changes: None,
         };
         Ok((checks, tree))
     }

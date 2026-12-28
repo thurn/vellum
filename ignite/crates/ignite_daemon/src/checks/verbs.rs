@@ -157,7 +157,8 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
     let mut run = CheckRun::default();
     // Without the changed paths nothing can be left out of scope.
     let read = worktree_changes(checks, ctx, tree);
-    let mut changes = read.as_ref().map_or_default(GateChanges::from);
+    tree.gate_changes = read.as_ref().ok().cloned();
+    let mut changes = read.as_deref().map_or_default(GateChanges::from);
     changes.remove_deleted_paths(tree);
     changes.rules = checks.changed_rules(ctx, tree, changes.paths, options.ticket.as_ref());
     let catches =
@@ -365,7 +366,7 @@ fn gate_view(
     hits: &[Option<CachedResult>],
 ) -> GateView {
     let read = worktree_changes(checks, ctx, tree).unwrap_or_default();
-    let mut changes = GateChanges::from(&read);
+    let mut changes = GateChanges::from(read.as_ref());
     let catches = plan::GateCatches::read(checks, ctx, tree, changes.paths, None);
     if !changes.deleted.is_empty() {
         let families: Vec<_> = checks
@@ -383,7 +384,7 @@ pub(super) fn changed_paths(
     ctx: &Context,
     tree: &OpenTree,
 ) -> ignite_core::traits::Result<Vec<String>> {
-    Ok(worktree_changes(checks, ctx, tree)?.paths)
+    Ok(worktree_changes(checks, ctx, tree)?.paths.clone())
 }
 
 /// The changed paths, including which of them were deleted relative to the merge base.
@@ -391,8 +392,11 @@ pub(super) fn worktree_changes(
     checks: &Checks,
     ctx: &Context,
     tree: &OpenTree,
-) -> ignite_core::traits::Result<WorktreeChanges> {
-    worktree_changes_at(checks, ctx, &tree.path)
+) -> ignite_core::traits::Result<Arc<WorktreeChanges>> {
+    if let Some(changes) = &tree.gate_changes {
+        return Ok(Arc::clone(changes));
+    }
+    worktree_changes_at(checks, ctx, &tree.path).map(Arc::new)
 }
 
 pub(super) fn worktree_changes_at(

@@ -35,7 +35,7 @@ impl Checks {
         };
         let changed = worktree_changes(self, ctx, tree).map(|c| {
             let mut index = ChangedPaths::new(&c.paths);
-            index.unchanged = c.unchanged;
+            index.unchanged = c.unchanged.clone();
             index
         });
         self.settings

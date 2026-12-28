@@ -428,6 +428,8 @@ pub(crate) struct OpenTree {
     list_until: Option<ignite_core::time::Timestamp>,
     /// The tree's files when the command first held products to list or run its checks.
     files: std::sync::OnceLock<Option<String>>,
+    /// The candidate diff used by every family in this gate pass.
+    gate_changes: Option<Arc<ignite_git::changed::WorktreeChanges>>,
 }
 
 impl OpenTree {

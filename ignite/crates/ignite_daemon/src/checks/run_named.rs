@@ -358,7 +358,7 @@ impl Checks {
         use ignite_core::manifest::Kind;
         let (checks, mut open) = self.open_for(ctx, tree, super::RunStage::Gate).ok()?;
         let worktree = super::verbs::worktree_changes(&checks, ctx, &open).ok()?;
-        let mut changes = super::scope::GateChanges::from(&worktree);
+        let mut changes = super::scope::GateChanges::from(worktree.as_ref());
         changes.remove_deleted_paths(&mut open);
         let families: Vec<_> = checks
             .families()

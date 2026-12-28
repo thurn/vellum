@@ -11,16 +11,24 @@ use crate::steps::Activity;
 /// One queued request. The scheduler owns it until the request is granted or withdrawn.
 pub(crate) struct Admission {
     target: String,
+    listing: Option<String>,
     blocker: Mutex<Option<Blocker>>,
     wait: Mutex<Option<(Weak<Activity>, u64)>>,
 }
 
 impl Admission {
     fn wait_text(&self, blocker: Option<&Blocker>) -> (String, Option<String>) {
-        match blocker.and_then(Blocker::resource) {
-            Some(name) => (crate::steps::waited::resource_wait(name), None),
-            None => (self.target.clone(), blocker.map(ToString::to_string)),
+        if let Some(name) = blocker.and_then(Blocker::resource) {
+            return (crate::steps::waited::resource_wait(name), None);
         }
+        let reason = blocker.map(|blocker| {
+            if let (Blocker::OwnLint, Some(family)) = (blocker, &self.listing) {
+                format!("{family}: {blocker}")
+            } else {
+                blocker.to_string()
+            }
+        });
+        (self.target.clone(), reason)
     }
 
     pub(super) fn blocked_by(&self, blocker: Blocker) {
@@ -112,10 +120,21 @@ impl Scheduler {
         since: ignite_core::time::Timestamp,
         cancelled: &dyn Fn() -> bool,
     ) -> Option<Grant> {
+        let listing = request
+            .beside
+            .as_ref()
+            .filter(|beside| !beside.lint)
+            .and_then(|_| crate::steps::waited::listing_on_thread());
+        let mut target = Self::describe(request.class, request.cores);
+        if let Some(family) = &listing {
+            use std::fmt::Write as _;
+            let _ = write!(target, " to list {family}");
+        }
         let mut state = self.lock();
         let id = state.ledger.enqueue(request.clone(), since);
         let admission = Arc::new(Admission {
-            target: Self::describe(request.class, request.cores),
+            target,
+            listing,
             blocker: Mutex::new(None),
             wait: Mutex::new(None),
         });
@@ -161,8 +180,11 @@ mod tests {
         let steps = Steps::new(clock.clone());
         let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
         let _entered = land.enter();
+        let _listing = crate::steps::waiting("listing check families");
+        let _family = crate::steps::listing_family("unit").unwrap();
         let admission = Admission {
-            target: "1 cores for land work (target)".to_owned(),
+            target: "1 cores for land work (target) to list unit".to_owned(),
+            listing: crate::steps::waited::listing_on_thread(),
             blocker: Mutex::new(None),
             wait: Mutex::new(None),
         };
@@ -178,6 +200,7 @@ mod tests {
                 27.0,
             ),
             (Blocker::Reclaiming, 2.0),
+            (Blocker::OwnLint, 3.0),
         ] {
             admission.blocked_by(blocker);
             admission.record_wait(&mut waiting);
@@ -189,10 +212,10 @@ mod tests {
         );
         drop(waiting);
         let finished = land.test_snapshot();
-        assert_eq!(finished.by, [("cores".into(), 32.0)]);
+        assert_eq!(finished.by, [("cores".into(), 35.0)]);
         assert_eq!(
             finished.details["cores"],
-            "27 s: shared core pool exhausted (4 of 4 cores counted for Ignite grants, 0 for outside load); 5 s: lower-priority grants returning cores"
+            "27 s: shared core pool exhausted (4 of 4 cores counted for Ignite grants, 0 for outside load); 5 s: lower-priority grants returning cores; 3 s: unit: the landing's lint checks and listing share one command's cores"
         );
     }
 }
