@@ -1,7 +1,7 @@
 //! Die rolls and their results tables, and coins flipped together.
 
 use super::Ctx;
-use crate::effect::{Amount, CoinFlips, Effect, Roll, Stop};
+use crate::effect::{Amount, CoinFlips, Effect, Players, Roll, Stop};
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
 /// `rolls` is who rolls and the verb: "you roll".
@@ -68,6 +68,19 @@ impl Ctx {
         format!(
             "flip two coins. If both coins come up heads, {heads}. If both coins come up tails, \
              {tails}"
+        )
+    }
+
+    /// "You and target opponent each flip a coin. ... Repeat this process until both players'
+    /// coins come up heads on the same flip."
+    /// ([`ChoiceEffect::FlipUntilAllHeads`](crate::effect::ChoiceEffect::FlipUntilAllHeads)).
+    pub(super) fn mana_clash(&mut self, with: Players, damage: u8) -> String {
+        let with = self.player(with);
+        let this = self.this_word();
+        format!(
+            "you and {with} each flip a coin. {this} deals {damage} damage to each player whose \
+             coin comes up tails. Repeat this process until both players' coins come up heads on \
+             the same flip"
         )
     }
 

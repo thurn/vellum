@@ -12820,5 +12820,41 @@
     "card": "Sins of the Past",
     "scenario": "Blaze cast through Sins of the Past has X of 0 and is exiled",
     "gap": "The Forge exporter's script finds no command that casts Blaze from the graveyard under the permission Sins of the Past gives."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zur's Weirding",
+    "scenario": "Another player pays 2 life to put the revealed card into the graveyard",
+    "gap": "Forge asks its own AI player whether to pay for Zur's Weirding, through a question the harness does not answer, so Vellum's yes or no is reported as never asked for and Forge plays on."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zur's Weirding",
+    "scenario": "The revealed card is drawn when nobody pays",
+    "gap": "Forge asks its own AI player whether to pay for Zur's Weirding, through a question the harness does not answer, so Vellum's yes or no is reported as never asked for and Forge plays on."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zur's Weirding",
+    "scenario": "Each of two Zur's Weirdings replaces a draw once",
+    "gap": "Forge asks its own AI player whether to pay for Zur's Weirding, through a question the harness does not answer, so Vellum's yes or no is reported as never asked for and Forge plays on."
+  },
+  {
+    "oracle": "forge",
+    "card": "Zur's Weirding",
+    "scenario": "Each card of a draw of two is revealed and offered on its own",
+    "gap": "Forge asks its own AI player whether to pay for Zur's Weirding, through a question the harness does not answer, so Vellum's yes or no is reported as never asked for and Forge plays on."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thieves' Auction",
+    "scenario": "Thieves' Auction has its caster choose first, and the cards enter tapped",
+    "gap": "XMage asks each player of Thieves' Auction for the card through a choice that the script's test player has no answer for, so the run stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thieves' Auction",
+    "scenario": "An Aura with nothing to enchant is chosen and stays exiled",
+    "gap": "XMage asks each player of Thieves' Auction for the card through a choice that the script's test player has no answer for, so the run stops."
   }
 ]

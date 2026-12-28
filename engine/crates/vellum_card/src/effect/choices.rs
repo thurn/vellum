@@ -461,6 +461,18 @@ pub enum ChoiceEffect {
     /// [CR 106.8]: https://yawgatog.com/resources/magic-rules/#R1068
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     AddManaCostOf(Objects),
+    /// "You and target opponent each flip a coin. [This] deals `damage` damage to each player
+    /// whose coin comes up tails. Repeat this process until [all] players' coins come up heads
+    /// on the same flip": you and `with` flip. Only the face matters, so no player wins or loses
+    /// a flip ([CR 705.2]). The damage of one pass is dealt at the same time. Mana Clash.
+    ///
+    /// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
+    FlipUntilAllHeads { with: Players, damage: u8 },
+    /// "Starting with you, each player chooses one of the exiled cards and puts it onto the
+    /// battlefield [tapped] under their control. Repeat this process until all cards exiled this
+    /// way have been chosen." The cards are [`Objects::ExiledThisWay`](super::Objects). A card
+    /// that can't enter is chosen all the same. Thieves' Auction.
+    DraftExiled { tapped: bool },
 }
 
 impl ChoiceEffect {

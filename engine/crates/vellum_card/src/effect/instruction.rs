@@ -47,6 +47,14 @@ pub enum Effect {
     /// Offers an optional action to `players` in turn order (CR 101.4); runs `accept` once with
     /// [`Players::ThatPlayer`] for the first who agrees, else `decline` once.
     FirstWilling(Players, &'static Effect, &'static Effect),
+    /// Each of `players` in turn is asked to pay `cost` (life alone) until one does: then `paid`,
+    /// else `unpaid`. `paid` starts with the move of the cards the question is about.
+    FirstToPay {
+        players: Players,
+        cost: Cost,
+        paid: &'static Effect,
+        unpaid: &'static Effect,
+    },
     /// "Each [player] [effect]": within it [`Players::ThatPlayer`] is the player it is done for, in
     /// turn order from the active player (CR 101.4), or with `starting_with_you` from you.
     ForEachPlayer {

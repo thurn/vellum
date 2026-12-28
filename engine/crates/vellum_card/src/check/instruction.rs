@@ -543,6 +543,16 @@ impl Scope<'_> {
             Effect::GetEmblem { emblem, .. } => super::check_emblem(emblem),
             Effect::RollDie(crate::Roll { sides, results, .. }) => die_table(*sides, results),
             Effect::MayPay { cost, .. } => self.offered_cost(cost),
+            Effect::FirstToPay { cost, paid, .. } => {
+                if matches!(cost.parts(), [crate::CostPart::Life(_)])
+                    && cost.mana.is_same_as(&crate::ManaCost::generic(0))
+                    && matches!(**paid, Effect::PutIntoGraveyard(_))
+                {
+                    Ok(())
+                } else {
+                    Err(Malformed::Choose)
+                }
+            }
             Effect::MayPayAnyTimes { cost, .. } => super::costs::any_times_cost(cost),
             Effect::MayPayBoundedX { cost, .. } => super::costs::bounded_x_cost(cost),
             Effect::MayPayUpTo { cost, most, .. } => super::costs::up_to_cost(cost, *most),

@@ -47,7 +47,12 @@ impl Effect {
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => Branches::ForEachPlayer(effect),
-            Effect::FirstWilling(_, accept, decline) => Branches::FirstWilling(accept, decline),
+            Effect::FirstWilling(_, accept, decline)
+            | Effect::FirstToPay {
+                paid: accept,
+                unpaid: decline,
+                ..
+            } => Branches::FirstWilling(accept, decline),
             Effect::ForEachObject { effect, .. } => Branches::ForEachObject(effect),
             Effect::Repeat { body, stop, .. } => Branches::Repeat {
                 body,
@@ -483,6 +488,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForLinkedPlayer(_)
             | Effect::FirstWilling(..)
+            | Effect::FirstToPay { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)

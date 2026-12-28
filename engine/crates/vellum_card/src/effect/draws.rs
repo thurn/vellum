@@ -176,6 +176,7 @@ impl Effect {
             | Effect::OneOf(_)
             | Effect::ForEachPlayer { .. }
             | Effect::FirstWilling(..)
+            | Effect::FirstToPay { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)
             | Effect::GainLife { .. }

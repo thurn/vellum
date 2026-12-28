@@ -689,6 +689,16 @@ pub(crate) fn instruction<L: Layout>(
     deal_to(run, players, among, permanents, amount)
 }
 
+/// [`instruction`]'s damage to `players` alone, all at once: `amount` from the source of what is
+/// resolving to each.
+pub(crate) fn to_players<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: PlayerSet,
+    amount: L::Count,
+) -> Result<Outcome<L>, Full> {
+    deal_to(run, Some(players), None, None, amount)
+}
+
 /// [`instruction`] once what is dealt `amount` damage is settled: `players`, and the permanents
 /// found `among` or else those `permanents` names.
 fn deal_to<L: Layout>(

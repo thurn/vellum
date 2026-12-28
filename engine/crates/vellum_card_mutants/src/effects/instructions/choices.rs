@@ -148,6 +148,15 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             }
             add(Kind::Keyword, "no choice".to_owned(), effects[0]);
         }
+        ChoiceEffect::FlipUntilAllHeads { with, damage } => {
+            let damage = damage + 1;
+            let changed = ChoiceEffect::FlipUntilAllHeads { with, damage };
+            add(Kind::Amount, format!("{damage} damage"), Effect::Choice(changed));
+        }
+        ChoiceEffect::DraftExiled { tapped } => {
+            let changed = ChoiceEffect::DraftExiled { tapped: !tapped };
+            add(Kind::Amount, format!("tapped {}", !tapped), Effect::Choice(changed));
+        }
         ChoiceEffect::MayRevealAnyNumberFromHand { filter } => {
             if filter != Filter::Any {
                 let changed = ChoiceEffect::MayRevealAnyNumberFromHand {

@@ -299,7 +299,12 @@ impl Ctx {
             && ability.condition() == Some(&Condition::DISCARDED_THIS_TURN)
         {
             (None, super::card::MAYHEM_LAND.to_owned())
-        } else if let Some(text) = super::card::self_cast_line(ability) {
+        } else if let Some(mut text) = super::card::self_cast_line(ability) {
+            if let Some(only) = self.face.and_then(|face| face.cast_only_from)
+                && ability.self_cast_zone() == Some(only)
+            {
+                text.push_str(", but not from anywhere else");
+            }
             (ability.condition().copied(), text)
         } else if ability.permits_cast_while_searching() {
             (

@@ -37,6 +37,7 @@ mod each_object;
 mod exchanged;
 mod exiled;
 mod exiled_source;
+mod first_to_pay;
 mod instructions;
 mod paid;
 mod power_before;

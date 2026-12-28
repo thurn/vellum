@@ -121,7 +121,8 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::AdditionalPhases { .. }
         | Effect::PhasesAfterSecondMain(_)
         | Effect::RestartGame { .. }
-        | Effect::FirstWilling(..) => None,
+        | Effect::FirstWilling(..)
+        | Effect::FirstToPay { .. } => None,
         Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)

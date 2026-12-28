@@ -72,6 +72,7 @@ impl Face {
             additional_cost: self.additional_cost,
             cast_condition: self.cast_condition,
             cast_condition_of_flashback: self.cast_condition_of_flashback,
+            cast_only_from: self.cast_only_from,
             flash_if: self.flash_if,
             grants: self.grants,
             excepts: self.excepts,

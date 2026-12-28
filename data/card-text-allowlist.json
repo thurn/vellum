@@ -14048,5 +14048,24 @@
     "diff": [
       "Thunderheads: create a 3/3 blue Weird creature token with {+flying and+} defender [-and flying-] . exile it at the beginning of the next end step ."
     ]
+  },
+  "Haakon, Stromgald Scourge": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"As long as Haakon is on the battlefield\", which is when a permanent's static ability functions.",
+    "missing": [
+      "battlefield",
+      "long"
+    ],
+    "extra": []
+  },
+  "Zur's Weirding": {
+    "reason": "wording",
+    "note": "The drawing player reveals the top card of their library, which every player sees whoever is named as revealing it.",
+    "missing": [],
+    "extra": [
+      "library",
+      "top",
+      "you"
+    ]
   }
 }

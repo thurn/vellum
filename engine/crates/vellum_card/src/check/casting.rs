@@ -25,6 +25,11 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
     if face.cast_condition_of_flashback && !has_flashback(face.casting) {
         return Err(Malformed::CastCondition);
     }
+    if let Some(zone) = face.cast_only_from
+        && !permits_self_cast(face, zone)
+    {
+        return Err(Malformed::CastCondition);
+    }
     let as_it_is_cast = [face.cast_condition, face.flash_if];
     let mut i = 0;
     while i < as_it_is_cast.len() {
@@ -323,4 +328,18 @@ fn a_face_lists_at_most_the_casting_options_a_cast_can_name() {
     };
     assert_ne!(def(MOST).check(), Err(Malformed::TooManyCastingOptions));
     assert_eq!(def(MORE).check(), Err(Malformed::TooManyCastingOptions));
+}
+
+/// Whether an ability of `face` permits casting its card from `zone`.
+const fn permits_self_cast(face: &Face, zone: crate::Zone) -> bool {
+    let mut i = 0;
+    while i < face.abilities.len() {
+        if let Some(from) = face.abilities[i].self_cast_zone()
+            && from as u8 == zone as u8
+        {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }

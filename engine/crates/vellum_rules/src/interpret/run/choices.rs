@@ -19,6 +19,7 @@ mod balance;
 mod colors;
 mod destroyed;
 mod divided;
+mod draft_exiled;
 mod graveyard;
 mod hand_reveal;
 mod kinds;
@@ -187,6 +188,10 @@ pub(super) fn instruction<L: Layout>(
             Ok(run.registers.outcome)
         }
         ChoiceEffect::BalanceToFewest => balance::balance_to_fewest(run),
+        ChoiceEffect::FlipUntilAllHeads { with, damage } => Ok(
+            crate::actions::coins::flip_until_all_heads(run, with, damage)?,
+        ),
+        ChoiceEffect::DraftExiled { tapped } => draft_exiled::instruction(run, tapped),
     }
 }
 

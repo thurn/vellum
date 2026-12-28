@@ -408,6 +408,15 @@ impl Ctx {
                 )
             }
             &ChoiceEffect::OneOfBy { player, effects } => self.chooses_one(player, effects),
+            &ChoiceEffect::FlipUntilAllHeads { with, damage } => self.mana_clash(with, damage),
+            &ChoiceEffect::DraftExiled { tapped } => {
+                let tapped = if tapped { " tapped" } else { "" };
+                format!(
+                    "starting with you, each player chooses one of the exiled cards and puts it \
+                     onto the battlefield{tapped} under their control. Repeat this process until \
+                     all cards exiled this way have been chosen"
+                )
+            }
             ChoiceEffect::BalanceToFewest => "each player chooses a number of lands they control \
                 equal to the number of lands controlled by the player who controls the fewest, \
                 then sacrifices the rest. players sacrifice creatures and discard cards the same \

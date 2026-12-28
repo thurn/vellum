@@ -711,6 +711,12 @@ impl<L: Layout> Run<'_, '_, L> {
             } => reflexive(self, condition, ability, carrying, object)?,
             Effect::GetEmblem { player, emblem } => emblems::instruction(self, player, emblem)?,
             Effect::FirstWilling(who, yes, no) => may::first_willing(self, who, yes, no)?,
+            Effect::FirstToPay {
+                players,
+                cost,
+                paid,
+                unpaid,
+            } => super::first_to_pay::instruction(self, players, cost, paid, unpaid)?,
             Effect::WinGame(players) => ending::win_instruction(self, players)?,
             Effect::LoseGame(players) => ending::lose_instruction(self, players)?,
             Effect::TakeDesignation {

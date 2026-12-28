@@ -4,9 +4,11 @@
 
 use vellum_card::{Amount, ChosenKind, CoinFlips, Effect, Objects, Players};
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::chance;
+use crate::combat::damage;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -216,6 +218,52 @@ pub(crate) fn flip_for_each<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), tails))
+}
+
+/// The most passes [`flip_until_all_heads`] makes. Only an effect that keeps one player's coins
+/// from coming up heads could reach it, and no fair coins do.
+const MOST_PASSES: u32 = 100;
+
+/// [`ChoiceEffect::FlipUntilAllHeads`](vellum_card::ChoiceEffect::FlipUntilAllHeads): the
+/// controller and each of `with` flip a coin, and `damage` damage is dealt at the same time to
+/// each player whose coin came up tails, until all the coins of one pass come up heads. Only the
+/// face matters, so nobody wins or loses a flip (see [CR 705.2]) and nothing triggers on one. A
+/// player at 0 life loses only once the spell has resolved. The outcome is the passes that dealt
+/// damage.
+///
+/// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
+#[cold]
+#[inline(never)]
+pub(crate) fn flip_until_all_heads<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    with: Players,
+    damage: u8,
+) -> Result<Outcome<L>, Full> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(you) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut flippers = vec![you];
+    flippers.extend(run.in_turn_order(with).filter(|&player| player != you));
+    let mut passes = 0;
+    while passes < MOST_PASSES {
+        let mut tails = PlayerSet::NOBODY;
+        for &player in &flippers {
+            if !flip_face(run.game(), player, source)? {
+                tails = tails.union(PlayerSet::only(player));
+            }
+        }
+        if tails.is_empty() {
+            break;
+        }
+        passes += 1;
+        let lost = run.sum_life_lost();
+        damage::to_players(run, tails, L::Count::from(damage))?;
+        run.match_life_lost(lost)?;
+    }
+    Outcome::of(Bitboard::EMPTY, passes)
 }
 
 /// [`ChoiceEffect::FlipPair`](vellum_card::ChoiceEffect::FlipPair): two coins, then what is done
