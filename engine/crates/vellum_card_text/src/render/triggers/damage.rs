@@ -3,8 +3,9 @@
 
 use super::super::filters::{Kind, names_noncreatures};
 use super::Ctx;
+use crate::Filter;
 use crate::continuous::Duration;
-use crate::effect::Players;
+use crate::effect::{Objects, Players};
 use crate::trigger::{Dealing, DealtTo, Trigger, TriggerEvent};
 
 pub(super) const fn damage_phrase(dealing: Dealing) -> &'static str {
@@ -79,6 +80,10 @@ impl Ctx {
                     .noun(*filter, Kind::Permanent)
                     .some_of_each(Kind::Permanent);
                 return format!("{damage} to one or more {permanents}");
+            }
+            // "Deals damage to this creature", of whatever the source is.
+            DealtTo::Permanent(&Filter::OneOf(&Objects::This)) => {
+                return format!("{damage} to {}", self.this);
             }
             DealtTo::Permanent(filter) => {
                 let permanent = self

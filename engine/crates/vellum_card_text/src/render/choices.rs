@@ -91,18 +91,6 @@ impl Ctx {
         vec![format!("for each flip you won, {copy}")]
     }
 
-    /// "Flip a coin for each creature that isn't a Demon, Devil, or Imp".
-    fn coin_for_each(&mut self, among: Objects) -> String {
-        let each = self.several(among, false);
-        let each = if let Objects::All { filter, .. } = among {
-            let kind = Kind::Permanent;
-            self.noun(filter, kind).singular(kind)
-        } else {
-            each
-        };
-        format!("flip a coin for each {each}")
-    }
-
     /// "For each player, you choose from among the permanents that player controls an artifact
     /// and a creature. Then each player sacrifices all other nonland permanents they control."
     fn choose_by_type(
@@ -387,6 +375,10 @@ impl Ctx {
                 let kind = kind.name();
                 format!("move any number of {kind} counters from {from} onto {to}")
             }
+            &ChoiceEffect::DistributeMovedCounters { from, to, kind } => {
+                self.distributes_moved(from, to, kind)
+            }
+            &ChoiceEffect::FlipCoinEachPlayer { players } => self.coin_each_player(players),
             &ChoiceEffect::DuplicateCounterKind { to } => self.duplicate_counter_kind(to),
             &ChoiceEffect::AddOrRemoveCounterKind { to } => self.add_or_remove_counter_kind(to),
             ChoiceEffect::FlipUntilLoss => {

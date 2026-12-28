@@ -3,7 +3,7 @@
 //! Implements: none. The run module owns the order of an effect's instructions.
 
 use vellum_card::{
-    Amount, Arrival, CardDef, CostPart, Effect, Found, Objects, Players, Prompt, Purpose,
+    Amount, Arrival, CardDef, CostPart, Effect, Found, Objects, Players, Prompt, Purpose, SpecIx,
 };
 
 use vellum_kernel::Number as _;
@@ -17,7 +17,8 @@ use crate::casting::payment;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, choices};
-use crate::layout::{Layout, Table};
+use crate::layout::{Layout, Queue as _, Table};
+use crate::state::{Target, TargetPlace, TargetPlaces, placed};
 use crate::zones::tokens;
 
 impl<L: Layout> Run<'_, '_, L> {
@@ -302,4 +303,51 @@ fn keeps_found(effect: &Effect) -> bool {
             ..
         }
     )
+}
+
+impl<L: Layout> Run<'_, '_, L> {
+    /// Carries out `effect` once for each target of `spec` that was legal as the resolution
+    /// began, those of each player in turn order from the active player, a permanent with its
+    /// controller (see [CR 608.2f]): "APNAP order is used to make the primary determination of
+    /// the order of those actions." While it
+    /// is carried out for one, no other target of `spec` counts, so the effect's "that player or
+    /// planeswalker" names it.
+    ///
+    /// [CR 608.2f]: https://yawgatog.com/resources/magic-rules/#R6082f
+    #[cold]
+    #[inline(never)]
+    pub(super) fn for_each_target(&mut self, spec: SpecIx, effect: &'static Effect) -> Flow {
+        let legal = self.registers.legal.clone();
+        let mine: Vec<(TargetPlace, Target<L>)> = placed(self.resolving.entry.targets.as_slice())
+            .filter(|&(place, target)| target.spec() == spec && legal.contains(place))
+            .collect();
+        let others: Vec<TargetPlace> = placed(self.resolving.entry.targets.as_slice())
+            .filter(|&(place, target)| target.spec() != spec && legal.contains(place))
+            .map(|(place, _)| place)
+            .collect();
+        let active = self.state().turn().active();
+        let everyone = self.scene().players(Players::EachPlayer);
+        let mut ordered = Vec::new();
+        for player in self.state().players_in_turn_order_from(active, everyone) {
+            for &(place, target) in &mine {
+                let of = target.as_player().or_else(|| {
+                    let object = target.as_object()?;
+                    Some(self.state().controller(object.slot))
+                });
+                if of == Some(player) {
+                    ordered.push(place);
+                }
+            }
+        }
+        for place in ordered {
+            let mut only = TargetPlaces::default();
+            for &other in others.iter().chain([&place]) {
+                only.insert(other);
+            }
+            self.registers.legal = only;
+            self.instruction(effect)?;
+        }
+        self.registers.legal = legal;
+        Ok(())
+    }
 }

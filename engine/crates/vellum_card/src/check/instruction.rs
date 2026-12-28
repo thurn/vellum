@@ -549,6 +549,7 @@ impl Scope<'_> {
             | Effect::ForLinkedPlayer(_)
             | Effect::ReplaceNextDraw { .. }
             | Effect::ForEachObject { .. }
+            | Effect::ForEachTarget { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)
             | Effect::OneOf(_)

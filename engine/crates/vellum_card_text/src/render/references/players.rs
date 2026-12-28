@@ -111,6 +111,13 @@ impl Ctx {
             Players::OwnerOf(objects) => format!("{} owner", self.objects_possessive(objects)),
             Players::ThatPlayer => match self.group {
                 Some(group) => self.player(group),
+                // Only a spell is a source on the stack.
+                None if self
+                    .trigger
+                    .is_some_and(|trigger| trigger.event.records_dealers_controller()) =>
+                {
+                    "that spell's controller".to_owned()
+                }
                 None if self.opponent_attacks() => "that opponent".to_owned(),
                 None => self.that_player.unwrap_or("that player").to_owned(),
             },

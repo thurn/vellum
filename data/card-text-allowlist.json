@@ -16298,5 +16298,27 @@
     "extra": [
       "any"
     ]
+  },
+  "Kaboom!": {
+    "reason": "wording",
+    "note": "The text's inner clause is done once per target, and the damage is read from the one nonland card revealed, which goes back to the bottom of its controller's library in the order they choose.",
+    "missing": [
+      "order",
+      "revealed"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Risky Move": {
+    "reason": "wording",
+    "note": "The chosen creature is carried across the coin flip and the chosen player is that opponent; with no creature to choose the coin is still flipped.",
+    "missing": [],
+    "extra": [
+      "card",
+      "chosen",
+      "otherwise"
+    ]
   }
 }

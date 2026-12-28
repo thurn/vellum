@@ -127,6 +127,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::FirstToPay { .. } => None,
         Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
+        | Effect::ForEachTarget { .. }
         | Effect::ForEachColor(_)
         | Effect::WithSavedCount(..)
         | Effect::Choice(_)

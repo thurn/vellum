@@ -117,7 +117,17 @@ pub(super) fn source_side<L: Layout>(
                 .then(|| damaged_permanent(subject, filter, object, &words))
                 .flatten()
                 .filter(|_| !exactly_toughness || equals_toughness(s, object, amount))
-                .map(|player| TriggerInfo::new(Some(object), player, amount))
+                .map(|player| {
+                    // "Whenever a spell deals damage to this creature": the creature's
+                    // controller is "you", so the player kept is who controlled the source,
+                    // which can't be read once a spell has resolved (see CR 608.2h).
+                    let player = if event.records_dealers_controller() {
+                        s.controller(source.slot)
+                    } else {
+                        player
+                    };
+                    TriggerInfo::new(Some(object), player, amount)
+                })
         }
         (
             Toward::Player
@@ -223,9 +233,16 @@ fn damaged_permanent<L: Layout>(
     words: impl Fn() -> Words,
 ) -> Option<Seat> {
     let s = subject.state;
-    (s.permanent(object).is_some()
-        && filter.matches(s, subject.table, object.slot, subject.controller, &words()))
-    .then(|| s.controller(object.slot))
+    // "This creature" is the ability's own permanent, which a filter read without the ability
+    // can't name.
+    let accepts = || {
+        if *filter == Filter::OneOf(&vellum_card::Objects::This) {
+            subject.source == Some(object.slot)
+        } else {
+            filter.matches(s, subject.table, object.slot, subject.controller, &words())
+        }
+    };
+    (s.permanent(object).is_some() && accepts()).then(|| s.controller(object.slot))
 }
 
 /// The controller of a planeswalker dealt combat damage. Check the recipient's types

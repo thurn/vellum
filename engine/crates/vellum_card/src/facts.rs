@@ -164,6 +164,7 @@ impl Effect {
             | Effect::FirstWilling(..)
             | Effect::FirstToPay { .. }
             | Effect::ForEachObject { .. }
+            | Effect::ForEachTarget { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)
             | Effect::OneOf(_)

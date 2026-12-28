@@ -125,6 +125,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::EachMayPay { .. }
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
+        | Effect::ForEachTarget { .. }
         | Effect::ForEachColor(_)
         | Effect::WithSavedCount(..)
         | Effect::OneOf(_)

@@ -147,6 +147,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.for_each_player(players, starting_with_you, effect)?;
                 self.registers.outcome
             }
+            Effect::ForEachTarget { spec, effect } => {
+                self.for_each_target(spec, effect)?;
+                self.registers.outcome
+            }
             Effect::ForEachObject { objects, effect } => {
                 self.for_each_object(objects, effect)?;
                 self.registers.outcome

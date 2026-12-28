@@ -771,6 +771,18 @@ impl Ctx {
                     format!("a target of {of} to {}", c.objects(to))
                 })
             }
+            crate::TargetChange::ChangeSingleTargetToAnotherCreature { must_target_this } => {
+                let of = self.objects(of);
+                let target = if must_target_this {
+                    self.this.clone()
+                } else {
+                    "a creature".to_owned()
+                };
+                format!(
+                    "if {of} has only one target and that target is {target}, change that \
+                     spell's target to another creature"
+                )
+            }
             crate::TargetChange::ChangeAllTo(to) => {
                 self.clause(Players::You, ("change", "changes"), |c| {
                     let of = c.objects(of);

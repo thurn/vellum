@@ -629,6 +629,10 @@ impl Trigger {
     /// control of an object from that player look back in time." So "you" is the player who
     /// controlled the source of the ability before the change.
     ///
+    /// With [`Players::You`] as `gains` it is "when you gain control of [subject] from
+    /// [from]", which does not look back: "you" is the player who gained control, and `from`
+    /// is read for them. Risky Move's "from another player" is [`Players::EachOpponent`].
+    ///
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     /// [CR 603.10d]: https://yawgatog.com/resources/magic-rules/#R60310d
     pub const fn control_changes(subject: Subject, gains: Players, from: Players) -> Trigger {

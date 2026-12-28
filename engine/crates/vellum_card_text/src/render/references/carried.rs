@@ -57,10 +57,12 @@ impl Ctx {
                 .find(|part| matches!(part, Filter::SubtypeWord(_) | Filter::Types(_))),
             other => other.filter(|filter| *filter != Filter::Any),
         };
-        let noun = kind.map_or_else(
-            || "source".to_owned(),
-            |kind| self.noun(kind, Kind::Permanent).singular(Kind::Permanent),
-        );
+        let noun = match kind {
+            // Only a spell is a source on the stack.
+            Some(Filter::InZone(crate::Zone::Stack)) => "spell".to_owned(),
+            Some(kind) => self.noun(kind, Kind::Permanent).singular(Kind::Permanent),
+            None => "source".to_owned(),
+        };
         format!("that {noun}")
     }
 

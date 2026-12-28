@@ -384,6 +384,7 @@ impl Effect {
             | Effect::ForEachPlayer { effect, .. }
             | Effect::ForLinkedPlayer(effect)
             | Effect::ForEachObject { effect, .. }
+            | Effect::ForEachTarget { effect, .. }
             | Effect::ForEachColor(effect)
             | Effect::WithSavedCount(_, effect)
             | Effect::ReplaceNextDraw {

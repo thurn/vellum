@@ -65,6 +65,14 @@ pub enum Effect {
         objects: Objects,
         effect: &'static Effect,
     },
+    /// "Choose any number of target players or planeswalkers. For each of them, [effect]"
+    /// (`build::for_each_target`): `effect` once for each target of `spec` still legal, those
+    /// of the active player first and then in turn order, a permanent with its controller.
+    /// Within it [`Objects::Target`] and [`Players::Target`] of `spec` name that one target.
+    ForEachTarget {
+        spec: crate::SpecIx,
+        effect: &'static Effect,
+    },
     /// "For each color, ... of that color" ([`super::build::for_each_color`]).
     ForEachColor(&'static Effect),
     /// [`super::build::with_saved_count`].

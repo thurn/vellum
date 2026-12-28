@@ -160,6 +160,12 @@ pub(super) fn instruction<L: Layout>(
             counters::any::add_or_remove_kind_instruction(run, to)
         }
         ChoiceEffect::FlipUntilLoss => Ok(crate::actions::coins::flip_until_loss(run)?),
+        ChoiceEffect::FlipCoinEachPlayer { players } => {
+            Ok(crate::actions::coins::flip_each_player(run, players)?)
+        }
+        ChoiceEffect::DistributeMovedCounters { from, to, kind } => {
+            crate::zones::counters::moved::distribute(run, from, to, kind)
+        }
         ChoiceEffect::FlipCoinForEach { among } => {
             Ok(crate::actions::coins::flip_for_each(run, among)?)
         }

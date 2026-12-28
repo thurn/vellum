@@ -186,6 +186,12 @@ pub enum TargetChange {
     ///
     /// [CR 115.7]: https://yawgatog.com/resources/magic-rules/#R1157
     ReselectAtRandomExcluding(&'static Filter),
+    /// "If [spell] has only one target and that target is a creature, change that spell's
+    /// target to another creature" (see CR 115.7a), as Meddle says. Both are asked as the
+    /// ability resolves. One creature chosen for every instance of "target" is one target (see
+    /// CR 115.9c). With `must_target_this`, the creature the spell targets must be this one, as
+    /// Quicksilver Dragon says of itself. With no other legal creature nothing changes.
+    ChangeSingleTargetToAnotherCreature { must_target_this: bool },
     /// "Reselect its target at random" (see CR 115.7): each target in turn gets one drawn
     /// uniformly from all the legal targets for it, which may be the one it has. A target with no
     /// legal candidate stays as it is. Grip of Chaos.

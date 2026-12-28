@@ -1,7 +1,9 @@
 //! What a trigger event says about the spell or player it happens to, and which event caused another.
 
 use super::{DamageTaker, DealtTo, TriggerEvent};
+use crate::Objects;
 use crate::effect::Players;
+use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
 
 /// What a player must play to match a [play trigger](TriggerEvent::PlaysFrom).
@@ -85,6 +87,19 @@ impl TriggerEvent {
     }
 
     /// Whether the effect may refer to the player named by this event as "that player".
+    /// Whether it is damage dealt to the ability's own permanent ("deals damage to this
+    /// creature"), whose trigger's player is the controller of the damage's source, "that
+    /// spell's controller": the creature's controller is "you" already.
+    pub const fn records_dealers_controller(self) -> bool {
+        matches!(
+            self,
+            Self::DealsDamage {
+                to: DealtTo::Permanent(Filter::OneOf(Objects::This)),
+                ..
+            }
+        )
+    }
+
     pub const fn names_a_player(self) -> bool {
         self.is_cast()
             || matches!(
@@ -178,6 +193,7 @@ impl super::Trigger {
     /// blocked" record that opponent as the player attacked (see CR 508.3a).
     pub const fn names_a_player(&self) -> bool {
         self.event.names_a_player()
+            || self.event.records_dealers_controller()
             || matches!(
                 self.event,
                 TriggerEvent::Attacks | TriggerEvent::AttacksAndIsntBlocked

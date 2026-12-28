@@ -72,6 +72,7 @@ impl Ctx {
             } => self.each_may_pay(players, cost, then_unpaid),
             Effect::ForEachPlayer { .. } => self.each_player(effect),
             Effect::ForEachObject { objects, effect } => self.for_each_object(objects, effect),
+            Effect::ForEachTarget { spec, effect } => self.for_each_target(spec, effect),
             Effect::ForEachColor(body) => self.for_each_color(body),
             Effect::OneOf(effects) => self.one_of_instructions(effects),
             Effect::Repeat { player, body, stop } => self.repeat(player, body, stop),
