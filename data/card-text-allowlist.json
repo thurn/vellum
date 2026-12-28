@@ -14490,5 +14490,5 @@
       "not"
     ],
     "order": "sacrifice, discard -> discard, discard, sacrifice"
-  },
+  }
 }
