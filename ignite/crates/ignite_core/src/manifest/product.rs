@@ -38,7 +38,8 @@ pub struct Product {
     /// directories.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub programs: Vec<String>,
-    /// Where tip and idle checks may reuse a verified snapshot of the programs.
+    /// Where the checks of tip rounds, idle work and landings may reuse a verified snapshot of
+    /// the programs.
     #[serde(default, skip_serializing_if = "ProgramScope::is_tree")]
     pub program_scope: ProgramScope,
     /// Program product to Cargo package whose integration tests build the same executable.

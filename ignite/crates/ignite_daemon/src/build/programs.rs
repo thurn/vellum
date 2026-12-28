@@ -246,14 +246,27 @@ pub(super) fn before_build(plan: &Plan) -> io::Result<()> {
     retract(&plan.path, &plan.request.product)
 }
 
-/// The earlier snapshot of `product` in `all` that holds every program built at `hash`.
+/// Whether the snapshot `name` in `all` holds every program built at `hash`.
+fn verified_as(all: &Path, name: &str, hash: &InputHash) -> bool {
+    let snapshot = all.join(name);
+    hash_in(name) == Some(hash.as_str())
+        && snapshot.join(IN_USE).exists()
+        && snapshot.join(VERIFIED).exists()
+}
+
+/// The earlier snapshot of the product in `all` that holds every program built at `hash`.
 fn earlier_at(all: &Path, hash: &InputHash) -> io::Result<Option<String>> {
-    Ok(earlier(all)?.into_iter().find(|name| {
-        let snapshot = all.join(name);
-        hash_in(name) == Some(hash.as_str())
-            && snapshot.join(IN_USE).exists()
-            && snapshot.join(VERIFIED).exists()
-    }))
+    Ok(earlier(all)?
+        .into_iter()
+        .find(|name| verified_as(all, name, hash)))
+}
+
+/// [`earlier_at`], or the newest snapshot when it was built at `hash`.
+fn verified_at(all: &Path, hash: &InputHash) -> io::Result<Option<String>> {
+    match named(all, LATEST)? {
+        Some(name) if verified_as(all, &name, hash) => Ok(Some(name)),
+        _ => earlier_at(all, hash),
+    }
 }
 
 /// A hold on one snapshot, which keeps it from being deleted.
@@ -447,16 +460,25 @@ impl super::BuildManager {
         })
     }
 
-    /// A tip or idle check may run in a different tree from the build that made its programs.
-    /// Reuse the exact build's verified snapshot without copying its Cargo intermediates.
+    /// A check may run in a different tree from the build that made its programs. Reuse the
+    /// exact build's verified snapshot without copying its Cargo intermediates.
+    ///
+    /// A landing that is tried again can gate in another tree than before, and it compares a
+    /// failure with the commit it started from in a tree of its own. It shares only into a
+    /// landing tree: in a ticket's tree, a worker's tools may run the program Cargo left in the
+    /// output directory, which sharing does not replace.
     pub(super) fn shares_programs(&self, plan: &Plan) -> bool {
+        let request = &plan.request;
         if plan.product.program_scope != ProgramScope::Machine
             || plan.measurement.is_some()
-            || !matches!(crate::steps::class(), Some(Class::Tip | Class::Idle))
+            || !match crate::steps::class() {
+                Some(Class::Tip | Class::Idle) => true,
+                Some(Class::Land) => self.trees.is_landing(&request.tree),
+                _ => false,
+            }
         {
             return false;
         }
-        let request = &plan.request;
         let donors = {
             let state = super::lock(&self.state);
             if state.held.get(request) == Some(&plan.hash) {
@@ -464,13 +486,9 @@ impl super::BuildManager {
             }
             state
                 .held
-                .iter()
-                .filter(|(other, hash)| {
-                    other.tree != request.tree
-                        && other.product == request.product
-                        && **hash == plan.hash
-                })
-                .map(|(other, _)| other.tree.clone())
+                .keys()
+                .filter(|other| other.tree != request.tree && other.product == request.product)
+                .map(|other| other.tree.clone())
                 .collect::<Vec<_>>()
         };
         donors.iter().any(|tree| {
@@ -480,7 +498,13 @@ impl super::BuildManager {
         })
     }
 
+    /// The donor may have built other inputs since, so its earlier snapshots count too.
     fn share_from(&self, plan: &Plan, donor: &Path) -> io::Result<bool> {
+        let from = directory(donor).join(&plan.request.product);
+        // Most trees have no snapshot at these inputs, and they take no lock.
+        if verified_at(&from, &plan.hash)?.is_none() {
+            return Ok(false);
+        }
         let donor_cleanup = crate::trees::command_lock(donor)?;
         let local_cleanup = crate::trees::command_lock(&plan.path)?;
         donor_cleanup.try_lock_shared()?;
@@ -488,15 +512,10 @@ impl super::BuildManager {
         let request = &plan.request;
         let snapshot = {
             let _ordered = ordered(donor)?;
-            let all = directory(donor).join(&request.product);
-            let Some(name) = named(&all, LATEST)? else {
+            let Some(name) = verified_at(&from, &plan.hash)? else {
                 return Ok(false);
             };
-            let path = all.join(&name);
-            if hash_in(&name) != Some(plan.hash.as_str()) || !path.join(VERIFIED).is_file() {
-                return Ok(false);
-            }
-            pin(donor, path)?
+            pin(donor, from.join(name))?
         };
         let Some(snapshot) = snapshot else {
             return Ok(false);

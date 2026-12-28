@@ -144,6 +144,11 @@ pub trait TreeFacts: Send + Sync {
         tracked: &[String],
         scope: &CargoScope,
     ) -> Result<CrateGraph>;
+    /// Whether `tree` is a landing tree, where only gates, tip rounds and idle work run. A
+    /// person or a tool may run a program straight from the output directory of any other.
+    fn is_landing(&self, _tree: &TreeId) -> bool {
+        false
+    }
 }
 
 /// Build trees read from the daemon store, with facts from `git` and `cargo`.
@@ -168,6 +173,12 @@ impl TreeFacts for DirectoryTrees {
         scope: &CargoScope,
     ) -> Result<CrateGraph> {
         workspaces::read(path, tracked, scope, || Command::new("cargo"))
+    }
+
+    fn is_landing(&self, tree: &TreeId) -> bool {
+        ignite_store::local::trees::get(&lock(&self.db), tree.as_str()).is_ok_and(|row| {
+            row.is_some_and(|row| row.kind == crate::trees::Kind::Landing.as_str())
+        })
     }
 }
 

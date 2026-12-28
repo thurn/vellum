@@ -1583,7 +1583,16 @@ Rules for trees:
   side once, and builds of other inputs in between do not cost it that copy. A
   copy whose inputs changed during its build is never used this way. A tree's
   size and its cleanups include the copies, and blocks shared with the outputs
-  count once. A product with no copy yet is read from its directory as above. A
+  count once. A product can say `program_scope = "machine"` when its programs hold
+  no path of the checkout that built them. A request in one tree then links the
+  copy, newest or earlier, that another tree on the machine built from the same
+  inputs, instead of building it. Tip rounds and idle work do this in any tree,
+  and a landing does it in a landing tree. So a landing that is tried again in
+  another tree, or that compares a failure with a commit another tree has built,
+  does not build `engine-scenario` a second time. A worker's own commands always
+  build, and so does a landing that gates in its ticket tree, because a tool
+  there may run the program in the output directory, which a copy does not
+  replace. A product with no copy yet is read from its directory as above. A
   command that uses copies still shares the tree's lock, so a shell's Cargo
   command waits for it.
 - In a tip round, a listing whose own products are ready first waits for the

@@ -5180,5 +5180,10 @@
     "label": "A landing that reruns its last failed checks opens the check tree once for scoping and execution. It reads Cargo metadata only for the named check families.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing in one landing tree, or a tip round, runs the `vellum_scenario` or `vellum_cli` that another tree on the machine built from the same inputs. In a test of two gate passes with a build of the base between them, the second pass in another tree makes no build instead of one.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
