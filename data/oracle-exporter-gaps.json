@@ -14567,5 +14567,23 @@
     "card": "Illusionist's Gambit",
     "scenario": "Illusionist's Gambit turns an attacker on the third player",
     "gap": "XMage addresses commands by turn and step, so a repeated phase in the same turn cannot be distinguished from its earlier occurrence"
+  },
+  {
+    "oracle": "forge",
+    "card": "Creative Technique",
+    "scenario": "generated 3: cast from hand",
+    "gap": "The card shuffles before it reveals, and Forge's shuffle puts another card on top than Vellum's does, so the script asks to cast a card Forge did not reveal."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fantastic Elasticity",
+    "scenario": "generated 12: cast from hand",
+    "gap": "Forge takes the only mode with a legal target without asking, and the script answers a question about modes that Forge never asked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Green Goblin, Back for More",
+    "scenario": "generated 10: to BeginningOfCombat of turn 3 on the battlefield",
+    "gap": "XMage asks at the beginning of combat whether to discard, and the script gives no answer to that question, so XMage's test player stops."
   }
 ]

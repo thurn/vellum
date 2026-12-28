@@ -18287,5 +18287,61 @@
     "extra": [
       "permanent"
     ]
+  },
+  "Dance with Calamity": {
+    "reason": "wording",
+    "note": "Exiling once and then repeating any number of times, the whole of it optional, is exiling the top card as many times as the player chooses; the mana value compared is the total of those cards.",
+    "missing": [
+      "many",
+      "total"
+    ],
+    "extra": [
+      "process",
+      "repeat"
+    ]
+  },
+  "Extract Power": {
+    "reason": "wording",
+    "note": "The controller is shown each card as it is exiled face down, which is what looking at it and then exiling it does, and may keep looking at it.",
+    "missing": [
+      "look"
+    ],
+    "extra": [],
+    "order": "look, exile, play -> exile, play"
+  },
+  "Advanced Reconstruction": {
+    "reason": "wording",
+    "note": "The cost reduction lists each zone other than the hand a spell can be cast from, and the card exiled at random is the one the player may play.",
+    "missing": [
+      "anywhere",
+      "exiled",
+      "hand",
+      "other"
+    ],
+    "extra": [
+      "command",
+      "game",
+      "library",
+      "outside",
+      "zone"
+    ],
+    "order": "mill, exile, play -> mill, exile, play, exile"
+  },
+  "Alex Wilder, Runaway": {
+    "reason": "wording",
+    "note": "The condition lists each zone other than the hand a creature spell can be cast from, which is what \"anywhere other than your hand\" means.",
+    "missing": [
+      "anywhere",
+      "hand",
+      "other"
+    ],
+    "extra": [
+      "command",
+      "exile",
+      "graveyard",
+      "library",
+      "zone"
+    ],
+    "order": " -> exile"
   }
 }
