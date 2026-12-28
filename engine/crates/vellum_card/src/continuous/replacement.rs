@@ -509,6 +509,9 @@ pub enum Rewrite {
     Prevent(u8),
     /// [`Rewrite::Prevent`] of an amount counted each time ([`Replacement::prevents_counted_damage`]).
     PreventCounted(&'static Amount),
+    /// [`Rewrite::PreventCounted`] of all the combat damage that one source deals at one time,
+    /// whatever it is dealt to ([`Replacement::prevents_counted_damage_of_each_source`]).
+    PreventCountedPerSource(&'static Amount),
     /// [`Rewrite::PreventCounted`] of damage to players, if the controller of the permanent with
     /// the ability chooses to ([`Replacement::may_prevent_counted_damage`]).
     MayPreventCounted(&'static Amount),

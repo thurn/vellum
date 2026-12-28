@@ -818,6 +818,8 @@ pub(crate) fn times<N: vellum_kernel::UnsignedNumber>(
         }
         hybrid = hybrid.with_count(pair, u8::try_from(total).expect("bounded by Hybrid::MOST"));
     }
+    let snow = u64::from(cost.snow()).saturating_mul(n);
+    hybrid = hybrid.with_snow(u8::try_from(snow).map_err(|_| Full::here())?);
     let x = u64::from(cost.x)
         .checked_mul(n)
         .and_then(|v| u8::try_from(v).ok())

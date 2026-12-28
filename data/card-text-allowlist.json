@@ -13768,5 +13768,38 @@
     "extra": [
       "amount"
     ]
+  },
+  "Arctic Nishoba": {
+    "reason": "wording",
+    "note": "Twice the number of age counters on it is 2 life for each of them.",
+    "missing": [
+      "2"
+    ],
+    "extra": [
+      "twice"
+    ]
+  },
+  "Glacial Plating": {
+    "reason": "wording",
+    "note": "+X/+X, where X is 3 times the number of age counters on it, is +3/+3 for each of them.",
+    "missing": [
+      "+3/+3"
+    ],
+    "extra": [
+      "+x/+x",
+      "3",
+      "time"
+    ]
+  },
+  "Krovikan Whispers": {
+    "reason": "wording",
+    "note": "Twice the number of age counters on it is 2 life for each of them.",
+    "missing": [
+      "2"
+    ],
+    "extra": [
+      "twice"
+    ],
+    "order": "lose 2 -> lose"
   }
 }

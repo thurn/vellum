@@ -580,7 +580,11 @@ impl Ability {
     /// on this permanent. Then you may pay [cost] for each age counter on it. If you don't,
     /// sacrifice it.”" The ability holds the cost for one age counter, which its effect
     /// ([`Effect::CumulativeUpkeep`]) multiplies as it resolves: mana (Mystic Remora's
-    /// "Cumulative upkeep {1}") or life (Glacial Chasm's "Cumulative upkeep—Pay 2 life.").
+    /// "Cumulative upkeep {1}"), life (Glacial Chasm's "Cumulative upkeep—Pay 2 life."), permanents
+    /// to sacrifice (Phyrexian Soulgorger's "Cumulative upkeep—Sacrifice a creature.") or cards to
+    /// discard (Vexing Sphinx's "Cumulative upkeep—Discard a card."). "{G} or {W}" is one hybrid
+    /// symbol, {G/W}, which is a choice for each counter (Arctic Nishoba), and {S} is paid with
+    /// mana of snow sources (Cover of Winter).
     ///
     /// [CR 702.24a]: https://yawgatog.com/resources/magic-rules/#R70224a
     pub const fn cumulative_upkeep(cost: Cost) -> Ability {

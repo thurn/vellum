@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Gathers the damage modifiers that its parent module applies.
 
-use super::{Candidate, Change, Damage, Key, affected};
+use super::{Candidate, Change, Damage, Key, Prevented, affected, per_source};
 use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
 use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
@@ -62,7 +62,8 @@ pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L
 /// instead of it ([`Rewrite::AsCounters`]), or prevent it
 /// ("prevent all combat damage that would be dealt to this",
 /// [`Rewrite::PreventAll`], or N of it, [`Rewrite::Prevent`], or an amount counted now of it,
-/// [`Rewrite::PreventCounted`], or all but N of what each of its `sources` deals, [`Rewrite::PreventAllBut`], where that is less) if it is `preventable`, or prevent it and put one
+/// [`Rewrite::PreventCounted`], or of all that its source deals at one time,
+/// [`Rewrite::PreventCountedPerSource`], or all but N of what each source among its tokens deals, [`Rewrite::PreventAllBut`], where that is less) if it is `preventable`, or prevent it and put one
 /// counter on its permanent ([`Rewrite::PreventAndPutCounter`]), have players mill cards
 /// ([`Rewrite::PreventAndMill`], [`Rewrite::InsteadDamagedPlayerMills`]) or two players draw them ([`Rewrite::PreventAndBothDrawHalf`]),
 /// each where its [`DamageMatch`] accepts the
@@ -74,7 +75,7 @@ pub(super) fn changed<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     p: &Damage<L>,
-    (preventable, sources): (bool, u64),
+    (preventable, counters): (bool, &Prevented<L>),
     add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
 ) -> Result<(), Full> {
     let changes = |_, a: &Ability, r: &Replacement| match *r {
@@ -91,6 +92,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::PreventCountedPerSource(_)
                 | Rewrite::MayPreventCounted(_)
                 | Rewrite::PreventAllBut(_)
                 | Rewrite::PreventAndMill(_)
@@ -120,13 +122,13 @@ pub(super) fn changed<L: Layout>(
                 Change::Plus(u32::from(n))
             } else if let Rewrite::PlusAmount(amount)
             | Rewrite::PreventCounted(amount)
+            | Rewrite::PreventCountedPerSource(amount)
             | Rewrite::MayPreventCounted(amount) = rewrite
             {
-                match crate::interpret::amount_for(s, t, slot, s.controller(slot), *amount)? {
-                    0 => continue,
-                    n if matches!(rewrite, Rewrite::PlusAmount(_)) => Change::Plus(n),
-                    n if matches!(rewrite, Rewrite::PreventCounted(_)) => Change::PreventEach(n),
-                    n => Change::MayPreventEach(n),
+                let by = (slot, ability);
+                match per_source::counted(s, t, (p, counters), by, (rewrite, *amount))? {
+                    Some(change) => change,
+                    None => continue,
                 }
             } else if let Rewrite::AtLeast(amount) = rewrite {
                 // "Would deal an amount of damage less than" it: other damage is untouched.
@@ -152,7 +154,7 @@ pub(super) fn changed<L: Layout>(
                 Change::PreventEach(n.into())
             } else if let Rewrite::PreventAllBut(n) = rewrite {
                 // Damage no greater than that waits for an effect that makes it more.
-                if p.amount.to_u64() <= u64::from(n).saturating_mul(sources) {
+                if p.amount.to_u64() <= u64::from(n).saturating_mul(counters.sources()) {
                     continue;
                 }
                 Change::PreventAllBut(n)
@@ -188,6 +190,7 @@ fn only_prevents(change: Rewrite) -> bool {
             Rewrite::PreventAll
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::PreventCountedPerSource(_)
                 | Rewrite::MayPreventCounted(_)
                 | Rewrite::PreventAllBut(_)
                 | Rewrite::PreventHalfRoundedUp
@@ -648,7 +651,8 @@ pub(super) fn choose<L: Layout>(
     let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
     let [redirect, other_redirect] = super::redirect_next::redirections(found());
     let all = |n: u32| p.amount.to_u64() <= n.into();
-    let all_of_it = |change| matches!(change, Change::PreventEach(n) if all(n));
+    let all_of_it =
+        |change| matches!(change, Change::PreventEach(n) | Change::PreventOfSource(n) if all(n));
     let may_be_all = |change| matches!(change, Change::MayPreventEach(n) if all(n));
     let prevention = found()
         .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))

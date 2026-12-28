@@ -925,6 +925,7 @@ mod goad;
 mod group_picks;
 mod keywords;
 mod loyalty_removed;
+mod prevented_per_source;
 mod prevention;
 mod requirements;
 mod solitary;

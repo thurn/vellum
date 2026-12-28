@@ -41,6 +41,7 @@ mod exact_damage;
 mod freely;
 pub(crate) mod life_lost;
 mod over_planeswalkers;
+mod prevention_order;
 
 pub use amount::assigned;
 pub(crate) use amount::may_ask as damage_may_ask;
@@ -639,6 +640,11 @@ fn deal_keeping<L: Layout>(
     let mut shielded = Bitboard::<L::Slot>::EMPTY;
     let shields = t.can(Capability::CounterReplacements);
     let mut prevented = Prevented::while_replacing(s);
+    let ordered = match prevented {
+        Some(_) => prevention_order::chosen(s, t, sink, assigned)?,
+        None => None,
+    };
+    let assigned = ordered.as_deref().unwrap_or(assigned);
     let excess = ExcessInCombat::before(s, t);
     let mut parts = (excess.is_some() || damage::excess_this_turn::asks(t)).then(Vec::new);
     let mut poison = HeldPoison::before(s, t, assigned.iter().map(|a| a.source));

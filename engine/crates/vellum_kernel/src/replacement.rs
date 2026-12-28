@@ -499,6 +499,7 @@ fn kinds(
                 | Rewrite::PreventAllBut(1..)
                 | Rewrite::PlusAmount(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::PreventCountedPerSource(_)
                 | Rewrite::MayPreventCounted(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
@@ -778,6 +779,7 @@ fn kinds(
                 | Rewrite::OneThenChangeRule
                 | Rewrite::PlusAmount(_)
                 | Rewrite::PreventCounted(_)
+                | Rewrite::PreventCountedPerSource(_)
                 | Rewrite::MayPreventCounted(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PlusToken(_)

@@ -4,8 +4,9 @@
 use super::{one_face, render};
 use crate::mana;
 use crate::prelude::{
-    Ability, CardDef, Cost, CostPart, Effect, Face, Governed, Objects, Players, Replacement,
-    RuleChange, Trigger, TurnStep, Types, When, Zone, creature_you_control, sacrifice, this, you,
+    Ability, CardDef, Cost, CostPart, Effect, Face, Filter, Governed, Objects, Players,
+    Replacement, RuleChange, Trigger, TurnStep, Types, When, Zone, creature_you_control, sacrifice,
+    this, you,
 };
 
 /// Mystic Remora's first ability: a mana cost follows the keyword after a space.
@@ -23,6 +24,35 @@ fn cumulative_upkeep_of_mana_renders_its_cost_and_reminder() {
          permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
     );
     assert!(REMORA.front().abilities[0].is_cumulative_upkeep());
+}
+
+/// Arctic Nishoba's, Cover of Winter's, Phyrexian Soulgorger's and Vexing Sphinx's costs.
+#[test]
+fn cumulative_upkeep_says_a_choice_of_colors_snow_mana_and_costs_paid_with_objects() {
+    const SACRIFICE: Cost = Cost::of_parts(&[CostPart::sacrifice(Filter::Types(Types::CREATURE))]);
+    static EACH: CardDef = one_face(
+        "Test Upkeeps",
+        &[Face::EMPTY.types(Types::ENCHANTMENT).abilities(&[
+            Ability::cumulative_upkeep(Cost::mana(mana("{G/W}"))),
+            Ability::cumulative_upkeep(Cost::mana(mana("{S}"))),
+            Ability::cumulative_upkeep(SACRIFICE),
+            Ability::cumulative_upkeep(Cost::of_parts(&[CostPart::discard(Filter::Any)])),
+        ])],
+    );
+    let text = render(&EACH);
+    let said: Vec<&str> = (text.lines())
+        .map(|line| line.split(" (").next().unwrap())
+        .collect();
+    assert_eq!(
+        said,
+        [
+            "Cumulative upkeep {G} or {W}",
+            "Cumulative upkeep {S}",
+            "Cumulative upkeep\u{2014}Sacrifice a creature.",
+            "Cumulative upkeep\u{2014}Discard a card.",
+        ]
+    );
+    assert!(text.contains("{S} can be paid with one mana from a snow source.)"));
 }
 
 /// Glacial Chasm, but for its enters trigger: a cost of life follows a dash as a sentence,

@@ -12,7 +12,9 @@ impl Rewrite {
     pub const fn prevents_counted(&self) -> bool {
         matches!(
             self,
-            Rewrite::PreventCounted(_) | Rewrite::MayPreventCounted(_)
+            Rewrite::PreventCounted(_)
+                | Rewrite::PreventCountedPerSource(_)
+                | Rewrite::MayPreventCounted(_)
         )
     }
 }
@@ -181,6 +183,24 @@ impl Replacement {
         Replacement {
             replaces: Replaced::Damage(matching),
             rewrite: Rewrite::PreventCounted(amount),
+        }
+    }
+
+    /// "If [a source] would deal combat damage to [a player] and/or one or more [permanents], prevent
+    /// X of that damage, where X is [amount]" ([`Rewrite::PreventCountedPerSource`]), of the combat
+    /// damage `matching` accepts: X for each source at one time, however many it deals damage to. The
+    /// amount is counted as for [`Replacement::prevents_counted_damage`]. The controller of the
+    /// permanent with the ability chooses which of the damage of one source is prevented first (see
+    /// [CR 615.7]). Two permanents that say it prevent twice as much. Cover of Winter.
+    ///
+    /// [CR 615.7]: https://yawgatog.com/resources/magic-rules/#R6157
+    pub const fn prevents_counted_damage_of_each_source(
+        matching: &'static DamageMatch,
+        amount: &'static Amount,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventCountedPerSource(amount),
         }
     }
 

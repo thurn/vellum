@@ -184,6 +184,8 @@ pub(crate) struct Prevented<L: Layout> {
     tokens: u64,
     /// The tokens of that stack that deal the amount being replaced together, or 1.
     together: u64,
+    /// What was prevented so far by the abilities that prevent some of all that a source deals.
+    pub(super) per_source: super::per_source::Tally<L>,
     /// How many triggered abilities waited for the stack before the damage.
     waiting: usize,
 }
@@ -198,6 +200,7 @@ impl<L: Layout> Prevented<L> {
             used_up: Vec::new(),
             tokens: 1,
             together: 1,
+            per_source: super::per_source::Tally::NONE,
             waiting: s.triggers().len(),
         }
     }

@@ -12523,5 +12523,53 @@
     "card": "Jodah's Avenger",
     "scenario": "generated 11: activate ability 0 and on to the next upkeep on the battlefield",
     "gap": "When ModifyByChoice mixes keywords with a non-keyword choice like protection from red, Vellum sends the choice's list index under purpose choose-keyword, but the Forge exporter decodes choose-keyword values as keyword bit indices (so index 2 becomes haste)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arctic Nishoba",
+    "scenario": "each age counter is paid with either color",
+    "gap": "XMage asks for each age counter which of the two colors to pay, as a yes or no, and our script gives no answer, so XMage's player picks a color that the script's mana does not pay for. Vellum pays one hybrid symbol for each counter."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Earthen Goo",
+    "scenario": "generated 30: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage asks for each age counter which of the two colors to pay, as a yes or no, and our script gives no answer, so XMage's player picks a color that the script's mana does not pay for. Vellum pays one hybrid symbol for each counter."
+  },
+  {
+    "oracle": "xmage",
+    "card": "J\u00f6tun Owl Keeper",
+    "scenario": "generated 16: to Upkeep of turn 4 on the battlefield",
+    "gap": "XMage asks for each age counter which of the two colors to pay, as a yes or no, and our script gives no answer, so XMage's player picks a color that the script's mana does not pay for. Vellum pays one hybrid symbol for each counter."
+  },
+  {
+    "oracle": "xmage",
+    "card": "J\u00f6tun Owl Keeper",
+    "scenario": "generated 61: return the source to hand on the battlefield",
+    "gap": "XMage asks for each age counter which of the two colors to pay, as a yes or no, and our script gives no answer, so XMage's player picks a color that the script's mana does not pay for. Vellum pays one hybrid symbol for each counter."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Phyrexian Soulgorger",
+    "scenario": "another creature is sacrificed for it",
+    "gap": "XMage asks whether to pay the upkeep before it asks for the creature, and our script, written from Vellum's single pick, gives no yes. XMage's player doesn't pay, and the Soulgorger is sacrificed."
+  },
+  {
+    "oracle": "forge",
+    "card": "Phyrexian Soulgorger",
+    "scenario": "another creature is sacrificed for it",
+    "gap": "Forge adds a {0} part to a cumulative upkeep cost, and our harness hands the chosen creature only to a cost of one part, so the pick is not used and Forge's player doesn't pay."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Phyrexian Soulgorger",
+    "scenario": "generated 10: to Upkeep of turn 4 on the battlefield with filter partners",
+    "gap": "XMage asks whether to pay the upkeep before it asks for the creature, and our script, written from Vellum's single pick, gives no yes. XMage's player doesn't pay, and the Soulgorger is sacrificed."
+  },
+  {
+    "oracle": "forge",
+    "card": "Phyrexian Soulgorger",
+    "scenario": "generated 10: to Upkeep of turn 4 on the battlefield with filter partners",
+    "gap": "Forge adds a {0} part to a cumulative upkeep cost, and our harness hands the chosen creature only to a cost of one part, so the pick is not used and Forge's player doesn't pay."
   }
 ]
