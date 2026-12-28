@@ -13896,5 +13896,34 @@
       "still"
     ],
     "extra": []
+  },
+  "Azorius Aethermage": {
+    "reason": "wording",
+    "note": "A permanent returned to a hand always goes to its owner's hand, so \"returned to your hand\" is \"a permanent you own is returned to hand\".",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "own"
+    ]
+  },
+  "Isperia the Inscrutable": {
+    "reason": "wording",
+    "note": "The card with the chosen name is revealed exactly when the revealed hand holds one or more cards with that name, which is what the renderer says.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [
+      "1",
+      "least"
+    ]
+  },
+  "Mindleech Mass": {
+    "reason": "wording",
+    "note": "The cards looked at are that player's hand, so casting a spell from among them is casting it from that player's hand.",
+    "missing": [
+      "among"
+    ],
+    "extra": []
   }
 }

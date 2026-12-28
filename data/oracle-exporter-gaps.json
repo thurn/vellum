@@ -12619,5 +12619,23 @@
     "card": "Quickchange",
     "scenario": "Quickchange gives the chosen color only and draws a card",
     "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spelltithe Enforcer",
+    "scenario": "generated 20: opponent casts a noncreature spell",
+    "gap": "Vellum asks the caster whether to pay {1} and the script answers no. XMage's test player is not asked and pays the {1} from its untapped lands, so nothing is sacrificed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Azorius Guildmage",
+    "scenario": "generated 11: activate ability 0 on the battlefield with an ability to target",
+    "gap": "The target of the tap ability is a creature, but the exported script names it to XMage as a stack ability, so XMage never uses that target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mindleech Mass",
+    "scenario": "generated 16: attack with your creatures on the battlefield",
+    "gap": "The script declines the free cast, and XMage's choice of a card to cast from the hand does not accept the command the script gives."
   }
 ]
