@@ -248,12 +248,6 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" least (\w+)\b",
         r"an opponent has at least \1 cards in their graveyard",
     ),
-    # The greatest number any one opponent controls is the number "an opponent" controls at
-    # most, each counted apart. A comparison with that count is read by the rules above.
-    (
-        r"\bthe greatest the number of ([^,.]+?) you control among each opponent(?! is )\b",
-        r"the greatest number of \1 an opponent controls",
-    ),
     # One opponent controls none exactly when the fewest any of them controls is zero.
     (
         r"\bthe least the number of ([^,.]+?) you control among each opponent is equal to"

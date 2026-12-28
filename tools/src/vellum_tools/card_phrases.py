@@ -54,4 +54,10 @@ PHRASES: list[tuple[str, str]] = [
         r"\bif-done , draw a card for each card discarded this way\b",
         "if-done , draw that many cards",
     ),
+    # The greatest number any one opponent controls is the number "an opponent" controls at
+    # most, each counted apart. `card_words` reads the comparisons with that count first.
+    (
+        r"\bthe greatest the number of ([^,.]+?) you control among every-opponent\b",
+        r"the greatest number of \1 an opponent controls",
+    ),
 ]
