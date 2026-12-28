@@ -1,0 +1,111 @@
+"""Git paths shared by the rules adapter's listing or one batch of checks."""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+from collections.abc import Sequence
+from functools import cached_property
+from glob import translate
+from pathlib import Path
+
+from .. import draft_scope
+
+SELF = "tools/src/vellum_tools/ignite/rules.py"
+SOURCE_MANIFEST = "ignite/checks/rules.toml"
+SHARED: frozenset[str] = frozenset(
+    {SELF, SOURCE_MANIFEST, "tools/src/vellum_tools/ignite/rule_files.py"}
+)
+
+
+class Incomplete(Exception):
+    """The check could not run, so it has no verdict."""
+
+
+def git(root: Path, *args: str) -> str:
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(root), *args], capture_output=True, text=True
+        )
+    except OSError as error:
+        raise Incomplete(f"git did not run: {error}") from error
+    if out.returncode != 0:
+        raise Incomplete(f"git {' '.join(args)}: {out.stderr.strip()}")
+    return out.stdout
+
+
+class RuleFiles:
+    """Read the diff and tracked inventory at most once per adapter invocation."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self._present: dict[str, bool] = {}
+
+    @cached_property
+    def tracked(self) -> list[str]:
+        """Every file git knows or would add, relative to the root."""
+        paths = git(self.root, "ls-files", "-co", "--exclude-standard", "-z")
+        return paths.removesuffix("\0").split("\0") if paths else []
+
+    @cached_property
+    def changed(self) -> list[str] | None:
+        """The paths changed since the branch left staging, including both ends of a move.
+
+        None asks for whole-tree discovery at the tip or when Git cannot establish the diff.
+        """
+        base = os.environ.get("IGNITE_BASE")
+        if not base:
+            return None
+        try:
+            fork = draft_scope.fork_point(self.root, base)
+            if fork is None:
+                return None
+            return list(draft_scope.changed_paths(self.root, fork))
+        except draft_scope.GitFailed:
+            return None
+
+    def landing(self, *shared: str) -> list[str] | None:
+        """Paths for a file-local check, or every file if a shared input changed."""
+        changed = self.changed
+        if changed is None or SHARED.union(shared).intersection(changed):
+            return None
+        return changed
+
+    def matching(self, patterns: Sequence[str]) -> list[str]:
+        """Keep literal inputs and globs that name a tracked or addable path.
+
+        Ignite refuses unmatched globs. Read the inventory once for all of them, and
+        test each distinct glob once even when several checks print it. A literal
+        subtree is left for Ignite to resolve as a directory.
+        """
+        return [
+            pattern
+            for pattern in patterns
+            if "*" not in pattern
+            or (pattern.endswith("/**") and "*" not in pattern[:-3])
+            or self._has_match(pattern)
+        ]
+
+    def _has_match(self, pattern: str) -> bool:
+        if pattern not in self._present:
+            match = re.compile(
+                translate(pattern, recursive=True, include_hidden=True, seps="/")
+            ).match
+            self._present[pattern] = any(
+                match(path) and (self.root / path).exists() for path in self.tracked
+            )
+        return self._present[pattern]
+
+
+def landing_changes(
+    root: Path, *shared: str, exact_base: str | None = None
+) -> list[str] | None:
+    """Get the landing diff, with an optional exact base for the module classifier.
+
+    The classifier supplies its verified gate commit and handles Git failures itself.
+    File-local checks use the scoped diff and its whole-tree fallback.
+    """
+    if exact_base is not None:
+        return list(draft_scope.changed_paths(root, exact_base))
+    return RuleFiles(root).landing(*shared)

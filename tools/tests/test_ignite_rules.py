@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tomllib
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -206,7 +207,7 @@ def test_code_does_not_cite_a_planning_document(tmp_path: Path) -> None:
 
 
 def test_per_file_checks_scan_what_a_landing_changes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root: Path = repository(tmp_path)
 
@@ -228,6 +229,58 @@ def test_per_file_checks_scan_what_a_landing_changes(
     monkeypatch.setenv("IGNITE_BASE", commit())
     # A tree with no change of its own, as tip verification's, is scanned whole.
     fails_at("conflict-markers", root, f"{RULES}/old.rs:1")
+    # Each phase reads the same worktree through Git, even when it prepares more than one
+    # check. Count subprocesses so the test is independent of the machine's load.
+    git_calls: Mock = Mock(wraps=subprocess.run)
+    monkeypatch.setattr(subprocess, "run", git_calls)
+
+    def commands() -> list[str]:
+        return [
+            call.args[0][3]
+            for call in git_calls.call_args_list
+            if call.args[0][:3] == ["git", "-C", str(root)]
+        ]
+
+    monkeypatch.setattr(paths, "REPO", root)
+    monkeypatch.delenv("IGNITE_RESULTS", raising=False)
+    monkeypatch.setenv("IGNITE_GATE_PATHS", "[]")
+
+    moved = "engine/cards/a/moved.rs"
+    added = "engine/cards/a/added.rs"
+    (root / moved).parent.mkdir(parents=True)
+    (root / f"{RULES}/old.rs").rename(root / moved)
+    write(root, added, ">>>>>>> theirs\n")
+    names = {entry["check"] for entry in rules.listing("source", root)}
+    assert "source:discarded-push" in names, "the diff includes the move's old path"
+    assert commands().count("diff") == 1
+    git_calls.reset_mock()
+    assert rules.main(["run", "source", "conflict-markers", "scenario-fixtures"]) == 1
+    assert commands().count("merge-base") == commands().count("diff") == 1
+    assert (
+        commands().count("ls-files") == 1
+    ), "only untracked deltas, with no full inventory"
+    marker_result = json.loads(capsys.readouterr().out.splitlines()[0])
+    assert marker_result["outcome"] == "fail"
+    assert marker_result["at"] == f"{added}:1"
+    assert f"{moved}:1" in marker_result["message"]
+    (root / added).unlink()
+    fails_at("conflict-markers", root, f"{moved}:1")
+    (root / moved).rename(root / f"{RULES}/old.rs")
+
+    # The daemon requests a full listing on deletion and at the tip.
+    monkeypatch.delenv("IGNITE_GATE_PATHS")
+    (root / f"{RULES}/old.rs").unlink()
+    git_calls.reset_mock()
+    listing = {
+        entry["check"]: entry["inputs"] for entry in rules.listing("source", root)
+    }
+    assert set(listing) == {check.full for check in rules.family_checks("source")}
+    assert "**/*.rs" not in listing["source:conflict-markers"]
+    assert commands() == ["ls-files"], "one inventory for all wildcard inputs"
+    assert passes("conflict-markers", root)
+    write(root, f"{RULES}/old.rs", "<<<<<<< ours\n")
+    fails_at("conflict-markers", root, f"{RULES}/old.rs:1")
+
     write(root, "engine/cards/a/card.rs", "// a card\n")
     assert passes("conflict-markers", root)
     commit()

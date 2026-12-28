@@ -4930,5 +4930,10 @@
     "label": "Each module generates and validates typed Fluent messages in its own crates, so editing its text leaves the core message build inputs unchanged.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The source gate shares one Git diff across file-local checks in a run and reads the tracked inventory once per listing.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -67,8 +67,9 @@ from .. import (
     two_player,
 )
 
-SELF = "tools/src/vellum_tools/ignite/rules.py"
-SOURCE_MANIFEST = "ignite/checks/rules.toml"
+from .rule_files import Incomplete, RuleFiles, SELF, SOURCE_MANIFEST, git
+from .rule_files import landing_changes as landing_changes
+
 RULES_VERSION = "data/rules-version.json"
 COMMIT: re.Pattern[str] = re.compile(
     r"^(feat|fix|perf|refactor|test|docs|build|ci|chore|style|revert)"
@@ -84,18 +85,11 @@ QUOTED = 20
 LOCATION: re.Pattern[str] = re.compile(r"^(\S+?:\d+)(?::|\s|$)")
 
 
-class Incomplete(Exception):
-    """The check could not run, so it has no verdict."""
-
-
-Run = Callable[[Path], list[str]]
-
-
 @dataclass(frozen=True)
 class Check:
     name: str
     family: str
-    run: Run
+    run: Callable[[RuleFiles], list[str]]
     # What the check reads beyond the family's own inputs.
     inputs: tuple[str, ...]
     # File-local checks use globs for the files they scan and literal paths for shared inputs.
@@ -106,6 +100,12 @@ class Check:
         return f"{self.family}:{self.name}"
 
 
+def whole(
+    name: str, family: str, run: Callable[[Path], list[str]], inputs: tuple[str, ...]
+) -> Check:
+    return Check(name, family, lambda files: run(files.root), inputs)
+
+
 def module(name: str) -> str:
     return f"tools/src/vellum_tools/{name}.py"
 
@@ -114,34 +114,16 @@ def tree(directories: Sequence[str]) -> list[str]:
     return [f"{d}/**" for d in directories]
 
 
-def git(root: Path, *args: str) -> str:
-    try:
-        out = subprocess.run(
-            ["git", "-C", str(root), *args], capture_output=True, text=True
-        )
-    except OSError as error:
-        raise Incomplete(f"git did not run: {error}") from error
-    if out.returncode != 0:
-        raise Incomplete(f"git {' '.join(args)}: {out.stderr.strip()}")
-    return out.stdout
-
-
-def tracked(root: Path) -> list[str]:
-    """Every file git knows or would add, relative to `root`."""
-    return git(root, "ls-files", "-co", "--exclude-standard").splitlines()
-
-
-def markdown_files(root: Path) -> list[str]:
+def markdown_files(files: RuleFiles) -> list[str]:
     """Every Markdown file but the agent skills' (whose YAML front matter mdformat would
     rewrite)."""
     return [
         p
-        for p in tracked(root)
-        if p.endswith(".md") and not p.startswith(".agents/") and (root / p).is_file()
+        for p in files.tracked
+        if p.endswith(".md")
+        and not p.startswith(".agents/")
+        and (files.root / p).is_file()
     ]
-
-
-# The checks.
 
 
 def subject_problems(rows: Sequence[tuple[str, str]]) -> list[str]:
@@ -195,41 +177,14 @@ def conflict_markers_in(root: Path, files: Sequence[str]) -> list[str]:
     return found
 
 
-def landing_changes(
-    root: Path, *shared: str, exact_base: str | None = None
-) -> list[str] | None:
-    """The paths the tree's changes since it left `IGNITE_BASE` touch, for a check that judges
-    each file by itself: the base passed it, so only these can fail. None, to scan every file,
-    without a base, in a tree with no change of its own (tip verification), when git cannot
-    say what changed, and when a shared input, this module or its manifest decides how every
-    file is judged.
-
-    A whole-diff classifier passes an exact gate base to bypass those fallbacks and
-    get every changed path, with Git failures propagated to the caller.
-    """
-    if exact_base is not None:
-        return list(draft_scope.changed_paths(root, exact_base))
-    base = os.environ.get("IGNITE_BASE")
-    if not base:
-        return None
-    try:
-        fork = draft_scope.fork_point(root, base)
-        if fork is None:
-            return None
-        changed = list(draft_scope.changed_paths(root, fork))
-    except draft_scope.GitFailed:
-        return None
-    return None if {SELF, SOURCE_MANIFEST, *shared}.intersection(changed) else changed
+def conflict_markers(files: RuleFiles) -> list[str]:
+    changed = files.landing()
+    paths = files.tracked if changed is None else changed
+    return conflict_markers_in(files.root, [p for p in paths if not p.endswith(".md")])
 
 
-def conflict_markers(root: Path) -> list[str]:
-    changed = landing_changes(root)
-    files = tracked(root) if changed is None else changed
-    return conflict_markers_in(root, [p for p in files if not p.endswith(".md")])
-
-
-def markdown_conflict_markers(root: Path) -> list[str]:
-    return conflict_markers_in(root, markdown_files(root))
+def markdown_conflict_markers(files: RuleFiles) -> list[str]:
+    return conflict_markers_in(files.root, markdown_files(files))
 
 
 def justfile_format_check(root: Path) -> list[str]:
@@ -274,8 +229,9 @@ def citations_in(root: Path, markdown: bool) -> list[str]:
     return citations.check(root, pinned_rules(root), only)
 
 
-def citations_code(root: Path) -> list[str]:
-    changed = landing_changes(root, RULES_VERSION, module("citations"))
+def citations_code(files: RuleFiles) -> list[str]:
+    root = files.root
+    changed = files.landing(RULES_VERSION, module("citations"))
     if changed is None:
         return citations_in(root, markdown=False)
     only = [p for p in changed if not p.endswith(".md") and citations.cites(p)]
@@ -283,14 +239,14 @@ def citations_code(root: Path) -> list[str]:
     return citations.check(root, pinned_rules(root), only) if only else []
 
 
-def discarded_push_check(root: Path) -> list[str]:
-    shared = (module("discarded_push"), module("two_player"))
-    return discarded_push.check(root, landing_changes(root, *shared))
+def discarded_push_check(files: RuleFiles) -> list[str]:
+    return discarded_push.check(
+        files.root, files.landing(module("discarded_push"), module("two_player"))
+    )
 
 
-def plan_references_check(root: Path) -> list[str]:
-    changed = landing_changes(root, module("plan_references"))
-    return plan_references.check(root, changed)
+def plan_references_check(files: RuleFiles) -> list[str]:
+    return plan_references.check(files.root, files.landing(module("plan_references")))
 
 
 def citations_docs(root: Path) -> list[str]:
@@ -411,8 +367,8 @@ def card_names_check(root: Path) -> list[str]:
     return card_names.check(root, allowlist, card_names.current_index())
 
 
-def check_inputs_check(root: Path) -> list[str]:
-    return check_inputs.check(root, tracked(root))
+def check_inputs_check(files: RuleFiles) -> list[str]:
+    return check_inputs.check(files.root, files.tracked)
 
 
 def file_length_check(root: Path) -> list[str]:
@@ -478,13 +434,15 @@ PHASE_DRAFT_INPUTS: tuple[str, ...] = (
 )
 
 
-def scenario_fixtures_check(root: Path) -> list[str]:
-    changed = landing_changes(root, *SCENARIO_FIXTURE_INPUTS)
-    return scenario_fixtures.check(root, tracked(root) if changed is None else changed)
+def scenario_fixtures_check(files: RuleFiles) -> list[str]:
+    changed = files.landing(*SCENARIO_FIXTURE_INPUTS)
+    return scenario_fixtures.check(
+        files.root, files.tracked if changed is None else changed
+    )
 
 
 CHECKS: tuple[Check, ...] = (
-    Check("commit-subject", "commit", commit_subject, ()),
+    whole("commit-subject", "commit", commit_subject, ()),
     Check(
         "conflict-markers",
         "source",
@@ -492,7 +450,7 @@ CHECKS: tuple[Check, ...] = (
         tuple(f"**/*{s}" for s in TEXT_SUFFIXES if s != ".md"),
         file_local=True,
     ),
-    Check(
+    whole(
         "file-length",
         "source",
         file_length_check,
@@ -502,7 +460,7 @@ CHECKS: tuple[Check, ...] = (
             module("file_length"),
         ),
     ),
-    Check(
+    whole(
         "literals",
         "source",
         literals_check,
@@ -513,7 +471,7 @@ CHECKS: tuple[Check, ...] = (
             module("card_names"),
         ),
     ),
-    Check(
+    whole(
         "thread-starts",
         "source",
         thread_starts.check,
@@ -539,7 +497,7 @@ CHECKS: tuple[Check, ...] = (
             module("check_inputs"),
         ),
     ),
-    Check(
+    whole(
         "banned",
         "source",
         banned.check,
@@ -549,7 +507,7 @@ CHECKS: tuple[Check, ...] = (
             module("banned"),
         ),
     ),
-    Check(
+    whole(
         "card-names",
         "source",
         card_names_check,
@@ -562,37 +520,37 @@ CHECKS: tuple[Check, ...] = (
         ("**/*.rs", *SCENARIO_FIXTURE_INPUTS),
         file_local=True,
     ),
-    Check(
+    whole(
         "scenario-guards",
         "source",
         lambda root: scenario_guards.check(root),
         ("engine/cards/**", module("scenario_guards")),
     ),
-    Check(
+    whole(
         "two-player",
         "source",
         lambda root: two_player.check(root),
         (*SCANNED_TREE, module("two_player")),
     ),
-    Check(
+    whole(
         "board-door",
         "source",
         lambda root: board_door.check(root),
         (*RULES_TREE, module("board_door"), module("two_player")),
     ),
-    Check(
+    whole(
         "bounded-quantity",
         "source",
         lambda root: bounded_quantity.check(root),
         (*tree(bounded_quantity.SCANNED), module("bounded_quantity")),
     ),
-    Check(
+    whole(
         "choice-position",
         "source",
         lambda root: choice_position.check(root),
         (*tree(choice_position.SCANNED), module("choice_position")),
     ),
-    Check(
+    whole(
         "card-leaves",
         "source",
         lambda root: card_leaves.check(root),
@@ -619,7 +577,7 @@ CHECKS: tuple[Check, ...] = (
         (*tree(plan_references.SCANNED), module("plan_references")),
         file_local=True,
     ),
-    Check(
+    whole(
         "ignite-safety",
         "source",
         lambda root: ignite_safety.check(root),
@@ -632,7 +590,7 @@ CHECKS: tuple[Check, ...] = (
         (*CITED_CODE, RULES_VERSION, module("citations")),
         file_local=True,
     ),
-    Check(
+    whole(
         "rule-ownership",
         "source",
         rule_ownership_check,
@@ -644,7 +602,7 @@ CHECKS: tuple[Check, ...] = (
             module("citations"),
         ),
     ),
-    Check(
+    whole(
         "divergences",
         "source",
         divergences,
@@ -657,7 +615,7 @@ CHECKS: tuple[Check, ...] = (
             module("citations"),
         ),
     ),
-    Check(
+    whole(
         "rulings",
         "source",
         rulings_check,
@@ -678,25 +636,25 @@ CHECKS: tuple[Check, ...] = (
             module("rulings"),
         ),
     ),
-    Check(
+    whole(
         "phase-drafts",
         "source",
         phase_drafts_check,
         PHASE_DRAFT_INPUTS,
     ),
-    Check(
+    whole(
         "borrowed-drafts",
         "phase-drafts-borrowed",
         borrowed_drafts_check,
         PHASE_DRAFT_INPUTS,
     ),
-    Check(
+    whole(
         "every-draft",
         "phase-drafts-daily",
         every_phase_draft_check,
         PHASE_DRAFT_INPUTS,
     ),
-    Check(
+    whole(
         "draft-literals",
         "phase-drafts-compile",
         draft_compile_check,
@@ -708,19 +666,19 @@ CHECKS: tuple[Check, ...] = (
         markdown_conflict_markers,
         tuple(MARKDOWN),
     ),
-    Check(
+    whole(
         "citations-docs",
         "markdown",
         citations_docs,
         (*CITED_DOCS, RULES_VERSION, module("citations")),
     ),
-    Check(
+    whole(
         "justfile-format",
         "repository",
         justfile_format_check,
         ("justfile", module("justfile_format")),
     ),
-    Check(
+    whole(
         "conventions",
         "repository",
         conventions_check,
@@ -738,30 +696,13 @@ def family_checks(family: str) -> list[Check]:
     return [c for c in CHECKS if c.family == family]
 
 
-def matching(root: Path, patterns: Sequence[str]) -> list[str]:
-    """`patterns` without the wildcard patterns that match no tracked file. Ignite refuses a
-    check whose input pattern matches nothing, and a check that scans every file of some
-    extensions under several roots names patterns such as `docs/*.py` that match nothing today.
-    A file added later where such a pattern would match is covered once the pattern is listed
-    again, which any change to the check's other inputs causes."""
-    kept: list[str] = []
-    for pattern in patterns:
-        plain_tree = pattern.endswith("/**") and "*" not in pattern[: -len("/**")]
-        if "*" not in pattern or plain_tree:
-            kept.append(pattern)
-        elif git(
-            root, "ls-files", "-co", "--exclude-standard", "--", f":(glob){pattern}"
-        ):
-            kept.append(pattern)
-    return kept
-
-
 def listing(family: str, root: Path) -> list[dict[str, str | list[str]]]:
     # Ignite keys partial listings separately from the inventory used at the tip. Use Git
     # for the actual diff, including paths the launcher cannot pass as live files.
+    files = RuleFiles(root)
     changed = None
     if family == "source" and "IGNITE_GATE_PATHS" in os.environ:
-        changed = landing_changes(root)
+        changed = files.landing()
         # The family also hashes adapter dependencies shared across checks.
         if changed and any(p.startswith("tools/src/vellum_tools/") for p in changed):
             changed = None
@@ -783,7 +724,7 @@ def listing(family: str, root: Path) -> list[dict[str, str | list[str]]]:
                     inputs = [*shared, *live]
         line: dict[str, str | list[str]] = {
             "check": c.full,
-            "inputs": [SELF, *matching(root, inputs)],
+            "inputs": [SELF, *files.matching(inputs)],
         }
         if c.name in DIGESTS:
             line["digest"] = DIGESTS[c.name](root)
@@ -791,10 +732,10 @@ def listing(family: str, root: Path) -> list[dict[str, str | list[str]]]:
     return lines
 
 
-def result(check: Check, root: Path) -> dict[str, object]:
+def result(check: Check, files: Path | RuleFiles) -> dict[str, object]:
     """One check's result line."""
     try:
-        found = check.run(root)
+        found = check.run(RuleFiles(files) if isinstance(files, Path) else files)
     except Incomplete as reason:
         return {"check": check.full, "outcome": "incomplete", "message": str(reason)}
     if not found:
@@ -842,7 +783,8 @@ def main(argv: Sequence[str]) -> int:
     except KeyError as unknown:
         print(f"no check named {unknown.args[0]} in {args.family}", file=sys.stderr)
         return 2
-    lines = [result(check, paths.REPO) for check in chosen]
+    files = RuleFiles(paths.REPO)
+    lines = [result(check, files) for check in chosen]
     text = "".join(json.dumps(line) + "\n" for line in lines)
     target = os.environ.get("IGNITE_RESULTS")
     if target:
