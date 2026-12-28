@@ -94,6 +94,32 @@ pub(super) fn carries(
     {
         return Ok(false);
     }
+    Ok(promotion_time(conn, record)?
+        .is_some_and(|at| now.seconds_since(at) >= ADAPTATION_WAIT_SECONDS))
+}
+
+/// An open staging adaptation holds reconciliation only until the next train can inherit it.
+/// Before promotion the verifier can proceed independently. After recording a join the hub
+/// only needs to confirm its push.
+pub fn waiting_for_adaptation(conn: &Connection, record: &Record, now: Timestamp) -> Result<bool> {
+    if record.phase != Phase::Reconciling
+        || super::unfinished(conn, record.pin.train)?.is_some()
+        || promotion_time(conn, record)?
+            .is_none_or(|at| now.seconds_since(at) >= ADAPTATION_WAIT_SECONDS)
+    {
+        return Ok(false);
+    }
+    for decision in super::dispositions(conn, record.pin.train)? {
+        if let Adaptation(owner) = decision.staging
+            && tickets::load(conn, owner.as_str())?.is_some_and(|t| t.status != Status::Closed)
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn promotion_time(conn: &Connection, record: &Record) -> Result<Option<Timestamp>> {
     let promoted: Option<String> = conn
         .query_row(
             "SELECT json_extract(effect_json,'$.finalized_at') FROM train_effects
@@ -103,11 +129,9 @@ pub(super) fn carries(
         )
         .optional()?
         .flatten();
-    let Some(at) = promoted else {
-        return Ok(false);
-    };
-    let at: Timestamp = super::parse("train promotion", &at)?;
-    Ok(now.seconds_since(at) >= ADAPTATION_WAIT_SECONDS)
+    promoted
+        .map(|at| super::parse("train promotion", &at))
+        .transpose()
 }
 
 /// What a train cut with `members` owes. An adaptation among them is already in the cut, so its

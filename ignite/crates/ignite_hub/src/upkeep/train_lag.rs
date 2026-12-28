@@ -4,7 +4,7 @@
 use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, Status, Ticket, TicketFields, TicketType};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
-use ignite_core::tipround::shared::train::{BranchDisposition, Phase, TrainId};
+use ignite_core::tipround::shared::train::{Phase, Record, TrainId};
 use ignite_store::Result;
 use ignite_store::hub::{
     candidate_round, incidents::STALE, tickets, train, train::safety::WaitingCut,
@@ -95,11 +95,11 @@ pub(super) fn missed_cut(conn: &mut Connection, now: Timestamp) -> Result<Vec<Fi
 /// `repair_after_verdicts` held it until the generation had every verdict. It hid the escalation
 /// due at 2:00 AM Pacific, and nobody looked at why verification was not ending until an operator
 /// did at 6:00 AM.
-fn owned(conn: &Connection, train: TrainId, now: Timestamp) -> Result<bool> {
+fn owned(conn: &Connection, record: &Record, now: Timestamp) -> Result<bool> {
     if freeze::covers_master_lag(conn, now)? {
         return Ok(true);
     }
-    for (id, _) in train::repairs::owners(conn, train)? {
+    for (id, _) in train::repairs::owners(conn, record.pin.train)? {
         if train::settled::awaiting(conn, &id, now)?.is_some_and(|train| !train.repairable) {
             continue;
         }
@@ -107,19 +107,11 @@ fn owned(conn: &Connection, train: TrainId, now: Timestamp) -> Result<bool> {
             return Ok(true);
         }
     }
-    for decision in train::dispositions(conn, train)? {
-        if let BranchDisposition::Adaptation(id) = decision.staging
-            && tickets::load(conn, id.as_str())?
-                .is_some_and(|ticket| ticket.status != Status::Closed)
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
+    train::waiting_for_adaptation(conn, record, now)
 }
 
-/// File the six-hour escalation of the active train, unless a freeze, an open staging adaptation
-/// or an open repair that the hub accepts owns it.
+/// File the six-hour escalation unless a freeze, an accepted repair or the wait for a
+/// staging adaptation during reconciliation already accounts for the delay.
 ///
 /// This alert was right when it fired on release train 3 (December 16). Train 3's repair
 /// ticket had been closed, and every macOS round left 12,527 `XMage` oracle checks without a
@@ -139,7 +131,7 @@ pub(in crate::upkeep) fn escalate_train(
     else {
         return Ok(None);
     };
-    if owned(conn, record.pin.train, now)? {
+    if owned(conn, &record, now)? {
         return Ok(None);
     }
     let id = record.pin.train.0;
@@ -164,10 +156,10 @@ pub(in crate::upkeep) fn escalate_train(
         ),
     );
     filing::file_if(conn, UPKEEP, &filing, now, |tx| {
-        Ok(train::status(tx)?
-            .active
-            .is_some_and(|r| r.pin.train == record.pin.train)
-            && !owned(tx, record.pin.train, now)?)
+        let Some(active) = train::status(tx)?.active else {
+            return Ok(false);
+        };
+        Ok(active.pin.train == record.pin.train && !owned(tx, &active, now)?)
     })
 }
 
@@ -203,7 +195,7 @@ pub(super) fn parked(conn: &Connection, id: TrainId, now: Timestamp) -> Result<b
             .is_some_and(|settings| settings.past_deadline(&record, now));
         return Ok(record.phase == Phase::Complete
             || (now < record.escalate_at && !past_deadline)
-            || owned(conn, id, now)?);
+            || owned(conn, &record, now)?);
     }
     Ok(freeze::covers_master_lag(conn, now)?
         || missed(conn, now)?.is_none_or(|cut| cut.train != id))

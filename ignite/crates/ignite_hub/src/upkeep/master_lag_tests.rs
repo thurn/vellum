@@ -536,15 +536,15 @@ fn train_collection_has_no_legacy_alert_and_escalates_at_six_hours_of_active_age
     assert!(emergency::in_force(&conn, clock.now()).unwrap().is_none());
 }
 
-#[test]
-fn open_staging_adaptation_owns_active_train_until_closed() {
-    use ignite_core::tipround::shared::train::{BranchDisposition, Disposition, LandingGroup, Pin};
+fn train_with_adaptation(clock: &FakeClock) -> (rusqlite::Connection, String) {
+    use ignite_core::tipround::shared::train::{
+        BranchDisposition, Disposition, LandingGroup, Phase,
+    };
     use ignite_store::hub::{candidate_round, train};
 
-    let clock = start();
-    let mut conn = train_hub(&clock);
+    let mut conn = train_hub(clock);
     clock.advance(2.0 * 3600.0 + 1.0);
-    let ticket = landing(&mut conn, &clock);
+    let ticket = landing(&mut conn, clock);
     let receipt: Commit = "bbbb".parse().unwrap();
     let accepted_at = clock.now();
     candidate_round::accept(&conn, &receipt, accepted_at, false).unwrap();
@@ -552,7 +552,7 @@ fn open_staging_adaptation_owns_active_train_until_closed() {
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .unwrap();
-    let record = train::start(
+    let mut record = train::start(
         &tx,
         &"aaaa".parse().unwrap(),
         clock.now(),
@@ -582,12 +582,16 @@ fn open_staging_adaptation_owns_active_train_until_closed() {
     .clone();
 
     let repair: Commit = "cccc".parse().unwrap();
+    record.phase = Phase::Verifying;
+    record.pin.generation = 2;
+    record.pin.head = repair.clone();
+    conn.execute(
+        "UPDATE train_records SET record_json=?1",
+        [serde_json::to_string(&record).unwrap()],
+    )
+    .unwrap();
     let disposition = Disposition {
-        pin: Pin {
-            train: record.pin.train,
-            generation: 2,
-            head: repair.clone(),
-        },
+        pin: record.pin,
         source: repair.clone(),
         owner: ticket.parse().unwrap(),
         train: BranchDisposition::Applied(repair.clone()),
@@ -599,15 +603,95 @@ fn open_staging_adaptation_owns_active_train_until_closed() {
         "INSERT INTO train_dispositions(train, source, excluded, disposition_json)
          VALUES (?1, ?2, 0, ?3)",
         params![
-            i64::try_from(record.pin.train.0).unwrap(),
+            i64::try_from(disposition.pin.train.0).unwrap(),
             repair.as_str(),
             serde_json::to_string(&disposition).unwrap(),
         ],
     )
     .unwrap();
 
-    let upkeep = super::Upkeep::new(None).unwrap();
     clock.advance(6.0 * 3600.0);
+    // The verifier still reports in. An offline verifier would get its own repair ticket.
+    conn.execute("UPDATE machines SET last_seen=?1", [clock.now().to_string()])
+        .unwrap();
+    (conn, adaptation)
+}
+
+fn promote(conn: &mut rusqlite::Connection, clock: &FakeClock) {
+    use ignite_core::tipround::shared::train::{Mutation, Operation, Phase};
+    use ignite_store::hub::train;
+
+    let tx = conn.transaction().unwrap();
+    let record = train::status(&tx).unwrap().active.unwrap();
+    let now = clock.now();
+    let writer = "m-1".parse().unwrap();
+    let claim = |operation| {
+        train::claim(
+            &tx,
+            &record.pin,
+            &operation,
+            &writer,
+            now,
+            now.plus_seconds(60.0),
+        )
+        .unwrap()
+    };
+    train::set_phase(
+        &tx,
+        &claim(Operation::Verify(Os::Linux)),
+        Phase::Promoting,
+        now,
+    )
+    .unwrap();
+    let effect = Mutation {
+        lease: claim(Operation::Promote),
+        operation: Operation::Promote,
+        expected_ref: Some(record.expected_master),
+        target: record.pin.head,
+    };
+    assert_eq!(
+        train::intent(&tx, &effect, now).unwrap(),
+        train::Intent::New
+    );
+    assert_eq!(
+        train::observe(&tx, &effect.lease, &effect.id(), Some(&effect.target), now).unwrap(),
+        train::Completion::Finalized
+    );
+    tx.commit().unwrap();
+}
+
+#[test]
+fn an_open_staging_adaptation_cannot_hide_stalled_verification_or_a_late_join() {
+    use ignite_core::tipround::shared::train::ADAPTATION_WAIT_SECONDS;
+
+    let clock = start();
+    let (mut conn, _) = train_with_adaptation(&clock);
+    let upkeep = super::Upkeep::new(None).unwrap();
+    let filed = upkeep.incident_pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(filed.len(), 1);
+    let escalation = tickets::load(&conn, &filed[0].ticket).unwrap().unwrap();
+    assert_eq!(
+        escalation.title,
+        "Release train 1 has been active for six hours"
+    );
+    let parked = |conn: &rusqlite::Connection| {
+        justiciar::parked_master_lag(conn, &escalation, clock.now()).unwrap()
+    };
+    assert!(!parked(&conn));
+
+    promote(&mut conn, &clock);
+    clock.advance(ADAPTATION_WAIT_SECONDS - 1.0);
+    assert!(parked(&conn));
+    clock.advance(1.0);
+    assert!(!parked(&conn));
+}
+
+#[test]
+fn an_open_adaptation_holds_the_alert_during_reconciliation_until_closed() {
+    let clock = start();
+    let (mut conn, adaptation) = train_with_adaptation(&clock);
+    promote(&mut conn, &clock);
+    let upkeep = super::Upkeep::new(None).unwrap();
     assert!(
         upkeep
             .incident_pass(&mut conn, clock.now())
