@@ -263,7 +263,8 @@ impl Records {
         }
     }
 
-    /// Record the refusal after fleet polling ends so the next gap starts at command exit.
+    /// Keeps the reason only after fleet polling ends. Cloud retry accounting
+    /// uses the handle's completion time after the verb's wrappers return.
     pub(super) fn note_refusal(&self, reply: &Reply, at: Timestamp) {
         let Some(fields) = reply.json.as_ref() else {
             return;

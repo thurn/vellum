@@ -366,3 +366,102 @@ fn a_landing_retry_keeps_elapsed_time_and_counts_only_ready_continuation_as_idle
     assert_eq!(last.started.seconds_since(refused), 51.0);
     assert_eq!(last.at.seconds_since(first_gate), 90.0);
 }
+
+#[test]
+fn cloud_retry_waits_exclude_repair_commands_and_are_queued_once() {
+    use ignite_core::fakes::FakeHub;
+    use ignite_core::ids::{MachineId, SessionId};
+    use ignite_core::protocol::client::{Exit, Reply};
+
+    for overlapping in [false, true] {
+        let (clock, _) = registry();
+        let hub = Arc::new(FakeHub::default());
+        let machine: MachineId = "cloud-worker".parse().unwrap();
+        let session = SessionId::new("worker").unwrap();
+        let tree: TreeId = "tree-01".parse().unwrap();
+        let ticket: TicketId = "t.1".parse().unwrap();
+
+        let dir = ignite_core::test_files::temp_dir();
+        let path = dir.join(format!("cloud-retry-waits-{overlapping}.db"));
+        let conn = || ignite_store::local::open(&path).unwrap();
+        let handles =
+            crate::handles::Handles::open(clock.clone(), Arc::new(std::sync::Mutex::new(conn())))
+                .unwrap();
+        let cache = Arc::new(crate::cache::ResultCache::new(
+            conn(),
+            hub.clone(),
+            machine.clone(),
+            clock.clone(),
+        ));
+        let records = crate::land::records::Records::new(&dir)
+            .with_retry_records(cache.clone(), "old-build".to_owned());
+
+        let start = |verb| handles.create(verb, Some(&session), Some(&tree));
+        let finish = |handle| handles.finish(handle, Reply::text(Exit::Success, "done"));
+        let first = start("land");
+        let first_gate = clock.now();
+        clock.advance(20.0);
+        let existing = overlapping.then(|| start("run"));
+        clock.advance(5.0);
+        handles.finish(&first, Reply::text(Exit::CheckFailed, "refused"));
+        let refused = clock.now();
+
+        clock.advance(10.0);
+        if let Some(existing) = &existing {
+            finish(existing);
+        }
+        clock.advance(10.0);
+        let test = overlapping.then(|| start("test"));
+        clock.advance(5.0);
+        let run = overlapping.then(|| start("run"));
+        clock.advance(20.0);
+        if let Some(test) = &test {
+            finish(test);
+        }
+        clock.advance(5.0);
+        let unrelated = handles.create("test", Some(&session), Some(&"tree-02".parse().unwrap()));
+        clock.advance(5.0);
+        let retry = start("land");
+        let gap = records
+            .retry_gap(&machine, &ticket, &first, &retry)
+            .unwrap();
+        assert_eq!(gap.from, refused);
+        assert_eq!(gap.to.seconds_since(first_gate), 80.0);
+        assert_eq!(gap.repair_s, if overlapping { 45.0 } else { 0.0 });
+        assert_eq!(gap.unattributed_s, if overlapping { 10.0 } else { 55.0 });
+        let json = serde_json::to_value(&gap).unwrap();
+        let commands = json["commands"].as_array().unwrap();
+        assert_eq!(commands.len(), if overlapping { 3 } else { 0 });
+        if overlapping {
+            assert_eq!(commands[1]["verb"], "test");
+            assert_eq!(commands[2]["verb"], "run");
+            assert_eq!(commands[2]["handle"], run.as_ref().unwrap().as_str());
+        }
+        clock.advance(10.0);
+        finish(&unrelated);
+        if let Some(run) = &run {
+            finish(run);
+        }
+
+        crate::outbox::flush(&conn(), hub.as_ref()).unwrap();
+        let records = crate::land::records::Records::new(&dir)
+            .with_retry_records(cache, "new-build".to_owned());
+        let restarted = records
+            .retry_gap(&machine, &ticket, &first, &retry)
+            .unwrap();
+        assert_eq!(serde_json::to_value(restarted).unwrap(), json);
+        crate::outbox::flush(&conn(), hub.as_ref()).unwrap();
+        let rows = hub.stored_records();
+        assert_eq!(
+            rows.iter().map(|row| row.wall_s).sum::<f64>(),
+            gap.unattributed_s
+        );
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].family.as_deref(), Some("land:retry-wait"));
+        assert_eq!(rows[0].cpu_s, 0.0);
+        assert_eq!(
+            rows[0].at.seconds_since(refused),
+            if overlapping { 20.0 } else { 55.0 }
+        );
+    }
+}

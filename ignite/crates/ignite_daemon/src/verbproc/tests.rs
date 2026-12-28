@@ -26,6 +26,8 @@ use crate::server::{Context, Verb};
 use crate::steps;
 use crate::supervise::ResultFile;
 
+#[path = "cloud_refusal_test.rs"]
+mod cloud_refusal_test;
 pub(super) const T0: Timestamp = Timestamp::from_millis(1_800_000_000_000);
 
 /// A verb named `test` that does what the test gives it.

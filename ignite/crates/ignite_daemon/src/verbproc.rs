@@ -292,7 +292,13 @@ impl Process {
                 ),
             };
         drop(entered);
-        mirror.stop();
+        // The cloud daemon can read the refusal from the handle even if the
+        // progress thread is still retrying a host call during a restart.
+        if self.cloud_gate && reply.exit != Exit::Success {
+            drop(mirror);
+        } else {
+            mirror.stop();
+        }
         let stopped = activity.stop_requested();
         let reply = if stopped {
             stopped_reply(name, Some(&self.handle))

@@ -22,6 +22,9 @@ use std::fs;
 use std::io::Write as _;
 use std::path::PathBuf;
 
+mod retry;
+pub(crate) use retry::RetryGap;
+
 use serde::{Deserialize, Serialize};
 
 use ignite_core::dispatch_pressure::DispatchPressure;
@@ -79,14 +82,18 @@ impl LandingRecord {
 }
 
 /// The records of one daemon, one JSON file per ticket in one directory.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct Records {
     dir: PathBuf,
+    retry: Option<retry::RetryRecords>,
 }
 
 impl Records {
     pub fn new(dir: impl Into<PathBuf>) -> Self {
-        Self { dir: dir.into() }
+        Self {
+            dir: dir.into(),
+            retry: None,
+        }
     }
 
     /// The folder, beside the records, where each ticket's last stored verdict is noted (see

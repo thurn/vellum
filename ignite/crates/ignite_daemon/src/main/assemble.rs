@@ -339,12 +339,16 @@ pub fn checking_with(
         },
     ));
     checks.keep_tip_records_in(base.home("tip-records"));
+    let mut records = Records::new(base.home("landings"));
+    if base.cloud.is_some() {
+        records = records.with_retry_records(checks.cache().clone(), base.options.version.clone());
+    }
     let landing = Arc::new(Landing {
         trees: landing_trees,
         gate: Arc::new(ChecksGate {
             checks: checks.clone(),
         }),
-        records: Records::new(base.home("landings")),
+        records,
         express: MachineExpress::for_config(
             &base.config,
             &base.options.repo,

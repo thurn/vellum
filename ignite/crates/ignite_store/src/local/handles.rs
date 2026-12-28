@@ -64,6 +64,51 @@ pub fn last_finished(
     )?)
 }
 
+/// One repair command's recorded lifetime, before clipping it to a landing retry.
+pub struct RepairCommand {
+    pub id: String,
+    pub verb: String,
+    pub started: String,
+    pub finished: Option<String>,
+}
+
+/// The ticket tree's commands whose lifetimes intersect the gap between landing attempts.
+pub fn repair_commands(
+    conn: &Connection,
+    session: &str,
+    tree: &str,
+    from: &str,
+    to: &str,
+) -> Result<Vec<RepairCommand>> {
+    let mut statement = conn.prepare(
+        "SELECT id, verb, started_at, finished_at FROM handles
+         WHERE session = ?1 AND tree = ?2 AND verb IN ('check', 'test', 'run', 'sync')
+           AND started_at < ?4
+           AND (finished_at > ?3 OR (finished_at IS NULL AND state = 'running'))
+         ORDER BY started_at, id",
+    )?;
+    let commands = statement.query_map(params![session, tree, from, to], |row| {
+        Ok(RepairCommand {
+            id: row.get(0)?,
+            verb: row.get(1)?,
+            started: row.get(2)?,
+            finished: row.get(3)?,
+        })
+    })?;
+    Ok(commands.collect::<rusqlite::Result<_>>()?)
+}
+
+/// Marks the retry whose waits this cloud session has queued. Call in the same
+/// transaction as the outbox writes so a restarted attempt can finish recording.
+pub fn mark_cloud_retry(conn: &Connection, id: &str) -> Result<bool> {
+    Ok(conn.execute(
+        "INSERT INTO meta (key, value) VALUES ('last_cloud_retry_recorded', ?1)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value
+         WHERE meta.value != excluded.value",
+        [id],
+    )? != 0)
+}
+
 /// The durable end of a command, if it finished. The reply can be large, so leave it unread.
 pub fn ending(conn: &Connection, id: &str) -> Result<Option<(String, i64, String)>> {
     Ok(conn

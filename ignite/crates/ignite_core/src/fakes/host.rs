@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Mutex, mpsc};
 
 use crate::host::HostClient;
 use crate::ids::{Commit, Handle, TreeId};
@@ -28,6 +28,7 @@ use super::lock;
 #[derive(Debug)]
 pub struct FakeHost {
     state: Mutex<State>,
+    step_pause: Mutex<Option<(mpsc::Sender<()>, mpsc::Receiver<()>)>>,
 }
 
 // Each flag is a switch a test throws on its own, so they do not combine into one enum.
@@ -97,11 +98,20 @@ impl Default for FakeHost {
                 refusing: None,
                 finished: Vec::new(),
             }),
+            step_pause: Mutex::new(None),
         }
     }
 }
 
 impl FakeHost {
+    /// The next step reports that it has entered and waits to be released.
+    pub fn pause_next_step(&self) -> (mpsc::Receiver<()>, mpsc::Sender<()>) {
+        let (entered, saw_step) = mpsc::channel();
+        let (release, released) = mpsc::channel();
+        *lock(&self.step_pause) = Some((entered, released));
+        (saw_step, release)
+    }
+
     /// Reports `protocol` as the daemon's newest version in `hello`.
     pub fn set_protocol(&self, protocol: u32) {
         lock(&self.state).protocol = protocol;
@@ -352,6 +362,11 @@ impl HostClient for FakeHost {
     }
 
     fn step(&self, call: &StepUpdate) -> Result<StopState> {
+        let pause = lock(&self.step_pause).take();
+        if let Some((entered, released)) = pause {
+            let _ = entered.send(());
+            let _ = released.recv();
+        }
         let mut state = self.attempt(call)?;
         state.steps.push(call.clone());
         Ok(StopState {

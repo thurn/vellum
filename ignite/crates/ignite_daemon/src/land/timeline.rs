@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 
 use super::env::LandGate;
 use super::progress::{Earlier, Refusal, Resumed, SavedGate};
-use super::records::Records;
+use super::records::{Records, RetryGap};
 use super::{Rebased, line};
 use crate::checks::verbs::render;
 use crate::claim::off_checks::Held;
@@ -42,6 +42,7 @@ pub(super) struct Timeline {
     first_gate: Option<Timestamp>,
     /// The previous command's final refusal and the start of this command.
     retry: Option<(Refusal, Timestamp)>,
+    retry_gap: Option<RetryGap>,
     /// The last gate that an earlier run passed, until this run looks at it.
     saved: Option<SavedGate>,
     /// This run used that gate instead of running its own.
@@ -116,12 +117,24 @@ impl Timeline {
             .and_then(|handle| gate.began(handle))
             .filter(|began| *began <= now)
             .unwrap_or(now);
-        let (earlier, previous, first_gate) =
-            handle.map_or_default(|handle| records.begin_run(ticket, &handle, now));
+        let (earlier, previous, first_gate) = handle
+            .as_ref()
+            .map_or_default(|handle| records.begin_run(ticket, handle, now));
         let first = earlier.as_ref().map_or(now, |run| run.began);
-        let retry = previous.map(|r| {
-            let restarted = began.min(first).max(r.at);
-            (r, restarted)
+        let retry_gap = previous
+            .as_ref()
+            .zip(handle.as_ref())
+            .and_then(|(prior, handle)| {
+                records.retry_gap(&ctx.machine, ticket, &prior.handle, handle)
+            });
+        let retry = previous.map(|mut refusal| {
+            let restarted = if let Some(gap) = &retry_gap {
+                refusal.at = gap.from;
+                gap.to
+            } else {
+                began.min(first).max(refusal.at)
+            };
+            (refusal, restarted)
         });
         let (cut_off_s, saved) = match earlier {
             Some(Earlier { began, gate }) => {
@@ -137,6 +150,7 @@ impl Timeline {
             cut_off_s,
             first_gate,
             retry,
+            retry_gap,
             saved,
             resumed: false,
             pass_began: None,
@@ -286,10 +300,16 @@ impl Timeline {
             } else {
                 format!(" for {checks}")
             };
+            let breakdown = self.retry_gap.as_ref().map_or_else(String::new, |gap| {
+                format!(
+                    ". Repair commands occupied {:.0} s, with {:.0} s unattributed",
+                    gap.repair_s, gap.unattributed_s
+                )
+            });
             lines.push(line(
                 "retry",
                 format!(
-                    "this command started {gap:.0} s after {} was refused{checks} ({})",
+                    "this command started {gap:.0} s after {} was refused{checks} ({}){breakdown}",
                     prior.handle, prior.reason
                 ),
             ));
@@ -351,6 +371,7 @@ impl Timeline {
                 "refusal": prior,
                 "resumed_at": restarted,
                 "gap_s": restarted.seconds_since(prior.at),
+                "breakdown": self.retry_gap,
             })),
             "resumed": self.resumed,
             "passes": self.ended.iter().map(|(seconds, cause)| json!({
@@ -450,6 +471,7 @@ mod tests {
             cut_off_s: Some(706.0),
             first_gate: None,
             retry: None,
+            retry_gap: None,
             saved: None,
             resumed: false,
             pass_began: Some(at(776.0)),
@@ -506,6 +528,7 @@ mod tests {
             cut_off_s: None,
             first_gate: None,
             retry: None,
+            retry_gap: None,
             saved: None,
             resumed: false,
             pass_began: Some(at(620.0)),
@@ -544,6 +567,7 @@ mod tests {
             cut_off_s: None,
             first_gate: None,
             retry: None,
+            retry_gap: None,
             saved: None,
             resumed: false,
             pass_began: Some(at(0.0)),
