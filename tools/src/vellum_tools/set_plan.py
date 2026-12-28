@@ -144,7 +144,8 @@ def printed(codes: Sequence[str]) -> dict[str, set[str]]:
             ) from error
     found: dict[str, set[str]] = {code: set() for code in codes}
     # Only the lines that spell a code are parsed: the file has over 100,000.
-    spelled = re.compile(f'"set":"(?:{"|".join(map(re.escape, found))})"')
+    either = "|".join(re.escape(code) for code in found)
+    spelled = re.compile(f'"set":"(?:{either})"')
     with gzip.open(path, "rt", encoding="utf-8") as lines:
         for line in lines:
             if spelled.search(line):
