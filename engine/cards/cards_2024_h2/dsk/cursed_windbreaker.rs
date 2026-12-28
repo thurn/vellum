@@ -25,3 +25,32 @@ pub static CARD: CardDef = Printed::CursedWindbreaker
     ])
     .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Cursed Windbreaker attaches before the manifested creature turns face up",
+    )
+    .battlefield(P0, &[Card::Island; 5])
+    .hand(P0, &[Card::CursedWindbreaker])
+    .library(P0, &[Card::Plains, Prop::Vanilla, Card::Island])
+    .actions(&[
+        ME.casts(Card::CursedWindbreaker),
+        Resolve,
+        stack(1),
+        Resolve,
+        ME.deciding(DecisionKind::ChooseObject, 2),
+        ME.picks(Prop::Vanilla),
+        ME.face_down(Prop::Vanilla, 1),
+        ME.pt(Prop::Vanilla, 2, 2),
+        ME.has(Zone::Graveyard, Card::Plains, 1),
+        Action::TurnFaceUp {
+            player: P0,
+            card: Prop::Vanilla,
+        },
+        ME.face_down(Prop::Vanilla, 0),
+        ME.pt(Prop::Vanilla, 2, 1),
+    ])];
+}

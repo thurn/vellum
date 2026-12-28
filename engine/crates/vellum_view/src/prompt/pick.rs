@@ -122,7 +122,7 @@ impl Pick {
                 ))))
             }
             // A yes or no before the picks, and cards of a hand or a library: looked over
-            // and confirmed (`zone.rs`). A cost's cards are too, whose graveyard the engine
+            // in a tray or in hand (`zone.rs`). A cost's cards are too, whose graveyard the engine
             // takes them from in its own order.
             (_, PartName::Whether | PartName::Instead)
             | (Purpose::ExileCost | Purpose::ExileOtherCost | Purpose::Delve, _) => from_zone(),
@@ -453,14 +453,15 @@ impl Objects {
         }
     }
 
-    /// Whether a click on an object answers: one object, with no end to the picks offered, in
-    /// a prompt whose pick does not wait for its button. A target answers wherever it is picked;
-    /// another card only where it lies on the table, since a tray's cards and a hand's are
-    /// looked over first.
+    /// A single target answers wherever it lies. Manifest dread also answers in the tray:
+    /// Arena offers both cards without a Submit button (`0f6xcsv1cA8 16:41.5` and `19:42`).
+    /// Other picks in a tray or a hand wait for confirmation.
     fn answers_by_click(&self) -> bool {
-        let lies = (self.tray.is_empty() && !self.confirmed) || self.friendly.is_some();
+        let direct = (self.tray.is_empty() && !self.confirmed)
+            || self.friendly.is_some()
+            || self.purpose == Purpose::ManifestDread;
         self.most == 1
-            && lies
+            && direct
             && !self.ends
             && self.aimed.is_empty()
             && self.purpose != Purpose::Retarget
