@@ -141,8 +141,13 @@ fn domain_of_kind<L: Layout>(
     if let Some(source) = source.filter(|_| spec.other) {
         within.remove(source.slot);
     }
+    // "Other than enchanted creature", for every kind of spec that can name a permanent.
+    // See CR 608.2h: "If an effect requires information from a specific object, including the
+    // source of the ability itself, the effect uses the current information of that object if
+    // it's in the public zone it was expected to be in; if it's no longer in that zone ... the
+    // effect uses the object's last known information." A host that has left since is a new
+    // object in its new zone (see CR 400.7), which the spec may name.
     if let Some(source) = source
-        && spec.kind == TargetKind::PermanentOrPlayer
         && spec.filter.excludes_attached_host()
     {
         let host = if s.is_current(source) {
@@ -150,6 +155,7 @@ fn domain_of_kind<L: Layout>(
         } else {
             (s.last_known(source))
                 .and_then(vellum_kernel::state::LastKnown::attached_to)
+                .filter(|&host| s.is_current(host))
                 .map(|host| host.slot)
         };
         if let Some(host) = host {

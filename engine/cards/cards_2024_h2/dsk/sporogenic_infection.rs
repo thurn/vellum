@@ -38,5 +38,22 @@ pub static CARD: CardDef = Printed::SporogenicInfection
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const INFECTION: &str = Card::SporogenicInfection;
+    const BEARS: &str = Card::BalduvianBears;
+    const GIANT: &str = Card::HillGiant;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[Scenario::new("Sporogenic Infection spares the enchanted creature")
+            .battlefield(P0, &[Card::Swamp, Card::Swamp])
+            .battlefield(P1, &[BEARS, GIANT])
+            .hand(P0, &[INFECTION])
+            .actions(&[
+                ME.casts(INFECTION),
+                ME.targets(BEARS),
+                Resolve,
+                ME.targets_player(P1),
+                Resolve,
+                THEM.controls(BEARS, 1),
+                THEM.controls(GIANT, 0),
+            ])];
 }
