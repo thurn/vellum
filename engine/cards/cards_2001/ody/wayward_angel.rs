@@ -30,8 +30,7 @@ pub static CARD: CardDef = Printed::WaywardAngel
     })])
     .flavor_words(&[FlavorWord::new(0, "Threshold")])
     .grants(&[
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(
-            &sacrifice_chosen(you(), Filter::Types(Types::CREATURE), 1),
-        ),
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+            .effect(&sacrifice_chosen(you(), Filter::Types(Types::CREATURE), 1)),
     ])
     .card();

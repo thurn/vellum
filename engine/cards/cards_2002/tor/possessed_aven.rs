@@ -28,10 +28,12 @@ pub static CARD: CardDef = Printed::PossessedAven
         ],
     })])
     .flavor_words(&[FlavorWord::new(0, "Threshold")])
-    .grants(&[Ability::activated(Cost::of(mana("{2}{B}"), &[CostPart::TAP]))
-        .target(&TargetSpec::permanent(Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::Colors(Colors::BLUE),
-        ])))
-        .effect(&destroy(target()))])
+    .grants(&[
+        Ability::activated(Cost::of(mana("{2}{B}"), &[CostPart::TAP]))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Colors(Colors::BLUE),
+            ])))
+            .effect(&destroy(target())),
+    ])
     .card();

@@ -16,7 +16,12 @@ const SAME_NAMED: Amount = Amount::Count(&cards_in(
 ));
 
 pub static CARD: CardDef = Printed::AvenShrine
-    .abilities(&[Ability::triggered(&Trigger::casts(Players::EachPlayer, Filter::Any))
-        .where_x()
-        .effect(&Effect::GainLife { player: that_player(), amount: SAME_NAMED })])
+    .abilities(&[
+        Ability::triggered(&Trigger::casts(Players::EachPlayer, Filter::Any))
+            .where_x()
+            .effect(&Effect::GainLife {
+                player: that_player(),
+                amount: SAME_NAMED,
+            }),
+    ])
     .card();

@@ -16,7 +16,12 @@ const SAME_NAMED: Amount = Amount::Count(&cards_in(
 ));
 
 pub static CARD: CardDef = Printed::CabalShrine
-    .abilities(&[Ability::triggered(&Trigger::casts(Players::EachPlayer, Filter::Any))
-        .where_x()
-        .effect(&Effect::Discard { player: that_player(), count: SAME_NAMED })])
+    .abilities(&[
+        Ability::triggered(&Trigger::casts(Players::EachPlayer, Filter::Any))
+            .where_x()
+            .effect(&Effect::Discard {
+                player: that_player(),
+                count: SAME_NAMED,
+            }),
+    ])
     .card();

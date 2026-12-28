@@ -16,10 +16,12 @@ const SAME_NAMED: Amount = Amount::Count(&cards_in(
 ));
 
 pub static CARD: CardDef = Printed::DwarvenShrine
-    .abilities(&[Ability::triggered(&Trigger::casts(Players::EachPlayer, Filter::Any))
-        .where_x()
-        .effect(&Effect::DealDamage {
-            to: Recipients::Players(that_player()),
-            amount: Amount::Times(2, &SAME_NAMED),
-        })])
+    .abilities(&[
+        Ability::triggered(&Trigger::casts(Players::EachPlayer, Filter::Any))
+            .where_x()
+            .effect(&Effect::DealDamage {
+                to: Recipients::Players(that_player()),
+                amount: Amount::Times(2, &SAME_NAMED),
+            }),
+    ])
     .card();
