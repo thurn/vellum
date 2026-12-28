@@ -43,9 +43,11 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from contextlib import closing
+from functools import cache as memoize
 from pathlib import Path
 from typing import Any
 
@@ -371,6 +373,7 @@ def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
         wanted = every_card(root)
     groups = cache.read(wanted)
     missing = [card for card in wanted if card not in groups]
+    started = time.monotonic()
     for start in range(0, len(missing), LISTING_BATCH):
         batch = missing[start : start + LISTING_BATCH]
         # Printed before the batch plays, so the log of a hung listing names the cards to look
@@ -387,6 +390,12 @@ def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
             fresh.setdefault(check.split("/", 1)[0], {})[check] = play
         cache.save(fresh)
         groups.update(fresh)
+    if missing:
+        print(
+            f"specs-check --digests: played {len(missing)} cards, "
+            f"reused {len(wanted) - len(missing)}, elapsed {time.monotonic() - started:.1f}s",
+            file=sys.stderr,
+        )
     listing = {
         check: play["digest"]
         for failed in (False, True)
@@ -435,6 +444,29 @@ def fixed_fixture_cards(
     fixed: dict[str, list[str]] = {}
     with card_store.Store(root / STORE) as store:
         constants = registry.spelled(store.path)
+
+        # Share the lookup and source scan only within this checkout listing.
+        @memoize
+        def deck_cards(deck: str) -> set[str] | None:
+            return fixed_deck(source, deck)
+
+        @memoize
+        def card_input(constant: str) -> str | None:
+            names = constants.get(constant.lower(), ())
+            record = store.card(names[0]) if len(names) == 1 else None
+            if record is None or record.get("layout") == "meld":
+                return None
+            try:
+                path = groups.card_path(record, Path(CARDS))
+            except (LookupError, ValueError):
+                return None
+            file = root / path
+            if not file.is_file() or CATALOG_DEPENDENCY.search(
+                code_only(file.read_text())
+            ):
+                return None
+            return path.as_posix()
+
         for fixture in fixtures:
             decks = fixture.get("decks")
             if (
@@ -447,26 +479,15 @@ def fixed_fixture_cards(
                 continue
             if "forgetful-fish" in decks and decks[0] != decks[1]:
                 continue
-            lists = [fixed_deck(source, deck) for deck in decks]
+            lists = [deck_cards(deck) for deck in decks]
             if any(deck is None for deck in lists):
                 continue
             inputs: set[str] = set()
             for constant in {name for deck in lists if deck for name in deck}:
-                names = constants.get(constant.lower(), ())
-                record = store.card(names[0]) if len(names) == 1 else None
-                if record is None or record.get("layout") == "meld":
+                path = card_input(constant)
+                if path is None:
                     break
-                try:
-                    path = groups.card_path(record, Path(CARDS))
-                except (LookupError, ValueError):
-                    break
-                file = root / path
-                if not file.is_file():
-                    # Ignite cannot key a literal path that has no tracked file.
-                    break
-                if CATALOG_DEPENDENCY.search(code_only(file.read_text())):
-                    break
-                inputs.add(path.as_posix())
+                inputs.add(path)
             else:
                 fixed[fixture["name"]] = sorted(inputs)
     return fixed

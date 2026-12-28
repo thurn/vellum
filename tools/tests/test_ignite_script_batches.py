@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from vellum_tools import card_store
 from vellum_tools.ignite import script
 from .test_ignite_script import CHECKER, repository, results_of
 
@@ -139,6 +140,22 @@ with open(os.environ["VELLUM_CHECK_RESULTS"], "w") as out:
 
 
 def test_only_changed_recordings_replay(tmp_path: Path, calls: list[list[str]]) -> None:
+    script.binary(tmp_path).write_text("""
+import json, os, sys
+from pathlib import Path
+
+rows = json.loads(Path(sys.argv[2]).read_text())["fixtures"]
+with open(os.environ["VELLUM_CHECK_RESULTS"], "w") as out:
+    for row, selector in zip(rows, sys.argv[3:], strict=True):
+        assert selector.split("/")[1] == row["name"]
+        check = "script:" + selector
+        failed = row.get("seed") == 42
+        print(json.dumps({"check": check, "outcome": "fail" if failed else "pass"}), file=out)
+        if failed:
+            print("FAILED: " + check)
+            print("    invalid opening")
+            sys.exit(1)
+""")
     names = [row["check"] for row in script.fixture_checks(tmp_path)]
     results = tmp_path / "results"
     family = script.FIXTURE_FAMILY
@@ -156,7 +173,10 @@ def test_only_changed_recordings_replay(tmp_path: Path, calls: list[list[str]]) 
     (tmp_path / script.FIXTURES).write_text(json.dumps({"fixtures": rows}))
     script.run_script(names, tmp_path, results, family)
     assert calls[1:] == [["script-check", "fixtures/second/theirs"]]
-    assert results_of(results)[-2:] == results_of(results)[:2]
+    assert results_of(results)[-2:] == [
+        {"check": names[0], "outcome": "pass"},
+        {"check": names[1], "outcome": "fail", "message": "invalid opening"},
+    ]
 
 
 def test_equal_size_and_timestamp_do_not_identify_a_build(
@@ -188,3 +208,54 @@ sys.exit(2)
     assert results_of(results) == []
     script.run_script(["script:alpha/start/yours"], tmp_path, results)
     assert calls == [["script-check", "alpha"]] * 2
+
+
+def test_fixed_fixtures_share_card_scans_within_each_listing(
+    tmp_path: Path, calls: list[list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    deck_source = tmp_path / script.DECKS
+    deck_source.parent.mkdir(parents=True)
+    deck_source.write_text("""
+        "starter" => Some(NamedDeck { list: STARTER, shared: false, }),
+        "other" => Some(NamedDeck { list: OTHER, shared: false, }),
+        pub const STARTER: &[(u8, &str)] = &[(4, names::ALPHA),];
+        pub const OTHER: &[(u8, &str)] = &[(2, names::ALPHA), (2, names::BETA),];
+        """)
+    (tmp_path / script.SET_GROUPS).write_text(
+        json.dumps({"groups": [{"crate": "cards_1", "sets": ["set"]}]})
+    )
+    card_store.write(
+        tmp_path / script.STORE,
+        [
+            card_store.line(
+                "card",
+                name,
+                {"name": name, "first_set": "set", "faces": [{"name": name}]},
+            )
+            for name in ("Alpha", "Beta")
+        ],
+    )
+    rows = script.fixture_definitions(tmp_path)
+    rows[0]["decks"] = ["starter", "starter"]
+    rows[1]["decks"] = ["starter", "other"]
+    (tmp_path / script.FIXTURES).write_text(json.dumps({"fixtures": rows}))
+    alpha = f"{script.CARDS}/cards_1/set/alpha.rs"
+    beta = f"{script.CARDS}/cards_1/set/beta.rs"
+    reads: list[str] = []
+    read_text = Path.read_text
+
+    def count_reads(path: Path, *args: Any, **kwargs: Any) -> str:
+        if path.suffix == ".rs" and path != deck_source:
+            reads.append(path.relative_to(tmp_path).as_posix())
+        return read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", count_reads)
+    checks = script.fixture_checks(tmp_path)
+    assert [check["inputs"] for check in checks] == [[alpha], [alpha, beta]]
+    assert sorted(reads) == [alpha, beta]
+    assert checks[0]["digest"] != checks[1]["digest"]
+    assert not calls
+
+    (tmp_path / beta).write_text("use tokens::EXAMPLE;")
+    checks = script.fixture_checks(tmp_path)
+    assert [check["inputs"] for check in checks] == [[alpha], [script.CARDS]]

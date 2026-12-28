@@ -4990,5 +4990,10 @@
     "label": "A release train repairs inherited failures on its pinned head so it can promote without waiting for a second landing on staging.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Script fixture discovery resolves each named deck and scans each fixed-deck card input once per listing.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
