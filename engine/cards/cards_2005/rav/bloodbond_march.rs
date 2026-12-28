@@ -10,15 +10,13 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BloodbondMarch
-    .abilities(&[
-        Ability::triggered(&Trigger::casts(
-            Players::EachPlayer,
-            Filter::Types(Types::CREATURE),
-        ))
-        .effect(&return_to_battlefield(cards_in(
-            Zone::Graveyard,
-            &each_player(),
-            Filter::SameNameAs(&Objects::TriggeredOn),
-        ))),
-    ])
+    .abilities(&[Ability::triggered(&Trigger::casts(
+        Players::EachPlayer,
+        Filter::Types(Types::CREATURE),
+    ))
+    .effect(&return_to_battlefield(cards_in(
+        Zone::Graveyard,
+        &each_player(),
+        Filter::SameNameAs(&Objects::TriggeredOn),
+    )))])
     .card();

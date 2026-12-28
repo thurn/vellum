@@ -201,14 +201,16 @@ fn what_another_player_or_chance_took_is_that_card_or_creature() {
 fn a_player_who_had_to_and_did_not_could_not() {
     static DEMON: CardDef = one_face(
         "Test Demon",
-        &[Face::EMPTY.types(Types::CREATURE).abilities(&[
-            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer)).effect(
-                &sequence(&[
-                    sacrifice_chosen(that_player(), CREATURE, 1),
-                    if_then(Condition::Not(&Condition::Did), &sacrifice(this())),
-                ]),
-            ),
-        ])],
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::triggered(&Trigger::step(
+                TurnStep::Upkeep,
+                Players::EachPlayer,
+            ))
+            .effect(&sequence(&[
+                sacrifice_chosen(that_player(), CREATURE, 1),
+                if_then(Condition::Not(&Condition::Did), &sacrifice(this())),
+            ]))])],
     );
     const NONLAND: Filter = nonland();
     static PRY: CardDef = one_face(

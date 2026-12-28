@@ -5,10 +5,10 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::mana_text;
+use crate::Zone;
 use crate::effect::{
     Amount, Condition, Effect, Objects, PickLimit, Players, PreventSide, Prevention, Recipients,
 };
-use crate::Zone;
 
 /// "Sacrifice it unless {U} was spent to cast it": a sacrifice of this object that happens only
 /// when that mana was not spent, as the ability resolves. It is no intervening "if": CR 603.4
