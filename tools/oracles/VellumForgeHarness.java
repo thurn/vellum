@@ -3568,7 +3568,7 @@ public final class VellumForgeHarness {
                         boolean offered = false;
                         String activated = a.get("card").getAsString();
                         List<Card> sources = controlled(activator, activated);
-                        for (Card card : activator.getCardsIn(ZoneType.Graveyard)) {
+                        for (Card card : activator.getCardsIn(List.of(ZoneType.Hand, ZoneType.Graveyard))) {
                             if (named(card, activated)) {
                                 sources.add(card);
                             }
