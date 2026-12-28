@@ -229,8 +229,13 @@ impl Landing {
             passes,
             ..
         } = *question;
-        let mut run =
-            |checks: &[CheckName]| retry::run(ctx, &self.records, question, checks, &mut run);
+        let retry = retry::Cache::open(ctx, &self.records, question);
+        let reuse = |checks: &[CheckName], known: &[KnownCheck]| {
+            retry
+                .as_ref()?
+                .reuse(ctx, self.gate.as_ref(), checks, known)
+        };
+        let mut run = |checks: &[CheckName]| retry::run(retry.as_ref(), ctx, checks, &mut run);
         let mut compared = Compared::default();
         let mut left: Vec<CheckName> = checks.to_vec();
         let started = ctx.clock.now();
@@ -239,7 +244,8 @@ impl Landing {
             let Some((ticket, known)) =
                 ticket.and_then(|ticket| Some((ticket, look(ctx, ticket, &left)?)))
             else {
-                compared.verdicts.extend(run(&left)?);
+                let verdicts = reuse(&left, &[]).map_or_else(|| run(&left), Ok)?;
+                compared.verdicts.extend(verdicts);
                 break;
             };
             let mut others = BTreeSet::new();
@@ -252,10 +258,7 @@ impl Landing {
                     .filter(|r| !refuses_regression(&check) && holds(ctx, r, onto, ticket));
                 if let Some(open) = open {
                     compared.known.insert(check.clone(), open.ticket);
-                } else if let Some(verdict) = (row.runs.iter())
-                    .find_map(|r| verdict_at(ctx, r, onto))
-                    .or_else(|| self.still_fails(ctx, &row, onto, ticket))
-                {
+                } else if let Some(verdict) = self.known_verdict(ctx, question, &row, ticket) {
                     compared.verdicts.push(verdict);
                 } else {
                     let running = row
@@ -272,6 +275,10 @@ impl Landing {
             }
             compared.passed = refused_for(ctx, ticket, passes.among(ctx, onto, &unanswered));
             if !compared.passed.is_empty() {
+                break;
+            }
+            if let Some(verdicts) = reuse(&left, &unanswered) {
+                compared.verdicts.extend(verdicts);
                 break;
             }
             let waits = waits && ctx.clock.now().seconds_since(started) < WAIT_S;
@@ -308,6 +315,23 @@ impl Landing {
             }
         }
         Ok(compared)
+    }
+
+    fn known_verdict(
+        &self,
+        ctx: &Context,
+        question: &Question<'_>,
+        row: &KnownCheck,
+        ticket: &TicketId,
+    ) -> Option<CheckVerdict> {
+        let onto = question.onto;
+        row.runs
+            .iter()
+            // A retry needs the complete input evidence in its local cache to
+            // carry its own comparison forward to a newer commit.
+            .filter(|run| question.retry.is_none() || run.ticket != *ticket || run.commit == *onto)
+            .find_map(|run| verdict_at(ctx, run, onto))
+            .or_else(|| self.still_fails(ctx, row, onto, ticket))
     }
 
     /// The newest failure of the check of `row` that a landing saw on `staging` at an ancestor of
@@ -418,6 +442,7 @@ pub(super) fn fails_by_regression(check: &CheckName) -> CheckVerdict {
         failed_key: None,
         platform: None,
         inputs: Vec::new(),
+        comparison_patterns: None,
         output: String::new(),
         build_failed: false,
         seen_at: None,
@@ -478,6 +503,7 @@ fn from_shared(verdict: ComparedCheck) -> CheckVerdict {
         failed_key: verdict.failed_key,
         platform: verdict.platform,
         inputs: verdict.inputs,
+        comparison_patterns: None,
         output: verdict.output,
         build_failed: false,
         seen_at: None,

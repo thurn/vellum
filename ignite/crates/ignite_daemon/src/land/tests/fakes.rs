@@ -410,6 +410,8 @@ pub struct CacheGate {
     pub fixes: Mutex<Vec<CheckFix>>,
     /// Checks whose key a commit that edits the file changes although they do not read it.
     pub rekeyed_by: Mutex<Vec<(&'static str, &'static str)>>,
+    /// Checks whose comparison did not prove a complete input set.
+    pub unproven_inputs: Mutex<Vec<&'static str>>,
     /// Checks whose own file the change edits, which run unless they are left to the replay.
     pub edited: Mutex<Vec<&'static str>>,
     /// Families declared `builds = true`, which `build_families` answers.

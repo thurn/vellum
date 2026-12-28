@@ -271,7 +271,13 @@ impl CacheGate {
             if run.passed_keys.iter().any(|key| key.check == check) {
                 let any = || Oid::new("0".repeat(40)).unwrap();
                 let hashed = paths.iter().map(|path| ((*path).to_owned(), any()));
-                run.passed_inputs.insert(check, hashed.collect());
+                run.verified_inputs.insert(
+                    check,
+                    crate::checks::VerifiedInputs {
+                        paths: hashed.collect(),
+                        comparison_patterns: None,
+                    },
+                );
             }
         }
         run

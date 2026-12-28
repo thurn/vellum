@@ -59,7 +59,7 @@ fn a_command_a_digest_and_a_new_file_of_a_glob_each_may_change_a_key() {
         ("unknown:check", "notes.txt", true),
     ] {
         let landed = [landed.to_owned()];
-        let found = w.checks.may_rekey(&w.ctx, &name(check), &landed);
+        let found = w.checks.may_rekey(&w.ctx, &name(check), &landed, false);
         assert_eq!(found, rekeys, "{check} {landed:?}");
     }
 }

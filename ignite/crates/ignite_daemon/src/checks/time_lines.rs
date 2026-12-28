@@ -262,7 +262,7 @@ impl CheckRun {
             advisories,
             failed_keys,
             passed_keys,
-            passed_inputs,
+            verified_inputs,
             from_cache,
             ran,
             failures,
@@ -298,7 +298,7 @@ impl CheckRun {
         self.advisories.extend(advisories);
         self.failed_keys.extend(failed_keys);
         self.passed_keys.extend(passed_keys);
-        self.passed_inputs.extend(passed_inputs);
+        self.verified_inputs.extend(verified_inputs);
         self.from_cache += from_cache;
         self.ran += ran;
         self.failures.extend(failures);

@@ -227,10 +227,10 @@ impl Turns {
     pub(in crate::land) fn remember_held(&mut self, onto: &Commit, held: &CheckRun, seconds: f64) {
         for key in &held.passed_keys {
             self.owes.took.insert(key.check.clone(), seconds);
-            let Some(hashed) = held.passed_inputs.get(&key.check) else {
+            let Some(hashed) = held.verified_inputs.get(&key.check) else {
                 continue;
             };
-            let inputs: Vec<String> = hashed.iter().map(|(path, _)| path.clone()).collect();
+            let inputs: Vec<String> = hashed.paths.iter().map(|(path, _)| path.clone()).collect();
             if inputs.is_empty() {
                 continue;
             }
@@ -240,6 +240,7 @@ impl Turns {
                 failed_key: None,
                 platform: key.platform,
                 inputs: inputs.clone(),
+                comparison_patterns: None,
                 output: String::new(),
                 build_failed: false,
                 seen_at: None,

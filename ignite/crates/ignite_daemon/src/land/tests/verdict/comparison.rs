@@ -461,6 +461,99 @@ fn own_fault() -> World {
     world
 }
 
+#[test]
+fn a_retry_uses_its_verified_comparison_without_waiting_at_an_equivalent_base() {
+    let world = own_fault();
+    let first = land(&world, "bad");
+    assert_eq!(first.exit, Exit::CheckFailed, "{}", first.text);
+    assert_eq!(runs(&world), 1);
+
+    world.git.land_other(&[("c.txt", "unrelated")]);
+    let other = ComparisonRequest {
+        ticket: "t.2".parse().unwrap(),
+        os: Os::current().unwrap(),
+        step: ComparisonStep::Begin {
+            commit: world.git.tip_now(),
+            checks: vec!["unit:both".parse().unwrap()],
+        },
+    };
+    assert_eq!(world.hub.comparisons(&other).unwrap().checks.len(), 1);
+
+    let retry = land(&world, "bad");
+
+    assert_eq!(retry.exit, Exit::CheckFailed, "{}", retry.text);
+    assert!(
+        retry.text.contains("the failure is this change's"),
+        "{}",
+        retry.text
+    );
+    assert_eq!(runs(&world), 1);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
+fn a_retry_attributes_a_saved_baseline_failure_at_the_new_base() {
+    let (world, old) = broken_on_staging();
+    *world.hub.cloud_baselines.lock().unwrap() = Some(
+        ["Tfirst", "Tsecond"]
+            .map(|name| BaselineResolution::Verification {
+                ticket: name.parse().unwrap(),
+            })
+            .into(),
+    );
+    let first = land(&world, "mine");
+    assert_eq!(first.exit, Exit::CheckFailed, "{}", first.text);
+    assert!(first.text.contains("Tfirst"), "{}", first.text);
+
+    world.git.land_other(&[("c.txt", "unrelated")]);
+    let new = world.git.tip_now();
+    let retry = land(&world, "mine");
+
+    assert_eq!(retry.exit, Exit::CheckFailed, "{}", retry.text);
+    assert!(retry.text.contains("Tsecond"), "{}", retry.text);
+    assert_eq!(runs(&world), 1);
+    let reports = world.hub.baseline_reports.lock().unwrap();
+    assert_eq!(reports.len(), 2);
+    assert_eq!(reports[0].baseline, old);
+    assert_eq!(reports[1].baseline, new);
+    assert_eq!(reports[0].key, reports[1].key);
+    assert!(reports.iter().all(|report| !report.superseded));
+}
+
+#[test]
+fn a_retry_compares_again_if_the_baseline_dependencies_might_have_changed() {
+    for (changed, proven) in [("b.txt", true), ("rules.toml", true), ("c.txt", false)] {
+        let world = own_fault();
+        world
+            .gate
+            .rekeyed_by
+            .lock()
+            .unwrap()
+            .push(("unit:both", "rules.toml"));
+        if !proven {
+            world.gate.unproven_inputs.lock().unwrap().push("unit:both");
+        }
+        // Keep the candidate key identical even when staging changes b.txt.
+        let patch = [("a.txt", "bad"), ("b.txt", "patched")];
+        world.hold("tree-01", "t.1", "local_a", &patch);
+        let first = world.land_as("tree-01", "local_a");
+        assert_eq!(first.exit, Exit::CheckFailed, "{changed}: {}", first.text);
+        assert_eq!(runs(&world), 1, "{changed}");
+
+        world.git.land_other(&[(changed, "new")]);
+        world.hold("tree-01", "t.1", "local_a", &patch);
+        let retry = world.land_as("tree-01", "local_a");
+
+        assert_eq!(retry.exit, Exit::CheckFailed, "{changed}: {}", retry.text);
+        assert!(
+            retry.text.contains("the failure is this change's"),
+            "{changed}: {}",
+            retry.text
+        );
+        assert_eq!(runs(&world), 2, "{changed}");
+    }
+}
+
 /// The hub holds a pass of `unit:both` from a tip round at `commit`, made now.
 fn passed_in_tip_round(world: &World, commit: &Commit) {
     let db = world.hub.comparison_db.lock().unwrap();
