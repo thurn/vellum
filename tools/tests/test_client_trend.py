@@ -1,6 +1,7 @@
 """The frame trend compares the saved board counts and reports findings to Ignite."""
 
 import argparse
+import functools
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -131,7 +132,9 @@ def test_exploration_lists_unmeasured_head_and_reports_its_jump(
     monkeypatch.setattr(trend, "current_commit", lambda: commit)
     # collect is stubbed, so the run needs no recording pack, which would
     # otherwise require a built client in the tree.
-    monkeypatch.setattr(client, "pack_path", lambda: tmp_path)
+    monkeypatch.setattr(
+        client, "recordings_selection", functools.cache(lambda *_: tmp_path)
+    )
     monkeypatch.setattr(client_frame_trend, "collect", lambda: {BOARD: {COUNTER: 106}})
     for verb in ("list", "next"):
         assert client.main([family, verb]) == 0
