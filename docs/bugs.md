@@ -11588,3 +11588,17 @@ was not found and fixed in the same session. Newest first.
   `a_trigger_is_about_the_creatures_of_the_chosen_type` in `chosen_filters.rs`
   in `vellum_rules_tests`, and `Circle of Affliction`'s scenarios, one with a
   source that was sacrificed before it dealt the damage.
+
+- A spell with improvise (such as `Kappa Cannoneer`) could be offered as
+  castable by tapping a stack of alike artifact tokens, then panic in
+  `casting::steps::pay_mana` with `a spell offered is payable`.
+  `Funds::with_free_substitutes` and `Funds::pays_with_objects` counted every
+  token in a stack via `slot_units`, whereas `object_options` excluded the
+  entire stack slot (`Bitboard::single(slot)`) and `after_free_substitutes`
+  counted each stack as one object (`free.count()`), leaving no artifact tap
+  options and no mana plan. `after_free_substitutes` and the no-mana branch
+  now use `State::count_objects`, and `object_options` simulates splitting one
+  token off a stack with multiplicity above one so the remaining tokens stay
+  available for the rest of the cost. Guard:
+  `the_champion_keeps_to_its_work_in_a_four_seat_game` in `multiplayer.rs` in
+  `vellum_cli` exercises this case.

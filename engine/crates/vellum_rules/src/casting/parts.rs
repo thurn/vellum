@@ -480,7 +480,8 @@ pub(super) fn after_free_substitutes<L: Layout>(
     let sources = funds.sources_for(s, t, paying)?;
     let free = objects & !exclude & !sources;
     // None of these objects is a mana source. Only how many pay generic mana matters.
-    let free = u8::try_from(free.count()).unwrap_or(u8::MAX);
+    // Count every token in a stack, matching `Funds::with_free_substitutes` and `pays_with_objects`.
+    let free = u8::try_from(s.count_objects(free)).unwrap_or(u8::MAX);
     Ok(super::delve::after_delving::<L>(cost, most.min(free)))
 }
 

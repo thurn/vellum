@@ -266,9 +266,16 @@ fn object_options<L: Layout>(
             )?;
             activation.payable(&after, t, reduced)?
         } else if let Some(funds) = funds {
-            (cost.left(fewer)).pays_with_substitutes(s, t, funds, left - 1, later, rest, paying)
+            keeps_payable_with_funds(
+                (s, t, c.player, action, chosen.zone, slot),
+                (funds, cost.left(fewer), left - 1, paying),
+                later,
+                kept,
+            )?
         } else {
-            let most = (left - 1).min(u8::try_from((later & !rest).count()).unwrap_or(u8::MAX));
+            let most = (left - 1).min(
+                u8::try_from(s.count_objects(later & !kept).saturating_sub(1)).unwrap_or(u8::MAX),
+            );
             delve::after_delving::<L>(fewer, most).is_zero()
         };
         if keeps {
@@ -277,6 +284,38 @@ fn object_options<L: Layout>(
         Ok(())
     })?;
     Ok(objects)
+}
+
+/// Checks whether tapping `slot` leaves `cost` payable. For a token stack with multiplicity
+/// above one, simulates splitting one token off and tapping it so the remaining tokens stay
+/// available for the rest of the cost, matching `object_picks` when the player pays.
+fn keeps_payable_with_funds<L: Layout>(
+    (s, t, player, action, zone, slot): (
+        &State<L>,
+        &GameTable,
+        crate::ids::Seat,
+        CostAction,
+        Zone,
+        L::Slot,
+    ),
+    (funds, cost, most, paying): (&Funds<L>, ForObjects<L>, u8, mana::Paying<L>),
+    later: Bitboard<L::Slot>,
+    kept: Bitboard<L::Slot>,
+) -> Result<bool, Full> {
+    if !(s.has_stacks()
+        && action == CostAction::Tap
+        && zone == Zone::Battlefield
+        && s.multiplicity(slot) > 1)
+    {
+        let rest = Bitboard::single(slot) | kept;
+        return Ok(cost.pays_with_substitutes(s, t, funds, most, later, rest, paying));
+    }
+    let after = outlets::simulate(s, t, |after, sink| {
+        let one = crate::zones::tokens::stack::split_one(after, sink, slot)?;
+        pay_with(after, t, sink, action, one)
+    })?;
+    let after_funds = Funds::of(&after, t, player)?;
+    Ok(cost.pays_with_substitutes(&after, t, &after_funds, most, later, kept, paying))
 }
 
 fn substitute_mana_payable<L: Layout>(
