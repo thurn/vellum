@@ -372,8 +372,14 @@ pub fn check_all(catalog: &'static Catalog, args: &[String]) -> Result<(), Strin
         cards => (false, cards),
     };
     let chosen = chosen(catalog, cards)?;
+    report_checks(&chosen, digests);
+    Ok(())
+}
+
+/// Reports already generated plays in the format used by the script check listing.
+pub(crate) fn report_checks(chosen: &[&Spec], digests: bool) {
     let mut moments = 0;
-    for spec in &chosen {
+    for spec in chosen {
         for m in spec.moments() {
             moments += 1;
             println!("ok    {} / {}  ({})", spec.slug, m.name, m.title);
@@ -404,14 +410,13 @@ pub fn check_all(catalog: &'static Catalog, args: &[String]) -> Result<(), Strin
         }
     }
     let mut skipped = 0;
-    for spec in &chosen {
+    for spec in chosen {
         for (name, why) in spec.dropped() {
             skipped += 1;
             println!("skip  {} / {name}: {why}", spec.slug);
         }
     }
     println!("{moments} moments, {skipped} candidates skipped");
-    Ok(())
 }
 
 /// The specs a test that walks every spec takes: every card while there are at most 64, and
