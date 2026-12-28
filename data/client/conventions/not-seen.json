@@ -382,6 +382,11 @@
       "shows": "button \"Menu\" interactive",
       "layout": "phone"
     },
+    "Mutagen tokens": {
+      "recording": "mutagen-payment",
+      "at": "prompt:5",
+      "shows": "The token stays on the battlefield while the player chooses a creature on either side of the table."
+    },
     "Mutating over or under": {
       "recording": "gemrazer/over-drudge-skeletons-activates-the-skeletons-ability-ask-2",
       "at": "end",

@@ -3,20 +3,23 @@
 use vellum_card_names::names::{
     AANGS_ICEBERG, ABHORRENT_OCULUS, CHROMATIC_STAR, CHROME_MOX, COLLECTIVE_RESISTANCE,
     COUNTERSPELL, CURRENCY_CONVERTER, DAMN, DARK_RITUAL, ELITE_SPELLBINDER,
-    FABLE_OF_THE_MIRROR_BREAKER, FIRE_MAGIC, FLAME_OF_ANOR, FLUSTERSTORM, FOREST, ISLAND,
-    JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES, LEONIN_SCIMITAR,
-    LIONS_EYE_DIAMOND, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_TITHE, MANAMORPHOSE, MOUNTAIN,
-    NIGHTS_WHISPER, NO_MORE_LIES, OMNISCIENCE, OUST, PITHING_NEEDLE, PLAINS, PORTABLE_HOLE,
-    REPRIEVE, SHATTERING_SPREE, SINK_INTO_STUPOR, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS,
-    SPHINX_OF_FALSE_CONCLUSIONS, STAFF_OF_THE_STORYTELLER, STIFLE, STOCK_UP, SUBTLETY, SWAMP,
-    SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, TENDRILS_OF_AGONY,
-    THE_WANDERING_EMPEROR, THIEVING_SKYDIVER, THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER,
-    TORMODS_CRYPT, TRINKET_MAGE, TUNDRA, UNDERGROUND_SEA, VOLCANIC_ISLAND, WRATH_OF_THE_SKIES,
+    FABLE_OF_THE_MIRROR_BREAKER, FIRE_MAGIC, FLAME_OF_ANOR, FLUSTERSTORM, FOREST, GRIZZLY_BEARS,
+    HILL_GIANT, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES,
+    LEONIN_SCIMITAR, LIONS_EYE_DIAMOND, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_TITHE,
+    MANAMORPHOSE, MOUNTAIN, NIGHTS_WHISPER, NO_MORE_LIES, OMNISCIENCE, OUST, PITHING_NEEDLE,
+    PLAINS, PORTABLE_HOLE, REPRIEVE, SHATTERING_SPREE, SINK_INTO_STUPOR, SNAPCASTER_MAGE,
+    SPARAS_HEADQUARTERS, SPHINX_OF_FALSE_CONCLUSIONS, STAFF_OF_THE_STORYTELLER, STIFLE, STOCK_UP,
+    SUBTLETY, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER,
+    TENDRILS_OF_AGONY, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER, THIRST_FOR_DISCOVERY,
+    THUNDERTRAP_TRAINER, TORMODS_CRYPT, TRINKET_MAGE, TUNDRA, UNDERGROUND_SEA, VOLCANIC_ISLAND,
+    WRATH_OF_THE_SKIES, ZOO_ESCAPEES,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
-use super::shorthand::{ISLAND_, LANDS, PLAINS_, cast_with_option, choose, play_land};
+use super::shorthand::{
+    ISLAND_, LANDS, MUTAGEN_TOKEN, PLAINS_, cast_with_option, choose, play_land,
+};
 use super::tables::converter;
 
 /// The human's answer naming the color numbered `n`, in white, blue, black, red and green
@@ -638,6 +641,28 @@ pub(super) const STACK: &[Scenario] = &[
         .permanents(P1, &[ISLAND_, PLAINS_])
         .library(P1, LANDS)
         .actions(&[play_land(P0, SINK_INTO_STUPOR)]),
+    // Oust leaves two Mutagens and one untapped land. Spending either token leaves the
+    // other on the table without the mana to use it.
+    Scenario::new("mutagen-payment")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                PLAINS_,
+                ISLAND_,
+                Permanent::new(ZOO_ESCAPEES),
+                Permanent::new(GRIZZLY_BEARS),
+                Permanent::token(MUTAGEN_TOKEN),
+            ],
+        )
+        .hand(P0, &[OUST, ISLAND])
+        .library(P0, LANDS)
+        .battlefield(P1, &[HILL_GIANT, ISLAND])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, OUST),
+            choose(P0, DecisionKind::Target, ZOO_ESCAPEES),
+        ]),
     // With Auto Tap off the activation taps its source before the mana prompt opens.
     Scenario::new("outlast-payment")
         .at(3, P0, TurnStep::PrecombatMain)

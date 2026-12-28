@@ -3196,6 +3196,11 @@ recordings do not show them.
   shows the card as the ways chooser does, with "Cast With" over "Miracle" and
   its cost, and "Decline" in the bar. On no it joins the hand as any drawn card
   does, and the opponent sees an ordinary draw.
+- **Mutagen tokens.** A Mutagen appears beside the other artifacts. At sorcery
+  speed, choose the token and target a creature on either side of the table.
+  Cancel backs out before payment. The token taps and is sacrificed for the
+  ability. Both players see the target gain a +1/+1 counter and its power and
+  toughness change together if the ability resolves.
 - **Mutating over or under.** As a mutating creature spell resolves, its
   controller is asked as a top-or-bottom choice is: "Over or Under?" with OVER
   and UNDER, beside the creature and the spell. The recordings show only the

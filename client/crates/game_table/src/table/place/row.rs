@@ -289,8 +289,7 @@ impl RowDecision {
 }
 
 /// One of one side's three battlefield rows, `cards` in the order they entered. They keep that
-/// order, except that mana sources stand untapped first, so how much mana is open reads at a
-/// glance, lands before artifacts, and each name together, in the order the names first appear.
+/// order except for mana sources, which stand together by name, lands before artifacts.
 pub(super) fn battlefield_row(
     placement: &mut Placement,
     cards: &[&ObjectView],
@@ -712,23 +711,19 @@ fn blockers<'z>(zones: &'z Zones<'_>) -> impl Iterator<Item = (&'z ObjectView, O
     })
 }
 
-/// A lands row's cards in the order they stand: untapped first, then lands before the mana
-/// artifacts, as the web interface's `sideGroups` has it, and each name together, in the order
-/// the names first appear in `cards`. Otherwise the order of `cards` is kept. Also links each
-/// card, in that order, to the one before it with its name.
+/// Lands stand before mana artifacts, each name in order of first appearance. Only copies of
+/// the same name stand untapped first. Otherwise paying with one land can send it across the
+/// row past the lands that already tapped. Link each card to its previous namesake in row order.
 fn lands_in_order<'a>(
     cards: &[&'a ObjectView],
     ids: Option<&NameIds<'_>>,
 ) -> (Vec<&'a ObjectView>, SameName) {
     let names = SameName::of(cards, ids);
     let land = |object: &ObjectView| object.types.contains(&CardType::Land);
-    let groups = [(false, true), (false, false), (true, true), (true, false)];
     if !names.repeats() {
         let mut order = Vec::with_capacity(cards.len());
-        for (tapped, lands) in groups {
-            order.extend(
-                (cards.iter().copied()).filter(|card| card.tapped == tapped && land(card) == lands),
-            );
+        for lands in [true, false] {
+            order.extend(cards.iter().copied().filter(|card| land(card) == lands));
         }
         return (order, names);
     }
@@ -742,25 +737,26 @@ fn lands_in_order<'a>(
             after[previous] = Some(index);
         }
     }
-    // Each name's cards, untapped and then tapped, lands first, from its first card. `latest`
-    // holds where the card last put in order with each name went, by the index of that name's
-    // first card.
+    // A name can occur among both lands and mana artifacts. Keep its last position across
+    // the two passes so the links still cover every copy.
     let mut order = Vec::with_capacity(cards.len());
     let mut previous = Vec::with_capacity(cards.len());
     let mut latest: Vec<Option<usize>> = vec![None; cards.len()];
-    for (tapped, lands) in groups {
+    for lands in [true, false] {
         for (index, &first) in first.iter().enumerate() {
             if first != index {
                 continue;
             }
-            let mut next = Some(index);
-            while let Some(card) = next {
-                if cards[card].tapped == tapped && land(cards[card]) == lands {
-                    previous.push(latest[index]);
-                    latest[index] = Some(order.len());
-                    order.push(cards[card]);
+            for tapped in [false, true] {
+                let mut next = Some(index);
+                while let Some(card) = next {
+                    if cards[card].tapped == tapped && land(cards[card]) == lands {
+                        previous.push(latest[index]);
+                        latest[index] = Some(order.len());
+                        order.push(cards[card]);
+                    }
+                    next = after[card];
                 }
-                next = after[card];
             }
         }
     }

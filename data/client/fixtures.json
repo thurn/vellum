@@ -1041,6 +1041,14 @@
       "until": "first priority decision for seat 0 from turn 5"
     },
     {
+      "name": "mutagen-payment",
+      "board": "mutagen-payment",
+      "stops": { "autoTap": false },
+      "until": "first priority decision for seat 0",
+      "where": ["token twins"],
+      "clicks": ["Mutagen Token", "Hill Giant", "press auto"]
+    },
+    {
       "name": "outlast-payment",
       "board": "outlast-payment",
       "stops": { "autoTap": false },

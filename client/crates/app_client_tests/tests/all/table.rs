@@ -408,7 +408,7 @@ fn resizing_keeps_the_required_rectangle_in_view() {
 }
 
 #[test]
-fn lands_stand_untapped_first_with_each_name_together_in_first_appearance_order() {
+fn land_names_keep_their_order_as_copies_tap() {
     let mut builder = ViewBuilder::new();
     for (name, tapped) in [
         ("Island", true),
@@ -421,15 +421,21 @@ fn lands_stand_untapped_first_with_each_name_together_in_first_appearance_order(
         land.types = vec![CardType::Land];
         land.tapped = tapped;
     }
-    let view = builder.build();
+    let mut view = builder.build();
     let camera = Camera::fit(reference().camera, window(1440.0, 900.0));
-    let placement = place(&view, &[], reference(), &camera, &Scroll::default());
-    let mut slots: Vec<u16> = view.objects.iter().map(|object| object.slot.0).collect();
-    slots.sort_by(|&a, &b| {
-        let x = |slot: u16| placement.get(ObjectId(slot)).unwrap().pose.position.x;
-        x(a).total_cmp(&x(b))
-    });
-    assert_eq!(slots, [2, 1, 4, 0, 3]);
+    let order = |view: &PlayerView| {
+        let placement = place(view, &[], reference(), &camera, &Scroll::default());
+        let mut slots: Vec<u16> = view.objects.iter().map(|object| object.slot.0).collect();
+        slots.sort_by(|&a, &b| {
+            let x = |slot: u16| placement.get(ObjectId(slot)).unwrap().pose.position.x;
+            x(a).total_cmp(&x(b))
+        });
+        slots
+    };
+    // The untapped Island leads its copies. Paying with it leaves both Plains after them.
+    assert_eq!(order(&view), [2, 0, 1, 4, 3]);
+    view.objects[2].tapped = true;
+    assert_eq!(order(&view), [0, 2, 1, 4, 3]);
 }
 
 #[test]

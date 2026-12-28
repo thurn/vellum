@@ -5870,6 +5870,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Mutagen tokens",
+      "rule": "A Mutagen appears beside the other artifacts. At sorcery speed, choose the token and target a creature on either side of the table. Cancel backs out before payment. The token taps and is sacrificed for the ability. Both players see the target gain a +1/+1 counter and its power and toughness change together if the ability resolves."
+    },
+    {
+      "kind": "not-seen",
       "name": "Mutating over or under",
       "rule": "As a mutating creature spell resolves, its controller is asked as a top-or-bottom choice is: \"Over or Under?\" with OVER and UNDER, beside the creature and the spell. The recordings show only the opponent mutating, never the choice. The creature merges, and takes its new power and toughness, before an ability that triggers on it goes on the stack."
     },
