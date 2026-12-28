@@ -364,7 +364,7 @@ impl<'a> FlightGuard<'a> {
                 && !Arc::ptr_eq(flight, &self.flight)
                 && !flight.stands_aside()
                 && flight.overlaps(&self.flight.outputs))
-                .then(|| Turn::Build(Arc::clone(flight), request.clone()))
+            .then(|| Turn::Build(Arc::clone(flight), request.clone()))
         })
     }
 
