@@ -21,6 +21,40 @@ pub(super) fn counts_paid(a: &Ability) -> usize {
     counts
 }
 
+/// Whether `a` asks what its cost unattached an Equipment from
+/// ([`Condition::UnattachedFrom`]) where the engine does not keep the answer: the answer takes the
+/// place of X on the stack entry, so the cost unattaches, nothing else puts a number there (an
+/// announced X, what a cost took, the mana spent), the ability reads no X, and every question
+/// names one filter.
+pub(super) fn loses_unattached_from(a: &Ability) -> bool {
+    let (mut asked, mut differs, mut reads_x) = (None, false, false);
+    a.walk(&mut |node| {
+        if let Node::Condition(&Condition::UnattachedFrom(filter)) = node {
+            differs |= asked.replace(filter).is_some_and(|other| other != filter);
+        }
+        reads_x |= matches!(node, Node::Amount(Amount::X | Amount::TotalPowerPaid));
+    });
+    if asked.is_none() {
+        return false;
+    }
+    let cost = a.cost();
+    let counts = |part: &CostPart| {
+        matches!(
+            part,
+            CostPart::This(CostAction::RevealChoice | CostAction::RemoveCounters(..))
+                | CostPart::Granter(CostAction::RemoveCounters(..))
+        ) || matches!(part, CostPart::Chosen(_, chosen)
+            if matches!(chosen.measure, Measure::AtLeast(_)))
+    };
+    differs
+        || reads_x
+        || !a.cost_unattaches()
+        || cost.announces_x()
+        || a.takes_x_from_cost()
+        || a.reads_activation_mana()
+        || cost.parts().iter().any(counts)
+}
+
 /// Whether every reference of `a` to what a cost took asks what kind of object it was
 /// ([`Condition::Is`]), "If the discarded card was a Zombie card", or its mana value
 /// ([`Amount::ManaValue`]), "damage equal to the discarded card's mana value". Both are read from

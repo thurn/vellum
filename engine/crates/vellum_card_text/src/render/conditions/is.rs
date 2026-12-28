@@ -520,6 +520,14 @@ impl Ctx {
         )
     }
 
+    /// "It was unattached from a Ninja": what the cost unattached the Equipment from.
+    pub(super) fn unattached_from(&mut self, filter: Filter, was: &str) -> String {
+        let from = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        format!("it {was} unattached from {from}")
+    }
+
     /// "If it isn't a token", "if this creature hasn't dealt damage yet".
     pub(super) fn is_not_condition(&mut self, objects: Objects, filter: Filter) -> String {
         if let Some(said) = self.said_of_what_left(objects, filter) {

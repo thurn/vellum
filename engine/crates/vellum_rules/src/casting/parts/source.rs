@@ -9,6 +9,7 @@
 use crate::actions::sacrifice::sacrifice;
 use crate::bitboard::Bitboard;
 use crate::card::{CostAction, CostPart};
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -320,11 +321,29 @@ fn unattach<L: Layout>(
     source: ObjectRef<L>,
 ) -> Result<(), Full> {
     if let Some(permanent) = s.permanent(source) {
+        note_unattached_from(s, t, permanent.slot());
         crate::stack::trigger::unattaching(s, t, permanent.slot())?;
         crate::actions::attach::unattach(s, permanent);
         crate::continuous::layers::refresh(s, t, sink)?;
     }
     Ok(())
+}
+
+/// Where the ability on top of the stack asks what its cost unattached `equipment` from
+/// ([`Condition::UnattachedFrom`]), answers it while the two are still attached, and keeps the
+/// answer as the ability's X.
+fn note_unattached_from<L: Layout>(s: &mut State<L>, t: &GameTable, equipment: L::Slot) {
+    let Some(filter) = top(s)
+        .ability_in(t)
+        .and_then(vellum_card::Ability::unattached_from)
+    else {
+        return;
+    };
+    let player = top(s).controller();
+    let words = s.words_of(equipment);
+    let passes = (s.object(equipment).attached_to())
+        .is_some_and(|host| filter.matches(s, t, host, player, &words));
+    s.announce_x(u8::from(passes).into());
 }
 
 /// Puts the permanent `source` on the bottom of its owner's library, for the player activating its

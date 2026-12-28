@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature that was a Ninja as it unattached `Shuriken` to pay for the
+  ability, and had lost that type by the time the ability resolved, gave
+  `Shuriken` away, and a creature that gained the type in response kept it. The
+  card asked what the creature was as the ability resolved, but "unless it was
+  unattached from a Ninja" asks what it was as the cost was paid.
+  `Condition::UnattachedFrom` records the answer at payment. Guard: the tests in
+  `vellum_rules_tests/tests/all/unattached_from.rs`. No type tells a question
+  about the moment a cost was paid from one about now.
+
 - With `Swirl the Mists` on the battlefield and white chosen, mana from a
   permanent that says "Spend this mana only to cast black spells" still paid for
   black spells and not for white ones, and an effect of such mana on "a black

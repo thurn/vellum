@@ -60,6 +60,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::UnattachedFrom(_)
         | Condition::ActivationCostHasX
         | Condition::ExploitedByThis
         | Condition::AbilityNotUsedThisTurn
@@ -150,6 +151,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
 
 /// Whether `condition` compares an amount, as a static ability's condition reads it
 /// ([`counted`]), that `read` accepts.
+#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
     let mentions = |amount: &Amount| reads_amount(amount, read);
     match condition {
@@ -174,6 +176,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::UnattachedFrom(_)
         | Condition::ActivationCostHasX
         | Condition::ExploitedByThis
         | Condition::Is(..)
@@ -446,6 +449,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::UnattachedFrom(_)
         | Condition::ActivationCostHasX
         | Condition::ExploitedByThis
         | Condition::HasChosenName(_)
@@ -730,6 +734,7 @@ pub fn holds<L: Layout>(
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::UnattachedFrom(_)
         | Condition::ActivationCostHasX
         | Condition::ExploitedByThis
         | Condition::HasChosenName(_)

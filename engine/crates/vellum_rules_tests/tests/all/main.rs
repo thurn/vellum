@@ -563,6 +563,7 @@ mod turn_history;
 mod turn_plan;
 mod turn_points;
 mod twice_each_turn;
+mod unattached_from;
 mod undefined_costs;
 mod unless_discards;
 mod unspent_of_color;

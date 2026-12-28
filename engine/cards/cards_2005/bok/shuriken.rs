@@ -31,7 +31,7 @@ pub static CARD: CardDef = Printed::Shuriken
             Amount::Fixed(2),
         ),
         if_then(
-            Condition::Not(&Condition::Is(this(), Filter::Subtype(Subtype::Ninja))),
+            Condition::Not(&Condition::UnattachedFrom(&Filter::Subtype(Subtype::Ninja))),
             &modify(
                 granter(),
                 &[Modification::ControlBy(&Players::ControllerOf(target()))],

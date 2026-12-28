@@ -21,6 +21,7 @@ impl Condition {
                 | Condition::ActivationSpentFrom(_)
                 | Condition::SpentSnowMana
                 | Condition::SpentSnowManaOfSpellsColor
+                | Condition::UnattachedFrom(_)
                 | Condition::ActivationCostHasX
                 | Condition::ExploitedByThis
                 | Condition::AbilityNotUsedThisTurn
