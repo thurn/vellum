@@ -27,8 +27,8 @@ use crate::card::ManaCost;
 use crate::card::{Keywords, Types};
 use crate::combat;
 use crate::continuous::combat_rules::{
-    add_checked, attack_cost, attack_cost_of, combat_cost_on, combat_rules_for, combat_rules_on,
-    defender_stops,
+    add_checked, attack_cost, attack_cost_of, attacks_for_free, combat_cost_on, combat_rules_for,
+    combat_rules_on, defender_stops, tax_per_counter, tax_per_counter_possible,
 };
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, Opt};
@@ -147,7 +147,7 @@ fn goad_requirements<L: Layout>(
     let barred = combat::attackable::barred(s, t, slot).unattackable();
     let obeyed = (attacking.in_seat_order())
         .filter(|&p| !barred.contains(p))
-        .filter(|&p| attack_cost(s, t, p).is_ok_and(ManaCost::is_zero))
+        .filter(|&p| attacks_for_free(s, t, slot, AttackTarget::Player(p)).is_ok_and(|free| free))
         .map(|p| {
             goaders.without(p).count()
                 + u32::try_from(aimed_requirements(s, t, slot, p))
@@ -181,8 +181,8 @@ fn attacks_permanent<L: Layout>(
                 && d.types.contains(Types::PLANESWALKER)
                 && !d.types.contains(Types::BATTLE)
                 && !combat::cant_be_attacked(s, t, *walker)
-                && attack_cost_of(s, t, AttackTarget::Planeswalker(*walker))
-                    .is_ok_and(ManaCost::is_zero)
+                && attacks_for_free(s, t, slot, AttackTarget::Planeswalker(*walker))
+                    .is_ok_and(|free| free)
         })
         .map(|(walker, _)| {
             let walker = s.object_ref(walker);
@@ -355,6 +355,18 @@ fn enumerate_attacks<L: Layout>(
 /// creatures can attack it.
 type Place<L> = (ManaCost, Option<(<L as Layout>::Slot, u64)>);
 
+/// The mana that the creature in `slot` owes for its counters by attacking `target`. `None` where a
+/// cost can't be said.
+fn counter_tax<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    target: AttackTarget<L>,
+) -> Option<ManaCost> {
+    let tax = tax_per_counter(s, t, slot, target).ok()?;
+    Some(ManaCost::generic(u8::try_from(tax).ok()?))
+}
+
 /// What attacking costs, for the creatures of one declaration.
 struct Prices {
     /// What one creature attacking each defending player costs: each player's cost applies only
@@ -375,6 +387,7 @@ impl Prices {
         for &slot in already {
             if let Some(target) = s.object(slot).attack_target() {
                 owed = add_checked(owed, attack_cost_of(s, t, target).ok()?).ok()?;
+                owed = add_checked(owed, counter_tax(s, t, slot, target)?).ok()?;
             }
             owed = add_checked(owed, combat_cost_on(s, t, slot).ok()?).ok()?;
         }
@@ -397,33 +410,34 @@ impl Prices {
         let on = combat_cost_on(s, t, slot).ok()?;
         let mut costs: Vec<ManaCost> = Vec::new();
         let mut limited: Vec<Place<L>> = Vec::new();
-        for (slot, d) in s.permanents_with_derived() {
+        for (walker, d) in s.permanents_with_derived() {
             if d.types.contains(Types::BATTLE) {
-                if combat::battles::attackable(s, slot)
-                    && !(s.protector(slot)).is_some_and(|player| barred.protectors.contains(player))
+                if combat::battles::attackable(s, walker)
+                    && !(s.protector(walker))
+                        .is_some_and(|player| barred.protectors.contains(player))
                 {
                     costs.push(on);
                 }
             } else if d.types.contains(Types::PLANESWALKER)
                 && may_attack(d.controller)
-                && !combat::cant_be_attacked(s, t, slot)
+                && !combat::cant_be_attacked(s, t, walker)
             {
-                let cost = add_checked(
-                    attack_cost_of(s, t, AttackTarget::Planeswalker(slot)).ok()?,
-                    on,
-                )
-                .ok()?;
-                if let Some(room) = combat::room(s, t, slot) {
-                    limited.push((cost, Some((slot, room))));
+                let place = AttackTarget::Planeswalker(walker);
+                let cost = add_checked(attack_cost_of(s, t, place).ok()?, on).ok()?;
+                let cost = add_checked(cost, counter_tax(s, t, slot, place)?).ok()?;
+                if let Some(room) = combat::room(s, t, walker) {
+                    limited.push((cost, Some((walker, room))));
                 } else if !costs.contains(&cost) {
                     costs.push(cost);
                 }
             }
         }
-        for &(_, cost) in
+        for &(player, cost) in
             (self.players.iter()).filter(|&&(p, _)| may_attack(p) && !barred.alone.contains(p))
         {
             let cost = add_checked(cost, on).ok()?;
+            let tax = counter_tax(s, t, slot, AttackTarget::Player(player))?;
+            let cost = add_checked(cost, tax).ok()?;
             if !costs.contains(&cost) {
                 costs.push(cost);
             }
@@ -700,8 +714,8 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                     combat::attack(&mut next, t, &mut sink, opt).expect("apply attack");
                     // Aims the attacker at the last target offered: a planeswalker if the
                     // defending player controls one, which never costs more to attack. Where some
-                    // creature must attack a player, what the others may do depends on what this
-                    // one attacks, so every target is tried.
+                    // creature must attack a player, or owes for its counters, what the others may
+                    // do depends on what this one attacks, so every target is tried.
                     if let Pending::DeclareAttackers {
                         attacker: Some(aiming),
                         ..
@@ -713,7 +727,8 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                             .filter(|target| !matches!(target, Opt::Attack { .. }))
                             .collect();
                         let last = targets.len().checked_sub(1).expect("a target");
-                        let each = !(t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty();
+                        let each = tax_per_counter_possible(t)
+                            || !(t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty();
                         for &target in &targets[if each { 0 } else { last }..] {
                             let mut aimed = next.clone();
                             combat::attack(&mut aimed, t, &mut sink, target)

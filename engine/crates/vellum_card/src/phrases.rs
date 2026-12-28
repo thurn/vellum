@@ -22,6 +22,8 @@ use crate::{
     SpecIx, Subtype, SubtypeWord, Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
 };
 
+mod attacking_player;
+pub use attacking_player::ATTACKING_PLAYER;
 mod damage;
 pub use damage::{damage_at_least, damage_plus, damage_times};
 mod deaths;

@@ -228,6 +228,8 @@ fn number_for(
         return Err(Unchecked::Filter);
     }
     match (is_static, of_players) {
+        // The declaration of attackers reads this cost of the permanents that say it alone.
+        (false, _) if matches!(rule.what, Governed::AttackTaxPerCounter) => Err(Unchecked::Rule),
         // A static ability has no spell it triggered on, and keeps no number.
         (true, _)
             if matches!(

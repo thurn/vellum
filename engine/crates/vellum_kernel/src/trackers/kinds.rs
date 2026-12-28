@@ -368,6 +368,14 @@ kinds! {
         /// `vellum_card`'s `Condition::AttackedPlayerThisTurn` reads it, and
         /// `Tally::OpponentsAttacked` counts its bits.
         AttackedPlayersThemselves = "players themselves they attacked this turn, one bit each" => None,
+        /// [`Count::AttackedPlayersThemselves`] of the current combat phase alone, which the end of
+        /// that phase clears ([`State::forget_combat_attackers`]). `vellum_card`'s
+        /// `Condition::AttackedYouThisCombat` reads it.
+        AttackedPlayersThisCombat = "players themselves they attacked this combat, one bit each" => None,
+        /// What [`Count::AttackedPlayersThemselves`] was as the player's own last turn ended, one bit
+        /// for each seat. It is written as that turn ends and stays through the turns of the others.
+        /// `vellum_card`'s `Condition::AttackedYouLastTurn` reads it.
+        AttackedPlayersOwnTurn = "players themselves they attacked during their last turn, one bit each" => None,
         /// The counters of any kind put on permanents under the player's control this turn
         /// (`vellum_card`'s `Tally::CountersPutOnYourPermanents`).
         CountersPut = "counters put on their permanents this turn" => None,

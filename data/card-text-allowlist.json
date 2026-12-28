@@ -17772,5 +17772,24 @@
       "reveal"
     ],
     "order": "exile, exile -> reveal, reveal, exile"
+  },
+  "Firemane Commando": {
+    "reason": "wording",
+    "note": "Each other player is an opponent, since the formats have no teams, so \"another player\" and \"an opponent\" are the same players.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Galactus, Devourer of Worlds": {
+    "reason": "wording",
+    "note": "\"Unless you control\" the named creature and \"as long as it's not true that there is\" one that you control turn the requirement on and off at the same times.",
+    "missing": [],
+    "extra": [
+      "long",
+      "true"
+    ]
   }
 }

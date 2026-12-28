@@ -235,6 +235,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::UntapsInUntapStep
                 | TriggerEvent::DiesTotalingPower
                 | TriggerEvent::Blocks { what: None } | TriggerEvent::BecomeTargetOfActivatedAbility
+                | TriggerEvent::AttacksAndIsntBlocked
         )
         && (!trigger.is_batched_entry() || matches!(trigger.whose, crate::Players::EachPlayer))
         // Only the active player's own permanents are "yours" to untap (see CR 502.3).

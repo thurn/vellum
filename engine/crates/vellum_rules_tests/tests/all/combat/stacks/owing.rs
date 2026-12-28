@@ -86,3 +86,31 @@ fn a_stack_blocks_a_menacing_attacker_only_if_two_tokens_are_paid_for() {
     assert_eq!(blocking_with(3), 0);
     assert_eq!(blocking_with(4), 2);
 }
+
+/// One token owes {2} for itself and {2} for attacking the player with the tax. The others of its
+/// stack stay home, so four lands are enough for one of five, three are not, and the whole stack is
+/// never offered.
+#[test]
+fn one_token_of_a_stack_attacks_where_its_own_cost_and_the_tax_can_be_paid() {
+    for (lands, offered) in [(3, false), (4, true)] {
+        let mut g = LargeGame::new(29);
+        let (attacker, defender) = (g.attacker, g.defender());
+        g.put_card(defender, "Tax Prison");
+        let stack = g.put_token_stack(attacker, &MERCENARY, 5);
+        // It keeps the declaration open where nothing else can be paid for.
+        let prowler = g.put_card(attacker, PROWLER.name);
+        for _ in 0..lands {
+            g.put_card(attacker, "Plains");
+        }
+        g.pass_to_attackers();
+        let d = g.expect(DecisionKind::Attacker);
+        let options = LargeGame::options(&d);
+        assert!(options.contains(&Opt::attack(prowler)), "{options:?}");
+        assert_eq!(
+            options.contains(&Opt::attack(stack)),
+            offered,
+            "{options:?}"
+        );
+        assert!(!options.contains(&Opt::AttackAll(stack)), "{options:?}");
+    }
+}

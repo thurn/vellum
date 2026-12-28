@@ -374,7 +374,13 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         }
         Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
-        | Governed::AttackCostWithPlaneswalkersBy(_) => for_controller(rule, RuleKind::AttackCost),
+        | Governed::AttackCostWithPlaneswalkersBy(_)
+        | Governed::AttackTaxPerCounter => for_controller(rule, RuleKind::AttackCost),
+        // Of the creature with the ability, and of the opponents of its controller who have the
+        // most life as attackers are declared.
+        Governed::AttackHighestLifeOpponent => {
+            for_controller(rule, RuleKind::AttacksHostsController)
+        }
         // Of the creature with the ability, whose controller pays with permanents a filter accepts
         // as attackers are declared.
         Governed::AttackCostPart {

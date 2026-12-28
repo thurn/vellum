@@ -303,6 +303,20 @@ impl Trigger {
         self.whose(whose)
     }
 
+    /// "Whenever one or more [attackers] attack you and aren't blocked", once for the declaration of
+    /// blockers however many of them there are ([CR 603.2c]): "An ability triggers only once each
+    /// time its trigger event occurs." Only attacks on the ability's controller count, never one on
+    /// a planeswalker they control or a battle they protect. Its effect names the player who
+    /// controls those creatures as [`Players::ThatPlayer`], and none of the creatures. Coveted
+    /// Jewel.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    pub const fn one_or_more_unblocked_attack_you(attackers: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::AttacksAndIsntBlocked, Subject::A(attackers))
+            .whose(Players::You)
+            .batched()
+    }
+
     /// "Whenever [subject] and at least one other creature matching `other` attack", in an
     /// attack by `whose` ([`TriggerEvent::AttacksWithOther`]): training's
     /// ([`crate::Ability::TRAINING`], Gryff Rider, Hopeful Initiate).

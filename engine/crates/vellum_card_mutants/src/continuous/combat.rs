@@ -9,6 +9,18 @@ use super::{
     targets,
 };
 
+/// "Can't attack or block alone" in place of "unless a creature with greater power also does".
+pub(super) fn alone_instead(attack: bool, block: bool, creatures: Objects) -> Neighbours<Governed> {
+    vec![(
+        "alone instead of greater power".to_owned(),
+        Governed::Alone {
+            attack,
+            block,
+            creatures,
+        },
+    )]
+}
+
 /// Swaps `Objects::This` and `Objects::AttachedTo` for combat rules that the kernel accepts
 /// only on a creature or on the Aura or Equipment attached to it.
 pub(super) fn self_or_attached(
@@ -554,6 +566,16 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                 G::AttackCostWithPlaneswalkers(ManaCost::generic(1)),
             )]
         }
+        // One mana for each creature, whatever counters it has.
+        G::AttackTaxPerCounter => vec![(
+            "fixed attack cost 1".to_owned(),
+            G::AttackCostWithPlaneswalkers(ManaCost::generic(1)),
+        )],
+        // Any opponent, or none in particular.
+        G::AttackHighestLifeOpponent => vec![(
+            "must attack anyone".to_owned(),
+            G::MustAttack(vellum_card::Objects::This),
+        )],
         // A cost of the other kind of permanent payment, and other permanents to pay with.
         G::AttackCostPart { creatures, cost } => {
             let Some((action, chosen)) = cost.paid_to_attack() else {

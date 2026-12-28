@@ -7,9 +7,9 @@
 use super::requirements::all_attack_if_any_does;
 use super::{creature_requirements, goad_requirements};
 use crate::PlayerSet;
-use crate::card::{ManaCost, Types};
+use crate::card::Types;
 use crate::combat;
-use crate::continuous::combat_rules::{attack_cost, attack_cost_of};
+use crate::continuous::combat_rules::attacks_for_free;
 use crate::continuous::rule_change::makers;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -83,14 +83,14 @@ fn at_host<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, host: Seat) ->
     if barred.players.contains(host) {
         return None;
     }
-    let player =
-        !barred.alone.contains(host) && attack_cost(s, t, host).is_ok_and(ManaCost::is_zero);
+    let free = |target| attacks_for_free(s, t, slot, target).is_ok_and(|free| free);
+    let player = !barred.alone.contains(host) && free(AttackTarget::Player(host));
     let walker = s.permanents_with_derived().any(|(walker, d)| {
         d.controller == host
             && d.types.contains(Types::PLANESWALKER)
             && !d.types.contains(Types::BATTLE)
             && !combat::cant_be_attacked(s, t, walker)
-            && attack_cost_of(s, t, AttackTarget::Planeswalker(walker)).is_ok_and(ManaCost::is_zero)
+            && free(AttackTarget::Planeswalker(walker))
     });
     let attacking = if player {
         PlayerSet::only(host)

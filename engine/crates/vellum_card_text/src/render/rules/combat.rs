@@ -181,6 +181,15 @@ impl Ctx {
                  controller pays {{X}} for each of those creatures, where X is {}",
                 self.amount(amount)
             ),
+            Governed::AttackTaxPerCounter => format!(
+                "each creature with one or more counters on it can't attack {who} or planeswalkers \
+                 {who} control unless its controller pays {{X}}, where X is the number of counters \
+                 on that creature"
+            ),
+            Governed::AttackHighestLifeOpponent => format!(
+                "{} attacks an opponent with the most life among your opponents each combat if able",
+                self.objects(Objects::This)
+            ),
             // "This creature can't attack unless you return an enchantment you control to its
             // owner's hand."
             Governed::AttackCostPart { creatures, cost } => {

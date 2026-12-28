@@ -556,6 +556,8 @@ fn turn_trackers() {
         Count::EnergyPaidOrLost,
         Count::CombatDamageDealtKinds,
         Count::AttackedPlayersThemselves,
+        Count::AttackedPlayersThisCombat,
+        Count::AttackedPlayersOwnTurn,
         Count::CountersPut,
         Count::PlusOneCountersPut,
         Count::CombatDamageSinceOwnTurn,

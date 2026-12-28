@@ -12,6 +12,8 @@ use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
+mod by_opponent;
+
 /// "For each player, choose a creature with power 2 or less that player controls. Then destroy all
 /// creatures except creatures chosen this way." It becomes a 5/3 that protects its controller.
 const BRIDGE: &str = names::UNSTABLE_GLYPHBRIDGE;
@@ -329,4 +331,14 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BRIDGE, ANOTHER_PLAYER),
     (BRIDGE, ONE_SPARED_FOR_EACH),
     (names::BITTER_WORK, NAMELESS_ATTACKED_PLAYERS),
+    (names::AVENGE, by_opponent::ATTACKED_LAST_TURN),
+    (names::BREENA_THE_DEMAGOGUE, by_opponent::AHEAD_OF_ANOTHER),
+    (names::COVETED_JEWEL, by_opponent::NOBODY_BLOCKED),
+    (names::FIREMANE_COMMANDO, by_opponent::NONE_ATTACKED_YOU),
+    (names::GALACTUS_DEVOURER_OF_WORLDS, by_opponent::HUNGER),
+    (
+        names::NILS_DISCIPLINE_ENFORCER,
+        by_opponent::TAXED_BY_COUNTERS,
+    ),
+    (names::SILVER_SURFER_GALACTUSS_HERALD, by_opponent::HERALD),
 ];

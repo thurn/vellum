@@ -209,7 +209,11 @@ pub(super) fn announce_attack<L: Layout>(
     if attackers.is_empty() {
         return Ok(());
     }
-    for count in [Count::AttackedPlayers, Count::AttackedPlayersThemselves] {
+    for count in [
+        Count::AttackedPlayers,
+        Count::AttackedPlayersThemselves,
+        Count::AttackedPlayersThisCombat,
+    ] {
         if t.tally_place(count, Span::ThisTurn).is_some() {
             note_attacked(s, t, attackers, count)?;
         }
@@ -286,7 +290,8 @@ fn note_players_attacked<L: Layout>(s: &mut State<L>, attackers: Bitboard<L::Slo
 /// “attacked [a player]” if the first player declared one or more creatures as attackers attacking
 /// the second player". An attack on a planeswalker is noted for the player who controls it now in
 /// [`Count::AttackedPlayers`], for a card that asks who attacked "you or a planeswalker you
-/// control", and not in [`Count::AttackedPlayersThemselves`]. One on a battle is in neither.
+/// control", and not in [`Count::AttackedPlayersThemselves`] or
+/// [`Count::AttackedPlayersThisCombat`]. One on a battle is in none.
 ///
 /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
 #[cold]

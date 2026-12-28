@@ -603,6 +603,8 @@ impl RuleKind {
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
+                | Governed::AttackTaxPerCounter
+                | Governed::AttackHighestLifeOpponent
                 | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
                 | Governed::CombatCostOn(_, _)

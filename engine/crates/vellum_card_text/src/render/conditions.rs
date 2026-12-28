@@ -28,6 +28,7 @@ mod in_each_zone;
 mod is;
 mod kind;
 mod moved;
+mod opponents;
 mod players_who;
 mod tally;
 mod this_way;
@@ -265,6 +266,9 @@ impl Ctx {
             Condition::PlayedLandThisTurn => "you played a land this turn".to_owned(),
             Condition::IsExtraTurn => "it's an extra turn".to_owned(),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, false),
+            Condition::AttackedYouLastTurn(_)
+            | Condition::AttackedYouThisCombat(_)
+            | Condition::HigherLifeThanAnotherOpponent(_) => self.of_opponents(condition, true),
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 self.attacked_player(attacker, defender, true)
             }
@@ -588,6 +592,9 @@ impl Ctx {
             Condition::PlayedLandThisTurn => "you didn't play a land this turn".to_owned(),
             Condition::IsExtraTurn => "it isn't an extra turn".to_owned(),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, true),
+            Condition::AttackedYouLastTurn(_)
+            | Condition::AttackedYouThisCombat(_)
+            | Condition::HigherLifeThanAnotherOpponent(_) => self.of_opponents(condition, false),
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 self.attacked_player(attacker, defender, false)
             }

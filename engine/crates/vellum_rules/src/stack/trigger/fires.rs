@@ -549,7 +549,7 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::Blocked(kind) = classified else {
                 return Ok(None);
             };
-            blocked::unblocked(&subject, kind, &trigger.whose, attacker, words)
+            blocked::unblocked(&subject, kind, trigger, attacker, words)
         }
         MatchedEvent::CountersRemoved {
             object,

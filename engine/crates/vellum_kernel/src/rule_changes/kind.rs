@@ -572,7 +572,9 @@ pub enum RuleKind {
     ManaAbilitiesCostLife,
     /// The creatures a filter accepts attack, each combat if able, the player who controls the
     /// permanent that the one with the ability is attached to (see [CR 508.1d]). Only a static
-    /// ability makes it, and the declaration of attackers reads the permanents that say it.
+    /// ability makes it, and the declaration of attackers reads the permanents that say it. So too
+    /// the creature with the ability attacks an opponent with the most life
+    /// ([`vellum_card::Governed::AttackHighestLifeOpponent`]).
     ///
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     AttacksHostsController,

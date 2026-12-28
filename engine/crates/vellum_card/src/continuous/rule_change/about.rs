@@ -314,6 +314,8 @@ impl Governed {
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::AttackCostWithPlaneswalkersBy(_)
+            | Governed::AttackTaxPerCounter
+            | Governed::AttackHighestLifeOpponent
             | Governed::BlockCost(_)
             | Governed::ChooseBlocks(_)
             | Governed::ChooseAttackers(_)

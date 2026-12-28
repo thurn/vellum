@@ -243,6 +243,18 @@
 //! player determines the total cost to attack." Attacking a battle costs nothing. Made with
 //! [`When::AsUsual`] for "you", as Archangel of Tithes says it while it is untapped.
 //!
+//! # `AttackTaxPerCounter`
+//!
+//! "Each creature with one or more counters on it can't attack you or planeswalkers you control
+//! unless its controller pays {X}, where X is the number of counters on that creature": a cost to
+//! attack the player it applies to or a planeswalker they control, found apart for each attacker
+//! from the counters of every kind on that attacker ([CR 508.1h]): "If any of the chosen creatures
+//! require paying costs to attack, or if any optional costs to attack were chosen, the active
+//! player determines the total cost to attack." A creature with no counter pays nothing, and
+//! attacking a battle costs nothing. As with [`Governed::AttackCost`], no requirement makes a
+//! player pay it ([CR 508.1d]). Made with [`When::AsUsual`] for "you" by a static ability of a
+//! permanent, and two of them each ask for the whole cost. Nils, Discipline Enforcer.
+//!
 //! # `AttackCostPart`
 //!
 //! "This creature can't attack unless you return an enchantment you control to its owner's
@@ -344,6 +356,17 @@
 //! [CR 701.15b]). A resolving effect starts it, with [`When::AsUsual`] for "you", and
 //! the declaration of attackers finds the creatures, so one that enters later has the
 //! requirements too.
+//!
+//! # `AttackHighestLifeOpponent`
+//!
+//! "This creature attacks an opponent with the most life among your opponents each combat if
+//! able": one requirement of the creature with the ability ([CR 508.1d]), obeyed by attacking any
+//! one of its controller's opponents whose life total no other of those opponents exceeds, so that
+//! with a tie each of them will do. The controller's own life is not compared. Attacking another
+//! opponent, a planeswalker or a battle obeys none of it. If no opponent with the most life can be
+//! attacked, or only by paying a cost, the creature need not attack. The life totals are read as
+//! attackers are declared. Made with [`When::AsUsual`] for "you" by a static ability of the
+//! creature. Galactus, Devourer of Worlds.
 //!
 //! # `MustAttackYouOrPlaneswalkers`
 //!

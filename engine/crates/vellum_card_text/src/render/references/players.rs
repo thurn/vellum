@@ -6,6 +6,7 @@ use crate::Types;
 use crate::effect::{NumberRank, Objects, Players, TurnDeed};
 use crate::filter::Filter;
 use crate::index::SpecIx;
+use crate::phrases::ATTACKING_PLAYER;
 use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
@@ -100,6 +101,14 @@ impl Ctx {
             Players::Chosen => super::super::chosen::PLAYER.to_owned(),
             Players::MostLife => "the player with the most life or tied for most life".to_owned(),
             Players::LeastLife => "the player with the lowest life total".to_owned(),
+            // Beside "that opponent", the player attacked: only the active player attacks.
+            who if who == ATTACKING_PLAYER
+                && self.trigger.is_some_and(|trigger| {
+                    matches!(trigger.event, TriggerEvent::PlayerAttacks(_))
+                }) =>
+            {
+                "that attacking player".to_owned()
+            }
             Players::Who(players, condition) => self.players_with(*players, condition),
             Players::Target(n) => self.target(n).unwrap_or_else(|| "that player".to_owned()),
             Players::LostLifeThisTurn => "each player who lost life this turn".to_owned(),

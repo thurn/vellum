@@ -75,6 +75,9 @@ impl Condition {
                 | Condition::FaceDownPlay(_)
                 | Condition::TurnOf(_)
                 | Condition::BeenAttackedThisStep(_)
+                | Condition::AttackedYouLastTurn(_)
+                | Condition::AttackedYouThisCombat(_)
+                | Condition::HigherLifeThanAnotherOpponent(_)
                 | Condition::AttackedPlayerThisTurn { .. }
                 | Condition::During { .. }
                 | Condition::FirstOfTurn(_)

@@ -32,7 +32,7 @@ use crate::combat::attack_cost::{self, AttackCosts};
 use crate::combat::attack_parts;
 use crate::combat::unattackable::{keep_room, limits_possible};
 use crate::combat::{attackable, eligible_attackers};
-use crate::continuous::combat_rules::attack_cost_of;
+use crate::continuous::combat_rules::attacks_for_free;
 use crate::continuous::rule_change::makers;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
@@ -185,7 +185,7 @@ impl Hosts {
                 let Some(host) = host else {
                     continue;
                 };
-                if attack_cost_of(s, t, target)?.is_zero() {
+                if attacks_for_free(s, t, slot, target)? {
                     toward[host] = toward[host].max(Some(obeyed_at(s, t, slot, target)?));
                 }
             }
@@ -337,7 +337,7 @@ impl<S: SlotId> Joining<S> {
         };
         let pick = AttackPick {
             slot,
-            required: if attack_cost_of(s, t, target)?.is_zero() {
+            required: if attacks_for_free(s, t, slot, target)? {
                 obeyed_at(s, t, slot, target)?
             } else {
                 0
@@ -422,7 +422,7 @@ fn keep_targets_in_force<L: Layout>(
     let mut most_for_free = None;
     for &opt in targets.as_slice() {
         let target = attack_cost::target_of(s, opt);
-        let is_free = attack_cost_of(s, t, target)?.is_zero();
+        let is_free = attacks_for_free(s, t, attacker, target)?;
         let host = attacked(s, target);
         let (met, unmet): (Vec<Host>, Vec<Host>) =
             (unmet.iter()).partition(|unmet| Some(unmet.player) == host);

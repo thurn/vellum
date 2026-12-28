@@ -538,14 +538,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             attack,
             block,
             creatures,
-        } => vec![(
-            "alone instead of greater power".to_owned(),
-            G::Alone {
-                attack,
-                block,
-                creatures,
-            },
-        )],
+        } => combat::alone_instead(attack, block, creatures),
         G::AttackItsOwner(o) => combat::ban_on_attacking_its_owner(o),
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
         G::BlockThoughTapped(o) => objects_of(o, G::BlockThoughTapped),
@@ -849,6 +842,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackCost(_)
         | G::AttackCostWithPlaneswalkers(_)
         | G::AttackCostWithPlaneswalkersBy(_)
+        | G::AttackTaxPerCounter
+        | G::AttackHighestLifeOpponent
         | G::AttackCostPart { .. }
         | G::BlockCost(_)
         | G::CombatCostOn(_, _)

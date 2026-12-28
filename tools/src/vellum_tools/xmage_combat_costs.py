@@ -26,6 +26,12 @@ ATTACK_COST: re.Pattern[str] = re.compile(
     r"can't attack you( or planeswalkers you control)? unless their controller pays",
     re.I,
 )
+# "Each creature with one or more counters on it can't attack you ...", asked of those alone.
+COUNTER_COST: re.Pattern[str] = re.compile(
+    r"with one or more counters on it can't attack you( or planeswalkers you control)? "
+    r"unless its controller pays",
+    re.I,
+)
 WHILE_UNTAPPED: re.Pattern[str] = re.compile(
     r"as long as this creature is untapped, creatures can't attack", re.I
 )
@@ -47,16 +53,22 @@ OWN_COMBAT_COST: re.Pattern[str] = re.compile(
 
 
 def attack_costs(
-    oracle: Mapping[str, str], battlefield: Sequence[Json], planeswalker: bool
+    oracle: Mapping[str, str],
+    battlefield: Sequence[Json],
+    planeswalker: bool,
+    counters: bool = False,
 ) -> int:
     """How many permanents of `battlefield`, the defending player's at the start, make attacking
     them cost something, as "Creatures can't attack you unless their controller pays {2} for each
     creature they control that's attacking you." does. For an attacked `planeswalker` of theirs,
-    how many name those too."""
+    how many name those too. An attacker with `counters` owes those that ask for them too.
+    """
     count = 0
     for permanent in battlefield:
         text = oracle.get(cast(str, permanent["card"]), "")
         cost = ATTACK_COST.search(text)
+        if cost is None and counters:
+            cost = COUNTER_COST.search(text)
         if cost is None or (planeswalker and cost.group(1) is None):
             continue
         if permanent.get("tapped") and WHILE_UNTAPPED.search(text):
@@ -217,6 +229,16 @@ def own_combat_costs(oracle: Mapping[str, str], creature: str) -> int:
     return len(OWN_COMBAT_COST.findall(oracle.get(creature, "")))
 
 
+def starts_with_counters(players: Sequence[Json], seat: int, creature: str) -> bool:
+    """Whether a player other than the one in `seat` starts with a `creature` that has counters."""
+    return any(
+        permanent["card"] == creature and permanent.get("counters") is not None
+        for other, player in enumerate(players)
+        if other != seat
+        for permanent in cast(list[Json], player.get("battlefield", []))
+    )
+
+
 def costs_to_attack(
     export: Exporter,
     oracle: Mapping[str, str],
@@ -228,7 +250,8 @@ def costs_to_attack(
     `planeswalker` they control."""
     players = cast(list[Json], export.setup.get("players", []))
     field = players[seat].get("battlefield", []) if seat < len(players) else []
-    costs = attack_costs(oracle, cast(list[Json], field), planeswalker)
+    counters = starts_with_counters(players, seat, creature)
+    costs = attack_costs(oracle, cast(list[Json], field), planeswalker, counters)
     return costs + costs_on(export, oracle, creature)
 
 

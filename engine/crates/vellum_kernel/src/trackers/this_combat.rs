@@ -112,7 +112,7 @@ impl<L: Layout> State<L> {
 
     /// Forgets the kinds of attacker declared this combat, their total power, which creatures
     /// they were, and which cards were put into a graveyard, as the combat phase ends. In a game
-    /// whose cards do not ask it costs four loads of the table.
+    /// whose cards do not ask it costs a few loads of the table.
     #[inline]
     pub fn forget_combat_attackers(&mut self, t: &GameTable) {
         if t.can(Capability::CombatDeclarations) {
@@ -129,6 +129,7 @@ impl<L: Layout> State<L> {
             self.forget_combat_arrivals();
         }
         self.clear_this_turn(t, Count::AttackerKindsThisCombat);
+        self.clear_this_turn(t, Count::AttackedPlayersThisCombat);
         if (t.tally_place(Count::AttackedPowerThisCombat, Span::ThisTurn)).is_some() {
             self.forget_attacked_power(t);
         }

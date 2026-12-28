@@ -4,20 +4,8 @@ use super::blocked_by::blocked_by_words;
 use super::player_words::player_words;
 use super::shared::payment_keyword;
 use super::spell_cost::cost_words;
-use super::spell_words::spells;
+use super::spell_words::{alternative_cost_words, spells};
 use super::{EquipRule, Governed, HandSize, RuleChange, SpellCost, When};
-
-/// Spells cast for an alternative cost, perhaps only the `nth` each turn or on the caster's turn.
-pub(super) fn alternative_cost_words(spells: &str, nth: Option<u8>, own_turn: bool) -> String {
-    let mut words = format!("casting {spells} for an alternative cost");
-    if let Some(n) = nth {
-        words = format!("{words}, for number {n} of them each turn");
-    }
-    if own_turn {
-        words.push_str(", on their own turn");
-    }
-    words
-}
 
 /// [`RuleChange::words`] of a combat requirement, restriction or cost to attack.
 #[allow(
@@ -105,6 +93,12 @@ pub(super) fn combat_words(what: Governed) -> String {
             "attacked, with their planeswalkers, only by creatures whose controller pays \
              {amount:?} mana for each"
         ),
+        Governed::AttackTaxPerCounter => {
+            "attacked by creatures whose controller pays {1} for each counter on them".to_owned()
+        }
+        Governed::AttackHighestLifeOpponent => {
+            "with a creature that attacks their opponent with the most life if able".to_owned()
+        }
         Governed::AttackCostPart { .. } => {
             "with creatures that attack only if their controller pays a cost".to_owned()
         }
@@ -680,6 +674,8 @@ impl RuleChange {
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
+                | Governed::AttackTaxPerCounter
+                | Governed::AttackHighestLifeOpponent
                 | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
                 | Governed::CombatCostOn(_, _)
