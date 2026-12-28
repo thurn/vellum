@@ -14320,5 +14320,11 @@
     "card": "Michelangelo, On the Scene",
     "scenario": "generated 9: destroy a creature on the battlefield",
     "gap": "The scenario puts Michelangelo straight onto the battlefield with no counters, and XMage's `addCard` also applies the \"enters with a +1/+1 counter for each land you control\" effect, so XMage's Michelangelo is larger and the life totals differ. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hulk's Thunderclap",
+    "scenario": "Hulk's Thunderclap that beheld nothing has no artifact to target",
+    "gap": "XMage has no class for the card, so no divergence can be confirmed. Forge asks for the artifact or enchantment even when no Gamma creature was beheld (CR 601.2c), because SpellAbility.setupTargets doesn't read the instruction's OptionalCost condition. The answer changes nothing, since nothing is then destroyed, and the script has none to give."
   }
 ]

@@ -73,6 +73,7 @@ pub mod combat_damage_dealt;
 pub mod combat_history;
 pub mod combat_roles;
 mod commander_casts;
+mod commander_modes;
 mod companions;
 mod completed_dungeons;
 mod constrained_choices;
@@ -693,6 +694,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     announced_costs::BY_CARD,
     escalate::BY_CARD,
     modal_rules::BY_CARD,
+    commander_modes::BY_CARD,
     modal_triggers::BY_CARD,
     modified::BY_CARD,
     loyalty_payments::BY_CARD,

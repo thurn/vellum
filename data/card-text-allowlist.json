@@ -17716,5 +17716,25 @@
       "long",
       "remain"
     ]
+  },
+  "Hulk's Thunderclap": {
+    "reason": "wording",
+    "note": "The additional cost is to behold a Gamma creature, so it was paid exactly when one was beheld.",
+    "missing": [
+      "paid"
+    ],
+    "extra": [
+      "beheld"
+    ]
+  },
+  "Nexus Mentality": {
+    "reason": "wording",
+    "note": "That many is the number of counters just removed.",
+    "missing": [
+      "removed"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }
