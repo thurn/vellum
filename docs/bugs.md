@@ -22,6 +22,7 @@ was not found and fixed in the same session. Newest first.
   instruction revealed from what the last one produced. The other cards that
   read `those()` after a cast offer mean the spell cast, or follow an exile that
   sets `those()` again.
+
 - `Garland, Royal Kidnapper` took a second creature from a player who already
   was the monarch when another effect told them to become it. The engine treated
   the monarch as it treats the initiative, which a player who has it can take
@@ -120,6 +121,7 @@ was not found and fixed in the same session. Newest first.
   `a_permission_until_a_spell_is_cast_ends_with_the_cast`, and the existing
   comparison of the stored rules with a fresh recompute, which now meets such a
   card.
+
 - While `Nils, Discipline Enforcer` was being written, review found that no
   token of a stack could attack a player who taxes attacks if the tokens also
   cost mana of their own to attack with, unless there was mana for the whole
