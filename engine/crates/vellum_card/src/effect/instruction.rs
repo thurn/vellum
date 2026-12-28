@@ -46,8 +46,7 @@ pub enum Effect {
     CumulativeUpkeep,
     /// `accept` for the first of `players` to agree, as [`Players::ThatPlayer`], else `decline`.
     FirstWilling(Players, &'static Effect, &'static Effect),
-    /// Each of `players` in turn is asked to pay `cost` (life alone) until one does: then `paid`,
-    /// else `unpaid`. `paid` starts with the move of the cards the question is about.
+    /// Asks `players` in turn to pay `cost` (life alone): `paid` once one does, else `unpaid`.
     FirstToPay {
         players: Players,
         cost: Cost,
@@ -354,8 +353,7 @@ pub enum Effect {
     /// "Assimilate [objects]" (CR 701.72a, CR 701.72b): they are yours, each with a +1/+1 counter
     /// and a Borg artifact creature ([`super::ASSIMILATED`]). Names them as [`Objects::Those`].
     Assimilate(Objects),
-    /// "Earthbend [count]" of the land `target` (see CR 701.66a): a 0/0 haste creature with
-    /// `count` +1/+1 counters that [`crate::EARTHBEND_RETURN`] returns when it dies or is exiled.
+    /// "Earthbend [count]" of the land `target` (CR 701.66a), [`crate::EARTHBEND_RETURN`] included.
     Earthbend {
         target: Objects,
         count: Amount,
@@ -845,7 +843,9 @@ pub enum Effect {
         count: Amount,
     },
     /// "Discard any number of cards at random" (see CR 701.9b); [`Amount::ThatMany`] counts them.
-    DiscardAnyNumberAtRandom { player: Players },
+    DiscardAnyNumberAtRandom {
+        player: Players,
+    },
     /// "[Player] shuffles their library" (see CR 701.24a).
     Shuffle {
         player: Players,
