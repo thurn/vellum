@@ -254,6 +254,9 @@ impl Ctx {
                 vec![format!("as {this} enters, choose a color word")]
             }
             (_, Rewrite::Choose(kind, None)) => vec![super::chosen::as_enters(&this, kind)],
+            (_, Rewrite::Choose(ChosenKind::Color, Some(&Filter::Not(&Filter::ColorWords(w))))) => {
+                vec![super::chosen::as_enters_other_than(&this, w.printed())]
+            }
             (_, Rewrite::ChooseByOpponent(kind)) => {
                 vec![super::chosen::as_enters_of_opponent(&this, kind)]
             }
