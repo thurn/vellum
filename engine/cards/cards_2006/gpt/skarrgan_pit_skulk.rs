@@ -13,10 +13,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::SkarrganPitSkulk
     .abilities(&[
         Ability::bloodthirst(1),
-        Ability::rule_change(&blocked_by(
-            Objects::This,
-            BlockedBy::LesserPower,
-        )),
+        Ability::rule_change(&blocked_by(Objects::This, BlockedBy::LesserPower)),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])
     .card();

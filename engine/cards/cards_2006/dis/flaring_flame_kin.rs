@@ -22,11 +22,11 @@ pub static CARD: CardDef = Printed::FlaringFlameKin
             Modification::grant(0),
         ],
     })])
-    .grants(&[
-        Ability::activated(Cost::mana(mana("{R}"))).effect(&modify(
+    .grants(
+        &[Ability::activated(Cost::mana(mana("{R}"))).effect(&modify(
             this(),
             &[Modification::ModifyPt(1, 0)],
             Duration::EndOfTurn,
-        )),
-    ])
+        ))],
+    )
     .card();

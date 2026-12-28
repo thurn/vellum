@@ -11,11 +11,9 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SelesnyaSagittars
     .keywords(Keywords::REACH)
-    .abilities(&[
-        Ability::rule_change(&RuleChange {
-            players: Players::You,
-            what: Governed::BlockAdditional(Objects::This, 1),
-            when: When::AsUsual,
-        }),
-    ])
+    .abilities(&[Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::BlockAdditional(Objects::This, 1),
+        when: When::AsUsual,
+    })])
     .card();

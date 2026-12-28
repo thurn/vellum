@@ -15,10 +15,7 @@ pub static CARD: CardDef = Printed::MindleechMass
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
             may(you(), &look_at(you(), hand_of(&that_player()))),
-            if_then(
-                if_you_do(),
-                &may_cast_free(you(), hand_of(&that_player())),
-            ),
+            if_then(if_you_do(), &may_cast_free(you(), hand_of(&that_player()))),
         ])),
     ])
     .card();
