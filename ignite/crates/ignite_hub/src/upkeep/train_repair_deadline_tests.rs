@@ -3,9 +3,7 @@ use super::*;
 #[test]
 fn a_repair_that_would_invalidate_most_cached_verdicts_is_refused_past_the_deadline() {
     use ignite_core::protocol::hub::TrainRepairTarget;
-    use ignite_core::tipround::shared::train::{
-        Append, OwedAdaptation, OwedState, TrainId,
-    };
+    use ignite_core::tipround::shared::train::{Append, OwedAdaptation, OwedState, TrainId};
 
     let clock = start();
     let conn = with_deadline(clock.now());
