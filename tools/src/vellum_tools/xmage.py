@@ -248,12 +248,13 @@ class Exporter:
     def reach(self, turn: int, step: str) -> None:
         self.last = max(self.last, (self.turn(turn), ORDER.index(step)))
 
-    def prepare(self, who: str, p: Position, starts: bool = False) -> None:
+    def prepare(self, who: str, p: Position, starts: bool = False) -> list[int]:
         """Before a priority command of `who` at `p`. At an empty stack the command first waits
         for the stack to empty, and first passes priority if the other player has since put
         something on an empty stack: XMage runs a command whenever its player holds priority,
         which `who` also did before that. `starts` says this command puts something on the
-        stack."""
+        stack. Returns the trace indices of the resolutions covered by the queued passes.
+        """
         step = (p.turn, p.step)
         if step != self.step:
             self.step = step
@@ -262,7 +263,8 @@ class Exporter:
             self.resolver = None
             self.resolved_spell = None
             self.assert_stack = None
-        for _ in range(self.passes.before(who, self.waiting, bool(p.stack))):
+        missed_passes = self.passes.before(who, self.waiting, bool(p.stack))
+        for _ in missed_passes:
             self.emit(f"passPriority({self.at(p)}, {who});")
         if not p.stack:
             if who in self.waiting:
@@ -271,6 +273,7 @@ class Exporter:
         self.waiting.discard(who)
         if starts and not p.stack:
             self.waiting.update(n for n in self.names if n != who)
+        return missed_passes
 
     def run(self) -> None:
         raw = cast(list[Json], self.entry["trace"])
@@ -505,7 +508,7 @@ class Exporter:
                 self.emit(p.stack_wait(self.at(p), who))
             self.payments.resolve_at = (p.turn, p.step, len(self.lines))
             self.emit(f"resolveTop({self.at(p)}, {who});")
-            self.passes.resolved(self.waiting)
+            self.passes.resolved(self.waiting, self.index)
             self.resolver = who
             self.resolved_spell = p.spell_on_top()
             meld_partner(self, p)
@@ -601,9 +604,9 @@ class Exporter:
                 raise Unsupported("flashback with convoke or improvise")
             xmage_exile.flashback(self, action, p, name)
             return
-        self.prepare(who, p, starts=True)
+        missed_passes = self.prepare(who, p, starts=True)
         xmage_costs.phyrexian_life(self, who, self.faces.mana_cost.get(card, ""))
-        xmage_stack.wait_for_top(self, who, p)
+        xmage_stack.wait_for_top(self, who, p, missed_passes=missed_passes)
         # Even tapping a mana source gives the other test player another priority.
         # Wait for the earlier trigger before starting to pay for the response.
         spell = p.topmost_spell()
@@ -769,12 +772,12 @@ class Exporter:
         if taps_itself:
             xmage_guards.refuse_tapped_by_xmage(self, who, card)
         # Foretell, plot and suspend are special actions, which use no stack (CR 116.2).
-        self.prepare(
+        missed_passes = self.prepare(
             who, p, starts=not text.startswith(("Foretell", "Plot", "Suspend"))
         )
         # Only a {T} cost taps the source for itself; otherwise Vellum may have tapped it for mana.
         tapped = xmage_costs.taps_others(self.cards, written, how, index)
-        xmage_stack.wait_for_top(self, who, p)
+        xmage_stack.wait_for_top(self, who, p, missed_passes=missed_passes)
         self.pay(who, p, card if taps_itself else None, mana_only=tapped)
         xmage_costs.phyrexian_life(self, who, text.partition(":")[0])
         xmage_counters.remove_any_counters(self, who, written, how, index)

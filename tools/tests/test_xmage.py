@@ -4535,10 +4535,10 @@ def test_a_player_passes_for_each_object_resolved_before_their_response() -> Non
     # that player A activated and resolved before it.
     passes = xmage_guards.MissedPasses()
     waiting = {"playerB"}
-    passes.resolved(waiting)  # Arid Mesa's ability
-    assert passes.before("playerA", waiting, stacked=False) == 0
-    assert passes.before("playerB", waiting, stacked=True) == 1
-    assert passes.before("playerB", set(), stacked=True) == 0
+    passes.resolved(waiting, 2)  # Arid Mesa's ability
+    assert passes.before("playerA", waiting, stacked=False) == []
+    assert passes.before("playerB", waiting, stacked=True) == [2]
+    assert passes.before("playerB", set(), stacked=True) == []
 
 
 @pytest.mark.parametrize(
@@ -5032,6 +5032,37 @@ def test_a_response_to_a_permanents_own_trigger_waits_for_its_spell_to_resolve()
     assert lines == [
         'waitStackTop(1, PhaseStep.PRECOMBAT_MAIN, playerB, 0, 1, "Temple");'
     ]
+
+
+@pytest.mark.parametrize("passed_trigger", [False, True])
+def test_a_response_only_passes_an_earlier_matching_ability_once(
+    passed_trigger: bool,
+) -> None:
+    # The spell, its trigger, and then its activation. A pass for the spell
+    # alone doesn't advance XMage past the earlier trigger.
+    top = position(stack=[stacked("Temple")])
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        index=3,
+        actions=[
+            {"action": "Resolve"},
+            {"action": "Resolve"},
+            {"action": "Activate", "player": 0},
+            {"action": "Cast", "player": 1},
+        ],
+        trace=[position(stack=[stacked("Temple", True)]), top, position(stack=[]), top],
+        emit=lines.append,
+        at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
+    )
+    xmage_stack.wait_for_top(
+        cast(Any, exporter),
+        "playerB",
+        top,
+        missed_passes=[0, 1] if passed_trigger else [0],
+    )
+    resolve = "resolveTop(1, PhaseStep.PRECOMBAT_MAIN, playerB);"
+    wait = 'waitStackTop(1, PhaseStep.PRECOMBAT_MAIN, playerB, 0, 1, "Temple");'
+    assert lines == ([wait] if passed_trigger else [resolve, wait])
 
 
 @pytest.mark.parametrize("activated", [0, 1])

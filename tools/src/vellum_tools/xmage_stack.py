@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, cast
 
 from .xmage_java import java_string, spell_cast
@@ -15,7 +16,9 @@ if TYPE_CHECKING:
 _COMMANDS = ("Cast", "Activate", "PlayLand", "TurnFaceUp")
 
 
-def wait_for_top(exporter: Exporter, who: str, p: Position) -> None:
+def wait_for_top(
+    exporter: Exporter, who: str, p: Position, *, missed_passes: Sequence[int] = ()
+) -> None:
     """Before `who`'s cast or activation over an occupied stack. XMage runs a command (including
     `tapSource` for its payment) as soon as its player holds priority, and its stack clauses
     name only spells anywhere on the stack, so without a wait the command would run over an
@@ -31,6 +34,7 @@ def wait_for_top(exporter: Exporter, who: str, p: Position) -> None:
     objects = [(item["name"], item["spell"]) for item in p.stack]
     cleared = False
     reused = False
+    passes_earlier_match = False
     for i in range(exporter.index - 1, -1, -1):
         q, action = exporter.trace[i], exporter.actions[i]
         if (q.turn, q.step) != (p.turn, p.step):
@@ -41,11 +45,14 @@ def wait_for_top(exporter: Exporter, who: str, p: Position) -> None:
             cleared = True
         elif cleared and [(item["name"], item["spell"]) for item in q.stack] == objects:
             reused = True
+            passes_earlier_match |= i in missed_passes
         if q.stack and [(item["name"], item["spell"]) for item in q.stack] != objects:
             break
     else:
         return
-    if reused:
+    if reused and not passes_earlier_match:
+        # If prepare already passes the earlier objects, an extra resolve would pass
+        # over the ability this command is meant to answer.
         exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
     spells = sum(1 for item in p.stack if item["spell"])
     top = java_string(cast(str, p.stack[-1]["name"]))

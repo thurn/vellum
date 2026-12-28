@@ -607,6 +607,17 @@ def battlefield_card(
         lines.append(
             f"sickAtStart(playerA, {who}, PhaseStep.{STEPS[start]}, {quoted});"
         )
+    if cards.instruction(card, "ExileLinked") and xmage_classes.uses(
+        name, "new SearchTheCityTriggeredAbility()"
+    ):
+        # A setup permanent never ran its enters trigger. XMage's play trigger
+        # still expects this permanent's linked exile zone to exist.
+        lines.append(
+            f'runCode("initialize linked exile", 1, PhaseStep.{STEPS[start]}, playerA, '
+            f"(info, player, game) -> game.getBattlefield().getAllActivePermanents({who}.getId())"
+            f".stream().filter(p -> p.getName().equals({quoted}))"
+            f".forEach(p -> game.getExile().createZone(p.getId(), {quoted})));"
+        )
     lines.extend(xmage_start.entry_choices(cards, name, who))
     if riot:
         # XMage applies riot as it places a setup permanent. Choose the counter so the creature
