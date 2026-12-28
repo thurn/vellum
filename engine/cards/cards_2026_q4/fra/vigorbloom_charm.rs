@@ -32,7 +32,10 @@ pub static CARD: CardDef = Printed::VigorbloomCharm
             ]),
             &[
                 TargetSpec::permanent(creature_you_control()),
-                TargetSpec::permanent(Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)])),
+                TargetSpec::permanent(Filter::All(&[
+                    creature(),
+                    Filter::Whose(&Players::EachOpponent),
+                ])),
             ],
         ),
     ]))])
