@@ -14401,5 +14401,33 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Exotic Orchard",
+    "scenario": "Exotic Orchard makes white from a Crucible with no counters",
+    "reason": [
+      "XMage excludes the colors from Crucible of the Spirit Dragon when it ",
+      "has no storage counters. Its mana effect calculates the currently ",
+      "payable amount before reporting the types for Exotic Orchard, so it ",
+      "omits white. CR 106.7 ignores whether the counter-removal cost can be ",
+      "paid. Forge matches Vellum."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/mana/",
+      "AddConditionalManaOfAnyColorEffect.java#getNetMana"
+    ],
+    "cr": [
+      "CR 106.7 (https://yawgatog.com/resources/magic-rules/#R1067): \"Some ",
+      "abilities produce mana based on the type of mana another permanent or ",
+      "permanents 'could produce.' The type of mana a permanent could produce ",
+      "at any time includes any type of mana that an ability of that ",
+      "permanent would produce if the ability were to resolve at that time, ",
+      "taking into account any applicable replacement effects in any possible ",
+      "order. Ignore whether any costs of the ability could or could not be ",
+      "paid. If that permanent wouldn't produce any mana under these ",
+      "conditions, or no type of mana can be defined this way, there's no ",
+      "type of mana it could produce.\""
+    ]
   }
 ]
