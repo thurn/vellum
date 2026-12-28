@@ -5190,5 +5190,10 @@
     "label": "A script replay keeps the digests of the cards it played so later tip batches can list those cards without playing them again when the executable and runtime data match.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A repair that edits engine code keeps the listing of the `allocations` checks, and one that edits only Rust comments keeps the listing of `script-fixtures`. Their checks still rerun when their inputs change.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
