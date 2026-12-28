@@ -14,6 +14,30 @@ fn questions(scenario: &Scenario) -> Vec<String> {
 }
 
 #[test]
+fn timebug_offers_to_remove_add_or_decline_in_one_choice() {
+    use vellum_session::protocol::Candidate;
+
+    let (_, scenarios) = vellum_cards::scenarios()
+        .iter()
+        .find(|(card, _)| *card == names::JHOIRAS_TIMEBUG)
+        .expect("Jhoira's Timebug has scenarios");
+    let decision = decisions(scenarios)
+        .into_iter()
+        .find(|decision| decision.prompt.is(Purpose::OneOf))
+        .expect("the optional instruction chooser");
+    let candidates: Vec<_> = decision.candidates.iter().map(|c| &c.option).collect();
+    assert_eq!(
+        candidates,
+        [
+            &Candidate::Number { n: 0 },
+            &Candidate::Number { n: 1 },
+            &Candidate::Done
+        ]
+    );
+    assert_eq!(english(&decision.prompt.words.confirm), "Decline");
+}
+
+#[test]
 fn an_optional_counter_on_the_asking_permanent_names_the_counter() {
     const CROWD: Scenario = Scenario::new("Cheering Crowd asks for its counter")
         .at(1, P0, TurnStep::Upkeep)

@@ -121,6 +121,14 @@ pub(super) fn instruction<L: Layout>(
     let Some(player) = run.one(player) else {
         return run.carry_out_or_nothing(None);
     };
+    // See CR 608.2d: "the player announces these while applying the effect." Where the same
+    // player makes both choices, the chooser for the instructions can also take a decline.
+    if let Effect::OneOf(effects) = *effect
+        && player == run.you()
+    {
+        crate::coverage::hit(effect);
+        return super::one_of::instruction(run, player, effects, true);
+    }
     if let Effect::Draw {
         player: drawers, ..
     } = *effect

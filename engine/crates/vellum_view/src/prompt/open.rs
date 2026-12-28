@@ -546,6 +546,9 @@ fn show_choices<L: Layout>(
     d: &Decision<L>,
 ) {
     use crate::protocol::rules_text::{dungeon_path_rooms, room_label};
+    if d.prompt.purpose == Purpose::OneOf && d.candidates.options().any(|o| o == Opt::Done) {
+        view.words.confirm = Msg::prompt_decline();
+    }
     let options: Vec<ModeOption> = (0..d.len())
         .filter_map(|i| {
             let index = u16::try_from(i).ok()?;

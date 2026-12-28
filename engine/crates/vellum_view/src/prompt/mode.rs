@@ -215,10 +215,11 @@ impl Mode {
             .count();
         let first = default_option(purpose, decision);
         // The chooser puts the optional end below the choices. A mode run ends with
-        // Pass, while a player removing up to a number of counters answers Done.
+        // Pass, while a player declining an instruction or done removing counters answers Done.
         let end = match purpose {
             Purpose::Modes => Some(Candidate::Pass),
             Purpose::RemoveCounterKind => Some(Candidate::Done),
+            Purpose::OneOf if !words.confirm.is_empty() => Some(Candidate::Done),
             _ => None,
         };
         let pass = end.as_ref().and_then(|end| {

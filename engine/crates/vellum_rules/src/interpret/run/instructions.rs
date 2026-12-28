@@ -149,7 +149,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::WithSavedCount(count, body) => self.with_saved_count(count, body)?,
             Effect::ForEachColor(body) => crate::interpret::each_color::instruction(self, body)?,
             Effect::OneOf(effects) => {
-                crate::interpret::one_of::instruction(self, self.you(), effects)?;
+                crate::interpret::one_of::instruction(self, self.you(), effects, false)?;
                 self.registers.outcome
             }
             Effect::Repeat { player, body, stop } => {

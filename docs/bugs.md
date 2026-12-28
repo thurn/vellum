@@ -29,6 +29,13 @@ was not found and fixed in the same session. Newest first.
   `an_opponents_card_is_not_cast_though_an_effect_permits_it`. No type stops
   this class: a zone does not say whose it is.
 
+- Jhoira's Timebug asked whether to adjust a time counter, then which adjustment
+  to make. The optional instruction and the choice between instructions each
+  opened a prompt. When the same player makes both choices, the instruction
+  chooser now offers Decline. The Timebug scenarios exercise adding, removing,
+  and declining in a single choice, and the prompt sequence check catches a
+  redundant question before that choice.
+
 - Seven tokens dealt 56 damage instead of 14 after a spell triggered all seven
   of their abilities and then had them each deal damage again. Each trigger's
   power read multiplied the power of its own source by the stack size.

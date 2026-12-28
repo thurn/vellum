@@ -183,7 +183,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::OneOfBy { player, effects } => {
             // A player who has left the game chooses nothing (see CR 800.4a).
             if let Some(chooser) = run.one(player) {
-                crate::interpret::one_of::instruction(run, chooser, effects)?;
+                crate::interpret::one_of::instruction(run, chooser, effects, false)?;
             }
             Ok(run.registers.outcome)
         }

@@ -6,15 +6,18 @@
 
 use vellum_card::{Effect, Prompt, Purpose};
 
+use crate::bitboard::Bitboard;
 use crate::card::Flow;
+use crate::decision::{DecisionKind, Opt};
 use crate::ids::Seat;
 use crate::interpret::{Run, choices};
 use crate::layout::Layout;
+use vellum_kernel::UnsignedNumber as _;
 
 /// Has `chooser` choose one of `effects` and carries it out (see [CR 608.2d]): "The player
 /// can’t choose an option that’s illegal or impossible". Only the possible ones are offered, by
-/// their places among those written, and nothing happens where none is. The outcome is that of
-/// the instruction carried out.
+/// their places among those written, and nothing happens where none is. An optional choice
+/// offers declining alongside those instructions. The outcome is that of the instruction carried out.
 ///
 /// Out of line: only a game with a card that says such an "or" comes here.
 ///
@@ -25,6 +28,7 @@ pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     chooser: Seat,
     effects: &'static [Effect],
+    optional: bool,
 ) -> Flow {
     let mut offered: Vec<u8> = Vec::with_capacity(effects.len());
     for (place, effect) in (0..).zip(effects) {
@@ -37,8 +41,27 @@ pub(super) fn instruction<L: Layout>(
     }
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::OneOf);
-    let place = choices::number_among(game, resolution, chooser, offered, prompt)?;
-    run.carry_out(&effects[usize::from(place)])
+    let options = offered
+        .into_iter()
+        .map(|place| Opt::Number(L::Count::from(place)))
+        .chain(optional.then_some(Opt::Done));
+    let chosen = choices::option(
+        game,
+        resolution,
+        chooser,
+        DecisionKind::Mode,
+        options,
+        prompt,
+        Bitboard::EMPTY,
+    )?;
+    let Opt::Number(place) = chosen else {
+        return run.carry_out_or_nothing(None);
+    };
+    if optional {
+        // The player took the optional action (see CR 603.2h).
+        run.took_optional_action()?;
+    }
+    run.carry_out(&effects[usize::from(place.to_u8_saturating())])
 }
 
 /// Whether `effect` can be done at all: a choice of an object needs one to choose, and a door
