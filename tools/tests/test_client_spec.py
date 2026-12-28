@@ -165,7 +165,7 @@ def test_a_retry_after_an_interruption_draws_only_missing_or_changed_films(
     tmp_path: Path,
 ) -> None:
     stub(monkeypatch)
-    renderer = Renderer(tmp_path)
+    renderer: Renderer = Renderer(tmp_path)
     monkeypatch.setattr(spec, "run_client", renderer.run)
     recordings = {f"island/{n}": b"messages" for n in "abc"}
     write_pack(tmp_path / "pack.bin", recordings)
