@@ -100,14 +100,11 @@ pub mod scenarios {
         // (CR 303.4g) and must then go to its owner's hand. Both XMage (`MatterReshaperEffect.apply`
         // returns `true` after `moveCards` without checking) and Forge (`SVar:TrigDig` leaves the
         // Aura in the library) get that case wrong, so it is tested in `vellum_rules_tests`.
-        Scenario::new("Matter Reshaper does nothing with an empty library")
-            .interaction(&[Card::Murder])
-            .battlefield(P0, &[RESHAPER])
-            .hand(P1, &[Card::Murder])
-            .battlefield(P1, &[Card::Swamp, Card::Swamp, Card::Swamp])
+        DIES_SETUP
+            .library(P0, &[])
+            .titled("Matter Reshaper does nothing with an empty library")
             .actions(&[
                 THEM.casts(Card::Murder),
-                Resolve,
                 Resolve,
                 ME.has_cards(Zone::Hand, 0),
             ]),

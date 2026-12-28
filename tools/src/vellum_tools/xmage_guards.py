@@ -605,27 +605,28 @@ class MissedPasses:
     is activated in response to the fetch land before it."""
 
     def __init__(self) -> None:
-        self.ongoing: dict[str, int] = {}
-        self.over: dict[str, int] = {}
+        self.ongoing: dict[str, list[int]] = {}
+        self.over: dict[str, list[int]] = {}
 
     def forget(self) -> None:
         self.ongoing.clear()
         self.over.clear()
 
-    def resolved(self, waiting: set[str]) -> None:
+    def resolved(self, waiting: set[str], index: int) -> None:
         for who in waiting:
-            self.ongoing[who] = self.ongoing.get(who, 0) + 1
+            self.ongoing.setdefault(who, []).append(index)
 
-    def before(self, who: str, waiting: set[str], stacked: bool) -> int:
-        """The passes to script before a command of `who`, given whether the stack holds
-        something. A command onto an empty stack passes by itself."""
+    def before(self, who: str, waiting: set[str], stacked: bool) -> list[int]:
+        """Which resolutions `who` must pass through before their next command.
+        A command onto an empty stack passes by itself.
+        """
         if not stacked:
             for other in waiting - {who}:
-                passed = self.ongoing.pop(other, 0)
-                self.over[other] = self.over.get(other, 0) + passed
+                if passed := self.ongoing.pop(other, None):
+                    self.over.setdefault(other, []).extend(passed)
         self.ongoing.pop(who, None)
-        missed = self.over.pop(who, 0)
-        return missed if stacked else 0
+        missed = self.over.pop(who, [])
+        return missed if stacked else []
 
 
 def refuse_unanswered_scry(trace: Sequence[Position]) -> None:

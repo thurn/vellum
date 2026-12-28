@@ -49,8 +49,14 @@ def answered(
         offer = position.offer
         if offer is None or offer["count"] != 2 or n > 1:
             raise Unsupported("a choice among more than two effects")
-        if source and xmage_classes.uses(source, '"Frog", "Octopus", source, game'):
-            # The two forms use the normal yes-or-no queue. Yes chooses the Frog.
+        if source and any(
+            xmage_classes.uses(source, labels)
+            for labels in (
+                '"Frog", "Octopus", source, game',
+                '"4/1", "1/4", source, game',
+            )
+        ):
+            # XMage offers the two forms as a yes-or-no choice, with yes for the first.
             exporter.emit(f"setChoice({who}, {'true' if n == 0 else 'false'});")
         else:
             exporter.emit(f"setBranchChoice({who}, {n});")
