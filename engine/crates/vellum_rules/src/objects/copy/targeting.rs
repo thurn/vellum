@@ -139,7 +139,8 @@ pub(crate) fn instruction<L: Layout>(
     }
     let controller = by.player(run);
     let t = run.game().table;
-    let judge = if every {
+    // Those that both could target are found from the spell apart, so the copy is asked about here.
+    let judge = if every && !matches!(to, AimedAt::EveryOther) {
         original.controller()
     } else {
         controller

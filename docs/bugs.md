@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Radiate` copied an opponent's "target creature you control" spell for the
+  opponent's other creatures, which the copy can't target. A fix for
+  `Ink-Treader Nephilim` (cb3365bfed) had every copy judged from the spell's
+  controller's side, where `Radiate` asks about the copy as well. Its copies are
+  now judged from their own controller's side again. Guard:
+  `a_spell_for_its_controllers_creatures_gets_no_copy_from_an_opponent` in
+  `vellum_rules_tests`, which the two changes broke only together.
+
 - `Spectral Searchlight` and `Valleymaker` could not be activated while a cost
   was being paid, so a spell that only their mana could pay for was not offered.
   Their controller chooses who gets the mana, which no payment may decide, and
