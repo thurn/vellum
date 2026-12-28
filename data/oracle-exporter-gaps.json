@@ -241,6 +241,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Piercing Rays",
+    "scenario": "forecast taps a creature once each upkeep",
+    "gap": "The script cannot activate the forecast ability from XMage's hand: XMage reports that it can't find an ability to activate by the name the script gives it."
+  },
+  {
+    "oracle": "xmage",
     "card": "Plague Wind",
     "scenario": "generated 2: cast from hand with regeneration shields",
     "gap": "Vellum's payment taps the caster's Dryad Arbor for mana. The exporter does not tell XMage which lands paid, and XMage leaves that Dryad Arbor untapped."

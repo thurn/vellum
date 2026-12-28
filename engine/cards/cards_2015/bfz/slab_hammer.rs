@@ -49,8 +49,9 @@ pub mod scenarios {
             .battlefield(P0, &[HAMMER, BEARS, Card::Plains, Card::Island])
             .actions(&[
                 ME.activates(HAMMER, 1),
-                stack(0),
                 ME.attacks_with(BEARS),
+                advance_to(1, TurnStep::DeclareAttackers),
+                Resolve,
                 ME.picks_up_to(Card::Island),
                 ME.pt(BEARS, 4, 4),
                 ME.has(Zone::Hand, Card::Island, 1),
