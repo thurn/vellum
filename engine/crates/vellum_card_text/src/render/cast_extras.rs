@@ -1,8 +1,11 @@
 //! What the terms of a cast permission add beside the offer itself.
 
 use super::Ctx;
+use super::filters::Kind;
 use crate::Duration;
 use crate::effect::{Amount, CastTerms, Condition, Objects, Players};
+use crate::filter::Filter;
+use crate::ids::Zone;
 
 /// How many spells a permission allows, where neither [`Ctx::one_from_among_them`] nor
 /// [`Ctx::so_many_of_them`] says it. No card
@@ -77,5 +80,50 @@ impl Ctx {
             clauses[0].replacen(" this turn", "", 1)
         );
         Some(clauses)
+    }
+}
+
+impl Ctx {
+    /// "If that spell would be put into your graveyard, exile it instead", or of one kind of
+    /// spell alone ([`CastTerms::exiled_if`]).
+    pub(super) fn exiled_clause(&mut self, card: Objects, terms: CastTerms) -> String {
+        let graveyard = if self.is_in_your_graveyard(card) {
+            "your"
+        } else {
+            "a"
+        };
+        let spell = match terms.exiled_if {
+            Some(&kind) => {
+                let spell = self.noun(kind, Kind::Spell).indefinite(Kind::Spell);
+                format!("{spell} cast this way")
+            }
+            None => "that spell".to_owned(),
+        };
+        format!("if {spell} would be put into {graveyard} graveyard, exile it instead")
+    }
+
+    /// Whether `card` is a target in your graveyard, so that the spell it becomes would be put
+    /// into yours too, rather than one in any graveyard.
+    fn is_in_your_graveyard(&self, card: Objects) -> bool {
+        const YOURS: Filter = Filter::Whose(&Players::You);
+        // "A spell from your graveyard", none of which is a target.
+        if let Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::You,
+            ..
+        } = card
+        {
+            return true;
+        }
+        let Objects::Target(spec) = card else {
+            return false;
+        };
+        (self.targets.get(spec.index())).is_some_and(|target| {
+            if let Filter::All(parts) = target.filter {
+                parts.contains(&YOURS)
+            } else {
+                target.filter == YOURS
+            }
+        })
     }
 }

@@ -62,7 +62,9 @@ impl Ctx {
                 condition,
                 then,
                 otherwise,
-            } => self.conditional(condition, then, otherwise, None),
+            } => self
+                .counter_permanent_to_cast(condition, then, otherwise)
+                .unwrap_or_else(|| self.conditional(condition, then, otherwise, None)),
             Effect::May { player, effect } => self.may(player, effect),
             Effect::Unless { .. } | Effect::UnlessAny { .. } => self.unless_form(effect),
             Effect::EachMayPay {

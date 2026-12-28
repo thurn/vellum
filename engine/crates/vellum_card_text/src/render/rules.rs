@@ -2,6 +2,7 @@
 //! the mana a mana ability makes ([`ManaRestriction`]).
 
 pub(super) mod again;
+mod cast_from;
 mod clauses;
 mod combat;
 mod costs;
