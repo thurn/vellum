@@ -2,6 +2,7 @@ story table 390x844 phone
 capture stack-trigger 3346666675 you 1 catch-up
 action press button "Menu"
 action still
+// The open log covers opposing lands on a short phone.
 action press button "Log"
 action move 1,1
 action still

@@ -6,11 +6,15 @@ use super::{HIDE, LIST, LogEntry, LogKind, Message, SHOW, shown};
 use game_table::words::Words;
 use kit_base::geometry::Rect;
 use kit_base::tokens::{color, size, space, type_style};
+use kit_frame::frame::{Frame, Place, Role, StateBits};
+use kit_scene::hit::{PRESS_MARGIN, visible_bounds};
 use kit_ui::element::{
     Align, Anchor, Element, Justify, LayerDepth, column, holder, row as flex_row, text,
 };
 use kit_ui::widgets::{icon_button, icons, list};
 use vellum_messages::Msg;
+
+const SHEET: &str = "log sheet";
 
 pub(super) fn log_column(
     open: bool,
@@ -116,7 +120,7 @@ pub(super) fn sheet(entries: &[LogEntry], area: Rect, words: &Words) -> Element 
             .min_height(size::ICON_BUTTON)
     });
     let mut sheet = column()
-        .name("log sheet")
+        .name(SHEET)
         .width(area.width)
         .max_height(area.height)
         .padding(space::M)
@@ -129,4 +133,44 @@ pub(super) fn sheet(entries: &[LogEntry], area: Rect, words: &Words) -> Element 
     sheet.layer_depth = LayerDepth::AboveCards;
     sheet.anchor = Some(Anchor::Point(Vec2::new(area.x, area.y), Vec2::ZERO));
     sheet
+}
+
+/// The sheet already takes presses inside its painted box. Cards whose entire touch area is
+/// behind it are unavailable until it closes. Cards outside it can still open the inspector.
+pub fn mark_covered_cards(frame: &mut Frame) {
+    let Some((sheet, bounds)) = frame
+        .resolved
+        .iter()
+        .enumerate()
+        .find_map(|(index, element)| {
+            (element.place == Place::Layer
+                && frame.name(element.name) == SHEET
+                && element.opacity > 0.0
+                && !element.state.has(StateBits::DEPARTING))
+            .then(|| visible_bounds(element).map(|bounds| (index as u32, bounds)))
+            .flatten()
+        })
+    else {
+        return;
+    };
+    for index in 0..frame.resolved.len() as u32 {
+        let card = &frame.resolved[index as usize];
+        if card.role == Role::Card
+            && card.interactive
+            && frame.compare_paint(sheet, index).is_gt()
+            && visible_bounds(card).is_some_and(|area| {
+                bounds.encloses(
+                    Rect {
+                        x: area.x - PRESS_MARGIN,
+                        y: area.y - PRESS_MARGIN,
+                        width: area.width + 2.0 * PRESS_MARGIN,
+                        height: area.height + 2.0 * PRESS_MARGIN,
+                    },
+                    0.0,
+                )
+            })
+        {
+            frame.resolved[index as usize].interactive = false;
+        }
+    }
 }

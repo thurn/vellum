@@ -7,6 +7,8 @@ mod view;
 pub use history::{LogEntry, Logged};
 pub use lines::{LogKind, LogLine, Names, counter_name, learn_names, log_lines};
 
+pub use view::mark_covered_cards;
+
 use kit_base::data::profiles::SlotName;
 use std::borrow::Cow;
 use std::convert::Infallible;

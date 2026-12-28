@@ -138,6 +138,9 @@ impl Client {
         let lit = (menu_open, focus, pointer);
         (self.features).draw_menu(lit, now, reporting, &plane, &mut builder);
         builder.finish();
+        if self.features.game_log_open() {
+            game_hud::hud::log::mark_covered_cards(&mut self.frame);
+        }
         self.follow_entry();
         self.finish_frame(now, table_now, transitioning || throwing);
         self.update_navigation(transitioning);
