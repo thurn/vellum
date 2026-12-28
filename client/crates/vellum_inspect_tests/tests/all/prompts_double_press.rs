@@ -17,6 +17,7 @@ use app_client::driver::{Duration, Moment, Page};
 use glam::Vec2;
 use kit_base::data::profiles::SizeClass;
 use kit_frame::frame::{Role, StateBits};
+use kit_scene::hit::{Scratch, uncovered_in};
 use kit_ui::input::{
     Button, Input as DeviceInput, Modifiers, Pointer, PointerKind, PointerPhase, Size,
 };
@@ -232,24 +233,26 @@ impl Open {
         let clock = self.clock;
         let frame = self.page.client_mut().frame(clock);
         let mut found = Vec::new();
-        for element in &frame.resolved {
+        let mut scratch = Scratch::default();
+        for (index, element) in frame.resolved.iter().enumerate() {
             let pressable = element.interactive
                 && match element.role {
                     Role::Button => !element.state.has(StateBits::DISABLED),
                     Role::Card => element.state.has(StateBits::ELIGIBLE),
                     _ => false,
                 };
-            if pressable {
-                let corners = element.corners;
-                let min = corners.into_iter().reduce(Vec2::min).expect("corners");
-                let max = corners.into_iter().reduce(Vec2::max).expect("corners");
+            if pressable
+                && let Some(area) = uncovered_in(frame, u32::try_from(index).unwrap(), &mut scratch)
+            {
                 found.push((
                     format!("{:?} {}", element.role, frame.name(element.name)),
-                    (min + max) / 2.0,
+                    area.centre(),
                 ));
+                if found.len() == TARGETS {
+                    break;
+                }
             }
         }
-        found.truncate(TARGETS);
         found
     }
 
@@ -315,7 +318,6 @@ fn a_press_delivered_twice_or_ten_times_sends_one_command_on_every_prompt() {
         })
         .collect();
     let counts = runner::each(&cases, |&(purpose, at, class, size)| {
-        let mut played = 0;
         let mut submitting = 0;
         let name = &at.recording;
         let opened = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -325,7 +327,7 @@ fn a_press_delivered_twice_or_ten_times_sends_one_command_on_every_prompt() {
             Ok(opened) => opened,
             // The recording's own pointer script presses a card that the window's layout puts
             // elsewhere, so the click it recorded is not the one sent: nothing to press here.
-            Err(why) if unrecorded_click(why.as_ref()) => return (0, 0),
+            Err(why) if unrecorded_click(why.as_ref()) => return 0,
             Err(why) => std::panic::resume_unwind(why),
         };
         // A prompt that takes several picks is meant to be pressed again: each reply opens
@@ -341,6 +343,12 @@ fn a_press_delivered_twice_or_ten_times_sends_one_command_on_every_prompt() {
                 let (mut single, _) = open(name, class, size, at, Some(prompt_time));
                 single.tap(point);
                 let expected = single.submitted();
+                // A press can open a pile viewer without submitting an answer. A second
+                // press at the same point can then pick a card in the viewer.
+                if expected == 0 {
+                    return false;
+                }
+                assert_eq!(expected, 1, "once, {context}");
                 // Every trial runs the same number of ticks, so that a looping animation is at
                 // the same phase when the frames are compared.
                 (0..PRESSES).for_each(|_| _ = single.tick());
@@ -351,17 +359,12 @@ fn a_press_delivered_twice_or_ten_times_sends_one_command_on_every_prompt() {
                 twice.tap(point);
                 assert_eq!(twice.submitted(), expected, "twice in one tick, {context}");
                 (0..PRESSES).for_each(|_| _ = twice.tick());
-                // A press that submits nothing is a local toggle, such as the button that
-                // swaps the tray for the table: two presses undo each other, by design.
-                let submits = expected > 0;
                 let seen = twice.settled();
-                if submits {
-                    assert_eq!(
-                        differences(&seen, &after_single),
-                        None,
-                        "after twice, {context}"
-                    );
-                }
+                assert_eq!(
+                    differences(&seen, &after_single),
+                    None,
+                    "after twice, {context}"
+                );
 
                 let (mut ten, _) = open(name, class, size, at, Some(prompt_time));
                 let is_card = target.starts_with("Card");
@@ -380,30 +383,23 @@ fn a_press_delivered_twice_or_ten_times_sends_one_command_on_every_prompt() {
                 } else {
                     assert_eq!(sent, expected, "{PRESSES} ticks, {context}");
                     let seen = ten.settled();
-                    if submits {
-                        assert_eq!(
-                            differences(&seen, &after_single),
-                            None,
-                            "after ten, {context}"
-                        );
-                    }
+                    assert_eq!(
+                        differences(&seen, &after_single),
+                        None,
+                        "after ten, {context}"
+                    );
                 }
-                submits
+                true
             }));
             match trial {
-                Ok(submits) => {
-                    played += 1;
-                    submitting += usize::from(submits);
-                }
+                Ok(submits) => submitting += usize::from(submits),
                 Err(why) if unrecorded_click(why.as_ref()) => {}
                 Err(why) => std::panic::resume_unwind(why),
             }
         }
-        (played, submitting)
+        submitting
     });
-    let played: usize = counts.iter().map(|&(p, _)| p).sum();
-    let submitting: usize = counts.iter().map(|&(_, s)| s).sum();
-    assert!(played > 0, "no prompt had anything to press");
+    let submitting: usize = counts.iter().sum();
     assert!(
         submitting > 0,
         "no press submitted a choice, so nothing was guarded"

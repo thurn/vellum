@@ -8,8 +8,9 @@ use app_client::command::SessionCommand;
 use app_client::driver::Recording;
 use app_client::{Client, Config};
 use glam::Vec2;
+use kit_base::geometry::Rect;
 use kit_frame::frame::{Frame, Role};
-use kit_scene::hit::{bounds, uncovered};
+use kit_scene::hit::{bounds, uncovered, visible_bounds};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{Button, Insets, Modifiers, Pointer, PointerKind, PointerPhase, Size};
 use vellum_card_records::{TokenMakers, fixture_message};
@@ -166,17 +167,18 @@ fn reachable(frame: &Frame) -> Vec<(u32, Vec2)> {
         .collect()
 }
 
-/// The viewer's boxes in `frame`, by the names the viewer gives them ("Island #8").
-fn boxes(frame: &Frame) -> Vec<(String, Vec2)> {
+/// Each land in the viewer and a tap point if its box is in the scroll viewport.
+fn boxes(frame: &Frame) -> Vec<(ObjectId, Option<Vec2>)> {
     (frame.resolved.iter())
         .filter(|element| element.role == Role::Region)
         .filter_map(|element| {
             let name = frame.name(element.name);
             let (card, slot) = name.rsplit_once(" #")?;
-            (LANDS.contains(&card) && slot.parse::<u16>().is_ok()).then(|| {
-                let rect = bounds(element);
-                (name.to_owned(), rect.centre())
-            })
+            let slot = slot.parse::<u16>().ok().map(ObjectId)?;
+            let tap_point = visible_bounds(element)
+                .filter(|rect| rect.width > 0.0 && rect.height > 0.0)
+                .map(Rect::centre);
+            LANDS.contains(&card).then_some((slot, tap_point))
         })
         .collect()
 }
@@ -209,26 +211,19 @@ fn a_crowded_land_row_opens_in_the_viewer_whose_lands_tap_as_on_the_table() {
     let listed = boxes(&frame);
     assert_eq!(listed.len(), 12, "the viewer lists every land: {listed:?}");
 
-    let (name, at) = (listed.iter())
-        .find(|(name, _)| name.starts_with("Tundra #"))
-        .expect("the viewer lists the Tundra");
-    let slot: u16 = name
-        .rsplit_once(" #")
-        .expect("named by slot")
-        .1
-        .parse()
-        .expect("a slot");
-    tap(&mut client, *at);
+    let (slot, at) = listed
+        .into_iter()
+        .find_map(|(slot, at)| at.map(|at| (slot, at)))
+        .expect("a land is visible in the viewer");
+    tap(&mut client, at);
     now += 16 * MS;
     client.frame(now);
     assert_eq!(
         clicks(&mut client),
         vec![Click::On {
-            on: Subject::Object {
-                slot: ObjectId(slot)
-            }
+            on: Subject::Object { slot }
         }],
-        "the Tundra is tapped as a tap on the table taps it"
+        "the tap reaches the visible land's slot as it does on the table"
     );
 }
 
@@ -299,12 +294,9 @@ fn a_stack_of_identical_lands_opens_the_row_viewer() {
     let listed = boxes(&frame);
     assert_eq!(listed.len(), 7);
     let (slot, at) = listed
-        .iter()
-        .find_map(|(name, at)| {
-            let (_, slot) = name.rsplit_once(" #")?;
-            let slot = slot.parse::<u16>().ok()?;
-            (u32::from(slot) != top_slot).then_some((ObjectId(slot), *at))
-        })
+        .into_iter()
+        .filter(|(slot, _)| u32::from(slot.0) != top_slot)
+        .find_map(|(slot, at)| at.map(|at| (slot, at)))
         .expect("the viewer lists a land beneath the top one");
     tap(&mut client, at);
     client.frame(1048 * MS);
