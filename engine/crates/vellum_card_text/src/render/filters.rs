@@ -442,6 +442,9 @@ impl Ctx {
                 noun.suffix("that was dealt noncombat damage this turn".to_owned());
             }
             Filter::HasDealtDamage => noun.suffix("that has dealt damage".to_owned()),
+            Filter::HasDealtCombatDamage => {
+                noun.suffix("that has dealt combat damage".to_owned());
+            }
             Filter::DealtDamageAsSourceThisTurn => {
                 noun.suffix("that dealt damage this turn".to_owned());
             }
@@ -566,6 +569,7 @@ impl Ctx {
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Goaded => noun.adjectives.push("goaded".to_owned()),
             Filter::Suspected => noun.adjectives.push("suspected".to_owned()),
+            Filter::Prepared => noun.adjectives.push("prepared".to_owned()),
             Filter::Warped | Filter::Foretold | Filter::Suspended | Filter::WasKicked => {
                 keyword::done(noun, filter);
             }

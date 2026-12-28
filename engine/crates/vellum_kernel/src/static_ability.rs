@@ -699,6 +699,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // The mark of a permanent that has dealt damage marks the results stale as it is made
         // ([`crate::memos::ObjectMarks::LAYER_INPUTS`]).
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::InZone(_) => true,
         Filter::Chosen(kind) if crate::chosen::layers_read(kind) => true,
         // "Attached to a creature": the host's characteristics are results of the same layers.
@@ -730,6 +731,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Suspended
         | Filter::Goaded | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)

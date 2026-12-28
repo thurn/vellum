@@ -14,6 +14,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Number, Queue};
 use crate::replacement::event::{Event, EventKind};
 use crate::resolution::Resolution;
+use crate::state::TurnFlag;
 use crate::zone::Place;
 use crate::zones::library;
 use vellum_kernel::reference::Library;
@@ -45,6 +46,7 @@ pub fn scry<L: Layout>(
             top,
             bottom,
         });
+        (game.state).flag_turn(game.table, TurnFlag::Scried, player);
         // CR 701.22d: "An ability that triggers whenever a player scries triggers after the
         // process described in rule 701.22a is complete, even if some or all of those actions
         // were impossible." So a scry of an empty library triggers it.

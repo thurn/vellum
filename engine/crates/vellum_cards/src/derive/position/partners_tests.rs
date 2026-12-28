@@ -139,6 +139,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::WasCast
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -163,6 +164,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Transformed

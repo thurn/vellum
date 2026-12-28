@@ -326,12 +326,14 @@ impl Evaluate for Filter {
             | Filter::Goaded
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Prepared
             | Filter::RingBearer(_)
             | Filter::FaceDown
             | Filter::Transformed
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasDealtDamage
+            | Filter::HasDealtCombatDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
             | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -622,6 +624,7 @@ fn matches_printed(
         | Filter::RepresentedByCard
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -658,6 +661,7 @@ fn matches_printed(
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)

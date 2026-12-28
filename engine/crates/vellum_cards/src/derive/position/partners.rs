@@ -552,6 +552,7 @@ pub(in crate::derive) fn printed(
         | Filter::WasCast
         | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
+        | Filter::HasDealtCombatDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -577,6 +578,7 @@ pub(in crate::derive) fn printed(
         | Filter::Goaded
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Prepared
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Transformed

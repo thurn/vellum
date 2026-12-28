@@ -650,6 +650,11 @@ pub enum Memo<L: Layout = Small> {
     /// creature's characteristics and controller, and ends with the object or once nothing with
     /// space sculptor is left ([`State::forget_sectors`]).
     Sector(Sector),
+    /// The permanent has dealt combat damage since it became the object it is
+    /// ([`vellum_card::Filter::HasDealtCombatDamage`]), until it leaves the battlefield. The layers
+    /// read it. [`ObjectMarks`] has no bit left for it. Written only in a game with
+    /// [`crate::Capability::ReadsDealtCombatDamage`].
+    DealtCombatDamage,
 }
 
 impl<L: Layout> Memo<L> {
@@ -700,6 +705,7 @@ impl<L: Layout> Memo<L> {
             Memo::Solved
             | Memo::Monstrous
             | Memo::AttackedBattle
+            | Memo::DealtCombatDamage
             | Memo::Marks(_)
             | Memo::Sector(_)
             | Memo::RingBearer(_) => Kinds::SOLVED,

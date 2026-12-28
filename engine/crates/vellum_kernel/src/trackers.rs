@@ -259,6 +259,7 @@ fn kept_turn_flags(t: &GameTable) -> u16 {
         TurnFlag::PlayedFromExile,
         TurnFlag::Surveiled,
         TurnFlag::BeganEmptyHanded,
+        TurnFlag::Scried,
     ]
     .into_iter()
     .filter(|flag| t.can(flag.capability()))

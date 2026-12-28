@@ -492,6 +492,7 @@ mod sacrifice_triggers;
 mod sacrificed_power;
 mod saddle;
 mod saga;
+mod scried;
 mod search;
 mod search_one_of_each;
 mod search_zones;

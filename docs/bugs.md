@@ -72,6 +72,12 @@ was not found and fixed in the same session. Newest first.
   uses `Run::chooser`, which picks another opponent (CR 800.4g). Guard:
   `another_opponent_faces_the_choice_of_a_player_the_damage_eliminated` in
   `vellum_cards/tests/departed_chooser.rs`.
+- In a game that had moved to the `Large` layout, two token copies of a creature
+  with a prepare spell, created together, shared one slot. When an effect
+  prepared them, only one copy of the prepare spell appeared in exile, and
+  casting it unprepared both tokens. `can_stack` in `vellum_rules` now gives
+  each token of a preparation card a slot of its own, as it does for Rooms.
+  Guard: the test `each_of_two_identical_tokens_gets_a_prepare_spell`.
 
 - With "Frog" changed to "Elf" by `Artificial Evolution`, `Quina, Qu Gourmet`
   still added a Frog token, `Dreadhorde Invasion` still amassed a Zombie Army

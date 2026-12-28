@@ -107,6 +107,9 @@ impl Ctx {
                 noun.suffix(format!("that isn't {nth}"));
             }
             Filter::HasDealtDamage => noun.suffix("that hasn't dealt damage yet".to_owned()),
+            Filter::HasDealtCombatDamage => {
+                noun.suffix("that hasn't dealt combat damage yet".to_owned());
+            }
             Filter::DealtDamageAsSourceThisTurn => {
                 noun.suffix("that didn't deal damage this turn".to_owned());
             }
@@ -308,6 +311,7 @@ impl Ctx {
             | Filter::Goaded
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Prepared
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)

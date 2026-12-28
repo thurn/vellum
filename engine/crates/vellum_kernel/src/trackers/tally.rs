@@ -73,6 +73,7 @@ impl Count {
             | Tally::PlayedFromElsewhere
             | Tally::PlayedFromExile
             | Tally::Surveiled
+            | Tally::Scried
             | Tally::EnteredMatching(_)
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
@@ -115,6 +116,7 @@ impl TurnFlag {
             Tally::PlayedFromElsewhere => Some(TurnFlag::PlayedFromElsewhere),
             Tally::PlayedFromExile => Some(TurnFlag::PlayedFromExile),
             Tally::Surveiled => Some(TurnFlag::Surveiled),
+            Tally::Scried => Some(TurnFlag::Scried),
             Tally::SpellsCast
             | Tally::CardsDrawn
             | Tally::AttackersDeclared

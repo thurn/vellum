@@ -4,7 +4,7 @@
 //! this turn", "you've cast two or more spells this turn". Revolt's, void's and bloodthirst's
 //! yes-or-no tallies read as their keywords' conditions do.
 
-use crate::effect::{Amount, Comparison, Players, Span, Tally};
+use crate::effect::{Amount, Comparison, Condition, Players, Span, Tally};
 use crate::filter::Filter;
 
 use super::super::amounts::{counters_of, has_done, span_words};
@@ -467,6 +467,7 @@ impl Ctx {
             | Tally::PlayedFromElsewhere
             | Tally::PlayedFromExile
             | Tally::Surveiled
+            | Tally::Scried
             | Tally::EnteredMatching(_)
             | Tally::ZoneMoves(_)
             | Tally::CardsPutIntoExile
@@ -706,6 +707,8 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             format!("you've surveilled {when}")
         }
         Tally::Surveiled => format!("{who} surveilled {when}"),
+        Tally::Scried if you && span == Span::ThisTurn => format!("you've scried {when}"),
+        Tally::Scried => format!("{who} scried {when}"),
         Tally::ManaSpentOnSpells => format!("{who} spent mana to cast spells {when}"),
         Tally::PermanentsSacrificed => format!("{who} sacrificed a permanent {when}"),
         Tally::SacrificedMatching(_) => format!("{who} sacrificed one of those permanents {when}"),
@@ -750,6 +753,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::PlayedFromElsewhere => "play a land or cast a spell from anywhere other than a hand",
         Tally::PlayedFromExile => "play a card from exile",
         Tally::Surveiled => "surveil",
+        Tally::Scried => "scry",
         Tally::CardsDiscarded => "discard a card",
         Tally::ExhaustActivations => "activate an exhaust ability",
         Tally::PlaneswalkerLoyaltyActivations => "activate a loyalty ability of a planeswalker",
@@ -785,6 +789,27 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::SacrificedMatching(_)
         | Tally::SpellsCastMatching(_) => return None,
     })
+}
+
+/// "You've scried or surveilled this turn": two flags of one player's turn, whose sentences `each`
+/// holds, share their first and last words.
+pub(super) fn scried_or_surveilled(conditions: &[Condition], each: &[String]) -> Option<String> {
+    let did = |condition: &Condition| {
+        matches!(
+            condition,
+            Condition::Compare(
+                Amount::Tally(_, Tally::Scried | Tally::Surveiled, Span::ThisTurn),
+                Comparison::AtLeast,
+                Amount::Fixed(1)
+            )
+        )
+    };
+    let ([_, _], [first, second]) = (conditions, each) else {
+        return None;
+    };
+    let second = second.strip_prefix("you've ")?;
+    (conditions.iter().all(did)).then_some(())?;
+    Some(format!("{} or {second}", first.strip_suffix(" this turn")?))
 }
 
 /// What a tally of permanents that entered the battlefield counts: "land", "artifact" or

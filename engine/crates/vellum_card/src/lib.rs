@@ -170,10 +170,10 @@ pub mod prelude {
         toughness_at_most,
     };
     pub use crate::filter::{
-        could_enchant, enchantable_by_all, has_tap_ability, nth_cast_by_its_caster,
-        nth_cast_this_turn, represented_by_card, shares_color_with_library_top, two_colors,
-        with_any_counter, with_counter, with_counters_at_least, with_least, with_level_up,
-        with_modular,
+        could_enchant, enchantable_by_all, has_dealt_combat_damage, has_tap_ability,
+        nth_cast_by_its_caster, nth_cast_this_turn, prepared, represented_by_card,
+        shares_color_with_library_top, two_colors, with_any_counter, with_counter,
+        with_counters_at_least, with_least, with_level_up, with_modular,
     };
     pub use crate::mana::Rider;
     pub use crate::phrases::{
@@ -194,7 +194,7 @@ pub mod prelude {
         stations_with_toughness, tap_and_sacrifice, targets_this, toughness_is,
         unless_its_controller_pays, unprinted_token, werewolf_back, werewolf_front, when_enters,
         when_leaves, when_unlocked, whenever_attacks, you_descended, you_gained_life_at_least,
-        your_commander_in_command_zone,
+        you_scried_or_surveilled, your_commander_in_command_zone,
     };
     pub use crate::sector::Sector;
     pub use crate::{

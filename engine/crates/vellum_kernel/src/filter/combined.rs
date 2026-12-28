@@ -122,6 +122,7 @@ pub(super) fn combined<L: Layout>(
         // See CR 701.60b: "Only permanents can have the suspected designation." The mark
         // ends with its permanent, so a card elsewhere has none.
         Filter::Suspected => s.marks(slot).contains(crate::memos::ObjectMarks::SUSPECTED),
+        Filter::Prepared => s.is_prepared(slot) || s.is_prepare_spell(t, slot),
         // See CR 702.95e: a creature that is no longer paired is unpaired, and a card off the
         // battlefield is never paired.
         Filter::Unpaired => s.paired_with(slot).is_none(),
@@ -195,9 +196,8 @@ pub(super) fn combined<L: Layout>(
         Filter::Saddled => s.marks(slot).contains(crate::memos::ObjectMarks::SADDLED),
         // See CR 120.1: "Objects can deal damage to battles, creatures, planeswalkers, and
         // players." The mark ends with its permanent, so a card elsewhere has none.
-        Filter::HasDealtDamage => s
-            .marks(slot)
-            .contains(crate::memos::ObjectMarks::DEALT_DAMAGE),
+        Filter::HasDealtDamage => s.has_dealt_damage(slot),
+        Filter::HasDealtCombatDamage => s.has_dealt_combat_damage(slot),
         // The record names the object by its incarnation, so it is no longer of an object that
         // left (see CR 400.7).
         Filter::DealtDamageAsSourceThisTurn => s.was_damage_source(s.object_ref(slot)),

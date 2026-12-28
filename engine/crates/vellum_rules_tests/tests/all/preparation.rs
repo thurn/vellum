@@ -2,6 +2,7 @@
 
 use vellum_card::definition::{Shape, card_with_shape};
 use vellum_card::prelude::*;
+use vellum_kernel::filter::Evaluate as _;
 
 use super::LAND;
 use super::cast::{BEAR, Game, cast, index_of};
@@ -46,7 +47,18 @@ static UNPREPARE: CardDef = Face::EMPTY
         .effect(&unprepare(target()))])
     .card();
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &PREPARATION, &PREPARE, &UNPREPARE]);
+/// "Whenever you cast a prepared spell, copy it."
+static CODEX: CardDef = Face::EMPTY
+    .named("Test Codex")
+    .types(Types::ARTIFACT)
+    .abilities(&[
+        Ability::triggered(&const { Trigger::casts(Players::You, Filter::Prepared) })
+            .effect(&copy_spell(Objects::TriggeredOn)),
+    ])
+    .card();
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &BEAR, &PREPARATION, &PREPARE, &UNPREPARE, &CODEX]);
 
 fn game() -> Game {
     Game::with(
@@ -57,6 +69,7 @@ fn game() -> Game {
             (1, PREPARATION.name),
             (3, PREPARE.name),
             (2, UNPREPARE.name),
+            (1, CODEX.name),
         ],
         Profile::EXACT,
     )
@@ -103,6 +116,99 @@ fn an_instant_prepare_spell_can_be_cast_on_the_opponents_turn() {
     assert_eq!(game.s.player(game.me).life(), 21);
     game.decide();
     assert_eq!(game.s.object(copy).zone(), Zone::Nowhere);
+}
+
+/// See CR 723.3d: "If a prepare spell is copied, the copy is also a prepare spell." The creature
+/// spell of the same card is none, and the copy was not cast.
+#[test]
+fn only_a_prepare_spell_is_a_prepared_spell() {
+    let mut game = game();
+    game.give(game.me, CODEX.name, Zone::Battlefield);
+    game.give(game.me, LAND.name, Zone::Battlefield);
+    let permanent = game.give(game.me, PREPARATION.name, Zone::Hand);
+    let prepared = |game: &Game, slot| {
+        Filter::Prepared.matches(&game.s, &game.t, slot, game.me, &vellum_card::Words::NONE)
+    };
+    game.pick(cast(permanent));
+    assert_eq!(game.s.stack().len(), 1);
+    assert!(!prepared(&game, permanent));
+    game.pass_both();
+    assert!(prepared(&game, permanent));
+
+    let copy = super::fixture_slots(game.s.in_zone(Zone::Exile))
+        .next()
+        .unwrap();
+    assert!(!prepared(&game, copy));
+    game.pick(Opt::Cast {
+        slot: copy,
+        face: FaceIx::BACK,
+        costs: Castings::NONE,
+    });
+    assert!(!prepared(&game, permanent));
+    assert!(prepared(&game, copy));
+    assert_eq!(game.s.stack().len(), 2);
+    game.pass_both();
+    // The copy resolves first, and nothing copies it in turn.
+    let spells = super::fixture_slots(game.s.in_zone(Zone::Stack));
+    assert_eq!(spells.filter(|&slot| prepared(&game, slot)).count(), 2);
+    assert_eq!(game.s.stack().len(), 2);
+    game.pass_both();
+    game.pass_both();
+    assert_eq!(game.s.player(game.me).life(), 22);
+}
+
+/// "Create two tokens that are copies of target creature. Each creature you control becomes
+/// prepared."
+static TWINS: CardDef = Face::EMPTY
+    .cost(vellum_card::ManaCost::NONE)
+    .named("Test Twins")
+    .types(Types::INSTANT)
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&sequence(&[
+            create_copies_arriving(you(), target(), Amount::Fixed(2), None, &Arrival::NONE),
+            prepare(permanents(creature_you_control())),
+        ]))])
+    .card();
+
+/// The same preparation card without "This creature enters prepared."
+static UNPREPARED: CardDef = card_with_shape(
+    "Test Unprepared",
+    Shape::Prepared,
+    &[
+        Face::EMPTY
+            .cost(vellum_card::ManaCost::NONE)
+            .types(Types::CREATURE)
+            .power_toughness(2, 2),
+        Face::EMPTY
+            .named("Test Sorcery Inset")
+            .cost(ManaCost::generic(1))
+            .types(Types::SORCERY)
+            .for_shape(Shape::Prepared, FaceIx::BACK)
+            .abilities(&[Ability::spell().effect(&gain_life(you(), 1))]),
+    ],
+);
+
+static TWIN_CARDS: CardTable = CardTable::new(&[&LAND, &TWINS, &UNPREPARED]);
+
+/// See CR 723.3c: "its controller creates a copy of that object in exile". Identical tokens may
+/// share a slot in a `Large` game, but each of these has a spell of its own.
+#[test]
+fn each_of_two_identical_tokens_gets_a_prepare_spell() {
+    use super::stacks::{
+        cast_the_spell, large_game_of, put_token_stack_on_battlefield, refresh_and_decide,
+    };
+
+    let (t, mut s) = large_game_of(
+        &TWIN_CARDS,
+        &[(52, LAND.name), (4, TWINS.name), (4, UNPREPARED.name)],
+    );
+    let me = refresh_and_decide(&t, &mut s).player;
+    let first = put_token_stack_on_battlefield(&t, &mut s, me, &UNPREPARED, 1);
+    cast_the_spell(&t, &mut s, TWINS.name, first);
+    let prepared = s.battlefield().iter().filter(|&&slot| s.is_prepared(slot));
+    assert_eq!(prepared.count(), 3);
+    assert_eq!(s.in_zone(Zone::Exile).count(), 3);
 }
 
 #[test]

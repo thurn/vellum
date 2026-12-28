@@ -59,6 +59,25 @@ fn creatures_that_entered_render_as_oracle_clauses() {
     );
 }
 
+/// Desperate Futurescribe, and a player who only scried.
+#[test]
+fn a_scry_or_surveil_this_turn_renders_as_oracle_clauses() {
+    static EITHER: Effect = if_then(crate::phrases::you_scried_or_surveilled(), &draw(you(), 1));
+    static SCRIED: Effect = if_then(
+        Condition::Compare(
+            Amount::Tally(Players::You, Tally::Scried, Span::ThisTurn),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ),
+        &draw(you(), 1),
+    );
+    assert_eq!(
+        render(&EITHER),
+        "If you've scried or surveilled this turn, draw a card."
+    );
+    assert_eq!(render(&SCRIED), "If you've scried this turn, draw a card.");
+}
+
 /// Archive Trap, Cobra Trap, Summoning Trap and Inferno Trap.
 #[test]
 fn what_the_traps_ask_of_the_turn_renders_as_oracle_clauses() {

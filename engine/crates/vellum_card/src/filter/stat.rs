@@ -204,6 +204,7 @@ impl Filter {
             | Filter::RepresentedByCard
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
+            | Filter::HasDealtCombatDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
             | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -263,6 +264,7 @@ impl Filter {
             | Filter::Goaded
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Prepared
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
@@ -542,6 +544,7 @@ impl Filter {
             | Filter::RepresentedByCard
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
+            | Filter::HasDealtCombatDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
             | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -590,6 +593,7 @@ impl Filter {
             | Filter::Goaded
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Prepared
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)

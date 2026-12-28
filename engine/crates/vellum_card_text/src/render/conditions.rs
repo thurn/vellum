@@ -368,6 +368,9 @@ impl Ctx {
                     return said;
                 }
                 let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();
+                if let Some(said) = tally::scried_or_surveilled(conditions, &each) {
+                    return said;
+                }
                 // "Activate only if [this] or if you've sacrificed a Food this turn."
                 if let [_, Condition::SacrificedThisTurn(..)] = conditions
                     && let [first, second] = each.as_slice()

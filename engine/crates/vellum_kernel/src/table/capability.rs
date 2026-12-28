@@ -835,4 +835,10 @@ with_first_capabilities! {
     /// Damage dealt to a permanent may heal it of the damage marked before
     /// ([`vellum_card::Rewrite::DealAndClearPriorDamage`]).
     HealsPriorDamage = 341,
+    /// A card asks whether a player scried this turn ([`crate::trackers::TurnFlag::Scried`]).
+    Scried = 342,
+    /// A card asks whether a permanent has dealt combat damage
+    /// ([`vellum_card::Filter::HasDealtCombatDamage`]), so its source remembers it
+    /// ([`crate::Memo::DealtCombatDamage`]).
+    ReadsDealtCombatDamage = 343,
 }

@@ -97,6 +97,7 @@ pub(super) fn not_parts(
                 | Filter::RepresentedByCard
                 | Filter::SpellCastOrdinalThisTurn(_)
                 | Filter::HasDealtDamage
+                | Filter::HasDealtCombatDamage
                 | Filter::DealtDamageAsSourceThisTurn
                 | Filter::DealtCombatDamageToYouThisTurn
                 | Filter::DealtDamageToYouThisTurn
@@ -129,6 +130,7 @@ pub(super) fn not_parts(
                 | Filter::Goaded
                 | Filter::Renowned
                 | Filter::Suspected
+                | Filter::Prepared
                 | Filter::Saddled
                 | Filter::CrewedByThisThisTurn
                 | Filter::CrewedOrSaddledThisThisTurn
