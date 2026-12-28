@@ -10,11 +10,14 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ChromaticSphere
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{1}"),
-        &[CostPart::TAP, CostPart::SACRIFICE],
-    ))
-    .effect(&sequence(&[add_mana_of_one_color(you(), Amount::Fixed(1)), draw(you(), 1)]))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
+            &sequence(&[
+                add_mana_of_one_color(you(), Amount::Fixed(1)),
+                draw(you(), 1),
+            ]),
+        ),
+    ])
     .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();
 
