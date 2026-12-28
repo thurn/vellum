@@ -29,16 +29,19 @@ static BEGIN_ON_BATTLEFIELD: PutOnto = PutOnto {
 pub static CARD: CardDef = Printed::QuicksilverBrashBlur
     .keywords(Keywords::HASTE)
     .abilities(&[
-    Ability::opening_hand(&OpeningHand {
-        only_if: None,
-        action: &put_onto_battlefield(&BEGIN_ON_BATTLEFIELD),
-    }),Ability::activated(Cost::mana(mana("{4}{R}")))
-        .power_up()
-        .effect(&sequence(&[
-            add_counters(this(), CounterKind::PlusOne, 1),
-            add_counters(this(), CounterKind::DoubleStrike, 1),
-        ]))])
-    .wordings(&[Wording::of(1).joined(&[Join::AndShared])]).card();
+        Ability::opening_hand(&OpeningHand {
+            only_if: None,
+            action: &put_onto_battlefield(&BEGIN_ON_BATTLEFIELD),
+        }),
+        Ability::activated(Cost::mana(mana("{4}{R}")))
+            .power_up()
+            .effect(&sequence(&[
+                add_counters(this(), CounterKind::PlusOne, 1),
+                add_counters(this(), CounterKind::DoubleStrike, 1),
+            ])),
+    ])
+    .wordings(&[Wording::of(1).joined(&[Join::AndShared])])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

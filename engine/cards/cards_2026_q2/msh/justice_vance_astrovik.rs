@@ -32,7 +32,11 @@ pub static CARD: CardDef = Printed::JusticeVanceAstrovik
                 ]),
             ))
             .effect(&return_to_hand(target())),
-        Ability::triggered(&ANOTHER_RETURNED).effect(&add_counters(this(), CounterKind::PlusOne, 1)),
+        Ability::triggered(&ANOTHER_RETURNED).effect(&add_counters(
+            this(),
+            CounterKind::PlusOne,
+            1,
+        )),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();

@@ -27,7 +27,9 @@ pub static CARD: CardDef = Printed::RestorativeTechnique
             ),
             add_counters(nth_target(1), CounterKind::PlusOne, 1),
         ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::Then]).refers(&[(0, Reference::It)])])
+    .wordings(&[Wording::of(0)
+        .joined(&[Join::Then])
+        .refers(&[(0, Reference::It)])])
     .card();
 
 #[cfg(feature = "scenarios")]

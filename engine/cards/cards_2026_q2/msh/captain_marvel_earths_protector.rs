@@ -24,7 +24,8 @@ pub static CARD: CardDef = Printed::CaptainMarvelEarthsProtector
             add_counters(this(), CounterKind::PlusOne, 1),
             add_counters(this(), CounterKind::Indestructible, 1),
         ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::AndShared])]).card();
+    .wordings(&[Wording::of(0).joined(&[Join::AndShared])])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

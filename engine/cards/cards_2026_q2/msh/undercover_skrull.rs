@@ -23,7 +23,10 @@ pub static CARD: CardDef = Printed::UndercoverSkrull
                 Comparison::AtLeast,
                 Amount::Fixed(2),
             )),
-            modifications: &[Modification::ModifyPt(2, 2), Modification::AddEveryCreatureType],
+            modifications: &[
+                Modification::ModifyPt(2, 2),
+                Modification::AddEveryCreatureType,
+            ],
         }),
         Ability::tap_for_mana(ManaSet::any_color(1)),
     ])
