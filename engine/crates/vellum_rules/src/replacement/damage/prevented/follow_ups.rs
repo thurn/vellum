@@ -11,14 +11,14 @@ use crate::layout::Layout;
 use crate::replacement::event::Recipient;
 use crate::replacement::event::{LossCause, Reason};
 use crate::resolution::Resolution;
-use crate::state::{CounterKind, ObjectRef, Zone, ZoneKey};
+use crate::state::{ObjectRef, Zone, ZoneKey};
 use crate::zones::counters::{self, Putter};
 use crate::zones::tokens::stack::split_one;
 use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::reference::Permanent;
 
-use super::{Cards, On, Prevented, Then, trigger_for, waiting};
+use super::{Cards, CounterChange, On, Prevented, Row, Then, trigger_for, waiting};
 use crate::bitboard::Bitboard;
 use crate::card::ObjectAbility;
 use crate::layout::Queue as _;
@@ -345,24 +345,84 @@ pub(super) fn sources_draw<L: Layout>(
     Ok(())
 }
 
-/// Puts `amount` counters of `kind` in all on the tokens of the stack `tokens` for combat damage
-/// that was prevented, `lethal` of which would have killed each: that many on each token it could
-/// have killed, and the rest on one more, or on one of them where it could have killed them all.
-#[cold]
-#[inline(never)]
-pub(super) fn spread_counters<L: Layout>(
+/// Puts the counters of `row` on `permanent` or removes them from it. Of a stack of tokens that was
+/// dealt combat damage, only the tokens that were dealt it change ([`Row::lethal`]).
+pub(super) fn change_counters<L: Layout>(
     game: &mut Game<'_, L>,
-    tokens: Permanent<L>,
-    (kind, amount): (CounterKind, L::Count),
-    lethal: u64,
+    row: &Row<L>,
+    permanent: Permanent<L>,
     you: Seat,
 ) -> Result<(), Full> {
-    let count = |n| L::Count::try_from_u64(n).ok_or_else(Full::here);
+    let Some(lethal) = row.lethal else {
+        return change_each(game, row, permanent, row.amount, you);
+    };
+    for (tokens, each) in dealt_tokens(game, permanent, row.amount, lethal.get())? {
+        change_each(game, row, tokens, each, you)?;
+    }
+    Ok(())
+}
+
+/// Changes the counters of `on`, each token of which was dealt `amount` damage, as `row` says.
+fn change_each<L: Layout>(
+    game: &mut Game<'_, L>,
+    row: &Row<L>,
+    on: Permanent<L>,
+    amount: L::Count,
+    you: Seat,
+) -> Result<(), Full> {
+    let held = game.state.counters_of(on.slot(), row.kind);
+    let (most, trigger) = match row.change {
+        CounterChange::Add => {
+            return counters::add(game, on, row.kind, amount, Putter::effect(you));
+        }
+        CounterChange::RemoveOne => (L::Count::ONE, None),
+        CounterChange::RemoveThatMany(trigger) => (amount, trigger),
+    };
+    // All the damage is prevented however few counters there are, and the ability
+    // counts only those removed. It triggers when one or more are (see CR 603.12).
+    let removed = most.min(held);
+    if removed.is_zero() {
+        return Ok(());
+    }
+    counters::remove(game, on, row.kind, removed)?;
+    let Some((ability, times)) = trigger else {
+        return Ok(());
+    };
+    // Each token that was dealt combat damage has an ability of its own that triggers.
+    let times = if row.lethal.is_some() {
+        game.state.multiplicity(on.slot())
+    } else {
+        times
+    };
+    let cards = Cards {
+        by: Some(on.into()),
+        you,
+        ability: row.ability,
+        then: Then::Trigger(ability, times),
+        amount: removed,
+    };
+    trigger_for(game, &cards, ability, times)
+}
+
+/// Some tokens of a stack, and the damage each of them was dealt.
+type Dealt<L> = (Permanent<L>, <L as Layout>::Count);
+
+/// Splits the stack `tokens` by which of them were dealt the `amount` combat damage that was
+/// prevented, `lethal` of which would have killed each. As many tokens as it could have killed are
+/// dealt that much each. The rest is dealt to one more, or to one of them where it could have
+/// killed them all. Returns each group of tokens with what each token of the group was dealt.
+#[cold]
+#[inline(never)]
+fn dealt_tokens<L: Layout>(
+    game: &mut Game<'_, L>,
+    tokens: Permanent<L>,
+    amount: L::Count,
+    lethal: u64,
+) -> Result<Vec<Dealt<L>>, Full> {
     let (stack, total) = (tokens.slot(), amount.to_u64());
     let size = game.state.multiplicity(stack);
     let killed = size.min(total / lethal);
     let rest = total - killed * lethal;
-    // The groups of tokens that get counters, and how many each of a group gets.
     let mut groups = Vec::new();
     if rest > 0 {
         let one = split_one(game.state, game.sink, stack)?;
@@ -379,12 +439,14 @@ pub(super) fn spread_counters<L: Layout>(
         };
         groups.push((slot, lethal));
     }
-    for (slot, each) in groups {
-        let token = game.state.permanent_at(slot);
-        let token = token.expect("a token split from a stack on the battlefield");
-        counters::add(game, token, kind, count(each)?, Putter::effect(you))?;
-    }
-    Ok(())
+    (groups.into_iter())
+        .map(|(slot, each)| {
+            let token = game.state.permanent_at(slot);
+            let token = token.expect("a token split from a stack on the battlefield");
+            let each = L::Count::try_from_u64(each).ok_or_else(Full::here)?;
+            Ok((token, each))
+        })
+        .collect()
 }
 
 /// The controller of the permanent with the ability gains life equal to the damage prevented, even

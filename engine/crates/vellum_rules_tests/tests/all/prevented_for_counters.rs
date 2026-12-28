@@ -11,15 +11,17 @@ use vellum_card::phrases::creature_you_control;
 use vellum_card::prelude::{
     Governed, Keywords, LayerSpec, Modification, Objects, RuleChange, When, card,
 };
-use vellum_card::{Amount, Effect, Replacement, Rewrite, Trigger};
+use vellum_card::{Amount, Effect, Replaced, Replacement, Rewrite, Trigger};
+use vellum_kernel::UnsignedNumber as _;
 
 use super::LAND;
 use super::cast::Game;
+use super::stacks::{large_game_of, put_token_stack_on_battlefield};
 use crate::facade::card::{Ability, CardDef, Face, Players, Types};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Recipient;
 use crate::facade::state::{CounterKind, Zone};
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, TurnStep};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, Scratch, TurnStep};
 
 const fn creature(power: i8, toughness: i8) -> Face {
     Face {
@@ -452,4 +454,83 @@ fn the_damage_of_two_blockers_creates_one_total_of_tokens() {
     let (g, shedder) = attacks_into_two(SHEDDER.name, &[ANTHEM.name]);
     assert_eq!(g.s.object(shedder).zone(), Zone::Battlefield);
     assert_eq!(spirits(&g), 5, "2 + 3");
+}
+
+/// "If damage would be dealt to this creature, prevent that damage and remove a +1/+1 counter from
+/// it."
+static PHANTOM: CardDef = card(
+    "Test Phantom",
+    &[Face {
+        abilities: &[Ability::replacing(&Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventAlwaysAndRemoveOneCounter(CounterKind::PlusOne),
+        })],
+        ..creature(0, 0)
+    }],
+);
+static STACK_LAND: CardDef = CardDef {
+    tokens: &[&HYDRA, &PHANTOM, &ABSORBER],
+    ..card(
+        "Test Stack Land",
+        &[Face {
+            types: Types::LAND,
+            ..Face::EMPTY
+        }],
+    )
+};
+static STACK_CARDS: CardTable = CardTable::new(&[&STACK_LAND, &HYDRA, &PHANTOM, &ABSORBER, &OGRE]);
+
+/// Deals `amount` damage from a Test Ogre to a stack of three tokens of `token`, each with five
+/// +1/+1 counters. Returns the pairs of a number of counters and how many tokens then have it,
+/// fewest counters first.
+fn dealt_to_a_stack(token: &CardDef, amount: u8, combat: bool) -> Vec<(u64, u64)> {
+    const DECK: &Decklist = &[(56, STACK_LAND.name), (4, OGRE.name)];
+    let (t, mut s) = large_game_of(&STACK_CARDS, DECK);
+    let me = s.turn().active();
+    let stack = put_token_stack_on_battlefield(&t, &mut s, me, token, 3);
+    let object = s.current(s.object_ref(stack)).unwrap();
+    s.add_counters(object, CounterKind::PlusOne, 5_u8.into(), false)
+        .unwrap();
+    let ogre = put_token_stack_on_battlefield(&t, &mut s, me, &OGRE, 1);
+    let mut x = Scratch::new();
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut x.events).unwrap();
+    let (source, to) = (
+        s.object_ref(ogre),
+        Recipient::Permanent(s.object_ref(stack)),
+    );
+    let mut game = crate::facade::game::Game::new(&mut s, &t, &mut x.events);
+    let dealt = crate::facade::combat::damage::deal(&mut game, source, to, amount.into(), combat);
+    assert_eq!(dealt.unwrap(), 0_u8.into());
+    let tokens = (s.in_zone(Zone::Battlefield)).filter(|slot| s.name(&t, slot) == token.name);
+    tokens.sorted(|slot| {
+        let counters = s.counters_of(slot, CounterKind::PlusOne).to_u64();
+        (counters, s.multiplicity(slot))
+    })
+}
+
+/// Combat damage to a stack of tokens is dealt to as many of them as it could kill and to one
+/// more, so the others keep their counters. Each token has 5 toughness.
+#[test]
+fn combat_damage_to_one_token_of_a_stack_removes_only_its_counters() {
+    assert_eq!(dealt_to_a_stack(&HYDRA, 3, true), [(2, 1), (5, 2)]);
+    assert_eq!(dealt_to_a_stack(&HYDRA, 7, true), [(0, 1), (3, 1), (5, 1)]);
+    assert_eq!(dealt_to_a_stack(&PHANTOM, 3, true), [(4, 1), (5, 2)]);
+    assert_eq!(
+        dealt_to_a_stack(&PHANTOM, 7, true),
+        [(4, 1), (4, 1), (5, 1)]
+    );
+}
+
+/// The Test Absorber has 9 toughness with its five counters.
+#[test]
+fn combat_damage_to_one_token_of_a_stack_puts_counters_on_it_alone() {
+    assert_eq!(dealt_to_a_stack(&ABSORBER, 3, true), [(5, 2), (8, 1)]);
+}
+
+/// Damage other than combat damage is dealt to each token.
+#[test]
+fn noncombat_damage_to_a_stack_changes_the_counters_of_each_token() {
+    assert_eq!(dealt_to_a_stack(&HYDRA, 3, false), [(2, 3)]);
+    assert_eq!(dealt_to_a_stack(&PHANTOM, 3, false), [(4, 3)]);
+    assert_eq!(dealt_to_a_stack(&ABSORBER, 3, false), [(8, 3)]);
 }

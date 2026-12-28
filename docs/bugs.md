@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- In a game in the `Large` layout, which keeps identical tokens in one slot,
+  combat damage to one token whose own ability prevents it and removes that many
+  +1/+1 counters, as `Protean Hydra` does, removed them from every token in the
+  slot. An ability that removes one counter, or puts that many on its own
+  creature, did the same. The change was made to the slot, and only counters
+  that another permanent's ability puts were given to single tokens. Every row
+  of `Prevented` now says whether the damage was combat damage to a stack, and
+  `change_counters` splits off the tokens that were dealt it. Guard:
+  `combat_damage_to_one_token_of_a_stack_removes_only_its_counters` in
+  `vellum_rules_tests`. No type tells a slot from one token of the stack in it.
+
 - Three new prompt purposes were added in the middle of `purposes!`, which
   renumbered every later purpose and so changed the hash of each game state with
   such a question pending. They are now at the end of the list. Guard: the test

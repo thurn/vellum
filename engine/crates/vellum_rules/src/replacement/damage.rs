@@ -498,7 +498,8 @@ fn rewritten<L: Layout>(
                 .ok_or_else(Full::here)?,
             Change::PreventForCounters { kind, prevents } => {
                 if let (Recipient::Permanent(on), Key::Ability(_, ability)) = (p.to, c.key) {
-                    counters.add(on, ability, kind, p.amount)?;
+                    let lethal = prevented::lethal_to_each(game, &p);
+                    counters.add(on, ability, kind, (p.amount, lethal))?;
                 }
                 left(prevents)
             }
@@ -524,7 +525,7 @@ fn rewritten<L: Layout>(
             }
             Change::PreventForRemoval { removes, prevents } => {
                 if let Key::Ability(by, ability) = c.key {
-                    counters.remove(game, (by, ability), removes, (p.amount, p.combat))?;
+                    counters.remove(game, (by, ability), removes, &p)?;
                 }
                 left(prevents)
             }

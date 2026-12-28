@@ -4,8 +4,10 @@
 //!
 //! Implements: none. Part of the prevention effects that its parent module applies.
 
+use std::num::NonZeroU64;
+
 use super::super::Damage;
-use super::{Cards, CounterChange, Follows, Prevented, Then};
+use super::{Cards, Follows, Prevented, Then};
 use crate::bitboard::Bitboard;
 use crate::card::ObjectAbility;
 use crate::fixed::Full;
@@ -16,6 +18,7 @@ use crate::replacement::event::Recipient;
 use crate::state::{CounterKind, ObjectRef};
 use vellum_card::Regeneration;
 use vellum_kernel::Number as _;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 impl<L: Layout> Prevented<L> {
     /// Adds what a shield of the player `you` does for the damage `p`, all of which it prevented:
@@ -74,24 +77,40 @@ impl<L: Layout> Prevented<L> {
         let Recipient::Permanent(on) = p.to else {
             return Ok(());
         };
-        let s = game.state();
-        let change = if p.combat && s.is_current(on) && s.multiplicity(on.slot) > 1 {
-            let keywords = crate::combat::damage::source_abilities(s, game.table(), p.source).0;
-            let deathtouch = keywords.contains(vellum_card::Keywords::DEATHTOUCH);
-            let (t, slot) = (game.table(), on.slot);
-            CounterChange::Spread(crate::combat::stacks::lethal_per_token(
-                s, t, slot, deathtouch,
-            ))
-        } else {
-            CounterChange::Add
-        };
-        self.put_by(on, (you, ability), kind, change, p.amount)
+        self.put_by(
+            on,
+            (you, ability),
+            kind,
+            (p.amount, lethal_to_each(game, p)),
+        )
     }
 
     /// Keeps `on`, which an effect destroys instead of its being dealt damage.
     pub(in super::super) fn destroy(&mut self, on: ObjectRef<L>) {
         self.destroyed.push(on);
     }
+}
+
+/// How much of the combat damage `p` is lethal to each token of the stack it would be dealt to
+/// ([`super::Row::lethal`]). None for other damage, which each token is dealt, and where the
+/// recipient is not a stack.
+pub(in super::super) fn lethal_to_each<L: Layout>(
+    game: &Game<'_, L>,
+    p: &Damage<L>,
+) -> Option<NonZeroU64> {
+    let Recipient::Permanent(on) = p.to else {
+        return None;
+    };
+    let (s, t) = (game.state(), game.table());
+    if !L::Multiplicity::SUPPORTED || !p.combat || !s.is_current(on) || s.multiplicity(on.slot) <= 1
+    {
+        return None;
+    }
+    let keywords = crate::combat::damage::source_abilities(s, t, p.source).0;
+    let deathtouch = keywords.contains(vellum_card::Keywords::DEATHTOUCH);
+    NonZeroU64::new(crate::combat::stacks::lethal_per_token(
+        s, t, on.slot, deathtouch,
+    ))
 }
 
 /// Destroys the permanents `destroyed`, all at once as the damage they were to be dealt was (see

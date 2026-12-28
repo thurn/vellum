@@ -28,6 +28,8 @@ mod candidates;
 pub(super) use candidates::candidates;
 use candidates::of;
 
+use std::num::NonZeroU64;
+
 use vellum_card::{AbilityIx, Amount, Behavior, Effect, FaceIx, Players};
 use vellum_kernel::stacks::TriggerBatch as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -45,13 +47,13 @@ use crate::state::{
     TriggeredAbility,
 };
 use crate::table::GameTable;
-use crate::zones::counters;
 
 mod follow_ups;
 mod one_choice;
 mod shield;
-use follow_ups::{follow_up, sacrifices, sources_draw, spread_counters};
+use follow_ups::{change_counters, follow_up, sacrifices, sources_draw};
 pub(super) use one_choice::others_on_this;
+pub(super) use shield::lethal_to_each;
 
 use super::Follows;
 
@@ -71,6 +73,10 @@ pub(crate) struct Row<L: Layout> {
     instead: Option<Seat>,
     kind: CounterKind,
     change: CounterChange<L>,
+    /// For combat damage to a stack of tokens, how much of it is lethal to each. Only the tokens
+    /// that were dealt the damage have their counters changed ([`follow_ups::dealt_tokens`]). None
+    /// where each permanent in the slot is dealt the whole amount.
+    lethal: Option<NonZeroU64>,
     amount: L::Count,
 }
 
@@ -92,10 +98,6 @@ pub(crate) enum Removal {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum CounterChange<L: Layout> {
     Add,
-    /// [`CounterChange::Add`] for combat damage to a stack of tokens, this much of which is lethal
-    /// to each: as many tokens as it could kill are dealt that much each, and one the rest, as
-    /// they are when it is not prevented.
-    Spread(u64),
     RemoveOne,
     /// Removes a counter for each damage. The reflexive ability, if any, triggers this many times
     /// for the number of counters removed.
@@ -282,13 +284,14 @@ impl<L: Layout> Prevented<L> {
         matches!(to, Recipient::Permanent(r) if self.shielded.contains(r.slot))
     }
 
-    /// Adds `amount` damage that `ability` of `on` applied to, preventable or not (see CR 615.12).
+    /// Adds `amount` damage that `ability` of `on` applied to, preventable or not (see CR 615.12),
+    /// with [`Row::lethal`].
     pub(super) fn add(
         &mut self,
         on: ObjectRef<L>,
         ability: ObjectAbility,
         kind: CounterKind,
-        amount: L::Count,
+        (amount, lethal): (L::Count, Option<NonZeroU64>),
     ) -> Result<(), Full> {
         self.row(Row {
             on,
@@ -296,6 +299,7 @@ impl<L: Layout> Prevented<L> {
             instead: None,
             kind,
             change: CounterChange::Add,
+            lethal,
             amount,
         })
     }
@@ -310,7 +314,7 @@ impl<L: Layout> Prevented<L> {
         kind: CounterKind,
         amount: L::Count,
     ) -> Result<(), Full> {
-        self.put_by(on, (by, Some(ability)), kind, CounterChange::Add, amount)
+        self.put_by(on, (by, Some(ability)), kind, (amount, None))
     }
 
     /// Adds a row of `amount` counters of `kind`, for each token of the stack that would deal the
@@ -320,15 +324,15 @@ impl<L: Layout> Prevented<L> {
         on: ObjectRef<L>,
         (by, ability): (Seat, Option<ObjectAbility>),
         kind: CounterKind,
-        change: CounterChange<L>,
-        amount: L::Count,
+        (amount, lethal): (L::Count, Option<NonZeroU64>),
     ) -> Result<(), Full> {
         self.row(Row {
             on,
             ability,
             instead: Some(by),
             kind,
-            change,
+            change: CounterChange::Add,
+            lethal,
             amount: crate::combat::stacks::scale_damage::<L>(amount, self.tokens),
         })
     }
@@ -365,7 +369,7 @@ impl<L: Layout> Prevented<L> {
     ) -> Result<(), Full> {
         let sources = self.tokens.checked_mul(self.together);
         let sources = sources.and_then(L::Count::try_from_u64);
-        self.add(by, ability, kind, sources.ok_or_else(Full::here)?)
+        self.add(by, ability, kind, (sources.ok_or_else(Full::here)?, None))
     }
 
     /// The counters stay until [`Prevented::put`], so every simultaneous source finds them.
@@ -375,8 +379,9 @@ impl<L: Layout> Prevented<L> {
         game: &Game<'_, L>,
         (by, ability): (L::Slot, ObjectAbility),
         (kind, removal): (CounterKind, Removal),
-        (amount, combat): (L::Count, bool),
+        p: &super::Damage<L>,
     ) -> Result<(), Full> {
+        let (amount, combat) = (p.amount, p.combat);
         let change = match removal {
             Removal::ThatMany(then) => CounterChange::RemoveThatMany(
                 then.map(|then| reflexive(game, (by, ability), then, combat)),
@@ -393,6 +398,7 @@ impl<L: Layout> Prevented<L> {
             instead: None,
             kind,
             change,
+            lethal: lethal_to_each(game, p),
             amount,
         })
     }
@@ -402,12 +408,11 @@ impl<L: Layout> Prevented<L> {
         let mut rows = self.rows.as_mut_slice().iter_mut().flatten();
         let key = |row: &Row<L>| (row.on, row.ability, row.instead, row.kind);
         if let Some(row) = rows.find(|row| key(row) == key(&new)) {
-            if !matches!(row.change, CounterChange::RemoveOne) {
+            // Removing one counter reads the amount only to find which tokens were dealt it.
+            if row.lethal.is_some() || !matches!(row.change, CounterChange::RemoveOne) {
                 row.amount = row.amount.checked_add(new.amount).ok_or_else(Full::here)?;
             }
-            if let (CounterChange::Spread(least), CounterChange::Spread(other)) =
-                (&mut row.change, new.change)
-            {
+            if let (Some(least), Some(other)) = (&mut row.lethal, new.lethal) {
                 *least = other.min(*least);
             }
             return Ok(());
@@ -431,7 +436,7 @@ impl<L: Layout> Prevented<L> {
                 // Each token of a stack puts as many on itself as the damage it would deal.
                 let each = L::Count::try_from_u64(amount.to_u64() / self.together.max(1));
                 let each = each.ok_or_else(Full::here)?;
-                self.add(game.state().object_ref(by), ability, kind, each)?;
+                self.add(game.state().object_ref(by), ability, kind, (each, None))?;
                 Then::Mill(players)
             }
             super::Taken::ExileTop => Then::ExileTop(players),
@@ -728,43 +733,7 @@ impl<L: Layout> Prevented<L> {
             // The permanent's own ability puts them, so its controller does (see CR 109.5).
             // Counters put instead of damage are put by the controller of the ability that says so.
             let you = (row.instead).unwrap_or_else(|| game.state.controller(permanent.slot()));
-            let trigger = match row.change {
-                CounterChange::Spread(lethal) => {
-                    spread_counters(game, permanent, (row.kind, row.amount), lethal, you)?;
-                    continue;
-                }
-                CounterChange::Add => {
-                    let by = counters::Putter::effect(you);
-                    counters::add(game, permanent, row.kind, row.amount, by)?;
-                    continue;
-                }
-                CounterChange::RemoveOne => {
-                    if !game.state.counters_of(permanent.slot(), row.kind).is_zero() {
-                        counters::remove(game, permanent, row.kind, L::Count::ONE)?;
-                    }
-                    continue;
-                }
-                CounterChange::RemoveThatMany(trigger) => trigger,
-            };
-            // All the damage is prevented however few counters there are, and the ability
-            // counts only those removed. It triggers when one or more are (see CR 603.12).
-            let held = game.state.counters_of(permanent.slot(), row.kind);
-            let removed = row.amount.min(held);
-            if removed.is_zero() {
-                continue;
-            }
-            counters::remove(game, permanent, row.kind, removed)?;
-            let Some((on, times)) = trigger else {
-                continue;
-            };
-            let cards = Cards {
-                by: Some(row.on),
-                you,
-                ability: row.ability,
-                then: Then::Trigger(on, times),
-                amount: removed,
-            };
-            trigger_for(game, &cards, on, times)?;
+            change_counters(game, row, permanent, you)?;
         }
         sacrifices(game, self.cards.as_slice(), self.waiting)?;
         for cards in self.cards.iter().flatten() {
