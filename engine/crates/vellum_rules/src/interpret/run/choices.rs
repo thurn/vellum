@@ -101,6 +101,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
             piles::sacrifice_random_pile(run, usize::from(piles), among)
         }
+        ChoiceEffect::AddManaCostOf(of) => crate::mana::add_mana_cost_of(run, of),
         ChoiceEffect::ControlAtRandom(of) => Ok(crate::continuous::control_at_random(run, of)?),
         ChoiceEffect::SeparateObjects {
             objects,

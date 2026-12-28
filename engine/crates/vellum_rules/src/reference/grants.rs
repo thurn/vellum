@@ -263,6 +263,7 @@ pub(super) fn affects<L: Layout>(
         | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)
         | Objects::Carried
+        | Objects::CarriedPart(_)
         | Objects::CarriedYouControl
         | Objects::InZoneOf { .. }
         | Objects::CardsIn { .. }

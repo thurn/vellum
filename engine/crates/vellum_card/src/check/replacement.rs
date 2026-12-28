@@ -34,6 +34,7 @@ impl Scope<'_> {
                 // The filter is asked of the permanent copied, before this one enters.
                 Rewrite::EnterAsCopyWithCounter { if_copied, .. } => self.filter(if_copied),
                 Rewrite::EntersAsForm(forms) => self.forms(forms),
+                Rewrite::EntersAsFlippedForm(forms) => self.forms(forms),
                 Rewrite::BecomeCopyOf { except, .. } => {
                     if plain_exception(self.face, except) { Ok(()) } else { Err(Malformed::Copy) }
                 }
@@ -249,6 +250,7 @@ impl Scope<'_> {
                 | Rewrite::Tribute(_)
                 | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::EntersUnder(_)
+                | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::LookAtHand(_)

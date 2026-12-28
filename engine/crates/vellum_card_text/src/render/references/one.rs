@@ -175,6 +175,7 @@ impl Ctx {
             | Objects::Creator
             | Objects::AttachedToOf(_)
             | Objects::Carried
+            | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::ChosenPermanent
             | Objects::Pair

@@ -267,6 +267,7 @@ fn departed_original<L: Layout>(
         | Objects::RevealedBy(_)
         | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)
+        | Objects::CarriedPart(_)
         | Objects::CarriedYouControl
         | Objects::All { .. }
         | Objects::InZoneOf { .. }

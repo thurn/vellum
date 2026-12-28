@@ -228,6 +228,7 @@ impl Objects {
             | Objects::Granter
             | Objects::Creator
             | Objects::Carried
+            | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent

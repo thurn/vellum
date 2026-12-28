@@ -650,6 +650,30 @@ impl Ctx {
         format!("as {} enters, {}", self.this, self.becomes_form_list(forms))
     }
 
+    /// "As this creature enters, flip a coin. If the coin comes up heads, this creature enters as a
+    /// 5/2 creature with haste. If it comes up tails, this creature enters as a 2/5 creature with
+    /// defender" ([`crate::Rewrite::EntersAsFlippedForm`]).
+    pub(super) fn enters_as_flipped_form(
+        &mut self,
+        this: &str,
+        forms: [ExceptIx; 2],
+    ) -> Vec<String> {
+        let [heads, tails] = forms.map(|ix| {
+            (self.face)
+                .and_then(|face| form_parts(face.excepts.get(ix.index())?))
+                .map_or_else(String::new, |form| {
+                    let subtype = (form.subtype).map_or_else(String::new, |s| format!(" {s}"));
+                    let with = (form.keywords).map_or_else(String::new, |k| format!(" with {k}"));
+                    with_article(&format!("{}{subtype} creature{with}", form.pt))
+                })
+        });
+        vec![
+            format!("as {this} enters, flip a coin"),
+            format!("if the coin comes up heads, {this} enters as {heads}"),
+            format!("if it comes up tails, {this} enters as {tails}"),
+        ]
+    }
+
     /// "It becomes your choice of 5/1 or 1/5", or "it becomes your choice of a 3/3 artifact
     /// creature, ... in addition to its other types".
     pub(super) fn becomes_form_list(&self, forms: &[ExceptIx]) -> String {

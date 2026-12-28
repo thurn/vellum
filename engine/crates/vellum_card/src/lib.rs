@@ -100,15 +100,15 @@ pub use effect::ExchangeZones;
 pub use effect::PlayersEffect;
 pub use effect::enters_as_aura;
 pub use effect::{
-    Amount, Arrival, Attacking, Bring, CastFace, CastTerms, ChoiceEffect, CoinFlips, ColorChooser,
-    Comparison, Condition, ControlSpan, CopyChange, CopyException, CounteredTokens, Defenders,
-    Departure, DieResult, DividedTotal, DoorChange, Drawers, Effect, ExileMatch, FaceDownWay,
-    Found, GraveyardKeyword, KeptManaInColors, KeywordEffect, LibraryOrder, LibraryPosition,
-    LibraryRest, ManaInColorsOf, Manifest, NextSpellFlash, NextTime, Objects, OneColorTerms,
-    PermitStatus, PickLimit, Players, PreventSide, Prevention, PutOnto, Quality, Recipients,
-    Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange, Throw,
-    TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana, UpkeepAction, UpkeepLimit,
-    ZoneMoves,
+    Amount, Arrival, Attacking, Bring, CarriedPart, CastFace, CastTerms, ChoiceEffect, CoinFlips,
+    ColorChooser, Comparison, Condition, ControlSpan, CopyChange, CopyException, CounteredTokens,
+    Defenders, Departure, DieResult, DividedTotal, DoorChange, Drawers, Effect, ExileMatch,
+    FaceDownWay, Found, GraveyardKeyword, KeptManaInColors, KeywordEffect, LibraryOrder,
+    LibraryPosition, LibraryRest, ManaInColorsOf, Manifest, NextSpellFlash, NextTime, Objects,
+    OneColorTerms, PermitStatus, PickLimit, Players, PreventSide, Prevention, PutOnto, Quality,
+    Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally,
+    TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana,
+    UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{ByType, CastBudget, Choose, ChooseTotal, PutTo, Revealed, fraction};
 pub use facts::Quantities;

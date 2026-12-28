@@ -121,6 +121,7 @@ impl Change {
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent
             | Rewrite::EntersUnder(_)
+            | Rewrite::EntersAttachedToChosen(_)
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
@@ -188,6 +189,7 @@ impl Change {
             | Rewrite::SearchTop(_)
             | Rewrite::MayRevealToLibraryTop
             | Rewrite::EntersUnless { .. }
+            | Rewrite::EntersAsFlippedForm(_)
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }

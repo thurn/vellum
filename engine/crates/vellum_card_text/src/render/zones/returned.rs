@@ -71,6 +71,9 @@ impl Ctx {
         use crate::effect::build::onto_battlefield;
         use crate::{Amount, Effect, Types};
 
+        if let Some(clauses) = self.attached_if_still_there(condition, then, otherwise) {
+            return Some(clauses);
+        }
         let (Effect::PutOntoBattlefield(onto), Effect::ReturnToBattlefield(objects)) =
             (then, otherwise?)
         else {
@@ -97,6 +100,62 @@ impl Ctx {
              their other types"
         ));
         Some(clauses)
+    }
+
+    /// "If this creature is still on the battlefield, put that Aura card onto the battlefield attached
+    /// to it. Otherwise, reveal the Aura card and put it into your hand", of the card that the search
+    /// before it found.
+    fn attached_if_still_there(
+        &mut self,
+        condition: crate::Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        use crate::effect::build::onto_battlefield;
+
+        let (
+            crate::Condition::OnBattlefield(Objects::This),
+            Effect::PutOntoAttached {
+                put,
+                host: Filter::OneOf(Objects::This),
+            },
+            Effect::Sequence(
+                [
+                    Effect::Reveal(Objects::Those),
+                    Effect::ReturnToHand(Objects::Those),
+                ],
+            ),
+            Behavior::Data(body),
+        ) = (condition, then, otherwise?, self.ability?.body())
+        else {
+            return None;
+        };
+        let found = std::cell::Cell::new(None);
+        body.any(&|instruction| {
+            if let Effect::Search {
+                filter: Filter::All([kind, Filter::CouldEnchant(Objects::This)]),
+                found: Found::KeepWithoutShuffle,
+                ..
+            } = instruction
+            {
+                found.set(Some(*kind));
+            }
+            false
+        });
+        let found = found.get()?;
+        if **put != onto_battlefield(Objects::Those) {
+            return None;
+        }
+        let kind = Kind::Card(None);
+        let card = self.noun(found, kind).singular(kind);
+        let this = self.this.clone();
+        Some(vec![
+            format!(
+                "if {this} is still on the battlefield, put that {card} onto the battlefield \
+                 attached to it"
+            ),
+            format!("otherwise, reveal the {card} and put it into your hand"),
+        ])
     }
 
     /// "Return each creature card from your graveyard to the battlefield with a finality
@@ -187,6 +246,11 @@ impl Ctx {
         }
         // A host that can only be this permanent is named: "attached to this creature".
         let host = match *host {
+            // "Return that card to the battlefield. If you do, return the other cards exiled this
+            // way ... attached to that creature."
+            Filter::OneOf(&Objects::Those) if matches!(put.objects, Objects::CarriedPart(_)) => {
+                "that creature".to_owned()
+            }
             Filter::OneOf(&objects @ (Objects::This | Objects::Target(_) | Objects::Carried)) => {
                 self.objects(objects)
             }

@@ -114,6 +114,12 @@ pub(crate) fn instruction<L: Layout>(
     let amount = carrying.map_or(Ok(L::Count::default()), |carrying| {
         run.scene().amount(carrying)
     })?;
+    if let Some(Objects::And(&first, &all)) = object
+        && let of = source(run.resolution(), ability)
+        && trigger::ability(run.game().table, &of).names_carried_part()
+    {
+        return in_order(run, of, amount, (first, all));
+    }
     let objects = object.map_or(Bitboard::EMPTY, |objects| {
         // "That card and the sacrificed card": the cost has already moved the second.
         if let Objects::And(first, second @ Objects::Paid(_)) = objects {
@@ -197,22 +203,7 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         amount
     };
-    // See CR 614.10a: "Anything scheduled for the “next” occurrence of something waits for
-    // the first occurrence that isn’t skipped." Only a turn that actually begins gets a number.
-    let turn = trigger::ability(game.table, &of)
-        .trigger()
-        .and_then(|trigger| {
-            // CR 603.7b: "A delayed triggered ability will trigger only once". A restriction
-            // to this turn also discards it at turn end if the event never happens.
-            let now = game.state.turn().number();
-            if trigger.this_turn {
-                NonZeroU16::new(now)
-            } else if trigger.next_turn {
-                NonZeroU16::new(now + 1)
-            } else {
-                None
-            }
-        });
+    let turn = only_turn(game.state, trigger::ability(game.table, &of).trigger());
     if let Some(host) = departed {
         let ability = trigger::ability(game.table, &of);
         let x = copied.filter(|_| ability.copies_carried());
@@ -235,6 +226,47 @@ pub(crate) fn instruction<L: Layout>(
     }
     game.state
         .delay_trigger(game.sink, of, amount, objects, turn)?;
+    Ok(run.outcome())
+}
+
+/// The only turn in which a delayed ability with `trigger` can trigger, or the earliest
+/// ([`waits_for_your_turn`]), if it is limited to one. See CR 614.10a: "Anything scheduled for the
+/// “next” occurrence of something waits for the first occurrence that isn’t skipped." Only a turn that
+/// actually begins gets a number.
+fn only_turn<L: Layout>(s: &State<L>, trigger: Option<&Trigger>) -> Option<NonZeroU16> {
+    let trigger = trigger?;
+    // CR 603.7b: "A delayed triggered ability will trigger only once". A restriction to this turn
+    // also discards it at turn end if the event never happens.
+    let now = s.turn().number();
+    if trigger.this_turn {
+        NonZeroU16::new(now)
+    } else if trigger.next_turn {
+        NonZeroU16::new(now + 1)
+    } else {
+        None
+    }
+}
+
+/// [`instruction`] for an ability that names "that card" apart from "the other cards exiled this way"
+/// ([`Objects::CarriedPart`]): it carries what `first` became, and then the rest of `all`. If this
+/// effect did not exile the first, as when something else did in response, the ability could do
+/// nothing, because the others return only if it does, so none is created.
+#[cold]
+#[inline(never)]
+fn in_order<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    of: AbilityRef<L, TriggeredAbility>,
+    amount: L::Count,
+    (first, all): (Objects, Objects),
+) -> Result<Outcome<L>, Full> {
+    let scene = run.scene();
+    let objects = scene.objects(all);
+    let Some(first) = (scene.exiled_as(first)).filter(|&first| objects.contains(first)) else {
+        return Ok(run.outcome());
+    };
+    let game = run.game();
+    let turn = only_turn(game.state, trigger::ability(game.table, &of).trigger());
+    (game.state).delay_trigger_in_order(of, amount, (first, objects), turn)?;
     Ok(run.outcome())
 }
 

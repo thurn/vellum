@@ -473,13 +473,15 @@ impl Scope<'_> {
                                 | Objects::Matching(..)
                         )
                     )
-                    // "That token" and "the exiled card", or "that card and the sacrificed card".
+                    // "That token" and "the exiled card", "that card and the sacrificed card", or what
+                    // this was attached to and all that was exiled with it.
                     && !matches!(
                         object,
                         Some(Objects::And(first, second))
                             if !matches!(
                                 (first, second),
                                 (&Objects::Those, &Objects::ExiledThisWay)
+                                    | (&Objects::AttachedTo, &Objects::Those)
                                     | (&Objects::Target(_), &Objects::Paid(crate::CostAction::Sacrifice))
                             )
                     );

@@ -530,6 +530,7 @@ impl<L: Layout> Scene<'_, L> {
             Objects::Carried | Objects::CarriedYouControl => {
                 self.carried_objects(objects == Objects::CarriedYouControl)
             }
+            Objects::CarriedPart(part) => self.carried_part(part),
             Objects::TriggeredOnIn(zone) => self.triggered_on_in(zone),
             Objects::TriggeredDealer => (self.dealer())
                 .filter(|&dealer| s.is_current(dealer))

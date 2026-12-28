@@ -276,6 +276,14 @@ impl<L: Layout> Scene<'_, L> {
                 crate::objects::copy::could_target(self, *spells, slot)
             }
             Filter::CouldEnchant(hosts) => {
+                // "It", once it has left, is what it last was (see CR 608.2h).
+                if let Some(left) = self.departed_permanent(*hosts)
+                    && let Some(row) = self.s.last_known(left)
+                {
+                    let host = (left.slot, row);
+                    let (s, t) = (self.s, self.t);
+                    return crate::replacement::could_have_enchanted(s, t, self.you(), slot, host);
+                }
                 let hosts = self.objects(*hosts);
                 crate::replacement::could_enchant(self.s, self.t, self.you(), slot, hosts)
             }

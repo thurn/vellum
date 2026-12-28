@@ -482,11 +482,23 @@ fn type_counter_rewrites(
 }
 
 /// Neighbours of "it becomes your choice of [forms]" ([`Rewrite::EntersAsForm`]): the same choice
-/// without one of the forms.
+/// without one of the forms. Of a form that a coin decides ([`Rewrite::EntersAsFlippedForm`]): the
+/// forms the other way round.
 pub(super) fn form_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
 ) {
+    if let Rewrite::EntersAsFlippedForm(&[heads, tails]) = replacement.rewrite {
+        out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            "forms swapped".to_owned(),
+            Replacement {
+                rewrite: Rewrite::EntersAsFlippedForm(leak([tails, heads])),
+                ..*replacement
+            },
+        ));
+    }
     let Some(forms) = replacement.rewrite.forms().filter(|forms| forms.len() > 2) else {
         return;
     };
@@ -615,6 +627,7 @@ pub(super) fn chosen_permanents(
             Rewrite::ChoosePermanent { among, optional } => (among, &move |among| {
                 Rewrite::ChoosePermanent { among, optional }
             }),
+            Rewrite::EntersAttachedToChosen(among) => (among, &Rewrite::EntersAttachedToChosen),
             Rewrite::PutCounterOnControlled { among, kind } => (among, &move |among| {
                 Rewrite::PutCounterOnControlled { among, kind }
             }),

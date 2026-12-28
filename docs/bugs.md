@@ -12,6 +12,7 @@ was not found and fixed in the same session. Newest first.
   uses the source's last known information when it deals its own damage. The
   departure test compares the damage and life gained with lifelink before and
   after the source leaves.
+
 - A static ability that lends the abilities of permanents with a counter kept
   what it lent when the counters changed. A Forest that is a creature, for
   example, gave the borrower no mana ability when it got its first +1/+1
@@ -21,6 +22,15 @@ was not found and fixed in the same session. Newest first.
   as the one of the permanents an effect applies to. Guard:
   `a_forest_lends_its_mana_ability_while_it_has_a_counter` in
   `vellum_rules_tests`. No type ties a filter to the inputs it reads.
+
+- `Flickerform` would have returned a creature that `Swords to Plowshares`
+  exiled in response to its ability, and an ability activated twice could strand
+  the Auras in exile. The delayed ability looked for the enchanted creature's
+  card in exile and did not ask which effect had put it there. It now carries
+  the card only if the exiling instruction of the same ability moved it. Guard:
+  the two `Flickerform` scenarios with a response and with two activations. No
+  type tells an object this effect moved from one that something else moved the
+  same way.
 
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers

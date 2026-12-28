@@ -24,6 +24,7 @@ mod changes;
 mod colored;
 mod colorless;
 mod colors;
+mod cost_added;
 mod counted;
 mod devotion;
 mod firsts;
@@ -78,6 +79,7 @@ pub(crate) use add::{
     add_of_one_color_instruction, add_product_instruction, add_two_colors_instruction,
 };
 pub(crate) use changes::Product as ManaProduct;
+pub(crate) use cost_added::add_mana_cost_of;
 pub(crate) use graveyard::{begin as begin_in_graveyard, offered as offered_in_graveyard};
 pub(crate) use hand::{activate as activate_in_hand, offered as offered_in_hand};
 pub use manual::{ManualOption, manual_options, manual_pay};

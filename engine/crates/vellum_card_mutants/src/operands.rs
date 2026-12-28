@@ -682,6 +682,7 @@ fn references(which: Objects) -> Neighbours<Objects> {
         Objects::AttachedTo | Objects::Carried | Objects::CarriedYouControl => {
             vec![named(Objects::This)]
         }
+        Objects::CarriedPart(part) => vec![named(Objects::CarriedPart(part.other()))],
         // Dropping the zone test would still find the same object until it
         // moves again. Ask for it in a different zone instead.
         Objects::TriggeredOnIn(zone) => {

@@ -116,6 +116,18 @@ impl Replacement {
         })
     }
 
+    /// "As this enters, choose a [permanent `among` accepts] you control it could be attached to.
+    /// If you do, it enters attached to that permanent" ([`Rewrite::EntersAttachedToChosen`], see
+    /// [CR 614.1c]). The filter need not say "you control". The choice is made before it enters, so
+    /// nobody can respond to it, and is not optional. It is no target, so hexproof and shroud do not
+    /// matter, but protection from the attachment rules a permanent out. With none to choose, it
+    /// enters attached to nothing. Grifter's Blade.
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    pub const fn enters_attached_to_chosen(among: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::EntersAttachedToChosen(among))
+    }
+
     /// "As this enters, put a [kind] counter on a [permanent `among` accepts] you control"
     /// ([`Rewrite::PutCounterOnControlled`]). The filter need not say "you control".
     pub const fn put_counter_as_enters(among: &'static Filter, kind: CounterKind) -> Replacement {
@@ -324,9 +336,12 @@ impl Replacement {
 }
 
 impl Rewrite {
-    /// The forms the permanent may become as it enters ([`Rewrite::EntersAsForm`]), if it does.
+    /// The forms the permanent may become as it enters, if it does: one its controller chooses
+    /// ([`Rewrite::EntersAsForm`]), or one that a coin decides ([`Rewrite::EntersAsFlippedForm`]).
     pub const fn forms(&self) -> Option<&'static [ExceptIx]> {
         if let Rewrite::EntersAsForm(forms) = *self {
+            Some(forms)
+        } else if let Rewrite::EntersAsFlippedForm(forms) = *self {
             Some(forms)
         } else {
             None
@@ -337,13 +352,17 @@ impl Rewrite {
     /// the permanent enters: a value to choose, a permanent to copy, a form, whether to pay a cost, or
     /// which permanents to devour or cards to reveal, whether to pay tribute, whose hand to
     /// look at, which revealed card to name, or which opponent controls it. Every place that decides whether an entering permanent may
-    /// ask reads this one list, so a new entering choice cannot be missed by one of them.
+    /// ask reads this one list, so a new entering choice cannot be missed by one of them. A form that
+    /// a coin decides asks nobody and is listed too, because it is settled where the choice of a form
+    /// is, and each of several tokens flips a coin of its own.
     pub const fn asks_as_enters(&self) -> bool {
         matches!(
             self,
             Rewrite::Choose(..)
+                | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }
+                | Rewrite::EntersAsFlippedForm(_)
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }

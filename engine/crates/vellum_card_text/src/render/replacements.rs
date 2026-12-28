@@ -2,6 +2,7 @@
 //! enters tapped".
 
 mod as_enters;
+mod entering_attached;
 mod others_enter;
 pub(in crate::render) use others_enter::additional;
 mod prevented;
@@ -328,6 +329,8 @@ impl Ctx {
                 vec![self.turned_up_as_form(&this, forms)]
             }
             (_, Rewrite::EntersAsForm(forms)) => vec![self.enters_as_form(forms)],
+            (_, Rewrite::EntersAsFlippedForm(&forms)) => self.enters_as_flipped_form(&this, forms),
+            (_, Rewrite::EntersAttachedToChosen(among)) => self.enters_attached(&this, *among),
             (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) => {
                 vec![self.replaced_put_into(objects, zone, instead, None)]
             }

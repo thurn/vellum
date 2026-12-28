@@ -488,6 +488,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::PutOntoBattlefieldWithThis
                         | Objects::Convoked
                         | Objects::Carried
+                        | Objects::CarriedPart(_)
                         | Objects::CarriedYouControl
                         | Objects::CardsIn { .. }
                         | Objects::Everywhere(_)

@@ -440,10 +440,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Filter::CouldBeTargetedBy(_)
             | Filter::SameNameAs(Objects::TriggeredOn),
         ) => Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit(),
-        // The creature types of a source that left before its ability resolved (see CR 608.2h).
-        Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::This)) => {
-            Capability::SameName.bit() | Capability::ReadsSourceStats.bit()
-        }
+        // What a source that left before its ability resolved was (see CR 608.2h).
+        Node::Filter(
+            Filter::SharesCreatureTypeWithObjects(Objects::This)
+            | Filter::CouldEnchant(Objects::This),
+        ) => Capability::SameName.bit() | Capability::ReadsSourceStats.bit(),
         // The matchers of a cast and an entry compare names with cards elsewhere.
         Node::Filter(filter @ (Filter::SameNameAs(_) | Filter::SharesOneOf(..)))
             if filter.compares_with_cards() =>

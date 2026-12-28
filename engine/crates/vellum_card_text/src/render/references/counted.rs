@@ -260,6 +260,7 @@ impl Ctx {
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::Carried
+            | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::CardsIn { .. }
             | Objects::Everywhere(_)

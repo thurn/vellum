@@ -228,4 +228,22 @@ impl<L: Layout> Scene<'_, L> {
             .and_then(|object| self.s.departed_spell(object))
             .map_or(0, |spell| spell.mana_spent.to_i64())
     }
+
+    /// The mana cost of the one permanent `objects` names, or of what that was as it left the
+    /// battlefield (see CR 608.2h). None for a permanent without one, such as a land or most tokens
+    /// (see CR 202.1b).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn mana_cost_of(&self, objects: Objects) -> vellum_card::ManaCost {
+        let values = if let Some(slot) = self.objects(objects).sole() {
+            Some(self.s.copiable(slot))
+        } else {
+            (self.departed_permanent(objects))
+                .and_then(|left| self.s.last_known(left))
+                .map(|row| row.copiable)
+        };
+        values.map_or(vellum_card::ManaCost::NONE, |values| {
+            values.mana_cost(self.t)
+        })
+    }
 }

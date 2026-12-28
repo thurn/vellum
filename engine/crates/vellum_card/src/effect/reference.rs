@@ -272,6 +272,11 @@ pub enum Objects {
     Carried,
     /// The carried objects the delayed triggered ability's controller still controls.
     CarriedYouControl,
+    /// The first of the carried objects, or the others ([`CarriedPart`]). The
+    /// [`crate::Effect::Delay`] that makes the ability names them in an [`Objects::And`]: the first,
+    /// and then all that the instruction before it exiled, the first among them. Without the first
+    /// among them no ability is made.
+    CarriedPart(CarriedPart),
     /// Every object in a zone that passes a filter, read for the ability's controller: "all
     /// creatures", "each artifact you control", "the cards in your graveyard". An effect
     /// means permanents unless it says otherwise
@@ -413,11 +418,35 @@ impl Objects {
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::Carried
+            | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::All { .. }
             | Objects::InZoneOf { .. }
             | Objects::CardsIn { .. }
             | Objects::Everywhere(_) => false,
+        }
+    }
+}
+
+/// Which of the objects a delayed triggered ability carries ([`Objects::CarriedPart`]). The effect
+/// that makes the ability names one object and then others, all moved together: "Exile enchanted
+/// creature and all Auras attached to it. At the beginning of the next end step, return that card to
+/// the battlefield." Flickerform.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CarriedPart {
+    /// "That card": the one named first, while it is the object it was. With it gone, nothing.
+    First,
+    /// "The other cards exiled this way": each of the rest that is the object it was.
+    Others,
+}
+
+impl CarriedPart {
+    /// The part that is not this one.
+    #[must_use]
+    pub const fn other(self) -> CarriedPart {
+        match self {
+            CarriedPart::First => CarriedPart::Others,
+            CarriedPart::Others => CarriedPart::First,
         }
     }
 }
@@ -749,6 +778,7 @@ impl Objects {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Carried
+            | Objects::CarriedPart(_)
             | Objects::CarriedYouControl
             | Objects::LibraryBottom { .. }
             | Objects::RevealedBy(_)

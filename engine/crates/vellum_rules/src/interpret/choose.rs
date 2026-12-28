@@ -225,6 +225,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)
         | Objects::Carried
+        | Objects::CarriedPart(_)
         | Objects::CarriedYouControl
         | Objects::All { .. }
         | Objects::CardsIn { .. }

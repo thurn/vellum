@@ -12,6 +12,8 @@
 use vellum_card::Prompt;
 use vellum_card::prompt::Purpose;
 use vellum_kernel::Attachment;
+use vellum_kernel::query::Copiable;
+use vellum_kernel::state::LastKnown;
 
 use super::{answer, entering_values, selected_copy};
 use crate::actions::attach;
@@ -227,10 +229,42 @@ pub(crate) fn could_enchant<L: Layout>(
     slot: L::Slot,
     hosts: Bitboard<L::Slot>,
 ) -> bool {
-    let could = |s: &State<L>| {
-        (t.subtypes().has(Subtype::Aura)).of(s.derived(slot).subtypes)
-            && hosts.any(|host| attach::may_enchant(s, t, slot, host))
-    };
+    asked_as_entered(s, t, player, slot, &|s| {
+        hosts.any(|host| attach::may_enchant(s, t, slot, host))
+    })
+}
+
+/// [`could_enchant`] of a host that has left the battlefield, in `host` and as `row` says it last
+/// existed (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last
+/// known information."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(crate) fn could_have_enchanted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    (host, row): (L::Slot, &LastKnown<L>),
+) -> bool {
+    asked_as_entered(s, t, player, slot, &|s| {
+        attach::could_have_enchanted(s, t, slot, (host, row))
+    })
+}
+
+/// Whether the object in `slot` is an Aura that `could` accepts, asked of the state as it is if the
+/// Aura is on the battlefield, and else of the state with the card put there under the control of
+/// `player` ([`could_enchant`]).
+fn asked_as_entered<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    could: &dyn Fn(&State<L>) -> bool,
+) -> bool {
+    let could =
+        |s: &State<L>| (t.subtypes().has(Subtype::Aura)).of(s.derived(slot).subtypes) && could(s);
     if s.object(slot).on_battlefield() {
         return could(s);
     }
@@ -294,7 +328,20 @@ pub(crate) fn may_enter_attached<L: Layout>(
     entry: Entry<L>,
     among: Bitboard<L::Slot>,
 ) -> Result<(Attaches, Bitboard<L::Slot>), Full> {
-    let copied = selected_copy(sink, slot);
+    may_enter_attached_as(s, t, slot, entry, selected_copy(sink, slot), among)
+}
+
+/// [`may_enter_attached`] for an object that enters as a copy of `copied`, if it is one.
+#[cold]
+#[inline(never)]
+pub(super) fn may_enter_attached_as<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+    among: Bitboard<L::Slot>,
+) -> Result<(Attaches, Bitboard<L::Slot>), Full> {
     layers::entered(s, t, slot, entry, copied, |copy| {
         let is = |subtype| t.subtypes().has(subtype).of(copy.derived(slot).subtypes);
         if is(Subtype::Aura) {

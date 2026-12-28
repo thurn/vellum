@@ -4,6 +4,7 @@
 //! Implements: none. Stores the objects that triggered abilities carry.
 
 mod linked_player;
+mod ordered;
 mod spell_targets;
 
 use std::hash::{Hash, Hasher};

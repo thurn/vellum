@@ -43,6 +43,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)
         | Objects::Carried
+        | Objects::CarriedPart(_)
         | Objects::CarriedYouControl
         | Objects::All { .. }
         | Objects::InZoneOf { .. }

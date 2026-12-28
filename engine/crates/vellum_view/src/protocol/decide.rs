@@ -724,7 +724,8 @@ fn entering_copy_what<L: Layout>(
 }
 
 /// What the permanent entering from `slot` chooses as it enters
-/// ([`Rewrite::ChoosePermanent`]), or puts a counter on ([`Rewrite::PutCounterOnControlled`]):
+/// ([`Rewrite::ChoosePermanent`]), puts a counter on ([`Rewrite::PutCounterOnControlled`]) or
+/// enters attached to ([`Rewrite::EntersAttachedToChosen`]):
 /// "creature you control". Of a revealed card it names ([`Rewrite::NameFromHands`]), "a nonland
 /// card".
 fn chosen_as_enters_what<L: Layout>(
@@ -742,7 +743,8 @@ fn chosen_as_enters_what<L: Layout>(
         };
         if let Rewrite::ChoosePermanent { among, .. } = ability.replacement()?.rewrite {
             what(among)
-        } else if let Rewrite::PutCounterOnControlled { among, .. } = ability.replacement()?.rewrite
+        } else if let Rewrite::PutCounterOnControlled { among, .. }
+        | Rewrite::EntersAttachedToChosen(among) = ability.replacement()?.rewrite
         {
             what(among).map(|what| format!("{what} you control"))
         } else if let Rewrite::NameFromHands(_, among) = ability.replacement()?.rewrite {

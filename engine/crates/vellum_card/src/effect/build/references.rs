@@ -1,6 +1,6 @@
 //! Builders for the objects, players, amounts and conditions an instruction reads.
 
-use crate::effect::{Amount, Comparison, Condition, Objects, Players, Recipients};
+use crate::effect::{Amount, CarriedPart, Comparison, Condition, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::SpecIx;
@@ -277,6 +277,16 @@ pub const fn carried_object() -> Objects {
 /// The carried objects the delayed triggered ability's controller still controls.
 pub const fn carried_objects_you_control() -> Objects {
     Objects::CarriedYouControl
+}
+
+/// "That card", of a delayed triggered ability that carries it and others: [`CarriedPart::First`].
+pub const fn first_carried() -> Objects {
+    Objects::CarriedPart(CarriedPart::First)
+}
+
+/// "The other cards exiled this way", of a delayed triggered ability: [`CarriedPart::Others`].
+pub const fn other_carried() -> Objects {
+    Objects::CarriedPart(CarriedPart::Others)
 }
 
 /// The number a delayed triggered ability carries: [`Amount::Carried`].

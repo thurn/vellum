@@ -6,10 +6,12 @@ use vellum_card::{AbilityKind, ObjectAbility, Objects, Prompt, Purpose, TargetKi
 use vellum_kernel::event::Event;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::{Permanent, Permanents};
+use vellum_kernel::state::LastKnown;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Stop, Subtype, Types};
 use crate::continuous::rule_change;
+use crate::departed::departed_matches;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -35,6 +37,34 @@ use crate::table::{Capability, GameTable};
 /// itself. ... An Aura that's also a creature can't enchant anything."
 pub fn may_enchant<L: Layout>(s: &State<L>, t: &GameTable, aura: L::Slot, host: L::Slot) -> bool {
     enchants(s, t, aura, host, || protection::protected(s, t, host, aura))
+}
+
+/// Whether the Aura in `aura`, on the battlefield, could have enchanted the permanent that was in
+/// `host` and has left, as `row` says it last existed there (see CR 608.2h). Of its protections, the
+/// row keeps only those from colors and from card types, so a rarer quality, such as "from multicolored",
+/// is not asked about.
+#[cold]
+#[inline(never)]
+pub(crate) fn could_have_enchanted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    aura: L::Slot,
+    (host, row): (L::Slot, &LastKnown<L>),
+) -> bool {
+    let protection = row.derived.protection;
+    let threat = s.derived(aura);
+    if protection.colors().intersects(threat.colors)
+        || protection.types().intersects(threat.types)
+        || protection.from_colorless() && threat.colors.is_empty()
+    {
+        return false;
+    }
+    may_enchant_host(s, t, aura, |ability, spec| {
+        let words = s.ability_words(t, aura, ability);
+        !spec.with_this
+            && spec.kind.allows_permanent()
+            && departed_matches(s, t, spec.filter, (host, row), s.controller(aura), &words)
+    })
 }
 
 /// Whether the Aura in `aura` may stay attached to the object in `host`: it may enchant it

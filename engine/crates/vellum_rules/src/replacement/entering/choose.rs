@@ -9,7 +9,8 @@
 //! one pick among the revealed cards ([`name_from_hands`]).
 //! A permanent another chooses as it enters ([`vellum_card::Rewrite::ChoosePermanent`]) is one pick
 //! among those on the battlefield, and remembers which chose it. One of its controller's own that it
-//! puts a counter on ([`vellum_card::Rewrite::PutCounterOnControlled`]) is chosen the same way.
+//! puts a counter on ([`vellum_card::Rewrite::PutCounterOnControlled`]) is chosen the same way, and
+//! so is the one an attachment enters attached to ([`vellum_card::Rewrite::EntersAttachedToChosen`]).
 //! An anchor word of the entering face ([`ChosenKind::Anchor`]) is one option of a mode.
 //!
 //! Implements: none. Asks the choice the parent module's rule makes.
@@ -17,8 +18,10 @@
 use vellum_card::{ChosenKind, Colors, Face, Filter, Prompt, Purpose, Rewrite, Words};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::memos::{LinkKind, Memo};
+use vellum_kernel::query::Copiable;
 
 use super::super::answer;
+use super::super::enchant::may_enter_attached_as;
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
 use crate::decision::{Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt};
@@ -28,7 +31,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::catalog;
 use crate::layout::{Layout, Queue as _};
-use crate::replacement::event::Sink;
+use crate::replacement::event::{Entry, Sink};
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 use crate::zones::counters::{self, Putter};
@@ -144,6 +147,41 @@ pub(super) fn controlled<L: Layout>(
         .filter(|&p| s.controller(p) == player)
         .collect();
     pick(s, t, sink, slot, player, here, (among, false))
+}
+
+/// Has `player`, who will control the attachment in `slot`, choose one of the permanents they control
+/// that `among` accepts and that it could be attached to, for it to enter attached to
+/// ([`vellum_card::Rewrite::EntersAttachedToChosen`]). What it could be attached to is asked of it as
+/// it would exist on the battlefield, entering as `entry` says and as a copy of `copied` if it is
+/// one, so protection from it rules a permanent out (see CR 702.16d). It is no target, so hexproof
+/// and shroud do not. With nothing to choose nothing is asked, and it enters attached to nothing.
+#[cold]
+#[inline(never)]
+pub(super) fn host<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    (entry, copied): (Entry<L>, Option<Copiable<L>>),
+    among: &Filter,
+) -> Result<Option<L::Slot>, Full> {
+    let here: Bitboard<L::Slot> = (s.battlefield().iter().copied())
+        .filter(|&p| p != slot && s.controller(p) == player)
+        .collect();
+    let here = among.select(s, t, here, player, &Words::NONE);
+    let (_, hosts) = may_enter_attached_as(s, t, slot, entry, copied, here)?;
+    let offered = crate::engine::collapse(s, hosts);
+    if offered.is_empty() {
+        return Ok(None);
+    }
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let d = Decision::objects(player, DecisionKind::ChooseObject, offered, prompt)
+        .about(Bitboard::single(slot));
+    let Some(chosen) = d.candidates.object(answer(s, sink, &d)?) else {
+        return Ok(None);
+    };
+    crate::zones::tokens::stack::split_one(s, sink, chosen).map(Some)
 }
 
 /// The choice of [`permanent`] and [`controlled`], among the permanents `here`.
