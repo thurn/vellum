@@ -32,59 +32,43 @@ def mana_taps(position: Json) -> list[str]:
 
 
 def payment_position(
-    actions: Sequence[Json],
-    taps: Sequence[Sequence[str]],
-    index: int,
-    source: str | None = None,
-    paying_objects: Sequence[bool] | None = None,
+    actions: Sequence[Json], trace: Sequence[Json], index: int
 ) -> int | None:
-    """Finds the trace position where a cast or activation pays its mana cost.
-
-    Announcement and payment-plan choices come before any tap. Continue past
-    those answers so the exporter sees how the player paid, including for X.
-    """
+    """Find the trace position where a cast or activation pays its mana cost."""
+    activation = actions[index]
+    source = activation.get("card") if activation["action"] == "Activate" else None
     after = index + 1
-    # A cost of the ability chosen after `source` tapped itself, as a card to discard, comes
-    # before the mana is paid (CR 601.2h: "Partial payments are not allowed", so the answer
-    # is part of the same payment).
-    while (
-        source is not None
-        and after + 1 < len(taps)
-        and actions[after]["action"] == "Answer"
-        and list(taps[after]) == [source]
-    ):
+    while after < len(actions) and after + 1 < len(trace):
+        action, position = actions[after], trace[after]
+        taps = position.get("taps", [])
+        # Paying an ability's own tap may open another choice, such as a discard or
+        # payment plan. Keep looking for the mana payment through that choice.
+        if (
+            action["action"] == "Answer"
+            and source is not None
+            and taps == [source]
+            and not position.get("mana")
+        ):
+            source = None
+        elif taps or not before_mana_payment(action, position):
+            break
         after += 1
-    while (
-        after < len(actions)
-        and after + 1 < len(taps)
-        and (
-            # A scenario's assertion that a choice is open, which has no taps either.
-            (
-                actions[after]["action"] == "Assert"
-                and cast(Json, actions[after]["assertion"])["assert"] == "Decision"
-            )
-            or (
-                actions[after]["action"] == "Answer"
-                and (
-                    actions[after]["kind"] in (*CAST_CHOICES, "PaymentPlan")
-                    or (
-                        actions[after]["kind"] == "ChooseObject"
-                        and paying_objects is not None
-                        and after < len(paying_objects)
-                        and paying_objects[after]
-                    )
-                    # A waterbend cost left to mana (CR 701.67a): no permanent is tapped.
-                    or actions[after]["kind"] == "ManaPayment"
-                    and cast(Json, actions[after]["pick"])["pick"] == "Done"
-                )
-            )
-        )
-        and not taps[after]
-    ):
-        after += 1
-    if after >= len(taps):
-        return None
-    return after
+    return after if after < len(trace) else None
+
+
+def before_mana_payment(action: Json, position: Json) -> bool:
+    """Whether this step can come before the mana payment without tapping anything."""
+    if action["action"] == "Assert":
+        return cast(Json, action["assertion"])["assert"] == "Decision"
+    if action["action"] != "Answer":
+        return False
+    kind = action["kind"]
+    return (
+        kind in (*CAST_CHOICES, "PaymentPlan")
+        or (kind == "ChooseObject" and bool(position.get("paying_objects")))
+        # A waterbend cost left to mana (CR 701.67a) does not tap a permanent.
+        or (kind == "ManaPayment" and cast(Json, action["pick"])["pick"] == "Done")
+    )
 
 
 def paying_position(
@@ -98,13 +82,7 @@ def paying_position(
     position given for one joins the taps and mana of them all, less one tap for each permanent
     picked, which the harness taps as it answers that question.
     """
-    taps = [cast(list[str], t.get("taps", [])) for t in trace]
-    at = payment_position(
-        actions,
-        taps,
-        index,
-        paying_objects=[bool(t.get("paying_objects")) for t in trace],
-    )
+    at = payment_position(actions, trace, index)
     if at is None:
         return None
     if trace[at].get("purpose") != "waterbend":
@@ -125,7 +103,7 @@ def paying_position(
     ]
     for i in range(at, end + 1):
         offset = len(names)
-        names += taps[i]
+        names += cast(list[str], trace[i].get("taps", []))
         for found, key in ((mana, "mana"), (prices, "tap_payments")):
             found += [
                 {**m, "tap": cast(int, m["tap"]) + offset} if "tap" in m else m

@@ -134,12 +134,24 @@ def test_a_tap_that_made_no_mana_paid_the_cost() -> None:
 
 def test_mana_is_paid_after_a_discard_chosen_once_the_source_tapped() -> None:
     actions: list[Json] = [
-        {"action": "Activate"},
+        {"action": "Activate", "card": "Gym"},
         {"action": "Answer", "kind": "ChooseObject"},
         {"action": "Resolve"},
     ]
-    taps = [[], ["Gym"], ["Mountain"]]
-    assert payment_position(actions, taps, 0, "Gym") == 2
+    trace: list[Json] = [{}, {"taps": ["Gym"]}, {"taps": ["Mountain"]}]
+    assert payment_position(actions, trace, 0) == 2
+
+
+def test_payment_replays_mana_after_target_and_activation_tap() -> None:
+    actions: list[Json] = [
+        {"action": "Activate", "card": "Grixis Battlemage"},
+        {"action": "Answer", "kind": "Target"},
+        {"action": "Answer", "kind": "PaymentPlan"},
+        {"action": "Resolve"},
+    ]
+    paid: Json = {"taps": ["Skybridge Towers", "Rugged Prairie"]}
+    trace: list[Json] = [{}, {}, {"taps": ["Grixis Battlemage"]}, paid]
+    assert payment_position(actions, trace, 0) == 3
 
 
 def test_kicked_counters_are_not_ones_xmage_adds_in_setup() -> None:

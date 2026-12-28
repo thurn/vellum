@@ -151,9 +151,7 @@ def payment_doubt(
     source that paid for it is not among `tapped`, the sources the step replays, or a
     permanent sacrificed to pay for it was its own target. None when neither is so.
     """
-    at = payment_position(
-        actions, [cast(list[str], t.get("taps", [])) for t in trace], index
-    )
+    at = payment_position(actions, trace, index)
     if at is None:
         return None
     named = payment(action, actions, trace, index)

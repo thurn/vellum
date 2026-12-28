@@ -2928,7 +2928,7 @@ def test_a_waterbend_cost_left_to_mana_is_paid_after_the_answer() -> None:
         {"action": "Answer", "kind": "ManaPayment", "pick": {"pick": "Done"}},
         {"action": "Resolve"},
     ]
-    assert payment_position(actions, [[], [], ["Great Furnace"]], 0) == 2
+    assert payment_position(actions, [{}, {}, {"taps": ["Great Furnace"]}], 0) == 2
 
 
 def test_forge_taps_every_source_of_a_waterbend_payment() -> None:

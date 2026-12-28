@@ -722,7 +722,7 @@ class Exporter:
     ) -> None:
         """Replay the trace's payment for the action at hand (`Payments.pay`), excluding
         `source`, an activated ability's own tap."""
-        position = self.payment(source)
+        position = self.payment()
         if position is not None and position.purpose == "waterbend":
             position = xmage_trace.waterbend_payment(
                 self.actions, self.trace, self.index
@@ -734,9 +734,8 @@ class Exporter:
             position = xmage_costs.without_cost_taps(position)
         self.lines.extend(xmage_guards.checked_payment(self, who, p, position, source))
 
-    def payment(self, source: str | None = None) -> Position | None:
-        taps = [t.taps for t in self.trace]
-        at = payment_position(self.actions, taps, self.index, source)
+    def payment(self) -> Position | None:
+        at = payment_position(self.actions, [vars(p) for p in self.trace], self.index)
         return self.trace[at] if at is not None else None
 
     def activate(self, action: Json, p: Position) -> None:

@@ -321,7 +321,8 @@ def test_a_payment_comes_after_the_choices_made_while_casting() -> None:
     actions: list[Json] = [cast, asked, plan, asked, {"action": "Resolve"}]
     taps = [[], [], [], ["Island"], []]
     # Past the assertion that a plan is asked and the plan's answer.
-    assert payment_position(actions, taps, 0) == 3
+    trace = [{"taps": names} for names in taps]
+    assert payment_position(actions, trace, 0) == 3
 
 
 def test_casting_options_are_asked_by_their_kind_and_cost() -> None:

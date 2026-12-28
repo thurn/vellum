@@ -458,9 +458,7 @@ def mixed_mana(
     """Whether the payment for the cast or activation at `actions[index]` made mana of more
     than one color, so that which of it Forge's AI spends, and which is left over, is its choice.
     """
-    at = payment_position(
-        actions, [cast(list[str], t.get("taps", [])) for t in trace], index
-    )
+    at = payment_position(actions, trace, index)
     made = [] if at is None else cast(list[JsonObject], trace[at].get("mana", []))
     return len({m["color"] for m in made}) > 1
 
@@ -473,9 +471,7 @@ def floating_mana(
     a step ends (CR 106.4), and Forge's AI may spend that mana instead of what the payment
     made, which leaves a different pool from Vellum's.
     """
-    at = payment_position(
-        actions, [cast(list[str], t.get("taps", [])) for t in trace], index
-    )
+    at = payment_position(actions, trace, index)
     if at is None:
         return False
     here = (trace[at].get("turn"), trace[at].get("step"))
