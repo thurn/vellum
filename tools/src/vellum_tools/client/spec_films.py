@@ -50,20 +50,16 @@ def _scans() -> Path:
 
 def renderer_digest(root: Path = repo_paths.REPO) -> str:
     """A digest of the renderer's sources and data, and of which card scans it has."""
-    digest = hashlib.sha256()
-
-    def add(*parts: str) -> None:
-        digest.update(("\0".join(parts) + "\0").encode())
-
+    parts: list[str] = []
     sources = [root / name for name in RENDERER_SOURCES]
     sources += [Path(v) for name in RENDERER_DIRECTORIES if (v := os.environ.get(name))]
     for source in sources:
         for file in _files(source):
-            add(file.relative_to(source).as_posix(), _sha256(file) or "")
+            parts += [file.relative_to(source).as_posix(), _sha256(file) or ""]
     # A scan's name identifies its picture, and there are too many to read.
     for file in _files(_scans()):
-        add(file.name, str(file.stat().st_size))
-    return digest.hexdigest()
+        parts += [file.name, str(file.stat().st_size)]
+    return hashlib.sha256("\0".join(parts).encode()).hexdigest()
 
 
 def _sha256(file: Path) -> str | None:
