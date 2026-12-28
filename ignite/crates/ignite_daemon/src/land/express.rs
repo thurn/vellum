@@ -42,6 +42,7 @@
 //! moves the release ref on the commands' pass (see [`super::release`]). A machine whose
 //! `express_cores` is zero has no express lane, and its landings all go through the gate.
 
+use std::fmt::Write as _;
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -231,14 +232,15 @@ impl ExpressRun {
         } else {
             ""
         };
-        let reused: String = [
+        let mut reused = String::new();
+        for (count, what) in [
             (self.reused_builds, "build commands"),
             (self.reused_formatting, "formatting checks"),
-        ]
-        .iter()
-        .filter(|(count, _)| *count > 0)
-        .map(|(count, what)| format!(", reused {count} {what} with unchanged inputs"))
-        .collect();
+        ] {
+            if count > 0 {
+                let _ = write!(reused, ", reused {count} {what} with unchanged inputs");
+            }
+        }
         line(
             "express",
             format!(
@@ -617,8 +619,7 @@ impl ExpressLane for MachineExpress {
             &self.dir,
             &self.commands,
             &[],
-            false,
-            None,
+            Reuse::default(),
             &mut run,
         );
         run
@@ -665,8 +666,10 @@ impl ExpressLane for MachineExpress {
             &express.dir,
             &express.commands,
             &express.non_build_commands,
-            reuse_builds,
-            formatting.as_ref(),
+            Reuse {
+                builds: reuse_builds,
+                formatting: formatting.as_ref(),
+            },
             &mut run,
         );
         if let (Some(memory), Some(snapshot)) = (&self.memory, &snapshot)
@@ -715,7 +718,7 @@ mod commands;
 
 #[path = "express_formatting.rs"]
 mod formatting;
-use formatting::Formatting;
+use formatting::{Formatting, Reuse};
 
 #[path = "express_memory.rs"]
 mod memory;

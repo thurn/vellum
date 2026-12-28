@@ -16,6 +16,15 @@ use ignite_git::committed::{self, Snapshot};
 use super::PassMemory;
 use super::memory::fnv;
 
+/// What an express run may take from earlier passes instead of running.
+#[derive(Default)]
+pub(super) struct Reuse<'a> {
+    /// The build commands, which passed on the same build inputs.
+    pub(super) builds: bool,
+    /// The formatting checks that are remembered one by one.
+    pub(super) formatting: Option<&'a Formatting<'a>>,
+}
+
 /// The formatting checks of one express run.
 pub(super) struct Formatting<'a> {
     memory: &'a PassMemory,

@@ -9,7 +9,7 @@ use std::time::Instant;
 use ignite_core::protocol::host::ExpressBuildStage;
 use ignite_os::proc::Processes as _;
 
-use super::formatting::Formatting;
+use super::formatting::Reuse;
 use super::{ExpressRun, HANG_LIMIT, LOOK_EVERY, MachineExpress, Release, steps, tail};
 
 impl MachineExpress {
@@ -26,8 +26,7 @@ impl MachineExpress {
         dir: &str,
         commands: &[String],
         non_build_commands: &[String],
-        reuse_builds: bool,
-        formatting: Option<&Formatting<'_>>,
+        reuse: Reuse<'_>,
         run: &mut ExpressRun,
     ) {
         // A seed swaps the target directory in once no build holds Cargo's lock, which
@@ -48,11 +47,14 @@ impl MachineExpress {
         let mut stage = ExpressBuildStage::Passed;
         for command in commands {
             let builds_outputs = !non_build_commands.contains(command);
-            if builds_outputs && reuse_builds {
+            if builds_outputs && reuse.builds {
                 run.reused_builds += 1;
                 continue;
             }
-            if formatting.is_some_and(|checks| checks.passed_before(command)) {
+            if reuse
+                .formatting
+                .is_some_and(|checks| checks.passed_before(command))
+            {
                 run.reused_formatting += 1;
                 continue;
             }
@@ -83,7 +85,7 @@ impl MachineExpress {
                 run.failure = Some((command.clone(), why));
                 break;
             }
-            if let Some(checks) = formatting {
+            if let Some(checks) = reuse.formatting {
                 checks.passed(command);
             }
         }
