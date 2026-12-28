@@ -150,6 +150,7 @@ was not found and fixed in the same session. Newest first.
   `death_may_ask`, and the choice of the legend rule runs the same way. Guard:
   the tests in `granted_library_top.rs` for a sacrifice and for the legend rule.
   No type yet stops a replacement that asks from being met by a run that can't.
+
 - Three 1/1 tokens in one stack still dealt 2 damage to a player whom Gisela,
   Blade of Goldnight halves damage to, when a shield had prevented 1 of their 3
   damage first. `remaining::half` divided what the stack dealt by the number of
