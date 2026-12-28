@@ -5000,18 +5000,36 @@ def stacked(name: str, spell: bool = False) -> card_facts.Json:
     return {"name": name, "spell": spell, "controller": 0}
 
 
+def at_priority(*stack: card_facts.Json) -> xmage_trace.Position:
+    """A real position, so the exporter can call any of its methods."""
+    return xmage_trace.Position(
+        turn=1,
+        step="PrecombatMain",
+        decider=None,
+        kind="Priority",
+        purpose=None,
+        stack=list(stack),
+        flips=[],
+        taps=[],
+        forced=[],
+        flashback=[],
+        face_down=[],
+        creatures=[],
+    )
+
+
 @pytest.mark.parametrize(("earlier", "waits"), [("Mire", True), ("Temple", False)])
 def test_a_response_to_an_ability_waits_for_it_to_be_on_top(
     earlier: str, waits: bool
 ) -> None:
     # The player would otherwise respond over the fetch land's ability, which XMage gives
     # them priority on first, rather than over the land's trigger that followed it.
-    top = position(stack=[stacked("Temple")])
+    top = at_priority(stacked("Temple"))
     lines: list[str] = []
     exporter = SimpleNamespace(
         index=1,
         actions=[{"action": "Resolve"}, {"action": "Activate", "player": 1}],
-        trace=[position(stack=[stacked(earlier)]), top],
+        trace=[at_priority(stacked(earlier)), top],
         emit=lines.append,
         at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
     )
@@ -5025,12 +5043,12 @@ def test_a_response_to_a_permanents_own_trigger_waits_for_its_spell_to_resolve()
 ):
     # The spell and the trigger share a name: the responder would otherwise tap its mana over
     # the spell, which hands the caster a priority that runs their next command too early.
-    top = position(stack=[stacked("Temple")])
+    top = at_priority(stacked("Temple"))
     lines: list[str] = []
     exporter = SimpleNamespace(
         index=1,
         actions=[{"action": "Resolve"}, {"action": "Cast", "player": 1}],
-        trace=[position(stack=[stacked("Temple", spell=True)]), top],
+        trace=[at_priority(stacked("Temple", spell=True)), top],
         emit=lines.append,
         at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
     )
@@ -5046,7 +5064,7 @@ def test_a_response_only_passes_an_earlier_matching_ability_once(
 ) -> None:
     # The spell, its trigger, and then its activation. A pass for the spell
     # alone doesn't advance XMage past the earlier trigger.
-    top = position(stack=[stacked("Temple")])
+    top = at_priority(stacked("Temple"))
     lines: list[str] = []
     exporter = SimpleNamespace(
         index=3,
@@ -5056,7 +5074,7 @@ def test_a_response_only_passes_an_earlier_matching_ability_once(
             {"action": "Activate", "player": 0},
             {"action": "Cast", "player": 1},
         ],
-        trace=[position(stack=[stacked("Temple", True)]), top, position(stack=[]), top],
+        trace=[at_priority(stacked("Temple", True)), top, at_priority(), top],
         emit=lines.append,
         at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
     )
