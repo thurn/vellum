@@ -8,7 +8,7 @@ use crate::effect::build::{
     deal_damage_to_any_target, delay, delay_with, destroy, discard, draw, exile, explore, fateseal,
     for_each_object, for_each_player, get_emblem, if_then, may_cast_free, put_back, reflexive,
     reflexive_always, return_to_battlefield, search, sequence, shuffle_into, target, target_player,
-    that_player, those, unless, unless_pays, untap_up_to, you,
+    that_card, that_player, those, unless, unless_pays, untap_up_to, you,
 };
 use crate::effect::{Found, LibraryOrder, LibraryRest, Players};
 use crate::ids::TurnStep;
