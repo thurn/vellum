@@ -1,0 +1,95 @@
+//! What an [`Effect::Delay`] may schedule and carry.
+
+use super::super::trigger::{self as trigger_checks, counts_damage};
+use super::{Checked, Malformed, Scope};
+use crate::effect::{Amount, Effect, Objects, Players};
+use crate::ids::Zone;
+
+impl Scope<'_> {
+    /// Whether `effect`, an [`Effect::Delay`], names one of the face's own delayed abilities, and
+    /// carries only what such an ability can ([`Malformed::Delayed`]).
+    pub(super) const fn delay(self, effect: &Effect) -> Checked {
+        let Effect::Delay {
+            ability,
+            carrying,
+            object,
+            player,
+        } = effect
+        else {
+            return Ok(());
+        };
+        let abilities = self.face.abilities;
+        let delayed = beside_player(*player, *object, *carrying)
+            && ability.index() < abilities.len()
+            && match abilities[ability.index()].trigger() {
+                Some(trigger) => {
+                    trigger.delayed
+                        && !trigger.exact_turn
+                        && (!trigger.that_phase || carrying.is_none())
+                        && (carrying.is_none() || !counts_damage(trigger))
+                        // Nobody is remembered for it: `delay_about` does that.
+                        && !matches!(trigger.whose, Players::ThatPlayer)
+                        && (trigger.until.is_none()
+                            || ((trigger_checks::watches_carried(trigger)
+                                // About the attack: what is carried is for the effect.
+                                || matches!(
+                                    trigger.event,
+                                    crate::TriggerEvent::PlayerAttacks(_)
+                                ))
+                                && object.is_some()
+                                && trigger_checks::carries_until(trigger))
+                            || (matches!(object, Some(Objects::Those))
+                                && trigger_checks::while_exiled(trigger)))
+                        && !matches!(trigger.event, crate::TriggerEvent::Reflexive)
+                }
+                None => false,
+            }
+            && !matches!(
+                object,
+                Some(
+                    Objects::All { .. }
+                        | Objects::InZoneOf { .. }
+                        | Objects::CardsIn { .. }
+                        | Objects::ExiledWithThis
+                        | Objects::LastExiledCreatureWithThis
+                        | Objects::ChosenPermanent
+                        | Objects::Pair
+                        | Objects::LibraryTop { .. }
+                        | Objects::LibraryBottom { .. }
+                        | Objects::Matching(..)
+                )
+            )
+            // "That token" and "the exiled card", "that card and the sacrificed card", or what this
+            // was attached to and all that was exiled with it.
+            && !matches!(
+                object,
+                Some(Objects::And(first, second))
+                    if !matches!(
+                        (first, second),
+                        (&Objects::Those, &Objects::ExiledThisWay)
+                            | (&Objects::AttachedTo, &Objects::Those)
+                            | (&Objects::Target(_), &Objects::Paid(crate::CostAction::Sacrifice))
+                    )
+            );
+        if delayed {
+            Ok(())
+        } else {
+            Err(Malformed::Delayed)
+        }
+    }
+}
+
+/// Whether a delayed ability can carry `player` ([`crate::effect::build::delay_with_player`]). The
+/// card and the player take the two places of the ability's information, so one card of a graveyard
+/// is all it carries beside a player.
+const fn beside_player(
+    player: Option<Players>,
+    object: Option<Objects>,
+    carrying: Option<Amount>,
+) -> bool {
+    player.is_none()
+        || matches!(
+            (object, carrying),
+            (Some(Objects::TriggeredOnIn(Zone::Graveyard)), None)
+        )
+}

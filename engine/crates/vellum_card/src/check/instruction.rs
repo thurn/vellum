@@ -1,5 +1,6 @@
 //! Checks that apply to one instruction and the operands it reads.
 
+mod delay;
 mod divided;
 mod operands;
 mod stack_targets;
@@ -8,7 +9,6 @@ use self::stack_targets::{change_targets_ok, targets_a_spell};
 use super::costs::ward_cost_ok;
 use super::dice::die_table;
 use super::modifications::one_keyword_each;
-use super::trigger::counts_damage;
 use super::{Checked, Malformed, Scope, both};
 use crate::ability::AbilityKind;
 use crate::effect::{Amount, Effect, Objects, Players, Recipients};
@@ -464,70 +464,7 @@ impl Scope<'_> {
             Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. } => super::prevention::damage(effect),
-            Effect::Delay {
-                ability,
-                carrying,
-                object,
-                player,
-            } => {
-                let abilities = self.face.abilities;
-                let delayed = operands::beside_player(*player, *object, *carrying)
-                    && ability.index() < abilities.len()
-                    && match abilities[ability.index()].trigger() {
-                        Some(trigger) => {
-                            trigger.delayed
-                                && !trigger.exact_turn
-                                && (!trigger.that_phase || carrying.is_none())
-                                && (carrying.is_none() || !counts_damage(trigger))
-                                // Nobody is remembered for it: `delay_about` does that.
-                                && !matches!(trigger.whose, Players::ThatPlayer)
-                                && (trigger.until.is_none()
-                                    || ((super::trigger::watches_carried(trigger)
-                                        // About the attack: what is carried is for the effect.
-                                        || matches!(
-                                            trigger.event,
-                                            crate::TriggerEvent::PlayerAttacks(_)
-                                        ))
-                                        && object.is_some()
-                                        && super::trigger::carries_until(trigger))
-                                    || (matches!(object, Some(Objects::Those))
-                                        && super::trigger::while_exiled(trigger)))
-                                && !matches!(trigger.event, crate::TriggerEvent::Reflexive)
-                        }
-                        None => false,
-                    }
-                    && !matches!(
-                        object,
-                        Some(
-                            Objects::All { .. }
-                                | Objects::InZoneOf { .. }
-                                | Objects::CardsIn { .. }
-                                | Objects::ExiledWithThis
-                                | Objects::LastExiledCreatureWithThis
-                                | Objects::ChosenPermanent
-                                | Objects::Pair
-                                | Objects::LibraryTop { .. }
-                                | Objects::LibraryBottom { .. }
-                                | Objects::Matching(..)
-                        )
-                    )
-                    // "That token and the exiled card", or what this was attached to and the like.
-                    && !matches!(
-                        object,
-                        Some(Objects::And(first, second))
-                            if !matches!(
-                                (first, second),
-                                (&Objects::Those, &Objects::ExiledThisWay)
-                                    | (&Objects::AttachedTo, &Objects::Those)
-                                    | (&Objects::Target(_), &Objects::Paid(crate::CostAction::Sacrifice))
-                            )
-                    );
-                if delayed {
-                    Ok(())
-                } else {
-                    Err(Malformed::Delayed)
-                }
-            }
+            Effect::Delay { .. } => self.delay(effect),
             Effect::GrantTrigger { ability, player } => {
                 super::trigger::granted(self.face, *ability, player.is_some())
             }
