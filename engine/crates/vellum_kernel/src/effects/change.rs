@@ -230,6 +230,10 @@ pub enum LayerChange<L: Layout = Small> {
         you: Seat,
         chosen: ChosenValue<L>,
     },
+    /// Layer 6: "has miracle [cost]", of a card in a hand ([`Modification::GrantMiracle`]), whose
+    /// cost the draw that offers it reads ([`crate::State::miracles_given`]). It changes nothing of a
+    /// permanent. Last, for the same reason as [`LayerChange::SetSubtype`].
+    GrantMiracle,
 }
 
 /// The one ability that a [`LayerChange::LendCard`] lends.
@@ -440,6 +444,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantRetrace => LayerChange::GrantRetrace,
             Modification::GrantJumpStart => LayerChange::GrantJumpStart,
             Modification::GrantBeamMeUp { .. } => LayerChange::GrantBeamMeUp,
+            Modification::GrantMiracle(_) => LayerChange::GrantMiracle,
             Modification::GrantMayhem => LayerChange::GrantMayhem,
             Modification::GrantDredge(_) => LayerChange::GrantDredge,
             Modification::GrantFlashback { .. } => LayerChange::GrantFlashback,
@@ -481,6 +486,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantRetrace
             | LayerChange::GrantJumpStart
             | LayerChange::GrantBeamMeUp
+            | LayerChange::GrantMiracle
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
@@ -549,6 +555,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::GrantRetrace
                     | LayerChange::GrantJumpStart
                     | LayerChange::GrantBeamMeUp
+                    | LayerChange::GrantMiracle
                     | LayerChange::GrantDredge
                     | LayerChange::GrantMayhem
                     | LayerChange::AddEveryBasicLandType
@@ -626,6 +633,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantRetrace
             | LayerChange::GrantJumpStart
             | LayerChange::GrantBeamMeUp
+            | LayerChange::GrantMiracle
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
@@ -701,6 +709,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantRetrace
         | Modification::GrantJumpStart
         | Modification::GrantBeamMeUp { .. }
+        | Modification::GrantMiracle(_)
         | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType

@@ -236,6 +236,7 @@ impl<L: Layout> State<L> {
                     | LayerChange::GrantRetrace
                     | LayerChange::GrantJumpStart
                     | LayerChange::GrantBeamMeUp
+                    | LayerChange::GrantMiracle
                     | LayerChange::GrantDredge
                     | LayerChange::GrantMayhem
                     | LayerChange::GrantFlashback
@@ -775,6 +776,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::GrantRetrace
         | LayerChange::GrantJumpStart
         | LayerChange::GrantBeamMeUp
+        | LayerChange::GrantMiracle
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback
@@ -807,6 +809,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::GrantRetrace
             | LayerChange::GrantJumpStart
             | LayerChange::GrantBeamMeUp
+            | LayerChange::GrantMiracle
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback

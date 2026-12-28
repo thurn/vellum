@@ -262,6 +262,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::GrantRetrace
         | LayerChange::GrantJumpStart
         | LayerChange::GrantBeamMeUp
+        | LayerChange::GrantMiracle
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
@@ -398,6 +399,7 @@ fn read<L: Layout>(
         | Modification::GrantRetrace
         | Modification::GrantJumpStart
         | Modification::GrantBeamMeUp { .. }
+        | Modification::GrantMiracle(_)
         | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
@@ -478,6 +480,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::GrantRetrace
         | LayerChange::GrantJumpStart
         | LayerChange::GrantBeamMeUp
+        | LayerChange::GrantMiracle
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
@@ -727,6 +730,7 @@ fn modify<L: Layout>(
         | LayerChange::GrantRetrace
         | LayerChange::GrantJumpStart
         | LayerChange::GrantBeamMeUp
+        | LayerChange::GrantMiracle
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback

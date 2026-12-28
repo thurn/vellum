@@ -515,6 +515,11 @@ kinds! {
         /// the game ask about (`vellum_card`'s `Condition::PutCounterOnThisTurn`): one bit for each
         /// filter ([`crate::trackers::Tallies::countered_filters`]).
         CounteredKinds = "kinds of permanent they put a counter on this turn, one bit each" => None,
+        /// The times the player would have drawn a card this turn, whether or not anything replaced
+        /// the draw, other than the first card they draw in each of their draw steps, for "the first
+        /// time you would draw a card each turn except the first card you draw during each of your
+        /// draw steps". Kept only in a game with [`Capability::FirstDrawsEachTurn`].
+        WouldDraw = "times they would have drawn a card this turn" => None,
     }
 }
 

@@ -14458,5 +14458,11 @@
     "card": "Neerdiv, Devious Diver",
     "scenario": "Neerdiv draws and grows as a card in a graveyard is exiled for mana",
     "gap": "The script pays for the spell with Jack-o'-Lantern's graveyard mana ability, but the harness looks for a source of mana only among untapped permanents, so it stops before the game reaches the trigger. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Molecule Man",
+    "scenario": "the player who takes control of the giver has the miracle",
+    "gap": "Forge never asks the scripted yes or no to reveal a card drawn on the drawing player's own turn, as for the printed miracle of Reforge the Soul drawn after a setup in the upkeep, so its game runs to the end before that step. The cause in the harness was not determined. Forge plays the scenarios in which the card is drawn on the opponent's turn and agrees with Vellum."
   }
 ]

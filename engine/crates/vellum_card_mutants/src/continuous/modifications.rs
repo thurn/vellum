@@ -2,7 +2,7 @@
 
 use vellum_card::{
     Amount, ChosenKind, Colors, CounterKind, Duration, EntryAction, Filter, FlashbackCost, Lends,
-    Lent, LentFrom, Modification, Replacement, Rewrite, Zone,
+    Lent, LentFrom, ManaCost, Modification, Replacement, Rewrite, Zone,
 };
 
 use super::super::{Kind, Neighbours, costs, here, leak, operands, targets};
@@ -90,6 +90,10 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 exclude_source: !exclude_source,
             });
         }
+        M::GrantMiracle(cost) => add(M::GrantMiracle(ManaCost {
+            generic: cost.generic + 1,
+            ..cost
+        })),
         M::GrantFlashback { cost } => {
             let other = match cost {
                 FlashbackCost::ItsManaCost => FlashbackCost::Generic(0),

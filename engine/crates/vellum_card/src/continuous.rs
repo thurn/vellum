@@ -407,6 +407,10 @@ pub enum Modification {
         /// "[This permanent] can't be beamed up to cast a spell this way."
         exclude_source: bool,
     },
+    /// Layer 6: "has miracle [cost]", of a card in a hand ([CR 702.94a](https://yawgatog.com/resources/magic-rules/#R70294a)):
+    /// "Miracle is a static ability linked to a triggered ability". Only an effect on
+    /// [`crate::Objects::Everywhere`] reaches it.
+    GrantMiracle(crate::ManaCost),
     /// Layer 6: "has [keywords] as long as a card [from] has [keyword]" ([CR 613.1f]), as
     /// Urborg Scavengers's "This creature has flying as long as a card exiled with it has
     /// flying. The same is true for ...". Borrows each keyword in `keywords` that any matching
@@ -637,6 +641,7 @@ impl Modification {
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
+            | Modification::GrantMiracle(_)
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)
@@ -701,6 +706,7 @@ impl Modification {
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::GrantBeamMeUp { .. }
+            | Modification::GrantMiracle(_)
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)

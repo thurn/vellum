@@ -11,8 +11,9 @@ use crate::layout::Small;
 /// A triggered ability's identity in one byte, as the stack and waiting triggers store it.
 /// The face's own abilities occupy 0 through 63. Grants start at 128, as in
 /// [`FaceAbility::number`]. The space between them holds delayed abilities from casting
-/// options, by index in the face's casting options, and, at its top, eight abilities that no face
+/// options, by index in the face's casting options, and, at its top, nine abilities that no face
 /// lists: that of a madness a rule change gave the card ([`TriggeredAbility::given_madness`]),
+/// that of a miracle an effect gave the card ([`TriggeredAbility::given_miracle`]),
 /// those of a replicate and a storm that an effect gave the spell
 /// ([`TriggeredAbility::given_replicate`], [`TriggeredAbility::given_storm`]), and five delayed
 /// ones, the return of a spell exiled as it resolved
@@ -27,7 +28,7 @@ pub struct TriggeredAbility(u8);
 
 const _: () = assert!(
     (TriggeredAbility::CASTING_START as usize) + Castings::MOST
-        <= TriggeredAbility::GIVEN_STORM as usize
+        <= TriggeredAbility::GIVEN_MIRACLE as usize
 );
 
 /// An activated ability is named as a triggered one is, by the number its face gives it, where a
@@ -51,6 +52,7 @@ impl TriggeredAbility {
     const GIVEN_REPLICATE: u8 = 122;
     const MYRIAD_EXILE: u8 = 121;
     const GIVEN_STORM: u8 = 120;
+    const GIVEN_MIRACLE: u8 = 119;
 
     /// The delayed triggered ability that returns the card of a spell an effect exiled as it
     /// resolved (see CR 603.7). It is [`vellum_card::Ability::exiled_spell_return`], whatever the
@@ -144,6 +146,20 @@ impl TriggeredAbility {
         self.0 == Self::GIVEN_STORM
     }
 
+    /// The triggered ability of a card revealed for the miracle that an effect gave it (see
+    /// CR 702.94a). It is [`vellum_card::GIVEN_MIRACLE_CAST`], whatever the card. The amount it
+    /// carries ([`super::TriggerInfo::amount`]) is the number of its cost among the game's grants
+    /// ([`vellum_card::KeyedGrants::miracles`]).
+    pub const fn given_miracle() -> TriggeredAbility {
+        TriggeredAbility(Self::GIVEN_MIRACLE)
+    }
+
+    /// Whether this is [`TriggeredAbility::given_miracle`].
+    #[inline]
+    pub const fn is_given_miracle(self) -> bool {
+        self.0 == Self::GIVEN_MIRACLE
+    }
+
     /// The ability the face's casting option at `option` supplies: a delayed ability it
     /// creates on resolution, or one that triggers as the spell is cast. Past the options the face
     /// lists, that of an option a rule change gave the spell ([`vellum_card::Castings::granted`]).
@@ -192,6 +208,9 @@ impl TriggeredAbility {
         }
         if self.is_given_madness() {
             return &vellum_card::GIVEN_MADNESS_CAST;
+        }
+        if self.is_given_miracle() {
+            return &vellum_card::GIVEN_MIRACLE_CAST;
         }
         if self.is_given_rebound() {
             return const { &vellum_card::Ability::rebound() };

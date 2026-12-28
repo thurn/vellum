@@ -43,6 +43,8 @@ pub(super) mod given_conspire;
 pub(super) mod granted;
 mod kicked;
 mod library_top;
+mod miracle;
+pub use miracle::miracle_payable;
 mod opponents;
 mod others;
 mod payment;
@@ -681,7 +683,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                 }
                 match ways.only {
                     None => {}
-                    Some(only @ (Only::Option(_) | Only::GivenMadness)) => {
+                    Some(only @ (Only::Option(_) | Only::GivenMadness | Only::GivenMiracle(_))) => {
                         only_options(s, t, now, slot, f, from, only, out)?;
                     }
                     Some(Only::Discard) => discard_options(s, t, now, slot, f, from, out)?,
@@ -786,23 +788,6 @@ fn foretold_options<L: Layout, const TARGETS: bool>(
         }
     }
     Ok(())
-}
-
-/// Whether `player` could cast the card in `slot` for its miracle cost now, as miracle's
-/// triggered ability would offer it, whatever its targets: what the rollout policy reads
-/// before it reveals a card with miracle. A card it cannot tell about is castable.
-pub fn miracle_payable<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-) -> bool {
-    let now = Situation::<L, false>::of(player);
-    let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let only = Some(Only::Option(crate::card::OptionKind::Miracle));
-    let from = From::resolution(crate::card::CastTerms::PLAIN, only);
-    let found = cast_options::<L, false, false>(s, t, &now, Bitboard::single(slot), from, &mut out);
-    found.is_err() || now.complete().is_err() || !out.is_empty()
 }
 
 /// Appends the spells and abilities a player may cast or activate, none while a spell with

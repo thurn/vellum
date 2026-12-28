@@ -172,6 +172,7 @@ pub mod face_down;
 pub mod face_down_looked;
 pub mod face_up_costs;
 mod first_draw;
+mod first_extra_draw;
 pub mod first_of_turn;
 pub mod first_time;
 pub mod forage;
@@ -416,6 +417,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exile_return::BY_CARD,
     next_resolves::BY_CARD,
     first_draw::BY_CARD,
+    first_extra_draw::BY_CARD,
     ability_costs::BY_CARD,
     ability_shield::BY_CARD,
     opponent_rules::BY_CARD,

@@ -17,6 +17,8 @@ pub(super) fn gained(modification: Modification) -> &'static str {
         "jump-start"
     } else if let Modification::GrantBeamMeUp { .. } = modification {
         "beam me up"
+    } else if let Modification::GrantMiracle(_) = modification {
+        "miracle"
     } else if let Modification::GrantMayhem = modification {
         "mayhem"
     } else {

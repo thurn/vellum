@@ -93,3 +93,21 @@ def test_forge_is_told_the_mana_of_a_given_beam_me_up() -> None:
     # XMage has no card that gives beam me up.
     with pytest.raises(Unsupported):
         _ = xmage_java.spell_cast(both, "Signal", 0, GIVEN_COST_FROM)
+
+
+def test_forge_is_told_the_cost_of_a_given_miracle() -> None:
+    faces: dict[str, object] = {
+        "Giver": {
+            "faces": [
+                {
+                    "name": "Giver",
+                    "gives_keyed": [{"keyword": "Miracle", "mana": "{0}"}],
+                }
+            ]
+        },
+        "Giant": {"faces": [{"name": "Giant", "casting": []}]},
+    }
+    cards = Cards(faces, {})
+    assert forge.casting_option(cards, "Giant", GIVEN_COST_FROM) == "Miracle"
+    given = forge_casting.cast_cost(cards, "Giant", GIVEN_COST_FROM, "Miracle")
+    assert given == {"cost": "Miracle", "given_mana": "{0}"}

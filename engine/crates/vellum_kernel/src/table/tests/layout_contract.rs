@@ -582,6 +582,7 @@ fn turn_trackers() {
         Count::SpellTypesCast,
         Count::TokensMade,
         Count::CounteredKinds,
+        Count::WouldDraw,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

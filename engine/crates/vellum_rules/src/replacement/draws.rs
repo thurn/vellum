@@ -541,17 +541,12 @@ fn replaces_this_draw<L: Layout>(
 ) -> bool {
     match draws {
         Draws::Each => true,
-        Draws::ExceptFirstInDrawStep | Draws::FirstInDrawStep => {
-            let turn = s.turn();
-            let first = turn.step() == TurnStep::Draw
-                && turn.active() == player
-                && vellum_kernel::Number::is_zero(s.counted(
-                    t,
-                    Count::DrewInDrawStep,
-                    vellum_card::Span::ThisTurn,
-                    player,
-                ));
-            first == (draws == Draws::FirstInDrawStep)
+        Draws::ExceptFirstInDrawStep => !is_first_of_draw_step(s, t, player),
+        Draws::FirstInDrawStep => is_first_of_draw_step(s, t, player),
+        // A draw that has been replaced would have happened, so the count holds it.
+        Draws::FirstExceptDrawStepFirst => {
+            let would_draw = s.counted(t, Count::WouldDraw, vellum_card::Span::ThisTurn, player);
+            !is_first_of_draw_step(s, t, player) && vellum_kernel::Number::is_zero(would_draw)
         }
         Draws::Nth(n) | Draws::FirstTo(n) => {
             let next = vellum_kernel::Number::to_i64(s.counted(
@@ -569,6 +564,35 @@ fn replaces_this_draw<L: Layout>(
             cycled.is_some_and(|card| card.original != s.object_ref(slot) && !card.is_land)
         }
     }
+}
+
+/// Whether the card `player` would draw now is the first one they draw in this draw step of theirs
+/// (see CR 504.1).
+fn is_first_of_draw_step<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let turn = s.turn();
+    turn.step() == TurnStep::Draw
+        && turn.active() == player
+        && vellum_kernel::Number::is_zero(s.counted(
+            t,
+            Count::DrewInDrawStep,
+            vellum_card::Span::ThisTurn,
+            player,
+        ))
+}
+
+/// Whether [`Count::WouldDraw`] counts the draw that `player` would make now: every draw but the
+/// first of their draw step, in a game with a card that replaces only the first of those each turn
+/// ([`Draws::FirstExceptDrawStepFirst`]). It is counted once it has happened, or once what replaced
+/// it has, so another replacement of that first draw still applies to the
+/// draws that take its place (see [CR 616.1f]): "Once the chosen effect has been applied, this process
+/// is repeated (taking into account only replacement or prevention effects that would now be
+/// applicable) until there are no more left to apply."
+///
+/// [CR 616.1f]: https://yawgatog.com/resources/magic-rules/#R6161f
+#[cold]
+#[inline(never)]
+pub(crate) fn counts_would_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    !is_first_of_draw_step(s, t, player)
 }
 
 /// N of the dredge of the graveyard card in `slot`, if it has dredge, and the ability that says
