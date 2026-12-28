@@ -745,6 +745,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::AddCounterOfChoice { .. }
         | Effect::AddRandomMissingCounter { .. }
         | Effect::Earthbend { .. }
+        | Effect::Assimilate(_)
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }
         | Effect::DistributeCountersBy { .. }

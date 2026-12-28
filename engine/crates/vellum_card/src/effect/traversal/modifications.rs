@@ -11,6 +11,7 @@ impl Effect {
             Effect::Modify { modifications, .. } => modifications,
             Effect::ModifyByChoice(by) => by.choices,
             Effect::Earthbend { .. } => crate::ability::EARTHBEND_BECOMES,
+            Effect::Assimilate(_) => super::super::ASSIMILATE_CHANGES,
             Effect::Keyword(keyword) => keyword.modifications(),
             Effect::PutOntoBattlefield(onto) | Effect::PutOntoAttached { put: onto, .. } => {
                 onto.changed

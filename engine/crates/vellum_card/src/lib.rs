@@ -98,7 +98,7 @@ pub use effect::CardGrant;
 pub use effect::CastSubstitute;
 pub use effect::ExchangeZones;
 pub use effect::PlayersEffect;
-pub use effect::enters_as_aura;
+pub use effect::{ASSIMILATED, assimilate, assimilated_onto, enters_as_aura};
 pub use effect::{
     Amount, Arrival, Attacking, Bring, CarriedPart, CastFace, CastTerms, ChoiceEffect, CoinFlips,
     ColorChooser, Comparison, Condition, ControlSpan, CopyChange, CopyException, CounteredTokens,
@@ -151,6 +151,7 @@ pub mod prelude {
     pub use crate::PlayersEffect;
     pub use crate::SourceBound;
     pub use crate::Throw;
+    pub use crate::assimilate;
     pub use crate::definition::{doors, halves, room};
     pub use crate::discover;
     pub use crate::effect::build::*;

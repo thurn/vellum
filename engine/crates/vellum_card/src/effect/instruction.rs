@@ -308,6 +308,9 @@ pub enum Effect {
     },
     /// "Airbend [objects]" (CR 701.65a); owner may cast exiled card for {2} ([`CastTerms::AIRBENT`]).
     Airbend(Objects),
+    /// "Assimilate [objects]" (CR 701.72a, CR 701.72b): they are yours, each with a +1/+1 counter
+    /// and a Borg artifact creature ([`super::ASSIMILATED`]). Names them as [`Objects::Those`].
+    Assimilate(Objects),
     /// "Earthbend [count]" of the land `target` (see CR 701.66a): a 0/0 haste creature with
     /// `count` +1/+1 counters that [`crate::EARTHBEND_RETURN`] returns when it dies or is exiled.
     Earthbend { target: Objects, count: Amount },

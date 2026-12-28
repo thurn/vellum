@@ -50,6 +50,7 @@ impl Effect {
                         .with(crate::Subtype::Army)
                         .with(army.subtype.read(&Words::NONE));
                 }
+                Effect::Assimilate(_) => *found = found.with(crate::Subtype::Borg),
                 Effect::Choice(crate::ChoiceEffect::ChooseSecretly { among, .. }) => {
                     *found = among.iter().copied().fold(*found, Subtypes::with);
                 }
@@ -320,9 +321,10 @@ impl Effect {
                 ..
             } => Some(*kind),
             Effect::CreateTokensWithCounters(made) => Some(made.kind),
-            Effect::Earthbend { .. } | Effect::Monstrosity(_) | Effect::Adapt(_) => {
-                Some(CounterKind::PlusOne)
-            }
+            Effect::Earthbend { .. }
+            | Effect::Assimilate(_)
+            | Effect::Monstrosity(_)
+            | Effect::Adapt(_) => Some(CounterKind::PlusOne),
             Effect::MoveCounter { kind, .. } => *kind,
             Effect::ReturnTransformed { counters, .. } => counters.map(|(kind, _)| kind),
             // Doubling counters, and putting as many as another object has, only adds counters

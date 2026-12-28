@@ -85,7 +85,7 @@ impl Effect {
             | Effect::CounterInto {
                 spells: objects, ..
             } => tone_if(is_target_obj(objects, target), TargetTone::Harmful),
-            Effect::ReturnToHand(objects) => {
+            Effect::ReturnToHand(objects) | Effect::Assimilate(objects) => {
                 if !is_target_obj(objects, target) {
                     ToneAcc::None
                 } else if matches!(

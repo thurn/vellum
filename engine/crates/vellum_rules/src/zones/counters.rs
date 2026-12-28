@@ -34,7 +34,7 @@ pub(crate) mod random;
 mod together;
 pub(crate) mod up_to;
 pub(crate) use noted::note_put;
-pub(crate) use picked::{add_picked, add_to_both};
+pub(crate) use picked::{add_one_to_each, add_picked, add_to_both};
 pub use putter::Putter;
 pub(crate) use together::{Together, listened};
 

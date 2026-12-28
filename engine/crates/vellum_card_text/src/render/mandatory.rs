@@ -2,6 +2,7 @@
 //! ...", and "If it's a permanent card, you may ... Otherwise, you may ...".
 
 use super::Ctx;
+use super::filters::Kind;
 use super::words::capitalized;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;
@@ -44,6 +45,47 @@ impl Ctx {
         // One sentence of what failing does: "return ... and you get {E}".
         let failed = self.effect(otherwise?).join(" and ");
         clauses.push(format!("if you can't, {failed}"));
+        Some(clauses)
+    }
+
+    /// "Assimilate a creature card exiled with it. If you can't, exile up to one target
+    /// creature": one of some objects is chosen and acted on when there is one, and something else
+    /// happens when there is none.
+    pub(super) fn assimilate_or_else(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let Condition::Compare(Amount::Count(&counted), Comparison::AtLeast, Amount::Fixed(1)) =
+            condition
+        else {
+            return None;
+        };
+        let Effect::Sequence(
+            &[
+                Effect::Choose {
+                    player: Players::You,
+                    among: among @ Objects::Matching(&Objects::ExiledWithThis, filter),
+                    optional: false,
+                    ..
+                },
+                Effect::Assimilate(Objects::Those),
+            ],
+        ) = *then
+        else {
+            return None;
+        };
+        if among != counted {
+            return None;
+        }
+        let card = self
+            .noun(filter, Kind::Card(None))
+            .indefinite(Kind::Card(None));
+        let mut clauses = vec![format!("assimilate {card} exiled with it")];
+        let mut failed = self.effect(otherwise?);
+        super::clauses::prefix(&mut failed, "if you can't, ");
+        clauses.extend(failed);
         Some(clauses)
     }
 

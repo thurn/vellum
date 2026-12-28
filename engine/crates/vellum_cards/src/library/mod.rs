@@ -404,6 +404,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     own_subtypes::BY_CARD,
     again::BY_CARD,
     actions::airbend::BY_CARD,
+    actions::assimilate::BY_CARD,
     actions::blight::BY_CARD,
     actions::becomes_aura::BY_CARD,
     actions::bolster::BY_CARD,

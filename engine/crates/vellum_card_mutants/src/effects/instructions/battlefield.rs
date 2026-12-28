@@ -1,6 +1,8 @@
 //! Neighbouring values of instructions that put objects onto the battlefield.
 
-use vellum_card::{Amount, CounterKind, Effect, Filter, Players, PutOnto};
+use vellum_card::{
+    Amount, CounterKind, Effect, Filter, Objects, Players, PutOnto, assimilated_onto,
+};
 
 use super::super::super::operands::{counters, single_in};
 use super::super::super::targets::{Scope, filters_in};
@@ -171,5 +173,29 @@ fn with_counters(onto: &PutOnto, counters: Vec<(CounterKind, Amount)>) -> PutOnt
     PutOnto {
         counters: Vec::leak(counters),
         ..*onto
+    }
+}
+
+/// Assimilating other objects, and putting a card onto the battlefield without the counter or
+/// without what it becomes.
+pub(super) fn assimilate(which: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
+    for (name, other) in objects_in(which, &Effect::Assimilate) {
+        add(Kind::EffectObjects, name, Effect::Assimilate(other));
+    }
+    let onto = assimilated_onto(which);
+    let uncounted = PutOnto {
+        counters: &[],
+        ..onto
+    };
+    let unchanged = PutOnto {
+        changed: &[],
+        ..onto
+    };
+    for (name, put) in [
+        ("assimilated without a counter", uncounted),
+        ("put onto the battlefield as it is", unchanged),
+    ] {
+        let put = Effect::PutOntoBattlefield(leak(put));
+        add(Kind::Keyword, name.to_owned(), put);
     }
 }

@@ -27,6 +27,7 @@
 pub mod adapt;
 pub(crate) mod airbend;
 pub(crate) mod amass;
+pub(crate) mod assimilate;
 pub mod attach;
 pub(crate) mod choose_cards;
 pub(crate) mod cloak_pile;

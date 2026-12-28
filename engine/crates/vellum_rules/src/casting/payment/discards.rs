@@ -193,6 +193,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::AddCounterOfChoice { .. }
         | Effect::AddRandomMissingCounter { .. }
         | Effect::Earthbend { .. }
+        | Effect::Assimilate(_)
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }
         | Effect::DistributeCountersBy { .. }

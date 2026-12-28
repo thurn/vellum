@@ -36,6 +36,7 @@
 mod amount;
 mod ante;
 mod asks;
+mod assimilate;
 mod blocking_tokens;
 mod bring;
 pub mod build;
@@ -85,6 +86,7 @@ mod turn_deed;
 pub use amount::{Amount, DividedTotal, Quality};
 mod fraction;
 pub use ante::AnteEffect;
+pub use assimilate::{ASSIMILATE_CHANGES, ASSIMILATED, assimilate, assimilated_onto};
 pub use blocking_tokens::BlockingTokens;
 pub use bring::Bring;
 pub use by_choice::ByChoice;

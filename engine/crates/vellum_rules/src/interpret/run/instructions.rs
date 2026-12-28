@@ -7,9 +7,9 @@ use vellum_card::{Amount, Arrival, Effect, Objects};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{
-    airbend, amass, attach, choose_cards, coins, counter, destroy, dice, discard, discover,
-    earthbend, exile, explore, fateseal, manifest_dread, meld, mill, regenerate, sacrifice, scry,
-    search, shuffle, surveil, tap, transform,
+    airbend, amass, assimilate, attach, choose_cards, coins, counter, destroy, dice, discard,
+    discover, earthbend, exile, explore, fateseal, manifest_dread, meld, mill, regenerate,
+    sacrifice, scry, search, shuffle, surveil, tap, transform,
 };
 use crate::casting::{payment, start};
 use crate::combat::damage;
@@ -382,6 +382,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 count,
             } => amass::instruction(self, player, army, count)?,
             Effect::Airbend(objects) => airbend::instruction(self, objects)?,
+            Effect::Assimilate(objects) => assimilate::instruction(self, objects)?,
             Effect::Earthbend { target, count } => earthbend::instruction(self, target, count)?,
             Effect::Subgame => subgame::instruction(self)?,
             Effect::FlipCoin(players) => coins::instruction(self, players)?,
