@@ -252,3 +252,66 @@ fn mana_value_guess_keeps_hand_pick_private_from_guesser_and_third_player() {
     );
     assert_eq!(preselected, [0, 0], "neither option may be preselected");
 }
+
+/// Each manifest dread shows just the current pair. The opponent sees the cards put into the
+/// graveyard and the counters, but cannot identify either manifested card.
+#[test]
+fn repeated_manifest_dread_keeps_each_pair_private() {
+    use vellum_cards::names::{
+        COUNTERSPELL, FOREST, ISLAND, LLANOWAR_ELVES, PLAINS, SWAMP, VALGAVOTHS_ONSLAUGHT,
+    };
+    use vellum_session::prompt::ShapeBody;
+    use vellum_session::protocol::Facing;
+
+    let scenario = Scenario::new("manifest dread twice")
+        .battlefield(P0, &[FOREST; 7])
+        .hand(P0, &[VALGAVOTHS_ONSLAUGHT, FOREST])
+        .library(P0, &[ISLAND, COUNTERSPELL, PLAINS, LLANOWAR_ELVES, SWAMP]);
+    let mut play = Play::scenario(&scenario);
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    play.choose(|c| matches!(c, Candidate::Number { n: 2 }));
+    let chosen =
+        [([ISLAND, COUNTERSPELL], 0), ([PLAINS, LLANOWAR_ELVES], 1)].map(|(names, index)| {
+            let ShapeBody::Pick { tray, .. } = &play.decision().prompt.body else {
+                panic!("expected a pair of cards");
+            };
+            let pair = names.map(|name| play.named(name, ZoneName::Library, Side::YOU)[0]);
+            assert_eq!(tray, &pair);
+            let other = play.game.opponent_view();
+            assert!(!matches!(other.status, Status::Deciding { .. }));
+            assert!(
+                !other
+                    .objects
+                    .iter()
+                    .any(|o| pair.contains(&o.slot) && o.name.is_some())
+            );
+            assert_eq!(play.on(pair[index]), None);
+            pair[index]
+        });
+    let other = play.game.opponent_view();
+    for name in [COUNTERSPELL, PLAINS] {
+        assert!(
+            other
+                .objects
+                .iter()
+                .any(|o| o.zone == ZoneName::Graveyard && o.name.as_deref() == Some(name))
+        );
+    }
+    for slot in chosen {
+        let back = other.objects.iter().find(|o| o.slot == slot).unwrap();
+        assert_eq!(back.facing, Facing::Down);
+        assert_eq!(back.name, None);
+        assert_eq!(back.counters, play.object(slot).counters);
+        assert_eq!(back.counters[0].count, 2);
+    }
+    let actions: Vec<_> = play
+        .decision()
+        .candidates
+        .iter()
+        .filter_map(|c| match c.option {
+            Candidate::TurnFaceUp { slot } => Some(slot),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(actions, [chosen[1]]);
+}

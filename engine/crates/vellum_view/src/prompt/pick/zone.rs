@@ -1,7 +1,7 @@
 //! Picks of cards from a zone that is not the table: a hand, the top of a library, a library
 //! searched, a graveyard. A library's cards and a graveyard's are laid out in a tray; the
-//! viewer's own hand is picked where it lies. None answers by a click: each has a button that
-//! confirms what is picked, and one that declines where the prompt may answer with nothing.
+//! viewer's own hand is picked where it lies. Manifest dread answers on the first pick.
+//! Other prompts have a button to confirm, and one to decline where they may take nothing.
 //! A search of cards that lie in two zones, a library and a graveyard, shows one zone at a time
 //! behind a tab for each (`tabs.rs`); a search that exiles what it finds, of any zones, lays
 //! them all out in one tray.

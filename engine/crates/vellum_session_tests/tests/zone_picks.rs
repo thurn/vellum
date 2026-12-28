@@ -17,7 +17,7 @@ use vellum_engine::{Seat, TurnStep};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_session::prompt::{ButtonId, Marked, ShapeBody};
 use vellum_session::protocol::ObjectId;
-use vellum_session::protocol::{Candidate, Kind, Side, ZoneName};
+use vellum_session::protocol::{Candidate, Facing, Kind, Side, ZoneName};
 use vellum_session::replay::Entry;
 use vellum_session::save::Kind as SavedKind;
 use vellum_session::script::{Mark, Subject};
@@ -792,46 +792,39 @@ const DREAD: Scenario = Scenario::new("manifest dread")
     .library(P0, &[SNAPCASTER_MAGE, COUNTERSPELL, ISLAND, PLAINS])
     .library(P1, &[PLAINS; 6]);
 
-/// A manifest dread lays out the two cards looked at; one is picked and its button manifests
-/// it.
+/// Either card answers manifest dread directly, without Submit or Cancel.
 #[test]
 fn a_manifest_dread_picks_one_of_the_two_cards_looked_at() {
-    let mut play = Play::scenario(&DREAD);
-    pass(&mut play);
-    assert!(play.decision().prompt.is(Purpose::ManifestDread));
-    let snapcaster = mine(&play, SNAPCASTER_MAGE, ZoneName::Library)[0];
-    let counterspell = mine(&play, COUNTERSPELL, ZoneName::Library)[0];
-    assert_eq!(
-        play.prompt(),
-        format!(
-            "pick manifest-dread: Manifest one of them.\n\
-             tray #{snapcaster} #{counterspell}\n\
-             picked 0 of 1\n\
-             eligible {}\n\
-             confirm(Submit 0)\n",
-            cards(&[snapcaster, counterspell]),
-        )
-    );
-    assert_eq!(
-        play.on(counterspell).unwrap(),
-        format!(
-            "pick manifest-dread: Manifest one of them.\n\
-             tray #{snapcaster} #{counterspell}\n\
-             picked 1 of 1: #{counterspell}\n\
-             eligible #{snapcaster}\n\
-             selected #{counterspell}\n\
-             confirm[Submit 1]*\n"
-        )
-    );
-    let mut picked = Play::scenario(&DREAD);
-    pass(&mut picked);
-    pick(&mut picked, counterspell);
-    assert_eq!(play.press(ButtonId::Confirm), None);
-    assert_eq!(play.game.state(), picked.game.state());
-    assert_eq!(
-        mine(&play, SNAPCASTER_MAGE, ZoneName::Graveyard),
-        [snapcaster]
-    );
+    for first in [true, false] {
+        let mut play = Play::scenario(&DREAD);
+        pass(&mut play);
+        assert!(play.decision().prompt.is(Purpose::ManifestDread));
+        let snapcaster = mine(&play, SNAPCASTER_MAGE, ZoneName::Library)[0];
+        let counterspell = mine(&play, COUNTERSPELL, ZoneName::Library)[0];
+        assert_eq!(
+            play.prompt(),
+            format!(
+                "pick manifest-dread: Manifest one of them.\n\
+                 tray #{snapcaster} #{counterspell}\n\
+                 picked 0 of 1\n\
+                 eligible {}\n",
+                cards(&[snapcaster, counterspell]),
+            )
+        );
+        let (chosen, buried) = if first {
+            (snapcaster, counterspell)
+        } else {
+            (counterspell, snapcaster)
+        };
+        let mut picked = Play::scenario(&DREAD);
+        pass(&mut picked);
+        pick(&mut picked, chosen);
+        assert_eq!(play.on(chosen), None);
+        assert_eq!(play.game.state(), picked.game.state());
+        assert_eq!(play.object(chosen).zone, ZoneName::Battlefield);
+        assert_eq!(play.object(chosen).facing, Facing::Down);
+        assert_eq!(play.object(buried).zone, ZoneName::Graveyard);
+    }
 }
 
 /// A game of Islands and Counterspells, mulliganed twice and then kept, to the two cards
