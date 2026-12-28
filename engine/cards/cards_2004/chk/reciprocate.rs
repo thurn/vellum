@@ -23,18 +23,19 @@ pub mod scenarios {
     const SPELL: &str = Card::Reciprocate;
     const BEARS: &str = Prop::GreenCreature;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Reciprocate exiles the creature that attacked and damaged its caster",
-    )
-    .at(2, P1, TurnStep::BeginningOfCombat)
-    .hand(P0, &[SPELL])
-    .battlefield(P0, &[Card::Plains])
-    .battlefield(P1, &[BEARS])
-    .actions(&[
-        THEM.attacks_with(BEARS),
-        advance_to(2, TurnStep::PostcombatMain),
-        THEM.passes(),
-        ME.casts(SPELL),
-        THEM.has(Zone::Exile, BEARS, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Reciprocate exiles the creature that attacked and damaged its caster")
+                .at(2, P1, TurnStep::BeginningOfCombat)
+                .hand(P0, &[SPELL])
+                .battlefield(P0, &[Card::Plains])
+                .battlefield(P1, &[BEARS])
+                .actions(&[
+                    THEM.attacks_with(BEARS),
+                    advance_to(2, TurnStep::PostcombatMain),
+                    THEM.passes(),
+                    ME.casts(SPELL),
+                    THEM.has(Zone::Exile, BEARS, 1),
+                ]),
+        ];
 }

@@ -12,7 +12,11 @@
 use crate::prelude::*;
 const fn cast_this_turn(name: &'static Filter) -> Condition {
     Condition::Compare(
-        Amount::Tally(Players::You, Tally::SpellsCastMatching(name), Span::ThisTurn),
+        Amount::Tally(
+            Players::You,
+            Tally::SpellsCastMatching(name),
+            Span::ThisTurn,
+        ),
         Comparison::AtLeast,
         Amount::Fixed(1),
     )
@@ -31,7 +35,11 @@ pub static CARD: CardDef = Printed::SiftThroughSands
             BOTH_WERE_CAST,
             &may(
                 you(),
-                &search(you(), Filter::Named("The Unspeakable"), Found::OntoBattlefield),
+                &search(
+                    you(),
+                    Filter::Named("The Unspeakable"),
+                    Found::OntoBattlefield,
+                ),
             ),
         ),
     ]))])
@@ -45,36 +53,37 @@ pub mod scenarios {
     const PEER: &str = Card::PeerThroughDepths;
     const PRIZE: &str = Card::TheUnspeakable;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Sift Through Sands fetches The Unspeakable after both named spells",
-    )
-    .interaction(&[REACH, PEER, PRIZE])
-    .hand(P0, &[REACH, PEER, SIFT])
-    .battlefield(P0, &[Card::Island; 6])
-    .library(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            PRIZE,
-        ],
-    )
-    .actions(&[
-        ME.casts(REACH),
-        Resolve,
-        ME.casts(PEER),
-        Resolve,
-        ME.casts(SIFT),
-        Resolve,
-        ME.yes(),
-        ME.picks_up_to(PRIZE),
-        ME.has(Zone::Battlefield, PRIZE, 1),
-    ])];
+            Scenario::new("Sift Through Sands fetches The Unspeakable after both named spells")
+                .interaction(&[REACH, PEER, PRIZE])
+                .hand(P0, &[REACH, PEER, SIFT])
+                .battlefield(P0, &[Card::Island; 6])
+                .library(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        PRIZE,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(REACH),
+                    Resolve,
+                    ME.casts(PEER),
+                    Resolve,
+                    ME.casts(SIFT),
+                    Resolve,
+                    ME.yes(),
+                    ME.picks_up_to(PRIZE),
+                    ME.has(Zone::Battlefield, PRIZE, 1),
+                ]),
+        ];
 }

@@ -15,7 +15,8 @@ use crate::prelude::*;
 static ARCANE: Filter = Filter::SubtypeWord(vellum_card::SubtypeWord::new(Subtype::Arcane));
 
 pub static CARD: CardDef = Printed::Reweave
-    .abilities(&[Ability::spell()
+    .abilities(&[
+        Ability::spell()
             .target(&TargetSpec::permanent(Filter::Any))
             .effect(&sequence(&[
                 sacrifice(target()),
@@ -31,5 +32,6 @@ pub static CARD: CardDef = Printed::Reweave
                     ),
                 ),
             ])),
-        Ability::splice_onto(&ARCANE, mana("{2}{U}{U}"))])
+        Ability::splice_onto(&ARCANE, mana("{2}{U}{U}")),
+    ])
     .card();

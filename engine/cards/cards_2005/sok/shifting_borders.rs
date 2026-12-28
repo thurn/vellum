@@ -13,8 +13,10 @@ use crate::prelude::*;
 static ARCANE: Filter = Filter::SubtypeWord(vellum_card::SubtypeWord::new(Subtype::Arcane));
 
 pub static CARD: CardDef = Printed::ShiftingBorders
-    .abilities(&[Ability::spell()
+    .abilities(&[
+        Ability::spell()
             .target(&TargetSpec::exactly(2, TargetKind::Permanent, land()))
             .effect(&exchange_control(target(), target())),
-        Ability::splice_onto(&ARCANE, mana("{3}{U}"))])
+        Ability::splice_onto(&ARCANE, mana("{3}{U}")),
+    ])
     .card();
