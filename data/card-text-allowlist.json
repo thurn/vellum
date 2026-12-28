@@ -13987,5 +13987,66 @@
       "may",
       "not"
     ]
+  },
+  "Sins of the Past": {
+    "reason": "wording",
+    "note": "The permission lasts until end of turn, which the renderer says as \"this turn\".",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Vigor Mortis": {
+    "reason": "wording",
+    "note": "The renderer prints the two cases as alternatives: with {G} spent the target enters with the counter, otherwise it returns without one.",
+    "missing": [
+      "enter"
+    ],
+    "extra": [
+      "control",
+      "otherwise"
+    ]
+  },
+  "Cytoshape": {
+    "reason": "wording",
+    "note": "A creature that can be chosen is always on the battlefield, so leaving those words out names the same choice.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Ignorant Bliss": {
+    "reason": "wording",
+    "note": "The renderer says \"that card\" for the cards exiled this way and returns each to its owner's hand, which is yours because they left your hand; the card is drawn by the same delayed trigger.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Research // Development": {
+    "reason": "wording",
+    "note": "Putting up to four outside cards on top and then shuffling leaves the same library as shuffling them in; each of three passes offers the draw to the opponents in turn order and makes the token only if all decline.",
+    "missing": [
+      "2",
+      "more",
+      "unless",
+      "up"
+    ],
+    "extra": [
+      "3",
+      "following",
+      "may",
+      "otherwise",
+      "top"
+    ],
+    "order": "shuffle, create, draw -> shuffle, draw, create"
+  },
+  "Thunderheads": {
+    "reason": "wording",
+    "note": "The token has the same two keywords, listed in the other order.",
+    "diff": [
+      "Thunderheads: create a 3/3 blue Weird creature token with {+flying and+} defender [-and flying-] . exile it at the beginning of the next end step ."
+    ]
   }
 }

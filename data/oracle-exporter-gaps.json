@@ -12772,5 +12772,53 @@
     "card": "Lunar Avenger",
     "scenario": "generated 11: pay exactly for ability 1 on the battlefield",
     "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vigor Mortis",
+    "scenario": "generated 10: cast from hand with exclusive partners",
+    "gap": "The Forge exporter's script never gets Forge to cast Vigor Mortis in this scenario (\"Forge did not play\"), while XMage plays it and agrees."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Infernal Tutor",
+    "scenario": "generated 10: cast from hand with seven cards in hand",
+    "gap": "XMage asks for the card in hand to reveal as a target choice, and the XMage exporter writes no target for Vellum's resolution-time choice (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thunderheads",
+    "scenario": "generated 2: cast from hand",
+    "gap": "With a replicate copy there are two delayed triggers that each exile a token named Weird Token; the script orders them by naming the token, which the XMage exporter can't match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thunderheads",
+    "scenario": "generated 2: cast from hand",
+    "gap": "With a replicate copy there are two delayed triggers that each exile a token named Weird Token; the script orders them by naming the token, which the Forge exporter can't match."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thunderheads",
+    "scenario": "Each replicated Thunderheads exiles its own Weird at the end step",
+    "gap": "With a replicate copy there are two delayed triggers that each exile a token named Weird Token; the script orders them by naming the token, which the XMage exporter can't match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thunderheads",
+    "scenario": "Each replicated Thunderheads exiles its own Weird at the end step",
+    "gap": "With a replicate copy there are two delayed triggers that each exile a token named Weird Token; the script orders them by naming the token, which the Forge exporter can't match."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sins of the Past",
+    "scenario": "Blaze cast through Sins of the Past has X of 0 and is exiled",
+    "gap": "The XMage exporter's script finds no command that casts Blaze from the graveyard under the permission Sins of the Past gives."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sins of the Past",
+    "scenario": "Blaze cast through Sins of the Past has X of 0 and is exiled",
+    "gap": "The Forge exporter's script finds no command that casts Blaze from the graveyard under the permission Sins of the Past gives."
   }
 ]
