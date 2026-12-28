@@ -727,6 +727,21 @@ fn choose_value<L: Layout>(
     if kind == ChosenKind::TwoColors {
         return choose::two_colors(s, t, sink, slot, player).map(Some);
     }
+    if kind == ChosenKind::ColorAndCreatureType {
+        // Two questions, the color first, whose answers are one value.
+        let color = choose_value(s, t, sink, slot, player, (ChosenKind::Color, None))?;
+        let of = (ChosenKind::CreatureType, None);
+        let creature_type = choose_value(s, t, sink, slot, player, of)?;
+        return Ok(match (color, creature_type) {
+            (Some(ChosenValue::Color(color)), Some(chosen)) => {
+                Some(ChosenValue::ColorAndCreatureType {
+                    color,
+                    creature_type: chosen.number(),
+                })
+            }
+            _ => None,
+        });
+    }
     let mut start = 0;
     loop {
         let (d, more) = catalog::entering_page(t, player, (kind, among), slot, start)?;

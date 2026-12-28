@@ -43,6 +43,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::PutOrRemoveCounter { .. }
         | ChoiceEffect::ReturnEitherFace(_)
         | ChoiceEffect::OneOfBy { .. }
+        | ChoiceEffect::ReturnOneOf { .. }
         | ChoiceEffect::ControlAtRandom(_)
         | ChoiceEffect::AddManaCostOf(_)
         | ChoiceEffect::PutEachKindAmong { .. }
@@ -57,6 +58,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
         | ChoiceEffect::ChooseColors
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
+        | ChoiceEffect::EachPlayerSecretlyChoosesNumber
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::MoveCountersAmong { .. }
         | ChoiceEffect::DuplicateCounterKind { .. }

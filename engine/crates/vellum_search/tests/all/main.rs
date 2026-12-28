@@ -67,6 +67,7 @@ mod random_pick_replay;
 mod rollout;
 mod sacrifice;
 mod search_zones;
+mod secret_numbers;
 mod shared;
 mod shrink;
 mod splinter_twin;

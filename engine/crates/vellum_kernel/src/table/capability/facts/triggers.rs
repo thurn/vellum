@@ -23,8 +23,9 @@ pub(super) fn draw_facts(trigger: &Trigger) -> Capabilities {
     Capabilities::NONE
 }
 
-/// Whether a trigger asks what a source of damage is ([`reads_damage_source`]), and whether it waits
-/// for a combat its effect added ([`Trigger::beginning_of_that_combat`]).
+/// Whether a trigger asks what a source of damage is ([`reads_damage_source`]), whether it waits
+/// for a combat its effect added ([`Trigger::beginning_of_that_combat`]), and whether it lasts while
+/// what it carries is exiled.
 pub(super) fn source_and_phase_facts(trigger: &Trigger) -> Capabilities {
     let mut found = Capabilities::NONE;
     if reads_damage_source(trigger) {
@@ -32,6 +33,9 @@ pub(super) fn source_and_phase_facts(trigger: &Trigger) -> Capabilities {
     }
     if trigger.that_phase {
         found |= Capability::WaitsForAddedCombat.bit();
+    }
+    if trigger.until == Some(vellum_card::Duration::WhileAnyCarriedExiled) {
+        found |= Capability::DelaysWhileExiled.bit();
     }
     found
 }
@@ -108,6 +112,10 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
                     | TriggerEvent::YouBecomeTargetOfSpell
             ),
             Capability::WatchesPlayersTargeted,
+        )
+        | Capabilities::when(
+            matches!(event, TriggerEvent::PutOntoStack),
+            Capability::WatchesStack,
         )
         | Capabilities::when(
             matches!(event, TriggerEvent::SacrificedWhileCasting(_)),

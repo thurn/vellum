@@ -410,6 +410,9 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::WhileAffectedTapped) => {
             format!("{clause} for as long as it remains tapped")
         }
+        Some(Duration::WhileAnyCarriedExiled) => {
+            format!("for as long as any of those cards remain exiled, {clause}")
+        }
         Some(Duration::WhileAttachedToIt(attachment)) => {
             let kept = super::while_attached::kept_by(*attachment, "this permanent");
             format!("{kept}, {clause}")

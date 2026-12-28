@@ -116,6 +116,14 @@ pub enum ChoiceEffect {
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     ReturnEitherFace(Objects),
+    /// "[Player] returns one of [cards] they own to the battlefield": `player` chooses one card of
+    /// `among` that they own, as the instruction is reached ([CR 608.2d]), and it returns under
+    /// their control. A card that can't be put there is not offered: an instant or sorcery card (see
+    /// CR 400.4a), or an Aura with nothing it could enchant (see CR 303.4g). With no card to offer
+    /// nothing happens. The outcome is the permanent. Dimensional Breach.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ReturnOneOf { player: Players, among: Objects },
     /// "Note a creature type that hasn't been noted for this Saga": the ability's controller
     /// chooses a creature type ([CR 205.3m]) that no instruction of this kind has noted for the
     /// ability's source, and the source remembers it for as long as it is the same object. Every
@@ -232,6 +240,18 @@ pub enum ChoiceEffect {
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     EachPlayerChoosesCreatureType { among: Filter },
+    /// "Each player secretly chooses a number. Then those numbers are revealed. Each player with the
+    /// highest number loses that much life." Each player in turn order from the active player
+    /// chooses ([CR 101.4]), and no player learns another's number until every one is chosen. The
+    /// players with the highest number then lose the life at once. The instruction did something
+    /// when its controller was one of them, so a [`super::Condition::Did`] after it reads "if you
+    /// are one of those players". The rules let a player choose any number, zero included. Those
+    /// offered end at the highest life total of a player, a bound that only a player who can't lose
+    /// life or the game would want to pass: that much already costs anyone all of their life.
+    /// Menacing Ogre.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    EachPlayerSecretlyChoosesNumber,
     /// "Choose a card name that hasn't been chosen from among [names]. Create a copy of the card
     /// with the chosen name. You may cast the copy." The ability's controller chooses one of
     /// these card names as the instruction is reached ([CR 608.2d]), of those not chosen for this

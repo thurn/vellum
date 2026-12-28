@@ -136,6 +136,10 @@ pub enum ChosenValue<L: Layout = Small> {
     /// Artifacts, chosen instead of a color where the choice offers them
     /// ([`ChosenKind::ArtifactOrColor`]).
     Artifacts,
+    /// A color, one bit of the set, and a creature type, by the game's number for it or
+    /// [`ANOTHER`] ([`ChosenKind::ColorAndCreatureType`]). Its number ([`ChosenValue::number`]) is
+    /// the creature type's alone.
+    ColorAndCreatureType { color: Colors, creature_type: u8 },
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
@@ -160,6 +164,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         ChosenKind::ColorOrColorless => Some(0..COLORLESS + 1),
         ChosenKind::ArtifactOrColor => Some(0..ARTIFACTS + 1),
         ChosenKind::CreatureType
+        | ChosenKind::ColorAndCreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::CardName
         | ChosenKind::Word
@@ -181,6 +186,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         | ChosenKind::TwoColors
         | ChosenKind::ColorOrColorless
         | ChosenKind::ArtifactOrColor
+        | ChosenKind::ColorAndCreatureType
         | ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::CardName
@@ -248,6 +254,7 @@ impl<L: Layout> ChosenValue<L> {
         match self {
             ChosenValue::Color(_) => ChosenKind::Color,
             ChosenValue::Artifacts => ChosenKind::ArtifactOrColor,
+            ChosenValue::ColorAndCreatureType { .. } => ChosenKind::ColorAndCreatureType,
             ChosenValue::CreatureType(_) => ChosenKind::CreatureType,
             ChosenValue::PlaneswalkerType(_) => ChosenKind::PlaneswalkerType,
             ChosenValue::Name(_) => ChosenKind::CardName,
@@ -284,6 +291,7 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::TwoColors
             | ChosenKind::ColorOrColorless
             | ChosenKind::ArtifactOrColor
+            | ChosenKind::ColorAndCreatureType
             | ChosenKind::CreatureType
             | ChosenKind::PlaneswalkerType
             | ChosenKind::CardName
@@ -313,6 +321,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::ColorOrColorless
             | ChosenKind::ArtifactOrColor
             | ChosenKind::TwoColors => ChosenValue::Color(*Colors::EACH.get(usize::from(n))?),
+            // Two questions, of a color and of a creature type, have its candidates.
+            ChosenKind::ColorAndCreatureType => return None,
             ChosenKind::Word => {
                 TextWord::of_number(n)?;
                 ChosenValue::Word(n)
@@ -357,6 +367,7 @@ impl<L: Layout> ChosenValue<L> {
                 (Colors::EACH.iter().position(|&c| c == color)).map_or(SEVERAL + color.0, byte)
             }
             ChosenValue::CreatureType(n) | ChosenValue::PlaneswalkerType(n) => n.unwrap_or(ANOTHER),
+            ChosenValue::ColorAndCreatureType { creature_type, .. } => creature_type,
             ChosenValue::Name(card) => card.map_or(ANOTHER, |c| byte(c.index())),
             ChosenValue::Word(n)
             | ChosenValue::BasicLandType(n)
@@ -384,6 +395,17 @@ impl<L: Layout> ChosenValue<L> {
                 }
             }
             ChosenValue::Artifacts => "Artifacts".to_owned(),
+            // "Red Goblin", or "Red, another creature type".
+            ChosenValue::ColorAndCreatureType {
+                color,
+                creature_type,
+            } => {
+                let color = ChosenValue::<L>::Color(color).name(t);
+                match t.subtypes().subtype(creature_type) {
+                    Some(subtype) => format!("{color} {}", subtype.name()),
+                    None => format!("{color}, another creature type"),
+                }
+            }
             ChosenValue::CreatureType(Some(n)) => t.subtypes().subtype(n).map_or_else(
                 || "Another creature type".to_owned(),
                 |s| s.name().to_owned(),
@@ -448,6 +470,10 @@ impl<L: Layout> ChosenValue<L> {
                 subtypes.contains(t.subtypes(), subtype)
             }
             ChosenValue::CardType(n) => types.intersects(CARD_TYPES[usize::from(n)].0),
+            ChosenValue::ColorAndCreatureType {
+                color,
+                creature_type,
+            } => colors.intersects(color) && subtypes.has_creature_type(creature_type),
             // A mana value is no characteristic given here: the filter reads it itself.
             ChosenValue::Name(_)
             | ChosenValue::Word(_)
@@ -467,6 +493,21 @@ impl<L: Layout> ChosenValue<L> {
         }
     }
 
+    /// The color and the creature type it holds, if it holds both: no type for one no card of the
+    /// game names.
+    #[inline]
+    pub fn color_and_creature_type(self) -> Option<(Colors, Option<u8>)> {
+        if let ChosenValue::ColorAndCreatureType {
+            color,
+            creature_type,
+        } = self
+        {
+            Some((color, (creature_type != ANOTHER).then_some(creature_type)))
+        } else {
+            None
+        }
+    }
+
     /// The word it is, if it is one.
     #[inline]
     pub fn word(self) -> Option<TextWord> {
@@ -474,6 +515,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Word(n) => TextWord::of_number(n),
             ChosenValue::Color(_)
             | ChosenValue::Artifacts
+            | ChosenValue::ColorAndCreatureType { .. }
             | ChosenValue::CreatureType(_)
             | ChosenValue::PlaneswalkerType(_)
             | ChosenValue::Name(_)
@@ -493,6 +535,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Player(seat) => Some(seat),
             ChosenValue::Color(_)
             | ChosenValue::Artifacts
+            | ChosenValue::ColorAndCreatureType { .. }
             | ChosenValue::CreatureType(_)
             | ChosenValue::PlaneswalkerType(_)
             | ChosenValue::Name(_)
@@ -510,6 +553,7 @@ impl<L: Layout> ChosenValue<L> {
     pub(crate) fn holds(self) -> bool {
         match self {
             ChosenValue::Color(color) => matches!(color.0.count_ones(), 1 | 2),
+            ChosenValue::ColorAndCreatureType { color, .. } => color.0.is_power_of_two(),
             ChosenValue::Artifacts
             | ChosenValue::CreatureType(_)
             | ChosenValue::PlaneswalkerType(_)
@@ -530,6 +574,13 @@ impl<L: Layout> ChosenValue<L> {
         match self {
             ChosenValue::Color(color) => ChosenValue::Color(color),
             ChosenValue::Artifacts => ChosenValue::Artifacts,
+            ChosenValue::ColorAndCreatureType {
+                color,
+                creature_type,
+            } => ChosenValue::ColorAndCreatureType {
+                color,
+                creature_type,
+            },
             ChosenValue::CreatureType(n) => ChosenValue::CreatureType(n),
             ChosenValue::PlaneswalkerType(n) => ChosenValue::PlaneswalkerType(n),
             ChosenValue::Name(c) => ChosenValue::Name(c.map(card)),

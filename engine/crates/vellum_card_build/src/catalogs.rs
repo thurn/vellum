@@ -232,6 +232,9 @@ impl Catalogs {
             "    ];\n\n    /// Its name as a type line prints it.\n    \
              pub const fn name(self) -> &'static str {\n        \
              SUBTYPE_NAMES[self as usize]\n    }\n\n    \
+             /// The name of a token that has it as its only subtype and that nothing names (CR 111.4).\n    \
+             pub const fn token_name(self) -> &'static str {\n        \
+             SUBTYPE_TOKEN_NAMES[self as usize]\n    }\n\n    \
              /// The card types it belongs to (CR 205.3c).\n    \
              pub const fn card_type(self) -> Types {\n        \
              match self as u16 {\n",
@@ -259,6 +262,11 @@ impl Catalogs {
         writeln!(out, "const SUBTYPE_NAMES: [&str; {n}] = [").unwrap();
         for s in &self.subtypes {
             writeln!(out, "    {:?},", s.name).unwrap();
+        }
+        out.push_str("];\n\n/// The name of each subtype's token, by [`Subtype`].\n");
+        writeln!(out, "const SUBTYPE_TOKEN_NAMES: [&str; {n}] = [").unwrap();
+        for s in &self.subtypes {
+            writeln!(out, "    {:?},", format!("{} Token", s.name)).unwrap();
         }
         out.push_str("];\n");
         out

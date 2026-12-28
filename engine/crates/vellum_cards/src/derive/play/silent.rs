@@ -2,7 +2,7 @@
 //! and a cast that another answer to an earlier question takes away.
 
 use vellum_engine::layout::Queue as _;
-use vellum_engine::{Choice, Decision, DecisionKind, Layout, Step};
+use vellum_engine::{Choice, Decision, DecisionKind, Layout, Step, Zone};
 use vellum_scenario::{Action, Live};
 
 use super::{Walk, act};
@@ -107,4 +107,20 @@ pub(super) fn one_of_alike<L: Layout>(walk: &mut Walk<L>, d: &Decision<L>) -> Op
         });
     walk.run.unavailable |= !interchangeable;
     walk.live.picks(d).first().map(|&(_, action)| action)
+}
+
+/// The answer to a choice among cards in exile where each shares its name with another, as the
+/// player who returns one of several exiled basic lands at each of their upkeeps has it. Face-up
+/// cards of one name and owner there are alike ([`vellum_scenario`] and the oracles find either by
+/// its name), so the run goes on with the first.
+pub(super) fn one_of_the_exiled<L: Layout>(walk: &Walk<L>, d: &Decision<L>) -> Option<Action> {
+    let s = walk.live.state();
+    let exiled = (0..d.len()).map(Choice::at).all(|c| {
+        (d.candidates.object(c)).is_some_and(|slot| {
+            s.object(slot).zone() == Zone::Exile && !s.object(slot).face().is_face_down()
+        })
+    });
+    (exiled && d.kind == DecisionKind::ChooseObject)
+        .then(|| walk.live.picks(d).first().map(|&(_, action)| action))
+        .flatten()
 }

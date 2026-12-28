@@ -3,6 +3,7 @@
 //!
 //! Implements: none. Projects the game state using the viewer's recorded knowledge.
 
+mod secret_numbers;
 mod subgames;
 #[cfg(test)]
 mod tests;
@@ -506,6 +507,9 @@ impl<'a, L: Layout> Observation<'a, L> {
         }
         if t.can(Capability::SecretChoices) {
             s.redraw_secret_choices(t, self.viewer, rng);
+        }
+        if t.can(Capability::SecretNumbers) {
+            secret_numbers::redraw(s, t, self.viewer, rng);
         }
         s.reseed(rng.next_u64());
         if let (Some(outer), Some(dealt)) = (self.root.outer.get(), s.outer.get_mut()) {

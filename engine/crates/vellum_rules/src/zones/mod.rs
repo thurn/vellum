@@ -378,6 +378,14 @@ fn reason_to_put<L: Layout>(run: &Run<'_, '_, L>, objects: Objects) -> Reason {
     }
 }
 
+/// [`return_instruction`] for the cards in `objects`, which a player chose in public.
+pub(crate) fn return_cards<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Bitboard<L::Slot>,
+) -> Result<Outcome<L>, Full> {
+    cards_onto_battlefield(run, objects, Reason::Effect, Entry::default())
+}
+
 /// [`onto_battlefield`] for the cards in `objects`.
 fn cards_onto_battlefield<L: Layout>(
     run: &mut Run<'_, '_, L>,

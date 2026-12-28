@@ -9,7 +9,8 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 
 /// A chosen player and one chosen value of another kind, either or neither, in two bytes: a row
-/// keeps them for every permanent. No card chooses two values that are both no player.
+/// keeps them for every permanent. No card chooses two values that are both no player: a color and
+/// a creature type together are one value.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct KnownChoices {
     /// In the low four bits one more than the place of the other value's kind in [`KINDS`], and in
@@ -20,7 +21,9 @@ pub(crate) struct KnownChoices {
     number: u8,
 }
 
-/// Every kind that [`ChosenValue::kind`] gives but a player. A test checks that each comes back.
+/// Every kind that [`ChosenValue::kind`] gives but a player, and but
+/// [`ChosenKind::ColorAndCreatureType`], whose places follow these
+/// ([`KnownChoices::OF_A_COLOR`]). A test checks that each comes back.
 const KINDS: [ChosenKind; 10] = [
     ChosenKind::Color,
     ChosenKind::CreatureType,
@@ -35,7 +38,15 @@ const KINDS: [ChosenKind; 10] = [
 ];
 
 impl KnownChoices {
+    /// The kind of a color and a creature type whose color is the first of [`Colors::EACH`]. The
+    /// other colors follow it, up to the last number that four bits hold.
+    #[expect(clippy::cast_possible_truncation, reason = "a handful of kinds")]
+    const OF_A_COLOR: u8 = KINDS.len() as u8 + 1;
+
     pub(super) fn of<L: Layout>(chosen: impl Iterator<Item = ChosenValue<L>>) -> KnownChoices {
+        const {
+            assert!(Self::OF_A_COLOR + 4 <= 0xf);
+        }
         let mut known = KnownChoices::default();
         for value in chosen {
             if let ChosenValue::Player(seat) = value {
@@ -47,6 +58,16 @@ impl KnownChoices {
                 0,
                 "one value that is no player"
             );
+            if let ChosenValue::ColorAndCreatureType {
+                color,
+                creature_type,
+            } = value
+            {
+                let place = (0..).zip(Colors::EACH).find(|&(_, c)| c == color);
+                known.kind_and_player |= Self::OF_A_COLOR + place.map_or(0, |(place, _)| place);
+                known.number = creature_type;
+                continue;
+            }
             known.kind_and_player |= (1..)
                 .zip(KINDS)
                 .find_map(|(place, kind)| (kind == value.kind()).then_some(place))
@@ -72,6 +93,13 @@ impl KnownChoices {
         if kind == ChosenKind::Player {
             return self.player().map(ChosenValue::Player);
         }
+        if kind == ChosenKind::ColorAndCreatureType {
+            let place = (self.kind_and_player & 0xf).checked_sub(Self::OF_A_COLOR)?;
+            return Some(ChosenValue::ColorAndCreatureType {
+                color: *Colors::EACH.get(usize::from(place))?,
+                creature_type: self.number,
+            });
+        }
         let place = usize::from((self.kind_and_player & 0xf).checked_sub(1)?);
         if *KINDS.get(place)? != kind {
             return None;
@@ -93,12 +121,13 @@ impl<L: Layout> super::LastKnown<L> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::chosen::ANOTHER;
     use crate::layout::Small;
 
     #[test]
     fn every_kind_of_value_comes_back() {
         assert_eq!(size_of::<KnownChoices>(), 2);
-        let values: [ChosenValue<Small>; 17] = [
+        let values: [ChosenValue<Small>; 19] = [
             ChosenValue::Color(Colors::NONE),
             ChosenValue::Color(Colors::GREEN),
             ChosenValue::Color(Colors::RED.union(Colors::WHITE)),
@@ -116,6 +145,14 @@ mod tests {
             ChosenValue::Anchor(2),
             ChosenValue::Number(0),
             ChosenValue::Number(20),
+            ChosenValue::ColorAndCreatureType {
+                color: Colors::WHITE,
+                creature_type: 0,
+            },
+            ChosenValue::ColorAndCreatureType {
+                color: Colors::GREEN,
+                creature_type: ANOTHER,
+            },
         ];
         for value in values {
             let known = KnownChoices::of([value].into_iter());

@@ -408,10 +408,12 @@ impl<L: Layout> Scene<'_, L> {
                 .next())
             .unwrap_or_else(|| self.subject.info.player());
         }
-        let declared = ability.trigger().is_some_and(|trigger| {
+        // So is the player whose step made a delayed ability trigger that carries several cards.
+        let active = ability.trigger().is_some_and(|trigger| {
             matches!(trigger.event, vellum_card::TriggerEvent::PlayerAttacks(_))
+                || trigger.until == Some(vellum_card::Duration::WhileAnyCarriedExiled)
         });
-        if declared {
+        if active {
             self.s.turn().active()
         } else {
             self.subject.info.player()

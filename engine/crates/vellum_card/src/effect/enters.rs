@@ -188,7 +188,10 @@ impl Effect {
             )
             | Effect::ExileUntil { .. }
             | Effect::ReturnToBattlefield(_)
-            | Effect::Choice(super::ChoiceEffect::ReturnEitherFace(_))
+            | Effect::Choice(
+                super::ChoiceEffect::ReturnEitherFace(_)
+                | super::ChoiceEffect::ReturnOneOf { .. },
+            )
             | Effect::PutOntoBattlefield(_)
             | Effect::Assimilate(_)
             | Effect::PutOntoAttached { .. }

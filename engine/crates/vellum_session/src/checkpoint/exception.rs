@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use vellum_engine::additions::{Addition, DefinedStat};
-use vellum_engine::card::ExceptIx;
+use vellum_engine::card::{Colors, ExceptIx};
 use vellum_engine::layout::Layout;
 use vellum_engine::state::State;
 use vellum_engine::{CardId as _, GameTable};
@@ -22,17 +22,73 @@ pub struct Exception {
     pub face: Face,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except: Option<u8>,
-    /// A token's defined power or toughness, in place of an exception a card lists.
+    /// What a token's creator defined of it, in place of an exception a card lists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub defined: Option<Defined>,
 }
 
-/// A power or toughness that the effect creating a token defined.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// A power or toughness that the effect creating a token defined, or the color and the creature
+/// type it chose.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Defined {
     Power(i8),
     Toughness(i8),
+    /// The color by its place among the five, and the type by its name, or none for one that no
+    /// card of the game names.
+    #[serde(rename_all = "camelCase")]
+    Chosen {
+        color: u8,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        creature_type: Option<String>,
+    },
+}
+
+impl Defined {
+    /// What `addition` says a token's creator defined, if it is that.
+    fn of<C: vellum_engine::CardId>(t: &GameTable, addition: Addition<C>) -> Option<Defined> {
+        if let Some((stat, value)) = addition.defined_value() {
+            return Some(match stat {
+                DefinedStat::Power => Defined::Power(value),
+                DefinedStat::Toughness => Defined::Toughness(value),
+            });
+        }
+        let (chosen, creature_type) = addition.chosen_qualities()?;
+        let (color, _) = (0..).zip(Colors::EACH).find(|&(_, c)| c == chosen)?;
+        let creature_type = creature_type
+            .and_then(|n| t.subtypes().subtype(n))
+            .map(|subtype| subtype.name().to_owned());
+        Some(Defined::Chosen {
+            color,
+            creature_type,
+        })
+    }
+
+    /// The addition it is in the game of table `t`.
+    fn addition<C: vellum_engine::CardId>(&self, t: &GameTable) -> Result<Addition<C>, String> {
+        Ok(match self {
+            &Defined::Power(value) => Addition::defined(DefinedStat::Power, i64::from(value)),
+            &Defined::Toughness(value) => {
+                Addition::defined(DefinedStat::Toughness, i64::from(value))
+            }
+            Defined::Chosen {
+                color,
+                creature_type,
+            } => {
+                let color = *(Colors::EACH.get(usize::from(*color)))
+                    .ok_or_else(|| format!("no color is numbered {color}"))?;
+                let creature_type = match creature_type {
+                    Some(name) => Some(
+                        (t.subtypes().creature_types())
+                            .find_map(|(n, subtype)| (subtype.name() == name).then_some(n))
+                            .ok_or_else(|| format!("no card of the game is a {name}"))?,
+                    ),
+                    None => None,
+                };
+                Addition::chosen(color, creature_type)
+            }
+        })
+    }
 }
 
 impl Exception {
@@ -42,16 +98,13 @@ impl Exception {
             .additions()
             // Only a spell on the stack lacks epic, and no spell is rebuilt from these.
             .filter(|a| !a.is_without_epic())
-            .map(|a| match a.defined_value() {
+            .map(|a| match Defined::of(t, a) {
                 // It names no card.
-                Some((stat, value)) => Exception {
+                Some(defined) => Exception {
                     card: String::new(),
                     face: Face::default(),
                     except: None,
-                    defined: Some(match stat {
-                        DefinedStat::Power => Defined::Power(value),
-                        DefinedStat::Toughness => Defined::Toughness(value),
-                    }),
+                    defined: Some(defined),
                 },
                 None => Exception {
                     card: t.def(a.card()).name.to_owned(),
@@ -68,12 +121,8 @@ impl Exception {
         &self,
         t: &GameTable,
     ) -> Result<Addition<C>, String> {
-        if let Some(defined) = self.defined {
-            let (stat, value) = match defined {
-                Defined::Power(value) => (DefinedStat::Power, value),
-                Defined::Toughness(value) => (DefinedStat::Toughness, value),
-            };
-            return Ok(Addition::defined(stat, i64::from(value)));
+        if let Some(defined) = &self.defined {
+            return defined.addition(t);
         }
         let ix = game_index(t, &self.card)?;
         let face = self.face.ix();

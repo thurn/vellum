@@ -471,10 +471,10 @@ pub enum Condition {
     ///
     /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
     ColoredManaSymbolsAtLeast(Objects, u8),
-    /// "If it has a single target": there is such a spell on the stack, and each has exactly one
-    /// target. An object chosen twice counts twice, and one that is no longer legal still counts
+    /// "If it has a single target": there is such a spell or ability on the stack, and each has
+    /// exactly one target. An object chosen twice counts twice, and one that is no longer legal still counts
     /// ([CR 115.9a]): "If the same object or player became a target more than once, each of those
-    /// instances is counted separately." Captured by the Consulate.
+    /// instances is counted separately." Captured by the Consulate, Grip of Chaos.
     ///
     /// [CR 115.9a]: https://yawgatog.com/resources/magic-rules/#R1159a
     HasSingleTarget(Objects),

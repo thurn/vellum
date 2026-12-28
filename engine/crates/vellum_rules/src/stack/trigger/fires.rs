@@ -14,7 +14,7 @@ use super::{
     acts, attack, begins, blocked, cast_number, counters, damage, doors, graveyard, permanents,
     player_targeted, step, tapping,
 };
-use crate::card::{CastingKinds, Castings, Trigger, Words};
+use crate::card::{Trigger, Words};
 use crate::filter::{Evaluate as _, is_for};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -414,7 +414,7 @@ pub(super) fn fires<L: Layout>(
             };
             if matches && cast_number::matches(s, t, controller, trigger) {
                 if of.source == Some(spell)
-                    && let Some(paid) = paid_kinds(t, of, costs)
+                    && let Some(paid) = super::paid_kinds::paid_kinds(t, of, costs)
                 {
                     of.controller = of.controller.with_cast_costs(paid);
                 }
@@ -517,6 +517,16 @@ pub(super) fn fires<L: Layout>(
         }
         MatchedEvent::PlayerTargeted { controller, .. } if !whose(controller) => None,
         MatchedEvent::PlayerTargeted { .. } => player_targeted::fires(&classified, you, e),
+        MatchedEvent::PutOntoStack {
+            controller,
+            spell,
+            place,
+        } => {
+            let ClassifiedTrigger::PutOntoStack = classified else {
+                return Ok(None);
+            };
+            whose(controller).then(|| player_targeted::recorded(spell, controller, place))
+        }
         MatchedEvent::Mutated { object, controller } => {
             let ClassifiedTrigger::Mutated = classified else {
                 return Ok(None);
@@ -834,27 +844,4 @@ pub(super) fn fires<L: Layout>(
                 .then(|| info(Some(object), to, L::Count::ZERO))
         }
     })
-}
-
-/// Reads the source spell's paid costs for the intervening condition (see [CR 603.4]).
-/// The trigger retains the costs in case the spell leaves the stack before the trigger
-/// resolves (see [CR 608.2h]): "the effect uses the object's last known information."
-///
-/// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the casting options printed on the face the source spell was cast as"
-)]
-fn paid_kinds<L: Layout>(
-    t: &GameTable,
-    of: &AbilityRef<L, TriggeredAbility>,
-    costs: Castings,
-) -> Option<CastingKinds> {
-    let face = t.def(of.card).face(of.face);
-    // With neither printed options nor a granted cost, no condition can read a paid cost.
-    if face.casting.is_empty() && costs.is_empty() {
-        return None;
-    }
-    Some(costs.kinds(face, t.keyed_grants()))
 }

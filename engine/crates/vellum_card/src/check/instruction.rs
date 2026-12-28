@@ -485,7 +485,9 @@ impl Scope<'_> {
                                             crate::TriggerEvent::PlayerAttacks(_)
                                         ))
                                         && object.is_some()
-                                        && super::trigger::carries_until(trigger)))
+                                        && super::trigger::carries_until(trigger))
+                                    || (matches!(object, Some(Objects::Those))
+                                        && super::trigger::while_exiled(trigger)))
                                 && !matches!(trigger.event, crate::TriggerEvent::Reflexive)
                         }
                         None => false,

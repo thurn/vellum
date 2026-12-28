@@ -228,6 +228,9 @@ impl Ctx {
             (Some(Duration::WhileAffectedTapped), _) => {
                 "for as long as it remains tapped".to_owned()
             }
+            (Some(Duration::WhileAnyCarriedExiled), _) => {
+                "for as long as any of those cards remain exiled".to_owned()
+            }
             (Some(Duration::WhileAttachedToIt(attachment)), _) => {
                 super::while_attached::kept_by(*attachment, &self.this)
             }
@@ -418,6 +421,8 @@ impl Ctx {
             }
             (Some(trigger), Behavior::Data(effect))
                 if names_carried(effect)
+                    // "For as long as any of those cards remain exiled, at the beginning of ...".
+                    && trigger.until != Some(Duration::WhileAnyCarriedExiled)
                     && (matches!(trigger.event, TriggerEvent::Step(_))
                         || self.carried_tokens_plural.is_some()
                             && trigger.event == TriggerEvent::Leaves)

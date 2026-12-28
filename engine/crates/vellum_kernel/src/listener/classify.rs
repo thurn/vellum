@@ -189,6 +189,9 @@ pub enum ClassifiedTrigger {
     YouTargeted {
         spell_only: bool,
     },
+    /// A spell or ability is put onto the stack ([`TriggerEvent::PutOntoStack`]). It is indexed
+    /// with what becomes a target, since both are matched once the targets are chosen.
+    PutOntoStack,
     Mutated,
     TurnedFaceUp,
     ClassLevel(u8),
@@ -517,6 +520,7 @@ impl ClassifiedTrigger {
                 Self::YouTargeted { spell_only: false }
             }
             TriggerEvent::YouBecomeTargetOfSpell => Self::YouTargeted { spell_only: true },
+            TriggerEvent::PutOntoStack => Self::PutOntoStack,
             TriggerEvent::BecomesTargetOfBackupAbility => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfBackupAbility)
             }
@@ -645,7 +649,9 @@ impl ClassifiedTrigger {
             Self::LeavesGraveyard { .. } => EventKind::LeavesGraveyard,
             Self::PutIntoExile { .. } => EventKind::PutIntoExile,
             Self::Draw(_) => EventKind::Draw,
-            Self::Targeted(_) | Self::YouTargeted { .. } => EventKind::Targeted,
+            Self::Targeted(_) | Self::YouTargeted { .. } | Self::PutOntoStack => {
+                EventKind::Targeted
+            }
             Self::Mutated => EventKind::Mutated,
             Self::TurnedFaceUp => EventKind::TurnedFaceUp,
             Self::ClassLevel(_) => EventKind::ClassLevel,

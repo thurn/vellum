@@ -544,6 +544,8 @@ impl Effect {
                 | ChoiceEffect::GuessChosenManaValue { .. }
                 | ChoiceEffect::OneOfBy { .. }
                 | ChoiceEffect::SeparatePermanentsRandom { .. }
+                | ChoiceEffect::EachPlayerSecretlyChoosesNumber
+                | ChoiceEffect::ReturnOneOf { .. }
                 | ChoiceEffect::EachPlayerChoosesCreatureType { .. }),
             ) => chosen::held(c),
             Effect::Choice(ChoiceEffect::FlipUntilAllHeads { with, .. }) => {

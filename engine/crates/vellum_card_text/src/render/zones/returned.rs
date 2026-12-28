@@ -216,7 +216,7 @@ impl Ctx {
         host: &Filter,
     ) -> Vec<String> {
         let text = self.put_onto_attached(put, host);
-        if !matches!(self.targets, [spec] if spec.chosen_by_carried) {
+        if !matches!(self.targets, [spec] if spec.chosen_by_carried.is_some()) {
             return vec![text];
         }
         let from = "return this card from its owner's graveyard to ";

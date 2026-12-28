@@ -217,6 +217,7 @@ pub(crate) fn value_name<L: Layout>(
     let kind = ChosenKind::of_purpose(d.prompt.purpose)?;
     Some(match ChosenValue::<L>::of_number(kind, n)? {
         ChosenValue::Color(_)
+        | ChosenValue::ColorAndCreatureType { .. }
         | ChosenValue::Name(_)
         | ChosenValue::Word(_)
         | ChosenValue::Player(_)

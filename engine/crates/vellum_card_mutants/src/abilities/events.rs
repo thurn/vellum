@@ -201,6 +201,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::PlaysFrom { kind: PlayKind::Spell, .. }
         // Cast only, or cast or copied.
         | Event::CastsOrCopies
+        // A spell or an ability put onto the stack, or a spell cast.
+        | Event::PutOntoStack
         // A spell that targets what is an opponent's, or any spell.
         | Event::CommitsCrime
         // The Ring tempting the player, or any spell they cast.

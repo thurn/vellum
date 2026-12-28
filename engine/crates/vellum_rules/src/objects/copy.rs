@@ -360,7 +360,10 @@ impl<L: Layout> Copies<L> {
             ..original.clone()
         });
         let original = settled.as_ref().unwrap_or(original);
-        if !L::Batch::SUPPORTED || total == 1 || !run.game().table.batches() {
+        // Each copy put onto the stack triggers "whenever a spell or ability is put onto the stack"
+        // on its own, and may get another target than the rest, so none are kept together.
+        let watched = total <= TARGETED_BATCH_CAP && run.game().table.can(Capability::WatchesStack);
+        if !L::Batch::SUPPORTED || total == 1 || watched || !run.game().table.batches() {
             for _ in 0..total {
                 let (game, resolution) = run.resolving();
                 let mut copy = original.clone();

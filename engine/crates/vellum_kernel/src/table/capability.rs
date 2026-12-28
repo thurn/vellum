@@ -766,4 +766,16 @@ with_first_capabilities! {
     /// A card asks whether a player had no cards in hand as the turn began
     /// ([`crate::trackers::TurnFlag::BeganEmptyHanded`]).
     BeganEmptyHanded = 317,
+    /// Each player secretly chooses a number
+    /// ([`vellum_card::ChoiceEffect::EachPlayerSecretlyChoosesNumber`]), so a state dealt for one
+    /// player draws the others' numbers anew ([`crate::observation::Observation::determinize`]).
+    SecretNumbers = 318,
+    /// A delayed ability lasts "for as long as any of those cards remain exiled"
+    /// ([`vellum_card::Duration::WhileAnyCarriedExiled`]), so the beginning of each step ends those
+    /// that carry no card still in exile.
+    DelaysWhileExiled = 319,
+    /// An ability triggers as any spell or ability is put onto the stack
+    /// ([`vellum_card::TriggerEvent::PutOntoStack`]), so each is matched once its targets are chosen
+    /// ([`crate::event::MatchedEvent::PutOntoStack`]).
+    WatchesStack = 320,
 }

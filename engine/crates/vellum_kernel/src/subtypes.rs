@@ -317,6 +317,14 @@ impl GameSubtypes {
         self.with_bit(n)
     }
 
+    /// The set with the subtype the game numbered `n` added.
+    #[inline]
+    #[must_use]
+    pub(crate) fn with_numbered(self, n: u8) -> GameSubtypes {
+        debug_assert!(usize::from(n) < EVERY_CREATURE_TYPE, "a subtype's number");
+        self.with_bit(usize::from(n))
+    }
+
     /// The set without `subtype`, which is no creature type: every creature type is one member
     /// and can't lose one of them.
     #[must_use]

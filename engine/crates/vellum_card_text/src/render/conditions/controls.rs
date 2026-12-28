@@ -208,6 +208,13 @@ impl Ctx {
         {
             return "they do".to_owned();
         }
+        // "If you are one of those players": those with the highest number.
+        if condition == Condition::Did
+            && let Some(Effect::Choice(crate::ChoiceEffect::EachPlayerSecretlyChoosesNumber)) =
+                previous
+        {
+            return "you are one of those players".to_owned();
+        }
         // Another player was given control of something: "If they do, ...".
         if condition == Condition::Did && gave_control(previous) {
             return "they do".to_owned();

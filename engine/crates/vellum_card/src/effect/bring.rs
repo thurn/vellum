@@ -104,6 +104,15 @@ pub enum Bring {
         put: &'static PutOnto,
         attacker: Objects,
     },
+    /// "Create an X/X creature token of the chosen color and type, where X is [size]": as
+    /// [`super::Effect::CreateSizedTokens`], of a token whose color and creature type are those the
+    /// ability's source chose as it entered ([`crate::ChosenKind::ColorAndCreatureType`]). Both are
+    /// copiable values of the token ([CR 111.3]), and its name follows from the type (see
+    /// CR 111.4). A source that has left the battlefield still says what it chose, and one that
+    /// chose nothing gives the token no color and no creature type. Riptide Replicator.
+    ///
+    /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
+    SizedTokensOfChosen(&'static SizedTokens),
 }
 
 impl Bring {
@@ -113,9 +122,20 @@ impl Bring {
         matches!(
             self,
             Bring::SizedTokensArriving(..)
+                | Bring::SizedTokensOfChosen(_)
                 | Bring::ExileUntilLeaves { .. }
                 | Bring::ReturnCountedByType { .. }
                 | Bring::PutBlocking { .. }
+        )
+    }
+
+    /// Whether it creates tokens.
+    pub(crate) const fn creates_tokens(&self) -> bool {
+        matches!(
+            self,
+            Bring::SizedTokensArriving(..)
+                | Bring::SizedTokensOfChosen(_)
+                | Bring::TokenWithStats { .. }
         )
     }
 
@@ -131,6 +151,7 @@ impl Bring {
             | Bring::ExileUntilCastOne { .. }
             | Bring::ExileUntilToHand { .. }
             | Bring::SizedTokensArriving(..)
+            | Bring::SizedTokensOfChosen(_)
             | Bring::PlayFromOutsideThisTurn
             | Bring::CastAnyNumberFromOutsideFree { .. }
             | Bring::ExchangeHandAndLibrary(_)
@@ -155,7 +176,7 @@ impl Bring {
             }
             Bring::PlayFromOutsideThisTurn => Operands::of_players(&Players::You),
             Bring::ExchangeHandAndLibrary(player) => Operands::of_players(player),
-            Bring::SizedTokensArriving(sized, _) => Operands {
+            Bring::SizedTokensArriving(sized, _) | Bring::SizedTokensOfChosen(sized) => Operands {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)
             },

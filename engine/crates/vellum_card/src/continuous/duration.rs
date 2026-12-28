@@ -169,6 +169,15 @@ pub enum Duration {
     ///
     /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
     WhileAttachedToIt(&'static Objects),
+    /// "For as long as any of those cards remain exiled", of a delayed triggered ability alone
+    /// ([`crate::Trigger::until`]): it triggers every time its event happens while one of the
+    /// objects it carries ([`crate::effect::build::delay_with`]) is still in exile, and ends once
+    /// none is ([CR 603.7b]): "A delayed triggered ability will trigger only once—the next time its
+    /// trigger event occurs—unless it has a stated duration". A card that leaves exile and is
+    /// exiled again is a new object (see CR 400.7) and doesn't count. Dimensional Breach.
+    ///
+    /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+    WhileAnyCarriedExiled,
 }
 
 /// What a [`Duration::WhileSource`] asks of the source, besides staying on the battlefield.

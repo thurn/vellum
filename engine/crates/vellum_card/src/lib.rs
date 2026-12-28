@@ -130,7 +130,7 @@ pub use shortcut::{
     ShortcutPick, ShortcutStep,
 };
 pub use target::{
-    Abilities, OpponentsChoice, PerPlayer, Takes, TargetKind, TargetSpec, TargetTone,
+    Abilities, CarriedChoice, OpponentsChoice, PerPlayer, Takes, TargetKind, TargetSpec, TargetTone,
 };
 pub use trigger::{
     Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, PlayKind, Room, Subject,

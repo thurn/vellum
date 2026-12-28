@@ -4,7 +4,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{duration_suffix, is_it, mana_text, number};
+use super::words::{duration_suffix, is_it, number};
 use crate::CounterKind;
 use crate::characteristics::Keywords;
 use crate::continuous::{
@@ -140,6 +140,9 @@ impl Ctx {
                 format!("{}, ", super::while_it_has::while_it_is(filter, "it"))
             }
             Duration::WhileAffectedTapped => "for as long as it remains tapped, ".to_owned(),
+            Duration::WhileAnyCarriedExiled => {
+                "for as long as any of those cards remain exiled, ".to_owned()
+            }
             Duration::WhileSource(bound) => {
                 format!("{}, ", super::words::source_bound(bound, &self.this))
             }
@@ -628,6 +631,7 @@ impl Ctx {
             | Duration::WhileSource(_)
             | Duration::WhileAffectedHas(_)
             | Duration::WhileAffectedTapped
+            | Duration::WhileAnyCarriedExiled
             | Duration::WhileAffectedMatches(_)
             | Duration::WhileAttachedToIt(_) => {
                 (self.duration_prefix(duration), what, String::new())
@@ -702,7 +706,7 @@ impl Ctx {
         } else {
             ""
         };
-        let free = instead_of_mana_cost(terms, several);
+        let free = super::instead_of_cost::instead_of_mana_cost(terms, several);
         let only_if = terms
             .only_if
             .map_or_default(|condition| format!(" if {}", self.condition(*condition)));
@@ -837,24 +841,5 @@ impl Ctx {
             );
         }
         clauses
-    }
-}
-
-/// What a permission has its player do rather than pay the mana cost (see CR 118.9), after
-/// "you may cast it", of one card or of `several`: "you may play them this turn without paying
-/// their mana costs", "by paying {2} rather than its mana cost" as airbend's reminder means,
-/// "by waterbending {X} rather than paying its mana cost, where X is its mana value".
-fn instead_of_mana_cost(terms: CastTerms, several: bool) -> String {
-    if let Some(cost) = terms.instead {
-        format!(" by paying {} rather than its mana cost", mana_text(cost))
-    } else if terms.waterbends_mana_value {
-        " by waterbending {X} rather than paying its mana cost, where X is its mana value"
-            .to_owned()
-    } else if !terms.free {
-        String::new()
-    } else if several {
-        " without paying their mana costs".to_owned()
-    } else {
-        " without paying its mana cost".to_owned()
     }
 }

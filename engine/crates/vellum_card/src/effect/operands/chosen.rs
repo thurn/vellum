@@ -2,7 +2,7 @@
 
 use super::Operands;
 use crate::cost::{Chosen, Cost, CostPart};
-use crate::effect::{ChoiceEffect, Recipients};
+use crate::effect::{ChoiceEffect, Objects, Players, Recipients};
 use crate::filter::Filter;
 
 /// The filter of the objects a cost is paid with, where it is such a cost: what an
@@ -31,8 +31,6 @@ const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
     }
     None
 }
-
-use crate::effect::{Objects, Players};
 
 /// The operands of a choice that holds more than one list of them reads: one that ends in a
 /// sacrifice and reads two filters, [`ChoiceEffect::SacrificeByFilters`] and
@@ -66,6 +64,12 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     }
     if let ChoiceEffect::SeparatePermanentsRandom { among, .. } = choice {
         return Operands::of_players(&Players::EachPlayer).filter(Some(among));
+    }
+    if let ChoiceEffect::ReturnOneOf { player, among } = choice {
+        return Operands::of_players(player).objects(among);
+    }
+    if let ChoiceEffect::EachPlayerSecretlyChoosesNumber = choice {
+        return Operands::of_players(&Players::EachPlayer);
     }
     if let ChoiceEffect::EachPlayerChoosesCreatureType { among } = choice {
         return Operands::NONE.filter(Some(among));

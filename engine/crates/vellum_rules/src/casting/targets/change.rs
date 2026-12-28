@@ -174,19 +174,23 @@ pub(crate) fn kept_target<L: Layout>(
         .is_none_or(|spec| super::restricted::may_keep(s, t, entry, spec, at))
 }
 
-/// Whether `spells` names something and each is a spell on the stack with exactly one target, as
-/// "if it has a single target" asks ([`vellum_card::Condition::HasSingleTarget`]). What was chosen
+/// Whether `spells` and `abilities` (a bit for each place on the stack) name something and each is a
+/// spell or ability on the stack with exactly one target, as "if it has a single target" asks ([`vellum_card::Condition::HasSingleTarget`]). What was chosen
 /// is counted, as [`with_a_single_target`] counts it (see [CR 115.9a]): "not the number of its
 /// targets that are currently legal."
 ///
 /// [CR 115.9a]: https://yawgatog.com/resources/magic-rules/#R1159a
 #[cold]
 #[inline(never)]
-pub(crate) fn have_a_single_target<L: Layout>(s: &State<L>, spells: Bitboard<L::Slot>) -> bool {
-    !spells.is_empty()
-        && spells.all(|slot| {
-            (s.spell_stack_position(slot)).is_some_and(|place| s.stack()[place].targets.len() == 1)
-        })
+pub(crate) fn have_a_single_target<L: Layout>(
+    s: &State<L>,
+    spells: Bitboard<L::Slot>,
+    abilities: u64,
+) -> bool {
+    let single = |place: usize| (s.stack().get(place)).is_some_and(|e| e.targets.len() == 1);
+    (!spells.is_empty() || abilities != 0)
+        && spells.all(|slot| s.spell_stack_position(slot).is_some_and(single))
+        && (0..64).all(|place| abilities & (1 << place) == 0 || single(place))
 }
 
 /// The members of `set` that a spec "with a single target" may choose ([CR 115.9a]): "An

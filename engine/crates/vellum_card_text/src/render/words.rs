@@ -672,6 +672,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::WhileAffectedTapped => {
             " for as long as it remains tapped".to_owned()
         }
+        crate::continuous::Duration::WhileAnyCarriedExiled => {
+            " for as long as any of those cards remain exiled".to_owned()
+        }
         crate::continuous::Duration::WhileAttachedToIt(attachment) => {
             format!(" {}", super::while_attached::kept_by(*attachment, this))
         }

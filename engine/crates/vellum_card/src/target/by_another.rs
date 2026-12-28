@@ -11,6 +11,21 @@ pub enum OpponentsChoice {
     Any,
 }
 
+/// Which player other than its controller chooses a triggered ability's target, and what they may
+/// choose among.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CarriedChoice {
+    /// The player the ability carries, among what that player's opponents control: "one of their
+    /// opponents controls".
+    OpponentsControl,
+    /// The player the ability carries, among what that player controls or has in their graveyard:
+    /// "they control".
+    TheyControl,
+    /// The controller of the object the ability triggered on, among whatever the spec's kind and
+    /// filter allow: "target creature of their choice".
+    ItsController,
+}
+
 impl TargetSpec {
     /// "[That player] chooses target creature one of their opponents controls": the player the
     /// triggered ability carries chooses the target, among the creatures their opponents control
@@ -23,7 +38,7 @@ impl TargetSpec {
     #[must_use]
     pub const fn creature_chosen_by_that_player() -> TargetSpec {
         TargetSpec {
-            chosen_by_carried: true,
+            chosen_by_carried: Some(CarriedChoice::OpponentsControl),
             ..TargetSpec::creature()
         }
     }
@@ -38,7 +53,22 @@ impl TargetSpec {
     pub const fn chosen_by_that_player(self) -> TargetSpec {
         TargetSpec {
             whose_carried: true,
-            chosen_by_carried: true,
+            chosen_by_carried: Some(CarriedChoice::TheyControl),
+            ..self
+        }
+    }
+
+    /// "That creature's controller may have target creature of their choice ...": the controller of
+    /// the object the ability triggered on chooses the target, whoever controls it, as the ability
+    /// is put on the stack ([CR 115.1]): "Some spells and abilities require their controller to
+    /// choose one or more targets for them." The text here names another player. The controller of
+    /// the ability stays its controller, so hexproof and protection are read for them. Death Match.
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    #[must_use]
+    pub const fn of_its_controllers_choice(self) -> TargetSpec {
+        TargetSpec {
+            chosen_by_carried: Some(CarriedChoice::ItsController),
             ..self
         }
     }

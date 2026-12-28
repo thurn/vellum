@@ -17,6 +17,11 @@ pub enum ChosenKind {
     /// [`ChosenKind::Color`] value, which [`crate::Filter::Chosen`] of a color reads. Only a
     /// permanent that is not a land chooses them as it enters.
     TwoColors,
+    /// A color and a creature type, as "As this artifact enters, choose a color and a creature
+    /// type." asks: two questions, the color first. The one value holds both, which
+    /// [`crate::Bring::SizedTokensOfChosen`] reads. Only a permanent that is not a land chooses
+    /// them as it enters.
+    ColorAndCreatureType,
     /// One of the five colors, or colorless, as a resolving effect that gives "protection from
     /// colorless or from the color of your choice" asks
     /// ([`crate::Protection::ColorlessOrChosenColor`]). Its last value is colorless, a set of no
@@ -102,7 +107,9 @@ impl ChosenKind {
     /// The purpose the choice is asked with.
     pub const fn purpose(self) -> Purpose {
         match self {
-            ChosenKind::Color | ChosenKind::TwoColors => Purpose::Color,
+            ChosenKind::Color | ChosenKind::TwoColors | ChosenKind::ColorAndCreatureType => {
+                Purpose::Color
+            }
             ChosenKind::ColorOrColorless => Purpose::ColorOrColorless,
             ChosenKind::ArtifactOrColor => Purpose::ArtifactOrColor,
             ChosenKind::CreatureType => Purpose::CreatureType,

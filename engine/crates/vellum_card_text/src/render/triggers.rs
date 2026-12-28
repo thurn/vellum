@@ -6,6 +6,7 @@ mod antecedent;
 mod attackers;
 mod cancelable;
 mod damage;
+mod drawn;
 mod mana;
 mod objects;
 mod parts;
@@ -14,8 +15,8 @@ mod steps_player;
 mod targeted;
 mod verbs;
 pub(super) use antecedent::{destroys_damaged_host, names_itself_again};
+pub(super) use drawn::drawn_card;
 use parts::LATER_SPELL_ON_YOUR_TURN;
-pub(super) use parts::drawn_card;
 pub(super) use steps_player::names_the_steps_player;
 
 use super::Ctx;
@@ -386,6 +387,9 @@ impl Ctx {
             TriggerEvent::ReturnedByThis => self.returned_by_this_text(trigger),
             TriggerEvent::YouBecomeTargetOfSpellOrAbility
             | TriggerEvent::YouBecomeTargetOfSpell => self.you_become_target(trigger),
+            TriggerEvent::PutOntoStack => {
+                "whenever a spell or ability is put onto the stack".to_owned()
+            }
             TriggerEvent::CommitsCrime => format!("whenever {} a crime", player_verb("commit")),
             TriggerEvent::Acts(acts) => self.acts_trigger_text(trigger, acts, &who, third),
             TriggerEvent::Expends(n) => super::acts::expends_trigger_text(n, &who, third),
@@ -681,7 +685,9 @@ impl Ctx {
             | TriggerEvent::BecomesBlocked { .. }
             // "Whenever this or another Spirit becomes the target of a spell, it phases out."
             | TriggerEvent::BecomesTargetOfSpellPermanent
-            | TriggerEvent::PhasesIn => "it",
+            | TriggerEvent::PhasesIn
+            // "Whenever a spell or ability is put onto the stack, if it has a single target".
+            | TriggerEvent::PutOntoStack => "it",
             TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::BlocksOrBecomesBlockedOnce => "those creatures",

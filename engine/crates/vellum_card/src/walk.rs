@@ -210,8 +210,10 @@ impl CardDef {
                     } else if !emblems_only && let Effect::CreateSizedTokens(sized) = *instruction {
                         (visit.borrow_mut())(sized.token);
                     } else if !emblems_only
-                        && let Effect::Bring(crate::Bring::SizedTokensArriving(sized, _)) =
-                            *instruction
+                        && let Effect::Bring(
+                            crate::Bring::SizedTokensArriving(sized, _)
+                            | crate::Bring::SizedTokensOfChosen(sized),
+                        ) = *instruction
                     {
                         (visit.borrow_mut())(sized.token);
                     } else if !emblems_only

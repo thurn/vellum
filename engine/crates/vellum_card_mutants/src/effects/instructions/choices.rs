@@ -57,6 +57,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
         | ChoiceEffect::ChooseLandOrNonlandRevealUntil
         | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
+        | ChoiceEffect::EachPlayerSecretlyChoosesNumber
         | ChoiceEffect::ChooseColors
         // A removal of other counters, or flips of other permanents, is another card.
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
@@ -351,6 +352,18 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             for (name, objects) in objects_in(permanent, &of) {
                 add(Kind::EffectObjects, name, of(objects));
             }
+        }
+        ChoiceEffect::ReturnOneOf { player, among } => {
+            let other = if player == Players::You {
+                Players::EachOpponent
+            } else {
+                Players::You
+            };
+            let changed = Effect::Choice(ChoiceEffect::ReturnOneOf {
+                player: other,
+                among,
+            });
+            add(Kind::EffectPlayers, format!("{other:?}"), changed);
         }
         // Each way up without the choice, and the choice for other cards.
         ChoiceEffect::ReturnEitherFace(cards) => {

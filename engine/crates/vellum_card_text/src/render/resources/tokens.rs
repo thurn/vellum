@@ -89,6 +89,24 @@ impl Ctx {
         })
     }
 
+    /// "Create an X/X creature token of the chosen color and type, where X is the number of charge
+    /// counters on this artifact" ([`crate::Bring::SizedTokensOfChosen`]). The token's own color
+    /// and type are not said, since the source's choice gives it both.
+    pub(in crate::render) fn sized_tokens_of_chosen(
+        &mut self,
+        sized: &crate::SizedTokens,
+    ) -> String {
+        self.clause(sized.player, ("create", "creates"), |c| {
+            let tokens = if sized.count == Amount::Fixed(1) {
+                "an X/X creature token".to_owned()
+            } else {
+                c.count_of(sized.count, "X/X creature token", "X/X creature tokens")
+            };
+            let size = c.amount(sized.size);
+            format!("{tokens} of the chosen color and type, where X is {size}")
+        })
+    }
+
     /// "Create a black Zombie creature token with power equal to that card's power and toughness
     /// equal to that card's toughness" ([`crate::Bring::TokenWithStats`]).
     pub(in crate::render) fn token_with_stats(

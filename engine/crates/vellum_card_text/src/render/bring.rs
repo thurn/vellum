@@ -45,6 +45,7 @@ impl Ctx {
             Bring::SizedTokensArriving(sized, arrival) => {
                 vec![self.sized_tokens_arriving(sized, *arrival)]
             }
+            Bring::SizedTokensOfChosen(sized) => vec![self.sized_tokens_of_chosen(sized)],
             Bring::TokenWithStats { token, from } => {
                 vec![self.token_with_stats(token, from)]
             }

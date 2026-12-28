@@ -25,6 +25,7 @@ mod hand_reveal;
 mod kinds;
 mod own;
 mod piles;
+mod secret_numbers;
 
 use crate::actions::reveal::reveal;
 use crate::actions::sacrifice;
@@ -81,6 +82,7 @@ pub(super) fn instruction<L: Layout>(
             options,
         } => modify_one_of(run, objects, duration, options),
         ChoiceEffect::ReturnEitherFace(cards) => return_either_face(run, cards),
+        ChoiceEffect::ReturnOneOf { player, among } => own::return_one(run, player, among),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
         ChoiceEffect::PutEachKindAmong { among, onto } => {
             counters::each_kind::instruction(run, among, onto)
@@ -128,6 +130,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
             kinds::each_chooses_creature_type(run, among)
         }
+        ChoiceEffect::EachPlayerSecretlyChoosesNumber => secret_numbers::instruction(run),
         ChoiceEffect::ChooseUnchosenCardCopy(names) => copy_unchosen_card(run, names),
         ChoiceEffect::FlipCoinsRange(flips) => crate::actions::coins::flip_chosen(run, flips),
         ChoiceEffect::ChooseColors => colors::instruction(run),

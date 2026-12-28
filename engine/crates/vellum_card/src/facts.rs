@@ -576,13 +576,11 @@ impl Effect {
         let mut changed = Quantities::NONE;
         if self.enters_itself()
             || self.created_tokens().is_some()
+            || matches!(self, Effect::Bring(bring) if bring.creates_tokens())
             || matches!(
                 self,
                 Effect::CreateTokensTogether(..)
                     | Effect::CreateSizedTokens(_)
-                    | Effect::Bring(
-                        crate::Bring::SizedTokensArriving(..) | crate::Bring::TokenWithStats { .. }
-                    )
                     | Effect::CreateTokensWithCounters(_)
                     | Effect::Amass { .. }
                     | Effect::Choice(crate::ChoiceEffect::CreateOneOf { .. })

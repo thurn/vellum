@@ -68,7 +68,10 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ReturnToHand(objects)
         | Effect::PutIntoGraveyard(objects)
         | Effect::ReturnToBattlefield(objects)
-        | Effect::Choice(crate::ChoiceEffect::ReturnEitherFace(objects))
+        | Effect::Choice(
+            crate::ChoiceEffect::ReturnEitherFace(objects)
+            | crate::ChoiceEffect::ReturnOneOf { among: objects, .. },
+        )
         | Effect::PutOntoBattlefield(PutOnto { objects, .. })
         | Effect::PutOntoAttached {
             put: PutOnto { objects, .. },

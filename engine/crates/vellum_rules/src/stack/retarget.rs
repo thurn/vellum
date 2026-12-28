@@ -48,8 +48,9 @@ pub(crate) fn instruction<L: Layout>(
         TargetChange::ChangeTheTarget => change_every_target(run, place)?,
         TargetChange::ChooseNew => choose_new_targets(run, place)?,
         TargetChange::ReselectAtRandomExcluding(excluding) => {
-            random::reselect(run, place, excluding)?
+            random::reselect(run, place, Some(excluding))?
         }
+        TargetChange::ReselectAtRandom => random::reselect(run, place, None)?,
         TargetChange::ChangeOneTo(to) => {
             let to = run.scene().objects(to);
             change_one_to(run, place, to)?

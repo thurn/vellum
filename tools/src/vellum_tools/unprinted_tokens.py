@@ -32,6 +32,32 @@ _CAMARID_TOKEN: Json = {
 # text, under fixed ids of its own (uuid5 of its name), which name no Scryfall image, so the
 # app draws it without art.
 UNPRINTED_TOKENS: dict[str, list[Json]] = {
+    # Its color, creature type and size are what the artifact chose and counts, and its name
+    # follows from the type, so the record says none of them.
+    "Riptide Replicator": [
+        {
+            "name": "Creature Token",
+            "oracle_id": "aa4f7c4d-b023-5c5e-8293-6ea19fbba1a7",
+            "scryfall_id": "16f7ff28-1f3a-50ed-ac53-59e7e0f86b93",
+            "set": "ons",
+            "collector_number": "",
+            "layout": "token",
+            "artist": "",
+            "keywords": [],
+            "faces": [
+                {
+                    "name": "Creature Token",
+                    "mana_cost": "",
+                    "type_line": "Token Creature",
+                    "oracle_text": "",
+                    "power": "*",
+                    "toughness": "*",
+                    "colors": [],
+                    "side": "front",
+                }
+            ],
+        }
+    ],
     "Sarpadian Empires, Vol. VII": [_CAMARID_TOKEN],
     "Homarid Spawning Bed": [_CAMARID_TOKEN],
     "Master of the Hunt": [

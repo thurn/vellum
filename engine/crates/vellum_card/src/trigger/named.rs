@@ -167,6 +167,10 @@ impl Trigger {
         TriggerEvent::YouBecomeTargetOfSpell,
         Subject::A(Filter::Any),
     );
+    /// "Whenever a spell or ability is put onto the stack" ([`TriggerEvent::PutOntoStack`]), Grip of
+    /// Chaos's. Its effect names that spell or ability as [`crate::Objects::TriggeredOn`].
+    pub const PUT_ONTO_STACK: Trigger =
+        Trigger::of(TriggerEvent::PutOntoStack, Subject::A(Filter::Any));
     /// "Whenever a permanent entering causes a triggered ability to trigger"
     /// ([`TriggerEvent::AbilityTriggers`]), Strict Proctor's. Its effect names that ability as
     /// [`crate::Objects::TriggeredOn`].

@@ -129,6 +129,7 @@ pub(crate) fn instruction<L: Layout>(
             run.scene().objects(objects)
         }
     });
+    let objects = still_exiled(run, ability, objects);
     // "That creature" names what the instruction before acted on. If it acted on nothing there is
     // nothing the delayed ability could do later (see CR 603.7: "An effect may create a delayed
     // triggered ability that can do something at a later time."), so none is created:
@@ -271,6 +272,53 @@ fn in_order<L: Layout>(
     Ok(run.outcome())
 }
 
+/// `objects`, what the delayed ability `ability` is to carry. Of one that lasts "for as long as any
+/// of those cards remain exiled", those that reached exile, and no token (see CR 111.6), so with
+/// none of them there is no time for the ability to last.
+fn still_exiled<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    ability: AbilityIx,
+    objects: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    let table = run.game().table;
+    if !table.can(Capability::DelaysWhileExiled)
+        || !lasts_while_exiled(table, &source(run.resolution(), ability))
+    {
+        return objects;
+    }
+    let s = run.state();
+    objects.filter(|slot| s.object(slot).zone() == Zone::Exile && !s.object(slot).is_token())
+}
+
+/// Whether `of` is a delayed ability that lasts "for as long as any of those cards remain exiled"
+/// ([`vellum_card::Duration::WhileAnyCarriedExiled`]).
+fn lasts_while_exiled<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) -> bool {
+    (trigger::ability(t, of).trigger())
+        .is_some_and(|t| t.until == Some(vellum_card::Duration::WhileAnyCarriedExiled))
+}
+
+/// Ends each ability that lasts "for as long as any of those cards remain exiled" and carries none
+/// that is still in exile, before the event of a step is matched: its duration is over, so it never
+/// triggers again (see CR 603.7b). A card that left exile is a new object, wherever it is now (see
+/// CR 400.7).
+fn end_with_none_exiled<L: Layout>(s: &mut State<L>, t: &GameTable) {
+    let over: Vec<_> = (s.delayed().iter())
+        .filter(|d| lasts_while_exiled(t, &d.of))
+        .filter(|d| {
+            let alone = d.info.object.is_some_and(|object| {
+                s.is_current(object) && s.object(object.slot).zone() == Zone::Exile
+            });
+            let group = d.info.carries_group()
+                && (s.carried_group(d.info)).any(|slot| s.object(slot).zone() == Zone::Exile);
+            !alone && !group
+        })
+        .copied()
+        .collect();
+    if !over.is_empty() {
+        s.retain_delayed(|d| !over.contains(d));
+    }
+}
+
 /// The X the departed permanent remembered, if its last-known information was kept. An ability that triggered as the
 /// permanent left keeps that X as its amount (`trigger::look_back`); the amount of any other is
 /// its event's.
@@ -356,6 +404,10 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
         let Some(until) = trigger::ability(t, &d.of).trigger().and_then(|t| t.until) else {
             return true;
         };
+        // No turn or step ends it ([`end_with_none_exiled`]).
+        if until == vellum_card::Duration::WhileAnyCarriedExiled {
+            return true;
+        }
         let lasts = match until {
             vellum_card::Duration::EndOfTurn => Duration::EndOfTurn,
             vellum_card::Duration::UntilYourNextTurn => {
@@ -385,6 +437,7 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             | vellum_card::Duration::WhileAffectedTapped
             | vellum_card::Duration::WhileAffectedMatches(_)
             | vellum_card::Duration::UntilTurnedFaceDown
+            | vellum_card::Duration::WhileAnyCarriedExiled
             | vellum_card::Duration::WhileAttachedToIt(_)
             | vellum_card::Duration::WhileSource(_)) => crate::interpret::no_primitive(&duration),
         };
@@ -720,6 +773,9 @@ pub(crate) fn fire_step<L: Layout>(
     active: Seat,
 ) -> Result<(), Full> {
     let turn = s.turn().number();
+    if t.can(Capability::DelaysWhileExiled) {
+        end_with_none_exiled(s, t);
+    }
     // "At the beginning of that player's next end step", said of the owner of the card an ability
     // carries: the others wait. A token has ceased to exist and has no owner, so its ability waits
     // for nobody.
@@ -769,5 +825,18 @@ pub(crate) fn fire_step<L: Layout>(
     let lasts = |d: &DelayedTrigger<L>| {
         (trigger::ability(t, &d.of).trigger()).is_some_and(|trigger| trigger.until.is_some())
     };
-    s.fire_delayed_with(|d| due(d).then_some(d.info), lasts)
+    // "At the beginning of each player's upkeep, that player returns one of the exiled cards they
+    // own": the player whose step it is. The handle of a group takes the player's place, so what
+    // reads such a group finds the active player instead (`Scene::event_player`).
+    let info = |d: &DelayedTrigger<L>| {
+        if !t.can(Capability::DelaysWhileExiled)
+            || d.info.carries_group()
+            || !lasts_while_exiled(t, &d.of)
+        {
+            d.info
+        } else {
+            TriggerInfo::new(d.info.object, active, d.info.amount)
+        }
+    };
+    s.fire_delayed_with(|d| due(d).then(|| info(d)), lasts)
 }

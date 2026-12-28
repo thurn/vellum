@@ -625,7 +625,10 @@ pub(super) fn walk<L: Layout>(
                 )
             {
                 // Two tokens of one name too, as craft's material, or an attacker and its copy.
-                picks.extend(silent::one_of_alike(&mut walk, &d));
+                picks.extend(
+                    silent::one_of_alike(&mut walk, &d)
+                        .or_else(|| silent::one_of_the_exiled(&walk, &d)),
+                );
             } else if ordered_by_name {
                 walk.run.unordered = true;
             }

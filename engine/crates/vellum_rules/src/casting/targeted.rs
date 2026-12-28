@@ -23,7 +23,19 @@ use super::steps::top;
 #[inline(never)]
 pub(crate) fn top_targeted<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
     let new = NewTargets::of(s, top(s));
-    targeted(s, t, s.stack().len() - 1, &new)
+    targeted(s, t, s.stack().len() - 1, &new)?;
+    // The same moment is "put onto the stack": of a spell as it becomes cast (see CR 601.2i), of
+    // an ability once it is activated or its targets are chosen, and of a copy.
+    if t.can(Capability::WatchesStack) {
+        let entry = top(s);
+        let event = MatchedEvent::PutOntoStack {
+            controller: entry.controller(),
+            spell: entry.spell(),
+            place: L::Index::try_from(s.stack().len() - 1).map_err(|_| Full::here())?,
+        };
+        trigger::match_built(s, t, &event)?;
+    }
+    Ok(())
 }
 
 /// The objects and players that a spell or ability has just made its targets.

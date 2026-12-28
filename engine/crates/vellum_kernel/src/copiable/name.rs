@@ -43,10 +43,15 @@ impl<L: Layout> Copiable<L> {
     #[cold]
     #[inline(never)]
     fn name_of_additions(self, t: &GameTable) -> Option<&'static str> {
+        // See CR 111.4: "If the spell or ability doesn’t specify the name of the token, its name is
+        // the same as its subtype(s) plus the word “Token.”"
+        let of_its_type = (self.chosen_qualities())
+            .and_then(|(_, creature_type)| t.subtypes().subtype(creature_type?))
+            .map(vellum_card::Subtype::token_name);
         self.additions
             .iter()
             .flat_map(|addition| addition.changes(t))
-            .fold(None, |name, change| match *change {
+            .fold(of_its_type, |name, change| match *change {
                 CopyChange::Name(set) => Some(set),
                 CopyChange::PowerToughness(..)
                 | CopyChange::SourcePowerToughness
