@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .card_facts import Json, UNLOCKED_DOORS, Unsupported, setup_face
 
 if TYPE_CHECKING:
@@ -14,7 +15,12 @@ if TYPE_CHECKING:
 
 
 def answered(
-    exporter: Exporter, who: str, pick: Json, position: Position, purpose: object
+    exporter: Exporter,
+    who: str,
+    pick: Json,
+    position: Position,
+    purpose: object,
+    source: str | None = None,
 ) -> bool:
     """Queue the answer to a prompt for `purpose`, if it is one of these."""
     from .xmage_java import dungeon_choice, java_string  # It imports this module.
@@ -39,12 +45,15 @@ def answered(
             return True
         exporter.emit(f"setChoice({who}, true);")
     if purpose == "one-of" and what == "Number":
-        # XMage asks a choice between two effects with `chooseUse`, yes for the first.
         n = cast(int, pick["n"])
         offer = position.offer
         if offer is None or offer["count"] != 2 or n > 1:
             raise Unsupported("a choice among more than two effects")
-        exporter.emit(f"setBranchChoice({who}, {n});")
+        if source and xmage_classes.uses(source, '"Frog", "Octopus", source, game'):
+            # The two forms use the normal yes-or-no queue. Yes chooses the Frog.
+            exporter.emit(f"setChoice({who}, {'true' if n == 0 else 'false'});")
+        else:
+            exporter.emit(f"setBranchChoice({who}, {n});")
         return True
     return False
 

@@ -34,6 +34,11 @@ def hidden_pick_directly(cards: Cards, source: str | None) -> bool:
     """Whether XMage asks for one optional choice with no confirmation first."""
     if source is None:
         return False
+    if cards.puts_chosen_hand_card_onto_battlefield(source) and xmage_classes.uses(
+        source, "controller.choose(Outcome.PutLandInPlay, target, source, game)"
+    ):
+        # The optional TargetCardInHand takes the card or a skip from the choice queue.
+        return True
     return any(
         # Aura swap's class asks for the Aura card itself (CR 702.65a).
         i["kind"] == "AuraSwap"

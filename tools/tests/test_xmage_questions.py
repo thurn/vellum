@@ -14,7 +14,7 @@ from vellum_tools.mana_symbols import typecycling_line
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_assert import leave_pending_target
 from vellum_tools.xmage_guards import refuse_payment_taken_unasked
-from vellum_tools.xmage_java import Json
+from vellum_tools.xmage_java import Export, Faces, Json
 from vellum_tools.xmage_mana_choice import combination_amounts
 from vellum_tools.xmage_payment import cast_choices
 from vellum_tools.xmage_trace import Position
@@ -305,3 +305,149 @@ def test_a_player_chosen_with_choose_target_is_scripted_as_a_target(
         assert xmage_classes.targets_chosen_player("Gadget")
         source = f"{target} controller.choose(outcome, target, source, game);"
         assert not xmage_classes.targets_chosen_player("Gadget")
+
+
+def choice_exporter(
+    card: str,
+    abilities: list[Json],
+    actions: list[Json],
+    casting: list[Json] | None = None,
+) -> Exporter:
+    face: Json = {"name": card, "abilities": abilities, "casting": casting or []}
+    entry: Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": actions,
+        "cards": {card: {"shape": "Single", "faces": [face]}},
+    }
+    return Exporter(entry, Faces({}, {}, {}, {}, {}), Export(card, "choice", "choice"))
+
+
+def choice_position(card: str, kind: str, purpose: str, **details: object) -> Position:
+    return Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": kind,
+            "purpose": purpose,
+            "stack": [{"name": card, "controller": 0}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+            **details,
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("pick", "command"),
+    [
+        ({"pick": "Card", "card": "Forest"}, 'setChoice(playerA, "Forest");'),
+        (
+            {"pick": "Done"},
+            "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);",
+        ),
+    ],
+    ids=["play-land", "decline"],
+)
+def test_optional_land_from_hand_uses_one_choice(
+    monkeypatch: pytest.MonkeyPatch,
+    pick: Json,
+    command: str,
+) -> None:
+    source = "Spelunking"
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda card, code: card == source and "choose(Outcome.PutLandInPlay" in code,
+    )
+    instructions: list[Json] = [
+        {"kind": "Draw", "count": 1},
+        {
+            "kind": "Choose",
+            "hidden": True,
+            "optional": True,
+            "objects": "InZoneOf Hand",
+        },
+        {"kind": "PutOntoBattlefield", "objects": "Those"},
+    ]
+    exporter = choice_exporter(
+        source, [{"kind": "Triggered", "instructions": instructions}], []
+    )
+    position = choice_position(source, "ChooseUpTo", "look")
+    exporter.answer({"player": 0, "kind": "ChooseUpTo", "pick": pick}, position)
+    assert exporter.lines == [command]
+
+
+@pytest.mark.parametrize(("form", "choice"), [(0, "true"), (1, "false")])
+def test_transformation_form_answers_the_boolean_prompt(
+    monkeypatch: pytest.MonkeyPatch,
+    form: int,
+    choice: str,
+) -> None:
+    source = "Mercurial Transformation"
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda card, code: card == source and '"Frog", "Octopus"' in code,
+    )
+    exporter = choice_exporter(source, [], [])
+    position = choice_position(source, "Mode", "one-of", offer={"count": 2})
+    exporter.answer(
+        {"player": 0, "kind": "Mode", "pick": {"pick": "Number", "n": form}}, position
+    )
+    assert exporter.lines == [f"setChoice(playerA, {choice});"]
+
+
+@pytest.mark.parametrize("kicked", [False, True])
+def test_cast_queues_damage_share_only_for_the_kicked_target(
+    monkeypatch: pytest.MonkeyPatch,
+    kicked: bool,
+) -> None:
+    source = "Fight with Fire"
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda card, code: card == source
+        and code
+        in {
+            "ConditionalTargetAdjuster(KickedCondition.ONCE,",
+            "new TargetCreaturePermanent(), new TargetAnyTargetAmount(",
+        },
+    )
+    cast_spell: Json = {
+        "action": "Cast",
+        "player": 0,
+        "card": source,
+        "face": 0,
+        "costs": int(kicked),
+    }
+    target: Json = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "Target",
+        "pick": {"pick": "Card", "card": "Serra Angel"},
+    }
+    casting: list[Json] = [
+        {
+            "bit": 0,
+            "keyword": "Kicker",
+            "alternative": False,
+            "cost": {"mana": "{5}{R}"},
+        }
+    ]
+    abilities: list[Json] = [
+        {"kind": "Spell", "instructions": [{"kind": "DealDamage", "divided": 10}]}
+    ]
+    exporter = choice_exporter(source, abilities, [cast_spell, target], casting)
+    start = choice_position(source, "Priority", "priority", stack=[])
+    aiming = choice_position(source, "Target", "target")
+    exporter.trace = [start, aiming]
+    exporter.cast(cast_spell, start)
+    exporter.answer(target, aiming)
+    targets = [line for line in exporter.lines if line.startswith("addTarget")]
+    assert targets == (
+        ['addTargetAmount(playerA, "Serra Angel", 10);']
+        if kicked
+        else ['addTarget(playerA, "Serra Angel");']
+    )

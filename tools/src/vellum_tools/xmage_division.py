@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from . import distribution
+from . import distribution, xmage_classes
 from .card_facts import Json, Unsupported
 from .xmage_java import REPEATED, java_string
 from .xmage_trace import Position
@@ -52,6 +52,27 @@ def waiting(
     if not later or x is None or any("divided" in effect for effect in activated):
         return None
     return later, x
+
+
+def queue_cast(
+    exporter: Exporter, who: str, position: Position, card: str, face: int, costs: int
+) -> None:
+    """Queue the shares of a spell whose selected targets take amounts in XMage."""
+    instructions = exporter.cards.instructions(card, face)
+    if not any("divided" in instruction for instruction in instructions):
+        return
+    kicker = exporter.cards.casting_bit(card, "Kicker", face)
+    if (
+        kicker is not None
+        and not costs & (1 << kicker)
+        and xmage_classes.uses(card, "ConditionalTargetAdjuster(KickedCondition.ONCE,")
+        and xmage_classes.uses(
+            card, "new TargetCreaturePermanent(), new TargetAnyTargetAmount("
+        )
+    ):
+        # The target adjuster enables the divided targets only after paying kicker.
+        return
+    queue(exporter, instructions, who, position)
 
 
 def queue(

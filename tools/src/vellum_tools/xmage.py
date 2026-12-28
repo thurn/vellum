@@ -678,7 +678,7 @@ class Exporter:
         self.conspire_taps_pending = (
             2 if conspire is not None and chosen.costs >> conspire & 1 else 0
         )
-        xmage_division.queue(self, self.cards.instructions(card, cost_face), who, p)
+        xmage_division.queue_cast(self, who, p, card, cost_face, chosen.costs)
         following = self.trace[self.index + 1 : self.index + 2]
         self.lines.extend(
             cast_choices(

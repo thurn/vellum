@@ -19,6 +19,7 @@ from .xmage_take import (
     returns_as_target,
     conditionally_takes,
     discards_together,
+    hidden_pick_directly,
     queue_discard,
     queue_take,
 )
@@ -60,8 +61,8 @@ def resolved_last(exporter: Exporter) -> str | None:
 
 
 def empty_hand_pick(exporter: Exporter, answer: Json) -> bool:
-    """An optional pick from hand can finish without a scripted answer. The trace
-    records the forced Done after resolution, when the source has left the stack."""
+    """Whether XMage asks if the player wants to make a hand pick with no eligible cards.
+    The trace records Vellum's forced Done after the source has left the stack."""
     i = exporter.index
     if (
         answer["kind"] != "ChooseUpTo"
@@ -72,7 +73,12 @@ def empty_hand_pick(exporter: Exporter, answer: Json) -> bool:
     ):
         return False
     stack = exporter.trace[i - 1].stack
-    return bool(stack) and exporter.cards.hidden_pick(cast(str, stack[-1]["name"]))
+    if not stack:
+        return False
+    source = cast(str, stack[-1]["name"])
+    return exporter.cards.hidden_pick(source) and not hidden_pick_directly(
+        exporter.cards, source
+    )
 
 
 def crafting(exporter: Exporter, p: Position) -> str | None:

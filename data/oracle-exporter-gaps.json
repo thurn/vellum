@@ -4134,12 +4134,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Spelunking",
-    "scenario": "generated 15: cast from hand with filter partners",
-    "gap": "The exporter's choice of the land to put onto the battlefield does not match what XMage asks, so XMage stops with 'Found wrong choice command'."
-  },
-  {
-    "oracle": "xmage",
     "card": "Alexios, Deimos of Kosmos",
     "scenario": "generated 12: wait for a step on the battlefield",
     "gap": "the scenario starts after the upkeep of turn one with Alexios on the battlefield, and XMage still plays that upkeep, so his trigger puts one more +1/+1 counter on him. Forge plays the scenario."
@@ -7112,18 +7106,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Mercurial Transformation",
-    "scenario": "Mercurial Transformation: a blue Frog",
-    "gap": "XMage asks Frog or Octopus as a yes or no question. The exporter answers the choice by its place among the options, which XMage does not read, so it makes an Octopus."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Mercurial Transformation",
-    "scenario": "Mercurial Transformation: a blue Octopus",
-    "gap": "XMage asks Frog or Octopus as a yes or no question. The exporter's answer by its place among the options is left unused."
-  },
-  {
-    "oracle": "xmage",
     "card": "Plargg, Dean of Chaos",
     "scenario": "Augusta: untaps every creature, then taps the chosen ones",
     "gap": "XMage takes the creatures to tap as targets chosen on resolution. The exporter answers with object choices, which XMage does not read there."
@@ -9106,18 +9088,6 @@
     "card": "Retribution of the Ancients",
     "scenario": "A creature sacrificed for the mana gives none of the X counters",
     "gap": "Forge's AI declines to sacrifice a creature to Phyrexian Altar for the {B}, and the harness does not script that payment."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fight with Fire",
-    "scenario": "Fight with Fire unkicked deals five to one creature",
-    "gap": "The XMage script writes a target with a damage share for an unkicked cast too, because the card has a divided amount. XMage's unkicked creature target takes no share."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Fight with Fire",
-    "scenario": "generated 39: cast from hand with a creature of toughness 10",
-    "gap": "The XMage script writes a target with a damage share for an unkicked cast too, because the card has a divided amount. XMage's unkicked creature target takes no share."
   },
   {
     "oracle": "forge",
@@ -12829,27 +12799,6 @@
     "card": "Seed Spark",
     "scenario": "generated 11: cast from hand with regeneration shields",
     "gap": "XMage's test player chooses its own mana payment and spends no {G}, which Vellum's scripted payment spent, so it creates no Saprolings."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 652790406840570",
-    "gap": "The exporter's answer to Spelunking's choice of a land to put onto the battlefield does not match XMage's prompt.",
-    "failure": "Found wrong choice command (invalid target or miss skip command):"
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 652790406840915",
-    "gap": "The exporter gives the target of an unkicked Fight with Fire a damage share. XMage accepts damage shares only for the kicked spell.",
-    "failure": "PlayerA - Targets list was setup by addTarget with [Knight of Dawn's Light^X=10], but target definition [Knight of Dawn's Light^X=10] is not supported by [^[]] for target class TargetCreaturePermanent"
-  },
-  {
-    "oracle": "xmage",
-    "card": "Generated",
-    "scenario": "Generated 652790406855815",
-    "gap": "The exporter gives the index of Mercurial Transformation's Frog choice. XMage asks a yes-or-no question and makes an Octopus when it receives no answer.",
-    "failure": "subtypes of Lonis, Cryptozoologist expected:<[Frog]> but was:<[Octopus]>"
   },
   {
     "oracle": "xmage",

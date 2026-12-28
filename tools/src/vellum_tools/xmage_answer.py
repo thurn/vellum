@@ -210,7 +210,8 @@ def queue_answer(
         # The trigger of a card discarded for the spell's cost, which Vellum resolved without
         # giving a player priority.
         exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
-    if xmage_rooms.answered(exporter, who, pick, p, purpose):
+    source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
+    if xmage_rooms.answered(exporter, who, pick, p, purpose, source):
         return
     if xmage_behold.answered(exporter, who, pick, p, purpose) or queue_exiles_own(
         exporter, p, purpose, pick, who
@@ -258,7 +259,6 @@ def queue_answer(
         if card is not None and exporter.cards.shapes.get(card) == "Meld":
             exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         return
-    source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
     if orders_copies(exporter, action.get("purpose", p.purpose), source, pick, p):
         return
     if action.get("purpose", p.purpose) == "look" and puts_one_looked_at(
