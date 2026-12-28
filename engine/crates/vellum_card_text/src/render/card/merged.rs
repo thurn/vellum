@@ -252,8 +252,8 @@ fn first_discounted_with_flash(before: &Ability, ability: &Ability) -> bool {
                 nth: Some(1),
             },
             Governed::CastSpells(permitted),
-            Some(Condition::Not(&Condition::CastSpellThisTurn(Players::You, &cast))),
-        ) if spells == permitted && spells == cast
+            Some(Condition::Not(&Condition::CastSpellThisTurn(Players::You, &uncast))),
+        ) if spells == permitted && spells == uncast
     ) && permission.when == When::AsInstant
         && cost.players == Players::You
         && permission.players == Players::You
