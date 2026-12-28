@@ -19,17 +19,18 @@ use game_table::words::Words;
 
 use glam::Vec2;
 use vellum_protocol::prompt::{Click, PromptView, ShapeBody};
-use vellum_protocol::protocol::{Candidate, CandidateView, PlayerView, Status};
+use vellum_protocol::protocol::{Candidate, CandidateView, PlayerView, Side, Status};
 use vellum_protocol::script::Subject;
 
 use crate::hud::HudIn;
+use crate::prompts::bar::side_name;
 use crate::prompts::feature::Details;
 use game_table::faces::FaceList;
 use game_table::profiles::Profile;
 use game_table::table::{TraySpace, tray_area};
 use kit_base::tokens::{color, size, space, type_style};
 use kit_text::text::TypeStyle;
-use kit_ui::element::{Anchor, Element, Shown as Showing, row};
+use kit_ui::element::{Align, Anchor, Element, Justify, Shown as Showing, TextAlign, row, text};
 use kit_ui::input::{FaceSize, Rect, Size};
 
 /// The space between the row and the words under it and their type's size in stage pixels:
@@ -85,15 +86,35 @@ fn item(
     cell: Rect,
 ) -> Element {
     let (name, face) = item_face(on, view, faces, words);
-    Element {
+    let aims_at_player = candidate(on, view)
+        .is_some_and(|candidate| matches!(candidate.option, Candidate::Player { .. }));
+    let element = Element {
         shows: face.map(|face| Showing::Face(face, FaceSize::Board)),
         ..Element::new(ABILITY_ROLE)
-    }
-    .name(&format!("{}. {}", place + 1, name))
-    .width(cell.width)
-    .height(cell.height)
-    .radius(size::ORDER_ITEM_RADIUS)
-    .on_press(Order::message(Click::Drop { on, pile: 0, at: 0 }))
+    };
+    // A player has no face, so the copy that targets one is a plain tile with their name.
+    let element = if aims_at_player {
+        let mut label = text(&name)
+            .style(type_style::ENTRY)
+            .width(cell.width - 2.0 * space::S)
+            .fit(true);
+        label.style.text_align = TextAlign::Center;
+        element
+            .justify_content(Justify::Center)
+            .align_items(Align::Center)
+            .child(label)
+            .background(color::ENTRY)
+            .border((color::ENTRY_RIM, size::TRAY_PILE_BORDER))
+            .color(color::TEXT)
+    } else {
+        element
+    };
+    element
+        .name(&format!("{}. {}", place + 1, name))
+        .width(cell.width)
+        .height(cell.height)
+        .radius(size::ORDER_ITEM_RADIUS)
+        .on_press(Order::message(Click::Drop { on, pile: 0, at: 0 }))
 }
 
 fn item_face(
@@ -103,12 +124,25 @@ fn item_face(
     words: &Words,
 ) -> (String, Option<kit_ui::input::FaceId>) {
     let candidate = candidate(on, view);
-    // A copy of a spell is told from the others by the permanent it targets, whose face it shows.
+    // A copy of a spell is told from the others by what it targets: a permanent, whose face it
+    // shows, or a player.
     if let Some(Candidate::Object { slot }) = candidate.map(|candidate| &candidate.option) {
         let target = view.and_then(|view| view.objects.iter().find(|object| object.slot == *slot));
         let name = target.and_then(|object| object.name.clone());
         let face = (target.zip(faces)).and_then(|(object, faces)| faces.find_object(object));
         return (name.unwrap_or_default(), face);
+    }
+    if let Some(candidate) = candidate
+        && let Candidate::Player { player } = candidate.option
+    {
+        // "Your opponent" is one of several in a larger game, where each has a number.
+        let several = view.is_some_and(|view| view.players.seats.len() > 2);
+        let name = if several && player != Side::YOU {
+            side_name(player, words)
+        } else {
+            words.format(&candidate.label)
+        };
+        return (name, None);
     }
     let source = candidate.and_then(|candidate| match candidate.option {
         Candidate::Trigger { source, .. } => source,
@@ -186,8 +220,8 @@ fn per_point((space, size): (TraySpace, Size)) -> f32 {
 }
 
 /// How wide each of `count` items is drawn, in logical points, as `OrderRow` sizes them: the
-/// space's width shared out with a gap beside each, kept between the least and the most a
-/// card in a tray is drawn.
+/// space's width shared out with a gap beside each, up to the most a card in a tray is drawn. A
+/// long row has smaller items rather than one past the edge of the window, which nobody could reach.
 #[expect(clippy::cast_precision_loss, reason = "a row holds a few items")]
 fn item_width(count: usize, tray: (TraySpace, Size)) -> f32 {
     let (space, size) = tray;
@@ -195,7 +229,7 @@ fn item_width(count: usize, tray: (TraySpace, Size)) -> f32 {
     let wide = tray_area(space, size).width * per_point;
     let gap = space.gap;
     let shared = (wide - gap) / count.max(1) as f32 - gap;
-    space.least.max(space.most.min(shared)) / per_point
+    space.most.min(shared).max(1.0) / per_point
 }
 
 /// The top of the row and the words under it, centred together in the space, in logical
@@ -328,10 +362,11 @@ pub fn carried_item(
 
 #[cfg(test)]
 mod tests {
-    use super::{Profile, cells, slot_in};
+    use super::{Profile, Size, cells, slot_in};
     use crate::test_profiles::SHIPPED;
     use kit_base::data::Card;
     use kit_base::data::profiles::Profiles;
+    use kit_base::geometry::Window;
 
     #[test]
     fn an_item_let_go_past_either_end_lands_at_that_end() {
@@ -345,5 +380,23 @@ mod tests {
         assert_eq!(slot_in(3, tray, row[2].x - 1.0), 3);
         assert_eq!(slot_in(3, tray, row[0].x + row[0].width + 1.0), 0);
         assert_eq!(slot_in(3, tray, row[1].x + row[1].width + 1.0), 1);
+    }
+
+    #[test]
+    fn a_long_row_stays_inside_a_narrow_window() {
+        let card = include_str!("../../../../../../data/client/card.json");
+        let profiles = Profiles::parse(&SHIPPED, Card::parse(card).unwrap()).unwrap();
+        let size = Size {
+            width: 393.0,
+            height: 759.0,
+        };
+        let window = Window {
+            size,
+            ..profiles.fallback().usual_window()
+        };
+        let profile = Profile::for_window(&profiles, window);
+        let row: Vec<_> = cells(8, (profile.order_tray(), size)).collect();
+        assert!(row[7].x >= 0.0, "{:?}", row[7]);
+        assert!(row[0].right() <= size.width, "{:?}", row[0]);
     }
 }

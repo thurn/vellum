@@ -341,6 +341,7 @@ impl Governed {
             | Governed::SpendAnyTypeToCast(_)
             | Governed::Equip(_)
             | Governed::SpellXAtMost(_)
+            | Governed::CountedAsNamedBySpell { .. }
             | Governed::CantTargetWhenCasting(_)
             | Governed::SpendAsAnyColorToCast(_)
             | Governed::SpendAsAnyColorForAnything

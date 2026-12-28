@@ -22,6 +22,7 @@ pub use graveyards::ZONE_TABS;
 pub(super) use heading::front_of_stack;
 pub use kit_ui::widgets::{captioned, captioned_dock, dock_sized};
 pub use proposal::modal as shortcut_modal;
+pub(super) use proposal::side_name;
 pub use question::{back_row, back_row_with};
 pub use title::title;
 pub use view::{OPPONENTS_TURN, draws_phase, turn_action};

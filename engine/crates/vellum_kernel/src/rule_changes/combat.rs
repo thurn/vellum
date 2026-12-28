@@ -529,6 +529,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::Crew(_)
         | Governed::Transform(_)
         | Governed::SpellXAtMost(_)
+        | Governed::CountedAsNamedBySpell { .. }
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }

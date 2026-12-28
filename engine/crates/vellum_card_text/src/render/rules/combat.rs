@@ -343,6 +343,7 @@ impl Ctx {
             | Governed::Crew(_)
             | Governed::Transform(_)
             | Governed::SpellXAtMost(_)
+            | Governed::CountedAsNamedBySpell { .. }
             | Governed::CantTargetWhenCasting(_)
             | Governed::UmbraArmor(_)
             | Governed::UntapAtMost { .. }

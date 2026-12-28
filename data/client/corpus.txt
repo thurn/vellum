@@ -2071,6 +2071,7 @@ chemisters-insight/in-the-graveyard-on-the-opponents-turn-cast-at-instant-speed
 chemisters-insight/with-an-empty-hand-jump-start-is-not-offered
 choice-cleanup
 choice-copy-order
+choice-copy-player-order
 choice-copy-target-order
 choice-costed-mode
 choice-cycling

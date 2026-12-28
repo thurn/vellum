@@ -108,11 +108,18 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
         }
         StackEffect::CopyTargeting { of, to } => {
             let by = crate::objects::copy::CopiedBy::AbilityController;
+            let to = crate::objects::copy::AimedAt::Permanents(to);
             return crate::objects::copy::targeting_instruction(run, of, to, by).map(Some);
         }
         StackEffect::CopyForEachLegal { of, among } => {
             let by = crate::objects::copy::CopiedBy::Caster;
-            return crate::objects::copy::targeting_instruction(run, of, *among, by).map(Some);
+            let to = crate::objects::copy::AimedAt::Permanents(*among);
+            return crate::objects::copy::targeting_instruction(run, of, to, by).map(Some);
+        }
+        StackEffect::CopyForEachPermanentOrPlayer(of) => {
+            let by = crate::objects::copy::CopiedBy::AbilityController;
+            let to = crate::objects::copy::AimedAt::EveryOther;
+            return crate::objects::copy::targeting_instruction(run, of, to, by).map(Some);
         }
         StackEffect::ExileOtherSpellsAndCounterAbilities => {
             crate::actions::counter::dismiss_instruction(run)?;

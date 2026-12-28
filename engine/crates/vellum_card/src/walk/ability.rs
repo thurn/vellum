@@ -1,7 +1,7 @@
 //! Walking an [`Ability`] and the cost and continuous-effect parts it holds.
 
 use crate::ability::{Ability, Behavior};
-use crate::continuous::{AbilitySources, Governed, LayerSpec, Modification, Replaced, Rewrite};
+use crate::continuous::{AbilitySources, Governed, Replaced, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::Objects;
 use crate::filter::Filter;
@@ -450,49 +450,6 @@ impl Ability {
     }
 }
 
-impl LayerSpec {
-    fn walk(&self, visit: Visit) {
-        self.affected.walk(visit);
-        if let Some(condition) = &self.condition {
-            condition.walk(visit);
-        }
-        for modification in self.modifications {
-            modification.walk(visit);
-        }
-    }
-}
-
-impl Modification {
-    pub fn walk(&self, visit: Visit) {
-        if let Some((power, toughness)) = self.pt_amounts() {
-            for amount in [power, toughness].into_iter().flatten() {
-                amount.walk(visit);
-            }
-        }
-        if let Modification::AddProtection(protection) = self {
-            protection.walk(visit);
-        }
-    }
-}
-
-impl crate::Protection {
-    pub fn walk(&self, visit: Visit) {
-        match self {
-            crate::Protection::From(filter) => filter.walk(visit),
-            crate::Protection::ColorsOf(objects) | crate::Protection::CardTypesOf(objects) => {
-                objects.walk(visit);
-            }
-            crate::Protection::Sparing(protection, _) => protection.walk(visit),
-            crate::Protection::ColorWords(_)
-            | crate::Protection::ChosenColor
-            | crate::Protection::ChosenName
-            | crate::Protection::ColorlessOrChosenColor
-            | crate::Protection::ArtifactOrChosenColor
-            | crate::Protection::PermanentsCastThisTurn => {}
-        }
-    }
-}
-
 impl crate::RuleChange {
     #[allow(clippy::too_many_lines)] // One arm per rule a card may change.
     pub fn walk(&self, visit: Visit) {
@@ -786,6 +743,7 @@ impl crate::RuleChange {
             | Governed::UntapOnlyChosenType(_)
             | Governed::CycleCards
             | Governed::EchoCostZero
+            | Governed::CountedAsNamedBySpell { .. }
             | Governed::Ignored
             | Governed::SpendAsAnyColorForAnything
             | Governed::CantCauseDiscardOrSacrifice

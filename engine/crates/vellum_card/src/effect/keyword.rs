@@ -315,6 +315,12 @@ pub enum KeywordEffect {
     /// Repeat the indexed delayed trigger for this object this turn. As with
     /// [`Effect::Delay`], the trigger carries the object. Each hit supplies its own amount.
     RepeatDamageWatch(Objects, u8),
+    /// "For each [kind] counter you put on a creature this way, [at the beginning of the next end
+    /// step, ...] that creature", right after counters are distributed among targets
+    /// ([`super::build::distribute_counters`]): the delayed ability of this index, once for each
+    /// permanent that got any, carrying it and how many it got ([`crate::Amount::Carried`]), as
+    /// [`Effect::Delay`] does. A permanent that got none is given no ability. Shambling Swarm.
+    DelayForCountersPut(u8),
     /// "Harness [this permanent]" ([CR 701.64a]): "If this permanent isn’t harnessed, it becomes
     /// harnessed." It then has its ∞ abilities ([`crate::Ability::infinity`]). The Soul Stone.
     ///
@@ -543,6 +549,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
+            | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::Haunt
@@ -682,6 +689,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Cipher
+            | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::Haunt => Operands::NONE,
             KeywordEffect::AuraSwap => Operands {
                 players: Some(&Players::You),
@@ -783,6 +791,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
+            | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::Harness

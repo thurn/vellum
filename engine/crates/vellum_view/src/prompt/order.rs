@@ -21,7 +21,7 @@ use vellum_engine::{
 use vellum_messages::Msg;
 
 use super::held::{Clicked, Run, Step, Table, Want};
-use super::{ButtonId, ButtonKind, Click, PromptButton, PromptView, ShapeBody, held};
+use super::{ButtonId, ButtonKind, Click, PromptButton, PromptView, ShapeBody};
 use crate::protocol::ObjectId;
 use crate::protocol::{Candidate, DecisionView};
 use crate::script::Subject;
@@ -41,34 +41,41 @@ pub struct Order {
 enum Named {
     /// A waiting trigger: the slot of its source and which of the source's abilities it is.
     Triggers(Vec<(Option<ObjectId>, u8)>),
-    /// A copy of a spell: the permanent it targets, and the index of the first candidate that is
-    /// interchangeable with it.
-    Targets(Vec<(ObjectId, usize)>),
+    /// A copy of a spell: the permanent or player it targets, and the index of the first candidate
+    /// that is interchangeable with it.
+    Targets(Vec<(Subject, usize)>),
 }
 
 impl Order {
     /// The state the order prompt of `decision`, the open decision on `table`, opens in.
     pub fn open<L: Layout>(table: &Table<'_, L>, decision: &DecisionView) -> Option<Order> {
         if decision.prompt.is(Purpose::CopyTargetOrder) {
-            let targets = held::offered(decision);
-            // In the order they entered the battlefield, until the player moves one.
-            let place = |slot: ObjectId| {
-                (table.shown.battlefield().iter()).position(|&other| ObjectId::of(other) == slot)
+            let targets = copy_targets(decision)?;
+            // Any players first, and then the permanents in the order they entered the
+            // battlefield, until the player moves one.
+            let place = |target: Subject| {
+                (table.shown.battlefield().iter()).position(
+                    |&other| matches!(target, Subject::Object { slot } if ObjectId::of(other) == slot),
+                )
             };
             let mut items: Vec<u16> = (0..targets.len())
                 .map(|i| u16::try_from(i).expect("a choice names its candidate"))
                 .collect();
             sorting::by_key(&mut items, |&i| place(targets[usize::from(i)]));
-            let slots: Vec<_> = (targets.iter())
-                .map(|slot| L::Slot::from_num(slot.0))
-                .collect::<Option<_>>()?;
+            let slot = |i: usize| match targets[i] {
+                Subject::Object { slot } => L::Slot::from_num(slot.0),
+                _ => None,
+            };
             let alike = |i: usize| {
                 (0..i)
-                    .find(|&j| interchangeable(table.shown, slots[i], slots[j]))
+                    .find(|&j| {
+                        (slot(i).zip(slot(j)))
+                            .is_some_and(|(a, b)| interchangeable(table.shown, a, b))
+                    })
                     .unwrap_or(i)
             };
             let named = (targets.iter().enumerate())
-                .map(|(i, &slot)| (slot, alike(i)))
+                .map(|(i, &target)| (target, alike(i)))
                 .collect();
             return Some(Order {
                 items,
@@ -136,9 +143,7 @@ impl Order {
                     .take_while(|&item| Some(target(item).1) == first)
                     .count();
                 let later = (self.items.iter().skip(unasked).rev())
-                    .map(|item| Subject::Object {
-                        slot: target(item).0,
-                    })
+                    .map(|item| target(item).0)
                     .collect();
                 return Run::new(Purpose::CopyTargetOrder, [Step::InTurn(Part::Pick, later)]);
             }
@@ -170,6 +175,17 @@ impl Order {
             items: self.items.iter().map(item).collect(),
         };
     }
+}
+
+/// What each candidate of `decision` has the next copy target: a permanent or a player.
+fn copy_targets(decision: &DecisionView) -> Option<Vec<Subject>> {
+    (decision.candidates.iter())
+        .map(|c| match c.option {
+            Candidate::Object { slot } => Some(Subject::Object { slot }),
+            Candidate::Player { player } => Some(Subject::Player { player }),
+            _ => None,
+        })
+        .collect()
 }
 
 /// Where a waiting trigger comes in the order the session resolves a player's simultaneous

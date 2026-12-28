@@ -51,6 +51,14 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
             Effect::Counter(spell),
         );
     }
+    if let StackEffect::CopyForEachPermanentOrPlayer(of) = instruction {
+        // One copy that keeps its target, in place of one for each other target.
+        add(
+            Kind::SequenceStep,
+            "one copy with the same target".to_owned(),
+            vellum_card::prelude::copy_spell_keeping_targets(of),
+        );
+    }
     if let StackEffect::ChangeTargets { of, how } = instruction {
         let change = |of, how| Effect::OnStack(StackEffect::ChangeTargets { of, how });
         let alternatives = valid_objects(of, &|o| change(o, how));

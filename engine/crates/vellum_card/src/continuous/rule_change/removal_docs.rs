@@ -14,6 +14,24 @@
 //! With [`crate::When::Never`], "It can't be regenerated this turn." ([CR 701.19c]): such effects
 //! "cause regeneration shields to not be applied." Rage of Purphoros.
 //!
+//! # `LegendRule`
+//!
+//! The "legend rule" ([CR 704.5j]): "If two or more legendary permanents with the same name
+//! are controlled by the same player, that player chooses one of them, and the rest are put
+//! into their owners' graveyards. This is called the 'legend rule.'" With [`crate::When::Never`] it
+//! doesn't apply to the permanents the expression names, which are neither put away nor
+//! counted among the others with their name. Spider-Verse says it of Spiders you control,
+//! Mirror Gallery of every permanent.
+//!
+//! # `RemoveDamageInCleanup`
+//!
+//! Removing the damage marked on this permanent as the cleanup step does ([CR 514.2]): "all
+//! damage marked on permanents (including phased-out permanents) is removed". With
+//! [`crate::When::Never`], "Damage isn't removed from this creature during cleanup steps." It is
+//! still removed as the creature regenerates (see CR 120.6). Ancient Adamantoise.
+//!
+//! [CR 704.5j]: https://yawgatog.com/resources/magic-rules/#R7045j
+//! [CR 514.2]: https://yawgatog.com/resources/magic-rules/#R5142
 //! [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 //! [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
 //! [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a

@@ -13,6 +13,29 @@ use crate::index::AbilityIx;
 use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
+    /// "For each -1/-1 counter you put on a creature this way, remove a -1/-1 counter from that
+    /// creature at the beginning of the next end step": a delayed ability made for each permanent
+    /// in a distribution, which takes off as many counters as were put on it.
+    pub(super) fn per_counter_put(&self, index: u8) -> Vec<String> {
+        let delayed = (self.face).and_then(|face| face.abilities.get(usize::from(index)));
+        let text = delayed.and_then(|delayed| match delayed.body() {
+            Behavior::Data(&Effect::RemoveCounters {
+                objects: Objects::Carried,
+                kind: Some(kind),
+                count: Amount::Carried,
+                up_to: false,
+            }) => {
+                let kind = kind.name();
+                Some(format!(
+                    "for each {kind} counter you put on a creature this way, remove a {kind} \
+                     counter from that creature at the beginning of the next end step"
+                ))
+            }
+            _ => None,
+        });
+        vec![text.unwrap_or_else(|| "[delayed ability]".to_owned())]
+    }
+
     /// A delay that refers to the tokens the previous instruction created.
     pub(super) fn delay_for_tokens(&mut self, ability: AbilityIx, count: Amount) -> Vec<String> {
         self.delay(

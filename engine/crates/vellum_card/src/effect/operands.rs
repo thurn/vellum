@@ -5,11 +5,12 @@ use crate::effect::{
     Amount, Arrival, Attacking, ChoiceEffect, Condition, Effect, Objects, Players, Recipients,
     Taken,
 };
-use crate::{PutOnto, TargetChange, cost::CostPart, filter::Filter};
+use crate::{PutOnto, cost::CostPart, filter::Filter};
 
 mod attached;
 mod chosen;
 mod separated;
+mod stack;
 
 use chosen::chosen_for;
 pub(super) use paid::filter_names_paid;
@@ -97,11 +98,6 @@ impl Effect {
             | Effect::CumulativeUpkeep
             | Effect::ForEachColor(_)
             | Effect::OneOf(_)
-            | Effect::OnStack(
-                crate::StackEffect::Ward
-                | crate::StackEffect::CounterOpponentsUnlessPaid(_)
-                | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
-            )
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
             | Effect::Proliferate
@@ -124,41 +120,7 @@ impl Effect {
             | Effect::NoteLifeLost
             | Effect::GainLinkedLife
             | Effect::EndTurn => Operands::NONE,
-            Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => Operands {
-                to: match how {
-                    TargetChange::ChangeOneTo(to) | TargetChange::ChangeAllTo(to) => Some(to),
-                    TargetChange::ChangeTheTarget
-                    | TargetChange::ChooseNew
-                    | TargetChange::ReselectAtRandomExcluding(_) => None,
-                },
-                filter: if let TargetChange::ReselectAtRandomExcluding(f) = how {
-                    Some(f)
-                } else {
-                    None
-                },
-                ..Operands::of_objects(of)
-            },
-            Effect::OnStack(
-                crate::StackEffect::GainControl { of: spells }
-                | crate::StackEffect::GainsRebound(spells)
-                | crate::StackEffect::PlotAsResolves(spells)
-                | crate::StackEffect::ExileAndReturnAtEndStep(spells)
-                | crate::StackEffect::DoubleX(spells),
-            ) => Operands::of_objects(spells),
-            Effect::OnStack(crate::StackEffect::CounterThenMayCopy { spell, condition }) => {
-                Operands {
-                    condition: Some(condition),
-                    ..Operands::of_objects(spell)
-                }
-            }
-            Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => Operands {
-                to: Some(to),
-                ..Operands::of_objects(of)
-            },
-            Effect::OnStack(crate::StackEffect::CopyForEachLegal { of, among }) => Operands {
-                to: Some(*among),
-                ..Operands::of_objects(of)
-            },
+            Effect::OnStack(instruction) => stack::on_stack(instruction),
             Effect::ChangeMana { change, .. } => match change {
                 crate::ManaChange::Adds {
                     tapped: crate::Tapped::A(filter) | crate::Tapped::Your(filter),

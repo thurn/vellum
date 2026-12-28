@@ -754,4 +754,12 @@ with_first_capabilities! {
     /// ([`vellum_card::Ability::any_time_you_could_mulligan`]), so each mulligan declaration looks
     /// for one in the player's hand.
     ActsInsteadOfMulligan = 314,
+    /// A card in a graveyard is counted as one with another name by the effects of some spells
+    /// ([`vellum_card::Governed::CountedAsNamedBySpell`]), so an effect that looks for a name asks
+    /// each card there.
+    CountsAsNamed = 316,
+    /// An effect makes a delayed ability for each permanent that counters were just distributed to
+    /// ([`vellum_card::KeywordEffect::DelayForCountersPut`]), so a distribution keeps how many each
+    /// got.
+    NotesCountersPut = 315,
 }

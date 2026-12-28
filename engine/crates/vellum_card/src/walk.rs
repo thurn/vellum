@@ -7,6 +7,7 @@ mod cost_part;
 mod effect;
 mod expr;
 mod filter_ix;
+mod layer;
 mod mana;
 
 pub use filter_ix::FilterIx;

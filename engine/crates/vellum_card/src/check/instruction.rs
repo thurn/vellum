@@ -81,6 +81,7 @@ impl Scope<'_> {
             }
             Effect::OnStack(
                 crate::StackEffect::GainControl { of }
+                | crate::StackEffect::CopyForEachPermanentOrPlayer(of)
                 | crate::StackEffect::CounterThenMayCopy { spell: of, .. },
             ) => {
                 if targets_a_spell(self.ability, of) {

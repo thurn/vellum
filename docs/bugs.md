@@ -197,6 +197,15 @@ was not found and fixed in the same session. Newest first.
   that deal 1 more apart from the others. Guard: the test
   `each_token_of_a_stack_halves_what_it_still_deals`. No type can stop it, since
   a stack's damage is one number once a shield has taken some of it.
+- `Pardic Firecat` and `Diligent Farmhand` in a graveyard were never counted by
+  `Flame Burst` and `Muscle Burst`. The rules look for such cards only in a game
+  with `Capability::CountsAsNamed`, and nothing gave a game that capability, so
+  the check was always skipped. The rule change that says it
+  (`Governed::CountedAsNamedBySpell`) now gives it. Guard: a scenario on each of
+  the two cards casts the real spell, and `counted_names.rs` in
+  `vellum_rules_tests` covers the cases that must not count. No type stops a
+  capability from being read and never given. The fault was found before the
+  cards landed.
 
 - Casting a copy of a card made Null Profusion draw and could make Search the
   City trigger. The play trigger treated every spell as a card. Play triggers

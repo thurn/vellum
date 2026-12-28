@@ -322,6 +322,10 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::RepeatDamageWatch(..))
     );
+    let per_counter = matches!(
+        instruction,
+        Effect::Keyword(vellum_card::KeywordEffect::DelayForCountersPut(_))
+    );
     let throws_onto_tokens = matches!(instruction,
         Effect::Throw(throw) if throw.onto != vellum_card::prelude::nontoken()
     );
@@ -339,6 +343,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         | Capabilities::when(links_tokens, Capability::LinksTokens)
         | Capabilities::when(cipher, Capability::HasCipher)
         | Capabilities::when(haunt, Capability::Haunts)
+        | Capabilities::when(per_counter, Capability::NotesCountersPut)
         | Capabilities::when(gives_in_exile, Capability::GivesExiledTriggers)
 }
 

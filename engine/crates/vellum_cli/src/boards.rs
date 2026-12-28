@@ -7,6 +7,7 @@ mod behold;
 mod choices;
 mod combat;
 mod commander;
+mod copies;
 mod costs;
 mod designations;
 mod innistrad;
@@ -42,6 +43,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     station::STATION,
     targets::TARGETS,
     choices::CHOICES,
+    copies::COPIES,
     costs::COSTS,
     behold::BEHOLD,
     innistrad::INNISTRAD,

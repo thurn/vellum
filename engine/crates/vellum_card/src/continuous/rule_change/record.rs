@@ -47,4 +47,18 @@ impl RuleChange {
             when: When::Never,
         }
     }
+
+    /// "Effects from spells named [name] count it as a card named [name]."
+    /// ([`Governed::CountedAsNamedBySpell`]), attached to the card with
+    /// `Ability::rule_change(&RULE).in_graveyard()`.
+    pub const fn counted_as_named(name: &'static str) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::CountedAsNamedBySpell {
+                counted_as: name,
+                by_spell: name,
+            },
+            when: When::AsUsual,
+        }
+    }
 }
